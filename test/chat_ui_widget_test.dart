@@ -26,6 +26,74 @@ Widget _host(Widget child) => MaterialApp(
 );
 
 void main() {
+  testWidgets('wide transcript aligns messages and activity to its gutters', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1600, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final messages = StreamController<List<ChatMessageRecord>>();
+    final draft = ValueNotifier('');
+    const remember = ChatToolActivity('remember', ChatToolState.completed);
+    final activity = ValueNotifier<List<ChatTurnActivity>>([remember]);
+    addTearDown(messages.close);
+    addTearDown(draft.dispose);
+    addTearDown(activity.dispose);
+
+    await tester.pumpWidget(
+      _host(
+        ChatMessageList(
+          stream: messages.stream,
+          onOpenQrPlugin: () {},
+          thinking: true,
+          draft: draft,
+          turnActivity: activity,
+        ),
+      ),
+    );
+    final prompt = ChatMessageRecord(
+      id: 1,
+      conversationId: 1,
+      role: 'user',
+      content: 'My PC has a 9060 XT.',
+      createdAt: DateTime(2026),
+    );
+    messages.add([prompt]);
+    await tester.pump();
+
+    final userBubble = find.byKey(ValueKey(prompt.id));
+    final moon = find.byType(ChatMoon);
+    final tool = find.byIcon(Icons.build_outlined);
+    expect(tester.getTopRight(userBubble).dx, 1580);
+    expect(tester.getTopLeft(moon).dx, 20);
+    final activityLeft = tester.getTopLeft(tool).dx;
+    expect(activityLeft, closeTo(20, 2));
+
+    const replyText = 'I’ll remember that.';
+    final reply = find.text(replyText, findRichText: true);
+    draft.value = replyText;
+    await tester.pump();
+    expect(tester.getTopLeft(tool).dx, activityLeft);
+    expect(tester.getTopLeft(reply).dx, 20);
+
+    messages.add([
+      prompt,
+      ChatMessageRecord(
+        id: 2,
+        conversationId: 1,
+        role: 'assistant',
+        content: replyText,
+        createdAt: DateTime(2026),
+        metadataJson: jsonEncode({
+          'activity': [remember.toJson()],
+        }),
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(tool).dx, activityLeft);
+    expect(tester.getTopLeft(reply).dx, 20);
+  });
+
   testWidgets('tool activity stays in order when the reply is saved', (
     tester,
   ) async {

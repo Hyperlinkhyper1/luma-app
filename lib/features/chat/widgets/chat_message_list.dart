@@ -9,9 +9,7 @@ import 'chat_activity_card.dart';
 import 'chat_activity_timeline.dart';
 import 'chat_bubble.dart';
 
-/// Width of the reading column the transcript and composer share, as in the
-/// Claude app: the conversation stays a comfortable line length however wide
-/// the window gets.
+/// Maximum width of a transcript row's content and the composer.
 const chatColumnWidth = 740.0;
 
 /// Auto-scrolling transcript with activity and the draft of the active turn.
@@ -172,15 +170,19 @@ class _ChatMessageListState extends State<ChatMessageList> {
               : const EdgeInsets.fromLTRB(20, 8, 20, 24),
           itemCount: itemCount,
           itemBuilder: (context, i) {
-            final Widget child = i == messages.length
+            final message = i == messages.length ? null : messages[i];
+            final child = message == null
                 ? _pendingReply()
                 : ChatBubble(
-                    key: ValueKey(messages[i].id),
-                    message: messages[i],
+                    key: ValueKey(message.id),
+                    message: message,
                     isLast: i == lastAssistant && !widget.thinking,
                     onOpenQrPlugin: widget.onOpenQrPlugin,
                   );
-            return Center(
+            return Align(
+              alignment: message?.role == 'user'
+                  ? Alignment.centerRight
+                  : Alignment.centerLeft,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: chatColumnWidth),
                 child: child,

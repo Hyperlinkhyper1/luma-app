@@ -153,6 +153,9 @@ class ChatRepository {
   );
 
   Future<void> rememberProjectFact(int id, String fact) =>
+      rememberProjectFacts(id, [fact]);
+
+  Future<void> rememberProjectFacts(int id, List<String> facts) =>
       _db.transaction(() async {
         final project = await loadProject(id);
         if (project == null) throw StateError('Project no longer exists.');
@@ -160,10 +163,9 @@ class ChatRepository {
             .split('\n')
             .where((line) => line.trim().isNotEmpty)
             .toList();
-        if (!lines.any(
-          (line) => line.trim().toLowerCase() == fact.trim().toLowerCase(),
-        )) {
-          lines.add(fact.trim());
+        final known = lines.map((line) => line.trim().toLowerCase()).toSet();
+        for (final fact in facts.map((fact) => fact.trim())) {
+          if (fact.isNotEmpty && known.add(fact.toLowerCase())) lines.add(fact);
         }
         await updateProject(
           id,

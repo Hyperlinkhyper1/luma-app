@@ -46,6 +46,34 @@ void main() {
     expect(entry.body, 'Has an RTX 4070\nRuns Windows 11');
   });
 
+  test('Hardware uses a shared heading and one bullet per component', () async {
+    const heading = "Ayden's PC has";
+    const gpu = 'AMD Radeon RX 9060 XT graphics card';
+    const cpu = 'AMD Ryzen 5 7500X3D processor';
+    const ram = 'Kingston FURY Beast 16 GB DDR5-5200 (1x 16 GB) memory';
+    final id = await repository.saveEntry(
+      section: MemorySection.topics,
+      title: 'Hardware',
+      body: '$heading an $gpu.\n$heading an $cpu and $ram.',
+    );
+    await repository.rememberFacts(
+      section: MemorySection.topics,
+      title: 'hardware',
+      heading: heading,
+      facts: [gpu, cpu, ram],
+    );
+    await repository.rememberFacts(
+      section: MemorySection.topics,
+      title: 'Hardware',
+      heading: 'Ayden’s PC has:',
+      facts: [ram, '2 TB SSD'],
+    );
+
+    final entry = repository.entriesIn(MemorySection.topics).single;
+    expect(entry.id, id);
+    expect(entry.body, '$heading\n- $gpu\n- $cpu\n- $ram\n- 2 TB SSD');
+  });
+
   test('persists across reloads and round-trips through sync', () async {
     await repository.saveEntry(
       section: MemorySection.you,
@@ -81,6 +109,38 @@ void main() {
     reloaded.dispose();
     peer.dispose();
     await other.delete(recursive: true);
+  });
+
+  test('remember reports a failed write and can retry both facts', () async {
+    final blocked = await Directory(
+      '${directory.path}${Platform.pathSeparator}luma_assistant_memory.json',
+    ).create();
+    Future<AssistantMemoryEntry> remember(String fact) => repository.remember(
+      section: MemorySection.topics,
+      title: 'Hardware',
+      fact: fact,
+    );
+
+    await expectLater(
+      remember('Ryzen 5 7500X3D'),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(repository.entriesIn(MemorySection.topics), isEmpty);
+
+    await blocked.delete();
+    await Future.wait([
+      remember('Ryzen 5 7500X3D'),
+      remember('Kingston FURY Beast 16 GB DDR5-5200 (1 × 16 GB)'),
+    ]);
+    final reloaded = AssistantMemoryRepository(
+      supportDirectoryProvider: () async => directory,
+    );
+    addTearDown(reloaded.dispose);
+    await reloaded.ready;
+    expect(reloaded.entriesIn(MemorySection.topics).single.body.split('\n'), [
+      'Ryzen 5 7500X3D',
+      'Kingston FURY Beast 16 GB DDR5-5200 (1 × 16 GB)',
+    ]);
   });
 
   test('prompt context carries language, profile and memory', () async {

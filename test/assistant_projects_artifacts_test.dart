@@ -11,6 +11,7 @@ import 'package:luma/features/chat/ai_tools.dart';
 import 'package:luma/features/chat/assistant_compose_mode.dart';
 import 'package:luma/features/chat/assistant_files.dart';
 import 'package:luma/features/chat/chat_controller.dart';
+import 'package:luma/features/chat/chat_turn_activity.dart';
 import 'package:luma/features/chat/data/chat_database.dart';
 import 'package:luma/features/chat/data/chat_repository.dart';
 import 'package:luma/features/chat/memory/assistant_memory_repository.dart';
@@ -204,7 +205,7 @@ void main() {
       client.action = (execute) async {
         await execute('remember', {
           'title': 'A',
-          'fact': 'New project fact',
+          'facts': ['New project fact', 'Another project fact'],
           'section': 'areas',
         });
       };
@@ -213,6 +214,17 @@ void main() {
       expect(client.prompt, contains('A private fact'));
       expect(client.prompt, isNot(contains('B private fact')));
       expect((await repo.loadProject(a))!.memory, contains('New project fact'));
+      expect(
+        (await repo.loadProject(a))!.memory,
+        contains('Another project fact'),
+      );
+      final reply = (await repo.loadMessages(chat)).last;
+      final save = ChatTurnActivity.fromMetadata(
+        reply.metadataJson,
+      ).whereType<ChatToolActivity>().single;
+      expect(save.state, ChatToolState.completed);
+      expect(save.memoryScope, 'project');
+      expect(save.memoryTitle, 'A');
       expect(
         memory.entries.any((e) => e.body.contains('New project fact')),
         isFalse,

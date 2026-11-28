@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -35,32 +36,87 @@ const _openAiReply = {
 };
 
 void main() {
+  test(
+    'Luma AI delivers partial text while the response is still open',
+    () async {
+      final body = StreamController<List<int>>();
+      final firstText = Completer<String>();
+      final updates = <String>[];
+      final mock = MockClient.streaming((request, _) async {
+        return http.StreamedResponse(
+          body.stream,
+          200,
+          headers: {'content-type': 'text/event-stream'},
+        );
+      });
+      final reply = http.runWithClient(
+        () => aiClientFor('google').chat(
+          apiKey: 'key',
+          history: const [AiTurn(role: 'user', text: 'Hi')],
+          systemPrompt: '',
+          tools: const [],
+          executeTool: (_, _) async => const {},
+          metadataFor: (_, _) => null,
+          onText: (text) {
+            updates.add(text);
+            if (!firstText.isCompleted) firstText.complete(text);
+          },
+        ),
+        () => mock,
+      );
+      final outcome = expectLater(reply, completion(isA<AiChatResult>()));
+      body.add(
+        utf8.encode('data: {"choices":[{"delta":{"content":"Hel"}}]}\r\n\r\n'),
+      );
+      try {
+        expect(
+          await firstText.future.timeout(const Duration(seconds: 1)),
+          'Hel',
+        );
+      } finally {
+        body.add(
+          utf8.encode(
+            'data: {"choices":[{"delta":{"content":"lo"},'
+            '"finish_reason":"stop"}]}\n\n'
+            'data: {"model":"served-model","choices":[],"usage":'
+            '{"prompt_tokens":8,"completion_tokens":2,"total_tokens":10}}\n\n'
+            'data: [DONE]\n\n',
+          ),
+        );
+        await body.close();
+        await outcome;
+      }
+      expect(updates, ['Hel', 'Hello']);
+      final result = await reply;
+      expect(result.text, 'Hello');
+      expect(result.usage?.model, 'served-model');
+      expect(result.usage?.inputTokens, 8);
+    },
+  );
+
   test('Luma AI emits public progress before a tool executes', () async {
     final events = <String>[];
     var requests = 0;
     final mock = MockClient((request) async {
-      final response = requests++ == 0
-          ? {
-              'choices': [
-                {
-                  'message': {
-                    'role': 'assistant',
-                    'content': 'I’ll check your notes.',
-                    'reasoning_content': 'Private reasoning',
-                    'tool_calls': [
-                      {
-                        'id': 'call_notes',
-                        'type': 'function',
-                        'function': {'name': 'search_notes', 'arguments': '{}'},
-                      },
-                    ],
-                  },
-                },
-              ],
-            }
-          : _openAiReply;
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      expect(body['stream'], isTrue);
+      if (requests++ == 0) {
+        return http.Response(
+          'data: {"choices":[{"delta":{"content":"I’ll check your notes.",'
+          '"reasoning_content":"Private reasoning","tool_calls":[{"index":0,'
+          '"id":"call_notes","type":"function","function":{"name":"search_notes",'
+          '"arguments":"{\\"query\\":"}}]}}]}\n\n'
+          'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":'
+          '{"arguments":"\\"work\\"}"}}]},"finish_reason":"tool_calls"}]}\n\n'
+          'data: [DONE]\n\n',
+          200,
+          headers: {'content-type': 'text/event-stream; charset=utf-8'},
+        );
+      }
+      final history = body['messages'] as List;
+      expect(history.last['tool_call_id'], 'call_notes');
       return http.Response(
-        jsonEncode(response),
+        jsonEncode(_openAiReply),
         200,
         headers: {'content-type': 'application/json; charset=utf-8'},
       );
@@ -78,19 +134,74 @@ void main() {
             parameters: {},
           ),
         ],
-        executeTool: (name, _) async {
+        executeTool: (name, arguments) async {
+          expect(arguments, {'query': 'work'});
           events.add(name);
           return {'status': 'ok'};
         },
         metadataFor: (_, _) => null,
+        onText: (text) => events.add('draft:$text'),
         onCommentary: events.add,
       ),
       () => mock,
     );
 
-    expect(events, ['I’ll check your notes.', 'search_notes']);
+    expect(events, [
+      'draft:I’ll check your notes.',
+      'I’ll check your notes.',
+      'draft:',
+      'search_notes',
+    ]);
     expect(result.text, 'Hello');
   });
+
+  test(
+    'Claude streams reply text and combines starting and final usage',
+    () async {
+      final updates = <String>[];
+      final mock = MockClient((request) async {
+        expect(jsonDecode(request.body)['stream'], isTrue);
+        return http.Response(
+          'event: message_start\n'
+          'data: {"type":"message_start","message":{"model":"served-claude",'
+          '"usage":{"input_tokens":8,"output_tokens":1}}}\n\n'
+          'data: {"type":"content_block_start","index":0,"content_block":'
+          '{"type":"thinking","thinking":""}}\n\n'
+          'data: {"type":"content_block_delta","index":0,"delta":'
+          '{"type":"thinking_delta","thinking":"Private reasoning"}}\n\n'
+          'data: {"type":"content_block_stop","index":0}\n\n'
+          'data: {"type":"content_block_start","index":1,"content_block":'
+          '{"type":"text","text":""}}\n\n'
+          'data: {"type":"content_block_delta","index":1,"delta":'
+          '{"type":"text_delta","text":"Hel"}}\n\n'
+          'data: {"type":"content_block_delta","index":1,"delta":'
+          '{"type":"text_delta","text":"lo"}}\n\n'
+          'data: {"type":"content_block_stop","index":1}\n\n'
+          'data: {"type":"message_delta","usage":{"output_tokens":4}}\n\n'
+          'data: {"type":"message_stop"}\n\n',
+          200,
+          headers: {'content-type': 'text/event-stream; charset=utf-8'},
+        );
+      });
+      final result = await http.runWithClient(
+        () => aiClientFor('anthropic').chat(
+          apiKey: 'key',
+          history: const [AiTurn(role: 'user', text: 'Hi')],
+          systemPrompt: '',
+          tools: const [],
+          executeTool: (_, _) async => const {},
+          metadataFor: (_, _) => null,
+          onText: updates.add,
+        ),
+        () => mock,
+      );
+      expect(updates, ['Hel', 'Hello']);
+      expect(result.text, 'Hello');
+      expect(result.usage?.model, 'served-claude');
+      expect(result.usage?.inputTokens, 8);
+      expect(result.usage?.outputTokens, 4);
+    },
+  );
 
   test('the API screen lists Claude, OpenAI, OpenRouter and Google', () {
     expect(kApiKeyProviders.map((p) => p.id), [

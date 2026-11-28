@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
 import '../../../l10n/current_l.dart';
 import 'ai_client.dart';
+import 'chat_event_stream.dart';
 
 class _RawResponse {
   const _RawResponse({
@@ -92,6 +94,7 @@ class AnthropicClient implements AiClient {
         messages: messages,
         systemPrompt: systemPrompt,
         tools: toolSchemas,
+        onText: onText,
       );
       usage = addAiUsage(usage, res.usage);
 
@@ -115,6 +118,7 @@ class AnthropicClient implements AiClient {
 
       messages.add({'role': 'assistant', 'content': res.rawContent});
       if (res.text.isNotEmpty) onCommentary?.call(res.text);
+      onText?.call('');
       final toolResults = <Map<String, dynamic>>[];
       for (final toolUse in res.toolUses) {
         final name = toolUse['name'] as String;
@@ -136,6 +140,7 @@ class AnthropicClient implements AiClient {
     required List<Map<String, dynamic>> messages,
     required String systemPrompt,
     required List<Map<String, dynamic>> tools,
+    required AiTextProgress? onText,
   }) async {
     final fallback = _fallbackModels.contains(model);
     final body = <String, dynamic>{
@@ -145,65 +150,144 @@ class AnthropicClient implements AiClient {
       'messages': messages,
       if (systemPrompt.isNotEmpty) 'system': systemPrompt,
       if (tools.isNotEmpty) 'tools': tools,
+      if (onText != null) 'stream': true,
     };
 
-    final http.Response res;
+    final client = http.Client();
+    const timeout = Duration(minutes: 3);
     try {
-      res = await http
-          .post(
-            Uri.parse(_baseUrl),
-            headers: {
-              'x-api-key': apiKey,
-              'anthropic-version': _apiVersion,
-              if (fallback) 'anthropic-beta': 'server-side-fallback-2026-07-01',
-              'content-type': 'application/json',
-            },
-            body: jsonEncode(body),
-          )
-          .timeout(const Duration(minutes: 3));
-    } catch (e) {
+      final request = http.Request('POST', Uri.parse(_baseUrl))
+        ..headers.addAll({
+          'x-api-key': apiKey,
+          'anthropic-version': _apiVersion,
+          if (fallback) 'anthropic-beta': 'server-side-fallback-2026-07-01',
+          'content-type': 'application/json',
+        })
+        ..body = jsonEncode(body);
+      final res = await client.send(request).timeout(timeout);
+      final bytes = res.stream.timeout(timeout);
+      if (res.statusCode == 200 &&
+          res.headers['content-type']?.startsWith('text/event-stream') ==
+              true) {
+        return _parseResponse(await _readStream(bytes, onText));
+      }
+      final responseBody = await bytes.transform(utf8.decoder).join();
+      if (res.statusCode == 401) {
+        throw AiAuthError(currentL.aiClientKeyRejected('Anthropic'));
+      }
+      if (res.statusCode == 429) {
+        throw AiRateLimitError(currentL.aiClientRateLimited);
+      }
+      if (res.statusCode != 200) {
+        String message = currentL.aiClientApiError('Anthropic', res.statusCode);
+        try {
+          final decoded = jsonDecode(responseBody);
+          if (decoded case {'error': {'message': final String detail}}) {
+            message = detail;
+          }
+        } on FormatException {
+          // Keep the generic message above.
+        }
+        throw AiApiError(message);
+      }
+      return _parseResponse(jsonDecode(responseBody) as Map<String, dynamic>);
+    } on http.ClientException catch (e) {
       throw AiNetworkError(currentL.aiClientUnreachable('Anthropic', '$e'));
+    } on TimeoutException catch (e) {
+      throw AiNetworkError(currentL.aiClientUnreachable('Anthropic', '$e'));
+    } finally {
+      client.close();
+    }
+  }
+
+  Future<Map<String, dynamic>> _readStream(
+    Stream<List<int>> bytes,
+    AiTextProgress? onText,
+  ) async {
+    final content = <Map<String, dynamic>>[];
+    final toolInput = <int, StringBuffer>{};
+    final usage = <String, dynamic>{};
+    String? servedModel;
+
+    void publishText() {
+      onText?.call(_visibleText(content).trimLeft());
     }
 
-    if (res.statusCode == 401) {
-      throw AiAuthError(currentL.aiClientKeyRejected('Anthropic'));
-    }
-    if (res.statusCode == 429) {
-      throw AiRateLimitError(currentL.aiClientRateLimited);
-    }
-    if (res.statusCode != 200) {
-      String message = currentL.aiClientApiError('Anthropic', res.statusCode);
-      try {
-        final decoded = jsonDecode(res.body) as Map<String, dynamic>;
-        final err = decoded['error'] as Map<String, dynamic>?;
-        if (err?['message'] is String) message = err!['message'] as String;
-      } catch (_) {
-        // Keep the generic message above.
+    await for (final data in chatEventData(bytes)) {
+      final event = jsonDecode(data) as Map<String, dynamic>;
+      switch (event['type']) {
+        case 'message_start':
+          final message = event['message'] as Map<String, dynamic>;
+          servedModel = message['model'] as String?;
+          if (message['usage'] case final Map<String, dynamic> counts) {
+            usage.addAll(counts);
+          }
+        case 'content_block_start':
+          final block = event['content_block'] as Map<String, dynamic>;
+          content.add(block);
+          if (block['type'] == 'text' &&
+              (block['text'] as String? ?? '').isNotEmpty) {
+            publishText();
+          }
+        case 'content_block_delta':
+          final index = event['index'] as int;
+          final block = content[index];
+          final delta = event['delta'] as Map<String, dynamic>;
+          switch (delta['type']) {
+            case 'text_delta':
+              block['text'] = '${block['text'] ?? ''}${delta['text']}';
+              publishText();
+            case 'input_json_delta':
+              toolInput
+                  .putIfAbsent(index, StringBuffer.new)
+                  .write(delta['partial_json']);
+            case 'thinking_delta':
+              block['thinking'] =
+                  '${block['thinking'] ?? ''}${delta['thinking']}';
+            case 'signature_delta':
+              block['signature'] = delta['signature'];
+            case 'citations_delta':
+              final citations =
+                  block.putIfAbsent('citations', () => []) as List;
+              citations.add(delta['citation']);
+          }
+        case 'content_block_stop':
+          final index = event['index'] as int;
+          final input = toolInput.remove(index);
+          if (input != null && input.isNotEmpty) {
+            content[index]['input'] = jsonDecode(input.toString());
+          }
+        case 'message_delta':
+          if (event['usage'] case final Map<String, dynamic> counts) {
+            usage.addAll(counts);
+          }
+        case 'error':
+          final error = event['error'] as Map<String, dynamic>?;
+          throw AiApiError(
+            error?['message'] as String? ??
+                currentL.aiClientApiError('Anthropic', 502),
+          );
+        case 'message_stop':
+          return {'model': servedModel, 'content': content, 'usage': usage};
       }
-      throw AiApiError(message);
     }
+    throw http.ClientException('The response stream ended early.');
+  }
 
-    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+  _RawResponse _parseResponse(Map<String, dynamic> decoded) {
     final content = (decoded['content'] as List).cast<Map<String, dynamic>>();
-
-    final textParts = <String>[];
-    final toolUses = <Map<String, dynamic>>[];
-    for (final block in content) {
-      switch (block['type']) {
-        case 'text':
-          textParts.add(block['text'] as String? ?? '');
-        case 'tool_use':
-          toolUses.add(block);
-      }
-    }
-
     return _RawResponse(
-      text: textParts.join('\n').trim(),
-      toolUses: toolUses,
+      text: _visibleText(content).trim(),
+      toolUses: content.where((block) => block['type'] == 'tool_use').toList(),
       rawContent: content,
       usage: _usageFrom(decoded),
     );
   }
+
+  static String _visibleText(List<Map<String, dynamic>> content) => content
+      .where((block) => block['type'] == 'text')
+      .map((block) => block['text'] as String? ?? '')
+      .join('\n');
 
   AiTokenUsage? _usageFrom(Map<String, dynamic> decoded) {
     final usage = decoded['usage'];

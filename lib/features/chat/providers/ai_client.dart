@@ -147,7 +147,7 @@ class AiApiError extends AiError {
   AiApiError(super.message);
 }
 
-/// Receives the reply written so far, each time it grows.
+/// Receives the text written so far, or an empty string to clear a tool preamble.
 typedef AiTextProgress = void Function(String textSoFar);
 
 /// A chat completion provider — Anthropic, OpenAI, Mistral, etc. Each

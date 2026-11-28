@@ -67,6 +67,7 @@ import 'util.dart';
 import 'web_search.dart';
 import 'wiki_flags.dart';
 
+part 'api_ai_chat_stream.dart';
 part 'api_benchmark_generate.dart';
 part 'api_benchmark_repair.dart';
 part 'api_classroom.dart';
@@ -3924,17 +3925,19 @@ class Api {
     return _postJsonWithRetry(
       timeout: timeout,
       endpoint ?? Uri.parse(route.upstream.endpoint),
-      {
+      _aiUpstreamHeaders(route, apiKey: apiKey),
+      jsonEncode(upstreamBody),
+    );
+  }
+
+  Map<String, String> _aiUpstreamHeaders(AiModeRoute route, {String? apiKey}) => {
         HttpHeaders.authorizationHeader:
             'Bearer ${apiKey ?? config.aiUpstreamKey(route.upstream)}',
         if (route.upstream == AiUpstream.openrouter) ...{
           'HTTP-Referer': config.publicUrl,
           'X-Title': 'luma',
         },
-      },
-      jsonEncode(upstreamBody),
-    );
-  }
+      };
 
   /// Shared POST-JSON-with-retry for the AI proxies (Mistral, Google,
   /// OpenRouter). Every one of them is fronted by a free or low-tier key
@@ -3948,25 +3951,38 @@ class Api {
   Future<(int, String)> _postJsonWithRetry(
       Uri url, Map<String, String> headers, String body,
       {Duration timeout = const Duration(seconds: 60)}) async {
+    final (client, response) =
+        await _openAiPostWithRetry(url, headers, body, timeout);
+    try {
+      return (
+        response.statusCode,
+        await response.timeout(timeout).transform(utf8.decoder).join(),
+      );
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<(HttpClient, HttpClientResponse)> _openAiPostWithRetry(
+      Uri url, Map<String, String> headers, String body, Duration timeout) async {
     for (var attempt = 0; ; attempt++) {
       final httpClient = HttpClient();
-      int status;
-      String responseBody;
-      String? retryAfter;
+      final HttpClientResponse response;
       try {
-        final upstreamRequest = await httpClient.postUrl(url);
+        final upstreamRequest = await httpClient.postUrl(url).timeout(timeout);
         headers.forEach(upstreamRequest.headers.set);
         upstreamRequest.headers.contentType = ContentType.json;
         upstreamRequest.write(body);
-        final upstreamResponse =
-            await upstreamRequest.close().timeout(timeout);
-        status = upstreamResponse.statusCode;
-        responseBody = await upstreamResponse.transform(utf8.decoder).join();
-        retryAfter = upstreamResponse.headers.value('retry-after');
-      } finally {
-        httpClient.close();
+        response = await upstreamRequest.close().timeout(timeout);
+      } catch (_) {
+        httpClient.close(force: true);
+        rethrow;
       }
-      if (status != 429 || attempt >= 1) return (status, responseBody);
+      if (response.statusCode != 429 || attempt >= 1) {
+        return (httpClient, response);
+      }
+      final retryAfter = response.headers.value('retry-after');
+      httpClient.close(force: true);
       final waitSeconds = int.tryParse(retryAfter ?? '');
       await Future<void>.delayed(Duration(
           seconds: waitSeconds != null && waitSeconds > 0
@@ -4059,10 +4075,10 @@ class Api {
               : route,
           maxTokensCap: effort.level.maxTokens);
       final maxPrice = _applyAiMaxPrice(candidate.key, route, upstreamBody);
-      final int status;
-      final String responseBody;
+      final _AiChatReply reply;
       try {
-        (status, responseBody) = await _callAiUpstream(route, upstreamBody,
+        reply = await _openAiChatReply(route, upstreamBody,
+            stream: body['stream'] == true,
             timeout: effort.level.index >= AssistantEffort.extra.index
                 ? const Duration(seconds: 170)
                 : const Duration(seconds: 60));
@@ -4071,7 +4087,7 @@ class Api {
         return errorResponse(
             502, 'upstream_error', 'Could not reach the AI service.');
       }
-      if (status != 200) {
+      if (reply.status != 200) {
         // OpenRouter refuses when no provider is left at the accepted price.
         // Re-read the endpoints right away so the refusal pauses the model
         // instead of surfacing as a raw upstream error.
@@ -4080,31 +4096,29 @@ class Api {
                 route: route, fetch: true, force: true);
         if (!last) {
           stderr.writeln('[luma] ${_guardedLabel(candidate.key)} '
-              '${route.model} answered $status, falling back');
+              '${route.model} answered ${reply.status}, falling back');
           continue;
         }
         if (nowPaused) return paused();
-        return Response(status,
-            body: responseBody, headers: {'Content-Type': 'application/json'});
+        return reply.toResponse();
       }
-      await _recordAiPaid(candidate.key, route, responseBody);
-      await _logAiCall(
-          user,
-          'Assistant · ${aiModeRoutes.displayName(meteredMode)}',
-          route,
-          responseBody);
-      var tokens = 0;
-      try {
-        final decoded = jsonDecode(responseBody) as Map<String, dynamic>;
-        tokens = (decoded['usage']?['total_tokens'] as num?)?.toInt() ?? 0;
-      } catch (_) {}
-      // If the upstream somehow omits usage, charge a conservative flat
-      // amount so metering can't be sidestepped by malformed responses.
-      await aiUsage.charge(
-          user.id, tokens > 0 ? tokens : 500, meteredMode, budget,
-          effortTenths: effort.weightTenths);
-      return Response(status,
-          body: responseBody, headers: {'Content-Type': 'application/json'});
+      return reply.toResponse(onComplete: (responseBody) async {
+        var tokens = 0;
+        try {
+          final decoded = jsonDecode(responseBody) as Map<String, dynamic>;
+          tokens = (decoded['usage']?['total_tokens'] as num?)?.toInt() ?? 0;
+        } catch (_) {}
+        // Interrupted streams and responses without usage get the same floor.
+        await aiUsage.charge(
+            user.id, tokens > 0 ? tokens : 500, meteredMode, budget,
+            effortTenths: effort.weightTenths);
+        await _logAiCall(
+            user,
+            'Assistant · ${aiModeRoutes.displayName(meteredMode)}',
+            route,
+            responseBody);
+        await _recordAiPaid(candidate.key, route, responseBody);
+      });
     }
     return paused();
   }
@@ -5495,31 +5509,26 @@ class Api {
       'model': kSupportMistralModel,
       'max_tokens': (maxTokensRaw is int ? maxTokensRaw : 1024).clamp(1, 4096),
     };
-    const url = 'https://api.mistral.ai/v1/chat/completions';
+    const route = AiModeRoute(AiUpstream.mistral, kSupportMistralModel);
 
     try {
-      final (status, responseBody) = await _postJsonWithRetry(
-        Uri.parse(url),
-        {HttpHeaders.authorizationHeader: 'Bearer ${config.mistralApiKey}'},
-        jsonEncode(upstreamBody),
+      final reply = await _openAiChatReply(
+        route,
+        upstreamBody,
+        stream: body['stream'] == true,
         timeout: const Duration(seconds: 30),
       );
-      if (status == 200 && isNewUserTurn) {
-        await aiUsage.recordSupportMessage(user.id);
-        _supportTurns[user.id] = (
-          atMs: DateTime.now().millisecondsSinceEpoch,
-          followUps: 0,
-        );
-      }
-      if (status == 200) {
-        await _logAiCall(
-            user,
-            'Luma Support',
-            AiModeRoute(AiUpstream.mistral, upstreamBody['model'] as String),
-            responseBody);
-      }
-      return Response(status,
-          body: responseBody, headers: {'Content-Type': 'application/json'});
+      if (reply.status != 200) return reply.toResponse();
+      return await reply.toResponse(onComplete: (responseBody) async {
+        if (isNewUserTurn) {
+          await aiUsage.recordSupportMessage(user.id);
+          _supportTurns[user.id] = (
+            atMs: DateTime.now().millisecondsSinceEpoch,
+            followUps: 0,
+          );
+        }
+        await _logAiCall(user, 'Luma Support', route, responseBody);
+      });
     } catch (e) {
       return errorResponse(502, 'upstream_error', 'Could not reach Mistral.');
     }

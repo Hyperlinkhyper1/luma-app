@@ -39,7 +39,16 @@ sealed class ChatTurnActivity {
           })
             if (states[state] case final value?
                 when value != ChatToolState.running)
-              ChatToolActivity(name, value),
+              ChatToolActivity(
+                name,
+                value,
+                memoryScope: entry['memoryScope'] is String
+                    ? entry['memoryScope'] as String
+                    : null,
+                memoryTitle: entry['memoryTitle'] is String
+                    ? entry['memoryTitle'] as String
+                    : null,
+              ),
       ];
     } on FormatException {
       return const [];
@@ -57,11 +66,23 @@ final class ChatCommentary extends ChatTurnActivity {
 }
 
 final class ChatToolActivity extends ChatTurnActivity {
-  const ChatToolActivity(this.name, this.state);
+  const ChatToolActivity(
+    this.name,
+    this.state, {
+    this.memoryScope,
+    this.memoryTitle,
+  });
 
   final String name;
   final ChatToolState state;
+  final String? memoryScope;
+  final String? memoryTitle;
 
   @override
-  Map<String, String> toJson() => {'tool': name, 'state': state.name};
+  Map<String, String> toJson() => {
+    'tool': name,
+    'state': state.name,
+    'memoryScope': ?memoryScope,
+    'memoryTitle': ?memoryTitle,
+  };
 }

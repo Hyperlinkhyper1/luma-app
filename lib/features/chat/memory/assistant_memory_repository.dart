@@ -170,6 +170,7 @@ class AssistantMemoryRepository extends ChangeNotifier {
   final Future<Directory> Function() _supportDirectoryProvider;
   late final Future<void> _ready;
   File? _file;
+  Future<void> _pendingUpdate = Future.value();
 
   List<AssistantMemoryEntry> _entries = [];
   AssistantUserProfile _profile = const AssistantUserProfile();
@@ -235,8 +236,8 @@ class AssistantMemoryRepository extends ChangeNotifier {
 
   void _sort() => _entries.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
-  Map<String, Object?> _snapshot() => {
-    'entries': _entries.map((e) => e.toJson()).toList(),
+  Map<String, Object?> _snapshot([List<AssistantMemoryEntry>? entries]) => {
+    'entries': (entries ?? _entries).map((e) => e.toJson()).toList(),
     'profile': _profile.toJson(),
     'memoryEnabled': _memoryEnabled,
     'language': _languageCode,
@@ -244,16 +245,34 @@ class AssistantMemoryRepository extends ChangeNotifier {
     'textSize': _textSize.name,
   };
 
-  Future<void> _changed() async {
-    notifyListeners();
+  Future<T> _update<T>(Future<T> Function() operation) {
+    final next = _pendingUpdate.then((_) async {
+      await _ready;
+      return operation();
+    });
+    _pendingUpdate = next.then<void>((_) {}, onError: (Object _) {});
+    return next;
+  }
+
+  Future<void> _persist({
+    List<AssistantMemoryEntry>? entries,
+    bool bestEffort = false,
+  }) async {
     try {
       final file = await _storageFile();
-      await file.writeAsString(jsonEncode(_snapshot()), flush: true);
+      final tmp = File('${file.path}.tmp');
+      await tmp.writeAsString(jsonEncode(_snapshot(entries)), flush: true);
+      await tmp.rename(file.path);
     } catch (_) {
-      // Best effort, like the other JSON stores: the in-memory state stays
-      // usable and the next change tries the write again.
+      if (!bestEffort) rethrow;
     }
   }
+
+  Future<void> _change(VoidCallback apply) => _update(() async {
+    apply();
+    notifyListeners();
+    await _persist(bestEffort: true);
+  });
 
   /// Snapshot for the sync collection.
   Future<Object?> exportData() async {
@@ -262,36 +281,21 @@ class AssistantMemoryRepository extends ChangeNotifier {
   }
 
   /// Replaces everything with a synced snapshot.
-  Future<void> importData(Object? data) async {
-    await _ready;
-    _apply(data);
-    await _changed();
-  }
+  Future<void> importData(Object? data) => _change(() => _apply(data));
 
-  Future<void> setProfile(AssistantUserProfile profile) async {
-    _profile = profile;
-    await _changed();
-  }
+  Future<void> setProfile(AssistantUserProfile profile) =>
+      _change(() => _profile = profile);
 
-  Future<void> setMemoryEnabled(bool enabled) async {
-    _memoryEnabled = enabled;
-    await _changed();
-  }
+  Future<void> setMemoryEnabled(bool enabled) =>
+      _change(() => _memoryEnabled = enabled);
 
-  Future<void> setLanguageCode(String code) async {
-    _languageCode = assistantLanguageByCode(code).code;
-    await _changed();
-  }
+  Future<void> setLanguageCode(String code) =>
+      _change(() => _languageCode = assistantLanguageByCode(code).code);
 
-  Future<void> setFont(ChatFont font) async {
-    _font = font;
-    await _changed();
-  }
+  Future<void> setFont(ChatFont font) => _change(() => _font = font);
 
-  Future<void> setTextSize(ChatTextSize size) async {
-    _textSize = size;
-    await _changed();
-  }
+  Future<void> setTextSize(ChatTextSize size) =>
+      _change(() => _textSize = size);
 
   /// Creates or replaces an entry; returns its id.
   Future<String> saveEntry({
@@ -300,53 +304,83 @@ class AssistantMemoryRepository extends ChangeNotifier {
     required String title,
     String description = '',
     required String body,
+  }) => _update(() async {
+    final entry = await _saveEntry(
+      id: id,
+      section: section,
+      title: title,
+      description: description,
+      body: body,
+      bestEffort: true,
+    );
+    return entry.id;
+  });
+
+  Future<AssistantMemoryEntry> _saveEntry({
+    String? id,
+    required MemorySection section,
+    required String title,
+    required String description,
+    required String body,
+    bool bestEffort = false,
   }) async {
+    final now = DateTime.now();
     final entry = AssistantMemoryEntry(
-      id: id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+      id: id ?? now.microsecondsSinceEpoch.toString(),
       section: section,
       title: title.trim().isEmpty ? currentL.commonUntitled : title.trim(),
       description: description.trim(),
       body: body.trim(),
-      updatedAt: DateTime.now(),
+      updatedAt: now,
     );
-    _entries.removeWhere((e) => e.id == entry.id);
-    _entries.add(entry);
-    _sort();
-    await _changed();
-    return entry.id;
+    final entries = [..._entries.where((e) => e.id != entry.id), entry]
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    await _persist(entries: entries, bestEffort: bestEffort);
+    _entries = entries;
+    notifyListeners();
+    return entry;
   }
 
-  Future<void> deleteEntry(String id) async {
-    _entries.removeWhere((e) => e.id == id);
-    await _changed();
-  }
+  Future<void> deleteEntry(String id) =>
+      _change(() => _entries.removeWhere((e) => e.id == id));
 
-  Future<void> clearMemory() async {
-    _entries = [];
-    await _changed();
-  }
+  Future<void> clearMemory() => _change(() => _entries = []);
 
-  /// What the assistant's `remember` tool calls: adds [fact] as a new line
-  /// to the entry titled [title] in [section] (case-insensitive), creating
-  /// the entry when there is none. A fact already on the page is skipped.
+  /// Adds [fact] as a new line to the page titled [title] in [section].
   Future<AssistantMemoryEntry> remember({
     required MemorySection section,
     required String title,
     required String fact,
     String? description,
-  }) async {
+  }) => rememberFacts(
+    section: section,
+    title: title,
+    facts: [fact],
+    description: description,
+  );
+
+  /// Appends facts to the existing page, optionally as bullets under a
+  /// shared heading. A successful result means the updated page is on disk.
+  Future<AssistantMemoryEntry> rememberFacts({
+    required MemorySection section,
+    required String title,
+    required List<String> facts,
+    String? heading,
+    String? description,
+  }) => _update(() async {
+    if (!_memoryEnabled) throw StateError('Memory is switched off.');
     final key = title.trim().toLowerCase();
     final existing = _entries
         .where((e) => e.section == section && e.title.toLowerCase() == key)
         .firstOrNull;
-    final line = fact.trim();
-    final lines = [
-      ...?existing?.body.split('\n').where((l) => l.trim().isNotEmpty),
-    ];
-    if (!lines.any((l) => l.trim().toLowerCase() == line.toLowerCase())) {
-      lines.add(line);
+    final lines = existing == null ? <String>[] : existing.body.split('\n');
+    final group = heading?.trim() ?? '';
+    if (group.isEmpty) {
+      _appendFacts(lines, facts);
+    } else {
+      _appendGroupedFacts(lines, group, facts);
     }
-    final id = await saveEntry(
+    return _saveEntry(
       id: existing?.id,
       section: section,
       title: existing?.title ?? title,
@@ -355,14 +389,78 @@ class AssistantMemoryRepository extends ChangeNotifier {
           : existing?.description ?? '',
       body: lines.join('\n'),
     );
-    return _entries.firstWhere((e) => e.id == id);
+  });
+
+  static void _appendFacts(List<String> lines, List<String> facts) {
+    final known = lines.map((line) => line.trim().toLowerCase()).toSet();
+    for (final fact in facts.map((fact) => fact.trim())) {
+      if (fact.isNotEmpty && known.add(fact.toLowerCase())) lines.add(fact);
+    }
+  }
+
+  static void _appendGroupedFacts(
+    List<String> lines,
+    String heading,
+    List<String> facts,
+  ) {
+    String headingKey(String text) => text
+        .trim()
+        .replaceFirst(RegExp(r':$'), '')
+        .replaceAll('’', "'")
+        .toLowerCase();
+    String itemText(String text) =>
+        text.trim().replaceFirst(RegExp(r'^-\s+'), '');
+    String itemKey(String text) => itemText(text)
+        .toLowerCase()
+        .replaceFirst(RegExp(r'^an?\s+'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
+
+    final incoming = {for (final fact in facts) itemKey(fact): itemText(fact)};
+    final key = headingKey(heading);
+    var start = lines.indexWhere((line) => headingKey(line) == key);
+    final previousFacts = <String>[];
+    if (start == -1) {
+      final prefix = '$key ';
+      lines.removeWhere((line) {
+        final text = line.trim();
+        if (!headingKey(text).startsWith(prefix)) return false;
+        final legacy = text.substring(prefix.length).trim();
+        final parts = legacy.split(RegExp(r'\s+and\s+', caseSensitive: false));
+        if (parts.length > 1 &&
+            parts.every((part) => incoming.containsKey(itemKey(part)))) {
+          previousFacts.addAll(parts);
+        } else {
+          previousFacts.add(legacy);
+        }
+        return true;
+      });
+      if (lines.isNotEmpty && lines.last.trim().isNotEmpty) lines.add('');
+      start = lines.length;
+      lines.add(heading);
+    }
+
+    var end = start + 1;
+    while (end < lines.length && lines[end].startsWith('- ')) {
+      previousFacts.add(lines[end].substring(2));
+      end++;
+    }
+    final items = <String>[];
+    final known = <String>{};
+    for (final fact in [...previousFacts, ...facts]) {
+      final item = itemText(fact);
+      final key = itemKey(item);
+      if (item.isNotEmpty && known.add(key)) {
+        items.add('- ${incoming[key] ?? item}');
+      }
+    }
+    lines.replaceRange(start + 1, end, items);
   }
 
   /// The block appended to the assistant's system prompt: reply language,
   /// the User tab's profile, and — when memory is on — the memory pages,
   /// newest first and capped at [maxPromptMemoryChars]. Empty when there is
   /// nothing to say.
-  String promptContext() {
+  String promptContext({bool canRemember = true}) {
     final out = StringBuffer();
     final language = assistantLanguageByCode(_languageCode);
     if (language.code != 'auto') {
@@ -403,11 +501,16 @@ class AssistantMemoryRepository extends ChangeNotifier {
         );
         out.write(memory);
       }
-      out.writeln(
-        'When the user shares a lasting fact about themselves — a '
-        'preference, project, device, routine — save it with the remember '
-        'tool. Never save passwords, keys or other secrets.',
-      );
+      if (canRemember) {
+        out.writeln(
+          'Use the remember tool when the user shares lasting facts, including '
+          'follow-ups that add to an existing memory. Save distinct details '
+          'as separate facts in the same page. To reformat an existing list, '
+          'reuse its lead-in and include every detail in the group. Wait for '
+          'a successful tool result before saying what was saved and where. '
+          'Never save secrets.',
+        );
+      }
     }
     return out.toString().trim();
   }

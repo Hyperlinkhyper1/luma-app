@@ -54,7 +54,7 @@ void main() {
     await tester.pumpWidget(_host(memory, const AssistantSettingsView()));
     expect(find.text('Response language'), findsOneWidget);
 
-    await tester.tap(find.text('Mono'));
+    await tester.runAsync(() => tester.tap(find.text('Mono')));
     await tester.pump();
     expect(memory.font, ChatFont.mono);
 
@@ -63,23 +63,32 @@ void main() {
     expect(find.text('Nothing remembered yet'), findsOneWidget);
 
     await tester.runAsync(
-      () => memory.saveEntry(
+      () => memory.rememberFacts(
         section: MemorySection.topics,
         title: 'Hardware',
         description: "The user's PC hardware",
-        body: 'RTX 4070',
+        heading: "Ayden's PC has",
+        facts: ['AMD Radeon RX 9060 XT', 'AMD Ryzen 5 7500X3D', '16 GB RAM'],
       ),
     );
     await tester.pump();
     expect(find.text('Topics'), findsOneWidget);
     expect(find.text('Hardware'), findsOneWidget);
     expect(find.text("The user's PC hardware"), findsOneWidget);
+    await tester.tap(find.text('Hardware'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text("Ayden's PC has\n- AMD Radeon RX 9060 XT\n- AMD Ryzen 5 7500X3D\n- 16 GB RAM"),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('User').first);
     await tester.pump();
     await tester.enterText(find.byType(TextField).first, 'Ayden');
     await tester.pump();
-    await tester.tap(find.text('Save'));
+    await tester.runAsync(() => tester.tap(find.text('Save')));
     await tester.pump();
     expect(memory.profile.callMe, 'Ayden');
     expect(memory.promptContext(), contains('Call them: Ayden'));

@@ -65,15 +65,44 @@ class AiToolRegistry {
         if (_memory?.memoryEnabled ?? false)
           const AiToolDefinition(
             name: 'remember',
-            description: 'Save one lasting fact about the user to memory so it carries over to future chats. Use section "you" for who they are, "topics" for things like hardware, games, tastes or tools, and "areas" for ongoing projects. Reuse an existing page title when one fits. Never store secrets.',
+            description:
+                'Save lasting facts to a memory page for future chats. Put each '
+                'distinct detail in its own facts item, even when the user gives '
+                'several in one sentence. Reuse the page title and heading when '
+                'adding to an existing list. Never store secrets.',
             parameters: {
-              'type': 'object', 'properties': {
-                'section': {'type': 'string', 'enum': ['you', 'topics', 'areas']},
-                'scope': {'type': 'string', 'enum': ['global', 'project'], 'description': 'Use project for facts specific to the current project; global for preferences about the user that apply to all chats.'},
-                'title': {'type': 'string', 'description': 'Short page title, e.g. "Hardware" or "Profile".'},
-                'fact': {'type': 'string', 'description': 'The fact, as one short sentence.'},
-                'description': {'type': 'string', 'description': 'One-line summary of the page, for a new page.'},
-              }, 'required': ['section', 'title', 'fact'],
+              'type': 'object',
+              'properties': {
+                'section': {
+                  'type': 'string',
+                  'enum': ['you', 'topics', 'areas'],
+                  'description': 'Use you for the user’s profile, topics for their hardware, games, tastes or tools, and areas for ongoing work.',
+                },
+                'scope': {
+                  'type': 'string',
+                  'enum': ['global', 'project'],
+                  'description': 'Use project for facts specific to the current project and global for facts that apply across chats.',
+                },
+                'title': {
+                  'type': 'string',
+                  'description': 'Short page title, e.g. "Hardware" or "Profile".',
+                },
+                'heading': {
+                  'type': 'string',
+                  'description': 'Shared lead-in for a bulleted list on a global memory page, such as "Their PC has". Use the same heading to add to an existing list.',
+                },
+                'facts': {
+                  'type': 'array',
+                  'items': {'type': 'string'},
+                  'minItems': 1,
+                  'description': 'One detail per item. With a heading, write only what follows the lead-in. For PC hardware, put the graphics card, processor and RAM in separate items.',
+                },
+                'description': {
+                  'type': 'string',
+                  'description': 'One-line summary of the page, for a new page.',
+                },
+              },
+              'required': ['section', 'title', 'facts'],
             },
           ),
         const AiToolDefinition(
@@ -167,13 +196,43 @@ class AiToolRegistry {
               {'status': 'unavailable', 'message': 'Web search needs an approved Luma account.'};
         case 'remember':
           final memory = _memory;
-          if (memory == null || !memory.memoryEnabled) return {'status': 'error', 'message': 'Memory is switched off.'};
-          final section = MemorySection.values.asNameMap()[input['section']] ?? MemorySection.topics;
+          if (memory == null || !memory.memoryEnabled) {
+            return {'status': 'unavailable', 'message': 'Memory is switched off.'};
+          }
+          final section = MemorySection.values.asNameMap()[input['section']] ??
+              MemorySection.topics;
           final title = (input['title'] as String?)?.trim() ?? '';
-          final fact = (input['fact'] as String?)?.trim() ?? '';
-          if (title.isEmpty || fact.isEmpty) return _missing(title.isEmpty ? 'title' : 'fact');
-          final entry = await memory.remember(section: section, title: title, fact: fact, description: input['description'] as String?);
-          return {'status': 'saved', 'title': entry.title, 'section': entry.section.name};
+          final facts = memoryFacts(input);
+          if (title.isEmpty || facts.isEmpty) {
+            return _missing(title.isEmpty ? 'title' : 'facts');
+          }
+          final heading = input['heading'] as String?;
+          if (heading?.contains(RegExp(r'[\r\n]')) ?? false) {
+            return {
+              'status': 'invalid',
+              'message': 'The shared heading must fit on one line.',
+            };
+          }
+          try {
+            final entry = await memory.rememberFacts(
+              section: section,
+              title: title,
+              facts: facts,
+              heading: heading,
+              description: input['description'] as String?,
+            );
+            return {
+              'status': 'saved',
+              'scope': 'global',
+              'title': entry.title,
+              'section': entry.section.name,
+            };
+          } catch (_) {
+            return {
+              'status': 'error',
+              'message': 'Luma could not save those facts to Memory.',
+            };
+          }
         case 'install_plugin':
           final id = input['plugin_id'] as String?;
           if (id == null || id.isEmpty) return _missing('plugin_id');
@@ -269,6 +328,23 @@ class AiToolRegistry {
     } catch (e) {
       return {'status': 'error', 'message': e.toString()};
     }
+  }
+
+  static List<String> memoryFacts(Map<String, dynamic> input) {
+    if (input['facts'] case final List facts) {
+      final items = <String>[];
+      for (final raw in facts) {
+        if (raw is! String) return [];
+        final fact = raw.trim();
+        if (fact.isEmpty || fact.contains(RegExp(r'[\r\n]'))) return [];
+        items.add(fact);
+      }
+      return items;
+    }
+    if (input['fact'] case final String fact when fact.trim().isNotEmpty) {
+      return [fact.trim()];
+    }
+    return [];
   }
 
   static Map<String, dynamic> _missing(String key) => {'status': 'needs_info', 'message': 'Missing $key; ask the user and retry.'};

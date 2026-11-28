@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -5,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../../../l10n/current_l.dart';
 import '../../../sync/server_access.dart';
 import 'ai_client.dart';
+import 'chat_event_stream.dart';
 
 /// Shared implementation for providers that speak the OpenAI-style
 /// `/chat/completions` wire format (OpenAI itself, Mistral's La Plateforme,
@@ -112,7 +114,7 @@ class OpenAiCompatibleClient implements AiClient {
     String? metadataJson;
     AiTokenUsage? usage;
     while (true) {
-      final response = await _send(apiKey, messages, toolSchemas);
+      final response = await _send(apiKey, messages, toolSchemas, onText);
       usage = addAiUsage(usage, _usageFrom(response));
       final choices = response['choices'] as List;
       final message =
@@ -144,11 +146,14 @@ class OpenAiCompatibleClient implements AiClient {
         'role': 'assistant',
         'content': message['content'],
         'tool_calls': toolCalls,
+        if (message['reasoning_details'] case final List details)
+          'reasoning_details': details,
       });
       if (message['content'] case final String text
           when text.trim().isNotEmpty) {
         onCommentary?.call(text.trim());
       }
+      onText?.call('');
       for (final call in toolCalls) {
         final fn = call['function'] as Map<String, dynamic>;
         final name = fn['name'] as String;
@@ -203,6 +208,7 @@ class OpenAiCompatibleClient implements AiClient {
     String apiKey,
     List<Map<String, dynamic>> messages,
     List<Map<String, dynamic>> tools,
+    AiTextProgress? onText,
   ) async {
     final body = <String, dynamic>{
       'model': defaultModel,
@@ -212,49 +218,153 @@ class OpenAiCompatibleClient implements AiClient {
       if (reasoningEffort != null) 'reasoning_effort': reasoningEffort,
       if (disableResponseStorage) 'store': false,
       ...extraBody,
+      if (onText != null) 'stream': true,
+      if (onText != null && !viaLumaServer)
+        'stream_options': {'include_usage': true},
     };
 
     final client = viaLumaServer ? GatedServerClient() : http.Client();
-    final http.Response res;
     try {
-      res = await client
-          .post(
-            Uri.parse(baseUrl),
-            headers: {
-              'Authorization': 'Bearer $apiKey',
-              'Content-Type': 'application/json',
-              ...extraHeaders,
-            },
-            body: jsonEncode(body),
-          )
-          .timeout(timeout);
+      final request = http.Request('POST', Uri.parse(baseUrl))
+        ..headers.addAll({
+          'Authorization': 'Bearer $apiKey',
+          'Content-Type': 'application/json',
+          ...extraHeaders,
+        })
+        ..body = jsonEncode(body);
+      final res = await client.send(request).timeout(timeout);
+      final bytes = res.stream.timeout(timeout);
+      if (res.statusCode == 200 &&
+          res.headers['content-type']?.startsWith('text/event-stream') ==
+              true) {
+        return await _readStream(bytes, onText);
+      }
+      final responseBody = await bytes.transform(utf8.decoder).join();
+      if (res.statusCode == 401) {
+        throw AiAuthError(currentL.aiClientKeyRejected(providerLabel));
+      }
+      if (res.statusCode == 429) {
+        throw AiRateLimitError(
+          _messageFromBody(responseBody) ?? currentL.aiClientRateLimited,
+        );
+      }
+      if (res.statusCode != 200) {
+        throw AiApiError(
+          _messageFromBody(responseBody) ??
+              currentL.aiClientApiError(providerLabel, res.statusCode),
+        );
+      }
+      return jsonDecode(responseBody) as Map<String, dynamic>;
     } on ServerAccessDeniedException catch (e) {
       throw AiAuthError(e.message);
-    } catch (e) {
+    } on http.ClientException catch (e) {
+      throw AiNetworkError(currentL.aiClientUnreachable(providerLabel, '$e'));
+    } on TimeoutException catch (e) {
       throw AiNetworkError(currentL.aiClientUnreachable(providerLabel, '$e'));
     } finally {
       client.close();
     }
-
-    if (res.statusCode == 401) {
-      throw AiAuthError(currentL.aiClientKeyRejected(providerLabel));
-    }
-    if (res.statusCode == 429) {
-      // Surface the server's own wording when it explains the limit (e.g.
-      // the sync server's usage budgets) instead of a generic message.
-      throw AiRateLimitError(
-        _messageFromBody(res.body) ?? currentL.aiClientRateLimited,
-      );
-    }
-    if (res.statusCode != 200) {
-      throw AiApiError(
-        _messageFromBody(res.body) ??
-            currentL.aiClientApiError(providerLabel, res.statusCode),
-      );
-    }
-
-    return jsonDecode(res.body) as Map<String, dynamic>;
   }
+
+  Future<Map<String, dynamic>> _readStream(
+    Stream<List<int>> bytes,
+    AiTextProgress? onText,
+  ) async {
+    final text = StringBuffer();
+    final calls = <int, Map<String, dynamic>>{};
+    final reasoning = <Object?>[];
+    final response = <String, dynamic>{};
+    var finished = false;
+    await for (final data in chatEventData(bytes)) {
+      if (data == '[DONE]') {
+        finished = true;
+        break;
+      }
+      final chunk = jsonDecode(data) as Map<String, dynamic>;
+      if (chunk['error'] != null) {
+        throw AiApiError(
+          _messageFromBody(data) ??
+              currentL.aiClientApiError(providerLabel, 502),
+        );
+      }
+      if (chunk['model'] case final String model) response['model'] = model;
+      if (chunk['usage'] case final Map usage) response['usage'] = usage;
+      final choices = chunk['choices'] as List?;
+      if (choices == null || choices.isEmpty) continue;
+      final choice = choices.first as Map<String, dynamic>;
+      if (choice['finish_reason'] case final String reason) {
+        if (reason == 'error') {
+          throw AiApiError(currentL.aiClientApiError(providerLabel, 502));
+        }
+        finished = true;
+      }
+      final delta = choice['delta'] as Map<String, dynamic>?;
+      if (delta == null) continue;
+      final content = _visibleText(delta['content']);
+      if (content.isNotEmpty) {
+        text.write(content);
+        onText?.call(text.toString().trimLeft());
+      }
+      if (delta['reasoning_details'] case final List details) {
+        reasoning.addAll(details);
+      }
+      if (delta['tool_calls'] case final List toolDeltas) {
+        for (final (position, raw) in toolDeltas.indexed) {
+          final fragment = raw as Map<String, dynamic>;
+          // Gemini can send complete tool calls without an index.
+          final index =
+              fragment['index'] as int? ??
+              (fragment['id'] != null ? calls.length : position);
+          final call = calls.putIfAbsent(index, () => {});
+          for (final key in fragment.keys) {
+            if (key != 'index' && key != 'function' && fragment[key] != null) {
+              call[key] = fragment[key];
+            }
+          }
+          if (fragment['function'] case final Map fn) {
+            final function =
+                call.putIfAbsent('function', () => <String, dynamic>{})
+                    as Map<String, dynamic>;
+            if (fn['name'] case final String name) function['name'] = name;
+            if (fn['arguments'] case final String args) {
+              function['arguments'] = '${function['arguments'] ?? ''}$args';
+            } else if (fn['arguments'] case final Map args) {
+              function['arguments'] = args;
+            }
+          }
+        }
+      }
+    }
+    if (!finished) {
+      throw http.ClientException('The response stream ended early.');
+    }
+
+    final indexes = calls.keys.toList()..sort();
+    return {
+      ...response,
+      'choices': [
+        {
+          'message': {
+            'content': text.isEmpty ? null : text.toString(),
+            if (indexes.isNotEmpty)
+              'tool_calls': [for (final i in indexes) calls[i]],
+            if (reasoning.isNotEmpty) 'reasoning_details': reasoning,
+          },
+        },
+      ],
+    };
+  }
+
+  static String _visibleText(Object? content) => switch (content) {
+    String text => text,
+    List parts =>
+      parts
+          .whereType<Map>()
+          .where((part) => part['type'] == 'text')
+          .map((part) => part['text'] as String? ?? '')
+          .join(),
+    _ => '',
+  };
 
   /// Reads the OpenAI-shape `usage` block. Cached input is reported inside
   /// `prompt_tokens` there, so it is split back out; and Gemini leaves its

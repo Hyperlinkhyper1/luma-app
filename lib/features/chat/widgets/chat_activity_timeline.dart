@@ -54,6 +54,14 @@ class _ToolRow extends StatelessWidget {
       'web_search' => (t.assistantActivitySearchWeb, Icons.language_rounded),
       'search_notes' => (t.assistantActivitySearchNotes, Icons.search_rounded),
       'create_note' => (t.assistantActivityWriteNote, Icons.edit_note_rounded),
+      'remember' when tool.memoryScope == 'global' => (
+        '${t.assistantProjectMemorySaved} · ${tool.memoryTitle}',
+        Icons.psychology_outlined,
+      ),
+      'remember' when tool.memoryScope == 'project' => (
+        '${t.assistantProjectMemory} · ${tool.memoryTitle}',
+        Icons.psychology_outlined,
+      ),
       'create_artifact' || 'create_office_file' => (
         t.assistantActivityCreateFile,
         Icons.note_add_outlined,
