@@ -52,3 +52,6 @@ app.*.map.json
 
 # Local output directories
 /graphify-out/
+
+# Scratch output of the doc-gen diagram renderer, including a headless Chrome profile
+.pws-diagram-work/
