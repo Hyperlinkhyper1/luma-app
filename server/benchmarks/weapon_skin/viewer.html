@@ -76,6 +76,7 @@
   <p id="status" role="status">Loading skin…</p>
   <script type="application/json" id="weapon-skin">__LUMA_WEAPON_SKIN_JSON__</script>
   <script type="application/octet-stream" id="awp-model">__LUMA_AWP_GLB__</script>
+  <script type="application/octet-stream" id="workshop-awp-gzip"></script>
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
@@ -271,6 +272,14 @@ __LUMA_WORKSHOP_AWP_JS__
         workshopInput.value = '';
         if (file) void showWorkshop(file, true);
       });
+      const embedded = await embeddedWorkshopFile().catch(() => null);
+      if (embedded) {
+        await showWorkshop(embedded, false);
+        if (displayed) {
+          changeButton.hidden = true;
+          return;
+        }
+      }
       const previous = await localWorkshopFile().catch(() => null);
       if (previous) await showWorkshop(previous, false);
       if (!displayed) {

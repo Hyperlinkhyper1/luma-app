@@ -17,6 +17,14 @@ const workshopZones = {
 
 const workshopZoneNames = Object.keys(workshopZones);
 
+async function embeddedWorkshopFile() {
+  const encoded = document.getElementById('workshop-awp-gzip').textContent.trim();
+  if (!encoded) return null;
+  const compressed = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
+  const { gunzipSync } = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/fflate.module.js');
+  return new Blob([gunzipSync(compressed)]);
+}
+
 async function verifyWorkshopAwp(file) {
   if (file.size !== workshopAwpSize) throw new Error(workshopFileHint);
   const bytes = await file.arrayBuffer();

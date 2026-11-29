@@ -89,13 +89,12 @@ runtime mesh can both be rebuilt with
 `blender --background --python tool/weapon_skin/build_awp.py` from the
 repository root.
 
-Open a Weapon Skin result, select **Load CS2 AWP**, and choose
-`weapon_snip_awp.obj` from
-[Valve’s CS2 Workshop resources](https://www.counter-strike.net/workshop/workshopresources).
-The viewer applies the skin to the original geometry on your device and
-remembers the file across results where the browser supports local storage.
-Previously saved results open in the current viewer with their original
-recipes.
+The Luma app downloads the AWP from
+[Valve’s CS2 Workshop resources](https://www.counter-strike.net/workshop/workshopresources)
+the first time you open a Weapon Skin result and stores the verified mesh
+on your device. Previously saved results open in the current viewer with
+their original recipes. A standalone viewer can also open
+`weapon_snip_awp.obj` through **Load CS2 AWP**.
 
 ### Registering a finished scene directly
 

@@ -354,7 +354,10 @@ class _SceneTestPageState extends State<SceneTestPage> {
               ),
             );
           }
-          return _SceneWebview(path: snapshot.data!.path);
+          return _SceneWebview(
+            path: snapshot.data!.path,
+            useWorkshopAwp: _test.kind == 'weapon_skin',
+          );
         },
       ),
     );
@@ -362,9 +365,10 @@ class _SceneTestPageState extends State<SceneTestPage> {
 }
 
 class _SceneWebview extends StatefulWidget {
-  const _SceneWebview({required this.path});
+  const _SceneWebview({required this.path, required this.useWorkshopAwp});
 
   final String path;
+  final bool useWorkshopAwp;
 
   @override
   State<_SceneWebview> createState() => _SceneWebviewState();
@@ -382,6 +386,7 @@ class _SceneWebviewState extends State<_SceneWebview> {
           child: BenchmarkWebview(
             key: ValueKey(widget.path),
             path: widget.path,
+            useWorkshopAwp: widget.useWorkshopAwp,
             onLoaded: () {
               if (mounted) setState(() => _loading = false);
             },

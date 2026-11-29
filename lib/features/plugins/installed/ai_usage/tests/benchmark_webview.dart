@@ -11,6 +11,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../_shared/windows_webview.dart';
+import 'workshop_awp_asset.dart';
 
 /// The Content-Security-Policy a downloaded benchmark scene runs under. Scenes
 /// are LLM-written and come from the luma server, so they are untrusted code:
@@ -52,14 +53,35 @@ String withSceneCsp(String html) {
 
 /// Writes the scene at [path] next to itself with [withSceneCsp] applied and
 /// returns the copy's path. A copy newer than the scene is reused.
-Future<String> sandboxedScene(String path) async {
+Future<String> sandboxedScene(
+  String path, {
+  Future<Uint8List> Function()? workshopAwp,
+}) async {
   final source = File(path);
-  final copy = File('$path.sandboxed.html');
-  if (await copy.exists() &&
-      !(await copy.lastModified()).isBefore(await source.lastModified())) {
+  final updatedAt = await source.lastModified();
+  final defaultCopy = File('$path.sandboxed.html');
+  final workshopCopy = File('$path.workshop.sandboxed.html');
+  var copy = workshopAwp == null ? defaultCopy : workshopCopy;
+
+  Future<bool> fresh(File file) async =>
+      await file.exists() && !(await file.lastModified()).isBefore(updatedAt);
+
+  if (await fresh(copy)) {
     return copy.path;
   }
-  final html = utf8.decode(await source.readAsBytes(), allowMalformed: true);
+  var html = utf8.decode(await source.readAsBytes(), allowMalformed: true);
+  if (workshopAwp != null) {
+    copy = defaultCopy;
+    if (html.contains(workshopAwpSlot)) {
+      try {
+        html = embedWorkshopAwp(html, await workshopAwp());
+        copy = workshopCopy;
+      } catch (_) {
+        // Let the viewer's local file picker take over if Valve is unreachable.
+      }
+    }
+    if (await fresh(copy)) return copy.path;
+  }
   final temp = File('${copy.path}.${DateTime.now().microsecondsSinceEpoch}');
   await temp.writeAsString(withSceneCsp(html), flush: true);
   await temp.rename(copy.path);
@@ -76,6 +98,7 @@ class BenchmarkWebview extends StatefulWidget {
     this.path,
     this.assetPath,
     this.html,
+    this.useWorkshopAwp = false,
     this.onLoaded,
     this.onMessage,
     this.onError,
@@ -89,6 +112,7 @@ class BenchmarkWebview extends StatefulWidget {
   final String? path;
   final String? assetPath;
   final String? html;
+  final bool useWorkshopAwp;
   final VoidCallback? onLoaded;
   final ValueChanged<dynamic>? onMessage;
   final ValueChanged<String>? onError;
@@ -156,14 +180,18 @@ class _BenchmarkWebviewState extends State<BenchmarkWebview> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.path != widget.path ||
         oldWidget.assetPath != widget.assetPath ||
-        oldWidget.html != widget.html) {
+        oldWidget.html != widget.html ||
+        oldWidget.useWorkshopAwp != widget.useWorkshopAwp) {
       _loadedFallback?.cancel();
       unawaited(_messages?.cancel());
       _messages = null;
       _loadedFired = false;
       _failed = false;
       _error = null;
-      if (oldWidget.path != widget.path) _prepare();
+      if (oldWidget.path != widget.path ||
+          oldWidget.useWorkshopAwp != widget.useWorkshopAwp) {
+        _prepare();
+      }
     }
   }
 
@@ -172,7 +200,10 @@ class _BenchmarkWebviewState extends State<BenchmarkWebview> {
     final generation = ++_preparing;
     _scenePath = null;
     if (path == null || !BenchmarkWebview.supported) return;
-    sandboxedScene(path).then(
+    sandboxedScene(
+      path,
+      workshopAwp: widget.useWorkshopAwp ? loadWorkshopAwp : null,
+    ).then(
       (copy) {
         if (mounted && generation == _preparing) {
           setState(() => _scenePath = copy);
