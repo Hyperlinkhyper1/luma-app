@@ -433,6 +433,51 @@ void main() {
       expect(notModified.statusCode, 304);
     });
 
+    test('serves archived Weapon Skin recipes in the current CS2 viewer',
+        () async {
+      final token = await seedApprovedUser();
+      final assets = await Directory('${seed.path}/weapon_skin').create();
+      for (final name in ['viewer.html', 'awp.glb', 'workshop_awp.js']) {
+        await File('benchmarks/weapon_skin/$name').copy('${assets.path}/$name');
+      }
+      const id = 'weapon_skin_archived';
+      const path = '/api/v1/ai-benchmarks/scene/$id';
+      final stored = File('${seed.path}/scenes/$id.html');
+      const archived = '''
+<!doctype html><html><body><canvas></canvas>
+<script type="application/json" id="weapon-skin">
+{"name":"Archived skin","materials":{"stock":{"color":"#283456"}}}
+</script><script>window.archivedViewer = true;</script>
+</body></html>
+''';
+      await stored.writeAsString(archived);
+      final stat = await stored.stat();
+      final originalEtag = '"${stat.size}-${stat.modified.millisecondsSinceEpoch}"';
+      final response = await get(path,
+          token: token, headers: {'If-None-Match': originalEtag});
+      expect(response.statusCode, 200);
+      final html = await response.readAsString();
+      expect(html, contains('id="workshop-file"'));
+      expect(html, contains('Archived skin'));
+      expect(html, contains('#283456'));
+      expect(html, isNot(contains('archivedViewer')));
+      expect(await stored.readAsString(), archived);
+
+      final manifest = await get('/api/v1/ai-benchmarks', token: token);
+      final roster = jsonDecode(await manifest.readAsString())['benchmarks']
+          as List<dynamic>;
+      final entry = roster.singleWhere((entry) => entry['id'] == id);
+      final bytes = utf8.encode(html);
+      expect(entry['sizeBytes'], bytes.length);
+      expect(entry['sha256'], sha256.convert(bytes).toString());
+      expect(
+          (await get(path,
+                  token: token,
+                  headers: {'If-None-Match': response.headers['etag']!}))
+              .statusCode,
+          304);
+    });
+
     test('serves scenes, previews and fallback art', () async {
       final token = await seedApprovedUser();
 

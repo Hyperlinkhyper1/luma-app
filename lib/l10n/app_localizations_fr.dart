@@ -20474,6 +20474,76 @@ class LFr extends L {
   String get mcLauncherImportingModpack => 'Importation du modpack';
 
   @override
+  String get mcImportTabCreate => 'Créer';
+
+  @override
+  String get mcImportTabImport => 'Importer depuis un launcher';
+
+  @override
+  String get mcImportHint =>
+      'Copie les mods, mondes et réglages d’une instance d’un autre launcher dans une nouvelle instance luma. L’original n’est pas modifié.';
+
+  @override
+  String get mcImportScanning => 'Recherche d’instances d’autres launchers…';
+
+  @override
+  String get mcImportNoneFound => 'Aucune instance trouvée';
+
+  @override
+  String get mcImportNoneFoundSubtitle =>
+      'luma cherche dans ATLauncher, l’app Modrinth, Prism Launcher, MultiMC et CurseForge. Si la vôtre est ailleurs, choisissez son dossier.';
+
+  @override
+  String get mcImportBrowseFolder => 'Choisir un dossier…';
+
+  @override
+  String get mcImportNothingInFolder =>
+      'Aucune instance de launcher trouvée dans ce dossier.';
+
+  @override
+  String get mcImportRescan => 'Relancer la recherche';
+
+  @override
+  String mcImportButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Importer $count instances',
+      one: 'Importer 1 instance',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mcImportCopying(String done, String total) {
+    return 'Copie des fichiers ($done/$total)…';
+  }
+
+  @override
+  String get mcImportIdentifying => 'Identification des mods…';
+
+  @override
+  String mcImportInstanceProgress(String name, String index, String total) {
+    return 'Importation de $name ($index/$total)';
+  }
+
+  @override
+  String mcImportDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count instances importées',
+      one: '1 instance importée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mcImportFailed(String name, String error) {
+    return 'Impossible d’importer $name : $error';
+  }
+
+  @override
   String get mcLauncherNoDescription => 'Ce projet n\'a pas de description.';
 
   @override

@@ -154,7 +154,7 @@ async function workshopAwp(file, materials) {
 
 // IndexedDB keeps the verified public Workshop file in this browser profile
 // so the same local model is available across benchmark results.
-async function localWorkshopFile(mode, file) {
+async function localWorkshopFile(file) {
   const db = await new Promise((resolve, reject) => {
     const request = indexedDB.open('luma-weapon-skin', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('mesh');
@@ -163,10 +163,10 @@ async function localWorkshopFile(mode, file) {
   });
   try {
     return await new Promise((resolve, reject) => {
-      const transaction = db.transaction('mesh', mode === 'get' ? 'readonly' : 'readwrite');
+      const transaction = db.transaction('mesh', file ? 'readwrite' : 'readonly');
       const store = transaction.objectStore('mesh');
       const key = 'cs2-awp';
-      const request = mode === 'put' ? store.put(file, key) : store[mode](key);
+      const request = file ? store.put(file, key) : store.get(key);
       transaction.oncomplete = () => resolve(request.result);
       transaction.onabort = () => reject(transaction.error);
     });

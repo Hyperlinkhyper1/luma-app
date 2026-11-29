@@ -91,6 +91,10 @@ class AiBenchmarkStore {
 
   final String _dataDir;
   final String? _seedDir;
+  WeaponSkinViewer? _loadedWeaponSkinViewer;
+
+  Future<WeaponSkinViewer?> _weaponSkinViewer() async =>
+      _loadedWeaponSkinViewer ??= await WeaponSkinViewer.load(_seedDir);
 
   static const dirName = 'ai_benchmarks';
 
@@ -129,9 +133,17 @@ class AiBenchmarkStore {
 
   /// Resolve the shared mesh and viewer before storing or publishing a skin.
   Future<List<int>> prepareScene(String kind, List<int> bytes) async {
-    if (kind == 'weapon_skin') return buildWeaponSkinScene(_seedDir, bytes);
-    return bytes;
+    if (kind != 'weapon_skin') return bytes;
+    final recipe = parseWeaponSkinRecipe(bytes);
+    final viewer = await _weaponSkinViewer();
+    if (viewer == null) {
+      throw StateError('The Weapon Skin base assets are missing.');
+    }
+    return viewer.build(recipe);
   }
+
+  Future<int?> weaponSkinSceneOverhead() async =>
+      (await _weaponSkinViewer())?.overhead;
 
   /// Generic artwork lives under fixed historical names (`pagoda-preview.png`),
   /// so hyphens are allowed here — unlike scene ids, these never become cache
@@ -513,8 +525,11 @@ class AiBenchmarkStore {
     if (!_validId(id)) return null;
     final file = await _sceneFile(id);
     if (file == null) return null;
-    final bytes = await file.readAsBytes();
-    return (bytes: bytes, etag: _etagFor(await file.stat(), bytes));
+    final bytes = await _readSceneBytes(id, file);
+    final etag = id.startsWith('weapon_skin_')
+        ? '"${sha256.convert(bytes)}"'
+        : _etagFor(await file.stat(), bytes);
+    return (bytes: bytes, etag: etag);
   }
 
   Future<({List<int> bytes, String etag})?> readPreview(String id) async {
@@ -541,25 +556,20 @@ class AiBenchmarkStore {
   Future<({Map<String, dynamic> json, String etag})> manifest() async {
     final benchmarks = await list();
     var refreshedAtMs = 0;
-    var totalBytes = 0;
     final previewHashes = <String, String>{};
     for (final b in benchmarks) {
       if (b.updatedAtMs > refreshedAtMs) refreshedAtMs = b.updatedAtMs;
-      totalBytes += b.sizeBytes;
       if (b.previewSha256.isNotEmpty) previewHashes[b.id] = b.previewSha256;
     }
-    return (
-      json: {
-        'refreshedAtMs': refreshedAtMs,
-        'fallbackPreviews': await fallbackPreviews(),
-        'fallbackHashes': await fallbackHashes(),
-        'previewHashes': previewHashes,
-        'benchmarks': [for (final b in benchmarks) b.toJson()],
-      },
-      // Count, bytes and newest mtime move together on any change; a
-      // collision would need two different rosters with identical totals.
-      etag: '"${benchmarks.length}-$totalBytes-$refreshedAtMs"',
-    );
+    final json = {
+      'refreshedAtMs': refreshedAtMs,
+      'fallbackPreviews': await fallbackPreviews(),
+      'fallbackHashes': await fallbackHashes(),
+      'previewHashes': previewHashes,
+      'benchmarks': [for (final b in benchmarks) b.toJson()],
+    };
+    final etag = '"${sha256.convert(utf8.encode(jsonEncode(json)))}"';
+    return (json: json, etag: etag);
   }
 
   // ---- Files ---------------------------------------------------------------
@@ -633,7 +643,7 @@ class AiBenchmarkStore {
 
   Future<AiBenchmarkEntry> _describe(_RosterItem item, File scene) async {
     final stat = await scene.stat();
-    final bytes = await scene.readAsBytes();
+    final bytes = await _readSceneBytes(item.id, scene);
     final preview = await _previewFile('${item.id}.png');
     return AiBenchmarkEntry(
       id: item.id,
@@ -647,6 +657,19 @@ class AiBenchmarkStore {
       previewSha256: preview == null ? '' : await _fileHash(preview),
       vendor: item.vendor,
     );
+  }
+
+  Future<List<int>> _readSceneBytes(String id, File file) async {
+    final bytes = await file.readAsBytes();
+    if (!id.startsWith('weapon_skin_')) return bytes;
+    final viewer = await _weaponSkinViewer();
+    if (viewer == null) return bytes;
+    try {
+      return viewer.build(parseWeaponSkinRecipe(bytes, stored: true));
+    } on ArgumentError {
+      // A hand-installed legacy page may predate the recipe format.
+      return bytes;
+    }
   }
 
   /// SHA-256 of a small file, cached by modification time so every manifest

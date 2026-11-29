@@ -116,10 +116,22 @@ class _TestsTabState extends State<TestsTab> {
                 );
                 final width =
                     (constraints.maxWidth - _gap * (columns - 1)) / columns;
-                return Wrap(
-                  spacing: _gap,
-                  runSpacing: _gap,
-                  children: _tiles(context, repo, width.floorToDouble()),
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: _gap,
+                      runSpacing: _gap,
+                      children: _tiles(context, repo, width.floorToDouble()),
+                    ),
+                    for (final banner in _banners(
+                      context,
+                      constraints.maxWidth.floorToDouble(),
+                    )) ...[
+                      const SizedBox(height: _gap),
+                      banner,
+                    ],
+                  ],
                 );
               },
             ),
@@ -129,6 +141,44 @@ class _TestsTabState extends State<TestsTab> {
     );
   }
 
+  /// Tests whose result is a graph rather than a model: one full-width
+  /// banner each, below every model tile.
+  List<Widget> _banners(BuildContext context, double width) {
+    final t = L.of(context);
+    final openScreen = t.aiTestOpenScreen;
+    final newOpenScreen = t.aiTestNewOpenScreen;
+    return [
+      LumaHeroBanner(
+        title: 'Wiki search test',
+        subtitle: openScreen,
+        fallbackIcon: Icons.search_rounded,
+        width: width,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const WikiSearchTestPage()),
+        ),
+      ),
+      LumaHeroBanner(
+        title: t.aiTestDeciderTitle,
+        subtitle: newOpenScreen,
+        fallbackIcon: Icons.gavel_rounded,
+        width: width,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const DeciderTestPage()),
+        ),
+      ),
+      LumaHeroBanner(
+        title: t.aiTestTtsTitle,
+        subtitle: newOpenScreen,
+        fallbackIcon: Icons.record_voice_over_rounded,
+        width: width,
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const TtsTestPage())),
+      ),
+    ];
+  }
+
+  /// Tests that produce a model to look at: square tiles with scene artwork.
   List<Widget> _tiles(
     BuildContext context,
     AiBenchmarkRepository repo,
@@ -138,15 +188,6 @@ class _TestsTabState extends State<TestsTab> {
     final openScreen = t.aiTestOpenScreen;
     final newOpenScreen = t.aiTestNewOpenScreen;
     return [
-      LumaHeroTile(
-        title: 'Wiki search test',
-        subtitle: openScreen,
-        fallbackIcon: Icons.search_rounded,
-        width: width,
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const WikiSearchTestPage()),
-        ),
-      ),
       LumaHeroTile(
         title: t.aiTestPagodaTitle,
         subtitle: openScreen,
@@ -223,26 +264,6 @@ class _TestsTabState extends State<TestsTab> {
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const CruiseShipTestPage()),
         ),
-      ),
-      LumaHeroTile(
-        title: t.aiTestDeciderTitle,
-        subtitle: newOpenScreen,
-        artworkAboveBand: true,
-        fallbackIcon: Icons.gavel_rounded,
-        width: width,
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const DeciderTestPage()),
-        ),
-      ),
-      LumaHeroTile(
-        title: t.aiTestTtsTitle,
-        subtitle: newOpenScreen,
-        artworkAboveBand: true,
-        fallbackIcon: Icons.record_voice_over_rounded,
-        width: width,
-        onTap: () => Navigator.of(
-          context,
-        ).push(MaterialPageRoute<void>(builder: (_) => const TtsTestPage())),
       ),
       for (final test in sceneTestsOf(t))
         LumaHeroTile(

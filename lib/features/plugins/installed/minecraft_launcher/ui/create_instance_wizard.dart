@@ -10,10 +10,12 @@ import '../logic/piston_meta_client.dart';
 import '../logic/quilt_installer.dart';
 import '../minecraft_launcher_scope.dart';
 import 'hover_sync_scroll.dart';
+import 'import_instances_view.dart';
 
 /// Instance creation flow: pick a name, a Minecraft version (releases by
 /// default, snapshots optional, with search), optionally a mod loader, and
-/// (if a loader is chosen) a loader version, then create.
+/// (if a loader is chosen) a loader version, then create. The second tab
+/// imports an existing instance from another launcher instead.
 class CreateInstanceWizard extends StatefulWidget {
   const CreateInstanceWizard({super.key});
 
@@ -32,6 +34,7 @@ class _CreateInstanceWizardState extends State<CreateInstanceWizard> {
   String? _error;
   VersionManifestEntry? _selected;
   bool _creating = false;
+  bool _importMode = false;
 
   List<String> _loaderVersions = const [];
   String? _selectedLoaderVersion;
@@ -166,22 +169,54 @@ class _CreateInstanceWizardState extends State<CreateInstanceWizard> {
         title: Text(t.minecraftLauncherNewInstance),
         elevation: 0,
       ),
-      body: _error != null
-          ? Center(
-              child: LumaEmptyState(
-                icon: Icons.cloud_off_rounded,
-                title: t.minecraftLauncherCouldNotLoadVersions,
-                subtitle: _error,
-                action: LumaGhostButton(label: t.commonRetry, onTap: () {
-                  setState(() => _error = null);
-                  _load();
-                }),
-              ),
-            )
-          : _manifest == null
-              ? const Center(child: CircularProgressIndicator(strokeWidth: 2.4))
-              : _buildForm(luma),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                _LoaderChip(
+                  label: t.mcImportTabCreate,
+                  selected: !_importMode,
+                  onTap: () => setState(() => _importMode = false),
+                ),
+                _LoaderChip(
+                  label: t.mcImportTabImport,
+                  selected: _importMode,
+                  onTap: () => setState(() => _importMode = true),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _importMode
+                ? const ImportInstancesView()
+                : _buildCreateBody(luma),
+          ),
+        ],
+      ),
     );
+  }
+
+  Widget _buildCreateBody(LumaPalette luma) {
+    final t = L.of(context);
+    return _error != null
+        ? Center(
+            child: LumaEmptyState(
+              icon: Icons.cloud_off_rounded,
+              title: t.minecraftLauncherCouldNotLoadVersions,
+              subtitle: _error,
+              action: LumaGhostButton(label: t.commonRetry, onTap: () {
+                setState(() => _error = null);
+                _load();
+              }),
+            ),
+          )
+        : _manifest == null
+            ? const Center(child: CircularProgressIndicator(strokeWidth: 2.4))
+            : _buildForm(luma);
   }
 
   Widget _buildForm(LumaPalette luma) {
@@ -191,7 +226,7 @@ class _CreateInstanceWizardState extends State<CreateInstanceWizard> {
         (_loader == 'vanilla' || _selectedLoaderVersion != null);
 
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

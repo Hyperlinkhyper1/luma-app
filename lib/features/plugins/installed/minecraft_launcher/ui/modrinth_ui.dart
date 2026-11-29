@@ -577,6 +577,7 @@ Future<McInstance?> pickInstance(
   final t = L.of(context);
   return showModalBottomSheet<McInstance>(
     context: context,
+    useRootNavigator: true,
     backgroundColor: luma.surface,
     showDragHandle: true,
     isScrollControlled: true,

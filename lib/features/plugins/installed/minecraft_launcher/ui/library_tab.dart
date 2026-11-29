@@ -60,7 +60,7 @@ class LibraryTab extends StatelessWidget {
               LumaPrimaryButton(
                 label: t.mcLauncherNewInstance,
                 icon: Icons.add_rounded,
-                onTap: () => Navigator.of(context).push(
+                onTap: () => Navigator.of(context, rootNavigator: true).push(
                   MaterialPageRoute(builder: (_) => const CreateInstanceWizard()),
                 ),
               ),
@@ -108,10 +108,10 @@ class LibraryTab extends StatelessWidget {
       allowedExtensions: ['mrpack', 'zip'],
     );
     final path = result?.files.single.path;
-    if (path == null) return;
+    if (path == null || !context.mounted) return;
 
     final notifier = ValueNotifier<_ImportStatus>(_ImportStatus(t.mcLauncherImportStarting, null));
-    final navigator = Navigator.of(context);
+    final navigator = Navigator.of(context, rootNavigator: true);
     unawaited(showDialog<void>(
       context: context,
       barrierDismissible: false,

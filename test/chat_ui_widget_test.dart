@@ -181,19 +181,32 @@ void main() {
           sending: false,
           enabled: true,
           caption: '',
+          minLines: 2,
           leading: const Icon(Icons.add),
+          footerLeading: const Icon(Icons.attach_file_rounded),
           modelSelector: const Text('Model'),
         ),
       ),
     );
-    final send = tester.getRect(find.byIcon(Icons.arrow_upward_rounded));
+    final send = tester.getRect(find.byType(IconButton));
     final picker = tester.getRect(find.text('Model'));
     final input = tester.getRect(find.byType(TextField));
+    final plus = tester.getRect(find.byIcon(Icons.add));
+    final clip = tester.getRect(find.byIcon(Icons.attach_file_rounded));
+    final box = tester.getRect(
+      find
+          .ancestor(of: find.byType(TextField), matching: find.byType(Row))
+          .first,
+    );
     expect(send.right, greaterThan(1160));
-    expect(send.center.dy, closeTo(input.center.dy, 3));
+    expect(send.height, closeTo(box.height, 0.5));
+    expect(box.height, greaterThan(input.height));
+    expect(input.center.dy, closeTo(box.center.dy, 0.5));
     expect(picker.top, greaterThan(input.bottom));
     expect(picker.right, greaterThan(1160));
-    expect(tester.getTopLeft(find.byIcon(Icons.add)).dx, lessThan(40));
+    expect(plus.top, greaterThan(box.bottom));
+    expect(plus.center.dy, closeTo(clip.center.dy, 0.5));
+    expect(plus.left, closeTo(clip.right, 1));
     expect(tester.takeException(), isNull);
   });
 

@@ -439,6 +439,37 @@ class ModrinthApiClient {
     return ModrinthVersion.fromJson(json);
   }
 
+  /// Looks up which Modrinth version each file belongs to by its SHA-1, for
+  /// files that arrived without catalogue ids (an instance imported from
+  /// another launcher). Files Modrinth doesn't know are simply absent.
+  Future<Map<String, ModrinthVersion>> versionsFromSha1(List<String> hashes) async {
+    if (hashes.isEmpty) return const {};
+    final http.Response res;
+    try {
+      res = await http
+          .post(
+            Uri.parse('$_base/version_files'),
+            headers: {..._headers, 'Content-Type': 'application/json'},
+            body: jsonEncode({'hashes': hashes, 'algorithm': 'sha1'}),
+          )
+          .timeout(const Duration(seconds: 30));
+    } catch (_) {
+      throw ModrinthApiException(currentL.mcModrinthUnreachable);
+    }
+    if (res.statusCode != 200) {
+      throw ModrinthApiException(currentL.mcModrinthRequestFailed('${res.statusCode}'));
+    }
+    final json = jsonDecode(res.body) as Map<String, dynamic>;
+    return json.map((hash, v) => MapEntry(hash, ModrinthVersion.fromJson(v as Map<String, dynamic>)));
+  }
+
+  Future<List<ModrinthProject>> getProjects(List<String> ids) async {
+    if (ids.isEmpty) return const [];
+    final uri = Uri.parse('$_base/projects').replace(queryParameters: {'ids': jsonEncode(ids)});
+    final list = await _getJsonList(uri);
+    return list.map((e) => ModrinthProject.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
   Future<Map<String, dynamic>> _getJson(Uri uri) async {
     final http.Response res;
     try {

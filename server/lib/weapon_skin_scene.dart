@@ -32,52 +32,45 @@ final _jsonType = RegExp(
     caseSensitive: false);
 final _hexColor = RegExp(r'^#[\da-fA-F]{6}$');
 
-/// Turns a model's recipe into a standalone benchmark scene. The geometry and
-/// viewer come from the seed. The model supplies only materials and SVG art,
-/// which the viewer rasterizes as textures.
-Future<List<int>> buildWeaponSkinScene(
-    String? seedDir, List<int> submission) async {
-  final recipe = _readRecipe(utf8.decode(submission, allowMalformed: true));
-  if (seedDir == null) {
-    throw StateError('The Weapon Skin base assets are missing.');
-  }
-  final directory = '$seedDir/weapon_skin';
-  final files = await (
-    File('$directory/viewer.html').readAsString(),
-    File('$directory/awp.glb').readAsBytes(),
-    File('$directory/workshop_awp.js').readAsString(),
-  ).wait;
-  final data = const JsonEncoder.withIndent('  ')
-      .convert(recipe)
-      .replaceAll('<', r'\u003c');
-  return utf8.encode(files.$1
-      .replaceFirst(_modelPlaceholder, base64Encode(files.$2))
-      .replaceFirst(_workshopPlaceholder, files.$3)
-      .replaceFirst(_recipePlaceholder, data));
-}
+/// The current viewer can present both a new recipe and the recipe embedded
+/// in a previously published scene.
+class WeaponSkinViewer {
+  WeaponSkinViewer._(this._template)
+      : overhead = utf8.encode(_template).length - _recipePlaceholder.length;
 
-/// Shared bytes that the model never writes and that should not count in the
-/// dashboard's generation cost estimate.
-Future<int?> weaponSkinSceneOverhead(String? seedDir) async {
-  if (seedDir == null) return null;
-  final directory = '$seedDir/weapon_skin';
-  try {
-    final (viewer, model, workshop) = await (
-      File('$directory/viewer.html').length(),
-      File('$directory/awp.glb').length(),
-      File('$directory/workshop_awp.js').length(),
-    ).wait;
-    return viewer + workshop -
-        _modelPlaceholder.length -
-        _recipePlaceholder.length -
-        _workshopPlaceholder.length +
-        ((model + 2) ~/ 3) * 4;
-  } on ParallelWaitError {
-    return null;
+  final String _template;
+
+  /// Shared output bytes, excluded from estimated model generation costs.
+  final int overhead;
+
+  static Future<WeaponSkinViewer?> load(String? seedDir) async {
+    if (seedDir == null) return null;
+    final directory = '$seedDir/weapon_skin';
+    try {
+      final (viewer, bannerModel, workshop) = await (
+        File('$directory/viewer.html').readAsString(),
+        File('$directory/awp.glb').readAsBytes(),
+        File('$directory/workshop_awp.js').readAsString(),
+      ).wait;
+      return WeaponSkinViewer._(viewer
+          .replaceFirst(_modelPlaceholder, base64Encode(bannerModel))
+          .replaceFirst(_workshopPlaceholder, workshop));
+    } on ParallelWaitError {
+      return null;
+    }
+  }
+
+  List<int> build(Map<String, dynamic> recipe) {
+    final data = const JsonEncoder.withIndent('  ')
+        .convert(recipe)
+        .replaceAll('<', r'\u003c');
+    return utf8.encode(_template.replaceFirst(_recipePlaceholder, data));
   }
 }
 
-Map<String, dynamic> _readRecipe(String html) {
+Map<String, dynamic> parseWeaponSkinRecipe(List<int> submission,
+    {bool stored = false}) {
+  final html = utf8.decode(submission, allowMalformed: true);
   final recipes = _script.allMatches(html).where((match) {
     final attrs = match[1]!;
     return _recipeId.hasMatch(attrs) && _jsonType.hasMatch(attrs);
@@ -87,7 +80,9 @@ Map<String, dynamic> _readRecipe(String html) {
         'Include one application/json script with id="weapon-skin".');
   }
   final source = recipes.single[2]!;
-  if (source.length > 200000) {
+  // The viewer escapes SVG markup again when serializing a validated recipe.
+  final maxSourceLength = stored ? 1200000 : 200000;
+  if (source.length > maxSourceLength) {
     throw ArgumentError(
         'Keep the Weapon Skin recipe under 200,000 characters.');
   }
@@ -131,14 +126,15 @@ Map<String, dynamic> _readRecipe(String html) {
         }
         throw ArgumentError('Use a number from 0 to $max for "$zone.$field".');
       }
-      if (field == 'art' && _paintableZones.contains(zone)) {
+      if ((field == 'art' || field == 'workshopArt') &&
+          _paintableZones.contains(zone)) {
         if (value is String &&
             value.trim().isNotEmpty &&
             value.length <= 30000) {
           continue;
         }
         throw ArgumentError(
-            'Use up to 30,000 characters of SVG for "$zone.art".');
+            'Use up to 30,000 characters of SVG for "$zone.$field".');
       }
       throw ArgumentError('Unknown Weapon Skin property "$zone.$field".');
     }

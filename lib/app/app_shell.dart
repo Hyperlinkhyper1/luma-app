@@ -505,6 +505,22 @@ class _AppShellState extends State<AppShell> {
     setState(() => _selectedPluginId = null);
   }
 
+  void _handleBack() {
+    if (_selectedPluginId == null) {
+      _goBack();
+      return;
+    }
+
+    final navigator = GlobalObjectKey<NavigatorState>(
+      _tabs.active,
+    ).currentState;
+    if (navigator != null && navigator.canPop()) {
+      unawaited(navigator.maybePop());
+      return;
+    }
+    _closePlugin();
+  }
+
   // Plugins whose own content is the whole point of the screen (full-map or
   // full-canvas games): on phone, the top title bar and bottom nav just eat
   // space the game desperately needs, so they're hidden and replaced with a
@@ -661,7 +677,7 @@ class _AppShellState extends State<AppShell> {
                               plugin.pluginId == tabs[i].mountedPluginId,
                         )
                         ? const SizedBox.shrink()
-                        : _pluginPageFor(tabs[i].mountedPluginId!, t),
+                        : _pluginPageFor(tabs[i], t),
                   ),
               ],
             ),
@@ -750,12 +766,7 @@ class _AppShellState extends State<AppShell> {
         final shell = PopScope(
           canPop: canExit,
           onPopInvokedWithResult: (didPop, _) {
-            if (didPop) return;
-            if (_selectedPluginId != null) {
-              _closePlugin();
-              return;
-            }
-            _goBack();
+            if (!didPop) _handleBack();
           },
           child: MediaQuery(data: shellMedia, child: scaffold),
         );
@@ -889,8 +900,16 @@ class _AppShellState extends State<AppShell> {
 
   /// Resolves a plugin id to its page, wrapping the server-only ones in a
   /// [ServerAccountGate] so they stay inert until an account is approved.
-  static Widget _pluginPageFor(String pluginId, L t) {
+  static Widget _pluginPageFor(ShellTab tab, L t) {
+    final pluginId = tab.mountedPluginId!;
     final page = _pluginBodyFor(pluginId, t);
+    if (pluginId == 'minecraft-launcher') {
+      // Keep launcher routes inside the shell and retain them per tab.
+      return Navigator(
+        key: GlobalObjectKey<NavigatorState>(tab),
+        onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => page),
+      );
+    }
     final gate = serverOnlyPlugins.contains(pluginId)
         ? _serverGate(pluginId, t)
         : null;

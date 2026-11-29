@@ -19274,6 +19274,72 @@ class LZh extends L {
   String get mcLauncherImportingModpack => '正在导入整合包';
 
   @override
+  String get mcImportTabCreate => '新建';
+
+  @override
+  String get mcImportTabImport => '从启动器导入';
+
+  @override
+  String get mcImportHint => '把其他启动器中某个实例的模组、世界和设置复制到一个新的 luma 实例中。原实例保持不变。';
+
+  @override
+  String get mcImportScanning => '正在查找其他启动器的实例…';
+
+  @override
+  String get mcImportNoneFound => '未找到实例';
+
+  @override
+  String get mcImportNoneFoundSubtitle =>
+      'luma 会在 ATLauncher、Modrinth App、Prism Launcher、MultiMC 和 CurseForge 中查找。如果你的实例在别处，请选择其文件夹。';
+
+  @override
+  String get mcImportBrowseFolder => '选择文件夹…';
+
+  @override
+  String get mcImportNothingInFolder => '该文件夹中没有找到启动器实例。';
+
+  @override
+  String get mcImportRescan => '重新扫描';
+
+  @override
+  String mcImportButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '导入 $count 个实例',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mcImportCopying(String done, String total) {
+    return '正在复制文件（$done/$total）…';
+  }
+
+  @override
+  String get mcImportIdentifying => '正在识别模组…';
+
+  @override
+  String mcImportInstanceProgress(String name, String index, String total) {
+    return '正在导入 $name（$index/$total）';
+  }
+
+  @override
+  String mcImportDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已导入 $count 个实例',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mcImportFailed(String name, String error) {
+    return '无法导入 $name：$error';
+  }
+
+  @override
   String get mcLauncherNoDescription => '此项目没有描述。';
 
   @override

@@ -20246,6 +20246,76 @@ class LEn extends L {
   String get mcLauncherImportingModpack => 'Importing modpack';
 
   @override
+  String get mcImportTabCreate => 'Create new';
+
+  @override
+  String get mcImportTabImport => 'Import from launcher';
+
+  @override
+  String get mcImportHint =>
+      'Copies an instance’s mods, worlds and settings from another launcher into a new luma instance. The original is left untouched.';
+
+  @override
+  String get mcImportScanning => 'Looking for instances from other launchers…';
+
+  @override
+  String get mcImportNoneFound => 'No instances found';
+
+  @override
+  String get mcImportNoneFoundSubtitle =>
+      'luma looks in ATLauncher, the Modrinth App, Prism Launcher, MultiMC and CurseForge. If yours lives somewhere else, pick its folder.';
+
+  @override
+  String get mcImportBrowseFolder => 'Browse folder…';
+
+  @override
+  String get mcImportNothingInFolder =>
+      'No launcher instances found in that folder.';
+
+  @override
+  String get mcImportRescan => 'Scan again';
+
+  @override
+  String mcImportButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Import $count instances',
+      one: 'Import 1 instance',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mcImportCopying(String done, String total) {
+    return 'Copying files ($done/$total)…';
+  }
+
+  @override
+  String get mcImportIdentifying => 'Identifying mods…';
+
+  @override
+  String mcImportInstanceProgress(String name, String index, String total) {
+    return 'Importing $name ($index/$total)';
+  }
+
+  @override
+  String mcImportDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Imported $count instances',
+      one: 'Imported 1 instance',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mcImportFailed(String name, String error) {
+    return 'Couldn’t import $name: $error';
+  }
+
+  @override
   String get mcLauncherNoDescription => 'This project has no description.';
 
   @override

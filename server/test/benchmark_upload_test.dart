@@ -136,7 +136,8 @@ void main() {
   "materials": {
     "fore_end": {
       "color": "#b45e34",
-      "art": "<rect x='100' y='50' width='700' height='140' fill='#352125'/>"
+      "art": "<rect x='100' y='50' width='700' height='140' fill='#352125'/>",
+      "workshopArt": "<circle cx='512' cy='128' r='55' fill='#352125'/>"
     }
   }
 }
@@ -148,6 +149,7 @@ void main() {
       final html = utf8.decode(bytes);
       expect(html, contains(r'Amber \u003cDust>'));
       expect(html, contains(r'\u003crect'));
+      expect(html, contains(r'"workshopArt": "\u003ccircle'));
       expect(html, isNot(contains('discarded submission code')));
       final embedded = RegExp(r'id="awp-model">([^<]+)</script>')
           .firstMatch(html)!

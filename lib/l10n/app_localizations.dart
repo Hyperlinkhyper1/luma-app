@@ -33031,6 +33031,96 @@ abstract class L {
   /// **'Importing modpack'**
   String get mcLauncherImportingModpack;
 
+  /// No description provided for @mcImportTabCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create new'**
+  String get mcImportTabCreate;
+
+  /// No description provided for @mcImportTabImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from launcher'**
+  String get mcImportTabImport;
+
+  /// No description provided for @mcImportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies an instance’s mods, worlds and settings from another launcher into a new luma instance. The original is left untouched.'**
+  String get mcImportHint;
+
+  /// No description provided for @mcImportScanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for instances from other launchers…'**
+  String get mcImportScanning;
+
+  /// No description provided for @mcImportNoneFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No instances found'**
+  String get mcImportNoneFound;
+
+  /// No description provided for @mcImportNoneFoundSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'luma looks in ATLauncher, the Modrinth App, Prism Launcher, MultiMC and CurseForge. If yours lives somewhere else, pick its folder.'**
+  String get mcImportNoneFoundSubtitle;
+
+  /// No description provided for @mcImportBrowseFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse folder…'**
+  String get mcImportBrowseFolder;
+
+  /// No description provided for @mcImportNothingInFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'No launcher instances found in that folder.'**
+  String get mcImportNothingInFolder;
+
+  /// No description provided for @mcImportRescan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan again'**
+  String get mcImportRescan;
+
+  /// No description provided for @mcImportButton.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Import 1 instance} other{Import {count} instances}}'**
+  String mcImportButton(int count);
+
+  /// No description provided for @mcImportCopying.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying files ({done}/{total})…'**
+  String mcImportCopying(String done, String total);
+
+  /// No description provided for @mcImportIdentifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Identifying mods…'**
+  String get mcImportIdentifying;
+
+  /// No description provided for @mcImportInstanceProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing {name} ({index}/{total})'**
+  String mcImportInstanceProgress(String name, String index, String total);
+
+  /// No description provided for @mcImportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Imported 1 instance} other{Imported {count} instances}}'**
+  String mcImportDone(int count);
+
+  /// No description provided for @mcImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t import {name}: {error}'**
+  String mcImportFailed(String name, String error);
+
   /// No description provided for @mcLauncherNoDescription.
   ///
   /// In en, this message translates to:

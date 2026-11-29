@@ -382,7 +382,7 @@ extension BenchmarkGenerateApi on Api {
     final configured = config.configuredAiUpstreams;
     final pageSizes = <String, List<int>>{};
     final tested = <String>{};
-    final skinOverhead = await weaponSkinSceneOverhead(aiBenchmarks.seedDir);
+    final skinOverhead = await aiBenchmarks.weaponSkinSceneOverhead();
     for (final entry in await aiBenchmarks.list()) {
       final size = entry.kind == 'weapon_skin'
           ? (skinOverhead == null ? 0 : entry.sizeBytes - skinOverhead)

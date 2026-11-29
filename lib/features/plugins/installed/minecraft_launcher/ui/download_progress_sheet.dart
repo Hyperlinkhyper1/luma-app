@@ -28,7 +28,7 @@ Future<GameProcessHandle?> showDownloadProgressAndLaunch(
   final notifier = ValueNotifier<_ProgressState>(
     _ProgressState(L.of(context).minecraftLauncherStarting, null),
   );
-  final navigator = Navigator.of(context);
+  final navigator = Navigator.of(context, rootNavigator: true);
 
   unawaited(showDialog<void>(
     context: context,

@@ -29,7 +29,6 @@ import 'benchmark_generate.dart';
 import 'benchmark_github.dart';
 import 'benchmark_prompts.dart';
 import 'benchmark_repair.dart';
-import 'weapon_skin_scene.dart';
 import 'chat_store.dart';
 import 'classroom.dart';
 import 'cs2_dataset_store.dart';

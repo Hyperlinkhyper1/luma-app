@@ -464,10 +464,12 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
           final image = gallery[i];
           return _GalleryThumb(
             image: image,
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(
-              builder: (_) => GalleryViewerPage(images: gallery, initialIndex: i),
-              fullscreenDialog: true,
-            )),
+            onTap: () => Navigator.of(context, rootNavigator: true).push(
+              MaterialPageRoute(
+                builder: (_) => GalleryViewerPage(images: gallery, initialIndex: i),
+                fullscreenDialog: true,
+              ),
+            ),
           );
         },
       ),

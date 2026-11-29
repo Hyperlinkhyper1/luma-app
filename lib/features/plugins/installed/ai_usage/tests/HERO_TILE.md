@@ -115,6 +115,15 @@ advertises it. Add the tile to the `Wrap` in `tests_tab.dart`. Tiles keep their 
 onto the next row rather than stretching — a hero tile stretched to fill a
 column loses the crop the artwork was framed for.
 
+## Banners for graph tests
+
+A test whose result is a graph (Wiki search, Decider, Text to Speech) gets a
+`LumaHeroBanner` instead, in `_banners` in `tests_tab.dart`. Banners are
+full-width and sit below every model tile. Same wash, turned on its side:
+solid purple on the left (at least a third of the width, wider on a narrow
+banner so the label stays on solid colour), hazing rightwards with the same
+ramp fractions.
+
 Crop guidance for the source image: the tile takes a square from the **top**
 (`BoxFit.cover`, `alignment: topCenter`), and the bottom third disappears under
 the wash. Keep the subject in the upper two thirds of the frame.

@@ -20391,6 +20391,76 @@ class LNl extends L {
   String get mcLauncherImportingModpack => 'Modpack importeren';
 
   @override
+  String get mcImportTabCreate => 'Nieuw maken';
+
+  @override
+  String get mcImportTabImport => 'Importeren uit launcher';
+
+  @override
+  String get mcImportHint =>
+      'Kopieert de mods, werelden en instellingen van een instance uit een andere launcher naar een nieuwe luma-instance. Het origineel blijft onaangeroerd.';
+
+  @override
+  String get mcImportScanning => 'Zoeken naar instances van andere launchers…';
+
+  @override
+  String get mcImportNoneFound => 'Geen instances gevonden';
+
+  @override
+  String get mcImportNoneFoundSubtitle =>
+      'luma kijkt in ATLauncher, de Modrinth App, Prism Launcher, MultiMC en CurseForge. Staat de jouwe ergens anders, kies dan die map.';
+
+  @override
+  String get mcImportBrowseFolder => 'Map kiezen…';
+
+  @override
+  String get mcImportNothingInFolder =>
+      'Geen launcher-instances gevonden in die map.';
+
+  @override
+  String get mcImportRescan => 'Opnieuw zoeken';
+
+  @override
+  String mcImportButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count instances importeren',
+      one: '1 instance importeren',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mcImportCopying(String done, String total) {
+    return 'Bestanden kopiëren ($done/$total)…';
+  }
+
+  @override
+  String get mcImportIdentifying => 'Mods herkennen…';
+
+  @override
+  String mcImportInstanceProgress(String name, String index, String total) {
+    return '$name importeren ($index/$total)';
+  }
+
+  @override
+  String mcImportDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count instances geïmporteerd',
+      one: '1 instance geïmporteerd',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mcImportFailed(String name, String error) {
+    return 'Kon $name niet importeren: $error';
+  }
+
+  @override
   String get mcLauncherNoDescription => 'Dit project heeft geen beschrijving.';
 
   @override

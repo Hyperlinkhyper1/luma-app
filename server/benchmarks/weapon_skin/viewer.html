@@ -44,6 +44,13 @@
     button:focus-visible { outline: 2px solid #d0c9ff; outline-offset: 2px; }
     button:disabled { opacity: .58; cursor: wait; }
     #status { position: absolute; inset: 45% 16px auto; margin: auto; text-align: center; }
+    #workshop-setup {
+      position: absolute;
+      inset: 50% 16px auto;
+      transform: translateY(-50%);
+      text-align: center;
+    }
+    #workshop-setup p { margin: 0 auto 12px; }
     [hidden] { display: none; }
   </style>
   <script type="importmap">
@@ -57,10 +64,14 @@
     <p id="skin-description" hidden></p>
   </header>
   <nav aria-label="Preview controls" hidden>
-    <button id="use-workshop" type="button" title="Load Valve’s Workshop AWP OBJ" disabled>Use CS2 AWP</button>
+    <button id="change-workshop" type="button">Change AWP file</button>
     <button id="flip" type="button">Other side</button>
     <button id="reset" type="button">Reset view</button>
   </nav>
+  <div id="workshop-setup" hidden>
+    <p id="workshop-hint" role="status">Select Valve’s Workshop OBJ to view this skin on the CS2 AWP.</p>
+    <button id="load-workshop" type="button">Load CS2 AWP</button>
+  </div>
   <input type="file" id="workshop-file" aria-label="Valve Workshop AWP OBJ" accept=".obj" hidden>
   <p id="status" role="status">Loading skin…</p>
   <script type="application/json" id="weapon-skin">__LUMA_WEAPON_SKIN_JSON__</script>
@@ -97,7 +108,7 @@ __LUMA_WORKSHOP_AWP_JS__
       return texture;
     }
 
-    async function styledMaterial(original, finish) {
+    async function styledMaterial(original, finish, useWorkshopArt) {
       const material = new THREE.MeshPhysicalMaterial({
         color: finish.color ?? original.color,
         metalness: finish.metalness ?? original.metalness,
@@ -109,10 +120,11 @@ __LUMA_WORKSHOP_AWP_JS__
         emissive: finish.emissive ?? 0,
         emissiveIntensity: finish.emissiveIntensity ?? 0.35,
       });
-      if (finish.art) {
+      const art = useWorkshopArt ? finish.workshopArt ?? finish.art : finish.art;
+      if (art) {
         const wraps = original.name === 'scope' || original.name === 'barrel';
         try {
-          material.map = await artTexture(finish.art, '#' + material.color.getHexString(), wraps);
+          material.map = await artTexture(art, '#' + material.color.getHexString(), wraps);
         } catch {
           throw new Error('Invalid SVG artwork for ' + original.name + '.');
         }
@@ -124,6 +136,7 @@ __LUMA_WORKSHOP_AWP_JS__
 
     async function showSkin() {
       const recipe = JSON.parse(document.getElementById('weapon-skin').textContent);
+      const forBanner = window.__lumaWeaponSkinBanner === true;
       const glb = Uint8Array.from(atob(document.getElementById('awp-model').textContent),
         (character) => character.charCodeAt(0));
       const { scene: prop } = await new GLTFLoader().parseAsync(glb.buffer, '');
@@ -133,7 +146,8 @@ __LUMA_WORKSHOP_AWP_JS__
       });
       const materials = new Map(await Promise.all([...defaults].map(async ([name, material]) => [
         name,
-        Object.hasOwn(recipe.materials, name) ? await styledMaterial(material, recipe.materials[name]) : material,
+        Object.hasOwn(recipe.materials, name) ?
+          await styledMaterial(material, recipe.materials[name], !forBanner) : material,
       ])));
       prop.traverse((object) => {
         if (object.isMesh) object.material = materials.get(object.material.name);
@@ -159,8 +173,7 @@ __LUMA_WORKSHOP_AWP_JS__
 
       const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
       const target = new THREE.Vector3();
-      let displayed = prop;
-      let localModel;
+      let displayed;
       const start = new THREE.Vector3(1.4, 1.2, 8);
       const controls = new OrbitControls(camera, canvas);
       controls.enablePan = false;
@@ -191,11 +204,12 @@ __LUMA_WORKSHOP_AWP_JS__
         render();
       };
       const showModel = (model, kind) => {
-        scene.remove(displayed);
+        if (displayed) scene.remove(displayed);
         scene.add(model);
         displayed = model;
         new THREE.Box3().setFromObject(model).getCenter(target);
         root.dataset.awpMesh = kind;
+        root.dataset.skinState = 'ready';
         reset();
       };
       document.getElementById('flip').addEventListener('click', () => {
@@ -214,55 +228,56 @@ __LUMA_WORKSHOP_AWP_JS__
         description.textContent = recipe.description;
       }
       document.querySelector('header').hidden = false;
-      document.querySelector('nav').hidden = false;
-      showModel(prop, 'benchmark');
       resize();
       new ResizeObserver(resize).observe(canvas);
-      status.hidden = true;
-      root.dataset.skinState = 'ready';
+      if (forBanner) {
+        showModel(prop, 'benchmark');
+        status.hidden = true;
+        return;
+      }
 
-      const workshopButton = document.getElementById('use-workshop');
+      const workshopSetup = document.getElementById('workshop-setup');
+      const workshopHint = document.getElementById('workshop-hint');
+      const loadButton = document.getElementById('load-workshop');
+      const changeButton = document.getElementById('change-workshop');
       const workshopInput = document.getElementById('workshop-file');
       const showWorkshop = async (file, remember) => {
-        workshopButton.disabled = true;
+        loadButton.disabled = true;
+        changeButton.disabled = true;
         try {
-          localModel = await workshopAwp(file, materials);
-          showModel(localModel, 'cs2');
-          workshopButton.textContent = 'Use base AWP';
-          workshopButton.title = 'Return to the benchmark model';
+          const model = await workshopAwp(file, materials);
+          if (displayed) displayed.geometry.dispose();
+          showModel(model, 'cs2');
+          document.querySelector('nav').hidden = false;
+          workshopSetup.hidden = true;
           status.hidden = true;
-          if (remember) await localWorkshopFile('put', file).catch(() => {});
+          if (remember) await localWorkshopFile(file).catch(() => {});
         } catch (error) {
-          if (remember) {
+          if (displayed) {
             status.textContent = error.message;
             status.hidden = false;
+          } else {
+            workshopHint.textContent = error.message;
           }
         } finally {
-          workshopButton.disabled = false;
+          loadButton.disabled = false;
+          changeButton.disabled = false;
         }
       };
-      workshopButton.addEventListener('click', async () => {
-        if (!localModel) {
-          workshopInput.click();
-          return;
-        }
-        showModel(prop, 'benchmark');
-        localModel.geometry.dispose();
-        localModel = null;
-        workshopButton.textContent = 'Use CS2 AWP';
-        workshopButton.title = 'Load Valve’s Workshop AWP OBJ';
-        workshopButton.disabled = true;
-        await localWorkshopFile('delete').catch(() => {});
-        workshopButton.disabled = false;
-      });
+      loadButton.addEventListener('click', () => workshopInput.click());
+      changeButton.addEventListener('click', () => workshopInput.click());
       workshopInput.addEventListener('change', () => {
         const file = workshopInput.files[0];
         workshopInput.value = '';
         if (file) void showWorkshop(file, true);
       });
-      const previous = await localWorkshopFile('get').catch(() => null);
+      const previous = await localWorkshopFile().catch(() => null);
       if (previous) await showWorkshop(previous, false);
-      workshopButton.disabled = false;
+      if (!displayed) {
+        status.hidden = true;
+        workshopSetup.hidden = false;
+        root.dataset.skinState = 'needs-model';
+      }
     }
 
     showSkin().catch((error) => {

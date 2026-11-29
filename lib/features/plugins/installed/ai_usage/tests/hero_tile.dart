@@ -242,6 +242,226 @@ class _LumaHeroTileState extends State<LumaHeroTile> {
   }
 }
 
+/// The wide, short sibling of [LumaHeroTile], for tests whose result is a
+/// graph rather than a model to look at.
+///
+/// Same set, turned on its side: the purple owns the left of the banner and
+/// hazes rightwards into the artwork, with the label on the solid part. The
+/// solid band is at least a third of the width, and wider on a narrow banner
+/// so the label never lands on the haze.
+class LumaHeroBanner extends StatefulWidget {
+  const LumaHeroBanner({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    this.imageFile,
+    required this.fallbackIcon,
+    required this.onTap,
+    required this.width,
+    this.height = 124,
+  });
+
+  final String title;
+  final String subtitle;
+  final File? imageFile;
+  final IconData fallbackIcon;
+  final VoidCallback onTap;
+  final double width;
+  final double height;
+
+  @override
+  State<LumaHeroBanner> createState() => _LumaHeroBannerState();
+}
+
+class _LumaHeroBannerState extends State<LumaHeroBanner> {
+  bool _hovered = false;
+
+  /// Width the label needs on solid purple, whatever the banner's width.
+  static const double _labelRoom = 300;
+
+  /// The [HeroTileWash.gradient] ramp mirrored onto the horizontal axis, with
+  /// the solid band stretched to [solid] of the width.
+  static LinearGradient _wash(double solid) {
+    final ramp = solid * 0.8;
+    double at(double fromSolid) => (solid + ramp * fromSolid).clamp(0.0, 1.0);
+    return LinearGradient(
+      begin: Alignment.centerLeft,
+      end: Alignment.centerRight,
+      colors: const [
+        HeroTileWash.purpleDeep,
+        HeroTileWash.purple,
+        Color(0xEB7E43C9),
+        Color(0x9E7E43C9),
+        Color(0x387E43C9),
+        Color(0x007E43C9),
+      ],
+      stops: [0, solid, at(0.045), at(0.25), at(0.55), at(1)],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = context.lumaDecor.cardBorderRadius;
+    final solid = (_labelRoom / widget.width).clamp(1 / 3, 0.8);
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        width: widget.width,
+        height: widget.height,
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: [
+            BoxShadow(
+              color: HeroTileWash.purpleDeep.withValues(
+                alpha: _hovered ? 0.34 : 0.16,
+              ),
+              blurRadius: _hovered ? 26 : 14,
+              offset: Offset(0, _hovered ? 12 : 6),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              AnimatedScale(
+                duration: const Duration(milliseconds: 320),
+                curve: Curves.easeOutCubic,
+                scale: _hovered ? 1.04 : 1,
+                child: _BannerArtwork(
+                  imageFile: widget.imageFile,
+                  fallbackIcon: widget.fallbackIcon,
+                  iconAt: (1 + solid) / 2,
+                ),
+              ),
+              DecoratedBox(decoration: BoxDecoration(gradient: _wash(solid))),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SizedBox(
+                  width: widget.width * solid,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          widget.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 21,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                widget.subtitle,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.82),
+                                  fontSize: 12.5,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            AnimatedSlide(
+                              duration: const Duration(milliseconds: 180),
+                              curve: Curves.easeOutCubic,
+                              offset: Offset(_hovered ? 0.25 : 0, 0),
+                              child: Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 18,
+                                color: Colors.white.withValues(alpha: 0.9),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: widget.onTap,
+                  focusColor: Colors.white.withValues(alpha: 0.12),
+                  highlightColor: Colors.white.withValues(alpha: 0.06),
+                  splashColor: Colors.white.withValues(alpha: 0.14),
+                  child: Semantics(
+                    label: '${widget.title} — ${widget.subtitle}',
+                    button: true,
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The artwork layer of a [LumaHeroBanner]: the downloaded file, or the
+/// stand-in gradient with the icon centred in the clear part of the banner.
+class _BannerArtwork extends StatelessWidget {
+  const _BannerArtwork({
+    this.imageFile,
+    required this.fallbackIcon,
+    required this.iconAt,
+  });
+
+  final File? imageFile;
+  final IconData fallbackIcon;
+
+  /// Horizontal centre of the icon, as a fraction of the banner's width.
+  final double iconAt;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget fallback() => DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [Color(0xFFC98BC0), Color(0xFFE3A0C6), Color(0xFFF2B3CB)],
+            ),
+          ),
+          child: Align(
+            alignment: Alignment(iconAt * 2 - 1, 0),
+            child: Icon(
+              fallbackIcon,
+              size: 56,
+              color: Colors.white.withValues(alpha: 0.62),
+            ),
+          ),
+        );
+
+    final file = imageFile;
+    if (file == null) return fallback();
+    return Image.file(
+      file,
+      fit: BoxFit.cover,
+      alignment: Alignment.centerRight,
+      errorBuilder: (context, error, stack) => fallback(),
+    );
+  }
+}
+
 /// The artwork layer of a [LumaHeroTile]: a downloaded file first, then a
 /// bundled asset, then the gradient stand-in — so a tile whose artwork hasn't
 /// downloaded (or was never made) still looks deliberate rather than broken.

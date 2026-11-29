@@ -12752,6 +12752,68 @@
   "mcLauncherNoInstances": "No instances yet",
   "mcLauncherNoInstancesSubtitle": "Create one to install Minecraft and start playing.",
   "mcLauncherImportingModpack": "Importing modpack",
+  "mcImportTabCreate": "Create new",
+  "mcImportTabImport": "Import from launcher",
+  "mcImportHint": "Copies an instance’s mods, worlds and settings from another launcher into a new luma instance. The original is left untouched.",
+  "mcImportScanning": "Looking for instances from other launchers…",
+  "mcImportNoneFound": "No instances found",
+  "mcImportNoneFoundSubtitle": "luma looks in ATLauncher, the Modrinth App, Prism Launcher, MultiMC and CurseForge. If yours lives somewhere else, pick its folder.",
+  "mcImportBrowseFolder": "Browse folder…",
+  "mcImportNothingInFolder": "No launcher instances found in that folder.",
+  "mcImportRescan": "Scan again",
+  "mcImportButton": "{count, plural, =1{Import 1 instance} other{Import {count} instances}}",
+  "@mcImportButton": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcImportCopying": "Copying files ({done}/{total})…",
+  "@mcImportCopying": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "mcImportIdentifying": "Identifying mods…",
+  "mcImportInstanceProgress": "Importing {name} ({index}/{total})",
+  "@mcImportInstanceProgress": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "index": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "mcImportDone": "{count, plural, =1{Imported 1 instance} other{Imported {count} instances}}",
+  "@mcImportDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcImportFailed": "Couldn’t import {name}: {error}",
+  "@mcImportFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "mcLauncherNoDescription": "This project has no description.",
   "mcLauncherUpdatesTitle": "Updates & conflicts",
   "mcLauncherConflicts": "Conflicts",

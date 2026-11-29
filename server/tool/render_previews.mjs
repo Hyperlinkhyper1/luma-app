@@ -573,7 +573,10 @@ const CANVAS_SCENE_KINDS = new Set(['sports_car', 'train_world', 'fluid_sim', 'g
 async function shootWeaponSkin(page) {
   step(0.25, 'applying the skin');
   const state = await page.waitForFunction(
-    () => document.documentElement.dataset.skinState,
+    () => {
+      const state = document.documentElement.dataset.skinState;
+      return state === 'ready' || state === 'error' ? state : false;
+    },
     { timeout: 30000 },
   );
   if (await state.jsonValue() === 'error') {
@@ -984,6 +987,9 @@ async function main() {
       // they get just the camera hook.
       if (kind !== 'pagoda' && maxFps > 0) await page.evaluateOnNewDocument(capFrameRate, maxFps);
       if (kind !== 'cathedral') await page.evaluateOnNewDocument(relaxWebGl);
+      if (kind === 'weapon_skin') {
+        await page.evaluateOnNewDocument(() => { window.__lumaWeaponSkinBanner = true; });
+      }
       if (kind === 'pagoda') await page.evaluateOnNewDocument(installShotControl);
       else if (framing) await page.evaluateOnNewDocument(installShotControl, { clock: false });
       if (kind === 'cathedral') {

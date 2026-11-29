@@ -89,12 +89,13 @@ runtime mesh can both be rebuilt with
 `blender --background --python tool/weapon_skin/build_awp.py` from the
 repository root.
 
-For an exact local preview, open a generated skin, select **Use CS2 AWP**,
-and choose `weapon_snip_awp.obj` from
+Open a Weapon Skin result, select **Load CS2 AWP**, and choose
+`weapon_snip_awp.obj` from
 [Valve’s CS2 Workshop resources](https://www.counter-strike.net/workshop/workshopresources).
-The viewer reads the OBJ on the device, applies the skin to the original
-geometry, and remembers the selection in the browser profile when supported.
-**Use base AWP** clears the local selection.
+The viewer applies the skin to the original geometry on your device and
+remembers the file across results where the browser supports local storage.
+Previously saved results open in the current viewer with their original
+recipes.
 
 ### Registering a finished scene directly
 

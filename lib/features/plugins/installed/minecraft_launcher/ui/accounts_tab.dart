@@ -155,7 +155,7 @@ class _AccountsTabState extends State<AccountsTab> {
       final device = await client.requestDeviceCode();
       if (!context.mounted) return;
 
-      final navigator = Navigator.of(context);
+      final navigator = Navigator.of(context, rootNavigator: true);
       var cancelled = false;
       var dialogOpen = true;
       unawaited(

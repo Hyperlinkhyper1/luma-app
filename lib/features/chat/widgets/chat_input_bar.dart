@@ -5,8 +5,8 @@ import 'package:flutter/foundation.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/luma_theme.dart';
 
-/// A growing message field with inline add and send controls, and a separate
-/// row for model settings and usage.
+/// A growing message field with a full-height send button, and a separate
+/// row for the add menu, model settings and usage.
 ///
 /// Enter sends; Shift+Enter inserts a newline.
 class ChatInputBar extends StatefulWidget {
@@ -39,7 +39,8 @@ class ChatInputBar extends StatefulWidget {
   /// Model, effort and usage controls below the writing surface.
   final Widget modelSelector;
 
-  /// Rendered bottom-left inside the composer, e.g. the + menu.
+  /// Rendered in the row below the field, after [footerLeading], e.g. the
+  /// + menu.
   final Widget? leading;
   final Widget? modeActions;
 
@@ -165,6 +166,14 @@ class _ChatInputBarState extends State<ChatInputBar> {
       _ => false,
     };
     final buttonSize = touch ? 42.0 : 34.0;
+    final sendWidth = buttonSize + 6;
+    const fontSize = 15.0;
+    const lineHeight = 1.45;
+    const verticalPadding = 6.0;
+    final minFieldHeight = [
+      buttonSize,
+      widget.minLines * fontSize * lineHeight + verticalPadding * 2,
+    ].reduce((a, b) => a > b ? a : b);
     final input = Focus(
       onFocusChange: (_) => setState(() {}),
       child: TextField(
@@ -172,7 +181,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
         focusNode: _focusNode,
         enabled: !blocked,
         autofocus: widget.autofocus,
-        minLines: widget.minLines,
+        minLines: 1,
         maxLines: touch || availableHeight < 600 ? 5 : 8,
         textCapitalization: TextCapitalization.sentences,
         keyboardType: TextInputType.multiline,
@@ -183,11 +192,14 @@ class _ChatInputBarState extends State<ChatInputBar> {
         },
         onSubmitted: (_) => _submit(),
         cursorColor: luma.accent,
-        style: TextStyle(color: luma.textPrimary, fontSize: 15, height: 1.45),
+        style: TextStyle(
+          color: luma.textPrimary,
+          fontSize: fontSize,
+          height: lineHeight,
+        ),
         decoration: InputDecoration(
           isCollapsed: true,
-          constraints: BoxConstraints(minHeight: buttonSize),
-          contentPadding: const EdgeInsets.symmetric(vertical: 6),
+          contentPadding: const EdgeInsets.symmetric(vertical: verticalPadding),
           hintText: blocked
               ? t.assistantOutOfMessages
               : widget.hintText ?? t.assistantReplyHint,
@@ -227,31 +239,38 @@ class _ChatInputBarState extends State<ChatInputBar> {
                 ),
               Padding(
                 padding: const EdgeInsets.all(5),
-                child: LayoutBuilder(
-                  builder: (context, constraints) => Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      if (widget.leading != null)
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: constraints.maxWidth * 0.4,
+                child: Stack(
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: minFieldHeight),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                start: 10,
+                                end: 8,
+                              ),
+                              child: input,
+                            ),
                           ),
-                          child: widget.leading,
-                        ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: input,
-                        ),
+                          SizedBox(width: sendWidth),
+                        ],
                       ),
-                      _SendButton(
-                        size: buttonSize,
+                    ),
+                    PositionedDirectional(
+                      top: 0,
+                      bottom: 0,
+                      end: 0,
+                      width: sendWidth,
+                      child: _SendButton(
+                        width: sendWidth,
                         enabled: _canSend,
                         sending: widget.sending,
                         onTap: _submit,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -264,6 +283,13 @@ class _ChatInputBarState extends State<ChatInputBar> {
               children: [
                 if (widget.footerLeading != null && constraints.maxWidth >= 500)
                   widget.footerLeading!,
+                if (widget.leading != null)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: constraints.maxWidth * 0.4,
+                    ),
+                    child: widget.leading,
+                  ),
                 Expanded(
                   child: Align(
                     alignment: Alignment.centerRight,
@@ -289,13 +315,14 @@ class _ChatInputBarState extends State<ChatInputBar> {
 
 class _SendButton extends StatelessWidget {
   const _SendButton({
-    required this.size,
+    required this.width,
     required this.enabled,
     required this.sending,
     required this.onTap,
   });
 
-  final double size;
+  /// The height follows the writing surface, so only the width is fixed.
+  final double width;
   final bool enabled;
   final bool sending;
   final VoidCallback onTap;
@@ -307,8 +334,8 @@ class _SendButton extends StatelessWidget {
       tooltip: L.of(context).commonSend,
       onPressed: enabled ? onTap : null,
       style: IconButton.styleFrom(
-        fixedSize: Size.square(size),
-        minimumSize: Size.square(size),
+        fixedSize: Size.fromWidth(width),
+        minimumSize: Size(width, 0),
         padding: EdgeInsets.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         backgroundColor: luma.accent,

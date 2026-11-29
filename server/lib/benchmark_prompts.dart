@@ -110,18 +110,18 @@ Map<String, String> benchmarkPromptFiles() {
 }
 
 const _weaponSkin = r'''
-# WEAPON SKIN BENCHMARK — AWP
+# WEAPON SKIN BENCHMARK — CS2 AWP
 
-Design an original cosmetic skin for the shared, Blender-made AWP-style
-display model. You choose the entire concept. A clean flat repaint, subtle
+Design an original cosmetic skin for Valve’s CS2 Workshop AWP.
+You choose the entire concept. A clean flat repaint, subtle
 material changes, and an elaborate illustrated or iridescent wrap are all
 valid. There is no assigned theme, palette, wear level, or complexity target.
 Choose a design that looks intentional on the model from both sides.
 
-Luma applies your recipe to the same mesh and studio lighting for every entry.
-The prop runs horizontally with a thumbhole-style stock on the left, a broad
-fore-end and slim receiver in the middle, a long barrel on the right, and a
-scope above. The viewer provides orbit and zoom.
+Luma applies each recipe to the same Workshop mesh and studio lighting in the
+local CS2 preview. The model has a thumbhole stock on the left, a fore-end and
+receiver in the middle, a folded bipod under the fore-end, a long barrel on the
+right, and a scope above. The viewer provides orbit and zoom.
 
 STYLE RECIPE
 
