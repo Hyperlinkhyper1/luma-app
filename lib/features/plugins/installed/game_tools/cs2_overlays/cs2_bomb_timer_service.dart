@@ -79,41 +79,49 @@ String cs2GsiConfig({required String token, int port = kCs2GsiPort}) =>
 /// would be wrong, so it is skipped unless the update itself marks the bomb
 /// as just added or just changed.
 class Cs2BombTracker {
-  String? _bomb;
-  bool _seen = false;
+  Cs2BombEvent? _bomb;
+  bool _seenRound = false;
 
   Cs2BombEvent? update(Map<String, dynamic> state) {
     final round = state['round'];
-    final bomb = round is Map && round['bomb'] is String
-        ? round['bomb'] as String
-        : null;
-    final previous = _bomb;
-    final first = !_seen;
-    _seen = true;
-    _bomb = bomb;
-    if (bomb == previous) return null;
-    return switch (bomb) {
-      'planted' => first && !_justChanged(state) ? null : Cs2BombEvent.planted,
+    if (round is! Map) return null;
+
+    final phase = round['phase'];
+    final bomb = switch (round['bomb']) {
+      _ when phase == 'freezetime' => null,
       'defused' => Cs2BombEvent.defused,
       'exploded' => Cs2BombEvent.exploded,
-      _ => previous == null ? null : Cs2BombEvent.cleared,
+      _ when phase == 'over' => null,
+      'planted' => Cs2BombEvent.planted,
+      _ when phase == 'live' => null,
+      _ => _bomb,
     };
+    final previous = _bomb;
+    final first = !_seenRound;
+    _seenRound = true;
+    _bomb = bomb;
+    if (bomb == previous) return null;
+    if (bomb == Cs2BombEvent.planted && first && !_justChanged(state)) {
+      return null;
+    }
+    return bomb ?? Cs2BombEvent.cleared;
   }
 
   static bool _justChanged(Map<String, dynamic> state) {
     final added = state['added'];
+    final addedRound = added is Map ? added['round'] : null;
     final previously = state['previously'];
-    return (added is Map &&
-            added['round'] is Map &&
-            (added['round'] as Map)['bomb'] == true) ||
-        (previously is Map &&
-            previously['round'] is Map &&
-            (previously['round'] as Map).containsKey('bomb'));
+    final previousRound = previously is Map ? previously['round'] : null;
+    return addedRound == true ||
+        (addedRound is Map && addedRound['bomb'] == true) ||
+        (previousRound is Map &&
+            previousRound.containsKey('bomb') &&
+            previousRound['bomb'] != 'planted');
   }
 
   void reset() {
     _bomb = null;
-    _seen = false;
+    _seenRound = false;
   }
 }
 

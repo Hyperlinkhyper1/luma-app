@@ -7,11 +7,14 @@ import 'package:luma/features/plugins/installed/game_tools/cs2_overlays/cs2_bomb
 Map<String, dynamic> _state(
   String? bomb, {
   String token = 'secret-token-1234',
+  String? phase = 'live',
+  String? team,
   Map<String, dynamic>? added,
   Map<String, dynamic>? previously,
 }) => {
   'provider': {'name': 'Counter-Strike 2', 'appid': 730},
-  if (bomb != null) 'round': {'phase': 'live', 'bomb': bomb},
+  if (phase != null) 'round': {'phase': phase, 'bomb': ?bomb},
+  if (team != null) 'player': {'team': team},
   'auth': {'token': token},
   'added': ?added,
   'previously': ?previously,
@@ -27,7 +30,10 @@ void main() {
         expect(tracker.update(_state('planted')), Cs2BombEvent.planted);
         expect(tracker.update(_state('planted')), isNull);
         expect(tracker.update(_state('defused')), Cs2BombEvent.defused);
-        expect(tracker.update(_state(null)), Cs2BombEvent.cleared);
+        expect(
+          tracker.update(_state(null, phase: 'freezetime')),
+          Cs2BombEvent.cleared,
+        );
         expect(tracker.update(_state(null)), isNull);
       },
     );
@@ -60,6 +66,10 @@ void main() {
         Cs2BombEvent.planted,
       );
       expect(
+        Cs2BombTracker().update(_state('planted', added: {'round': true})),
+        Cs2BombEvent.planted,
+      );
+      expect(
         Cs2BombTracker().update(
           _state(
             'planted',
@@ -71,6 +81,42 @@ void main() {
         Cs2BombEvent.planted,
       );
     });
+
+    test('an absent round between two planted posts preserves the fuse', () {
+      final tracker = Cs2BombTracker()..update(_state(null));
+      expect(tracker.update(_state('planted')), Cs2BombEvent.planted);
+      expect(tracker.update(_state(null, phase: null)), isNull);
+      expect(tracker.update(_state('planted')), isNull);
+      expect(tracker.update(_state(null, phase: 'over')), Cs2BombEvent.cleared);
+    });
+
+    test(
+      'a heartbeat without a round does not establish a pre-plant state',
+      () {
+        final tracker = Cs2BombTracker();
+        expect(tracker.update(_state(null, phase: null)), isNull);
+        expect(tracker.update(_state('planted')), isNull);
+      },
+    );
+
+    test(
+      'a repeated pre-planted round can start after the previous round ends',
+      () {
+        final tracker = Cs2BombTracker()..update(_state(null, team: 'T'));
+        expect(
+          tracker.update(_state('planted', team: 'T')),
+          Cs2BombEvent.planted,
+        );
+        expect(
+          tracker.update(_state('planted', phase: 'over', team: 'T')),
+          Cs2BombEvent.cleared,
+        );
+        expect(
+          tracker.update(_state('planted', team: 'CT')),
+          Cs2BombEvent.planted,
+        );
+      },
+    );
 
     test('a round state without a bomb on the first update says nothing', () {
       expect(
@@ -157,14 +203,23 @@ void main() {
         }
       }
 
-      expect(await post(_state(null)), 200);
+      expect(await post(_state(null, team: 'T')), 200);
       expect(listener.lastUpdate, isNotNull);
       expect(await post(_state('planted', token: 'wrong')), 200);
       expect(events, isEmpty);
-      expect(await post(_state('planted')), 200);
-      expect(await post(_state('defused')), 200);
+      expect(await post(_state('planted', team: 'T')), 200);
+      expect(await post(_state(null, phase: null)), 200);
+      expect(await post(_state('planted', team: 'T')), 200);
+      expect(await post(_state('defused', phase: 'over', team: 'T')), 200);
+      expect(await post(_state(null, phase: 'freezetime', team: 'CT')), 200);
+      expect(await post(_state('planted', team: 'CT')), 200);
       await Future<void>.delayed(Duration.zero);
-      expect(events, [Cs2BombEvent.planted, Cs2BombEvent.defused]);
+      expect(events, [
+        Cs2BombEvent.planted,
+        Cs2BombEvent.defused,
+        Cs2BombEvent.cleared,
+        Cs2BombEvent.planted,
+      ]);
     });
 
     test('calls onUpdate for heartbeats too', () {
