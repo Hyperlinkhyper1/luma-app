@@ -31,6 +31,52 @@ String? normalizeMediaUrl(String input) {
   return candidate;
 }
 
+/// The viewer token an NPO Player v2 embed carries in its page, or null when
+/// the page has no such player. maxvandaag.nl puts one in every post whose
+/// video is not a YouTube embed; the token names the clip and is what the
+/// player trades for a stream address.
+String? npoPlayerToken(String html) {
+  if (!html.contains('__npoPlayerPluginV2')) return null;
+  return RegExp(r'"jwt"\s*:\s*"([\w-]+\.[\w-]+\.[\w-]+)"')
+      .firstMatch(html)
+      ?.group(1);
+}
+
+/// A clip as NPO's stream-link endpoint describes it.
+class NpoStream {
+  NpoStream({required this.url, this.id, this.title, this.thumbnail});
+  final String url;
+  final String? id;
+  final String? title;
+  final String? thumbnail;
+}
+
+/// Reads NPO's stream-link answer. Only an unencrypted stream is accepted:
+/// a clip that comes back with DRM is refused rather than handed to yt-dlp.
+NpoStream parseNpoStreamLink(Object? json) {
+  if (json is! Map) throw YtDlpException(currentL.mediaDlStreamUnavailable);
+  final stream = json['stream'];
+  if (stream is! Map) throw YtDlpException(currentL.mediaDlStreamUnavailable);
+  final drmType = stream['drmType'];
+  if (stream['drm'] != null || (drmType is String && drmType.isNotEmpty)) {
+    throw YtDlpException(currentL.mediaDlStreamProtected);
+  }
+  final url = stream['streamURL'];
+  final uri = url is String ? Uri.tryParse(url) : null;
+  if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+    throw YtDlpException(currentL.mediaDlStreamUnavailable);
+  }
+  final meta = json['metadata'] is Map ? json['metadata'] as Map : const {};
+  String? text(Object? v) =>
+      v is String && v.trim().isNotEmpty ? v.trim() : null;
+  return NpoStream(
+    url: url as String,
+    id: text(meta['prid']),
+    title: text(meta['title']),
+    thumbnail: text(meta['poster']),
+  );
+}
+
 /// Metadata about a YouTube video, as reported by yt-dlp's `-j` (dump-json).
 class YtVideoInfo {
   YtVideoInfo({
@@ -278,9 +324,13 @@ class YtDlpManager {
       r'^https?://(?:www\.)?omroepwest\.nl/tv/aflevering/[^/?#]+/(\d+)',
       caseSensitive: false);
 
+  static final _maxVandaag =
+      RegExp(r'^https?://(?:www\.)?maxvandaag\.nl/', caseSensitive: false);
+
   Future<_ResolvedSource> _resolve(String input) async {
     final url = normalizeMediaUrl(input);
     if (url == null) throw YtDlpException(currentL.mediaDlCouldNotReadLink);
+    if (_maxVandaag.hasMatch(url)) return _resolveNpoPlayerPage(url);
     final m = _regionalEpisode.firstMatch(url);
     if (m == null) return _ResolvedSource(url);
     final id = m.group(1)!;
@@ -300,6 +350,54 @@ class YtDlpManager {
       }
     } catch (_) {}
     return _ResolvedSource(stream, id: id, title: title, thumbnail: thumbnail);
+  }
+
+  /// A page whose video sits in an NPO Player v2 embed: the page's own viewer
+  /// token is exchanged at NPO's stream-link endpoint, exactly as the player
+  /// in a browser does, for the DASH address yt-dlp then downloads. A page
+  /// without that player (maxvandaag's YouTube embeds) goes to yt-dlp as is.
+  Future<_ResolvedSource> _resolveNpoPlayerPage(String url) async {
+    String html;
+    try {
+      final res = await http
+          .get(Uri.parse(url), headers: const {'User-Agent': 'Mozilla/5.0'})
+          .timeout(const Duration(seconds: 15));
+      if (res.statusCode != 200) return _ResolvedSource(url);
+      html = utf8.decode(res.bodyBytes, allowMalformed: true);
+    } catch (_) {
+      return _ResolvedSource(url);
+    }
+    final token = npoPlayerToken(html);
+    if (token == null) return _ResolvedSource(url);
+
+    Object? body;
+    try {
+      final res = await http
+          .post(
+            Uri.parse('https://prod.npoplayer.nl/stream-link'),
+            headers: {
+              'Authorization': token,
+              'Content-Type': 'application/json',
+              'User-Agent': 'Mozilla/5.0',
+            },
+            body: jsonEncode({
+              'profileName': 'dash',
+              'drmType': '',
+              'referrerUrl': url,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+      body = jsonDecode(utf8.decode(res.bodyBytes, allowMalformed: true));
+    } catch (_) {
+      throw YtDlpException(currentL.mediaDlCouldNotReach('prod.npoplayer.nl'));
+    }
+    final stream = parseNpoStreamLink(body);
+    return _ResolvedSource(
+      stream.url,
+      id: stream.id,
+      title: stream.title ?? _metaContent(html, 'og:title'),
+      thumbnail: stream.thumbnail ?? _metaContent(html, 'og:image'),
+    );
   }
 
   static String? _metaContent(String html, String property) {

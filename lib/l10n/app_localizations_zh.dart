@@ -2129,6 +2129,37 @@ class LZh extends L {
   }
 
   @override
+  String get assistantMemoryAdvanced => '高级视图';
+
+  @override
+  String get assistantMemoryMapTitle => '记忆导图';
+
+  @override
+  String get assistantMemoryMapRoot => '记忆';
+
+  @override
+  String assistantMemoryMapMemories(int count) {
+    return '$count 条记忆';
+  }
+
+  @override
+  String assistantMemoryMapFacts(int count) {
+    return '$count 个事实';
+  }
+
+  @override
+  String get assistantMemoryMapLabels => '显示所有标签';
+
+  @override
+  String get assistantMemoryMapZoomIn => '放大';
+
+  @override
+  String get assistantMemoryMapZoomOut => '缩小';
+
+  @override
+  String get assistantMemoryMapFit => '适应屏幕';
+
+  @override
   String get assistantMemoryClear => '删除所有记忆';
 
   @override
@@ -12666,6 +12697,12 @@ class LZh extends L {
   String get aiTestCruisePortTitle => '邮轮港口测试';
 
   @override
+  String get aiTestWeaponSkinTitle => '武器皮肤';
+
+  @override
+  String get aiTestWeaponSkinBlurb => '为统一的 AWP 模型设计的原创皮肤。';
+
+  @override
   String get aiTestButterflyKnifeTitle => '蝴蝶刀测试';
 
   @override
@@ -18030,6 +18067,12 @@ class LZh extends L {
 
   @override
   String get mediaDlCouldNotReadLink => '无法读取该链接。';
+
+  @override
+  String get mediaDlStreamProtected => '此视频受版权保护（DRM），无法下载。';
+
+  @override
+  String get mediaDlStreamUnavailable => '此视频目前无法下载。';
 
   @override
   String get mediaDlCouldNotUpdate => '无法更新 yt-dlp。';

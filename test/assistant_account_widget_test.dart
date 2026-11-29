@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/features/chat/account/assistant_agents_view.dart';
+import 'package:luma/features/chat/account/assistant_memory_map.dart';
 import 'package:luma/features/chat/account/assistant_panels.dart';
 import 'package:luma/features/chat/account/assistant_settings_view.dart';
 import 'package:luma/features/chat/memory/assistant_memory_repository.dart';
@@ -92,6 +93,49 @@ void main() {
     await tester.pump();
     expect(memory.profile.callMe, 'Ayden');
     expect(memory.promptContext(), contains('Call them: Ayden'));
+  });
+
+  testWidgets('advanced view opens the memory as a mind map', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.runAsync(
+      () => memory.rememberFacts(
+        section: MemorySection.topics,
+        title: 'Hardware',
+        description: "The user's PC hardware",
+        heading: "Ayden's PC has",
+        facts: ['AMD Radeon RX 9060 XT', '16 GB RAM'],
+      ),
+    );
+    await tester.pumpWidget(_host(memory, const AssistantSettingsView()));
+    await tester.tap(find.text('Memory').first);
+    await tester.pump();
+
+    await tester.tap(find.text('Advanced view'));
+    await tester.pumpAndSettle();
+    expect(find.text('Memory map'), findsOneWidget);
+    expect(find.text('1 memory · 2 facts'), findsOneWidget);
+    expect(find.byType(CustomPaint), findsWidgets);
+    final legendChip = find.descendant(
+      of: find.byType(AssistantMemoryMapView),
+      matching: find.text('Hardware'),
+    );
+    expect(legendChip, findsOneWidget);
+    await tester.tap(legendChip);
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Show all labels'));
+    await tester.pump();
+    await tester.drag(
+      find.byType(AssistantMemoryMapView),
+      const Offset(120, 40),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Fit to screen'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('account menu opens the agents panel', (tester) async {

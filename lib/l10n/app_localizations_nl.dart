@@ -2231,6 +2231,49 @@ class LNl extends L {
   }
 
   @override
+  String get assistantMemoryAdvanced => 'Geavanceerde weergave';
+
+  @override
+  String get assistantMemoryMapTitle => 'Geheugenkaart';
+
+  @override
+  String get assistantMemoryMapRoot => 'Geheugen';
+
+  @override
+  String assistantMemoryMapMemories(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count herinneringen',
+      one: '1 herinnering',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String assistantMemoryMapFacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count feiten',
+      one: '1 feit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assistantMemoryMapLabels => 'Alle labels tonen';
+
+  @override
+  String get assistantMemoryMapZoomIn => 'Inzoomen';
+
+  @override
+  String get assistantMemoryMapZoomOut => 'Uitzoomen';
+
+  @override
+  String get assistantMemoryMapFit => 'Passend maken';
+
+  @override
   String get assistantMemoryClear => 'Al het geheugen wissen';
 
   @override
@@ -13478,6 +13521,13 @@ class LNl extends L {
   String get aiTestCruisePortTitle => 'Cruisehaventest';
 
   @override
+  String get aiTestWeaponSkinTitle => 'Wapenskin';
+
+  @override
+  String get aiTestWeaponSkinBlurb =>
+      'Een originele skin voor het gedeelde AWP-model.';
+
+  @override
   String get aiTestButterflyKnifeTitle => 'Vlindermestest';
 
   @override
@@ -19080,6 +19130,14 @@ class LNl extends L {
 
   @override
   String get mediaDlCouldNotReadLink => 'Kon die link niet lezen.';
+
+  @override
+  String get mediaDlStreamProtected =>
+      'Deze video is beveiligd (DRM) en kan niet worden gedownload.';
+
+  @override
+  String get mediaDlStreamUnavailable =>
+      'Deze video is nu niet beschikbaar om te downloaden.';
 
   @override
   String get mediaDlCouldNotUpdate => 'Kon yt-dlp niet bijwerken.';

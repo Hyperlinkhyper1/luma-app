@@ -78,9 +78,7 @@ List<(String, List<String>)> _artifactGroups(L t) {
   ];
 }
 
-/// The composer's bottom-left corner: a round + that opens the "Add" menu
-/// of modes, and — once one is on — a pill naming it that turns it back
-/// off, like plan mode in the Claude app.
+/// Opens the composer's add menu and can display the current selections.
 class ComposeModeButton extends StatefulWidget {
   const ComposeModeButton({
     super.key,
@@ -92,6 +90,7 @@ class ComposeModeButton extends StatefulWidget {
     this.artifactType,
     this.onArtifactTypeChanged,
     this.onUpload,
+    this.showSelectionPills = true,
   });
 
   final AssistantComposeMode mode;
@@ -102,6 +101,7 @@ class ComposeModeButton extends StatefulWidget {
   final String? artifactType;
   final ValueChanged<String?>? onArtifactTypeChanged;
   final VoidCallback? onUpload;
+  final bool showSelectionPills;
 
   @override
   State<ComposeModeButton> createState() => _ComposeModeButtonState();
@@ -109,6 +109,7 @@ class ComposeModeButton extends StatefulWidget {
 
 class _ComposeModeButtonState extends State<ComposeModeButton> {
   final _menuController = MenuController();
+  final _artifactMenuController = MenuController();
   ComposeModeAvailability _available = const ComposeModeAvailability(
     research: false,
     picture: false,
@@ -118,7 +119,6 @@ class _ComposeModeButtonState extends State<ComposeModeButton> {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    final t = L.of(context);
     final maxWidth = (MediaQuery.sizeOf(context).width - 32).clamp(
       200.0,
       360.0,
@@ -137,47 +137,38 @@ class _ComposeModeButtonState extends State<ComposeModeButton> {
         ),
       ),
     );
-    final artifactType = widget.artifactType;
+    final menu = MenuAnchor(
+      controller: _menuController,
+      consumeOutsideTap: true,
+      crossAxisUnconstrained: false,
+      alignmentOffset: const Offset(0, 6),
+      style: menuStyle.copyWith(
+        minimumSize: WidgetStatePropertyAll(
+          Size(maxWidth.clamp(200.0, 320.0), 0),
+        ),
+      ),
+      menuChildren: _menuItems(context, menuStyle),
+      builder: (context, controller, child) =>
+          _PlusButton(onTap: _toggleMenu, open: controller.isOpen),
+    );
+    if (!widget.showSelectionPills ||
+        (widget.mode == AssistantComposeMode.chat &&
+            widget.artifactType == null)) {
+      return menu;
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        MenuAnchor(
-          controller: _menuController,
-          consumeOutsideTap: true,
-          crossAxisUnconstrained: false,
-          alignmentOffset: const Offset(0, 6),
-          style: menuStyle.copyWith(
-            minimumSize: WidgetStatePropertyAll(
-              Size(maxWidth.clamp(200.0, 320.0), 0),
-            ),
+        menu,
+        const SizedBox(width: 6),
+        Flexible(
+          child: ComposeModeSelections(
+            mode: widget.mode,
+            artifactType: widget.artifactType,
+            onClearMode: () => widget.onChanged(AssistantComposeMode.chat),
+            onClearArtifact: () => widget.onArtifactTypeChanged?.call(null),
           ),
-          menuChildren: _menuItems(context, menuStyle),
-          builder: (context, controller, child) =>
-              _PlusButton(onTap: _toggleMenu, open: controller.isOpen),
         ),
-        if (artifactType != null) ...[
-          const SizedBox(width: 6),
-          Flexible(
-            child: _ComposePill(
-              icon: artifactTypeIcon(artifactType),
-              label: '.$artifactType',
-              tooltip: assistantArtifactTypes[artifactType] ?? '.$artifactType',
-              clearTooltip: t.assistantModeOff,
-              onClear: () => widget.onArtifactTypeChanged?.call(null),
-            ),
-          ),
-        ],
-        if (widget.mode != AssistantComposeMode.chat) ...[
-          const SizedBox(width: 6),
-          Flexible(
-            child: _ComposePill(
-              icon: composeModeIcon(widget.mode),
-              label: composeModeLabel(t, widget.mode),
-              clearTooltip: t.assistantModeOff,
-              onClear: () => widget.onChanged(AssistantComposeMode.chat),
-            ),
-          ),
-        ],
       ],
     );
   }
@@ -339,7 +330,21 @@ class _ComposeModeButtonState extends State<ComposeModeButton> {
         ),
       ),
       SubmenuButton(
-        style: rowStyle,
+        controller: _artifactMenuController,
+        style: rowStyle.copyWith(
+          // Keep the native submenu's hover and keyboard handling. A pointer
+          // tap should open the options even if hover has already opened them.
+          backgroundBuilder: (context, states, child) => GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: () {
+              if (!_artifactMenuController.isOpen) {
+                _artifactMenuController.open();
+              }
+            },
+            child: child,
+          ),
+        ),
         menuStyle: menuStyle,
         submenuIcon: WidgetStatePropertyAll(
           Icon(Icons.chevron_right_rounded, size: 18, color: luma.textMuted),
@@ -551,58 +556,80 @@ class _ExtensionBadge extends StatelessWidget {
   }
 }
 
-class _PlusButton extends StatefulWidget {
+class _PlusButton extends StatelessWidget {
   const _PlusButton({required this.onTap, this.open = false});
 
   final VoidCallback onTap;
   final bool open;
 
   @override
-  State<_PlusButton> createState() => _PlusButtonState();
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final size = switch (Theme.of(context).platform) {
+      TargetPlatform.android || TargetPlatform.iOS => 42.0,
+      _ => 34.0,
+    };
+    return IconButton(
+      tooltip: L.of(context).assistantAddMenu,
+      onPressed: onTap,
+      style: IconButton.styleFrom(
+        fixedSize: Size.square(size),
+        minimumSize: Size.square(size),
+        padding: EdgeInsets.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        backgroundColor: open ? luma.accentSubtle : null,
+        foregroundColor: open ? luma.accent : luma.textSecondary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+      ),
+      icon: AnimatedRotation(
+        turns: open ? 0.125 : 0,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        child: const Icon(Icons.add_rounded, size: 20),
+      ),
+    );
+  }
 }
 
-class _PlusButtonState extends State<_PlusButton> {
-  bool _hovering = false;
+/// The active mode and output type, with controls to clear either one.
+class ComposeModeSelections extends StatelessWidget {
+  const ComposeModeSelections({
+    super.key,
+    required this.mode,
+    required this.artifactType,
+    required this.onClearMode,
+    required this.onClearArtifact,
+  });
+
+  final AssistantComposeMode mode;
+  final String? artifactType;
+  final VoidCallback onClearMode;
+  final VoidCallback onClearArtifact;
 
   @override
   Widget build(BuildContext context) {
-    final luma = context.luma;
-    final active = widget.open || _hovering;
-    return Tooltip(
-      message: L.of(context).assistantAddMenu,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovering = true),
-        onExit: (_) => setState(() => _hovering = false),
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: active ? luma.surfaceHover : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: widget.open
-                    ? luma.accent.withValues(alpha: 0.5)
-                    : luma.border,
-              ),
-            ),
-            alignment: Alignment.center,
-            child: AnimatedRotation(
-              turns: widget.open ? 0.125 : 0,
-              duration: const Duration(milliseconds: 160),
-              curve: Curves.easeOutCubic,
-              child: Icon(
-                Icons.add_rounded,
-                size: 20,
-                color: widget.open ? luma.accent : luma.textSecondary,
-              ),
-            ),
+    final t = L.of(context);
+    final type = artifactType;
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        if (type != null)
+          _ComposePill(
+            icon: artifactTypeIcon(type),
+            label: '.$type',
+            tooltip: assistantArtifactTypes[type] ?? '.$type',
+            clearTooltip: t.assistantModeOff,
+            onClear: onClearArtifact,
           ),
-        ),
-      ),
+        if (mode != AssistantComposeMode.chat)
+          _ComposePill(
+            icon: composeModeIcon(mode),
+            label: composeModeLabel(t, mode),
+            clearTooltip: t.assistantModeOff,
+            onClear: onClearMode,
+          ),
+      ],
     );
   }
 }

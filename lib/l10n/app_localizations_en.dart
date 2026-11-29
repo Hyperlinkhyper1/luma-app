@@ -2218,6 +2218,49 @@ class LEn extends L {
   }
 
   @override
+  String get assistantMemoryAdvanced => 'Advanced view';
+
+  @override
+  String get assistantMemoryMapTitle => 'Memory map';
+
+  @override
+  String get assistantMemoryMapRoot => 'Memory';
+
+  @override
+  String assistantMemoryMapMemories(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count memories',
+      one: '1 memory',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String assistantMemoryMapFacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count facts',
+      one: '1 fact',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assistantMemoryMapLabels => 'Show all labels';
+
+  @override
+  String get assistantMemoryMapZoomIn => 'Zoom in';
+
+  @override
+  String get assistantMemoryMapZoomOut => 'Zoom out';
+
+  @override
+  String get assistantMemoryMapFit => 'Fit to screen';
+
+  @override
   String get assistantMemoryClear => 'Delete all memory';
 
   @override
@@ -13384,6 +13427,13 @@ class LEn extends L {
   String get aiTestCruisePortTitle => 'Cruise Port Test';
 
   @override
+  String get aiTestWeaponSkinTitle => 'Weapon Skin';
+
+  @override
+  String get aiTestWeaponSkinBlurb =>
+      'An original cosmetic skin designed for the shared AWP model.';
+
+  @override
   String get aiTestButterflyKnifeTitle => 'Butterfly Knife Test';
 
   @override
@@ -18943,6 +18993,14 @@ class LEn extends L {
 
   @override
   String get mediaDlCouldNotReadLink => 'Could not read that link.';
+
+  @override
+  String get mediaDlStreamProtected =>
+      'This video is copy-protected (DRM) and cannot be downloaded.';
+
+  @override
+  String get mediaDlStreamUnavailable =>
+      'This video is not available to download right now.';
 
   @override
   String get mediaDlCouldNotUpdate => 'Could not update yt-dlp.';

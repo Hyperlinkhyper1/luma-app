@@ -64,17 +64,18 @@ void main() {
     final userBubble = find.byKey(ValueKey(prompt.id));
     final moon = find.byType(ChatMoon);
     final tool = find.byIcon(Icons.build_outlined);
-    expect(tester.getTopRight(userBubble).dx, 1580);
-    expect(tester.getTopLeft(moon).dx, 20);
+    const laneLeft = (1600 - chatColumnWidth) / 2;
+    expect(tester.getTopRight(userBubble).dx, laneLeft + chatColumnWidth);
+    expect(tester.getTopLeft(moon).dx, laneLeft);
     final activityLeft = tester.getTopLeft(tool).dx;
-    expect(activityLeft, closeTo(20, 2));
+    expect(activityLeft, closeTo(laneLeft, 2));
 
     const replyText = 'I’ll remember that.';
     final reply = find.text(replyText, findRichText: true);
     draft.value = replyText;
     await tester.pump();
     expect(tester.getTopLeft(tool).dx, activityLeft);
-    expect(tester.getTopLeft(reply).dx, 20);
+    expect(tester.getTopLeft(reply).dx, laneLeft);
 
     messages.add([
       prompt,
@@ -91,7 +92,7 @@ void main() {
     ]);
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(tool).dx, activityLeft);
-    expect(tester.getTopLeft(reply).dx, 20);
+    expect(tester.getTopLeft(reply).dx, laneLeft);
   });
 
   testWidgets('tool activity stays in order when the reply is saved', (
@@ -167,7 +168,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('desktop composer keeps model picker and send on the far right', (
+  testWidgets('desktop composer puts the model picker below the input', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 700);
@@ -187,8 +188,11 @@ void main() {
     );
     final send = tester.getRect(find.byIcon(Icons.arrow_upward_rounded));
     final picker = tester.getRect(find.text('Model'));
+    final input = tester.getRect(find.byType(TextField));
     expect(send.right, greaterThan(1160));
-    expect(send.left - picker.right, lessThan(50));
+    expect(send.center.dy, closeTo(input.center.dy, 3));
+    expect(picker.top, greaterThan(input.bottom));
+    expect(picker.right, greaterThan(1160));
     expect(tester.getTopLeft(find.byIcon(Icons.add)).dx, lessThan(40));
     expect(tester.takeException(), isNull);
   });
@@ -384,6 +388,52 @@ void main() {
     expect(find.text('hi there'), findsOneWidget);
     expect(find.byIcon(Icons.content_copy_rounded), findsNWidgets(2));
     expect(find.byTooltip('Copy'), findsNWidgets(2));
+  });
+
+  testWidgets('a long wrapped prompt can be expanded and collapsed', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 920);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final content = List.filled(24, 'A wrapped prompt').join(' ');
+    await tester.pumpWidget(
+      _host(
+        SingleChildScrollView(
+          child: ChatBubble(
+            message: ChatMessageRecord(
+              id: 1,
+              conversationId: 1,
+              role: 'user',
+              content: content,
+              createdAt: DateTime(2026),
+            ),
+            onOpenQrPlugin: () {},
+          ),
+        ),
+      ),
+    );
+
+    final preview = find.byWidgetPredicate(
+      (widget) => widget is Text && widget.data == content,
+    );
+    final fullPrompt = find.byWidgetPredicate(
+      (widget) => widget is SelectableText && widget.data == content,
+    );
+    expect(tester.widget<Text>(preview).overflow, TextOverflow.ellipsis);
+    expect(fullPrompt, findsNothing);
+
+    await tester.tap(find.text('Show more'));
+    await tester.pumpAndSettle();
+    expect(fullPrompt, findsOneWidget);
+    expect(preview, findsNothing);
+
+    await tester.ensureVisible(find.text('Show less'));
+    await tester.tap(find.text('Show less'));
+    await tester.pumpAndSettle();
+    expect(preview, findsOneWidget);
+    expect(fullPrompt, findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   group('reply usage', () {

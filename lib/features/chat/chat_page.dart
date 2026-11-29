@@ -370,10 +370,7 @@ class _ChatBodyState extends State<_ChatBody> {
   }
 }
 
-/// The Claude-app arrangement of the assistant: a collapsible sidebar of
-/// chats on the left (a drawer on phones), and a main pane with a slim title
-/// bar over either the greeting screen (no chat picked) or the transcript,
-/// with the composer centred at the bottom.
+/// Assistant navigation, greeting screen and conversation pane.
 class _ChatLayout extends StatefulWidget {
   const _ChatLayout({
     required this.controller,
@@ -402,7 +399,7 @@ class _ChatLayoutState extends State<_ChatLayout> {
   final _homeText = TextEditingController();
   final _homeFocus = FocusNode();
   bool _sidebarOpen = true;
-  bool _detailsOpen = true;
+  bool _detailsOpen = false;
   String _view = 'chat';
   int? _projectId;
   String? _artifactType;
@@ -690,7 +687,6 @@ class _ChatLayoutState extends State<_ChatLayout> {
                           activity: widget.controller.activity,
                           turnActivity: widget.controller.turnActivity,
                           composer: composer,
-                          compact: !wide,
                           onOpenPlugin: widget.onOpenPlugin,
                         ));
 
@@ -698,7 +694,8 @@ class _ChatLayoutState extends State<_ChatLayout> {
             constraints.maxWidth >= _detailsBreakpoint &&
             _view == 'chat' &&
             activeId != null &&
-            widget.chatUnavailable == null;
+            widget.chatUnavailable == null &&
+            !widget.controller.workbench.hasFile;
 
         final main = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -776,7 +773,7 @@ class _ChatLayoutState extends State<_ChatLayout> {
                       workbench: widget.controller.workbench,
                       availableWidth: constraints.maxWidth,
                     ),
-                    if (showDetails && !widget.controller.workbench.hasFile)
+                    if (showDetails)
                       AssistantSidebarTransition(
                         open: _detailsOpen,
                         width: assistantDetailsPanelWidth,
@@ -1340,12 +1337,14 @@ class _IconAction extends StatelessWidget {
     required this.onTap,
     this.tooltip,
     this.size = 32,
+    this.selected = false,
   });
 
   final IconData icon;
   final VoidCallback onTap;
   final String? tooltip;
   final double size;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -1355,8 +1354,9 @@ class _IconAction extends StatelessWidget {
       tooltip: tooltip,
       onPressed: onTap,
       iconSize: size * 0.56,
-      color: luma.textSecondary,
+      color: selected ? luma.accent : luma.textSecondary,
       style: IconButton.styleFrom(
+        backgroundColor: selected ? luma.accentSubtle : null,
         minimumSize: Size.square(target),
         maximumSize: Size.square(target),
         padding: EdgeInsets.zero,
@@ -1397,10 +1397,16 @@ class _TitleBar extends StatelessWidget {
     final luma = context.luma;
     final t = L.of(context);
     final repo = ChatScope.of(context);
-    return SizedBox(
-      height: 52,
+    final hasConversation = activeConversationId != null;
+    return Container(
+      height: hasConversation ? 48 : 52,
+      decoration: hasConversation
+          ? BoxDecoration(
+              border: Border(bottom: BorderSide(color: luma.border)),
+            )
+          : null,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        padding: EdgeInsets.symmetric(horizontal: _isTouch(context) ? 6 : 12),
         child: Row(
           children: [
             if (showSidebarButton)
@@ -1487,14 +1493,14 @@ class _TitleBar extends StatelessWidget {
               )
             else
               const Spacer(),
-            if (onToggleDetails != null && !detailsOpen)
-              Transform.flip(
-                flipX: true,
-                child: _IconAction(
-                  icon: Icons.view_sidebar_outlined,
-                  tooltip: L.of(context).assistantDetailsShow,
-                  onTap: onToggleDetails!,
-                ),
+            if (onToggleDetails != null)
+              _IconAction(
+                icon: Icons.subject_rounded,
+                tooltip: detailsOpen
+                    ? t.assistantDetailsHide
+                    : t.assistantDetailsShow,
+                onTap: onToggleDetails!,
+                selected: detailsOpen,
               ),
           ],
         ),
@@ -1917,7 +1923,6 @@ class _ConversationThread extends StatelessWidget {
     required this.turnActivity,
     required this.composer,
     required this.onOpenPlugin,
-    this.compact = false,
   });
 
   final int conversationId;
@@ -1927,9 +1932,6 @@ class _ConversationThread extends StatelessWidget {
   final ValueListenable<List<ChatTurnActivity>> turnActivity;
   final Widget composer;
   final ValueChanged<String> onOpenPlugin;
-
-  /// Phone width: a tighter gutter so the composer gets the screen's width.
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -1947,28 +1949,21 @@ class _ConversationThread extends StatelessWidget {
             onOpenQrPlugin: () => onOpenPlugin('qr-code-generator'),
           ),
         ),
-        Padding(
-          padding: compact
-              ? const EdgeInsets.fromLTRB(10, 0, 10, 10)
-              : const EdgeInsets.fromLTRB(16, 0, 16, 14),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: chatColumnWidth),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final inset = chatColumnInset(constraints.maxWidth);
+            return Padding(
+              padding: EdgeInsets.fromLTRB(inset, 0, inset, 8),
               child: composer,
-            ),
-          ),
+            );
+          },
         ),
       ],
     );
   }
 }
 
-/// The composer wired to the active provider: the text field, then — like
-/// the Claude app's footer — the model picker and a usage ring beside the
-/// send button. The ring shows how full the conversation's context window
-/// is; its panel adds the provider's limits: the Luma AI token budgets from
-/// the sync server, the local daily counter for a user's own API key, or
-/// nothing at all for the on-device model.
+/// Connects the composer to provider controls, attachments and usage limits.
 class _ChatComposer extends StatefulWidget {
   const _ChatComposer({
     required this.conversationId,
@@ -2036,12 +2031,12 @@ class _ChatComposerState extends State<_ChatComposer> {
     widget.controller.addListener(_onControllerChanged);
     widget.settings.addListener(_refreshUsage);
     LocalModelStore.instance.addListener(_refreshUsage);
-    _refreshUsage();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _refreshUsage();
     _messages ??= _watchMessages();
     _installedSub ??= PluginScope.of(context).watchInstalled().listen((all) {
       final installed = all.any((p) => p.pluginId == _aiUsagePluginId);
@@ -2156,38 +2151,48 @@ class _ChatComposerState extends State<_ChatComposer> {
       ),
     );
     final composeMode = widget.composeMode;
+    final filesAllowed = assistantFilesAllowed(settings.selectedPlanId);
+    final artifactType = widget.artifactType;
     return ChatInputBar(
       onStartTyping: widget.controller.warmUpLocalModel,
       onPaste: widget.controller.isSending ? null : widget.onPaste,
       sending: widget.controller.isSending,
       enabled: !_blocked,
       caption: '',
-      leading: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (assistantFilesAllowed(settings.selectedPlanId) &&
-              MediaQuery.sizeOf(context).width >= 500)
-            IconButton(
-              tooltip: composeMode == AssistantComposeMode.picture
-                  ? 'Add reference images'
-                  : 'Attach files or images',
-              onPressed: widget.controller.isSending ? null : widget.onUpload,
-              icon: const Icon(Icons.attach_file_rounded, size: 19),
-            ),
-          Flexible(
-            child: ComposeModeButton(
-              mode: composeMode,
-              onChanged: widget.onComposeModeChanged,
-              availability: _composeModeAvailability,
-              modesAllowed: composeModesUnlocked(settings.selectedPlanId),
-              filesAllowed: assistantFilesAllowed(settings.selectedPlanId),
-              artifactType: widget.artifactType,
-              onArtifactTypeChanged: widget.onArtifactTypeChanged,
-              onUpload: widget.onUpload,
-            ),
-          ),
-        ],
+      leading: ComposeModeButton(
+        mode: composeMode,
+        onChanged: widget.onComposeModeChanged,
+        availability: _composeModeAvailability,
+        modesAllowed: composeModesUnlocked(settings.selectedPlanId),
+        filesAllowed: filesAllowed,
+        artifactType: artifactType,
+        onArtifactTypeChanged: widget.onArtifactTypeChanged,
+        onUpload: widget.onUpload,
+        showSelectionPills: false,
       ),
+      modeActions:
+          composeMode == AssistantComposeMode.chat && artifactType == null
+          ? null
+          : ComposeModeSelections(
+              mode: composeMode,
+              artifactType: artifactType,
+              onClearMode: () =>
+                  widget.onComposeModeChanged(AssistantComposeMode.chat),
+              onClearArtifact: () => widget.onArtifactTypeChanged(null),
+            ),
+      footerLeading: filesAllowed
+          ? IconButton(
+              tooltip: t.assistantUploadFiles,
+              onPressed: widget.controller.isSending ? null : widget.onUpload,
+              icon: const Icon(Icons.attach_file_rounded, size: 18),
+              style: IconButton.styleFrom(
+                foregroundColor: context.luma.textSecondary,
+                minimumSize: const Size.square(32),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: EdgeInsets.zero,
+              ),
+            )
+          : null,
       hasAttachments: widget.attachments.isNotEmpty,
       attachments: widget.attachments.isEmpty
           ? null

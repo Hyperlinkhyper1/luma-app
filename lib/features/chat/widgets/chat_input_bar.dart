@@ -5,11 +5,8 @@ import 'package:flutter/foundation.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/luma_theme.dart';
 
-/// The Claude-style composer: one rounded card holding a growing text field
-/// and a toolbar row with the model picker and a square send button, plus a
-/// small caption underneath — the caller decides what that says (a local
-/// "N messages left today" counter, server-metered usage percentages, ...)
-/// and whether sending is currently blocked.
+/// A growing message field with inline add and send controls, and a separate
+/// row for model settings and usage.
 ///
 /// Enter sends; Shift+Enter inserts a newline.
 class ChatInputBar extends StatefulWidget {
@@ -21,6 +18,8 @@ class ChatInputBar extends StatefulWidget {
     required this.caption,
     required this.modelSelector,
     this.leading,
+    this.modeActions,
+    this.footerLeading,
     this.hintText,
     this.controller,
     this.focusNode,
@@ -37,11 +36,15 @@ class ChatInputBar extends StatefulWidget {
   final bool enabled;
   final String caption;
 
-  /// Rendered bottom-right inside the composer, next to the send button.
+  /// Model, effort and usage controls below the writing surface.
   final Widget modelSelector;
 
   /// Rendered bottom-left inside the composer, e.g. the + menu.
   final Widget? leading;
+  final Widget? modeActions;
+
+  /// An optional shortcut alongside the model controls in a wide pane.
+  final Widget? footerLeading;
 
   final String? hintText;
 
@@ -53,7 +56,7 @@ class ChatInputBar extends StatefulWidget {
 
   final bool autofocus;
 
-  /// The new-chat composer starts taller than the reply box, as in Claude.
+  /// The new-chat composer can start taller than the reply box.
   final int minLines;
   final Widget? attachments;
   final bool hasAttachments;
@@ -154,8 +157,46 @@ class _ChatInputBarState extends State<ChatInputBar> {
     final luma = context.luma;
     final t = L.of(context);
     final blocked = !widget.enabled;
-    final screen = MediaQuery.sizeOf(context);
-    final narrow = screen.width < 500;
+    final availableHeight =
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.viewInsetsOf(context).bottom;
+    final touch = switch (Theme.of(context).platform) {
+      TargetPlatform.android || TargetPlatform.iOS => true,
+      _ => false,
+    };
+    final buttonSize = touch ? 42.0 : 34.0;
+    final input = Focus(
+      onFocusChange: (_) => setState(() {}),
+      child: TextField(
+        controller: _controller,
+        focusNode: _focusNode,
+        enabled: !blocked,
+        autofocus: widget.autofocus,
+        minLines: widget.minLines,
+        maxLines: touch || availableHeight < 600 ? 5 : 8,
+        textCapitalization: TextCapitalization.sentences,
+        keyboardType: TextInputType.multiline,
+        textInputAction: switch (defaultTargetPlatform) {
+          TargetPlatform.android ||
+          TargetPlatform.iOS => TextInputAction.newline,
+          _ => TextInputAction.send,
+        },
+        onSubmitted: (_) => _submit(),
+        cursorColor: luma.accent,
+        style: TextStyle(color: luma.textPrimary, fontSize: 15, height: 1.45),
+        decoration: InputDecoration(
+          isCollapsed: true,
+          constraints: BoxConstraints(minHeight: buttonSize),
+          contentPadding: const EdgeInsets.symmetric(vertical: 6),
+          hintText: blocked
+              ? t.assistantOutOfMessages
+              : widget.hintText ?? t.assistantReplyHint,
+          hintStyle: TextStyle(color: luma.textSecondary),
+          border: InputBorder.none,
+          filled: false,
+        ),
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -163,100 +204,74 @@ class _ChatInputBarState extends State<ChatInputBar> {
         AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           decoration: BoxDecoration(
-            color: luma.surface,
-            borderRadius: BorderRadius.circular(20),
+            color: luma.surfaceHover,
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: _focusNode.hasFocus
-                  ? luma.accent.withValues(alpha: 0.45)
+                  ? luma.accent.withValues(alpha: 0.5)
                   : luma.border,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.10),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
-              ),
-            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (widget.modeActions != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+                  child: widget.modeActions,
+                ),
               if (widget.attachments != null)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
                   child: widget.attachments,
                 ),
               Padding(
-                padding: narrow
-                    ? const EdgeInsets.fromLTRB(16, 13, 16, 0)
-                    : const EdgeInsets.fromLTRB(18, 16, 18, 0),
-                child: Focus(
-                  onFocusChange: (_) => setState(() {}),
-                  child: TextField(
-                    controller: _controller,
-                    focusNode: _focusNode,
-                    enabled: !blocked,
-                    autofocus: widget.autofocus,
-                    minLines: widget.minLines,
-                    // With a phone keyboard up, ten lines would push the
-                    // transcript off screen.
-                    maxLines: screen.height < 760 ? 5 : 10,
-                    textCapitalization: TextCapitalization.sentences,
-                    keyboardType: TextInputType.multiline,
-                    textInputAction: switch (defaultTargetPlatform) {
-                      TargetPlatform.android ||
-                      TargetPlatform.iOS => TextInputAction.newline,
-                      _ => TextInputAction.send,
-                    },
-                    onSubmitted: (_) => _submit(),
-                    cursorColor: luma.accent,
-                    style: TextStyle(
-                      color: luma.textPrimary,
-                      fontSize: 15.5,
-                      height: 1.5,
-                    ),
-                    decoration: InputDecoration(
-                      isCollapsed: true,
-                      hintText: blocked
-                          ? t.assistantOutOfMessages
-                          : widget.hintText ?? t.assistantReplyHint,
-                      hintStyle: TextStyle(color: luma.textMuted),
-                      border: InputBorder.none,
-                      filled: false,
-                    ),
+                padding: const EdgeInsets.all(5),
+                child: LayoutBuilder(
+                  builder: (context, constraints) => Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      if (widget.leading != null)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: constraints.maxWidth * 0.4,
+                          ),
+                          child: widget.leading,
+                        ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: input,
+                        ),
+                      ),
+                      _SendButton(
+                        size: buttonSize,
+                        enabled: _canSend,
+                        sending: widget.sending,
+                        onTap: _submit,
+                      ),
+                    ],
                   ),
                 ),
               ),
-              Padding(
-                padding: narrow
-                    ? const EdgeInsets.fromLTRB(6, 6, 8, 8)
-                    : const EdgeInsets.fromLTRB(10, 10, 10, 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: widget.leading,
-                      ),
-                    ),
-                    Flexible(
-                      flex: 2,
-                      fit: FlexFit.tight,
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: widget.modelSelector,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    _SendButton(
-                      enabled: _canSend,
-                      sending: widget.sending,
-                      onTap: _submit,
-                    ),
-                  ],
-                ),
-              ),
             ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 3, 4, 0),
+          child: LayoutBuilder(
+            builder: (context, constraints) => Row(
+              children: [
+                if (widget.footerLeading != null && constraints.maxWidth >= 500)
+                  widget.footerLeading!,
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: widget.modelSelector,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         if (widget.caption.isNotEmpty) ...[
@@ -274,11 +289,13 @@ class _ChatInputBarState extends State<ChatInputBar> {
 
 class _SendButton extends StatelessWidget {
   const _SendButton({
+    required this.size,
     required this.enabled,
     required this.sending,
     required this.onTap,
   });
 
+  final double size;
   final bool enabled;
   final bool sending;
   final VoidCallback onTap;
@@ -286,35 +303,30 @@ class _SendButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    return MouseRegion(
-      cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-      child: GestureDetector(
-        onTap: enabled ? onTap : null,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: enabled ? luma.accent : luma.accent.withValues(alpha: 0.35),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          alignment: Alignment.center,
-          child: sending
-              ? SizedBox(
-                  width: 15,
-                  height: 15,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation(luma.onAccent),
-                  ),
-                )
-              : Icon(
-                  Icons.arrow_upward_rounded,
-                  size: 19,
-                  color: luma.onAccent,
-                ),
-        ),
+    return IconButton(
+      tooltip: L.of(context).commonSend,
+      onPressed: enabled ? onTap : null,
+      style: IconButton.styleFrom(
+        fixedSize: Size.square(size),
+        minimumSize: Size.square(size),
+        padding: EdgeInsets.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        backgroundColor: luma.accent,
+        foregroundColor: luma.onAccent,
+        disabledBackgroundColor: luma.accentSubtle,
+        disabledForegroundColor: luma.textSecondary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
       ),
+      iconSize: 19,
+      icon: sending
+          ? SizedBox.square(
+              dimension: 15,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: luma.accent,
+              ),
+            )
+          : const Icon(Icons.arrow_upward_rounded),
     );
   }
 }

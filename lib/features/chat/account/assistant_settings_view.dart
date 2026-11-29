@@ -9,6 +9,7 @@ import '../memory/assistant_memory_scope.dart';
 import '../widgets/chat_markdown.dart';
 import 'assistant_api_view.dart';
 import 'assistant_memory_editor.dart';
+import 'assistant_memory_map.dart';
 import 'assistant_panels.dart';
 
 enum _Section { chat, memory, user, api }
@@ -453,25 +454,55 @@ class _MemorySection extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Row(
-            children: [
-              Icon(Icons.cloud_outlined, size: 16, color: luma.textMuted),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  t.assistantMemorySyncNote(
-                    formatStorageBytes(repo.approximateBytes),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final note = Row(
+                children: [
+                  Icon(Icons.cloud_outlined, size: 16, color: luma.textMuted),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      t.assistantMemorySyncNote(
+                        formatStorageBytes(repo.approximateBytes),
+                      ),
+                      style: TextStyle(color: luma.textMuted, fontSize: 12.5),
+                    ),
                   ),
-                  style: TextStyle(color: luma.textMuted, fontSize: 12.5),
+                ],
+              );
+              final buttons = [
+                if (repo.entries.isNotEmpty)
+                  LumaGhostButton(
+                    label: t.assistantMemoryAdvanced,
+                    icon: Icons.account_tree_outlined,
+                    onTap: () => showAssistantMemoryMap(context, repo: repo),
+                  ),
+                LumaGhostButton(
+                  label: t.assistantMemoryAdd,
+                  icon: Icons.add_rounded,
+                  onTap: () => showAssistantMemoryEditor(context, repo: repo),
                 ),
-              ),
-              const SizedBox(width: 12),
-              LumaGhostButton(
-                label: t.assistantMemoryAdd,
-                icon: Icons.add_rounded,
-                onTap: () => showAssistantMemoryEditor(context, repo: repo),
-              ),
-            ],
+              ];
+              if (constraints.maxWidth < 560) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    note,
+                    const SizedBox(height: 10),
+                    Wrap(spacing: 8, runSpacing: 8, children: buttons),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: note),
+                  for (final button in buttons) ...[
+                    const SizedBox(width: 8),
+                    button,
+                  ],
+                ],
+              );
+            },
           ),
         ),
         if (repo.entries.isEmpty)

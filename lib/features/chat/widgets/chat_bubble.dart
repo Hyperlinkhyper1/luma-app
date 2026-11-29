@@ -23,9 +23,8 @@ import 'chat_activity_timeline.dart';
 import 'compose_mode_menu.dart';
 import 'assistant_artifacts_view.dart';
 
-/// Renders a single message the way the Claude app does: the user's turns
-/// sit in a soft bubble on the right, the assistant's are unboxed prose
-/// with a copy action underneath, and errors read as a quiet inline notice.
+/// Renders a user's prompt in a right-aligned bubble, an assistant's reply
+/// as unboxed prose, or an error as a quiet inline notice.
 /// An inline QR image is added when the message carries
 /// `metadataJson: {"qrUrl": "..."}` from a `generate_qr_code` tool call.
 class ChatBubble extends StatefulWidget {
@@ -39,8 +38,7 @@ class ChatBubble extends StatefulWidget {
   final ChatMessageRecord message;
   final VoidCallback onOpenQrPlugin;
 
-  /// The newest assistant reply keeps its actions visible, as in Claude;
-  /// older ones show them on hover.
+  /// The newest assistant reply keeps its actions visible.
   final bool isLast;
 
   @override
@@ -50,6 +48,15 @@ class ChatBubble extends StatefulWidget {
 class _ChatBubbleState extends State<ChatBubble> {
   bool _hovering = false;
   bool _copied = false;
+  bool _promptExpanded = false;
+
+  @override
+  void didUpdateWidget(ChatBubble oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.message.content != widget.message.content) {
+      _promptExpanded = false;
+    }
+  }
 
   Future<void> _copy() async {
     await Clipboard.setData(ClipboardData(text: widget.message.content));
@@ -117,36 +124,96 @@ class _ChatBubbleState extends State<ChatBubble> {
               constraints: BoxConstraints(
                 maxWidth:
                     constraints.maxWidth *
-                    (constraints.maxWidth < 500 ? 0.88 : 0.8),
+                    (constraints.maxWidth < 500 ? 0.9 : 0.82),
               ),
               child: Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 11,
+                  horizontal: 17,
+                  vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: luma.surfaceHover,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: SelectableText(
-                  widget.message.content,
-                  style: TextStyle(
-                    color: luma.textPrimary,
-                    fontSize:
-                        15 *
-                        (AssistantMemoryScope.maybeOf(
-                              context,
-                            )?.textSize.scale ??
-                            1),
-                    height: 1.5,
+                  color: luma.surface,
+                  border: Border.all(color: luma.border),
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(15),
+                    topRight: Radius.circular(15),
+                    bottomLeft: Radius.circular(15),
+                    bottomRight: Radius.circular(5),
                   ),
                 ),
+                child: _userPrompt(context),
               ),
             ),
           ),
         ),
         _actions(context, visible: _hovering, alignEnd: true),
       ],
+    );
+  }
+
+  Widget _userPrompt(BuildContext context) {
+    const previewLines = 8;
+    final luma = context.luma;
+    final t = L.of(context);
+    final touch = _isTouch(context);
+    final content = widget.message.content;
+    final style = DefaultTextStyle.of(context).style.copyWith(
+      color: luma.textPrimary,
+      fontSize:
+          15 * (AssistantMemoryScope.maybeOf(context)?.textSize.scale ?? 1),
+      height: 1.5,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = TextPainter(
+          text: TextSpan(text: content, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          locale: Localizations.maybeLocaleOf(context),
+          maxLines: previewLines,
+        )..layout(maxWidth: constraints.maxWidth);
+        final canExpand = painter.didExceedMaxLines;
+        painter.dispose();
+        if (!canExpand) return SelectableText(content, style: style);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (_promptExpanded)
+              SelectableText(content, style: style)
+            else
+              Text(
+                content,
+                style: style,
+                maxLines: previewLines,
+                overflow: TextOverflow.ellipsis,
+              ),
+            const SizedBox(height: 5),
+            Semantics(
+              expanded: _promptExpanded,
+              child: TextButton.icon(
+                onPressed: () =>
+                    setState(() => _promptExpanded = !_promptExpanded),
+                style: TextButton.styleFrom(
+                  foregroundColor: luma.accent,
+                  minimumSize: Size(0, touch ? 40 : 26),
+                  tapTargetSize: touch
+                      ? MaterialTapTargetSize.padded
+                      : MaterialTapTargetSize.shrinkWrap,
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                ),
+                icon: Icon(
+                  _promptExpanded ? Icons.expand_less : Icons.expand_more,
+                  size: 17,
+                ),
+                label: Text(
+                  _promptExpanded ? t.commonShowLess : t.commonShowMore,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -161,9 +228,9 @@ class _ChatBubbleState extends State<ChatBubble> {
       (checks: final int checks, effort: _) =>
         L.of(context).assistantUltraBadge(checks),
       (checks: null, effort: final AssistantEffort effort) =>
-        L.of(context).assistantEffortBadge(
-          assistantEffortLabel(L.of(context), effort),
-        ),
+        L
+            .of(context)
+            .assistantEffortBadge(assistantEffortLabel(L.of(context), effort)),
       _ => null,
     };
     return Column(
@@ -327,16 +394,12 @@ class _ChatBubbleState extends State<ChatBubble> {
   }) {
     final luma = context.luma;
     final t = L.of(context);
-    // Touch screens have no hover to reveal the row, so it stays shown.
-    final touch = switch (Theme.of(context).platform) {
-      TargetPlatform.android || TargetPlatform.iOS => true,
-      _ => false,
-    };
+    final touch = _isTouch(context);
     return AnimatedOpacity(
       opacity: visible || touch || _copied ? 1 : 0,
       duration: const Duration(milliseconds: 120),
       child: Padding(
-        padding: const EdgeInsets.only(top: 4),
+        padding: EdgeInsets.only(top: touch ? 4 : 2),
         child: Row(
           mainAxisAlignment: alignEnd
               ? MainAxisAlignment.end
@@ -345,11 +408,14 @@ class _ChatBubbleState extends State<ChatBubble> {
             IconButton(
               tooltip: _copied ? t.assistantCopied : t.assistantCopy,
               onPressed: _copy,
-              visualDensity: VisualDensity.compact,
               iconSize: 16,
               color: luma.textMuted,
               style: IconButton.styleFrom(
-                minimumSize: const Size(30, 30),
+                minimumSize: Size.square(touch ? 44 : 26),
+                padding: EdgeInsets.zero,
+                tapTargetSize: touch
+                    ? MaterialTapTargetSize.padded
+                    : MaterialTapTargetSize.shrinkWrap,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -363,6 +429,11 @@ class _ChatBubbleState extends State<ChatBubble> {
       ),
     );
   }
+
+  bool _isTouch(BuildContext context) => switch (Theme.of(context).platform) {
+    TargetPlatform.android || TargetPlatform.iOS => true,
+    _ => false,
+  };
 
   static String? _qrUrlFrom(String? metadataJson) {
     if (metadataJson == null) return null;

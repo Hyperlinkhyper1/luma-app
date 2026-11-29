@@ -37,6 +37,12 @@ class SceneTest {
 /// shows their tiles.
 List<SceneTest> sceneTestsOf(L t) => [
   SceneTest(
+    kind: 'weapon_skin',
+    title: t.aiTestWeaponSkinTitle,
+    blurb: t.aiTestWeaponSkinBlurb,
+    icon: Icons.palette_outlined,
+  ),
+  SceneTest(
     kind: 'butterfly_knife',
     title: t.aiTestButterflyKnifeTitle,
     blurb: t.aiTestButterflyKnifeBlurb,

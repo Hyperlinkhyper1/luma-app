@@ -205,6 +205,7 @@ void main() {
     (kind: 'server_rack', title: t.aiTestServerRackTitle),
     (kind: 'cruise_ship', title: t.aiTestCruiseShipTitle),
     (kind: 'website_landing_page', title: t.aiTestWebsiteLandingTitle),
+    (kind: 'weapon_skin', title: t.aiTestWeaponSkinTitle),
   ];
 
   for (final benchmark in cached) {

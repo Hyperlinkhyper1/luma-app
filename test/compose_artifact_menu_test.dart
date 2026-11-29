@@ -104,6 +104,25 @@ void main() {
     },
   );
 
+  testWidgets('clicking the hovered artifact row keeps its options open', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host());
+    await _openMenu(tester);
+    final artifact = tester.getCenter(find.text('Artifact generation'));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(700, 500));
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(artifact);
+    await tester.pumpAndSettle();
+    expect(find.text('CSV spreadsheet').hitTestable(), findsOneWidget);
+
+    await mouse.down(artifact);
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(find.text('CSV spreadsheet').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('Free sees only the picture choice under artifacts', (
     tester,
   ) async {

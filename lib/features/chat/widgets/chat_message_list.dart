@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -9,8 +11,13 @@ import 'chat_activity_card.dart';
 import 'chat_activity_timeline.dart';
 import 'chat_bubble.dart';
 
-/// Maximum width of a transcript row's content and the composer.
-const chatColumnWidth = 740.0;
+/// Maximum width of the conversation lane and the docked composer.
+const chatColumnWidth = 820.0;
+
+double chatColumnInset(double paneWidth) =>
+    math.max(paneWidth < 500 ? 12 : 24, (paneWidth - chatColumnWidth) / 2);
+
+const _replyWidth = 748.0;
 
 /// Auto-scrolling transcript with activity and the draft of the active turn.
 class ChatMessageList extends StatefulWidget {
@@ -161,32 +168,39 @@ class _ChatMessageListState extends State<ChatMessageList> {
             widget.thinking &&
             (messages.isEmpty || messages.last.role == 'user');
         final itemCount = messages.length + (pending ? 1 : 0);
-        final narrow = MediaQuery.sizeOf(context).width < 500;
-        return ListView.builder(
-          controller: _scrollController,
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: narrow
-              ? const EdgeInsets.fromLTRB(14, 4, 14, 16)
-              : const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          itemCount: itemCount,
-          itemBuilder: (context, i) {
-            final message = i == messages.length ? null : messages[i];
-            final child = message == null
-                ? _pendingReply()
-                : ChatBubble(
-                    key: ValueKey(message.id),
-                    message: message,
-                    isLast: i == lastAssistant && !widget.thinking,
-                    onOpenQrPlugin: widget.onOpenQrPlugin,
-                  );
-            return Align(
-              alignment: message?.role == 'user'
-                  ? Alignment.centerRight
-                  : Alignment.centerLeft,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: chatColumnWidth),
-                child: child,
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final inset = chatColumnInset(width);
+            return ListView.builder(
+              controller: _scrollController,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: EdgeInsets.fromLTRB(
+                inset,
+                width < 500 ? 10 : 28,
+                inset,
+                16,
               ),
+              itemCount: itemCount,
+              itemBuilder: (context, i) {
+                final message = i == messages.length ? null : messages[i];
+                final child = message == null
+                    ? _pendingReply()
+                    : ChatBubble(
+                        key: ValueKey(message.id),
+                        message: message,
+                        isLast: i == lastAssistant && !widget.thinking,
+                        onOpenQrPlugin: widget.onOpenQrPlugin,
+                      );
+                if (message?.role == 'user') return child;
+                return Align(
+                  alignment: Alignment.centerLeft,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: _replyWidth),
+                    child: child,
+                  ),
+                );
+              },
             );
           },
         );

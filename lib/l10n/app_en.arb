@@ -1174,6 +1174,29 @@
       }
     }
   },
+  "assistantMemoryAdvanced": "Advanced view",
+  "assistantMemoryMapTitle": "Memory map",
+  "assistantMemoryMapRoot": "Memory",
+  "assistantMemoryMapMemories": "{count, plural, =1{1 memory} other{{count} memories}}",
+  "@assistantMemoryMapMemories": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantMemoryMapFacts": "{count, plural, =1{1 fact} other{{count} facts}}",
+  "@assistantMemoryMapFacts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantMemoryMapLabels": "Show all labels",
+  "assistantMemoryMapZoomIn": "Zoom in",
+  "assistantMemoryMapZoomOut": "Zoom out",
+  "assistantMemoryMapFit": "Fit to screen",
   "assistantMemoryClear": "Delete all memory",
   "assistantMemoryClearTitle": "Delete all memory?",
   "assistantMemoryClearBody": "The assistant forgets everything it remembered, on every device. Your profile on the User tab stays.",
@@ -8258,6 +8281,8 @@
   "aiTestFluidSimTitle": "Fluid Simulation Test",
   "aiTestGalaxyTitle": "Galaxy Test",
   "aiTestCruisePortTitle": "Cruise Port Test",
+  "aiTestWeaponSkinTitle": "Weapon Skin",
+  "aiTestWeaponSkinBlurb": "An original cosmetic skin designed for the shared AWP model.",
   "aiTestButterflyKnifeTitle": "Butterfly Knife Test",
   "aiTestOpenScreen": "Open the test screen",
   "aiTestNewOpenScreen": "New · Open the test screen",
@@ -11738,6 +11763,8 @@
   "mediaDlSetupFailed": "Could not set up yt-dlp / ffmpeg.",
   "mediaDlPasteLinkFirst": "Paste a YouTube link first.",
   "mediaDlCouldNotReadLink": "Could not read that link.",
+  "mediaDlStreamProtected": "This video is copy-protected (DRM) and cannot be downloaded.",
+  "mediaDlStreamUnavailable": "This video is not available to download right now.",
   "mediaDlCouldNotUpdate": "Could not update yt-dlp.",
   "mediaDlChooseFolderTitle": "Choose a download folder",
   "mediaDlChooseFolderFirst": "Choose a download folder first.",

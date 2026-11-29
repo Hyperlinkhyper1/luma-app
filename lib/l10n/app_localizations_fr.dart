@@ -2241,6 +2241,49 @@ class LFr extends L {
   }
 
   @override
+  String get assistantMemoryAdvanced => 'Vue avancée';
+
+  @override
+  String get assistantMemoryMapTitle => 'Carte de la mémoire';
+
+  @override
+  String get assistantMemoryMapRoot => 'Mémoire';
+
+  @override
+  String assistantMemoryMapMemories(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count souvenirs',
+      one: '1 souvenir',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String assistantMemoryMapFacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count faits',
+      one: '1 fait',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assistantMemoryMapLabels => 'Afficher toutes les étiquettes';
+
+  @override
+  String get assistantMemoryMapZoomIn => 'Zoom avant';
+
+  @override
+  String get assistantMemoryMapZoomOut => 'Zoom arrière';
+
+  @override
+  String get assistantMemoryMapFit => 'Ajuster à l\'écran';
+
+  @override
   String get assistantMemoryClear => 'Effacer toute la mémoire';
 
   @override
@@ -13526,6 +13569,13 @@ class LFr extends L {
   String get aiTestCruisePortTitle => 'Test du port de croisière';
 
   @override
+  String get aiTestWeaponSkinTitle => 'Skin d’arme';
+
+  @override
+  String get aiTestWeaponSkinBlurb =>
+      'Un habillage original pour le modèle AWP commun à tous les participants.';
+
+  @override
   String get aiTestButterflyKnifeTitle => 'Test du couteau papillon';
 
   @override
@@ -19156,6 +19206,14 @@ class LFr extends L {
 
   @override
   String get mediaDlCouldNotReadLink => 'Impossible de lire ce lien.';
+
+  @override
+  String get mediaDlStreamProtected =>
+      'Cette vidéo est protégée (DRM) et ne peut pas être téléchargée.';
+
+  @override
+  String get mediaDlStreamUnavailable =>
+      'Cette vidéo n’est pas disponible au téléchargement pour le moment.';
 
   @override
   String get mediaDlCouldNotUpdate => 'Impossible de mettre à jour yt-dlp.';

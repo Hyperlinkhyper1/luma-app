@@ -12,6 +12,7 @@ demand and caches them on disk.
 server/benchmarks/
   manifest.json        the roster: id, test kind, model name, description
   scenes/              one self-contained HTML or GLB file per scene
+  weapon_skin/         shared AWP mesh and viewer template for Weapon Skin
   previews/            optional PNG thumbnail per scene (<id>.png), plus one
                        generic tile artwork per test kind
                        (<kind>-preview.png) shown while a scene has none —
@@ -74,6 +75,28 @@ the existing model label and roster metadata are preserved. Reported usage,
 including failed repairs, enters the AI Usage feed of `aydenjue@outlook.com`.
 Binary GLB files are unsupported. Rendering, uploads, startup and saving
 settings never schedule an AI repair; there are no automatic retries.
+
+### Weapon Skin
+
+Run **Weapon Skin** from **Add benchmark**, or use
+[the exported prompt](prompts/weapon_skin.md) and upload the resulting HTML
+as a Weapon Skin test. The submission supplies the skin recipe. Luma applies
+it to the shared AWP model and saves the assembled viewer for the app and
+banner renderer.
+
+The [editable Blender source](../../benchmarks/weapon_skin/awp.blend) and the
+runtime mesh can both be rebuilt with
+`blender --background --python tool/weapon_skin/build_awp.py` from the
+repository root.
+
+For an exact local preview, open a generated skin, select **Use CS2 AWP**,
+and choose `weapon_snip_awp.obj` from
+[Valve’s CS2 Workshop resources](https://www.counter-strike.net/workshop/workshopresources).
+The viewer reads the OBJ on the device, applies the skin to the original
+geometry, and remembers the selection in the browser profile when supported.
+**Use base AWP** clears the local selection.
+
+### Registering a finished scene directly
 
 1. Drop the scene in as `scenes/<test>_<model>.html` (`pagoda_…` or
    `engine_…`), fully self-contained (inline JS/CSS — the app loads it from

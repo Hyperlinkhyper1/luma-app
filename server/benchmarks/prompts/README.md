@@ -23,4 +23,5 @@ so a reply to it can be uploaded to the same test.
 | Galaxy Voyage | `galaxy` | [galaxy.md](galaxy.md) |
 | Cruise Port | `cruise_port` | [cruise_port.md](cruise_port.md) |
 | Butterfly Knife | `butterfly_knife` | [butterfly_knife.md](butterfly_knife.md) |
+| Weapon Skin | `weapon_skin` | [weapon_skin.md](weapon_skin.md) |
 | Website landing page | `website_landing_page` | [website_landing_page.md](website_landing_page.md) |

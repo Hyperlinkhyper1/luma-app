@@ -382,8 +382,12 @@ extension BenchmarkGenerateApi on Api {
     final configured = config.configuredAiUpstreams;
     final pageSizes = <String, List<int>>{};
     final tested = <String>{};
+    final skinOverhead = await weaponSkinSceneOverhead(aiBenchmarks.seedDir);
     for (final entry in await aiBenchmarks.list()) {
-      (pageSizes[entry.kind] ??= []).add(entry.sizeBytes);
+      final size = entry.kind == 'weapon_skin'
+          ? (skinOverhead == null ? 0 : entry.sizeBytes - skinOverhead)
+          : entry.sizeBytes;
+      (pageSizes[entry.kind] ??= []).add(size);
       tested.add(benchmarkTestedKey(entry.kind, entry.model));
     }
     return jsonResponse(200, {
@@ -1412,9 +1416,10 @@ extension BenchmarkGenerateApi on Api {
         '${job.retryEffort == null ? '' : ' (finished on a compact retry at ${job.retryEffort})'}'
         '${job.providerName == null ? '' : ' · via ${job.providerName}'}'
         '${job.batch ? ' · batch' : ''}.';
-    final bytes = utf8.encode(page!);
+    final List<int> bytes;
     final Map<String, dynamic> entry;
     try {
+      bytes = await aiBenchmarks.prepareScene(job.kind, utf8.encode(page!));
       entry = await aiBenchmarks.saveUpload(
         kind: job.kind,
         id: job.sceneId,

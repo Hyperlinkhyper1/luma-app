@@ -2233,6 +2233,49 @@ class LEs extends L {
   }
 
   @override
+  String get assistantMemoryAdvanced => 'Vista avanzada';
+
+  @override
+  String get assistantMemoryMapTitle => 'Mapa de la memoria';
+
+  @override
+  String get assistantMemoryMapRoot => 'Memoria';
+
+  @override
+  String assistantMemoryMapMemories(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recuerdos',
+      one: '1 recuerdo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String assistantMemoryMapFacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count datos',
+      one: '1 dato',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assistantMemoryMapLabels => 'Mostrar todas las etiquetas';
+
+  @override
+  String get assistantMemoryMapZoomIn => 'Acercar';
+
+  @override
+  String get assistantMemoryMapZoomOut => 'Alejar';
+
+  @override
+  String get assistantMemoryMapFit => 'Ajustar a la pantalla';
+
+  @override
   String get assistantMemoryClear => 'Borrar toda la memoria';
 
   @override
@@ -13487,6 +13530,13 @@ class LEs extends L {
   String get aiTestCruisePortTitle => 'Prueba de puerto de cruceros';
 
   @override
+  String get aiTestWeaponSkinTitle => 'Diseño de arma';
+
+  @override
+  String get aiTestWeaponSkinBlurb =>
+      'Un acabado original para el modelo AWP común a todos los participantes.';
+
+  @override
   String get aiTestButterflyKnifeTitle => 'Prueba de navaja mariposa';
 
   @override
@@ -19103,6 +19153,14 @@ class LEs extends L {
 
   @override
   String get mediaDlCouldNotReadLink => 'No se pudo leer ese enlace.';
+
+  @override
+  String get mediaDlStreamProtected =>
+      'Este vídeo está protegido (DRM) y no se puede descargar.';
+
+  @override
+  String get mediaDlStreamUnavailable =>
+      'Este vídeo no está disponible para descargar en este momento.';
 
   @override
   String get mediaDlCouldNotUpdate => 'No se pudo actualizar yt-dlp.';

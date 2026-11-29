@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 
 import 'benchmark_generate.dart';
 import 'util.dart';
+import 'weapon_skin_scene.dart';
 
 /// One interactive benchmark scene the app can download, e.g. a model's
 /// independent implementation of the Pagoda, Engine, or Cathedral test.
@@ -113,6 +114,7 @@ class AiBenchmarkStore {
     'cruise_port',
     'website_landing_page',
     'butterfly_knife',
+    'weapon_skin',
   ];
 
   static final RegExp vendorPattern = RegExp(r'^[a-z0-9-]{0,40}$');
@@ -124,6 +126,12 @@ class AiBenchmarkStore {
 
   /// File extension a scene of [kind] is stored under.
   static String extForKind(String kind) => kind == 'cathedral' ? 'glb' : 'html';
+
+  /// Resolve the shared mesh and viewer before storing or publishing a skin.
+  Future<List<int>> prepareScene(String kind, List<int> bytes) async {
+    if (kind == 'weapon_skin') return buildWeaponSkinScene(_seedDir, bytes);
+    return bytes;
+  }
 
   /// Generic artwork lives under fixed historical names (`pagoda-preview.png`),
   /// so hyphens are allowed here — unlike scene ids, these never become cache
@@ -324,6 +332,7 @@ class AiBenchmarkStore {
     'galaxy',
     'cruise_port',
     'butterfly_knife',
+    'weapon_skin',
   };
 
   static final RegExp _drawsOnCanvas = RegExp(

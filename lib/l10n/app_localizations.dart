@@ -3905,6 +3905,60 @@ abstract class L {
   /// **'Updated {date}'**
   String assistantMemoryUpdated(String date);
 
+  /// No description provided for @assistantMemoryAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced view'**
+  String get assistantMemoryAdvanced;
+
+  /// No description provided for @assistantMemoryMapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory map'**
+  String get assistantMemoryMapTitle;
+
+  /// No description provided for @assistantMemoryMapRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get assistantMemoryMapRoot;
+
+  /// No description provided for @assistantMemoryMapMemories.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 memory} other{{count} memories}}'**
+  String assistantMemoryMapMemories(int count);
+
+  /// No description provided for @assistantMemoryMapFacts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 fact} other{{count} facts}}'**
+  String assistantMemoryMapFacts(int count);
+
+  /// No description provided for @assistantMemoryMapLabels.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all labels'**
+  String get assistantMemoryMapLabels;
+
+  /// No description provided for @assistantMemoryMapZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get assistantMemoryMapZoomIn;
+
+  /// No description provided for @assistantMemoryMapZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get assistantMemoryMapZoomOut;
+
+  /// No description provided for @assistantMemoryMapFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit to screen'**
+  String get assistantMemoryMapFit;
+
   /// No description provided for @assistantMemoryClear.
   ///
   /// In en, this message translates to:
@@ -21858,6 +21912,18 @@ abstract class L {
   /// **'Cruise Port Test'**
   String get aiTestCruisePortTitle;
 
+  /// No description provided for @aiTestWeaponSkinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weapon Skin'**
+  String get aiTestWeaponSkinTitle;
+
+  /// No description provided for @aiTestWeaponSkinBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'An original cosmetic skin designed for the shared AWP model.'**
+  String get aiTestWeaponSkinBlurb;
+
   /// No description provided for @aiTestButterflyKnifeTitle.
   ///
   /// In en, this message translates to:
@@ -31034,6 +31100,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Could not read that link.'**
   String get mediaDlCouldNotReadLink;
+
+  /// No description provided for @mediaDlStreamProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'This video is copy-protected (DRM) and cannot be downloaded.'**
+  String get mediaDlStreamProtected;
+
+  /// No description provided for @mediaDlStreamUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This video is not available to download right now.'**
+  String get mediaDlStreamUnavailable;
 
   /// No description provided for @mediaDlCouldNotUpdate.
   ///

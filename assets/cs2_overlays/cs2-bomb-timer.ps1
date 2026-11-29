@@ -40,6 +40,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
+using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -66,16 +67,24 @@ public class BombOverlay : Form
     public string LabelKit = "Kit only", LabelLate = "Too late", LabelDefused = "Defused",
         LabelExploded = "Exploded", LabelPreview = "Bomb timer", LabelMove = "Drag to move";
 
-    static readonly Color Safe = Color.FromArgb(245, 245, 245);
-    static readonly Color Kit = Color.FromArgb(255, 190, 70);
-    static readonly Color Late = Color.FromArgb(255, 90, 80);
-    static readonly Color Good = Color.FromArgb(110, 220, 120);
-    static readonly Color Muted = Color.FromArgb(175, 175, 180);
+    static readonly Color Foreground = Color.FromArgb(248, 246, 239);
+    static readonly Color Safe = Color.FromArgb(226, 155, 65);
+    static readonly Color Kit = Color.FromArgb(255, 202, 108);
+    static readonly Color Late = Color.FromArgb(255, 124, 104);
+    static readonly Color Good = Color.FromArgb(148, 200, 236);
+    static readonly Color Muted = Color.FromArgb(188, 181, 169);
 
-    int W, H;
-    float scale;
-    double fuse;
-    Font big, small, mid;
+    const float MinWidth = 164;
+    const float PanelHeight = 50;
+    const float PaddingX = 11;
+    const float Chamfer = 8;
+    const float TextGap = 10;
+
+    float width = MinWidth;
+    readonly float scale;
+    readonly double fuse;
+    readonly Font digits, title, detail, outcome;
+    float clockWidth;
     Mode mode = Mode.Idle;
     DateTime endsAt, until;
     string resultText;
@@ -93,11 +102,10 @@ public class BombOverlay : Form
         AutoScaleMode = AutoScaleMode.None;
         StartPosition = FormStartPosition.Manual;
 
-        big = new Font("Segoe UI", 38 * scale, FontStyle.Bold, GraphicsUnit.Pixel);
-        mid = new Font("Segoe UI", 15 * scale, FontStyle.Bold, GraphicsUnit.Pixel);
-        small = new Font("Segoe UI", 12 * scale, FontStyle.Bold, GraphicsUnit.Pixel);
-        W = (int)(200 * scale);
-        H = (int)(72 * scale);
+        digits = new Font("Bahnschrift", 31, FontStyle.Bold, GraphicsUnit.Pixel);
+        title = new Font("Segoe UI", 14, FontStyle.Bold, GraphicsUnit.Pixel);
+        detail = new Font("Segoe UI", 11, FontStyle.Bold, GraphicsUnit.Pixel);
+        outcome = new Font("Segoe UI", 17, FontStyle.Bold, GraphicsUnit.Pixel);
         requestedX = x;
         requestedY = y;
 
@@ -113,17 +121,25 @@ public class BombOverlay : Form
         using (Bitmap probe = new Bitmap(1, 1))
         using (Graphics g = Graphics.FromImage(probe))
         {
-            float widest = 0;
-            foreach (string label in new string[] { LabelKit, LabelLate, LabelPreview, LabelMove })
-                widest = Math.Max(widest, g.MeasureString(label, small).Width);
-            float textX = 14 * scale + g.MeasureString("40", big).Width + 2 * scale;
-            W = Math.Max(W, (int)Math.Ceiling(textX + widest + 14 * scale));
+            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            int maxMinutes = (int)Math.Ceiling(fuse) / 60;
+            string widestTime = new string('8', maxMinutes.ToString(CultureInfo.InvariantCulture).Length) + ":88";
+            clockWidth = (float)Math.Ceiling(g.MeasureString(widestTime, digits).Width + 2 * PaddingX);
+            float labelWidth = Math.Max(g.MeasureString(LabelPreview.ToUpperInvariant(), title).Width,
+                g.MeasureString(LabelMove, detail).Width);
+            foreach (string label in new string[] { LabelKit, LabelLate })
+                labelWidth = Math.Max(labelWidth, g.MeasureString(label.ToUpperInvariant(), detail).Width);
+            float outcomeWidth = Math.Max(g.MeasureString(LabelDefused.ToUpperInvariant(), outcome).Width,
+                g.MeasureString(LabelExploded.ToUpperInvariant(), outcome).Width);
+            width = Math.Max(MinWidth, Math.Max(outcomeWidth + 2 * PaddingX,
+                clockWidth + TextGap + labelWidth + PaddingX));
         }
+        int pixelWidth = (int)Math.Ceiling(width * scale);
         Rectangle screen = Screen.PrimaryScreen.Bounds;
-        int x = requestedX < 0 ? screen.Left + (screen.Width - W) / 2 : requestedX;
+        int x = requestedX < 0 ? screen.Left + (screen.Width - pixelWidth) / 2 : requestedX;
         int y = requestedY < 0 ? screen.Top + (int)(screen.Height * 0.11) : requestedY;
         Location = new Point(x, y);
-        Size = new Size(W, H);
+        Size = new Size(pixelWidth, (int)Math.Ceiling(PanelHeight * scale));
     }
 
     protected override CreateParams CreateParams
@@ -182,7 +198,7 @@ public class BombOverlay : Form
         {
             case "PLANT":
                 double ms;
-                if (parts.Length < 2 || !double.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out ms)) ms = fuse * 1000;
+                if (parts.Length < 2 || !double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out ms)) ms = fuse * 1000;
                 mode = Mode.Planted;
                 endsAt = DateTime.UtcNow.AddMilliseconds(ms);
                 break;
@@ -227,77 +243,104 @@ public class BombOverlay : Form
         base.WndProc(ref m);
     }
 
-    static GraphicsPath Rounded(RectangleF r, float radius)
+    static string FormatTime(int seconds)
     {
-        GraphicsPath p = new GraphicsPath();
-        float d = radius * 2;
-        p.AddArc(r.X, r.Y, d, d, 180, 90);
-        p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-        p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-        p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-        p.CloseFigure();
-        return p;
+        return string.Format(CultureInfo.InvariantCulture, "{0}:{1:00}", seconds / 60, seconds % 60);
     }
 
-    void Shadowed(Graphics g, string text, Font f, Color c, float x, float y)
+    static void DrawText(Graphics g, string text, Font font, Color color, float x, float centerY)
     {
-        using (SolidBrush shadow = new SolidBrush(Color.FromArgb(200, 0, 0, 0))) g.DrawString(text, f, shadow, x + 1, y + 1);
-        using (SolidBrush b = new SolidBrush(c)) g.DrawString(text, f, b, x, y);
+        using (SolidBrush brush = new SolidBrush(color))
+            g.DrawString(text, font, brush, x, centerY - font.GetHeight(g) / 2);
+    }
+
+    void DrawPanel(Graphics g, Color accent)
+    {
+        RectangleF box = new RectangleF(1, 1, width - 2, PanelHeight - 2);
+        PointF[] plate = {
+            new PointF(box.Left, box.Top), new PointF(box.Right - Chamfer, box.Top),
+            new PointF(box.Right, box.Top + Chamfer), new PointF(box.Right, box.Bottom - Chamfer),
+            new PointF(box.Right - Chamfer, box.Bottom), new PointF(box.Left, box.Bottom)
+        };
+        using (LinearGradientBrush background = new LinearGradientBrush(box,
+            Color.FromArgb(158, 41, 39, 37), Color.FromArgb(184, 19, 19, 20), LinearGradientMode.Vertical))
+        using (Pen edge = new Pen(Color.FromArgb(88, 161, 151, 136)))
+        using (SolidBrush rail = new SolidBrush(accent))
+        {
+            g.FillPolygon(background, plate);
+            g.DrawPolygon(edge, plate);
+            g.FillRectangle(rail, box.Left, box.Top, 2, box.Height);
+        }
     }
 
     public Bitmap Draw(DateTime now)
     {
-        Bitmap bmp = new Bitmap(W, H, PixelFormat.Format32bppArgb);
+        Bitmap bmp = new Bitmap(Width, Height, PixelFormat.Format32bppArgb);
         using (Graphics g = Graphics.FromImage(bmp))
         {
             g.Clear(Color.Transparent);
             if (mode == Mode.Idle) return bmp;
+            g.ScaleTransform(scale, scale);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
 
-            RectangleF box = new RectangleF(1, 1, W - 2, H - 2);
-            using (GraphicsPath path = Rounded(box, 12 * scale))
-            {
-                using (SolidBrush bg = new SolidBrush(Color.FromArgb(185, 14, 14, 18))) g.FillPath(bg, path);
-                using (Pen edge = new Pen(Color.FromArgb(60, 255, 255, 255), 1)) g.DrawPath(edge, path);
-            }
-
-            float pad = 14 * scale;
+            bool preview = mode == Mode.Preview;
             if (mode == Mode.Result)
             {
-                SizeF size = g.MeasureString(resultText, mid);
-                Shadowed(g, resultText, mid, resultColor, (W - size.Width) / 2, (H - size.Height) / 2);
+                DrawPanel(g, resultColor);
+                string result = resultText.ToUpperInvariant();
+                float x = (width - g.MeasureString(result, outcome).Width) / 2;
+                DrawText(g, result, outcome, resultColor, x, PanelHeight / 2);
                 return bmp;
             }
 
-            double left = mode == Mode.Planted ? Math.Max(0, (endsAt - now).TotalSeconds) : fuse;
-            int seconds = (int)Math.Ceiling(left);
-            Color color = mode == Mode.Preview ? Muted : left >= 10 ? Safe : left >= 5 ? Kit : Late;
-            string number = seconds.ToString();
-            SizeF numberSize = g.MeasureString(number, big);
-            Shadowed(g, number, big, color, pad - 4 * scale, (H - numberSize.Height) / 2 - 2 * scale);
+            double left = preview ? fuse : Math.Max(0, (endsAt - now).TotalSeconds);
+            Color accent = preview || left >= 10 ? Safe : left >= 5 ? Kit : Late;
+            DrawPanel(g, accent);
 
-            float textX = pad + Math.Max(numberSize.Width, g.MeasureString("40", big).Width) + 2 * scale;
-            string caption = mode == Mode.Preview ? LabelPreview : "C4";
-            string hint = mode == Mode.Preview ? LabelMove : left >= 10 ? "" : left >= 5 ? LabelKit : LabelLate;
-            Shadowed(g, caption, small, Muted, textX, 16 * scale);
-            if (hint.Length > 0) Shadowed(g, hint, small, mode == Mode.Preview ? Muted : color, textX, 34 * scale);
+            const float centerY = 22;
+            using (Pen divider = new Pen(Color.FromArgb(86, Muted)))
+                g.DrawLine(divider, clockWidth + 3, 8, clockWidth - 3, 36);
 
-            float barW = W - pad * 2;
-            float fraction = (float)Math.Min(1, left / fuse);
-            using (SolidBrush track = new SolidBrush(Color.FromArgb(50, 255, 255, 255)))
-                g.FillRectangle(track, pad, H - 10 * scale, barW, 3 * scale);
-            using (SolidBrush fill = new SolidBrush(color))
-                g.FillRectangle(fill, pad, H - 10 * scale, barW * fraction, 3 * scale);
+            string time = FormatTime((int)Math.Ceiling(left));
+            float timeX = (clockWidth - g.MeasureString(time, digits).Width) / 2;
+            Color timeColor = preview ? Muted : left < 5 ? Late : Foreground;
+            DrawText(g, time, digits, timeColor, timeX, 26);
+
+            float textX = clockWidth + TextGap;
+            if (preview)
+            {
+                DrawText(g, LabelPreview.ToUpperInvariant(), title, Foreground, textX, 15);
+                DrawText(g, LabelMove, detail, Muted, textX, 31);
+            }
+            else if (left >= 10)
+            {
+                DrawText(g, "C4", title, accent, textX, centerY);
+            }
+            else
+            {
+                DrawText(g, "C4", detail, Muted, textX, 14);
+                string hint = left >= 5 ? LabelKit : LabelLate;
+                DrawText(g, hint.ToUpperInvariant(), detail, accent, textX, 30);
+            }
+
+            float trackWidth = width - 2 * PaddingX;
+            const float trackY = 42;
+            const float trackHeight = 3;
+            using (SolidBrush track = new SolidBrush(Color.FromArgb(48, Foreground)))
+                g.FillRectangle(track, PaddingX, trackY, trackWidth, trackHeight);
+            using (SolidBrush fill = new SolidBrush(accent))
+                g.FillRectangle(fill, PaddingX, trackY, trackWidth * (float)Math.Min(1, left / fuse), trackHeight);
         }
         return bmp;
     }
 
     public void Snapshot(string path, double secondsLeft)
     {
+        DateTime now = DateTime.UtcNow;
         if (secondsLeft < 0) { mode = Mode.Preview; }
-        else { mode = Mode.Planted; endsAt = DateTime.UtcNow.AddSeconds(secondsLeft); }
-        using (Bitmap bmp = Draw(DateTime.UtcNow)) bmp.Save(path, ImageFormat.Png);
+        else { mode = Mode.Planted; endsAt = now.AddSeconds(secondsLeft); }
+        using (Bitmap bmp = Draw(now)) bmp.Save(path, ImageFormat.Png);
     }
 
     void Render()

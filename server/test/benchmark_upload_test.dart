@@ -124,6 +124,70 @@ void main() {
       },
     );
 
+    test('Weapon Skin serves the submitted finish on the shared Blender mesh',
+        () async {
+      final assets = Directory('benchmarks').absolute;
+      final store = await AiBenchmarkStore.open(dir.path, seedDir: assets.path);
+      final submission = utf8.encode(r'''
+<!doctype html><html><body>
+<script type="application/json" id="weapon-skin">
+{
+  "name": "Amber <Dust>",
+  "materials": {
+    "fore_end": {
+      "color": "#b45e34",
+      "art": "<rect x='100' y='50' width='700' height='140' fill='#352125'/>"
+    }
+  }
+}
+</script>
+<script>throw new Error('discarded submission code');</script>
+</body></html>
+''');
+      final bytes = await store.prepareScene('weapon_skin', submission);
+      final html = utf8.decode(bytes);
+      expect(html, contains(r'Amber \u003cDust>'));
+      expect(html, contains(r'\u003crect'));
+      expect(html, isNot(contains('discarded submission code')));
+      final embedded = RegExp(r'id="awp-model">([^<]+)</script>')
+          .firstMatch(html)!
+          .group(1)!;
+      expect(base64Decode(embedded),
+          await File('${assets.path}/weapon_skin/awp.glb').readAsBytes());
+      expect(await store.prepareScene('weapon_skin', bytes), bytes);
+      await store.saveUpload(
+        kind: 'weapon_skin',
+        id: 'weapon_skin_demo',
+        model: 'Demo',
+        vendor: 'openai',
+        description: 'A painted prop',
+        bytes: bytes,
+      );
+      expect(
+          (await store.list())
+              .firstWhere((e) => e.id == 'weapon_skin_demo')
+              .kind,
+          'weapon_skin');
+      expect((await store.readScene('weapon_skin_demo'))!.bytes, bytes);
+    });
+
+    test('Weapon Skin rejects a missing recipe or an unsupported finish',
+        () async {
+      final store = await AiBenchmarkStore.open(dir.path, seedDir: seed.path);
+      for (final html in [
+        '<html><canvas></canvas></html>',
+        '<script type="application/json" id="weapon-skin">'
+            '{"name":"Demo","materials":{"stock":{"roughness":10}}}</script>',
+        '<script type="application/json" id="weapon-skin">'
+            '{"name":"Demo","materials":{"chassis":{"color":"#123456"}}}</script>',
+      ]) {
+        await expectLater(
+          store.prepareScene('weapon_skin', utf8.encode(html)),
+          throwsArgumentError,
+        );
+      }
+    });
+
     test('an upload is listed and served with its vendor', () async {
       final store = await AiBenchmarkStore.open(dir.path, seedDir: seed.path);
       await store.saveUpload(

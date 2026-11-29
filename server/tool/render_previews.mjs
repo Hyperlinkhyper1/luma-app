@@ -567,8 +567,20 @@ async function shootSvgScene(page) {
 }
 
 const SCENE_KINDS = ['engine', 'pc', 'cathedral', 'keyboard', 'cruise_ship', 'server_rack',
-  'sports_car', 'train_world', 'world_timeline', 'fluid_sim', 'galaxy', 'cruise_port', 'website_landing_page', 'butterfly_knife'];
-const CANVAS_SCENE_KINDS = new Set(['sports_car', 'train_world', 'fluid_sim', 'galaxy', 'cruise_port', 'butterfly_knife']);
+  'sports_car', 'train_world', 'world_timeline', 'fluid_sim', 'galaxy', 'cruise_port', 'website_landing_page', 'butterfly_knife', 'weapon_skin'];
+const CANVAS_SCENE_KINDS = new Set(['sports_car', 'train_world', 'fluid_sim', 'galaxy', 'cruise_port', 'butterfly_knife', 'weapon_skin']);
+
+async function shootWeaponSkin(page) {
+  step(0.25, 'applying the skin');
+  const state = await page.waitForFunction(
+    () => document.documentElement.dataset.skinState,
+    { timeout: 30000 },
+  );
+  if (await state.jsonValue() === 'error') {
+    throw new BadSceneError(await page.$eval('#status', (status) => status.textContent));
+  }
+  await hideOverlays(page);
+}
 
 async function shootWebsiteLandingPage(page) {
   step(0.2, 'waiting for the landing page');
@@ -1003,6 +1015,7 @@ async function main() {
         else if (kind === 'cruise_ship') await shootCruiseShip(page);
         else if (kind === 'world_timeline') await shootSvgScene(page);
         else if (kind === 'website_landing_page') await shootWebsiteLandingPage(page);
+        else if (kind === 'weapon_skin') await shootWeaponSkin(page);
         else if (CANVAS_SCENE_KINDS.has(kind)) await shootCanvasScene(page);
         else await shootPc(page);
         if (framing) note(`framing: ${(await applyFraming(page, framing)).camera}`);
