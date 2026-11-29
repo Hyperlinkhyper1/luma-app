@@ -8,9 +8,11 @@ import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../logic/mod_install_flow.dart';
 import '../logic/content_api.dart';
+import '../logic/modpack_install_flow.dart';
 import '../logic/modrinth_api_client.dart';
 import '../minecraft_launcher_repository.dart';
 import 'hover_sync_scroll.dart';
+import 'launcher_kit.dart';
 import 'markdown_lite.dart';
 import 'modrinth_ui.dart';
 
@@ -78,7 +80,15 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
     }
   }
 
+  bool get _isModpack => widget.kind == 'modpack';
+
   Future<void> _loadVersionsFor(McInstance? instance) async {
+    if (_isModpack) {
+      final versions = await ContentApi.getProjectVersions(widget.projectId);
+      if (!mounted) return;
+      setState(() => _versions = versions);
+      return;
+    }
     if (instance == null) {
       setState(() {
         _versions = const [];
@@ -138,9 +148,28 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
     await _loadVersionsFor(picked);
   }
 
+  /// A modpack is not installed into anything: it becomes a new instance,
+  /// which then opens in place of this page.
+  Future<void> _installModpack(ModrinthVersion version) async {
+    setState(() => _installing.add(version.id));
+    final id = await ModpackInstallFlow.install(
+      context: context,
+      repository: widget.repository,
+      projectId: widget.projectId,
+      version: version,
+    );
+    if (!mounted) return;
+    setState(() => _installing.remove(version.id));
+    if (id == null) return;
+    final instance = await widget.repository.watchInstance(id).first;
+    if (instance == null || !mounted) return;
+    await openInstancePage(context, instance);
+  }
+
   Future<void> _install(ModrinthVersion version) async {
     final project = _project;
     if (project == null) return;
+    if (_isModpack) return _installModpack(version);
     final instance = await _resolveTarget();
     if (instance == null || !mounted) return;
     setState(() => _installing.add(version.id));
@@ -158,6 +187,14 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
   }
 
   Future<void> _installBest() async {
+    if (_isModpack) {
+      final best = ModInstallFlow.bestVersion(_versions);
+      if (best != null) return _installModpack(best);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L.of(context).mcLauncherModpackNoFile)),
+      );
+      return;
+    }
     final instance = await _resolveTarget();
     if (instance == null || !mounted) return;
     final version = ModInstallFlow.bestVersion(_versions);
@@ -187,6 +224,7 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
       backgroundColor: luma.background,
       appBar: AppBar(
         backgroundColor: luma.background,
+        automaticallyImplyLeading: false,
         title: Text(project?.title ?? t.commonLoading),
         elevation: 0,
         actions: [
@@ -362,17 +400,27 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
       runSpacing: 12,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        ModrinthInstallButton(
-          compact: false,
-          label: target == null ? t.mcLauncherInstallInto : t.commonInstall,
-          installed: alreadyInstalled,
-          busy: busy,
-          tooltip: target == null
-              ? t.mcLauncherPickInstanceTooltip
-              : t.mcLauncherInstallNewestInto(target.name),
-          onInstall: _installBest,
-        ),
-        _targetChip(luma, target),
+        if (_isModpack)
+          ModrinthInstallButton(
+            compact: false,
+            label: t.commonInstall,
+            busy: busy,
+            tooltip: t.mcLauncherInstallAsInstance,
+            onInstall: _installBest,
+          )
+        else ...[
+          ModrinthInstallButton(
+            compact: false,
+            label: target == null ? t.mcLauncherInstallInto : t.commonInstall,
+            installed: alreadyInstalled,
+            busy: busy,
+            tooltip: target == null
+                ? t.mcLauncherPickInstanceTooltip
+                : t.mcLauncherInstallNewestInto(target.name),
+            onInstall: _installBest,
+          ),
+          _targetChip(luma, target),
+        ],
         for (final link in <(IconData, String, String?)>[
           (Icons.code_rounded, t.mcLauncherLinkSource, project.sourceUrl),
           (Icons.bug_report_rounded, t.mcLauncherLinkIssues, project.issuesUrl),
@@ -544,7 +592,7 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
   Widget _versionList(LumaPalette luma) {
     final t = L.of(context);
     final target = _target;
-    if (target == null) {
+    if (target == null && !_isModpack) {
       return LumaCard(
         child: Row(
           children: [
@@ -564,7 +612,9 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
       );
     }
     if (_versions.isEmpty) {
-      final message = target.loader == 'vanilla'
+      final message = target == null
+          ? t.mcLauncherModpackNoFile
+          : target.loader == 'vanilla'
           ? t.mcLauncherNoBuildWorksWith(target.versionId)
           : t.mcLauncherNoBuildWorksWithLoader(target.versionId, prettyTag(target.loader));
       return LumaCard(

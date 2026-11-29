@@ -115,7 +115,12 @@ void main() {
       final deck = OfficeDocument(OfficeKind.pptx)
         ..edit(
           action: 'append',
-          content: '# Cover\n## Sub\n---\n# Twee\n- a\n  - b',
+          content:
+              '<!-- transition: fade black 1s -->\n# Cover\n## Sub\n---\n'
+              '<!-- transition: morph char 1.4s -->\n# Twee\n- a\n  - b\n---\n'
+              '<!-- transition: uncover down 0.6s -->\n# Drie\n---\n'
+              '<!-- transition: cut black -->\n# Vier\n---\n'
+              '<!-- transition: split in -->\n# Vijf',
         );
       expect(
         importOfficeFile(

@@ -10,6 +10,80 @@ class StockQuote {
   final String? name;
 }
 
+/// What Yahoo's chart endpoint says about a ticker beyond its price: the
+/// session's range, the previous close (for today's change), the 52-week
+/// range and volume. Prices are cents in [currency].
+class StockDetails {
+  const StockDetails({
+    required this.priceCents,
+    this.previousCloseCents,
+    this.dayHighCents,
+    this.dayLowCents,
+    this.yearHighCents,
+    this.yearLowCents,
+    this.volume,
+    this.exchange,
+    this.currency,
+    this.name,
+  });
+
+  final int priceCents;
+  final int? previousCloseCents;
+  final int? dayHighCents;
+  final int? dayLowCents;
+  final int? yearHighCents;
+  final int? yearLowCents;
+  final int? volume;
+  final String? exchange;
+  final String? currency;
+  final String? name;
+
+  /// Reads the `meta` block of a chart response; null when it has no price.
+  static StockDetails? fromChartMeta(Map<String, dynamic>? meta) {
+    if (meta == null) return null;
+    int? cents(String key) {
+      final v = meta[key];
+      if (v is! num || v <= 0) return null;
+      return (v * 100).round();
+    }
+
+    final price = cents('regularMarketPrice');
+    if (price == null) return null;
+    final name = (meta['shortName'] ?? meta['longName']) as String?;
+    final exchange =
+        (meta['fullExchangeName'] ?? meta['exchangeName']) as String?;
+    final volume = meta['regularMarketVolume'];
+    return StockDetails(
+      priceCents: price,
+      previousCloseCents: cents('previousClose') ?? cents('chartPreviousClose'),
+      dayHighCents: cents('regularMarketDayHigh'),
+      dayLowCents: cents('regularMarketDayLow'),
+      yearHighCents: cents('fiftyTwoWeekHigh'),
+      yearLowCents: cents('fiftyTwoWeekLow'),
+      volume: volume is num ? volume.toInt() : null,
+      exchange: (exchange != null && exchange.isNotEmpty) ? exchange : null,
+      currency: meta['currency'] as String?,
+      name: (name != null && name.isNotEmpty) ? name : null,
+    );
+  }
+
+  /// Price move since the previous close, in [currency] cents.
+  int? get dayChangeCents {
+    final prev = previousCloseCents;
+    return prev == null ? null : priceCents - prev;
+  }
+
+  /// Price move since the previous close, as a percentage.
+  double? get dayChangePct {
+    final prev = previousCloseCents;
+    if (prev == null || prev == 0) return null;
+    return (priceCents - prev) / prev * 100;
+  }
+
+  StockQuote toQuote() =>
+      StockQuote(priceCents: priceCents, currency: currency, name: name);
+}
+
 /// A single point in a price history series.
 class PricePoint {
   const PricePoint(this.time, this.priceCents);
@@ -55,17 +129,33 @@ class StockService {
     return _stooq('$t.us');
   }
 
+  /// Fetches the price plus session and 52-week stats for [ticker] from
+  /// Yahoo. Returns null when Yahoo does not know the symbol.
+  static Future<StockDetails?> fetchDetails(String ticker) async {
+    final t = ticker.trim();
+    if (t.isEmpty) return null;
+    return _yahooDetails(t);
+  }
+
   /// Fetches an intraday/historical close-price series for [ticker] over
   /// [range] from Yahoo's chart endpoint. Returns an empty list on failure.
   static Future<List<PricePoint>> fetchHistory(
-      String ticker, ChartRange range) async {
+    String ticker,
+    ChartRange range,
+  ) async {
     try {
       final uri = Uri.parse(
-          'https://query1.finance.yahoo.com/v8/finance/chart/${Uri.encodeComponent(ticker)}?interval=${range.interval}&range=${range.range}');
-      final res = await http.get(uri, headers: {
-        'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) luma-app/1.0',
-      }).timeout(const Duration(seconds: 10));
+        'https://query1.finance.yahoo.com/v8/finance/chart/${Uri.encodeComponent(ticker)}?interval=${range.interval}&range=${range.range}',
+      );
+      final res = await http
+          .get(
+            uri,
+            headers: {
+              'User-Agent':
+                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) luma-app/1.0',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
       if (res.statusCode != 200) return const [];
       final json = jsonDecode(res.body) as Map<String, dynamic>;
       final result = (json['chart']?['result'] as List?)?.firstOrNull;
@@ -80,10 +170,12 @@ class StockService {
       for (var i = 0; i < timestamps.length && i < closes.length; i++) {
         final close = closes[i];
         if (close is! num) continue;
-        points.add(PricePoint(
-          DateTime.fromMillisecondsSinceEpoch(timestamps[i].toInt() * 1000),
-          (close * 100).round(),
-        ));
+        points.add(
+          PricePoint(
+            DateTime.fromMillisecondsSinceEpoch(timestamps[i].toInt() * 1000),
+            (close * 100).round(),
+          ),
+        );
       }
       return points;
     } catch (_) {
@@ -94,10 +186,9 @@ class StockService {
   static Future<StockQuote?> _stooq(String symbol) async {
     try {
       final uri = Uri.parse(
-          'https://stooq.com/q/l/?s=${Uri.encodeComponent(symbol.toLowerCase())}&f=sd2t2ohlcvn&h&e=csv');
-      final res = await http
-          .get(uri)
-          .timeout(const Duration(seconds: 8));
+        'https://stooq.com/q/l/?s=${Uri.encodeComponent(symbol.toLowerCase())}&f=sd2t2ohlcvn&h&e=csv',
+      );
+      final res = await http.get(uri).timeout(const Duration(seconds: 8));
       if (res.statusCode != 200) return null;
       final lines = const LineSplitter().convert(res.body);
       if (lines.length < 2) return null;
@@ -122,25 +213,28 @@ class StockService {
     }
   }
 
-  static Future<StockQuote?> _yahoo(String symbol) async {
+  static Future<StockQuote?> _yahoo(String symbol) async =>
+      (await _yahooDetails(symbol))?.toQuote();
+
+  static Future<StockDetails?> _yahooDetails(String symbol) async {
     try {
       final uri = Uri.parse(
-          'https://query1.finance.yahoo.com/v8/finance/chart/${Uri.encodeComponent(symbol)}?interval=1d&range=1d');
-      final res = await http.get(uri, headers: {
-        'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) luma-app/1.0',
-      }).timeout(const Duration(seconds: 8));
+        'https://query1.finance.yahoo.com/v8/finance/chart/${Uri.encodeComponent(symbol)}?interval=1d&range=1d',
+      );
+      final res = await http
+          .get(
+            uri,
+            headers: {
+              'User-Agent':
+                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) luma-app/1.0',
+            },
+          )
+          .timeout(const Duration(seconds: 8));
       if (res.statusCode != 200) return null;
       final json = jsonDecode(res.body) as Map<String, dynamic>;
       final result = (json['chart']?['result'] as List?)?.firstOrNull;
-      final meta = result?['meta'] as Map<String, dynamic>?;
-      final price = (meta?['regularMarketPrice'] as num?)?.toDouble();
-      if (price == null || price <= 0) return null;
-      final name = (meta?['shortName'] ?? meta?['longName']) as String?;
-      return StockQuote(
-        priceCents: (price * 100).round(),
-        currency: meta?['currency'] as String?,
-        name: (name != null && name.isNotEmpty) ? name : null,
+      return StockDetails.fromChartMeta(
+        result?['meta'] as Map<String, dynamic>?,
       );
     } catch (_) {
       return null;

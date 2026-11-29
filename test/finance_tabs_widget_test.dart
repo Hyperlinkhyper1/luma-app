@@ -190,8 +190,33 @@ void main() {
       expect(find.text('Owed to you'), findsWidgets);
 
       await open('Stocks');
-      expect(find.textContaining('USD'), findsOneWidget);
+      expect(find.text('Market value'), findsOneWidget);
       expect(find.textContaining('Dividends'), findsWidgets);
+      final stocksScroll = find
+          .ancestor(
+            of: find.text('Market value'),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      // The foreign price is quoted in its own currency.
+      await tester.scrollUntilVisible(
+        find.textContaining('220.00 USD'),
+        200,
+        scrollable: stocksScroll,
+      );
+      await tester.scrollUntilVisible(
+        find.text('Allocation'),
+        200,
+        scrollable: stocksScroll,
+      );
+      await tester.tap(find.text('Apple Inc.').first);
+      await settle(tester);
+      await tester.scrollUntilVisible(
+        find.text('Key stats'),
+        200,
+        scrollable: stocksScroll,
+      );
+      expect(find.text('Cost basis'), findsOneWidget);
 
       await open('Reports');
       expect(find.text('Spending by category'), findsOneWidget);

@@ -40,6 +40,7 @@ String contentKindLabel(L t, String kind) => switch (kind) {
       'resourcepack' => t.mcLauncherKindResourcePacks,
       'shader' => t.mcLauncherKindShaderPacks,
       'datapack' => t.mcLauncherKindDatapacks,
+      'modpack' => t.mcContentTypeModpacks,
       _ => kind,
     };
 
@@ -98,6 +99,7 @@ IconData contentKindIcon(String kind) => switch (kind) {
       'resourcepack' => Icons.palette_rounded,
       'shader' => Icons.light_mode_rounded,
       'datapack' => Icons.data_object_rounded,
+      'modpack' => Icons.inventory_2_rounded,
       _ => Icons.extension_rounded,
     };
 

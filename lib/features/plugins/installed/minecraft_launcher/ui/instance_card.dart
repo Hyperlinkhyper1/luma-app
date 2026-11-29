@@ -1,0 +1,214 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+
+import '../../../../../l10n/app_localizations.dart';
+import '../../../../../theme/luma_theme.dart';
+import '../data/minecraft_launcher_database.dart';
+import '../logic/active_launch_registry.dart';
+import '../logic/library_view.dart';
+import '../logic/mc_paths.dart';
+import '../minecraft_launcher_repository.dart';
+import 'launcher_kit.dart';
+
+/// A library tile in the Modrinth style: the instance's icon as a big
+/// square, its name and loader + version under it. Hovering shows a play
+/// button on the icon; a running instance keeps a stop button there. A
+/// right click opens the same actions as a menu.
+class LibraryInstanceCard extends StatefulWidget {
+  const LibraryInstanceCard({
+    super.key,
+    required this.instance,
+    required this.repository,
+  });
+
+  final McInstance instance;
+  final MinecraftLauncherRepository repository;
+
+  @override
+  State<LibraryInstanceCard> createState() => _LibraryInstanceCardState();
+}
+
+class _LibraryInstanceCardState extends State<LibraryInstanceCard> {
+  bool _hovering = false;
+
+  Future<void> _showMenu(Offset position) async {
+    final t = L.of(context);
+    final luma = context.luma;
+    final running = ActiveLaunchRegistry.instance.isRunning(widget.instance.id);
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final choice = await showMenu<String>(
+      context: context,
+      color: luma.surface,
+      position: RelativeRect.fromRect(
+        position & const Size(1, 1),
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        PopupMenuItem(
+          value: 'play',
+          child: LauncherMenuRow(
+            icon: running ? Icons.stop_rounded : Icons.play_arrow_rounded,
+            label: running ? t.commonStop : t.mcLauncherPlay,
+            color: running ? luma.danger : launcherBrand(luma).fill,
+          ),
+        ),
+        PopupMenuItem(
+          value: 'open',
+          child: LauncherMenuRow(
+            icon: Icons.open_in_new_rounded,
+            label: t.mcLauncherViewInstance,
+          ),
+        ),
+        PopupMenuItem(
+          value: 'folder',
+          child: LauncherMenuRow(
+            icon: Icons.folder_open_rounded,
+            label: t.mcLauncherOpenFolder,
+          ),
+        ),
+      ],
+    );
+    if (!mounted || choice == null) return;
+    switch (choice) {
+      case 'play':
+        if (running) {
+          stopInstance(widget.instance.id);
+        } else {
+          unawaited(playInstance(context, widget.repository, widget.instance));
+        }
+      case 'open':
+        unawaited(openInstancePage(context, widget.instance));
+      case 'folder':
+        final dir = await McPaths.instanceDir(widget.instance.id);
+        await Process.run('explorer', [dir.path]);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final instance = widget.instance;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovering = true),
+      onExit: (_) => setState(() => _hovering = false),
+      child: GestureDetector(
+        onTap: () => openInstancePage(context, instance),
+        onSecondaryTapUp: (details) => _showMenu(details.globalPosition),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: _hovering ? luma.surfaceHover : luma.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: luma.border.withValues(alpha: 0.6)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AspectRatio(
+                aspectRatio: 1,
+                child: LayoutBuilder(
+                  builder: (context, constraints) => Stack(
+                    children: [
+                      McInstanceIcon(
+                        instance: instance,
+                        size: constraints.maxWidth,
+                        radius: 14,
+                      ),
+                      Positioned(
+                        right: 8,
+                        bottom: 8,
+                        child: _PlayOverlay(
+                          instance: instance,
+                          repository: widget.repository,
+                          visible: _hovering,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                instance.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: luma.textPrimary,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                instanceSubtitle(instance),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: luma.textMuted, fontSize: 13),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlayOverlay extends StatelessWidget {
+  const _PlayOverlay({
+    required this.instance,
+    required this.repository,
+    required this.visible,
+  });
+
+  final McInstance instance;
+  final MinecraftLauncherRepository repository;
+  final bool visible;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final brand = launcherBrand(luma);
+    return ListenableBuilder(
+      listenable: ActiveLaunchRegistry.instance,
+      builder: (context, _) {
+        final running = ActiveLaunchRegistry.instance.isRunning(instance.id);
+        final show = visible || running;
+        return AnimatedOpacity(
+          duration: const Duration(milliseconds: 140),
+          opacity: show ? 1 : 0,
+          child: IgnorePointer(
+            ignoring: !show,
+            child: Tooltip(
+              message: running ? t.commonStop : t.mcLauncherPlay,
+              child: Material(
+                color: running ? luma.danger : brand.fill,
+                shape: const CircleBorder(),
+                elevation: 3,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: running
+                      ? () => stopInstance(instance.id)
+                      : () => playInstance(context, repository, instance),
+                  child: SizedBox(
+                    width: 42,
+                    height: 42,
+                    child: Icon(
+                      running ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                      color: running ? Colors.white : brand.onFill,
+                      size: 26,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

@@ -8,22 +8,29 @@ import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../logic/mod_install_flow.dart';
 import '../logic/mod_installer.dart';
+import '../logic/modpack_install_flow.dart';
 import '../logic/content_api.dart';
 import '../logic/curseforge_api_client.dart';
 import '../logic/modrinth_api_client.dart';
 import '../minecraft_launcher_repository.dart';
 import 'curseforge_key_dialog.dart';
 import 'hover_sync_scroll.dart';
+import 'launcher_kit.dart';
 import 'modrinth_ui.dart';
 import 'project_detail_page.dart';
 
-/// Full-screen Modrinth or CurseForge search for one instance: pick a
-/// source and a content kind (mods, resource packs, shader packs), search,
-/// and either install straight from a result tile or open the project for
-/// its description, screenshots and version list.
+/// Modrinth or CurseForge search: pick a source and a content kind (mods,
+/// resource packs, shader packs), search, and either install straight from
+/// a result tile or open the project for its description, screenshots and
+/// version list.
+///
+/// With an [instance], results are filtered to what fits it and installs go
+/// into it. Without one it is the launcher's Discover page: nothing is
+/// filtered, an install asks which instance, and Modrinth modpacks are
+/// offered too, each installing as a new instance.
 class BrowseContentPage extends StatefulWidget {
   const BrowseContentPage({super.key, required this.instance, required this.repository});
-  final McInstance instance;
+  final McInstance? instance;
   final MinecraftLauncherRepository repository;
 
   @override
@@ -79,9 +86,11 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
   }
 
   Future<void> _refreshInstalled() async {
+    final instance = widget.instance;
+    if (instance == null) return;
     final ids = await ModInstallFlow.installedProjectIds(
       widget.repository,
-      widget.instance.id,
+      instance.id,
     );
     if (mounted) setState(() => _installedProjectIds = ids);
   }
@@ -125,9 +134,19 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
 
   void _setSource(ContentSource source) {
     if (source == _source) return;
-    setState(() => _source = source);
+    setState(() {
+      _source = source;
+      if (!_kinds.contains(_kind)) _kind = 'mod';
+    });
     _search();
   }
+
+  /// Modpacks only make sense on Discover (they become their own instance)
+  /// and only from Modrinth, whose `.mrpack` format the importer reads.
+  List<String> get _kinds => [
+    ...modrinthProjectTypes.keys,
+    if (widget.instance == null && _source == ContentSource.modrinth) 'modpack',
+  ];
 
   Future<void> _addCurseForgeKey() async {
     if (await showCurseForgeKeyDialog(context)) _search();
@@ -152,13 +171,15 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
   }
 
   Future<ModrinthSearchResult> _fetch({required int offset}) {
-    final loaderFilter =
-        widget.instance.loader != 'vanilla' ? widget.instance.loader : null;
+    final instance = widget.instance;
+    final loaderFilter = instance != null && instance.loader != 'vanilla'
+        ? instance.loader
+        : null;
     return ContentApi.search(
       source: _source,
       query: _searchController.text.trim(),
       projectType: _kind,
-      gameVersion: widget.instance.versionId,
+      gameVersion: instance?.versionId,
       loader: loaderFilter,
       index: _sort,
       limit: _pageSize,
@@ -167,11 +188,25 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
   }
 
   Future<void> _quickInstall(ModrinthSearchHit hit) async {
+    if (_kind == 'modpack') {
+      setState(() => _installing.add(hit.projectId));
+      final id = await ModpackInstallFlow.install(
+        context: context,
+        repository: widget.repository,
+        projectId: hit.projectId,
+      );
+      if (!mounted) return;
+      setState(() => _installing.remove(hit.projectId));
+      if (id != null) await _openNewInstance(id);
+      return;
+    }
+    final instance = widget.instance ?? await _pickTarget(hit.title);
+    if (instance == null || !mounted) return;
     setState(() => _installing.add(hit.projectId));
     await ModInstallFlow.installLatest(
       context: context,
       repository: widget.repository,
-      instance: widget.instance,
+      instance: instance,
       projectId: hit.projectId,
       kind: _kind,
     );
@@ -180,8 +215,27 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
     await _refreshInstalled();
   }
 
+  Future<McInstance?> _pickTarget(String projectTitle) async {
+    final instances = await widget.repository.watchInstances().first;
+    if (!mounted) return null;
+    if (instances.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L.of(context).mcLauncherCreateInstanceFirst)),
+      );
+      return null;
+    }
+    return pickInstance(context, instances, projectTitle: projectTitle);
+  }
+
+  Future<void> _openNewInstance(String id) async {
+    final instance = await widget.repository.watchInstance(id).first;
+    if (instance == null || !mounted) return;
+    await openInstancePage(context, instance);
+  }
+
   Future<void> _openProject(ModrinthSearchHit hit) async {
     await Navigator.of(context).push(MaterialPageRoute(
+      settings: RouteSettings(arguments: LauncherRouteInfo(title: hit.title)),
       builder: (_) => ProjectDetailPage(
         projectId: hit.projectId,
         instance: widget.instance,
@@ -202,7 +256,12 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
       backgroundColor: luma.background,
       appBar: AppBar(
         backgroundColor: luma.background,
-        title: Text(t.minecraftLauncherBrowseFor(widget.instance.name)),
+        automaticallyImplyLeading: false,
+        title: Text(
+          widget.instance == null
+              ? t.mcLauncherDiscover
+              : t.minecraftLauncherBrowseFor(widget.instance!.name),
+        ),
         elevation: 0,
       ),
       body: Column(
@@ -233,8 +292,8 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
           children: [
             _sourceToggle(luma),
             const SizedBox(width: 4),
-            for (final entry in modrinthProjectTypes.entries)
-              _kindChip(luma, entry.key, modrinthProjectTypeLabel(entry.key)),
+            for (final kind in _kinds)
+              _kindChip(luma, kind, modrinthProjectTypeLabel(kind)),
           ],
         ),
         const SizedBox(height: 12),
@@ -407,18 +466,26 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
   /// list reads as "nothing fits this instance" rather than "search broken".
   Widget _contextLine(LumaPalette luma) {
     final t = L.of(context);
-    final loader = widget.instance.loader;
+    final instance = widget.instance;
     return Row(
       children: [
-        Icon(Icons.filter_alt_rounded, size: 14, color: luma.textMuted),
+        Icon(
+          instance == null ? Icons.travel_explore_rounded : Icons.filter_alt_rounded,
+          size: 14,
+          color: luma.textMuted,
+        ),
         const SizedBox(width: 6),
         Expanded(
           child: Text(
-            loader == 'vanilla'
-                ? t.minecraftLauncherCompatibleWith(widget.instance.versionId)
+            instance == null
+                ? (_kind == 'modpack'
+                      ? t.mcLauncherModpacksBecomeInstances
+                      : t.mcLauncherDiscoverAnyInstance)
+                : instance.loader == 'vanilla'
+                ? t.minecraftLauncherCompatibleWith(instance.versionId)
                 : t.minecraftLauncherCompatibleWithLoader(
-                    widget.instance.versionId,
-                    prettyTag(loader),
+                    instance.versionId,
+                    prettyTag(instance.loader),
                   ),
             style: TextStyle(color: luma.textMuted, fontSize: 12),
           ),
@@ -492,7 +559,11 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
             onInstall: () => _quickInstall(hit),
             installed: _installedProjectIds.contains(hit.projectId),
             installing: _installing.contains(hit.projectId),
-            installTooltip: t.minecraftLauncherInstallInto(widget.instance.name),
+            installTooltip: widget.instance != null
+                ? t.minecraftLauncherInstallInto(widget.instance!.name)
+                : _kind == 'modpack'
+                ? t.mcLauncherInstallAsInstance
+                : null,
           );
         },
       ),

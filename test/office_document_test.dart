@@ -127,6 +127,81 @@ Losse regel
       ]);
     });
 
+    test('a transition line sets the transition into its slide', () {
+      final doc = OfficeDocument(OfficeKind.pptx)
+        ..edit(
+          action: 'append',
+          content: '''
+<!-- transition: fade 1s -->
+# Cover
+---
+<!--transition: MORPH 1.4s word-->
+# Revenue grew 12%
+- one
+---
+# No transition
+---
+<!-- transition: push left 800ms -->
+# Step two
+---
+<!-- transition: none -->
+# Plain
+''',
+        );
+      expect(doc.slides.map((s) => s.transition?.spec), [
+        'fade 1s',
+        'morph word 1.4s',
+        null,
+        'push 0.8s',
+        null,
+      ]);
+      expect(doc.slides[1].bullets.single.text, 'one');
+      expect(doc.slides[1].transition!.effectiveOption, 'word');
+      expect(doc.slides[3].transition!.effectiveOption, 'left');
+      expect(doc.outline()[1]['transition'], 'morph word 1.4s');
+      expect(doc.outline()[2].containsKey('transition'), isFalse);
+    });
+
+    test('a slide read back keeps its transition through a replace', () {
+      final doc = OfficeDocument(OfficeKind.pptx)
+        ..edit(
+          action: 'append',
+          content: '# A\n---\n<!-- transition: morph char 0.9s -->\n# B\n- x',
+        );
+      final text = doc.readPart(1);
+      expect(text.split('\n').first, '<!-- transition: morph char 0.9s -->');
+      doc.edit(action: 'replace', index: 1, content: text);
+      expect(doc.slides[1].transition!.spec, 'morph char 0.9s');
+      expect(DeckTransition.parse('zoom 9s')!.durationMs, 5000);
+      expect(DeckTransition.parse('cut black 2s')!.effectiveDurationMs, 0);
+    });
+
+    test('a bad transition tells the model what is allowed', () {
+      final doc = OfficeDocument(OfficeKind.pptx);
+      for (final bad in [
+        'vortex',
+        'push diagonal',
+        'morph object word',
+        'fade 1s 2s',
+      ]) {
+        expect(
+          () => doc.edit(
+            action: 'append',
+            content: '<!-- transition: $bad -->\n# X',
+          ),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              anyOf(contains('Use one of'), contains('takes one of')),
+            ),
+          ),
+          reason: bad,
+        );
+      }
+      expect(doc.slides, isEmpty);
+    });
+
     test('cells land at their A1 position and grow the sheet', () {
       final doc = OfficeDocument(OfficeKind.xlsx);
       final focus = doc.writeCells(
@@ -270,6 +345,90 @@ Losse regel
       );
     });
 
+    test('pptx writes transitions the way PowerPoint does', () {
+      final doc = OfficeDocument(OfficeKind.pptx)
+        ..edit(
+          action: 'append',
+          content: '''
+<!-- transition: fade black -->
+# Cover
+---
+<!-- transition: morph word 1.4s -->
+# Twee
+- punt
+---
+<!-- transition: push left 0.5s -->
+# Drie
+- punt
+---
+<!-- transition: cut -->
+# Vier
+---
+# Vijf
+- punt
+''',
+        );
+      final parts = _unzip(exportOfficeDocument(doc));
+      expectWellFormed(parts);
+      expectRelationshipsResolve(parts);
+
+      XmlElement root(int n) =>
+          XmlDocument.parse(parts['ppt/slides/slide$n.xml']!).rootElement;
+      List<String> childNames(int n) => [
+        for (final c in root(n).childElements) c.name.local,
+      ];
+
+      expect(childNames(2), ['cSld', 'clrMapOvr', 'AlternateContent']);
+      final morph = root(2).findAllElements('p159:morph').single;
+      expect(morph.getAttribute('option'), 'byWord');
+      final choice = root(2).findAllElements('mc:Choice').single;
+      expect(choice.getAttribute('Requires'), 'p159');
+      expect(
+        choice.findElements('p:transition').single.getAttribute('p14:dur'),
+        '1400',
+      );
+      final fallback = root(2).findAllElements('mc:Fallback').single;
+      expect(fallback.findAllElements('p:fade'), hasLength(1));
+      expect(
+        fallback.findElements('p:transition').single.getAttribute('spd'),
+        'slow',
+      );
+
+      expect(
+        root(1).findAllElements('p:fade').first.getAttribute('thruBlk'),
+        '1',
+      );
+      expect(root(3).findAllElements('p:push').first.getAttribute('dir'), 'l');
+      expect(
+        root(3)
+            .findAllElements('mc:Choice')
+            .single
+            .findElements('p:transition')
+            .single
+            .getAttribute('spd'),
+        'fast',
+      );
+      expect(childNames(4), ['cSld', 'clrMapOvr', 'transition']);
+      expect(childNames(5), ['cSld', 'clrMapOvr']);
+    });
+
+    test('pptx shapes keep one name on every slide so Morph matches them', () {
+      final doc = OfficeDocument(OfficeKind.pptx)
+        ..edit(
+          action: 'append',
+          content: '# Cover\n## Sub\n---\n# Twee\n## Sub\n- punt',
+        );
+      final parts = _unzip(exportOfficeDocument(doc));
+      Set<String> names(int n) => {
+        for (final e in XmlDocument.parse(
+          parts['ppt/slides/slide$n.xml']!,
+        ).findAllElements('p:cNvPr'))
+          if (e.getAttribute('name')!.isNotEmpty) e.getAttribute('name')!,
+      };
+      expect(names(1), {'!!Title', '!!Subtitle'});
+      expect(names(2), {'!!Title', '!!Subtitle', '!!Rule', '!!Content'});
+    });
+
     test(
       'xlsx writes numbers, inline text and formulas with cached values',
       () {
@@ -312,7 +471,11 @@ Losse regel
 
   test('documents survive their JSON sidecar', () {
     final doc = OfficeDocument(OfficeKind.pptx, title: 'T')
-      ..edit(action: 'append', content: '# A\n## B\n- c\n  - d');
+      ..edit(
+        action: 'append',
+        content:
+            '<!-- transition: morph word 1.4s -->\n# A\n## B\n- c\n  - d\n---\n<!-- transition: push up -->\n# E',
+      );
     final again = OfficeDocument.fromJson(jsonDecode(jsonEncode(doc.toJson())));
     expect(again.toJson(), doc.toJson());
   });

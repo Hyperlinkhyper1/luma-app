@@ -15,6 +15,7 @@ import 'mc_paths.dart';
 import 'native_library_extractor.dart';
 import 'neoforge_installer.dart';
 import 'piston_meta_client.dart';
+import 'quick_play.dart';
 import 'quilt_installer.dart';
 import 'safe_path.dart';
 
@@ -39,6 +40,7 @@ class InstanceLaunchOrchestrator {
     required McInstance instance,
     required McAccount account,
     required void Function(String status, double? fraction) onStatus,
+    QuickPlayTarget? quickPlay,
   }) async {
     if (MinecraftLauncherRepository.requiresSignIn(account)) {
       throw LaunchOrchestratorException(currentL.minecraftLauncherSignInAgain);
@@ -159,6 +161,7 @@ class InstanceLaunchOrchestrator {
       accountUuid: account.uuid,
       accountAccessToken: account.accessToken ?? '0',
       accountIsMicrosoft: account.type == 'microsoft',
+      quickPlay: quickPlay,
     );
 
     final args = buildLaunchCommand(detail, instance, ctx);

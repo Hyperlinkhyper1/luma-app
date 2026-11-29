@@ -14816,6 +14816,168 @@ abstract class L {
   /// **'List item'**
   String get notesListItem;
 
+  /// No description provided for @notesEditorTextStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Text style'**
+  String get notesEditorTextStyle;
+
+  /// No description provided for @notesEditorNormalText.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal text'**
+  String get notesEditorNormalText;
+
+  /// No description provided for @notesEditorHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading {level}'**
+  String notesEditorHeading(int level);
+
+  /// No description provided for @notesEditorFontSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Font size'**
+  String get notesEditorFontSize;
+
+  /// No description provided for @notesEditorBold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold (Ctrl+B)'**
+  String get notesEditorBold;
+
+  /// No description provided for @notesEditorItalic.
+  ///
+  /// In en, this message translates to:
+  /// **'Italic (Ctrl+I)'**
+  String get notesEditorItalic;
+
+  /// No description provided for @notesEditorUnderline.
+  ///
+  /// In en, this message translates to:
+  /// **'Underline (Ctrl+U)'**
+  String get notesEditorUnderline;
+
+  /// No description provided for @notesEditorStrikethrough.
+  ///
+  /// In en, this message translates to:
+  /// **'Strikethrough'**
+  String get notesEditorStrikethrough;
+
+  /// No description provided for @notesEditorTextColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Text colour'**
+  String get notesEditorTextColor;
+
+  /// No description provided for @notesEditorHighlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight'**
+  String get notesEditorHighlight;
+
+  /// No description provided for @notesEditorAutomaticColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get notesEditorAutomaticColor;
+
+  /// No description provided for @notesEditorNoHighlight.
+  ///
+  /// In en, this message translates to:
+  /// **'No highlight'**
+  String get notesEditorNoHighlight;
+
+  /// No description provided for @notesEditorBulletList.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulleted list'**
+  String get notesEditorBulletList;
+
+  /// No description provided for @notesEditorNumberedList.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbered list'**
+  String get notesEditorNumberedList;
+
+  /// No description provided for @notesEditorChecklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist'**
+  String get notesEditorChecklist;
+
+  /// No description provided for @notesEditorAlignLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Align left'**
+  String get notesEditorAlignLeft;
+
+  /// No description provided for @notesEditorAlignCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Centre'**
+  String get notesEditorAlignCenter;
+
+  /// No description provided for @notesEditorAlignRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Align right'**
+  String get notesEditorAlignRight;
+
+  /// No description provided for @notesEditorJustify.
+  ///
+  /// In en, this message translates to:
+  /// **'Justify'**
+  String get notesEditorJustify;
+
+  /// No description provided for @notesEditorIndentLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease indent'**
+  String get notesEditorIndentLess;
+
+  /// No description provided for @notesEditorIndentMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase indent'**
+  String get notesEditorIndentMore;
+
+  /// No description provided for @notesEditorQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quote'**
+  String get notesEditorQuote;
+
+  /// No description provided for @notesEditorCodeBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Code block'**
+  String get notesEditorCodeBlock;
+
+  /// No description provided for @notesEditorClearFormatting.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear formatting'**
+  String get notesEditorClearFormatting;
+
+  /// No description provided for @notesEditorSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get notesEditorSaving;
+
+  /// No description provided for @notesEditorWordCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 word} other{{count} words}}'**
+  String notesEditorWordCount(int count);
+
+  /// No description provided for @notesEditorCharacterCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 character} other{{count} characters}}'**
+  String notesEditorCharacterCount(int count);
+
   /// No description provided for @passwordsUnreadableCredential.
   ///
   /// In en, this message translates to:
@@ -49678,6 +49840,222 @@ abstract class L {
   /// **'Log one from a holding\'s ⋮ menu.'**
   String get financeStocksLogOneHint;
 
+  /// No description provided for @financeStocksPortfolioTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Portfolio'**
+  String get financeStocksPortfolioTitle;
+
+  /// No description provided for @financeStocksMarketValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Market value'**
+  String get financeStocksMarketValue;
+
+  /// No description provided for @financeStocksTotalReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Total return'**
+  String get financeStocksTotalReturn;
+
+  /// No description provided for @financeStocksToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get financeStocksToday;
+
+  /// No description provided for @financeStocksInvested.
+  ///
+  /// In en, this message translates to:
+  /// **'Invested'**
+  String get financeStocksInvested;
+
+  /// No description provided for @financeStocksHoldingsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 holding} other{{count} holdings}}'**
+  String financeStocksHoldingsCount(int count);
+
+  /// No description provided for @financeStocksAllTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} all time'**
+  String financeStocksAllTime(String amount);
+
+  /// No description provided for @financeStocksColHolding.
+  ///
+  /// In en, this message translates to:
+  /// **'Holding'**
+  String get financeStocksColHolding;
+
+  /// No description provided for @financeStocksColAvgCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg cost'**
+  String get financeStocksColAvgCost;
+
+  /// No description provided for @financeStocksColPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get financeStocksColPrice;
+
+  /// No description provided for @financeStocksColDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get financeStocksColDay;
+
+  /// No description provided for @financeStocksColValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get financeStocksColValue;
+
+  /// No description provided for @financeStocksColReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Return'**
+  String get financeStocksColReturn;
+
+  /// No description provided for @financeStocksColWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get financeStocksColWeight;
+
+  /// No description provided for @financeStocksRangeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get financeStocksRangeStart;
+
+  /// No description provided for @financeStocksRangeHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get financeStocksRangeHigh;
+
+  /// No description provided for @financeStocksRangeLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get financeStocksRangeLow;
+
+  /// No description provided for @financeStocksRangeChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get financeStocksRangeChange;
+
+  /// No description provided for @financeStocksKeyStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Key stats'**
+  String get financeStocksKeyStats;
+
+  /// No description provided for @financeStocksPrevClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous close'**
+  String get financeStocksPrevClose;
+
+  /// No description provided for @financeStocksDayRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Day range'**
+  String get financeStocksDayRange;
+
+  /// No description provided for @financeStocksYearRange.
+  ///
+  /// In en, this message translates to:
+  /// **'52-week range'**
+  String get financeStocksYearRange;
+
+  /// No description provided for @financeStocksVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get financeStocksVolume;
+
+  /// No description provided for @financeStocksExchange.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange'**
+  String get financeStocksExchange;
+
+  /// No description provided for @financeStocksFxRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange rate'**
+  String get financeStocksFxRate;
+
+  /// No description provided for @financeStocksCostBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost basis'**
+  String get financeStocksCostBasis;
+
+  /// No description provided for @financeStocksUnrealized.
+  ///
+  /// In en, this message translates to:
+  /// **'Unrealized return'**
+  String get financeStocksUnrealized;
+
+  /// No description provided for @financeStocksDividendsReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Dividends received'**
+  String get financeStocksDividendsReceived;
+
+  /// No description provided for @financeStocksYieldOnCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Yield on cost'**
+  String get financeStocksYieldOnCost;
+
+  /// No description provided for @financeStocksLiveStatsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Live stats aren\'t available for this ticker right now.'**
+  String get financeStocksLiveStatsUnavailable;
+
+  /// No description provided for @financeStocksInsights.
+  ///
+  /// In en, this message translates to:
+  /// **'Insights'**
+  String get financeStocksInsights;
+
+  /// No description provided for @financeStocksLargestPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Largest position'**
+  String get financeStocksLargestPosition;
+
+  /// No description provided for @financeStocksBestPerformer.
+  ///
+  /// In en, this message translates to:
+  /// **'Best performer'**
+  String get financeStocksBestPerformer;
+
+  /// No description provided for @financeStocksWorstPerformer.
+  ///
+  /// In en, this message translates to:
+  /// **'Worst performer'**
+  String get financeStocksWorstPerformer;
+
+  /// No description provided for @financeStocksSelectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a holding to see its key stats.'**
+  String get financeStocksSelectHint;
+
+  /// No description provided for @financeStocksAllocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocation'**
+  String get financeStocksAllocation;
+
   /// No description provided for @financeTxnImportData.
   ///
   /// In en, this message translates to:
@@ -69077,6 +69455,132 @@ abstract class L {
   /// **'View chat'**
   String get assistantArtifactViewChat;
 
+  /// No description provided for @assistantArtifactsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search artifacts'**
+  String get assistantArtifactsSearchHint;
+
+  /// No description provided for @assistantArtifactsTabDocuments.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get assistantArtifactsTabDocuments;
+
+  /// No description provided for @assistantArtifactsTabSlides.
+  ///
+  /// In en, this message translates to:
+  /// **'Slides'**
+  String get assistantArtifactsTabSlides;
+
+  /// No description provided for @assistantArtifactsTabSpreadsheets.
+  ///
+  /// In en, this message translates to:
+  /// **'Spreadsheets'**
+  String get assistantArtifactsTabSpreadsheets;
+
+  /// No description provided for @assistantArtifactsTabImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Images'**
+  String get assistantArtifactsTabImages;
+
+  /// No description provided for @assistantArtifactsTabOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get assistantArtifactsTabOther;
+
+  /// No description provided for @assistantArtifactsGridView.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid view'**
+  String get assistantArtifactsGridView;
+
+  /// No description provided for @assistantArtifactsListView.
+  ///
+  /// In en, this message translates to:
+  /// **'List view'**
+  String get assistantArtifactsListView;
+
+  /// No description provided for @assistantArtifactsYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get assistantArtifactsYou;
+
+  /// No description provided for @assistantArtifactsWeeksAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 week ago} other{{count} weeks ago}}'**
+  String assistantArtifactsWeeksAgo(int count);
+
+  /// No description provided for @assistantArtifactsTemplatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with a template'**
+  String get assistantArtifactsTemplatesTitle;
+
+  /// No description provided for @assistantArtifactsHideTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide templates'**
+  String get assistantArtifactsHideTemplates;
+
+  /// No description provided for @assistantArtifactsTemplateForDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Template for a document'**
+  String get assistantArtifactsTemplateForDocument;
+
+  /// No description provided for @assistantArtifactsTemplateForSlides.
+  ///
+  /// In en, this message translates to:
+  /// **'Template for slides'**
+  String get assistantArtifactsTemplateForSlides;
+
+  /// No description provided for @assistantArtifactsTemplateForSpreadsheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Template for a spreadsheet'**
+  String get assistantArtifactsTemplateForSpreadsheet;
+
+  /// No description provided for @assistantArtifactsTemplateTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'To-do list'**
+  String get assistantArtifactsTemplateTodo;
+
+  /// No description provided for @assistantArtifactsTemplatePitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Project pitch'**
+  String get assistantArtifactsTemplatePitch;
+
+  /// No description provided for @assistantArtifactsTemplateBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly budget'**
+  String get assistantArtifactsTemplateBudget;
+
+  /// No description provided for @assistantArtifactsTemplateTodoPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a clean to-do list for this week, grouped by day, with a checkbox in front of every task and a short notes section at the end.'**
+  String get assistantArtifactsTemplateTodoPrompt;
+
+  /// No description provided for @assistantArtifactsTemplatePitchPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a six-slide project pitch: a title slide, the problem, our solution, how it works, the timeline and the next steps.'**
+  String get assistantArtifactsTemplatePitchPrompt;
+
+  /// No description provided for @assistantArtifactsTemplateBudgetPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a monthly budget spreadsheet with income, fixed costs and variable spending categories, planned and actual columns, and totals that add up automatically.'**
+  String get assistantArtifactsTemplateBudgetPrompt;
+
   /// No description provided for @assistantProjectsAll.
   ///
   /// In en, this message translates to:
@@ -69665,6 +70169,66 @@ abstract class L {
   /// **'Writing'**
   String get assistantPreviewTagWriting;
 
+  /// Under a slide in the Assistant's PowerPoint preview: the transition into that slide and its length.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {seconds} s'**
+  String assistantPreviewTransition(String name, String seconds);
+
+  /// No description provided for @assistantTransitionMorph.
+  ///
+  /// In en, this message translates to:
+  /// **'Morph'**
+  String get assistantTransitionMorph;
+
+  /// No description provided for @assistantTransitionFade.
+  ///
+  /// In en, this message translates to:
+  /// **'Fade'**
+  String get assistantTransitionFade;
+
+  /// No description provided for @assistantTransitionPush.
+  ///
+  /// In en, this message translates to:
+  /// **'Push'**
+  String get assistantTransitionPush;
+
+  /// No description provided for @assistantTransitionWipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Wipe'**
+  String get assistantTransitionWipe;
+
+  /// No description provided for @assistantTransitionCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover'**
+  String get assistantTransitionCover;
+
+  /// No description provided for @assistantTransitionUncover.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncover'**
+  String get assistantTransitionUncover;
+
+  /// No description provided for @assistantTransitionSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get assistantTransitionSplit;
+
+  /// No description provided for @assistantTransitionZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom'**
+  String get assistantTransitionZoom;
+
+  /// No description provided for @assistantTransitionCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut'**
+  String get assistantTransitionCut;
+
   /// No description provided for @assistantPreviewTagDeleting.
   ///
   /// In en, this message translates to:
@@ -69917,6 +70481,12 @@ abstract class L {
   /// **'Waiting for CS2. If the game was already open, restart it so it loads the config.'**
   String get cs2BombWaiting;
 
+  /// No description provided for @cs2BombRestartNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'CS2 was already open when the config was installed, so it hasn\'t loaded it. Close CS2 and start it again, and the timer will connect.'**
+  String get cs2BombRestartNeeded;
+
   /// No description provided for @cs2BombConnected.
   ///
   /// In en, this message translates to:
@@ -70006,6 +70576,228 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sell calculator'**
   String get cs2MarketSellCalculator;
+
+  /// No description provided for @mcContentTypeModpacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Modpacks'**
+  String get mcContentTypeModpacks;
+
+  /// No description provided for @mcLauncherAddAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Add account'**
+  String get mcLauncherAddAccount;
+
+  /// No description provided for @mcLauncherAddContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Add content'**
+  String get mcLauncherAddContent;
+
+  /// No description provided for @mcLauncherDiscover.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover content'**
+  String get mcLauncherDiscover;
+
+  /// No description provided for @mcLauncherDiscoverAnyInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing everything. You pick the instance when you install.'**
+  String get mcLauncherDiscoverAnyInstance;
+
+  /// No description provided for @mcLauncherDownloadingModpack.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading modpack…'**
+  String get mcLauncherDownloadingModpack;
+
+  /// No description provided for @mcLauncherGetAServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a server'**
+  String get mcLauncherGetAServer;
+
+  /// No description provided for @mcLauncherGroupLoader.
+  ///
+  /// In en, this message translates to:
+  /// **'Loader'**
+  String get mcLauncherGroupLoader;
+
+  /// No description provided for @mcLauncherGroupNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No grouping'**
+  String get mcLauncherGroupNone;
+
+  /// No description provided for @mcLauncherHideSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get mcLauncherHideSection;
+
+  /// No description provided for @mcLauncherShowSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get mcLauncherShowSection;
+
+  /// No description provided for @mcLauncherHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get mcLauncherHome;
+
+  /// No description provided for @mcLauncherHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h {minutes}m'**
+  String mcLauncherHoursMinutes(int hours, int minutes);
+
+  /// No description provided for @mcLauncherInstallAsInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Install as a new instance'**
+  String get mcLauncherInstallAsInstance;
+
+  /// No description provided for @mcLauncherInstancesRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 instance running} other{{count} instances running}}'**
+  String mcLauncherInstancesRunning(int count);
+
+  /// No description provided for @mcLauncherJumpIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump in'**
+  String get mcLauncherJumpIn;
+
+  /// No description provided for @mcLauncherManageAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage accounts'**
+  String get mcLauncherManageAccounts;
+
+  /// No description provided for @mcLauncherModpackNoFile.
+  ///
+  /// In en, this message translates to:
+  /// **'This modpack has no file to download.'**
+  String get mcLauncherModpackNoFile;
+
+  /// No description provided for @mcLauncherModpacksBecomeInstances.
+  ///
+  /// In en, this message translates to:
+  /// **'Each modpack installs as a new instance.'**
+  String get mcLauncherModpacksBecomeInstances;
+
+  /// No description provided for @mcLauncherMostPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Most played'**
+  String get mcLauncherMostPlayed;
+
+  /// No description provided for @mcLauncherNoInstancesMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No instances match your search'**
+  String get mcLauncherNoInstancesMatch;
+
+  /// No description provided for @mcLauncherNoInstancesRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'No instances running'**
+  String get mcLauncherNoInstancesRunning;
+
+  /// No description provided for @mcLauncherPlayedAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'Last played: {time}'**
+  String mcLauncherPlayedAgo(String time);
+
+  /// No description provided for @mcLauncherPlayersOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} online'**
+  String mcLauncherPlayersOnline(int count);
+
+  /// No description provided for @mcLauncherPlayingAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing as'**
+  String get mcLauncherPlayingAs;
+
+  /// No description provided for @mcLauncherPlaytime.
+  ///
+  /// In en, this message translates to:
+  /// **'Playtime'**
+  String get mcLauncherPlaytime;
+
+  /// No description provided for @mcLauncherRunningNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Running now'**
+  String get mcLauncherRunningNow;
+
+  /// No description provided for @mcLauncherServerOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get mcLauncherServerOffline;
+
+  /// No description provided for @mcLauncherServerOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get mcLauncherServerOnline;
+
+  /// No description provided for @mcLauncherSortDateCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Date created'**
+  String get mcLauncherSortDateCreated;
+
+  /// No description provided for @mcLauncherSortGameVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Game version'**
+  String get mcLauncherSortGameVersion;
+
+  /// No description provided for @mcLauncherSortLastPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Last played'**
+  String get mcLauncherSortLastPlayed;
+
+  /// No description provided for @mcLauncherSortName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get mcLauncherSortName;
+
+  /// No description provided for @mcLauncherStopInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop {name}'**
+  String mcLauncherStopInstance(String name);
+
+  /// No description provided for @mcLauncherSwitchAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch account'**
+  String get mcLauncherSwitchAccount;
+
+  /// No description provided for @mcLauncherViewInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'View instance'**
+  String get mcLauncherViewInstance;
+
+  /// No description provided for @mcLauncherYourStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Your stats'**
+  String get mcLauncherYourStats;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

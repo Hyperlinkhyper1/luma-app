@@ -8,6 +8,7 @@ import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../logic/game_process_manager.dart';
 import '../logic/instance_launch_orchestrator.dart';
+import '../logic/quick_play.dart';
 
 class _ProgressState {
   _ProgressState(this.status, this.fraction);
@@ -24,6 +25,7 @@ Future<GameProcessHandle?> showDownloadProgressAndLaunch(
   BuildContext context, {
   required McInstance instance,
   required McAccount account,
+  QuickPlayTarget? quickPlay,
 }) async {
   final notifier = ValueNotifier<_ProgressState>(
     _ProgressState(L.of(context).minecraftLauncherStarting, null),
@@ -41,6 +43,7 @@ Future<GameProcessHandle?> showDownloadProgressAndLaunch(
       instance: instance,
       account: account,
       onStatus: (status, fraction) => notifier.value = _ProgressState(status, fraction),
+      quickPlay: quickPlay,
     );
     if (navigator.canPop()) navigator.pop();
     return handle;

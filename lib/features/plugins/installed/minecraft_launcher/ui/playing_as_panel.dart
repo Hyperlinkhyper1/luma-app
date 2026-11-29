@@ -1,0 +1,436 @@
+import 'package:flutter/material.dart';
+
+import '../../../../../l10n/app_localizations.dart';
+import '../../../../../theme/luma_theme.dart';
+import '../data/minecraft_launcher_database.dart';
+import '../logic/active_launch_registry.dart';
+import '../minecraft_launcher_repository.dart';
+import 'launcher_kit.dart';
+
+/// The home page's right column: which account the game starts with (and a
+/// switcher), what is running, playtime totals, and a way to the server
+/// hosting page.
+class PlayingAsPanel extends StatelessWidget {
+  const PlayingAsPanel({
+    super.key,
+    required this.instances,
+    required this.repository,
+  });
+
+  final List<McInstance> instances;
+  final MinecraftLauncherRepository repository;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    return Container(
+      width: 300,
+      decoration: BoxDecoration(
+        border: Border(left: BorderSide(color: luma.border)),
+      ),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+        children: [
+          _PanelLabel(t.mcLauncherPlayingAs),
+          const SizedBox(height: 8),
+          _AccountSwitcher(repository: repository),
+          ListenableBuilder(
+            listenable: ActiveLaunchRegistry.instance,
+            builder: (context, _) {
+              final running = [
+                for (final instance in instances)
+                  if (ActiveLaunchRegistry.instance.isRunning(instance.id))
+                    instance,
+              ];
+              if (running.isEmpty) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(top: 22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _PanelLabel(t.mcLauncherRunningNow),
+                    const SizedBox(height: 8),
+                    for (final instance in running)
+                      _RunningRow(instance: instance),
+                  ],
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 22),
+          _PanelLabel(t.mcLauncherYourStats),
+          const SizedBox(height: 8),
+          _StatsCard(instances: instances),
+          const SizedBox(height: 22),
+          const _HostingTeaser(),
+        ],
+      ),
+    );
+  }
+}
+
+class _PanelLabel extends StatelessWidget {
+  const _PanelLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: TextStyle(
+      color: context.luma.textSecondary,
+      fontSize: 14,
+      fontWeight: FontWeight.w700,
+    ),
+  );
+}
+
+BoxDecoration _panelCard(LumaPalette luma) => BoxDecoration(
+  color: luma.surface,
+  borderRadius: BorderRadius.circular(16),
+  border: Border.all(color: luma.border.withValues(alpha: 0.6)),
+);
+
+class _AccountAvatar extends StatelessWidget {
+  const _AccountAvatar({required this.account, this.size = 40});
+  final McAccount account;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = McSquareImage(
+      size: size,
+      radius: 8,
+      seed: account.uuid,
+      fallbackIcon: Icons.person_rounded,
+    );
+    final url = account.avatarUrl;
+    if (url == null) return fallback;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Image.network(
+        url,
+        width: size,
+        height: size,
+        filterQuality: FilterQuality.none,
+        errorBuilder: (_, _, _) => fallback,
+      ),
+    );
+  }
+}
+
+class _AccountSwitcher extends StatelessWidget {
+  const _AccountSwitcher({required this.repository});
+  final MinecraftLauncherRepository repository;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final nav = LauncherNav.maybeOf(context);
+    return StreamBuilder<List<McAccount>>(
+      stream: repository.watchAccounts(),
+      builder: (context, snapshot) {
+        final accounts = snapshot.data ?? const <McAccount>[];
+        McAccount? active;
+        for (final account in accounts) {
+          if (account.isActive) active = account;
+        }
+        if (active == null) {
+          return Container(
+            padding: const EdgeInsets.all(14),
+            decoration: _panelCard(luma),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  t.minecraftLauncherNoAccounts,
+                  style: TextStyle(
+                    color: luma.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  t.mcLauncherAddAccountFirst,
+                  style: TextStyle(color: luma.textMuted, fontSize: 12.5),
+                ),
+                const SizedBox(height: 12),
+                McBrandButton(
+                  label: t.mcLauncherAddAccount,
+                  icon: Icons.person_add_alt_rounded,
+                  onTap: () => nav?.openSection(LauncherSection.accounts),
+                ),
+              ],
+            ),
+          );
+        }
+        final current = active;
+        final needsSignIn = MinecraftLauncherRepository.requiresSignIn(current);
+        return PopupMenuButton<int>(
+          tooltip: t.mcLauncherSwitchAccount,
+          color: luma.surface,
+          position: PopupMenuPosition.under,
+          onSelected: (id) {
+            if (id < 0) {
+              nav?.openSection(LauncherSection.accounts);
+            } else {
+              repository.setActiveAccount(id);
+            }
+          },
+          itemBuilder: (context) => [
+            for (final account in accounts)
+              PopupMenuItem(
+                value: account.id,
+                child: Row(
+                  children: [
+                    _AccountAvatar(account: account, size: 24),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        account.username,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (account.isActive)
+                      Icon(
+                        Icons.check_rounded,
+                        size: 18,
+                        color: launcherBrand(luma).fill,
+                      ),
+                  ],
+                ),
+              ),
+            const PopupMenuDivider(),
+            PopupMenuItem(
+              value: -1,
+              child: LauncherMenuRow(
+                icon: Icons.manage_accounts_outlined,
+                label: t.mcLauncherManageAccounts,
+              ),
+            ),
+          ],
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: _panelCard(luma),
+            child: Row(
+              children: [
+                _AccountAvatar(account: current),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        current.username,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: luma.textPrimary,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        needsSignIn
+                            ? t.minecraftLauncherSignInAgain
+                            : current.type == 'microsoft'
+                            ? t.minecraftLauncherMicrosoftAccount
+                            : t.minecraftLauncherOfflineAccount,
+                        style: TextStyle(
+                          color: needsSignIn ? luma.warning : luma.textMuted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.expand_more_rounded, color: luma.textSecondary),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _RunningRow extends StatelessWidget {
+  const _RunningRow({required this.instance});
+  final McInstance instance;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
+      decoration: _panelCard(luma),
+      child: Row(
+        children: [
+          McInstanceIcon(instance: instance, size: 32, radius: 8),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              instance.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: luma.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: t.commonStop,
+            onPressed: () => stopInstance(instance.id),
+            icon: Icon(Icons.stop_circle_outlined, color: luma.danger),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatsCard extends StatelessWidget {
+  const _StatsCard({required this.instances});
+  final List<McInstance> instances;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final seconds = instances.fold<int>(
+      0,
+      (sum, i) => sum + i.totalPlayTimeSeconds,
+    );
+    McInstance? favourite;
+    for (final instance in instances) {
+      if (favourite == null ||
+          instance.totalPlayTimeSeconds > favourite.totalPlayTimeSeconds) {
+        favourite = instance;
+      }
+    }
+    Widget row(IconData icon, String label, String value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: luma.textMuted),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(color: luma.textSecondary, fontSize: 13),
+            ),
+          ),
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                color: luma.textPrimary,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      decoration: _panelCard(luma),
+      child: Column(
+        children: [
+          row(
+            Icons.schedule_rounded,
+            t.mcLauncherPlaytime,
+            t.mcLauncherHoursMinutes(seconds ~/ 3600, (seconds % 3600) ~/ 60),
+          ),
+          row(
+            Icons.grid_view_rounded,
+            t.mcLauncherInstancesTitle,
+            '${instances.length}',
+          ),
+          if (favourite != null && favourite.totalPlayTimeSeconds > 0)
+            row(Icons.favorite_rounded, t.mcLauncherMostPlayed, favourite.name),
+        ],
+      ),
+    );
+  }
+}
+
+class _HostingTeaser extends StatefulWidget {
+  const _HostingTeaser();
+
+  @override
+  State<_HostingTeaser> createState() => _HostingTeaserState();
+}
+
+class _HostingTeaserState extends State<_HostingTeaser> {
+  bool _hovering = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final brand = launcherBrand(luma);
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovering = true),
+      onExit: (_) => setState(() => _hovering = false),
+      child: GestureDetector(
+        onTap: () =>
+            LauncherNav.maybeOf(context)?.openSection(LauncherSection.servers),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color.alphaBlend(
+                  brand.fill.withValues(alpha: 0.22),
+                  luma.surface,
+                ),
+                luma.surface,
+              ],
+            ),
+            border: Border.all(
+              color: brand.fill.withValues(alpha: _hovering ? 0.6 : 0.25),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.dns_rounded, color: brand.fill, size: 26),
+              const SizedBox(height: 10),
+              Text(
+                t.mcLauncherGetAServer,
+                style: TextStyle(
+                  color: luma.textPrimary,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                t.mcLauncherServersIntro,
+                style: TextStyle(
+                  color: luma.textSecondary,
+                  fontSize: 12.5,
+                  height: 1.35,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

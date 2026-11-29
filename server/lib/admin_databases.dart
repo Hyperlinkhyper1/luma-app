@@ -15,7 +15,11 @@ class AdminDatabases {
         <label for="cs2-db-file">Replay file</label>
         <p class="muted" id="cs2-db-file-help">Choose a CS2 .dem or .dem.bz2 file up to 95 MiB.</p>
         <input id="cs2-db-file" type="file" accept=".dem,.bz2"
-               aria-describedby="cs2-db-file-help" required>
+               aria-describedby="cs2-db-file-help cs2-db-folder-help" required>
+        <div class="cs2-db-folder">
+          <button class="btn btn-ghost btn-sm" type="button" id="cs2-db-folder-open">Open CS2 replays folder</button>
+          <p class="muted" id="cs2-db-folder-help">Copies <code id="cs2-db-folder-path">C:\\Program Files (x86)\\Steam\\steamapps\\common\\Counter-Strike Global Offensive\\game\\csgo\\replays</code> and opens the file picker. In the picker, press Ctrl+L, then Ctrl+V and Enter.</p>
+        </div>
         <button class="btn btn-ghost" type="submit">Import replay</button>
         <p class="cs2-db-status" role="status"></p>
       </form>
@@ -102,6 +106,8 @@ class AdminDatabases {
 .cs2-db-form input:focus-visible,.cs2-db-form textarea:focus-visible{outline:2px solid #8a7ee0;outline-offset:2px}
 .cs2-db-form input[type=file],.cs2-db-form textarea{width:100%}
 .cs2-db-form textarea{resize:vertical}
+.cs2-db-folder{display:grid;gap:6px;justify-items:start}
+.cs2-db-folder code{overflow-wrap:anywhere;user-select:all}
 .cs2-db-form input[type=number]{width:135px}
 .cs2-db-form .btn:disabled,.cs2-db-head .btn:disabled{opacity:.55;cursor:default}
 .cs2-db-status:empty{display:none}
@@ -411,6 +417,24 @@ class AdminDatabases {
       input.value = '';
       return next;
     }, 'Rounds added to the staging pool.');
+  });
+  const folderOpen = byId('folder-open');
+  const folderPath = byId('folder-path').textContent;
+  const folderLabel = folderOpen.textContent;
+  folderOpen.addEventListener('click', async () => {
+    const input = byId('file');
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(folderPath);
+      copied = true;
+    } catch (_) {}
+    try {
+      input.showPicker ? input.showPicker() : input.click();
+    } catch (_) {
+      input.click();
+    }
+    folderOpen.textContent = copied ? 'Path copied, paste it in the picker' : folderLabel;
+    setTimeout(() => { folderOpen.textContent = folderLabel; }, 4000);
   });
   replay.addEventListener('submit', (event) => {
     event.preventDefault();

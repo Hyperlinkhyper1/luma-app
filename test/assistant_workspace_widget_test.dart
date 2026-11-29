@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:luma/app/widgets.dart';
 import 'package:luma/features/chat/assistant_compose_mode.dart';
 import 'package:luma/features/chat/chat_page.dart';
 import 'package:luma/features/chat/chat_scope.dart';
@@ -208,18 +207,28 @@ void main() {
       tester.widget<Text>(find.text('Artifacts')).style?.fontFamily,
       theme.textTheme.headlineMedium?.fontFamily,
     );
-    expect(find.byType(LumaCard), findsOneWidget);
+    expect(find.text('Start with a template'), findsNothing);
+    expect(find.text('Create'), findsNothing);
     final accent = theme.extension<LumaPalette>()!.accent;
     expect(tester.widget<Text>(find.text('All')).style?.color, accent);
     expect(find.text('report.csv'), findsOneWidget);
     expect(find.text('diagram.svg'), findsOneWidget);
+    await tester.ensureVisible(find.text('Images'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Images'));
     await tester.pumpAndSettle();
     expect(find.text('diagram.svg'), findsOneWidget);
     expect(find.text('report.csv'), findsNothing);
-    await tester.tap(find.text('Files'));
+    await tester.ensureVisible(find.text('Spreadsheets'));
+    await tester.tap(find.text('Spreadsheets'));
     await tester.pumpAndSettle();
     expect(find.text('diagram.svg'), findsNothing);
+    expect(find.text('report.csv'), findsOneWidget);
+    await tester.tap(find.byTooltip('Grid view'));
+    await tester.pumpAndSettle();
+    expect(find.text('report.csv'), findsOneWidget);
+    await tester.tap(find.byTooltip('List view'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'diagram');
@@ -231,6 +240,45 @@ void main() {
     await tester.tap(find.byTooltip('More'));
     await tester.pumpAndSettle();
     expect(find.text('Save a copy'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.runAsync(db.close);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('artifact library offers Create and templates when allowed', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final created = <(String, String?)>[];
+    await tester.pumpWidget(
+      host(
+        AssistantArtifactsView(
+          repository: repository,
+          onOpenChat: (_) {},
+          onCreate: (type, prompt) => created.add((type, prompt)),
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Start with a template'), findsOneWidget);
+    await tester.tap(find.text('Monthly budget'));
+    await tester.pumpAndSettle();
+    expect(created.single.$1, 'xlsx');
+    expect(created.single.$2, contains('budget'));
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Word document'));
+    await tester.pumpAndSettle();
+    expect(created.last, ('docx', null));
+    await tester.tap(find.byTooltip('Hide templates'));
+    await tester.pumpAndSettle();
+    expect(find.text('Start with a template'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.runAsync(db.close);
     await tester.pumpWidget(const SizedBox());

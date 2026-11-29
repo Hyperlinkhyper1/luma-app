@@ -179,4 +179,56 @@ void main() {
       expect(updates, 2);
     });
   });
+
+  group('restart detection', () {
+    final installedAt = DateTime.utc(2026, 11, 29, 18, 32, 33);
+
+    test('asks for a restart when the game started before the config', () {
+      expect(
+        cs2NeedsRestart(
+          gameStarted: DateTime.utc(2026, 11, 29, 18, 7, 46),
+          configWritten: installedAt,
+        ),
+        isTrue,
+      );
+    });
+
+    test('is quiet when the game started after the config', () {
+      expect(
+        cs2NeedsRestart(
+          gameStarted: installedAt.add(const Duration(minutes: 1)),
+          configWritten: installedAt,
+        ),
+        isFalse,
+      );
+    });
+
+    test('is quiet when the game is closed or there is no config', () {
+      expect(
+        cs2NeedsRestart(gameStarted: null, configWritten: installedAt),
+        isFalse,
+      );
+      expect(
+        cs2NeedsRestart(gameStarted: installedAt, configWritten: null),
+        isFalse,
+      );
+    });
+
+    test('compares a local file time with the probe\'s UTC start time', () {
+      final started = parseCs2StartTime('2026-11-29T18:07:46.1234567Z\r\n');
+      expect(started, isNotNull);
+      expect(
+        cs2NeedsRestart(
+          gameStarted: started,
+          configWritten: installedAt.toLocal(),
+        ),
+        isTrue,
+      );
+    });
+
+    test('reads no start time from empty probe output', () {
+      expect(parseCs2StartTime(''), isNull);
+      expect(parseCs2StartTime('\r\n'), isNull);
+    });
+  });
 }

@@ -306,7 +306,7 @@ String _slideXml(OfficeSlide slide, {required bool cover}) {
     required String name,
     String anchor = 't',
   }) =>
-      '<p:sp><p:nvSpPr><p:cNvPr id="${shapeId++}" name="$name ${shapeId - 2}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>'
+      '<p:sp><p:nvSpPr><p:cNvPr id="${shapeId++}" name="!!$name"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>'
       '<p:spPr><a:xfrm><a:off x="$x" y="$y"/><a:ext cx="$w" cy="$h"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>'
       '<p:txBody><a:bodyPr wrap="square" lIns="0" rIns="0" anchor="$anchor"><a:normAutofit/></a:bodyPr><a:lstStyle/>$paragraphs</p:txBody></p:sp>';
   String para(
@@ -370,7 +370,7 @@ String _slideXml(OfficeSlide slide, {required bool cover}) {
         ),
       )
       ..write(
-        '<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${shapeId++}" name="Rule"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr>'
+        '<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${shapeId++}" name="!!Rule"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr>'
         '<p:spPr><a:xfrm><a:off x="685800" y="1417320"/><a:ext cx="1371600" cy="0"/></a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom>'
         '<a:ln w="38100"><a:solidFill><a:srgbClr val="2563EB"/></a:solidFill></a:ln></p:spPr></p:cxnSp>',
       );
@@ -414,7 +414,47 @@ String _slideXml(OfficeSlide slide, {required bool cover}) {
   return '$_xmlHeader<p:sld $_pptNs><p:cSld>$background'
       '<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
       '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'
-      '$shapes</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';
+      '$shapes</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>'
+      '${slideTransitionXml(slide.transition)}</p:sld>';
+}
+
+const _mcNs = 'http://schemas.openxmlformats.org/markup-compatibility/2006';
+const _p14Ns = 'http://schemas.microsoft.com/office/powerpoint/2010/main';
+const _p159Ns = 'http://schemas.microsoft.com/office/powerpoint/2015/09/main';
+
+/// The `<p:transition>` for [transition], written the way PowerPoint writes
+/// it: an exact duration (`p14:dur`) and, for Morph, the 2015 `p159:morph`
+/// element, each behind a fallback that older PowerPoint and LibreOffice
+/// play instead (Morph falls back to a fade).
+String slideTransitionXml(DeckTransition? transition) {
+  if (transition == null) return '';
+  final option = transition.effectiveOption;
+  if (transition.type == 'cut') {
+    return '<p:transition><p:cut${option == 'black' ? ' thruBlk="1"' : ''}/></p:transition>';
+  }
+  final ms = transition.effectiveDurationMs;
+  final speed = ms <= 500 ? 'fast' : (ms <= 750 ? 'med' : 'slow');
+  const sides = {'left': 'l', 'right': 'r', 'up': 'u', 'down': 'd'};
+  final effect = switch (transition.type) {
+    'fade' => option == 'black' ? '<p:fade thruBlk="1"/>' : '<p:fade/>',
+    'push' => '<p:push dir="${sides[option]}"/>',
+    'wipe' => '<p:wipe dir="${sides[option]}"/>',
+    'cover' => '<p:cover dir="${sides[option]}"/>',
+    'uncover' => '<p:pull dir="${sides[option]}"/>',
+    'split' => '<p:split orient="vert" dir="$option"/>',
+    'zoom' => '<p:zoom dir="$option"/>',
+    _ => '<p:fade/>',
+  };
+  final choice = transition.type == 'morph'
+      ? '<mc:Choice xmlns:p159="$_p159Ns" xmlns:p14="$_p14Ns" Requires="p159">'
+            '<p:transition spd="$speed" p14:dur="$ms">'
+            '<p159:morph option="by${option[0].toUpperCase()}${option.substring(1)}"/>'
+            '</p:transition></mc:Choice>'
+      : '<mc:Choice xmlns:p14="$_p14Ns" Requires="p14">'
+            '<p:transition spd="$speed" p14:dur="$ms">$effect</p:transition></mc:Choice>';
+  return '<mc:AlternateContent xmlns:mc="$_mcNs">$choice'
+      '<mc:Fallback><p:transition spd="$speed">$effect</p:transition></mc:Fallback>'
+      '</mc:AlternateContent>';
 }
 
 const _theme =

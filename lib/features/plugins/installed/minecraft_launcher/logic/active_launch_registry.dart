@@ -14,6 +14,7 @@ class ActiveLaunchRegistry extends ChangeNotifier {
 
   GameProcessHandle? handleFor(String instanceId) => _handles[instanceId];
   bool isRunning(String instanceId) => _handles.containsKey(instanceId);
+  Iterable<String> get runningIds => _handles.keys;
 
   void register(String instanceId, GameProcessHandle handle) {
     _handles[instanceId] = handle;

@@ -5360,6 +5360,54 @@
   "notesNewListTooltip": "New list",
   "notesEmptyHint": "Notes you add appear here",
   "notesListItem": "List item",
+  "notesEditorTextStyle": "Text style",
+  "notesEditorNormalText": "Normal text",
+  "notesEditorHeading": "Heading {level}",
+  "@notesEditorHeading": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "notesEditorFontSize": "Font size",
+  "notesEditorBold": "Bold (Ctrl+B)",
+  "notesEditorItalic": "Italic (Ctrl+I)",
+  "notesEditorUnderline": "Underline (Ctrl+U)",
+  "notesEditorStrikethrough": "Strikethrough",
+  "notesEditorTextColor": "Text colour",
+  "notesEditorHighlight": "Highlight",
+  "notesEditorAutomaticColor": "Automatic",
+  "notesEditorNoHighlight": "No highlight",
+  "notesEditorBulletList": "Bulleted list",
+  "notesEditorNumberedList": "Numbered list",
+  "notesEditorChecklist": "Checklist",
+  "notesEditorAlignLeft": "Align left",
+  "notesEditorAlignCenter": "Centre",
+  "notesEditorAlignRight": "Align right",
+  "notesEditorJustify": "Justify",
+  "notesEditorIndentLess": "Decrease indent",
+  "notesEditorIndentMore": "Increase indent",
+  "notesEditorQuote": "Quote",
+  "notesEditorCodeBlock": "Code block",
+  "notesEditorClearFormatting": "Clear formatting",
+  "notesEditorSaving": "Saving…",
+  "notesEditorWordCount": "{count, plural, =1{1 word} other{{count} words}}",
+  "@notesEditorWordCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notesEditorCharacterCount": "{count, plural, =1{1 character} other{{count} characters}}",
+  "@notesEditorCharacterCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "passwordsUnreadableCredential": "Unreadable credential",
   "passwordsErrorEnterService": "Enter the service name.",
   "passwordsErrorEnterEmail": "Enter the email.",
@@ -19859,6 +19907,56 @@
     }
   },
   "financeStocksLogOneHint": "Log one from a holding's ⋮ menu.",
+  "financeStocksPortfolioTitle": "Portfolio",
+  "financeStocksMarketValue": "Market value",
+  "financeStocksTotalReturn": "Total return",
+  "financeStocksToday": "Today",
+  "financeStocksInvested": "Invested",
+  "financeStocksHoldingsCount": "{count, plural, =1{1 holding} other{{count} holdings}}",
+  "@financeStocksHoldingsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "financeStocksAllTime": "{amount} all time",
+  "@financeStocksAllTime": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "financeStocksColHolding": "Holding",
+  "financeStocksColAvgCost": "Avg cost",
+  "financeStocksColPrice": "Price",
+  "financeStocksColDay": "Day",
+  "financeStocksColValue": "Value",
+  "financeStocksColReturn": "Return",
+  "financeStocksColWeight": "Weight",
+  "financeStocksRangeStart": "Start",
+  "financeStocksRangeHigh": "High",
+  "financeStocksRangeLow": "Low",
+  "financeStocksRangeChange": "Change",
+  "financeStocksKeyStats": "Key stats",
+  "financeStocksPrevClose": "Previous close",
+  "financeStocksDayRange": "Day range",
+  "financeStocksYearRange": "52-week range",
+  "financeStocksVolume": "Volume",
+  "financeStocksExchange": "Exchange",
+  "financeStocksFxRate": "Exchange rate",
+  "financeStocksCostBasis": "Cost basis",
+  "financeStocksUnrealized": "Unrealized return",
+  "financeStocksDividendsReceived": "Dividends received",
+  "financeStocksYieldOnCost": "Yield on cost",
+  "financeStocksLiveStatsUnavailable": "Live stats aren't available for this ticker right now.",
+  "financeStocksInsights": "Insights",
+  "financeStocksLargestPosition": "Largest position",
+  "financeStocksBestPerformer": "Best performer",
+  "financeStocksWorstPerformer": "Worst performer",
+  "financeStocksSelectHint": "Select a holding to see its key stats.",
+  "financeStocksAllocation": "Allocation",
   "financeTxnImportData": "Import data",
   "financeTxnAddEntry": "Add entry",
   "financeTxnEmptySubtitle": "Add what you spent or earned and it shows up here.",
@@ -25652,6 +25750,34 @@
   "assistantArtifactsEmpty": "No artifacts found. Generated files and pictures will appear here.",
   "assistantArtifactSaveCopy": "Save a copy",
   "assistantArtifactViewChat": "View chat",
+  "assistantArtifactsSearchHint": "Search artifacts",
+  "assistantArtifactsTabDocuments": "Documents",
+  "assistantArtifactsTabSlides": "Slides",
+  "assistantArtifactsTabSpreadsheets": "Spreadsheets",
+  "assistantArtifactsTabImages": "Images",
+  "assistantArtifactsTabOther": "Other",
+  "assistantArtifactsGridView": "Grid view",
+  "assistantArtifactsListView": "List view",
+  "assistantArtifactsYou": "You",
+  "assistantArtifactsWeeksAgo": "{count, plural, =1{1 week ago} other{{count} weeks ago}}",
+  "@assistantArtifactsWeeksAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantArtifactsTemplatesTitle": "Start with a template",
+  "assistantArtifactsHideTemplates": "Hide templates",
+  "assistantArtifactsTemplateForDocument": "Template for a document",
+  "assistantArtifactsTemplateForSlides": "Template for slides",
+  "assistantArtifactsTemplateForSpreadsheet": "Template for a spreadsheet",
+  "assistantArtifactsTemplateTodo": "To-do list",
+  "assistantArtifactsTemplatePitch": "Project pitch",
+  "assistantArtifactsTemplateBudget": "Monthly budget",
+  "assistantArtifactsTemplateTodoPrompt": "Make a clean to-do list for this week, grouped by day, with a checkbox in front of every task and a short notes section at the end.",
+  "assistantArtifactsTemplatePitchPrompt": "Make a six-slide project pitch: a title slide, the problem, our solution, how it works, the timeline and the next steps.",
+  "assistantArtifactsTemplateBudgetPrompt": "Make a monthly budget spreadsheet with income, fixed costs and variable spending categories, planned and actual columns, and totals that add up automatically.",
   "assistantProjectsAll": "All projects",
   "assistantProjectsTitle": "Projects",
   "assistantProjectsSubtitle": "Keep chats and memory together for each project.",
@@ -25763,59 +25889,80 @@
   "steamCs2InventoryRefreshNote": "While CS2 Market is open, luma checks your inventory every six hours. Items you sell or trade away are removed when it next checks. Disconnecting keeps imported items.",
   "steamCs2Disconnect": "Disconnect",
   "steamCs2RefreshInventory": "Refresh inventory",
-  "assistantPreviewNotFound": "This file is no longer on this device.",
-  "assistantPreviewNoApp": "No app on this device opens this kind of file.",
-  "assistantPreviewSaveError": "The file is open in another app, so only luma's copy is up to date.",
-  "assistantPreviewOpenExternally": "Open in another app",
-  "assistantPreviewShowInFolder": "Show in folder",
-  "assistantPreviewClose": "Close preview",
-  "assistantPreviewWorking": "Working on the file…",
-  "assistantPreviewReadingOutline": "Reading the outline",
-  "assistantPreviewReading": "Reading {part}",
+  "assistantPreviewNotFound": "This file is no longer on this device.",
+  "assistantPreviewNoApp": "No app on this device opens this kind of file.",
+  "assistantPreviewSaveError": "The file is open in another app, so only luma's copy is up to date.",
+  "assistantPreviewOpenExternally": "Open in another app",
+  "assistantPreviewShowInFolder": "Show in folder",
+  "assistantPreviewClose": "Close preview",
+  "assistantPreviewWorking": "Working on the file…",
+  "assistantPreviewReadingOutline": "Reading the outline",
+  "assistantPreviewReading": "Reading {part}",
   "@assistantPreviewReading": {
     "placeholders": {
       "part": {
         "type": "String"
       }
     }
-  },
-  "assistantPreviewWriting": "Writing {part}",
+  },
+  "assistantPreviewWriting": "Writing {part}",
   "@assistantPreviewWriting": {
     "placeholders": {
       "part": {
         "type": "String"
       }
     }
-  },
-  "assistantPreviewDeleting": "Removing {part}",
+  },
+  "assistantPreviewDeleting": "Removing {part}",
   "@assistantPreviewDeleting": {
     "placeholders": {
       "part": {
         "type": "String"
       }
     }
-  },
-  "assistantPreviewPartBlock": "block {range}",
+  },
+  "assistantPreviewPartBlock": "block {range}",
   "@assistantPreviewPartBlock": {
     "placeholders": {
       "range": {
         "type": "String"
       }
     }
-  },
-  "assistantPreviewPartSlide": "slide {range}",
+  },
+  "assistantPreviewPartSlide": "slide {range}",
   "@assistantPreviewPartSlide": {
     "placeholders": {
       "range": {
         "type": "String"
       }
     }
-  },
-  "assistantPreviewTagReading": "Reading",
-  "assistantPreviewTagWriting": "Writing",
-  "assistantPreviewTagDeleting": "Removing",
-  "assistantPreviewEmptyDocument": "The assistant is starting this file…",
-  "assistantPreviewUnsupported": "luma can't preview this file.",
+  },
+  "assistantPreviewTagReading": "Reading",
+  "assistantPreviewTagWriting": "Writing",
+  "assistantPreviewTransition": "{name} · {seconds} s",
+  "@assistantPreviewTransition": {
+    "description": "Under a slide in the Assistant's PowerPoint preview: the transition into that slide and its length.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantTransitionMorph": "Morph",
+  "assistantTransitionFade": "Fade",
+  "assistantTransitionPush": "Push",
+  "assistantTransitionWipe": "Wipe",
+  "assistantTransitionCover": "Cover",
+  "assistantTransitionUncover": "Uncover",
+  "assistantTransitionSplit": "Split",
+  "assistantTransitionZoom": "Zoom",
+  "assistantTransitionCut": "Cut",
+  "assistantPreviewTagDeleting": "Removing",
+  "assistantPreviewEmptyDocument": "The assistant is starting this file…",
+  "assistantPreviewUnsupported": "luma can't preview this file.",
   "assistantPreviewNoPdfText": "This PDF has no readable text.",
   "assistantEffortTitle": "Effort",
   "assistantEffortDescription": "Higher effort means more thorough responses, but takes longer and uses your limits faster.",
@@ -25903,6 +26050,7 @@
   "cs2BombMove": "Move overlay",
   "cs2BombResetPosition": "Reset position",
   "cs2BombWaiting": "Waiting for CS2. If the game was already open, restart it so it loads the config.",
+  "cs2BombRestartNeeded": "CS2 was already open when the config was installed, so it hasn't loaded it. Close CS2 and start it again, and the timer will connect.",
   "cs2BombConnected": "Connected to CS2.",
   "cs2BombIdle": "No bomb planted.",
   "cs2BombAnyone": "Defusable without a kit",
@@ -25931,5 +26079,80 @@
   },
   "cs2BombRunningHint": "Drag the timer to move it; right-click it to close.",
   "cs2BombHowItWorks": "Uses CS2's Game State Integration, Valve's own feature for overlays and broadcasters: the game sends its round state to luma on this computer. Nothing reads the game's memory.",
-  "cs2MarketSellCalculator": "Sell calculator"
+  "cs2MarketSellCalculator": "Sell calculator",
+  "mcContentTypeModpacks": "Modpacks",
+  "mcLauncherAddAccount": "Add account",
+  "mcLauncherAddContent": "Add content",
+  "mcLauncherDiscover": "Discover content",
+  "mcLauncherDiscoverAnyInstance": "Showing everything. You pick the instance when you install.",
+  "mcLauncherDownloadingModpack": "Downloading modpack…",
+  "mcLauncherGetAServer": "Get a server",
+  "mcLauncherGroupLoader": "Loader",
+  "mcLauncherGroupNone": "No grouping",
+  "mcLauncherHideSection": "Hide",
+  "mcLauncherShowSection": "Show",
+  "mcLauncherHome": "Home",
+  "mcLauncherHoursMinutes": "{hours}h {minutes}m",
+  "@mcLauncherHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "mcLauncherInstallAsInstance": "Install as a new instance",
+  "mcLauncherInstancesRunning": "{count, plural, =1{1 instance running} other{{count} instances running}}",
+  "@mcLauncherInstancesRunning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcLauncherJumpIn": "Jump in",
+  "mcLauncherManageAccounts": "Manage accounts",
+  "mcLauncherModpackNoFile": "This modpack has no file to download.",
+  "mcLauncherModpacksBecomeInstances": "Each modpack installs as a new instance.",
+  "mcLauncherMostPlayed": "Most played",
+  "mcLauncherNoInstancesMatch": "No instances match your search",
+  "mcLauncherNoInstancesRunning": "No instances running",
+  "mcLauncherPlayedAgo": "Last played: {time}",
+  "@mcLauncherPlayedAgo": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "mcLauncherPlayersOnline": "{count} online",
+  "@mcLauncherPlayersOnline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcLauncherPlayingAs": "Playing as",
+  "mcLauncherPlaytime": "Playtime",
+  "mcLauncherRunningNow": "Running now",
+  "mcLauncherServerOffline": "Offline",
+  "mcLauncherServerOnline": "Online",
+  "mcLauncherSortDateCreated": "Date created",
+  "mcLauncherSortGameVersion": "Game version",
+  "mcLauncherSortLastPlayed": "Last played",
+  "mcLauncherSortName": "Name",
+  "mcLauncherStopInstance": "Stop {name}",
+  "@mcLauncherStopInstance": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcLauncherSwitchAccount": "Switch account",
+  "mcLauncherViewInstance": "View instance",
+  "mcLauncherYourStats": "Your stats"
 }

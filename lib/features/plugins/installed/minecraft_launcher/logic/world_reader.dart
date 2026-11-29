@@ -17,6 +17,7 @@ class McWorldInfo {
     this.lastPlayed,
     this.versionName,
     required this.sizeBytes,
+    this.iconPath,
   });
 
   final String folderName;
@@ -26,6 +27,9 @@ class McWorldInfo {
   final DateTime? lastPlayed;
   final String? versionName;
   final int sizeBytes;
+
+  /// The world's `icon.png` thumbnail, when the game has written one.
+  final String? iconPath;
 
   String get gameModeLabel => switch (gameType) {
         0 => currentL.mcWorldModeSurvival,
@@ -51,7 +55,12 @@ class WorldReaderException implements Exception {
 class WorldReader {
   const WorldReader._();
 
-  static Future<List<McWorldInfo>> listWorlds(String instanceId) async {
+  /// [withSize] walks every file of every world to total its size, which is
+  /// slow for big worlds; the home page's Jump in row passes false.
+  static Future<List<McWorldInfo>> listWorlds(
+    String instanceId, {
+    bool withSize = true,
+  }) async {
     final savesDir = await McPaths.instanceSubDir(instanceId, 'saves');
     if (!await savesDir.exists()) return [];
 
@@ -61,7 +70,7 @@ class WorldReader {
       final levelDat = File('${entity.path}${Platform.pathSeparator}level.dat');
       if (!await levelDat.exists()) continue;
       try {
-        result.add(await _parseWorld(entity, levelDat));
+        result.add(await _parseWorld(entity, levelDat, withSize: withSize));
       } catch (_) {
         // Skip unreadable/corrupt worlds rather than failing the whole list.
       }
@@ -69,7 +78,11 @@ class WorldReader {
     return result;
   }
 
-  static Future<McWorldInfo> _parseWorld(Directory worldDir, File levelDat) async {
+  static Future<McWorldInfo> _parseWorld(
+    Directory worldDir,
+    File levelDat, {
+    bool withSize = true,
+  }) async {
     final gzipped = await levelDat.readAsBytes();
     final raw = GZipDecoder().decodeBytes(gzipped);
     final root = NbtReader(Uint8List.fromList(raw)).parseRoot();
@@ -92,9 +105,12 @@ class WorldReader {
     final versionName = versionMap?['Name'] as String?;
 
     var sizeBytes = 0;
-    await for (final entity in worldDir.list(recursive: true)) {
-      if (entity is File) sizeBytes += await entity.length();
+    if (withSize) {
+      await for (final entity in worldDir.list(recursive: true)) {
+        if (entity is File) sizeBytes += await entity.length();
+      }
     }
+    final icon = File('${worldDir.path}${Platform.pathSeparator}icon.png');
 
     return McWorldInfo(
       folderName: folderName,
@@ -106,6 +122,7 @@ class WorldReader {
           : DateTime.fromMillisecondsSinceEpoch(lastPlayedMillis),
       versionName: versionName,
       sizeBytes: sizeBytes,
+      iconPath: await icon.exists() ? icon.path : null,
     );
   }
 

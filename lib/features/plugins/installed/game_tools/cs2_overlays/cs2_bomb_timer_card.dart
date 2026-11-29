@@ -28,6 +28,11 @@ class _Cs2BombTimerCardState extends State<Cs2BombTimerCard> {
   String? _installError;
   String? _startError;
 
+  /// CS2 is open but started before the config was written.
+  bool _needsRestart = false;
+  bool _checkingRestart = false;
+  Timer? _restartCheck;
+
   /// Re-reads the "connected to CS2" state while running, since silence
   /// from the game has no event of its own.
   Timer? _connectionCheck;
@@ -49,6 +54,29 @@ class _Cs2BombTimerCardState extends State<Cs2BombTimerCard> {
       _installed = installed;
       _checked = true;
     });
+    await _checkRestart();
+  }
+
+  /// Asks whether the open game predates the config. Run on open, after an
+  /// install, and while the warning is up, so it clears once CS2 restarts.
+  Future<void> _checkRestart() async {
+    if (_checkingRestart) return;
+    _checkingRestart = true;
+    final needsRestart = await _service.gameNeedsRestart();
+    _checkingRestart = false;
+    if (!mounted) return;
+    if (needsRestart != _needsRestart) {
+      setState(() => _needsRestart = needsRestart);
+    }
+    if (needsRestart && _restartCheck == null) {
+      _restartCheck = Timer.periodic(
+        const Duration(seconds: 10),
+        (_) => _checkRestart(),
+      );
+    } else if (!needsRestart) {
+      _restartCheck?.cancel();
+      _restartCheck = null;
+    }
   }
 
   void _onService() {
@@ -72,6 +100,7 @@ class _Cs2BombTimerCardState extends State<Cs2BombTimerCard> {
   void dispose() {
     _service.removeListener(_onService);
     _connectionCheck?.cancel();
+    _restartCheck?.cancel();
     _fuse.dispose();
     super.dispose();
   }
@@ -89,6 +118,7 @@ class _Cs2BombTimerCardState extends State<Cs2BombTimerCard> {
       _installed = installed;
       _installError = error;
     });
+    await _checkRestart();
   }
 
   Future<void> _start() async {
@@ -126,6 +156,7 @@ class _Cs2BombTimerCardState extends State<Cs2BombTimerCard> {
     final t = L.of(context);
     final luma = context.luma;
     final running = _service.running;
+    final showRestart = _needsRestart && !_service.gameConnected;
 
     return Cs2OverlayCard(
       icon: Icons.timer_outlined,
@@ -152,6 +183,10 @@ class _Cs2BombTimerCardState extends State<Cs2BombTimerCard> {
         ),
         const SizedBox(height: 8),
         if (_checked) _installRow(t, luma),
+        if (showRestart) ...[
+          const SizedBox(height: 8),
+          _RestartWarning(text: t.cs2BombRestartNeeded),
+        ],
         if (_installError case final error?) ...[
           const SizedBox(height: 8),
           Text(
@@ -173,13 +208,15 @@ class _Cs2BombTimerCardState extends State<Cs2BombTimerCard> {
         if (running) ...[
           const SizedBox(height: 14),
           _LiveTimer(service: _service),
-          const SizedBox(height: 10),
-          Cs2StatusLine(
-            ok: _service.gameConnected,
-            text: _service.gameConnected
-                ? t.cs2BombConnected
-                : t.cs2BombWaiting,
-          ),
+          if (!showRestart) ...[
+            const SizedBox(height: 10),
+            Cs2StatusLine(
+              ok: _service.gameConnected,
+              text: _service.gameConnected
+                  ? t.cs2BombConnected
+                  : t.cs2BombWaiting,
+            ),
+          ],
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
@@ -273,6 +310,43 @@ class _Cs2BombTimerCardState extends State<Cs2BombTimerCard> {
           style: TextStyle(color: luma.textMuted, fontSize: 12, height: 1.4),
         ),
       ],
+    );
+  }
+}
+
+/// A tinted banner saying CS2 has to be restarted before it will connect.
+class _RestartWarning extends StatelessWidget {
+  const _RestartWarning({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: luma.warning.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: luma.warning.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.restart_alt_rounded, size: 18, color: luma.warning),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                color: luma.textPrimary,
+                fontSize: 12.5,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

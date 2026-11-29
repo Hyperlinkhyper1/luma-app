@@ -4,6 +4,8 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_quill/flutter_quill.dart'
+    show FlutterQuillLocalizations;
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'sync/server_access.dart';
 
@@ -1191,6 +1193,7 @@ class _LumaAppState extends State<LumaApp> {
                                                                                                                     GlobalMaterialLocalizations.delegate,
                                                                                                                     GlobalWidgetsLocalizations.delegate,
                                                                                                                     GlobalCupertinoLocalizations.delegate,
+                                                                                                                    FlutterQuillLocalizations.delegate,
                                                                                                                   ],
                                                                                                                   home: TextLibraryScope(
                                                                                                                     repository: _textLibraryRepository,

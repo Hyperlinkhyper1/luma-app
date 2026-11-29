@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../../app/widgets.dart';
@@ -11,6 +13,7 @@ import '../logic/quilt_installer.dart';
 import '../minecraft_launcher_scope.dart';
 import 'hover_sync_scroll.dart';
 import 'import_instances_view.dart';
+import 'launcher_kit.dart';
 
 /// Instance creation flow: pick a name, a Minecraft version (releases by
 /// default, snapshots optional, with search), optionally a mod loader, and
@@ -144,13 +147,20 @@ class _CreateInstanceWizardState extends State<CreateInstanceWizard> {
     setState(() => _creating = true);
     final repository = MinecraftLauncherScope.of(context);
     try {
-      await repository.createInstance(
+      final id = await repository.createInstance(
         name: _nameController.text.trim(),
         versionId: selected.id,
         loader: _loader,
         loaderVersion: _loader == 'vanilla' ? null : _selectedLoaderVersion,
       );
-      if (mounted) Navigator.of(context).pop();
+      final instance = await repository.watchInstance(id).first;
+      if (!mounted) return;
+      final navigator = Navigator.of(context);
+      if (instance == null) {
+        navigator.pop();
+      } else {
+        unawaited(navigator.pushReplacement(instancePageRoute(instance)));
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() => _creating = false);
@@ -166,6 +176,7 @@ class _CreateInstanceWizardState extends State<CreateInstanceWizard> {
       backgroundColor: luma.background,
       appBar: AppBar(
         backgroundColor: luma.background,
+        automaticallyImplyLeading: false,
         title: Text(t.minecraftLauncherNewInstance),
         elevation: 0,
       ),

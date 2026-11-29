@@ -11,6 +11,8 @@ import '../data/minecraft_launcher_database.dart';
 import '../logic/active_launch_registry.dart';
 import '../logic/ai_crash_analyzer.dart';
 import '../logic/game_process_manager.dart';
+import '../logic/jump_in.dart';
+import '../logic/library_view.dart';
 import '../logic/mc_paths.dart';
 import '../logic/mod_icon_extractor.dart';
 import '../logic/mod_installer.dart';
@@ -18,13 +20,17 @@ import '../logic/modpack_exporter.dart';
 import '../minecraft_launcher_repository.dart';
 import '../minecraft_launcher_scope.dart';
 import 'browse_content_tab.dart';
-import 'download_progress_sheet.dart';
 import 'hover_sync_scroll.dart';
+import 'launcher_kit.dart';
 import 'mod_updates_dialog.dart';
 import 'modrinth_ui.dart';
 import 'screenshots_tab.dart';
 import 'worlds_tab.dart';
 
+/// One instance, laid out like the Modrinth app's instance page: a header
+/// with the icon, name, loader, last played and playtime, a big Play button
+/// and the instance's own menu, then tabs for its content, worlds,
+/// screenshots, logs and settings.
 class InstanceDetailPage extends StatefulWidget {
   const InstanceDetailPage({super.key, required this.instanceId});
   final String instanceId;
@@ -35,6 +41,8 @@ class InstanceDetailPage extends StatefulWidget {
 
 class _InstanceDetailPageState extends State<InstanceDetailPage> {
   int _tab = 0;
+
+  static const _settingsTab = 4;
 
   @override
   Widget build(BuildContext context) {
@@ -52,49 +60,53 @@ class _InstanceDetailPageState extends State<InstanceDetailPage> {
           return HoverSyncScroll(
             child: CustomScrollView(
               slivers: [
-                SliverAppBar(
-                  backgroundColor: luma.background,
-                  pinned: true,
-                  title: Text(instance.name),
-                  actions: [
-                    IconButton(
-                      tooltip: t.mcLauncherExportModpack,
-                      icon: const Icon(Icons.ios_share_rounded),
-                      onPressed: () => _exportModpack(context, repository, instance),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                    child: _InstanceHeader(
+                      instance: instance,
+                      repository: repository,
+                      onSettings: () => setState(() => _tab = _settingsTab),
+                      onExport: () =>
+                          _exportModpack(context, repository, instance),
+                      onDelete: () =>
+                          _confirmDelete(context, repository, instance),
                     ),
-                    IconButton(
-                      tooltip: t.mcLauncherDeleteInstance,
-                      icon: const Icon(Icons.delete_outline_rounded),
-                      onPressed: () => _confirmDelete(context, repository, instance),
-                    ),
-                  ],
+                  ),
                 ),
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        LumaSegmentedTabs(
+                        _TabStrip(
                           tabs: [
-                            t.commonOverview,
                             t.mcLauncherTabContent,
                             t.mcLauncherTabWorlds,
                             t.mcLauncherTabScreenshots,
                             t.mcLauncherTabLogs,
                             t.commonSettings,
                           ],
-                          selectedIndex: _tab,
+                          selected: _tab,
                           onSelect: (i) => setState(() => _tab = i),
                         ),
                         const SizedBox(height: 16),
                         switch (_tab) {
-                          0 => _OverviewSection(instance: instance, repository: repository),
-                          1 => _ContentSection(instance: instance, repository: repository),
-                          2 => WorldsSection(instance: instance),
-                          3 => ScreenshotsSection(instance: instance),
-                          4 => _LogsSection(instance: instance, repository: repository),
-                          _ => _SettingsSection(instance: instance, repository: repository),
+                          0 => _ContentSection(
+                            instance: instance,
+                            repository: repository,
+                          ),
+                          1 => WorldsSection(instance: instance),
+                          2 => ScreenshotsSection(instance: instance),
+                          3 => _LogsSection(
+                            instance: instance,
+                            repository: repository,
+                          ),
+                          _ => _SettingsSection(
+                            instance: instance,
+                            repository: repository,
+                          ),
                         },
                       ],
                     ),
@@ -122,9 +134,15 @@ class _InstanceDetailPageState extends State<InstanceDetailPage> {
     );
     if (path == null) return;
     try {
-      await ModpackExporter.exportInstance(repository: repository, instance: instance, destPath: path);
+      await ModpackExporter.exportInstance(
+        repository: repository,
+        instance: instance,
+        destPath: path,
+      );
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.mcLauncherExportedTo(path))));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(t.mcLauncherExportedTo(path))));
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
@@ -143,103 +161,237 @@ class _InstanceDetailPageState extends State<InstanceDetailPage> {
         title: Text(t.mcLauncherDeleteInstanceTitle(instance.name)),
         content: Text(t.mcLauncherDeleteInstanceBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t.commonCancel)),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(t.commonDelete)),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(t.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(t.commonDelete),
+          ),
         ],
       ),
     );
     if (confirmed == true) {
       await repository.deleteInstance(instance.id);
+      unawaited(JumpIn.forgetInstance(instance.id).catchError((_) {}));
       if (context.mounted) Navigator.of(context).pop();
     }
   }
 }
 
-class _OverviewSection extends StatelessWidget {
-  const _OverviewSection({required this.instance, required this.repository});
+class _InstanceHeader extends StatelessWidget {
+  const _InstanceHeader({
+    required this.instance,
+    required this.repository,
+    required this.onSettings,
+    required this.onExport,
+    required this.onDelete,
+  });
+
   final McInstance instance;
   final MinecraftLauncherRepository repository;
-
-  Future<void> _play(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final addAccountFirst = L.of(context).mcLauncherAddAccountFirst;
-    final account = await repository.watchActiveAccount().first;
-    if (account == null) {
-      messenger.showSnackBar(SnackBar(content: Text(addAccountFirst)));
-      return;
-    }
-    int? launchId;
-    try {
-      launchId = await repository.recordLaunchStart(instance.id);
-      final handle = await showDownloadProgressAndLaunch(context, instance: instance, account: account);
-      if (handle == null) {
-        await repository.recordLaunchEnd(launchId, exitCode: -1);
-        return;
-      }
-      ActiveLaunchRegistry.instance.register(instance.id, handle);
-      await repository.markLaunched(instance.id);
-      unawaited(handle.exitCode.then((code) {
-        repository.recordLaunchEnd(launchId!, exitCode: code, logFilePath: handle.logFilePath);
-      }));
-    } catch (e) {
-      if (launchId != null) await repository.recordLaunchEnd(launchId, exitCode: -1);
-    }
-  }
+  final VoidCallback onSettings;
+  final VoidCallback onExport;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
-    final hours = instance.totalPlayTimeSeconds ~/ 3600;
-    final minutes = (instance.totalPlayTimeSeconds % 3600) ~/ 60;
-    return LumaCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(instance.loader == 'vanilla'
-                    ? 'Minecraft ${instance.versionId}'
-                    : 'Minecraft ${instance.versionId} · ${instance.loader}'),
-                const SizedBox(height: 8),
-                Text(
-                  instance.lastPlayedAt == null
-                      ? t.mcLauncherNeverPlayed
-                      : t.mcLauncherLastPlayed('${instance.lastPlayedAt}'),
-                  style: TextStyle(color: luma.textMuted, fontSize: 12),
-                ),
-                Text(
-                  t.mcLauncherTotalPlaytime(hours, minutes),
-                  style: TextStyle(color: luma.textMuted, fontSize: 12),
-                ),
-                const SizedBox(height: 12),
-                LumaGhostButton(
-                  label: t.mcLauncherOpenFolder,
-                  icon: Icons.folder_open_rounded,
-                  onTap: () async {
-                    final dir = await McPaths.instanceDir(instance.id);
-                    await Process.run('explorer', [dir.path]);
-                  },
-                ),
-              ],
+    final seconds = instance.totalPlayTimeSeconds;
+    final meta = TextStyle(color: luma.textSecondary, fontSize: 14);
+    Widget fact(IconData icon, String text) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: luma.textMuted),
+        const SizedBox(width: 6),
+        Text(text, style: meta),
+      ],
+    );
+
+    final actions = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        McInstancePlayButton(
+          instance: instance,
+          repository: repository,
+          large: true,
+        ),
+        const SizedBox(width: 8),
+        McRoundIconButton(
+          icon: Icons.settings_outlined,
+          tooltip: t.commonSettings,
+          onTap: onSettings,
+          size: 44,
+        ),
+        const SizedBox(width: 4),
+        PopupMenuButton<String>(
+          tooltip: t.commonMore,
+          color: luma.surface,
+          position: PopupMenuPosition.under,
+          icon: Icon(Icons.more_vert_rounded, color: luma.textSecondary),
+          onSelected: (value) async {
+            switch (value) {
+              case 'folder':
+                final dir = await McPaths.instanceDir(instance.id);
+                await Process.run('explorer', [dir.path]);
+              case 'export':
+                onExport();
+              case 'delete':
+                onDelete();
+            }
+          },
+          itemBuilder: (context) => [
+            PopupMenuItem(
+              value: 'folder',
+              child: LauncherMenuRow(
+                icon: Icons.folder_open_rounded,
+                label: t.mcLauncherOpenFolder,
+              ),
             ),
+            PopupMenuItem(
+              value: 'export',
+              child: LauncherMenuRow(
+                icon: Icons.ios_share_rounded,
+                label: t.mcLauncherExportModpack,
+              ),
+            ),
+            const PopupMenuDivider(),
+            PopupMenuItem(
+              value: 'delete',
+              child: LauncherMenuRow(
+                icon: Icons.delete_outline_rounded,
+                label: t.mcLauncherDeleteInstance,
+                color: luma.danger,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          instance.name,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: luma.textPrimary,
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
           ),
-          ListenableBuilder(
-            listenable: ActiveLaunchRegistry.instance,
-            builder: (context, _) {
-              final running = ActiveLaunchRegistry.instance.isRunning(instance.id);
-              return LumaPrimaryButton(
-                label: running ? t.commonStop : t.mcLauncherPlay,
-                icon: running ? Icons.stop_rounded : Icons.play_arrow_rounded,
-                onTap: running
-                    ? () => ActiveLaunchRegistry.instance.handleFor(instance.id)?.kill()
-                    : () => _play(context),
-              );
-            },
-          ),
-        ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 18,
+          runSpacing: 6,
+          children: [
+            fact(Icons.view_in_ar_rounded, instanceSubtitle(instance)),
+            fact(
+              Icons.history_rounded,
+              instance.lastPlayedAt == null
+                  ? t.mcLauncherNeverPlayed
+                  : t.mcLauncherPlayedAgo(
+                      relativeTime(t, instance.lastPlayedAt),
+                    ),
+            ),
+            if (seconds > 0)
+              fact(
+                Icons.schedule_rounded,
+                t.mcLauncherHoursMinutes(
+                  seconds ~/ 3600,
+                  (seconds % 3600) ~/ 60,
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 640;
+        final head = Row(
+          children: [
+            McInstanceIcon(
+              instance: instance,
+              size: narrow ? 72 : 96,
+              radius: 20,
+            ),
+            const SizedBox(width: 20),
+            Expanded(child: details),
+            if (!narrow) ...[const SizedBox(width: 16), actions],
+          ],
+        );
+        if (!narrow) return head;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [head, const SizedBox(height: 14), actions],
+        );
+      },
+    );
+  }
+}
+
+/// The instance page's tab row: quiet labels, the open one tinted green.
+class _TabStrip extends StatelessWidget {
+  const _TabStrip({
+    required this.tabs,
+    required this.selected,
+    required this.onSelect,
+  });
+  final List<String> tabs;
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final brand = launcherBrand(luma);
+    return Container(
+      padding: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: luma.border)),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (var i = 0; i < tabs.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Material(
+                  color: i == selected
+                      ? brand.fill.withValues(alpha: 0.14)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(999),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: () => onSelect(i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      child: Text(
+                        tabs[i],
+                        style: TextStyle(
+                          color: i == selected
+                              ? brand.fill
+                              : luma.textSecondary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -263,15 +415,27 @@ class _ContentSection extends StatelessWidget {
             LumaGhostButton(
               label: t.mcLauncherCheckUpdates,
               icon: Icons.system_update_alt_rounded,
-              onTap: () => showModUpdatesDialog(context, instance: instance, repository: repository),
+              onTap: () => showModUpdatesDialog(
+                context,
+                instance: instance,
+                repository: repository,
+              ),
             ),
             const SizedBox(width: 10),
-            LumaPrimaryButton(
-              label: t.commonBrowse,
-              icon: Icons.travel_explore_rounded,
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => BrowseContentPage(instance: instance, repository: repository),
-              )),
+            McBrandButton(
+              label: t.mcLauncherAddContent,
+              icon: Icons.add_rounded,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  settings: RouteSettings(
+                    arguments: LauncherRouteInfo(title: t.mcLauncherAddContent),
+                  ),
+                  builder: (_) => BrowseContentPage(
+                    instance: instance,
+                    repository: repository,
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -289,49 +453,101 @@ class _ContentSection extends StatelessWidget {
                 ),
               );
             }
-            return Column(
-              children: [
-                for (final item in content)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: LumaCard(
-                      child: Row(
-                        children: [
-                          _ContentIcon(instance: instance, item: item, luma: luma),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(item.projectName ?? item.fileName,
-                                    style: TextStyle(color: luma.textPrimary, fontWeight: FontWeight.w600)),
-                                Text(contentKindLabel(t, item.kind),
-                                    style: TextStyle(color: luma.textMuted, fontSize: 12)),
-                              ],
-                            ),
-                          ),
-                          Switch(
-                            value: item.enabled,
-                            onChanged: (v) => ModInstaller.setEnabled(
-                              repository: repository,
-                              instanceId: instance.id,
-                              content: item,
-                              enabled: v,
-                            ),
-                          ),
-                          IconButton(
-                            icon: Icon(Icons.delete_outline_rounded, color: luma.textMuted),
-                            onPressed: () => ModInstaller.deleteInstalled(
-                              repository: repository,
-                              instanceId: instance.id,
-                              content: item,
-                            ),
-                          ),
-                        ],
+            final brand = launcherBrand(luma);
+            return Container(
+              decoration: BoxDecoration(
+                color: luma.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: luma.border.withValues(alpha: 0.6)),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  for (var i = 0; i < content.length; i++)
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
+                      decoration: BoxDecoration(
+                        border: i == 0
+                            ? null
+                            : Border(
+                                top: BorderSide(
+                                  color: luma.border.withValues(alpha: 0.6),
+                                ),
+                              ),
+                      ),
+                      child: Builder(
+                        builder: (context) {
+                          final item = content[i];
+                          return Row(
+                            children: [
+                              Opacity(
+                                opacity: item.enabled ? 1 : 0.45,
+                                child: _ContentIcon(
+                                  instance: instance,
+                                  item: item,
+                                  luma: luma,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item.projectName ?? item.fileName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: item.enabled
+                                            ? luma.textPrimary
+                                            : luma.textMuted,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    Text(
+                                      item.projectName == null
+                                          ? contentKindLabel(t, item.kind)
+                                          : '${contentKindLabel(t, item.kind)}  •  ${item.fileName}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: luma.textMuted,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Switch(
+                                activeTrackColor: brand.fill,
+                                activeThumbColor: brand.onFill,
+                                value: item.enabled,
+                                onChanged: (v) => ModInstaller.setEnabled(
+                                  repository: repository,
+                                  instanceId: instance.id,
+                                  content: item,
+                                  enabled: v,
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: t.commonDelete,
+                                icon: Icon(
+                                  Icons.delete_outline_rounded,
+                                  color: luma.textMuted,
+                                ),
+                                onPressed: () => ModInstaller.deleteInstalled(
+                                  repository: repository,
+                                  instanceId: instance.id,
+                                  content: item,
+                                ),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             );
           },
         ),
@@ -346,12 +562,20 @@ class _ContentSection extends StatelessWidget {
 /// dropped files and modpack imports, which never get a `projectIconUrl`),
 /// falling back to the generic puzzle badge only if neither source has one.
 class _ContentIcon extends StatelessWidget {
-  const _ContentIcon({required this.instance, required this.item, required this.luma});
+  const _ContentIcon({
+    required this.instance,
+    required this.item,
+    required this.luma,
+  });
   final McInstance instance;
   final McInstalledMod item;
   final LumaPalette luma;
 
-  Widget _fallback() => LumaIconBadge(icon: Icons.extension_rounded, color: luma.accent, size: 36);
+  Widget _fallback() => LumaIconBadge(
+    icon: Icons.extension_rounded,
+    color: luma.accent,
+    size: 36,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -420,8 +644,16 @@ class _AnalyzeWithAiButtonState extends State<_AnalyzeWithAiButton> {
         context: context,
         builder: (context) => AlertDialog(
           title: Text(L.of(context).mcLauncherAiAnalysis),
-          content: SizedBox(width: lumaDialogWidth(context, 420), child: SingleChildScrollView(child: Text(answer))),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(L.of(context).commonClose))],
+          content: SizedBox(
+            width: lumaDialogWidth(context, 420),
+            child: SingleChildScrollView(child: Text(answer)),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(L.of(context).commonClose),
+            ),
+          ],
         ),
       );
     } catch (e) {
@@ -478,7 +710,11 @@ class _LiveLogState extends State<_LiveLog> {
       children: [
         Align(
           alignment: Alignment.centerRight,
-          child: _AnalyzeWithAiButton(logTail: _lines.skip(_lines.length > 200 ? _lines.length - 200 : 0).join('\n')),
+          child: _AnalyzeWithAiButton(
+            logTail: _lines
+                .skip(_lines.length > 200 ? _lines.length - 200 : 0)
+                .join('\n'),
+          ),
         ),
         const SizedBox(height: 8),
         Container(
@@ -491,7 +727,10 @@ class _LiveLogState extends State<_LiveLog> {
           ),
           child: _lines.isEmpty
               ? Center(
-                  child: Text(t.mcLauncherWaitingForOutput, style: TextStyle(color: luma.textMuted)),
+                  child: Text(
+                    t.mcLauncherWaitingForOutput,
+                    style: TextStyle(color: luma.textMuted),
+                  ),
                 )
               : ListView.builder(
                   itemCount: _lines.length,
@@ -530,7 +769,9 @@ class _PastLogState extends State<_PastLog> {
   }
 
   Future<void> _load() async {
-    final history = await widget.repository.watchLaunchHistory(widget.instance.id).first;
+    final history = await widget.repository
+        .watchLaunchHistory(widget.instance.id)
+        .first;
     final withLog = history.where((h) => h.logFilePath != null).toList();
     if (withLog.isEmpty) {
       if (!mounted) return;
@@ -550,7 +791,9 @@ class _PastLogState extends State<_PastLog> {
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
-    if (!_loaded) return const Center(child: CircularProgressIndicator(strokeWidth: 2.4));
+    if (!_loaded) {
+      return const Center(child: CircularProgressIndicator(strokeWidth: 2.4));
+    }
     if (_content == null) {
       return LumaEmptyState(
         icon: Icons.terminal_rounded,
@@ -559,11 +802,16 @@ class _PastLogState extends State<_PastLog> {
       );
     }
     final lines = _content!.split('\n');
-    final tail = lines.skip(lines.length > 200 ? lines.length - 200 : 0).join('\n');
+    final tail = lines
+        .skip(lines.length > 200 ? lines.length - 200 : 0)
+        .join('\n');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(alignment: Alignment.centerRight, child: _AnalyzeWithAiButton(logTail: tail)),
+        Align(
+          alignment: Alignment.centerRight,
+          child: _AnalyzeWithAiButton(logTail: tail),
+        ),
         const SizedBox(height: 8),
         Container(
           height: 420,
@@ -576,7 +824,11 @@ class _PastLogState extends State<_PastLog> {
           child: SingleChildScrollView(
             child: Text(
               _content!,
-              style: TextStyle(color: luma.textSecondary, fontSize: 12, fontFamily: 'monospace'),
+              style: TextStyle(
+                color: luma.textSecondary,
+                fontSize: 12,
+                fontFamily: 'monospace',
+              ),
             ),
           ),
         ),
@@ -597,8 +849,12 @@ class _SettingsSection extends StatefulWidget {
 class _SettingsSectionState extends State<_SettingsSection> {
   late double _minMemory = widget.instance.minMemoryMb.toDouble();
   late double _maxMemory = widget.instance.maxMemoryMb.toDouble();
-  late final _jvmArgsController = TextEditingController(text: widget.instance.jvmArgs ?? '');
-  late final _javaPathController = TextEditingController(text: widget.instance.javaPath ?? '');
+  late final _jvmArgsController = TextEditingController(
+    text: widget.instance.jvmArgs ?? '',
+  );
+  late final _javaPathController = TextEditingController(
+    text: widget.instance.javaPath ?? '',
+  );
 
   @override
   void dispose() {
@@ -612,8 +868,12 @@ class _SettingsSectionState extends State<_SettingsSection> {
       widget.instance.id,
       minMemoryMb: _minMemory.round(),
       maxMemoryMb: _maxMemory.round(),
-      jvmArgs: _jvmArgsController.text.trim().isEmpty ? null : _jvmArgsController.text.trim(),
-      javaPath: _javaPathController.text.trim().isEmpty ? null : _javaPathController.text.trim(),
+      jvmArgs: _jvmArgsController.text.trim().isEmpty
+          ? null
+          : _jvmArgsController.text.trim(),
+      javaPath: _javaPathController.text.trim().isEmpty
+          ? null
+          : _javaPathController.text.trim(),
     );
   }
 
@@ -625,7 +885,10 @@ class _SettingsSectionState extends State<_SettingsSection> {
     final ext = path.split('.').last;
     final destPath = '${instanceDir.path}${Platform.pathSeparator}icon.$ext';
     await File(path).copy(destPath);
-    await widget.repository.updateInstanceSettings(widget.instance.id, iconPath: destPath);
+    await widget.repository.updateInstanceSettings(
+      widget.instance.id,
+      iconPath: destPath,
+    );
   }
 
   @override
@@ -638,61 +901,103 @@ class _SettingsSectionState extends State<_SettingsSection> {
         LumaCard(
           child: Row(
             children: [
-              if (widget.instance.iconPath != null && File(widget.instance.iconPath!).existsSync())
+              if (widget.instance.iconPath != null &&
+                  File(widget.instance.iconPath!).existsSync())
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: Image.file(File(widget.instance.iconPath!), width: 48, height: 48, fit: BoxFit.cover),
+                  child: Image.file(
+                    File(widget.instance.iconPath!),
+                    width: 48,
+                    height: 48,
+                    fit: BoxFit.cover,
+                  ),
                 )
               else
-                LumaIconBadge(icon: Icons.videogame_asset_rounded, color: luma.accent, size: 48),
+                LumaIconBadge(
+                  icon: Icons.videogame_asset_rounded,
+                  color: luma.accent,
+                  size: 48,
+                ),
               const SizedBox(width: 14),
               Expanded(
-                child: Text(t.mcLauncherInstanceIcon,
-                    style: TextStyle(color: luma.textPrimary, fontWeight: FontWeight.w700)),
+                child: Text(
+                  t.mcLauncherInstanceIcon,
+                  style: TextStyle(
+                    color: luma.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-              LumaGhostButton(label: t.converterChange, icon: Icons.image_outlined, onTap: _pickIcon),
+              LumaGhostButton(
+                label: t.converterChange,
+                icon: Icons.image_outlined,
+                onTap: _pickIcon,
+              ),
             ],
           ),
         ),
         const SizedBox(height: 12),
         LumaCard(
           child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(t.mcLauncherMemory, style: TextStyle(color: luma.textPrimary, fontWeight: FontWeight.w700)),
-          Text(
-            t.mcLauncherMemoryRange(_minMemory.round(), _maxMemory.round()),
-            style: TextStyle(color: luma.textMuted, fontSize: 12),
-          ),
-          RangeSlider(
-            values: RangeValues(_minMemory, _maxMemory),
-            min: 512,
-            max: 16384,
-            divisions: 62,
-            labels: RangeLabels('${_minMemory.round()}', '${_maxMemory.round()}'),
-            onChanged: (v) => setState(() {
-              _minMemory = v.start;
-              _maxMemory = v.end;
-            }),
-            onChangeEnd: (_) => _save(),
-          ),
-          const SizedBox(height: 12),
-          Text(t.mcLauncherJavaOverride, style: TextStyle(color: luma.textPrimary, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 6),
-          TextField(
-            controller: _javaPathController,
-            decoration: InputDecoration(hintText: t.mcLauncherJavaOverrideHint),
-            onChanged: (_) => _save(),
-          ),
-          const SizedBox(height: 12),
-          Text(t.mcLauncherJvmArgs, style: TextStyle(color: luma.textPrimary, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 6),
-          TextField(
-            controller: _jvmArgsController,
-            decoration: InputDecoration(hintText: t.mcLauncherJvmArgsHint),
-            onChanged: (_) => _save(),
-          ),
-        ],
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                t.mcLauncherMemory,
+                style: TextStyle(
+                  color: luma.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                t.mcLauncherMemoryRange(_minMemory.round(), _maxMemory.round()),
+                style: TextStyle(color: luma.textMuted, fontSize: 12),
+              ),
+              RangeSlider(
+                values: RangeValues(_minMemory, _maxMemory),
+                min: 512,
+                max: 16384,
+                divisions: 62,
+                labels: RangeLabels(
+                  '${_minMemory.round()}',
+                  '${_maxMemory.round()}',
+                ),
+                onChanged: (v) => setState(() {
+                  _minMemory = v.start;
+                  _maxMemory = v.end;
+                }),
+                onChangeEnd: (_) => _save(),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                t.mcLauncherJavaOverride,
+                style: TextStyle(
+                  color: luma.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _javaPathController,
+                decoration: InputDecoration(
+                  hintText: t.mcLauncherJavaOverrideHint,
+                ),
+                onChanged: (_) => _save(),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                t.mcLauncherJvmArgs,
+                style: TextStyle(
+                  color: luma.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _jvmArgsController,
+                decoration: InputDecoration(hintText: t.mcLauncherJvmArgsHint),
+                onChanged: (_) => _save(),
+              ),
+            ],
           ),
         ),
       ],

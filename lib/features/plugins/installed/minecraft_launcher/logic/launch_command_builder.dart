@@ -4,6 +4,7 @@ import '../data/minecraft_launcher_database.dart';
 import 'library_resolver.dart';
 import 'mc_paths.dart';
 import 'piston_meta_client.dart';
+import 'quick_play.dart';
 import 'rules_evaluator.dart';
 
 /// Everything [buildLaunchCommand] needs beyond the version/instance rows
@@ -21,6 +22,7 @@ class LaunchContext {
     required this.accountUuid,
     required this.accountAccessToken,
     required this.accountIsMicrosoft,
+    this.quickPlay,
   });
 
   final String javaPath;
@@ -34,6 +36,9 @@ class LaunchContext {
   final String accountUuid;
   final String accountAccessToken;
   final bool accountIsMicrosoft;
+
+  /// A world or server to open straight into, or null for the title screen.
+  final QuickPlayTarget? quickPlay;
 }
 
 /// Builds the full `javaw.exe <jvm args> <mainClass> <game args>` argv for
@@ -77,6 +82,19 @@ List<String> buildLaunchCommand(
     'resolution_height': '${instance.resolutionHeight}',
   };
 
+  final quickPlay = ctx.quickPlay;
+  final gameFeatures = <String>{};
+  switch (quickPlay) {
+    case QuickPlayWorld(:final folderName):
+      gameFeatures.add('is_quick_play_singleplayer');
+      tokens['quickPlaySingleplayer'] = folderName;
+    case QuickPlayServer(:final address):
+      gameFeatures.add('is_quick_play_multiplayer');
+      tokens['quickPlayMultiplayer'] = address;
+    case null:
+      break;
+  }
+
   String substitute(String value) {
     var result = value;
     for (final entry in tokens.entries) {
@@ -102,7 +120,13 @@ List<String> buildLaunchCommand(
     if (!jvmArgs.any((a) => a.startsWith('-cp'))) {
       jvmArgs.addAll(['-cp', classpath]);
     }
-    gameArgs.addAll(_resolveArgumentList(detail.gameArguments, substitute));
+    gameArgs.addAll(
+      _resolveArgumentList(
+        detail.gameArguments,
+        substitute,
+        activeFeatures: gameFeatures,
+      ),
+    );
   } else {
     // Legacy (pre-1.13): no structured `arguments` object — build the
     // classic JVM args by hand and split the flat `minecraftArguments`.
@@ -115,6 +139,14 @@ List<String> buildLaunchCommand(
     gameArgs.addAll(
       legacy.split(' ').where((a) => a.isNotEmpty).map(substitute),
     );
+  }
+
+  // Versions before 1.20 have no quick-play arguments in their JSON, but
+  // every version since 1.6 still joins a server given --server/--port.
+  if (quickPlay is QuickPlayServer &&
+      !gameArgs.contains('--quickPlayMultiplayer')) {
+    final target = splitServerAddress(quickPlay.address);
+    gameArgs.addAll(['--server', target.host, '--port', '${target.port}']);
   }
 
   if (instance.fullscreen) {
@@ -137,8 +169,9 @@ List<String> buildLaunchCommand(
 /// or list of strings) is included only if its rules pass.
 List<String> _resolveArgumentList(
   List<dynamic> raw,
-  String Function(String) substitute,
-) {
+  String Function(String) substitute, {
+  Set<String> activeFeatures = const {},
+}) {
   final result = <String>[];
   for (final entry in raw) {
     if (entry is String) {
@@ -147,7 +180,7 @@ List<String> _resolveArgumentList(
     }
     if (entry is Map<String, dynamic>) {
       final rules = (entry['rules'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
-      if (!evaluateRules(rules)) continue;
+      if (!evaluateRules(rules, activeFeatures: activeFeatures)) continue;
       final value = entry['value'];
       if (value is String) {
         result.add(substitute(value));

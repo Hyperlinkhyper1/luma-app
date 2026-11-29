@@ -8489,6 +8489,103 @@ class LZh extends L {
   String get notesListItem => '列表项';
 
   @override
+  String get notesEditorTextStyle => '文本样式';
+
+  @override
+  String get notesEditorNormalText => '正文';
+
+  @override
+  String notesEditorHeading(int level) {
+    return '标题 $level';
+  }
+
+  @override
+  String get notesEditorFontSize => '字号';
+
+  @override
+  String get notesEditorBold => '加粗 (Ctrl+B)';
+
+  @override
+  String get notesEditorItalic => '斜体 (Ctrl+I)';
+
+  @override
+  String get notesEditorUnderline => '下划线 (Ctrl+U)';
+
+  @override
+  String get notesEditorStrikethrough => '删除线';
+
+  @override
+  String get notesEditorTextColor => '文字颜色';
+
+  @override
+  String get notesEditorHighlight => '突出显示';
+
+  @override
+  String get notesEditorAutomaticColor => '自动';
+
+  @override
+  String get notesEditorNoHighlight => '无突出显示';
+
+  @override
+  String get notesEditorBulletList => '项目符号列表';
+
+  @override
+  String get notesEditorNumberedList => '编号列表';
+
+  @override
+  String get notesEditorChecklist => '清单';
+
+  @override
+  String get notesEditorAlignLeft => '左对齐';
+
+  @override
+  String get notesEditorAlignCenter => '居中';
+
+  @override
+  String get notesEditorAlignRight => '右对齐';
+
+  @override
+  String get notesEditorJustify => '两端对齐';
+
+  @override
+  String get notesEditorIndentLess => '减少缩进';
+
+  @override
+  String get notesEditorIndentMore => '增加缩进';
+
+  @override
+  String get notesEditorQuote => '引用';
+
+  @override
+  String get notesEditorCodeBlock => '代码块';
+
+  @override
+  String get notesEditorClearFormatting => '清除格式';
+
+  @override
+  String get notesEditorSaving => '正在保存…';
+
+  @override
+  String notesEditorWordCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个字',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notesEditorCharacterCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个字符',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get passwordsUnreadableCredential => '无法读取的凭据';
 
   @override
@@ -29278,6 +29375,124 @@ class LZh extends L {
   String get financeStocksLogOneHint => '请从持仓的 ⋮ 菜单中记录。';
 
   @override
+  String get financeStocksPortfolioTitle => '投资组合';
+
+  @override
+  String get financeStocksMarketValue => '市值';
+
+  @override
+  String get financeStocksTotalReturn => '总收益';
+
+  @override
+  String get financeStocksToday => '今日';
+
+  @override
+  String get financeStocksInvested => '投入成本';
+
+  @override
+  String financeStocksHoldingsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个持仓',
+      one: '1 个持仓',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String financeStocksAllTime(String amount) {
+    return '累计 $amount';
+  }
+
+  @override
+  String get financeStocksColHolding => '持仓';
+
+  @override
+  String get financeStocksColAvgCost => '平均成本';
+
+  @override
+  String get financeStocksColPrice => '价格';
+
+  @override
+  String get financeStocksColDay => '当日';
+
+  @override
+  String get financeStocksColValue => '价值';
+
+  @override
+  String get financeStocksColReturn => '收益';
+
+  @override
+  String get financeStocksColWeight => '占比';
+
+  @override
+  String get financeStocksRangeStart => '起始';
+
+  @override
+  String get financeStocksRangeHigh => '最高';
+
+  @override
+  String get financeStocksRangeLow => '最低';
+
+  @override
+  String get financeStocksRangeChange => '变动';
+
+  @override
+  String get financeStocksKeyStats => '关键数据';
+
+  @override
+  String get financeStocksPrevClose => '昨收';
+
+  @override
+  String get financeStocksDayRange => '日内区间';
+
+  @override
+  String get financeStocksYearRange => '52 周区间';
+
+  @override
+  String get financeStocksVolume => '成交量';
+
+  @override
+  String get financeStocksExchange => '交易所';
+
+  @override
+  String get financeStocksFxRate => '汇率';
+
+  @override
+  String get financeStocksCostBasis => '成本基础';
+
+  @override
+  String get financeStocksUnrealized => '未实现收益';
+
+  @override
+  String get financeStocksDividendsReceived => '已收股息';
+
+  @override
+  String get financeStocksYieldOnCost => '成本收益率';
+
+  @override
+  String get financeStocksLiveStatsUnavailable => '暂时无法获取该代码的实时数据。';
+
+  @override
+  String get financeStocksInsights => '洞察';
+
+  @override
+  String get financeStocksLargestPosition => '最大持仓';
+
+  @override
+  String get financeStocksBestPerformer => '表现最佳';
+
+  @override
+  String get financeStocksWorstPerformer => '表现最差';
+
+  @override
+  String get financeStocksSelectHint => '选择一个持仓以查看其关键数据。';
+
+  @override
+  String get financeStocksAllocation => '配置';
+
+  @override
   String get financeTxnImportData => '导入数据';
 
   @override
@@ -40159,6 +40374,79 @@ class LZh extends L {
   String get assistantArtifactViewChat => '查看聊天';
 
   @override
+  String get assistantArtifactsSearchHint => '搜索产出文件';
+
+  @override
+  String get assistantArtifactsTabDocuments => '文档';
+
+  @override
+  String get assistantArtifactsTabSlides => '幻灯片';
+
+  @override
+  String get assistantArtifactsTabSpreadsheets => '表格';
+
+  @override
+  String get assistantArtifactsTabImages => '图片';
+
+  @override
+  String get assistantArtifactsTabOther => '其他';
+
+  @override
+  String get assistantArtifactsGridView => '网格视图';
+
+  @override
+  String get assistantArtifactsListView => '列表视图';
+
+  @override
+  String get assistantArtifactsYou => '你';
+
+  @override
+  String assistantArtifactsWeeksAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 周前',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assistantArtifactsTemplatesTitle => '从模板开始';
+
+  @override
+  String get assistantArtifactsHideTemplates => '隐藏模板';
+
+  @override
+  String get assistantArtifactsTemplateForDocument => '文档模板';
+
+  @override
+  String get assistantArtifactsTemplateForSlides => '幻灯片模板';
+
+  @override
+  String get assistantArtifactsTemplateForSpreadsheet => '表格模板';
+
+  @override
+  String get assistantArtifactsTemplateTodo => '待办清单';
+
+  @override
+  String get assistantArtifactsTemplatePitch => '项目提案';
+
+  @override
+  String get assistantArtifactsTemplateBudget => '月度预算';
+
+  @override
+  String get assistantArtifactsTemplateTodoPrompt =>
+      '制作一份本周的清晰待办清单，按天分组，每项任务前加一个复选框，末尾附一小段备注。';
+
+  @override
+  String get assistantArtifactsTemplatePitchPrompt =>
+      '制作一份六页的项目提案幻灯片：标题页、问题、我们的方案、工作原理、时间线和下一步。';
+
+  @override
+  String get assistantArtifactsTemplateBudgetPrompt =>
+      '制作一份月度预算表格，包含收入、固定支出和可变支出类别，计划与实际两列，以及自动求和的合计。';
+
+  @override
   String get assistantProjectsAll => '全部项目';
 
   @override
@@ -40483,6 +40771,38 @@ class LZh extends L {
   String get assistantPreviewTagWriting => '写入中';
 
   @override
+  String assistantPreviewTransition(String name, String seconds) {
+    return '$name · $seconds 秒';
+  }
+
+  @override
+  String get assistantTransitionMorph => '平滑';
+
+  @override
+  String get assistantTransitionFade => '淡化';
+
+  @override
+  String get assistantTransitionPush => '推入';
+
+  @override
+  String get assistantTransitionWipe => '擦除';
+
+  @override
+  String get assistantTransitionCover => '覆盖';
+
+  @override
+  String get assistantTransitionUncover => '揭开';
+
+  @override
+  String get assistantTransitionSplit => '分割';
+
+  @override
+  String get assistantTransitionZoom => '缩放';
+
+  @override
+  String get assistantTransitionCut => '切换';
+
+  @override
   String get assistantPreviewTagDeleting => '删除中';
 
   @override
@@ -40629,6 +40949,10 @@ class LZh extends L {
   String get cs2BombWaiting => '正在等待 CS2。如果游戏已经打开，请重启它以加载配置。';
 
   @override
+  String get cs2BombRestartNeeded =>
+      '安装配置时 CS2 已经在运行，所以它没有加载配置。关闭 CS2 并重新启动，计时器就会连接。';
+
+  @override
   String get cs2BombConnected => '已连接到 CS2。';
 
   @override
@@ -40677,4 +41001,130 @@ class LZh extends L {
 
   @override
   String get cs2MarketSellCalculator => '出售计算器';
+
+  @override
+  String get mcContentTypeModpacks => '整合包';
+
+  @override
+  String get mcLauncherAddAccount => '添加账户';
+
+  @override
+  String get mcLauncherAddContent => '添加内容';
+
+  @override
+  String get mcLauncherDiscover => '发现内容';
+
+  @override
+  String get mcLauncherDiscoverAnyInstance => '显示全部内容，安装时再选择实例。';
+
+  @override
+  String get mcLauncherDownloadingModpack => '正在下载整合包…';
+
+  @override
+  String get mcLauncherGetAServer => '获取服务器';
+
+  @override
+  String get mcLauncherGroupLoader => '加载器';
+
+  @override
+  String get mcLauncherGroupNone => '不分组';
+
+  @override
+  String get mcLauncherHideSection => '隐藏';
+
+  @override
+  String get mcLauncherShowSection => '显示';
+
+  @override
+  String get mcLauncherHome => '主页';
+
+  @override
+  String mcLauncherHoursMinutes(int hours, int minutes) {
+    return '$hours 小时 $minutes 分钟';
+  }
+
+  @override
+  String get mcLauncherInstallAsInstance => '安装为新实例';
+
+  @override
+  String mcLauncherInstancesRunning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个实例正在运行',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcLauncherJumpIn => '快速进入';
+
+  @override
+  String get mcLauncherManageAccounts => '管理账户';
+
+  @override
+  String get mcLauncherModpackNoFile => '此整合包没有可下载的文件。';
+
+  @override
+  String get mcLauncherModpacksBecomeInstances => '每个整合包都会安装为一个新实例。';
+
+  @override
+  String get mcLauncherMostPlayed => '最常玩';
+
+  @override
+  String get mcLauncherNoInstancesMatch => '没有匹配的实例';
+
+  @override
+  String get mcLauncherNoInstancesRunning => '没有正在运行的实例';
+
+  @override
+  String mcLauncherPlayedAgo(String time) {
+    return '上次游玩：$time';
+  }
+
+  @override
+  String mcLauncherPlayersOnline(int count) {
+    return '$count 人在线';
+  }
+
+  @override
+  String get mcLauncherPlayingAs => '当前玩家';
+
+  @override
+  String get mcLauncherPlaytime => '游戏时长';
+
+  @override
+  String get mcLauncherRunningNow => '正在运行';
+
+  @override
+  String get mcLauncherServerOffline => '离线';
+
+  @override
+  String get mcLauncherServerOnline => '在线';
+
+  @override
+  String get mcLauncherSortDateCreated => '创建日期';
+
+  @override
+  String get mcLauncherSortGameVersion => '游戏版本';
+
+  @override
+  String get mcLauncherSortLastPlayed => '最近游玩';
+
+  @override
+  String get mcLauncherSortName => '名称';
+
+  @override
+  String mcLauncherStopInstance(String name) {
+    return '停止 $name';
+  }
+
+  @override
+  String get mcLauncherSwitchAccount => '切换账户';
+
+  @override
+  String get mcLauncherViewInstance => '查看实例';
+
+  @override
+  String get mcLauncherYourStats => '你的统计';
 }

@@ -864,39 +864,90 @@ class _SlidesViewState extends State<_SlidesView> with _FollowsFocus {
                     ),
                   ),
                   Expanded(
-                    child: _FocusFrame(
-                      focused: focus != null && focus.covers(i),
-                      activity: focus?.activity,
-                      showTag: focus != null && i == focus.start,
-                      child: AspectRatio(
-                        aspectRatio: 16 / 9,
-                        child: DecoratedBox(
-                          decoration: const BoxDecoration(
-                            boxShadow: [
-                              BoxShadow(
-                                color: Color(0x33000000),
-                                blurRadius: 10,
-                                offset: Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: FittedBox(
-                            child: SizedBox(
-                              width: 960,
-                              height: 540,
-                              child: _SlideCanvas(
-                                slide: slide,
-                                cover: i == 0 && slide.bullets.isEmpty,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _slideFrame(i, slide, focus),
+                        if (slide.transition != null)
+                          _TransitionChip(transition: slide.transition!),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _slideFrame(int i, OfficeSlide slide, OfficeFocus? focus) =>
+      _FocusFrame(
+        focused: focus != null && focus.covers(i),
+        activity: focus?.activity,
+        showTag: focus != null && i == focus.start,
+        child: AspectRatio(
+          aspectRatio: 16 / 9,
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x33000000),
+                  blurRadius: 10,
+                  offset: Offset(0, 3),
+                ),
+              ],
+            ),
+            child: FittedBox(
+              child: SizedBox(
+                width: 960,
+                height: 540,
+                child: _SlideCanvas(
+                  slide: slide,
+                  cover: i == 0 && slide.bullets.isEmpty,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// The transition into a slide, under its thumbnail: which effect and how
+/// long it plays.
+class _TransitionChip extends StatelessWidget {
+  const _TransitionChip({required this.transition});
+  final DeckTransition transition;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = L.of(context);
+    final luma = context.luma;
+    final name = switch (transition.type) {
+      'morph' => t.assistantTransitionMorph,
+      'fade' => t.assistantTransitionFade,
+      'push' => t.assistantTransitionPush,
+      'wipe' => t.assistantTransitionWipe,
+      'cover' => t.assistantTransitionCover,
+      'uncover' => t.assistantTransitionUncover,
+      'split' => t.assistantTransitionSplit,
+      'zoom' => t.assistantTransitionZoom,
+      _ => t.assistantTransitionCut,
+    };
+    final seconds = (transition.effectiveDurationMs / 1000)
+        .toStringAsFixed(2)
+        .replaceFirst(RegExp(r'\.?0+$'), '');
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, left: 2),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.animation, size: 14, color: luma.textSecondary),
+          const SizedBox(width: 4),
+          Text(
+            t.assistantPreviewTransition(name, seconds),
+            style: TextStyle(color: luma.textSecondary, fontSize: 11.5),
+          ),
         ],
       ),
     );

@@ -24,6 +24,7 @@ const modrinthProjectTypes = {
 String modrinthProjectTypeLabel(String kind) => switch (kind) {
       'resourcepack' => currentL.mcContentTypeResourcePacks,
       'shader' => currentL.mcContentTypeShaderPacks,
+      'modpack' => currentL.mcContentTypeModpacks,
       _ => currentL.mcContentTypeMods,
     };
 

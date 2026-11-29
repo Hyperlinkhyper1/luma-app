@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/luma_theme.dart';
+import 'note_document.dart';
+import 'note_editor.dart';
 import 'notes_repository.dart';
 
 final _checklistRegex = RegExp(r'^\[( |x|X)\] (.*)$');
@@ -12,7 +14,8 @@ const double _gap = 16;
 const double _cardRadius = 8;
 
 /// Notes laid out like a sticky-note board: a "take a note" composer on top
-/// and a masonry grid of cards below. Opening a card edits it in a dialog.
+/// and a masonry grid of cards below. Opening a card swaps the board for a
+/// full document editor ([NoteEditor]) in the same place.
 class NotesPage extends StatefulWidget {
   const NotesPage({super.key});
 
@@ -22,6 +25,8 @@ class NotesPage extends StatefulWidget {
 
 class _NotesPageState extends State<NotesPage> {
   late final NotesRepository _repo = NotesRepository();
+  String? _openId;
+  int _openCount = 0;
 
   @override
   void initState() {
@@ -51,26 +56,48 @@ class _NotesPageState extends State<NotesPage> {
     if (content != null) await _repo.update(note.id, content: content);
   }
 
-  Future<void> _openNote(Note note) async {
-    await showDialog<void>(
-      context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.6),
-      builder: (_) => _NoteDialog(
-        note: note,
-        onSave: (title, content) {
-          final current =
-              _repo.notes.where((n) => n.id == note.id).firstOrNull;
-          if (current == null) return;
-          if (current.title == title && current.content == content) return;
-          _repo.update(note.id, title: title, content: content);
-        },
-        onDelete: () => _repo.delete(note.id),
-      ),
-    );
+  void _openNote(Note note) => setState(() {
+    _openId = note.id;
+    _openCount++;
+  });
+
+  Future<void> _newNote() async {
+    final note = await _repo.create();
+    if (mounted) _openNote(note);
+  }
+
+  void _closeEditor(String id) {
+    final note = _repo.notes.where((n) => n.id == id).firstOrNull;
+    if (note != null &&
+        note.title.trim().isEmpty &&
+        note.content.trim().isEmpty) {
+      _repo.delete(id);
+    }
+    setState(() => _openId = null);
   }
 
   @override
   Widget build(BuildContext context) {
+    final open = _repo.notes.where((n) => n.id == _openId).firstOrNull;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 160),
+      child: open == null
+          ? KeyedSubtree(key: const ValueKey('board'), child: _board())
+          : NoteEditor(
+              key: ValueKey('${open.id}#$_openCount'),
+              note: open,
+              onSave: (title, rich) =>
+                  _repo.update(open.id, title: title, rich: rich),
+              onClose: () => _closeEditor(open.id),
+              onDelete: () {
+                _repo.delete(open.id);
+                setState(() => _openId = null);
+              },
+            ),
+    );
+  }
+
+  Widget _board() {
     final notes = _repo.notes;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -101,7 +128,10 @@ class _NotesPageState extends State<NotesPage> {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 600),
-                    child: _Composer(onCreate: _createFromComposer),
+                    child: _Composer(
+                      onCreate: _createFromComposer,
+                      onOpenEditor: _newNote,
+                    ),
                   ),
                 ),
               ),
@@ -234,9 +264,10 @@ class _MasonryGrid extends StatelessWidget {
 /// body editor. Closing it (button, Esc, or clicking elsewhere) saves the
 /// note if anything was typed.
 class _Composer extends StatefulWidget {
-  const _Composer({required this.onCreate});
+  const _Composer({required this.onCreate, required this.onOpenEditor});
 
   final Future<void> Function(String title, String content) onCreate;
+  final VoidCallback onOpenEditor;
 
   @override
   State<_Composer> createState() => _ComposerState();
@@ -320,6 +351,11 @@ class _ComposerState extends State<_Composer> {
                   icon: Icons.check_box_outlined,
                   tooltip: t.notesNewListTooltip,
                   onTap: () => _expand(checklist: true),
+                ),
+                _IconBtn(
+                  icon: Icons.description_outlined,
+                  tooltip: t.notesNewNoteTooltip,
+                  onTap: widget.onOpenEditor,
                 ),
               ],
             ),
@@ -425,13 +461,18 @@ class _NoteCardState extends State<_NoteCard> {
     final note = widget.note;
     final hasTitle = note.title.trim().isNotEmpty;
     final content = note.content.trimRight();
+    final lines = NoteDocument.linesOf(rich: note.rich, content: note.content);
+    while (lines.length > 1 && lines.last.text.trim().isEmpty) {
+      lines.removeLast();
+    }
 
     // A short note with no title reads as a big sticky line, like the
     // one-liners on a real board.
     final bigText =
         !hasTitle &&
         content.length <= 40 &&
-        !content.contains('\n') &&
+        lines.length == 1 &&
+        lines.single.attributes.isEmpty &&
         !_checklistRegex.hasMatch(content);
 
     return MouseRegion(
@@ -479,21 +520,12 @@ class _NoteCardState extends State<_NoteCard> {
                       if (content.isNotEmpty) const SizedBox(height: 8),
                     ],
                     if (content.isNotEmpty)
-                      bigText
-                          ? Text(
-                              content,
-                              style: TextStyle(
-                                color: luma.textPrimary,
-                                fontSize: 22,
-                                height: 1.3,
-                              ),
-                            )
-                          : _ChecklistAwareContent(
-                              content: content,
-                              maxLines: _NoteCard.maxPreviewLines,
-                              compact: true,
-                              onToggleLine: widget.onToggleLine,
-                            ),
+                      _NotePreview(
+                        lines: lines,
+                        big: bigText,
+                        maxLines: _NoteCard.maxPreviewLines,
+                        onToggleLine: widget.onToggleLine,
+                      ),
                     if (!hasTitle && content.isEmpty)
                       Text(
                         t.commonUntitled,
@@ -536,456 +568,168 @@ class _NoteCardState extends State<_NoteCard> {
   }
 }
 
-/// A note opened from the board. Edits are live in the fields and saved
-/// when the dialog closes, however it closes.
-class _NoteDialog extends StatefulWidget {
-  const _NoteDialog({
-    required this.note,
-    required this.onSave,
-    required this.onDelete,
-  });
-
-  final Note note;
-  final void Function(String title, String content) onSave;
-  final VoidCallback onDelete;
-
-  @override
-  State<_NoteDialog> createState() => _NoteDialogState();
-}
-
-/// One editable piece of an open note: either a run of plain text lines or a
-/// single checklist item. The note's content is these joined back together.
-class _Block {
-  _Block.text(String text)
-    : isItem = false,
-      checked = false,
-      controller = TextEditingController(text: text);
-
-  _Block.item(String text, {this.checked = false})
-    : isItem = true,
-      controller = TextEditingController(text: text);
-
-  final bool isItem;
-  bool checked;
-  final TextEditingController controller;
-  final FocusNode focus = FocusNode();
-
-  String serialize() =>
-      isItem ? '[${checked ? 'x' : ' '}] ${controller.text}' : controller.text;
-
-  void dispose() {
-    controller.dispose();
-    focus.dispose();
-  }
-}
-
-List<_Block> _parseBlocks(String content) {
-  final blocks = <_Block>[];
-  final pending = <String>[];
-  void flushText() {
-    if (pending.isEmpty) return;
-    blocks.add(_Block.text(pending.join('\n')));
-    pending.clear();
-  }
-
-  for (final line in content.split('\n')) {
-    final match = _checklistRegex.firstMatch(line);
-    if (match == null) {
-      pending.add(line);
-    } else {
-      flushText();
-      blocks.add(
-        _Block.item(
-          match.group(2)!,
-          checked: match.group(1)!.toLowerCase() == 'x',
-        ),
-      );
-    }
-  }
-  flushText();
-  if (blocks.isEmpty) blocks.add(_Block.text(''));
-  return blocks;
-}
-
-class _NoteDialogState extends State<_NoteDialog> {
-  late final _title = TextEditingController(text: widget.note.title);
-  late final List<_Block> _blocks = _parseBlocks(widget.note.content);
-  bool _deleted = false;
-
-  String get _content =>
-      _blocks.map((b) => b.serialize()).join('\n').trimRight();
-
-  @override
-  void dispose() {
-    if (!_deleted) {
-      final title = _title.text;
-      final content = _content;
-      final onSave = widget.onSave;
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => onSave(title, content),
-      );
-    }
-    _title.dispose();
-    for (final b in _blocks) {
-      b.dispose();
-    }
-    super.dispose();
-  }
-
-  void _focusEnd(_Block block) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      block.focus.requestFocus();
-      block.controller.selection = TextSelection.collapsed(
-        offset: block.controller.text.length,
-      );
-    });
-  }
-
-  void _addItemAt(int index, [String text = '']) {
-    final item = _Block.item(text);
-    setState(() => _blocks.insert(index, item));
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      item.focus.requestFocus();
-      item.controller.selection = const TextSelection.collapsed(offset: 0);
-    });
-  }
-
-  void _addItemAtEnd() {
-    final last = _blocks.last;
-    if (!last.isItem && last.controller.text.trim().isEmpty) {
-      setState(() => _blocks.removeLast());
-    }
-    _addItemAt(_blocks.length);
-  }
-
-  void _splitItem(_Block block) {
-    final index = _blocks.indexOf(block);
-    if (index < 0) return;
-    final text = block.controller.text;
-    final sel = block.controller.selection;
-    final cut = sel.isValid ? sel.start.clamp(0, text.length) : text.length;
-    block.controller.text = text.substring(0, cut);
-    _addItemAt(index + 1, text.substring(cut));
-  }
-
-  KeyEventResult _onItemKey(_Block block, KeyEvent event) {
-    if (event is! KeyDownEvent ||
-        event.logicalKey != LogicalKeyboardKey.backspace) {
-      return KeyEventResult.ignored;
-    }
-    final sel = block.controller.selection;
-    final atStart = !sel.isValid || (sel.isCollapsed && sel.start == 0);
-    if (!atStart) return KeyEventResult.ignored;
-    final index = _blocks.indexOf(block);
-    if (index < 0) return KeyEventResult.ignored;
-    final rest = block.controller.text;
-    final previous = index > 0 ? _blocks[index - 1] : null;
-    if (previous == null) {
-      final asText = _Block.text(rest);
-      setState(() => _blocks[index] = asText);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        block.dispose();
-        if (!mounted) return;
-        asText.focus.requestFocus();
-        asText.controller.selection = const TextSelection.collapsed(offset: 0);
-      });
-      return KeyEventResult.handled;
-    }
-    setState(() => _blocks.removeAt(index));
-    if (rest.isNotEmpty) {
-      final joinAt = previous.controller.text.length;
-      previous.controller.text += rest;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        previous.focus.requestFocus();
-        previous.controller.selection = TextSelection.collapsed(
-          offset: joinAt,
-        );
-      });
-    } else {
-      _focusEnd(previous);
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) => block.dispose());
-    return KeyEventResult.handled;
-  }
-
-  Widget _buildBlock(_Block block, int index, LumaPalette luma, L t) {
-    if (!block.isItem) {
-      final onlyBlock = _blocks.length == 1;
-      return TextField(
-        key: ObjectKey(block),
-        controller: block.controller,
-        focusNode: block.focus,
-        autofocus: index == 0 && widget.note.title.isNotEmpty,
-        style: TextStyle(color: luma.textPrimary, fontSize: 15, height: 1.5),
-        decoration: _bareDecoration(onlyBlock ? t.notesJotHint : '', luma),
-        minLines: onlyBlock ? 3 : 1,
-        maxLines: null,
-        keyboardType: TextInputType.multiline,
-      );
-    }
-    return Row(
-      key: ObjectKey(block),
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => setState(() => block.checked = !block.checked),
-            child: Padding(
-              padding: const EdgeInsets.only(right: 10, top: 4, bottom: 4),
-              child: Icon(
-                block.checked
-                    ? Icons.check_box_rounded
-                    : Icons.check_box_outline_blank_rounded,
-                size: 20,
-                color: block.checked ? luma.textMuted : luma.textSecondary,
-              ),
-            ),
-          ),
-        ),
-        Expanded(
-          child: Focus(
-            onKeyEvent: (_, event) => _onItemKey(block, event),
-            child: TextField(
-              controller: block.controller,
-              focusNode: block.focus,
-              style: TextStyle(
-                color: block.checked ? luma.textMuted : luma.textPrimary,
-                fontSize: 15,
-                height: 1.4,
-                decoration: block.checked ? TextDecoration.lineThrough : null,
-              ),
-              decoration: _bareDecoration(t.notesListItem, luma).copyWith(
-                contentPadding: const EdgeInsets.symmetric(vertical: 6),
-              ),
-              textInputAction: TextInputAction.next,
-              onEditingComplete: () {},
-              onSubmitted: (_) => _splitItem(block),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    final t = L.of(context);
-    final size = MediaQuery.sizeOf(context);
-    final narrow = size.width < 600;
-    final hasItems = _blocks.any((b) => b.isItem);
-
-    return Dialog(
-      backgroundColor: luma.surface,
-      surfaceTintColor: Colors.transparent,
-      insetPadding: narrow
-          ? EdgeInsets.zero
-          : const EdgeInsets.symmetric(horizontal: 40, vertical: 32),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(narrow ? 0 : _cardRadius),
-        side: narrow ? BorderSide.none : BorderSide(color: luma.border),
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: narrow ? size.width : 640,
-          minHeight: narrow ? size.height : 0,
-          maxHeight: narrow ? size.height : size.height * 0.85,
-        ),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(18, narrow ? 28 : 10, 10, 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: _title,
-                style: TextStyle(
-                  color: luma.textPrimary,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                ),
-                decoration: _bareDecoration(t.commonTitle, luma),
-              ),
-              Flexible(
-                fit: narrow ? FlexFit.tight : FlexFit.loose,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = 0; i < _blocks.length; i++)
-                        _buildBlock(_blocks[i], i, luma, t),
-                      if (hasItems)
-                        MouseRegion(
-                          cursor: SystemMouseCursors.text,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: _addItemAtEnd,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 6),
-                              child: Row(
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 10),
-                                    child: Icon(
-                                      Icons.add_rounded,
-                                      size: 20,
-                                      color: luma.textMuted,
-                                    ),
-                                  ),
-                                  Text(
-                                    t.notesListItem,
-                                    style: TextStyle(
-                                      color: luma.textMuted,
-                                      fontSize: 15,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  _IconBtn(
-                    icon: Icons.check_box_outlined,
-                    tooltip: t.notesAddChecklistTooltip,
-                    onTap: _addItemAtEnd,
-                  ),
-                  const SizedBox(width: 4),
-                  _IconBtn(
-                    icon: Icons.delete_outline_rounded,
-                    tooltip: t.commonDelete,
-                    onTap: () {
-                      _deleted = true;
-                      widget.onDelete();
-                      Navigator.of(context).pop();
-                    },
-                  ),
-                  const Spacer(),
-                  Text(
-                    _formatDate(t, widget.note.updatedAt),
-                    style: TextStyle(color: luma.textMuted, fontSize: 11.5),
-                  ),
-                  const SizedBox(width: 12),
-                  _TextBtn(
-                    label: t.commonClose,
-                    onTap: () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  static String _formatDate(L t, DateTime dt) {
-    final diff = DateTime.now().difference(dt);
-    if (diff.inSeconds < 60) return t.commonJustNow;
-    if (diff.inMinutes < 60) return t.commonMinutesAgo(diff.inMinutes);
-    if (diff.inHours < 24) return t.commonHoursAgo(diff.inHours);
-    if (diff.inDays < 7) return t.commonDaysAgo(diff.inDays);
-    return '${dt.day}/${dt.month}/${dt.year}';
-  }
-}
-
-class _ChecklistAwareContent extends StatelessWidget {
-  const _ChecklistAwareContent({
-    required this.content,
+/// A card's read-only view of a note: headings, lists, quotes, code and
+/// inline formatting as the editor shows them, with live checkboxes.
+class _NotePreview extends StatelessWidget {
+  const _NotePreview({
+    required this.lines,
     required this.onToggleLine,
     this.maxLines,
-    this.compact = false,
+    this.big = false,
   });
 
-  final String content;
+  final List<NoteLine> lines;
   final ValueChanged<int> onToggleLine;
   final int? maxLines;
-  final bool compact;
+  final bool big;
+
+  static const _headingSizes = {1: 19.0, 2: 17.0, 3: 15.5};
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    final fontSize = compact ? 14.5 : 15.0;
-    final allLines = content.split('\n');
-    final truncated = maxLines != null && allLines.length > maxLines!;
-    final lines = truncated ? allLines.sublist(0, maxLines) : allLines;
+    final truncated = maxLines != null && lines.length > maxLines!;
+    final shown = truncated ? lines.sublist(0, maxLines) : lines;
+    final numbers = _orderedNumbers(shown);
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < lines.length; i++)
-          Builder(
-            builder: (context) {
-              final match = _checklistRegex.firstMatch(lines[i]);
-              if (match == null) {
-                return Text(
-                  lines[i],
-                  style: TextStyle(
-                    color: luma.textPrimary,
-                    fontSize: fontSize,
-                    height: 1.45,
-                  ),
-                );
-              }
-              final checked = match.group(1)!.toLowerCase() == 'x';
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 1),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    MouseRegion(
-                      cursor: SystemMouseCursors.click,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => onToggleLine(i),
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 2, right: 8),
-                          child: Icon(
-                            checked
-                                ? Icons.check_box_rounded
-                                : Icons.check_box_outline_blank_rounded,
-                            size: 18,
-                            color: checked ? luma.textMuted : luma.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        match.group(2)!,
-                        style: TextStyle(
-                          color: checked ? luma.textMuted : luma.textPrimary,
-                          fontSize: fontSize,
-                          height: 1.45,
-                          decoration: checked
-                              ? TextDecoration.lineThrough
-                              : null,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
+        for (var i = 0; i < shown.length; i++)
+          _line(context, luma, shown[i], i, numbers[i]),
         if (truncated)
-          Text(
-            '…',
-            style: TextStyle(color: luma.textMuted, fontSize: fontSize),
-          ),
+          Text('…', style: TextStyle(color: luma.textMuted, fontSize: 14.5)),
       ],
+    );
+  }
+
+  static List<int?> _orderedNumbers(List<NoteLine> lines) {
+    final counters = <int, int>{};
+    return [
+      for (final line in lines)
+        if (line.list == 'ordered')
+          () {
+            counters.removeWhere((k, _) => k > line.indent);
+            return counters[line.indent] = (counters[line.indent] ?? 0) + 1;
+          }()
+        else
+          () {
+            counters.clear();
+            return null;
+          }(),
+    ];
+  }
+
+  Widget _line(
+    BuildContext context,
+    LumaPalette luma,
+    NoteLine line,
+    int index,
+    int? number,
+  ) {
+    final checked = line.isChecked;
+    final base = TextStyle(
+      color: checked ? luma.textMuted : luma.textPrimary,
+      fontSize: big ? 22 : (_headingSizes[line.header] ?? 14.5),
+      fontWeight: line.header > 0 ? FontWeight.w700 : FontWeight.w400,
+      fontStyle: line.isQuote ? FontStyle.italic : null,
+      fontFamily: line.isCode ? 'Consolas' : null,
+      fontFamilyFallback: line.isCode ? const ['Menlo', 'monospace'] : null,
+      height: big ? 1.3 : 1.45,
+      decoration: checked ? TextDecoration.lineThrough : null,
+    );
+    Widget text = Text.rich(
+      TextSpan(
+        style: base,
+        children: [
+          for (final span in line.spans)
+            TextSpan(text: span.text, style: _spanStyle(luma, span.attributes)),
+        ],
+      ),
+      textAlign: switch (line.align) {
+        'center' => TextAlign.center,
+        'right' => TextAlign.right,
+        'justify' => TextAlign.justify,
+        _ => TextAlign.start,
+      },
+    );
+
+    final leading = switch (line.list) {
+      'checked' || 'unchecked' => MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onToggleLine(index),
+          child: Padding(
+            padding: const EdgeInsets.only(top: 2, right: 8),
+            child: Icon(
+              checked
+                  ? Icons.check_box_rounded
+                  : Icons.check_box_outline_blank_rounded,
+              size: 18,
+              color: checked ? luma.textMuted : luma.textSecondary,
+            ),
+          ),
+        ),
+      ),
+      'bullet' => Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: Text('•', style: base.copyWith(color: luma.textSecondary)),
+      ),
+      'ordered' => Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: Text(
+          '$number.',
+          style: base.copyWith(color: luma.textSecondary),
+        ),
+      ),
+      _ => null,
+    };
+    if (leading != null) {
+      text = Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [leading, Expanded(child: text)],
+      );
+    }
+    if (line.isQuote) {
+      text = Container(
+        padding: const EdgeInsets.only(left: 8),
+        decoration: BoxDecoration(
+          border: Border(left: BorderSide(color: luma.accent, width: 2)),
+        ),
+        child: text,
+      );
+    }
+    final indent = line.indent * 14.0;
+    return Padding(
+      padding: EdgeInsets.only(
+        left: indent,
+        top: line.header > 0 ? 2 : (line.list != null ? 1 : 0),
+        bottom: line.list != null ? 1 : 0,
+      ),
+      child: text,
+    );
+  }
+
+  static TextStyle? _spanStyle(LumaPalette luma, Map<String, Object?> a) {
+    if (a.isEmpty) return null;
+    final decorations = [
+      if (a['underline'] == true) TextDecoration.underline,
+      if (a['strike'] == true) TextDecoration.lineThrough,
+      if (a['link'] != null) TextDecoration.underline,
+    ];
+    return TextStyle(
+      fontWeight: a['bold'] == true ? FontWeight.w700 : null,
+      fontStyle: a['italic'] == true ? FontStyle.italic : null,
+      decoration: decorations.isEmpty
+          ? null
+          : TextDecoration.combine(decorations),
+      color: a['link'] != null ? luma.accent : noteColor(a['color']),
+      backgroundColor: noteColor(a['background']),
+      fontFamily: a['code'] == true ? 'Consolas' : null,
+      fontFamilyFallback: a['code'] == true
+          ? const ['Menlo', 'monospace']
+          : null,
     );
   }
 }

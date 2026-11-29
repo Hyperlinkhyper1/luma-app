@@ -32,6 +32,23 @@ Cs2BombUrgency cs2BombUrgency(Duration left) {
   return Cs2BombUrgency.tooLate;
 }
 
+/// Whether the running game predates the installed config. CS2 reads its
+/// `gamestate_integration_*.cfg` files only at launch, so a game started
+/// before the config was written never posts to luma until it restarts.
+bool cs2NeedsRestart({
+  required DateTime? gameStarted,
+  required DateTime? configWritten,
+}) =>
+    gameStarted != null &&
+    configWritten != null &&
+    gameStarted.isBefore(configWritten);
+
+/// Reads the `o`-format start time the PowerShell probe prints for `cs2`.
+DateTime? parseCs2StartTime(String output) {
+  final line = output.trim().split(RegExp(r'\r?\n')).first.trim();
+  return line.isEmpty ? null : DateTime.tryParse(line);
+}
+
 /// The Game State Integration config luma installs. Only the `round`
 /// component is asked for — it carries `bomb` for every player, which is the
 /// one thing the timer needs. Buffer and throttle are zero so the plant
@@ -363,15 +380,56 @@ class Cs2BombTimerService extends ChangeNotifier {
   }
 
   /// Writes the config into CS2's cfg folder. Returns an error, or null.
+  ///
+  /// An identical file is left alone, so a reinstall does not move its
+  /// modified time past the game's start and raise a false restart warning.
   Future<String?> installConfig() async {
     final file = await _configFile();
     if (file == null) return 'not_found';
     final options = await loadOptions();
+    final config = cs2GsiConfig(token: options.token);
     try {
-      await file.writeAsString(cs2GsiConfig(token: options.token), flush: true);
+      if (await file.exists() && await file.readAsString() == config) {
+        return null;
+      }
+      await file.writeAsString(config, flush: true);
       return null;
     } catch (e) {
       return '$e';
+    }
+  }
+
+  /// When the running `cs2.exe` started, or null when the game is closed.
+  Future<DateTime?> _gameStartTime() async {
+    try {
+      final result = await Process.run('powershell.exe', [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        r"$p = Get-Process -Name cs2 -ErrorAction SilentlyContinue | "
+            r"Select-Object -First 1; "
+            r"if ($p) { $p.StartTime.ToUniversalTime().ToString('o') }",
+      ]).timeout(const Duration(seconds: 10));
+      return parseCs2StartTime('${result.stdout}');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Whether CS2 is open but was started before the config was written, so
+  /// it has not loaded it and will stay silent until it is restarted.
+  Future<bool> gameNeedsRestart() async {
+    if (!supported || gameConnected) return false;
+    final file = await _configFile();
+    if (file == null) return false;
+    try {
+      if (!await file.exists()) return false;
+      return cs2NeedsRestart(
+        gameStarted: await _gameStartTime(),
+        configWritten: await file.lastModified(),
+      );
+    } catch (_) {
+      return false;
     }
   }
 

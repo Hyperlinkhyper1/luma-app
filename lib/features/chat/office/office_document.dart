@@ -85,15 +85,164 @@ class SlideBullet {
   final int level;
 }
 
+/// How PowerPoint moves into a slide. It belongs to the slide it enters, the
+/// way PowerPoint itself stores it.
+class DeckTransition {
+  const DeckTransition(this.type, {String? option, this.durationMs})
+    : option = option ?? '';
+
+  /// One of [options]' keys.
+  final String type;
+
+  /// Empty for the type's default, otherwise one of `options[type]`.
+  final String option;
+
+  /// Null for the type's default length.
+  final int? durationMs;
+
+  /// Every supported type with its options, the default first.
+  static const options = <String, List<String>>{
+    'morph': ['object', 'word', 'char'],
+    'fade': ['smooth', 'black'],
+    'push': ['left', 'right', 'up', 'down'],
+    'wipe': ['left', 'right', 'up', 'down'],
+    'cover': ['left', 'right', 'up', 'down'],
+    'uncover': ['left', 'right', 'up', 'down'],
+    'split': ['out', 'in'],
+    'zoom': ['in', 'out'],
+    'cut': ['plain', 'black'],
+  };
+
+  static const _defaultDurations = <String, int>{
+    'morph': 1200,
+    'fade': 700,
+    'push': 800,
+    'wipe': 800,
+    'cover': 800,
+    'uncover': 800,
+    'split': 800,
+    'zoom': 700,
+    'cut': 0,
+  };
+
+  static const minDurationMs = 100;
+  static const maxDurationMs = 5000;
+
+  String get effectiveOption => option.isEmpty ? options[type]!.first : option;
+
+  int get effectiveDurationMs =>
+      type == 'cut' ? 0 : durationMs ?? defaultDurationMs(type);
+
+  static int defaultDurationMs(String type) => _defaultDurations[type] ?? 800;
+
+  static final _directive = RegExp(
+    r'^<!--\s*transition\s*:\s*(.*?)\s*-->$',
+    caseSensitive: false,
+  );
+
+  /// The spec inside a `<!-- transition: … -->` line, or null when [line] is
+  /// not one.
+  static String? directiveSpec(String line) =>
+      _directive.firstMatch(line.trim())?.group(1);
+
+  /// Parses `morph word 1.4s`: a type, then an option and a duration in
+  /// either order. `none` gives null. Throws a [FormatException] naming
+  /// what is allowed, so the model can correct itself.
+  static DeckTransition? parse(String spec) {
+    final words = spec.toLowerCase().split(RegExp(r'\s+'))
+      ..removeWhere((w) => w.isEmpty);
+    if (words.isEmpty || words.first == 'none') return null;
+    final type = words.first;
+    final allowed = options[type];
+    if (allowed == null) {
+      throw FormatException(
+        'Unknown transition "$type". Use one of: ${options.keys.join(', ')}, none.',
+      );
+    }
+    String? option;
+    var optionGiven = false;
+    int? duration;
+    for (final word in words.skip(1)) {
+      final time = RegExp(r'^(\d+(?:\.\d+)?)(ms|s)$').firstMatch(word);
+      if (time != null && duration == null) {
+        final value = double.parse(time.group(1)!);
+        duration = (time.group(2) == 's' ? value * 1000 : value).round().clamp(
+          minDurationMs,
+          maxDurationMs,
+        );
+      } else if (allowed.contains(word) && !optionGiven) {
+        optionGiven = true;
+        option = word == allowed.first ? null : word;
+      } else {
+        throw FormatException(
+          'Transition "$type" takes one of ${allowed.join(', ')} and a duration '
+          'such as 1.2s, not "$word".',
+        );
+      }
+    }
+    return DeckTransition(type, option: option, durationMs: duration);
+  }
+
+  /// `morph word 1.4s`, the inverse of [parse].
+  String get spec => [
+    type,
+    if (option.isNotEmpty) option,
+    if (durationMs != null && type != 'cut') '${_seconds(durationMs!)}s',
+  ].join(' ');
+
+  String toDirective() => '<!-- transition: $spec -->';
+
+  static String _seconds(int ms) {
+    final text = (ms / 1000).toStringAsFixed(2);
+    return text.replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    if (option.isNotEmpty) 'option': option,
+    if (durationMs != null) 'ms': durationMs,
+  };
+
+  static DeckTransition? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final type = json['type']?.toString() ?? '';
+    final allowed = options[type];
+    if (allowed == null) return null;
+    final option = json['option']?.toString();
+    return DeckTransition(
+      type,
+      option: allowed.contains(option) ? option : null,
+      durationMs: (json['ms'] as num?)?.toInt().clamp(
+        minDurationMs,
+        maxDurationMs,
+      ),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is DeckTransition &&
+      other.type == type &&
+      other.effectiveOption == effectiveOption &&
+      other.durationMs == durationMs;
+
+  @override
+  int get hashCode => Object.hash(type, effectiveOption, durationMs);
+}
+
 class OfficeSlide {
   const OfficeSlide({
     this.title = '',
     this.subtitle = '',
     this.bullets = const [],
+    this.transition,
   });
   final String title;
   final String subtitle;
   final List<SlideBullet> bullets;
+
+  /// The transition into this slide; null for none.
+  final DeckTransition? transition;
 
   Map<String, dynamic> toJson() => {
     'title': title,
@@ -101,6 +250,7 @@ class OfficeSlide {
     'bullets': [
       for (final b in bullets) [b.level, b.text],
     ],
+    if (transition != null) 'transition': transition!.toJson(),
   };
 
   factory OfficeSlide.fromJson(Map<String, dynamic> json) => OfficeSlide(
@@ -110,9 +260,11 @@ class OfficeSlide {
       for (final b in json['bullets'] as List? ?? const [])
         SlideBullet((b as List)[1].toString(), (b[0] as num).toInt()),
     ],
+    transition: DeckTransition.fromJson(json['transition']),
   );
 
   String toMarkdown() => [
+    if (transition != null) transition!.toDirective(),
     if (title.isNotEmpty) '# $title',
     if (subtitle.isNotEmpty) '## $subtitle',
     for (final b in bullets) '${'  ' * b.level}- ${b.text}',
@@ -247,7 +399,12 @@ class OfficeDocument {
     ],
     OfficeKind.pptx => [
       for (final (i, s) in slides.indexed)
-        {'index': i, 'title': s.title, 'bullets': s.bullets.length},
+        {
+          'index': i,
+          'title': s.title,
+          'bullets': s.bullets.length,
+          if (s.transition != null) 'transition': s.transition!.spec,
+        },
     ],
     OfficeKind.xlsx => [
       for (final (i, s) in sheets.indexed)
@@ -523,8 +680,8 @@ List<DocBlock> parseDocMarkdown(String source) {
 }
 
 /// Parses slides separated by `---` lines. In each: `# Title`,
-/// `## Subtitle`, and `-` bullets (indent two spaces per level); any other
-/// line becomes a bullet too.
+/// `## Subtitle`, `-` bullets (indent two spaces per level) and an optional
+/// `<!-- transition: morph 1.2s -->` line; any other line becomes a bullet.
 List<OfficeSlide> parseSlideMarkdown(String source) {
   final slides = <OfficeSlide>[];
   for (final chunk
@@ -534,9 +691,15 @@ List<OfficeSlide> parseSlideMarkdown(String source) {
     var title = '';
     var subtitle = '';
     final bullets = <SlideBullet>[];
+    DeckTransition? transition;
     for (final rawLine in chunk.split('\n')) {
       final line = rawLine.trim();
       if (line.isEmpty) continue;
+      final transitionSpec = DeckTransition.directiveSpec(line);
+      if (transitionSpec != null) {
+        transition = DeckTransition.parse(transitionSpec);
+        continue;
+      }
       final depth = ((rawLine.length - rawLine.trimLeft().length) ~/ 2).clamp(
         0,
         2,
@@ -556,7 +719,12 @@ List<OfficeSlide> parseSlideMarkdown(String source) {
     }
     if (title.isNotEmpty || subtitle.isNotEmpty || bullets.isNotEmpty) {
       slides.add(
-        OfficeSlide(title: title, subtitle: subtitle, bullets: bullets),
+        OfficeSlide(
+          title: title,
+          subtitle: subtitle,
+          bullets: bullets,
+          transition: transition,
+        ),
       );
     }
   }

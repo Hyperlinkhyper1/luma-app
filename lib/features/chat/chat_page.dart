@@ -462,6 +462,26 @@ class _ChatLayoutState extends State<_ChatLayout> {
     });
   }
 
+  void _createArtifact(String type, String? prompt) {
+    _selectionRevision++;
+    widget.onSelectConversation(null);
+    setState(() {
+      _view = 'chat';
+      _projectId = null;
+      _attachments.clear();
+      _composeMode = AssistantComposeMode.chat;
+      _artifactType = type;
+    });
+    final text = prompt ?? '';
+    _homeText.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _homeFocus.requestFocus();
+    });
+  }
+
   void _newProjectChat(int id) {
     _selectionRevision++;
     widget.onSelectConversation(null);
@@ -660,6 +680,11 @@ class _ChatLayoutState extends State<_ChatLayout> {
             ? AssistantArtifactsView(
                 repository: ChatScope.of(context),
                 onOpenChat: _select,
+                onCreate:
+                    assistantFilesAllowed(settings.selectedPlanId) &&
+                        widget.chatUnavailable == null
+                    ? _createArtifact
+                    : null,
               )
             : widget.chatUnavailable ??
                   (activeId == null

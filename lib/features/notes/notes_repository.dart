@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../storage/storage_guard.dart';
+import 'note_document.dart';
 
 class Note {
   Note({
@@ -12,33 +13,51 @@ class Note {
     required this.title,
     required this.content,
     required this.updatedAt,
+    this.rich,
   });
 
   final String id;
   String title;
-  String content;
-  DateTime updatedAt;
 
-  Note copyWith({String? title, String? content}) => Note(
-        id: id,
-        title: title ?? this.title,
-        content: content ?? this.content,
-        updatedAt: DateTime.now(),
-      );
+  /// The note as plain text: what cards, the dashboard tile, the Assistant
+  /// and older app versions read. When [rich] is set this is always its
+  /// [NoteDocument.plainText].
+  String content;
+
+  /// The formatted body as Quill delta ops, or null for a note that was
+  /// never opened in the editor.
+  List<Map<String, Object?>>? rich;
+  DateTime updatedAt;
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'title': title,
         'content': content,
         'updatedAt': updatedAt.toIso8601String(),
+        if (rich != null) 'rich': rich,
       };
 
-  factory Note.fromJson(Map<String, dynamic> json) => Note(
-        id: json['id'] as String,
-        title: json['title'] as String,
-        content: json['content'] as String,
-        updatedAt: DateTime.parse(json['updatedAt'] as String),
-      );
+  /// Reads a stored or synced note. If its plain text was edited somewhere
+  /// that does not know about formatting, the edit is folded into [rich].
+  factory Note.fromJson(Map<String, dynamic> json) {
+    final content = json['content'] as String;
+    final raw = json['rich'];
+    final rich = raw is List ? _richFor(raw, content) : null;
+    return Note(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      content: rich == null ? content : NoteDocument.plainText(rich),
+      updatedAt: DateTime.parse(json['updatedAt'] as String),
+      rich: rich,
+    );
+  }
+
+  static List<Map<String, Object?>> _richFor(
+    List<Object?> raw,
+    String content,
+  ) => NoteDocument.plainText(raw) == content
+      ? NoteDocument.normalize(raw)
+      : NoteDocument.reconcile(raw, content);
 }
 
 class NotesRepository extends ChangeNotifier {
@@ -100,10 +119,34 @@ class NotesRepository extends ChangeNotifier {
     return note;
   }
 
-  Future<void> update(String id, {String? title, String? content}) async {
+  /// Updates a note and moves it to the top. Passing [rich] replaces the
+  /// formatted body, and [content] follows from it. Passing only [content]
+  /// to a formatted note keeps the formatting of every line that survived.
+  Future<void> update(
+    String id, {
+    String? title,
+    String? content,
+    List<Map<String, Object?>>? rich,
+  }) async {
     final idx = _notes.indexWhere((n) => n.id == id);
     if (idx == -1) return;
-    final updated = _notes[idx].copyWith(title: title, content: content);
+    final current = _notes[idx];
+    var nextRich = current.rich;
+    var nextContent = content ?? current.content;
+    if (rich != null) {
+      nextRich = NoteDocument.normalize(rich);
+      nextContent = NoteDocument.plainText(nextRich);
+    } else if (content != null && nextRich != null) {
+      nextRich = NoteDocument.reconcile(nextRich, content);
+      nextContent = NoteDocument.plainText(nextRich);
+    }
+    final updated = Note(
+      id: id,
+      title: title ?? current.title,
+      content: nextContent,
+      updatedAt: DateTime.now(),
+      rich: nextRich,
+    );
     _notes.removeAt(idx);
     _notes.insert(0, updated);
     notifyListeners();
@@ -134,12 +177,20 @@ class NotesRepository extends ChangeNotifier {
   Future<Object?> exportData() async =>
       _notes.map((n) => n.toJson()).toList();
 
-  /// Replaces all notes with a previously exported snapshot.
+  /// Replaces all notes with a previously exported snapshot. A note that
+  /// arrives without formatting (an older app version re-exported it) keeps
+  /// the formatting this device already had for it.
   Future<void> importData(Object? data) async {
     if (data is! List) throw const FormatException('Invalid notes snapshot.');
-    _notes = data
-        .map((e) => Note.fromJson(e as Map<String, dynamic>))
-        .toList()
+    final local = {for (final n in _notes) n.id: n};
+    _notes = data.map((e) {
+      final json = e as Map<String, dynamic>;
+      final known = local[json['id']]?.rich;
+      if (json['rich'] == null && known != null) {
+        return Note.fromJson({...json, 'rich': known});
+      }
+      return Note.fromJson(json);
+    }).toList()
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     notifyListeners();
     await _persist();

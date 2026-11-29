@@ -9030,6 +9030,105 @@ class LEs extends L {
   String get notesListItem => 'Elemento de lista';
 
   @override
+  String get notesEditorTextStyle => 'Estilo de texto';
+
+  @override
+  String get notesEditorNormalText => 'Texto normal';
+
+  @override
+  String notesEditorHeading(int level) {
+    return 'Título $level';
+  }
+
+  @override
+  String get notesEditorFontSize => 'Tamaño de fuente';
+
+  @override
+  String get notesEditorBold => 'Negrita (Ctrl+B)';
+
+  @override
+  String get notesEditorItalic => 'Cursiva (Ctrl+I)';
+
+  @override
+  String get notesEditorUnderline => 'Subrayado (Ctrl+U)';
+
+  @override
+  String get notesEditorStrikethrough => 'Tachado';
+
+  @override
+  String get notesEditorTextColor => 'Color del texto';
+
+  @override
+  String get notesEditorHighlight => 'Resaltado';
+
+  @override
+  String get notesEditorAutomaticColor => 'Automático';
+
+  @override
+  String get notesEditorNoHighlight => 'Sin resaltado';
+
+  @override
+  String get notesEditorBulletList => 'Lista con viñetas';
+
+  @override
+  String get notesEditorNumberedList => 'Lista numerada';
+
+  @override
+  String get notesEditorChecklist => 'Lista de verificación';
+
+  @override
+  String get notesEditorAlignLeft => 'Alinear a la izquierda';
+
+  @override
+  String get notesEditorAlignCenter => 'Centrar';
+
+  @override
+  String get notesEditorAlignRight => 'Alinear a la derecha';
+
+  @override
+  String get notesEditorJustify => 'Justificar';
+
+  @override
+  String get notesEditorIndentLess => 'Reducir sangría';
+
+  @override
+  String get notesEditorIndentMore => 'Aumentar sangría';
+
+  @override
+  String get notesEditorQuote => 'Cita';
+
+  @override
+  String get notesEditorCodeBlock => 'Bloque de código';
+
+  @override
+  String get notesEditorClearFormatting => 'Borrar formato';
+
+  @override
+  String get notesEditorSaving => 'Guardando…';
+
+  @override
+  String notesEditorWordCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count palabras',
+      one: '1 palabra',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notesEditorCharacterCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count caracteres',
+      one: '1 carácter',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get passwordsUnreadableCredential => 'Credencial ilegible';
 
   @override
@@ -31051,6 +31150,126 @@ class LEs extends L {
       'Registra uno desde el menú ⋮ de una posición.';
 
   @override
+  String get financeStocksPortfolioTitle => 'Cartera';
+
+  @override
+  String get financeStocksMarketValue => 'Valor de mercado';
+
+  @override
+  String get financeStocksTotalReturn => 'Rentabilidad total';
+
+  @override
+  String get financeStocksToday => 'Hoy';
+
+  @override
+  String get financeStocksInvested => 'Invertido';
+
+  @override
+  String financeStocksHoldingsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count posiciones',
+      one: '1 posición',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String financeStocksAllTime(String amount) {
+    return '$amount en total';
+  }
+
+  @override
+  String get financeStocksColHolding => 'Posición';
+
+  @override
+  String get financeStocksColAvgCost => 'Coste medio';
+
+  @override
+  String get financeStocksColPrice => 'Precio';
+
+  @override
+  String get financeStocksColDay => 'Día';
+
+  @override
+  String get financeStocksColValue => 'Valor';
+
+  @override
+  String get financeStocksColReturn => 'Rentabilidad';
+
+  @override
+  String get financeStocksColWeight => 'Peso';
+
+  @override
+  String get financeStocksRangeStart => 'Inicio';
+
+  @override
+  String get financeStocksRangeHigh => 'Máximo';
+
+  @override
+  String get financeStocksRangeLow => 'Mínimo';
+
+  @override
+  String get financeStocksRangeChange => 'Cambio';
+
+  @override
+  String get financeStocksKeyStats => 'Datos clave';
+
+  @override
+  String get financeStocksPrevClose => 'Cierre anterior';
+
+  @override
+  String get financeStocksDayRange => 'Rango del día';
+
+  @override
+  String get financeStocksYearRange => 'Rango de 52 semanas';
+
+  @override
+  String get financeStocksVolume => 'Volumen';
+
+  @override
+  String get financeStocksExchange => 'Bolsa';
+
+  @override
+  String get financeStocksFxRate => 'Tipo de cambio';
+
+  @override
+  String get financeStocksCostBasis => 'Coste base';
+
+  @override
+  String get financeStocksUnrealized => 'Rentabilidad no realizada';
+
+  @override
+  String get financeStocksDividendsReceived => 'Dividendos recibidos';
+
+  @override
+  String get financeStocksYieldOnCost => 'Rentabilidad sobre coste';
+
+  @override
+  String get financeStocksLiveStatsUnavailable =>
+      'Los datos en directo no están disponibles para este símbolo ahora mismo.';
+
+  @override
+  String get financeStocksInsights => 'Resumen';
+
+  @override
+  String get financeStocksLargestPosition => 'Mayor posición';
+
+  @override
+  String get financeStocksBestPerformer => 'Mejor rendimiento';
+
+  @override
+  String get financeStocksWorstPerformer => 'Peor rendimiento';
+
+  @override
+  String get financeStocksSelectHint =>
+      'Selecciona una posición para ver sus datos clave.';
+
+  @override
+  String get financeStocksAllocation => 'Distribución';
+
+  @override
   String get financeTxnImportData => 'Importar datos';
 
   @override
@@ -42559,6 +42778,81 @@ class LEs extends L {
   String get assistantArtifactViewChat => 'Ver chat';
 
   @override
+  String get assistantArtifactsSearchHint => 'Buscar artefactos';
+
+  @override
+  String get assistantArtifactsTabDocuments => 'Documentos';
+
+  @override
+  String get assistantArtifactsTabSlides => 'Diapositivas';
+
+  @override
+  String get assistantArtifactsTabSpreadsheets => 'Hojas de cálculo';
+
+  @override
+  String get assistantArtifactsTabImages => 'Imágenes';
+
+  @override
+  String get assistantArtifactsTabOther => 'Otros';
+
+  @override
+  String get assistantArtifactsGridView => 'Vista de cuadrícula';
+
+  @override
+  String get assistantArtifactsListView => 'Vista de lista';
+
+  @override
+  String get assistantArtifactsYou => 'Tú';
+
+  @override
+  String assistantArtifactsWeeksAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Hace $count semanas',
+      one: 'Hace 1 semana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assistantArtifactsTemplatesTitle => 'Empezar con una plantilla';
+
+  @override
+  String get assistantArtifactsHideTemplates => 'Ocultar plantillas';
+
+  @override
+  String get assistantArtifactsTemplateForDocument => 'Plantilla de documento';
+
+  @override
+  String get assistantArtifactsTemplateForSlides => 'Plantilla de diapositivas';
+
+  @override
+  String get assistantArtifactsTemplateForSpreadsheet =>
+      'Plantilla de hoja de cálculo';
+
+  @override
+  String get assistantArtifactsTemplateTodo => 'Lista de tareas';
+
+  @override
+  String get assistantArtifactsTemplatePitch => 'Presentación de proyecto';
+
+  @override
+  String get assistantArtifactsTemplateBudget => 'Presupuesto mensual';
+
+  @override
+  String get assistantArtifactsTemplateTodoPrompt =>
+      'Haz una lista de tareas clara para esta semana, agrupada por día, con una casilla delante de cada tarea y una breve sección de notas al final.';
+
+  @override
+  String get assistantArtifactsTemplatePitchPrompt =>
+      'Haz una presentación de proyecto de seis diapositivas: portada, el problema, nuestra solución, cómo funciona, el calendario y los próximos pasos.';
+
+  @override
+  String get assistantArtifactsTemplateBudgetPrompt =>
+      'Haz una hoja de cálculo de presupuesto mensual con ingresos, gastos fijos y categorías de gasto variable, columnas de previsto y real, y totales que se sumen automáticamente.';
+
+  @override
   String get assistantProjectsAll => 'Todos los proyectos';
 
   @override
@@ -42908,6 +43202,38 @@ class LEs extends L {
   String get assistantPreviewTagWriting => 'Escribiendo';
 
   @override
+  String assistantPreviewTransition(String name, String seconds) {
+    return '$name · $seconds s';
+  }
+
+  @override
+  String get assistantTransitionMorph => 'Transformación';
+
+  @override
+  String get assistantTransitionFade => 'Desvanecer';
+
+  @override
+  String get assistantTransitionPush => 'Empujar';
+
+  @override
+  String get assistantTransitionWipe => 'Barrido';
+
+  @override
+  String get assistantTransitionCover => 'Cubrir';
+
+  @override
+  String get assistantTransitionUncover => 'Descubrir';
+
+  @override
+  String get assistantTransitionSplit => 'División';
+
+  @override
+  String get assistantTransitionZoom => 'Zoom';
+
+  @override
+  String get assistantTransitionCut => 'Corte';
+
+  @override
   String get assistantPreviewTagDeleting => 'Quitando';
 
   @override
@@ -43064,6 +43390,10 @@ class LEs extends L {
       'Esperando a CS2. Si el juego ya estaba abierto, reinícialo para que cargue la configuración.';
 
   @override
+  String get cs2BombRestartNeeded =>
+      'CS2 ya estaba abierto cuando se instaló la configuración, así que no la ha cargado. Cierra CS2 y vuelve a abrirlo para que el temporizador se conecte.';
+
+  @override
   String get cs2BombConnected => 'Conectado a CS2.';
 
   @override
@@ -43114,4 +43444,134 @@ class LEs extends L {
 
   @override
   String get cs2MarketSellCalculator => 'Calculadora de venta';
+
+  @override
+  String get mcContentTypeModpacks => 'Modpacks';
+
+  @override
+  String get mcLauncherAddAccount => 'Añadir cuenta';
+
+  @override
+  String get mcLauncherAddContent => 'Añadir contenido';
+
+  @override
+  String get mcLauncherDiscover => 'Descubrir contenido';
+
+  @override
+  String get mcLauncherDiscoverAnyInstance =>
+      'Se muestra todo. Eliges la instancia al instalar.';
+
+  @override
+  String get mcLauncherDownloadingModpack => 'Descargando modpack…';
+
+  @override
+  String get mcLauncherGetAServer => 'Consigue un servidor';
+
+  @override
+  String get mcLauncherGroupLoader => 'Loader';
+
+  @override
+  String get mcLauncherGroupNone => 'Sin agrupar';
+
+  @override
+  String get mcLauncherHideSection => 'Ocultar';
+
+  @override
+  String get mcLauncherShowSection => 'Mostrar';
+
+  @override
+  String get mcLauncherHome => 'Inicio';
+
+  @override
+  String mcLauncherHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String get mcLauncherInstallAsInstance => 'Instalar como nueva instancia';
+
+  @override
+  String mcLauncherInstancesRunning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count instancias en ejecución',
+      one: '1 instancia en ejecución',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcLauncherJumpIn => 'Volver a jugar';
+
+  @override
+  String get mcLauncherManageAccounts => 'Gestionar cuentas';
+
+  @override
+  String get mcLauncherModpackNoFile =>
+      'Este modpack no tiene ningún archivo para descargar.';
+
+  @override
+  String get mcLauncherModpacksBecomeInstances =>
+      'Cada modpack se instala como una nueva instancia.';
+
+  @override
+  String get mcLauncherMostPlayed => 'Más jugado';
+
+  @override
+  String get mcLauncherNoInstancesMatch => 'Ninguna instancia coincide';
+
+  @override
+  String get mcLauncherNoInstancesRunning => 'Ninguna instancia en ejecución';
+
+  @override
+  String mcLauncherPlayedAgo(String time) {
+    return 'Última partida: $time';
+  }
+
+  @override
+  String mcLauncherPlayersOnline(int count) {
+    return '$count en línea';
+  }
+
+  @override
+  String get mcLauncherPlayingAs => 'Jugando como';
+
+  @override
+  String get mcLauncherPlaytime => 'Tiempo de juego';
+
+  @override
+  String get mcLauncherRunningNow => 'En ejecución';
+
+  @override
+  String get mcLauncherServerOffline => 'Sin conexión';
+
+  @override
+  String get mcLauncherServerOnline => 'En línea';
+
+  @override
+  String get mcLauncherSortDateCreated => 'Fecha de creación';
+
+  @override
+  String get mcLauncherSortGameVersion => 'Versión del juego';
+
+  @override
+  String get mcLauncherSortLastPlayed => 'Última partida';
+
+  @override
+  String get mcLauncherSortName => 'Nombre';
+
+  @override
+  String mcLauncherStopInstance(String name) {
+    return 'Detener $name';
+  }
+
+  @override
+  String get mcLauncherSwitchAccount => 'Cambiar de cuenta';
+
+  @override
+  String get mcLauncherViewInstance => 'Ver instancia';
+
+  @override
+  String get mcLauncherYourStats => 'Tus estadísticas';
 }

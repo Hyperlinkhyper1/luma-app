@@ -1,0 +1,630 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+
+import '../../../../../app/widgets.dart';
+import '../../../../../l10n/app_localizations.dart';
+import '../../../../../theme/luma_theme.dart';
+import '../data/minecraft_launcher_database.dart';
+import '../logic/active_launch_registry.dart';
+import '../logic/jump_in.dart';
+import '../logic/modpack_importer.dart';
+import '../logic/quick_play.dart';
+import '../minecraft_launcher_repository.dart';
+import 'download_progress_sheet.dart';
+import 'instance_detail_page.dart';
+
+/// The launcher's own top-level pages, one per rail button.
+enum LauncherSection { home, discover, accounts, servers, settings }
+
+/// What the launcher shell offers the pages inside it: switching rail
+/// section and starting a new instance, from anywhere below the rail.
+class LauncherNav extends InheritedWidget {
+  const LauncherNav({
+    super.key,
+    required this.openSection,
+    required this.newInstance,
+    required super.child,
+  });
+
+  final void Function(LauncherSection section) openSection;
+  final VoidCallback newInstance;
+
+  /// Safe from event handlers too: nothing here changes over the shell's
+  /// life, so no dependency is registered.
+  static LauncherNav? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<LauncherNav>();
+
+  @override
+  bool updateShouldNotify(LauncherNav oldWidget) => false;
+}
+
+/// Attached to a route's settings so the top bar can name the page and the
+/// rail can light up the instance being viewed.
+class LauncherRouteInfo {
+  const LauncherRouteInfo({required this.title, this.instanceId});
+  final String title;
+  final String? instanceId;
+}
+
+/// The play colour. Modrinth's green, taken from the theme's own success
+/// token so every luma theme keeps a matching shade.
+({Color fill, Color onFill, Color hover}) launcherBrand(LumaPalette luma) {
+  final fill = luma.success;
+  final onFill = ThemeData.estimateBrightnessForColor(fill) == Brightness.light
+      ? const Color(0xFF0B1A12)
+      : Colors.white;
+  return (
+    fill: fill,
+    onFill: onFill,
+    hover: Color.lerp(
+      fill,
+      onFill == Colors.white ? Colors.black : Colors.white,
+      0.12,
+    )!,
+  );
+}
+
+/// A stable hue per instance, for instances that have no icon of their own.
+Color instanceTint(String seed) {
+  var hash = 0;
+  for (final unit in seed.codeUnits) {
+    hash = (hash * 31 + unit) & 0x7fffffff;
+  }
+  return HSLColor.fromAHSL(1, (hash % 360).toDouble(), 0.55, 0.58).toColor();
+}
+
+/// An instance's icon: its picked image, else a tinted block glyph.
+class McInstanceIcon extends StatelessWidget {
+  const McInstanceIcon({
+    super.key,
+    required this.instance,
+    this.size = 48,
+    this.radius,
+  });
+
+  final McInstance instance;
+  final double size;
+  final double? radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final path = instance.iconPath;
+    final file = path == null ? null : File(path);
+    return McSquareImage(
+      size: size,
+      radius: radius,
+      file: file != null && file.existsSync() ? file : null,
+      seed: instance.id,
+    );
+  }
+}
+
+/// A rounded square showing a file, raw image bytes, or a tinted glyph —
+/// [fallbackIcon], or a painted block when there is none. Minecraft art is
+/// pixel art, so images are never smoothed.
+class McSquareImage extends StatelessWidget {
+  const McSquareImage({
+    super.key,
+    required this.size,
+    required this.seed,
+    this.fallbackIcon,
+    this.file,
+    this.bytes,
+    this.radius,
+  });
+
+  final double size;
+  final String seed;
+  final IconData? fallbackIcon;
+  final File? file;
+  final Uint8List? bytes;
+  final double? radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final tint = instanceTint(seed);
+    final corner = BorderRadius.circular(radius ?? size * 0.22);
+    Widget fallback() => Container(
+      color: Color.alphaBlend(tint.withValues(alpha: 0.20), luma.surfaceHover),
+      alignment: Alignment.center,
+      child: fallbackIcon != null
+          ? Icon(fallbackIcon, color: tint, size: size * 0.5)
+          : CustomPaint(
+              size: Size.square(size * 0.52),
+              painter: _BlockGlyphPainter(tint),
+            ),
+    );
+    final Widget child;
+    if (file != null) {
+      child = Image.file(
+        file!,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.none,
+        errorBuilder: (_, _, _) => fallback(),
+      );
+    } else if (bytes != null) {
+      child = Image.memory(
+        bytes!,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.none,
+        gaplessPlayback: true,
+        errorBuilder: (_, _, _) => fallback(),
+      );
+    } else {
+      child = fallback();
+    }
+    return ClipRRect(
+      borderRadius: corner,
+      child: SizedBox(width: size, height: size, child: child),
+    );
+  }
+}
+
+/// An isometric block in three shades of [tint]: top lit, left in half
+/// shade, right in shadow, the way a block reads in the game's inventory.
+class _BlockGlyphPainter extends CustomPainter {
+  const _BlockGlyphPainter(this.tint);
+  final Color tint;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final top = Offset(w / 2, 0);
+    final left = Offset(0, h * 0.25);
+    final right = Offset(w, h * 0.25);
+    final centre = Offset(w / 2, h * 0.5);
+    final bottom = Offset(w / 2, h);
+    final leftBottom = Offset(0, h * 0.75);
+    final rightBottom = Offset(w, h * 0.75);
+    Path face(List<Offset> points) => Path()..addPolygon(points, true);
+    final hsl = HSLColor.fromColor(tint);
+    Color shade(double lightness) =>
+        hsl.withLightness(lightness.clamp(0.0, 1.0)).toColor();
+    canvas
+      ..drawPath(
+        face([top, right, centre, left]),
+        Paint()..color = shade(hsl.lightness + 0.12),
+      )
+      ..drawPath(
+        face([left, centre, bottom, leftBottom]),
+        Paint()..color = shade(hsl.lightness - 0.04),
+      )
+      ..drawPath(
+        face([centre, right, rightBottom, bottom]),
+        Paint()..color = shade(hsl.lightness - 0.18),
+      );
+  }
+
+  @override
+  bool shouldRepaint(_BlockGlyphPainter oldDelegate) =>
+      oldDelegate.tint != tint;
+}
+
+/// A filled button in the play colour (or red, for [danger]): "Play",
+/// "New instance", "Add account".
+class McBrandButton extends StatefulWidget {
+  const McBrandButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.danger = false,
+    this.large = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool danger;
+  final bool large;
+
+  @override
+  State<McBrandButton> createState() => _McBrandButtonState();
+}
+
+class _McBrandButtonState extends State<McBrandButton> {
+  bool _hovering = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final brand = launcherBrand(luma);
+    final fill = widget.danger ? luma.danger : brand.fill;
+    final onFill = widget.danger ? Colors.white : brand.onFill;
+    final hover = widget.danger
+        ? Color.lerp(fill, Colors.black, 0.12)!
+        : brand.hover;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovering = true),
+      onExit: (_) => setState(() => _hovering = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          height: widget.large ? 44 : 36,
+          padding: EdgeInsets.symmetric(horizontal: widget.large ? 20 : 14),
+          decoration: BoxDecoration(
+            color: _hovering ? hover : fill,
+            borderRadius: BorderRadius.circular(widget.large ? 14 : 12),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(widget.icon, color: onFill, size: widget.large ? 22 : 20),
+              const SizedBox(width: 6),
+              Text(
+                widget.label,
+                style: TextStyle(
+                  color: onFill,
+                  fontSize: widget.large ? 16 : 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The green "Play" pill, or a red "Stop" while the instance is running.
+class McPlayButton extends StatelessWidget {
+  const McPlayButton({
+    super.key,
+    required this.running,
+    required this.onPlay,
+    required this.onStop,
+    this.large = false,
+  });
+
+  final bool running;
+  final VoidCallback onPlay;
+  final VoidCallback onStop;
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = L.of(context);
+    return McBrandButton(
+      label: running ? t.commonStop : t.mcLauncherPlay,
+      icon: running ? Icons.stop_rounded : Icons.play_arrow_rounded,
+      onTap: running ? onStop : onPlay,
+      danger: running,
+      large: large,
+    );
+  }
+}
+
+/// A round, quiet icon button: the top bar's back arrow, a card's kebab.
+class McRoundIconButton extends StatelessWidget {
+  const McRoundIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.size = 36,
+    this.filled = true,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onTap;
+  final double size;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final enabled = onTap != null;
+    return Tooltip(
+      message: tooltip,
+      waitDuration: const Duration(milliseconds: 400),
+      child: Material(
+        color: filled ? luma.surface : Colors.transparent,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: Icon(
+              icon,
+              size: size * 0.55,
+              color: enabled
+                  ? luma.textSecondary
+                  : luma.textMuted.withValues(alpha: 0.5),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A Modrinth-style section heading ("Jump in", "Library").
+class McSectionTitle extends StatelessWidget {
+  const McSectionTitle(this.text, {super.key, this.trailing});
+  final String text;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return Row(
+      children: [
+        Text(
+          text,
+          style: TextStyle(
+            color: luma.textPrimary,
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        ?trailing,
+      ],
+    );
+  }
+}
+
+/// An icon and a label, for the launcher's popup menus.
+class LauncherMenuRow extends StatelessWidget {
+  const LauncherMenuRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: color ?? luma.textSecondary),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            label,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: color ?? luma.textPrimary),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The route to an instance's page, named so the top bar and rail know
+/// which instance is open.
+Route<void> instancePageRoute(McInstance instance) => MaterialPageRoute<void>(
+  settings: RouteSettings(
+    name: '/instance',
+    arguments: LauncherRouteInfo(title: instance.name, instanceId: instance.id),
+  ),
+  builder: (_) => InstanceDetailPage(instanceId: instance.id),
+);
+
+/// Opens an instance's page inside the launcher, under its rail.
+Future<void> openInstancePage(BuildContext context, McInstance instance) =>
+    Navigator.of(context).push(instancePageRoute(instance));
+
+/// Starts [instance] with the active account, optionally straight into a
+/// world or onto a server, and records the session for playtime and logs.
+Future<void> playInstance(
+  BuildContext context,
+  MinecraftLauncherRepository repository,
+  McInstance instance, {
+  QuickPlayTarget? quickPlay,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final nav = LauncherNav.maybeOf(context);
+  final t = L.of(context);
+  final account = await repository.watchActiveAccount().first;
+  if (account == null) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(t.mcLauncherAddAccountFirst),
+        action: nav == null
+            ? null
+            : SnackBarAction(
+                label: t.minecraftLauncherTabAccounts,
+                onPressed: () => nav.openSection(LauncherSection.accounts),
+              ),
+      ),
+    );
+    return;
+  }
+  if (!context.mounted) return;
+
+  int? launchId;
+  try {
+    launchId = await repository.recordLaunchStart(instance.id);
+    if (!context.mounted) {
+      await repository.recordLaunchEnd(launchId, exitCode: -1);
+      return;
+    }
+    final handle = await showDownloadProgressAndLaunch(
+      context,
+      instance: instance,
+      account: account,
+      quickPlay: quickPlay,
+    );
+    if (handle == null) {
+      await repository.recordLaunchEnd(launchId, exitCode: -1);
+      return;
+    }
+    ActiveLaunchRegistry.instance.register(instance.id, handle);
+    await repository.markLaunched(instance.id);
+    if (quickPlay is QuickPlayServer) {
+      unawaited(
+        JumpIn.recordServerJoin(
+          instance.id,
+          quickPlay.address,
+        ).catchError((_) {}),
+      );
+    }
+    final id = launchId;
+    unawaited(
+      handle.exitCode.then((code) {
+        repository.recordLaunchEnd(
+          id,
+          exitCode: code,
+          logFilePath: handle.logFilePath,
+        );
+      }),
+    );
+  } catch (_) {
+    if (launchId != null) {
+      await repository.recordLaunchEnd(launchId, exitCode: -1);
+    }
+  }
+}
+
+void stopInstance(String instanceId) =>
+    ActiveLaunchRegistry.instance.handleFor(instanceId)?.kill();
+
+/// Play/Stop pill bound to the running state of [instance].
+class McInstancePlayButton extends StatelessWidget {
+  const McInstancePlayButton({
+    super.key,
+    required this.instance,
+    required this.repository,
+    this.quickPlay,
+    this.large = false,
+  });
+
+  final McInstance instance;
+  final MinecraftLauncherRepository repository;
+  final QuickPlayTarget? quickPlay;
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: ActiveLaunchRegistry.instance,
+      builder: (context, _) => McPlayButton(
+        large: large,
+        running: ActiveLaunchRegistry.instance.isRunning(instance.id),
+        onPlay: () =>
+            playInstance(context, repository, instance, quickPlay: quickPlay),
+        onStop: () => stopInstance(instance.id),
+      ),
+    );
+  }
+}
+
+/// Picks an `.mrpack` from disk and turns it into a new instance, with a
+/// progress dialog while its files download.
+Future<void> importModpackFile(
+  BuildContext context,
+  MinecraftLauncherRepository repository,
+) async {
+  final result = await FilePicker.pickFiles(
+    type: FileType.custom,
+    allowedExtensions: ['mrpack', 'zip'],
+  );
+  final path = result?.files.single.path;
+  if (path == null || !context.mounted) return;
+  await runModpackImport(
+    context,
+    (onStatus) => ModpackImporter.importMrpack(
+      repository: repository,
+      mrpackFile: File(path),
+      onStatus: onStatus,
+    ),
+  );
+}
+
+/// Runs a modpack import behind a non-dismissible progress dialog. Returns
+/// the new instance's id, or null after showing the error.
+Future<String?> runModpackImport(
+  BuildContext context,
+  Future<String> Function(
+    void Function(String status, double? fraction) onStatus,
+  )
+  run,
+) async {
+  final t = L.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final notifier = ValueNotifier<({String status, double? fraction})>((
+    status: t.mcLauncherImportStarting,
+    fraction: null,
+  ));
+  final navigator = Navigator.of(context, rootNavigator: true);
+  unawaited(
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _ImportProgressDialog(notifier: notifier),
+    ),
+  );
+  try {
+    final id = await run(
+      (status, fraction) =>
+          notifier.value = (status: status, fraction: fraction),
+    );
+    if (navigator.canPop()) navigator.pop();
+    return id;
+  } catch (e) {
+    if (navigator.canPop()) navigator.pop();
+    messenger.showSnackBar(SnackBar(content: Text('$e')));
+    return null;
+  }
+  // The notifier is left to the GC: the dialog's fade-out still listens.
+}
+
+class _ImportProgressDialog extends StatelessWidget {
+  const _ImportProgressDialog({required this.notifier});
+  final ValueNotifier<({String status, double? fraction})> notifier;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return AlertDialog(
+      title: Text(L.of(context).mcLauncherImportingModpack),
+      content: SizedBox(
+        width: lumaDialogWidth(context, 380),
+        child: ValueListenableBuilder(
+          valueListenable: notifier,
+          builder: (context, state, _) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                state.status,
+                style: TextStyle(color: luma.textPrimary, fontSize: 14),
+              ),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: state.fraction,
+                  minHeight: 6,
+                  backgroundColor: luma.border,
+                  valueColor: AlwaysStoppedAnimation(launcherBrand(luma).fill),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -465,12 +465,14 @@ void main() {
           'file_id': deck,
           'action': 'append',
           'content':
-              '# Dreigingsbeeld\n## 2026\n---\n# Maatregelen\n- MFA overal',
+              '# Dreigingsbeeld\n## 2026\n---\n'
+              '<!-- transition: morph 1.4s -->\n# Maatregelen\n- MFA overal',
         });
       });
       await pumpPanel(tester);
       expect(find.text('Dreigingsbeeld', findRichText: true), findsOneWidget);
       expect(find.text('MFA overal', findRichText: true), findsOneWidget);
+      expect(find.text('Morph · 1.4 s'), findsOneWidget);
 
       await tester.runAsync(() async {
         sheet =

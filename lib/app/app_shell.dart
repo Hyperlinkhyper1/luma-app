@@ -902,14 +902,14 @@ class _AppShellState extends State<AppShell> {
   /// [ServerAccountGate] so they stay inert until an account is approved.
   static Widget _pluginPageFor(ShellTab tab, L t) {
     final pluginId = tab.mountedPluginId!;
-    final page = _pluginBodyFor(pluginId, t);
     if (pluginId == 'minecraft-launcher') {
-      // Keep launcher routes inside the shell and retain them per tab.
-      return Navigator(
-        key: GlobalObjectKey<NavigatorState>(tab),
-        onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => page),
+      // The launcher keeps its own navigator under its rail and top bar.
+      // The per-tab key retains its pages per tab and lets Back reach it.
+      return MinecraftLauncherPage(
+        navigatorKey: GlobalObjectKey<NavigatorState>(tab),
       );
     }
+    final page = _pluginBodyFor(pluginId, t);
     final gate = serverOnlyPlugins.contains(pluginId)
         ? _serverGate(pluginId, t)
         : null;

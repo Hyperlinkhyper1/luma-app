@@ -438,7 +438,8 @@ OfficeSlide _slide(XmlDocument slide) {
     final ph = _descendants(shape, 'ph').firstOrNull;
     final shapeName =
         (_attr(_descendants(shape, 'cNvPr').firstOrNull, 'name') ?? '')
-            .toLowerCase();
+            .toLowerCase()
+            .replaceFirst(RegExp(r'^!+'), '');
     final type =
         _attr(ph, 'type') ??
         (ph == null && shapeName.startsWith('title')
@@ -497,7 +498,79 @@ OfficeSlide _slide(XmlDocument slide) {
   if (title.isEmpty && bullets.isNotEmpty) {
     title = bullets.removeAt(0).text;
   }
-  return OfficeSlide(title: title, subtitle: subtitle, bullets: bullets);
+  return OfficeSlide(
+    title: title,
+    subtitle: subtitle,
+    bullets: bullets,
+    transition: _slideTransition(slide.rootElement),
+  );
+}
+
+/// The slide's transition when it is one luma can write back; anything else
+/// (Vortex, Ripple, …) is dropped like the rest of what import cannot keep.
+/// Prefers the newest `mc:Choice` (Morph, exact duration) over its fallback.
+DeckTransition? _slideTransition(XmlElement slide) {
+  XmlElement? transition;
+  for (final child in slide.childElements) {
+    if (child.name.local == 'transition') {
+      transition = child;
+    } else if (child.name.local == 'AlternateContent') {
+      final choice = _child(child, 'Choice');
+      transition =
+          _child(choice, 'transition') ??
+          _child(_child(child, 'Fallback'), 'transition');
+    }
+    if (transition != null) break;
+  }
+  if (transition == null) return null;
+  final effect = transition.childElements.firstOrNull;
+  if (effect == null) return null;
+  final speed = _attr(transition, 'spd');
+  final durationMs =
+      int.tryParse(_attr(transition, 'dur') ?? '') ??
+      switch (speed) {
+        'fast' => 500,
+        'med' => 750,
+        'slow' => 1000,
+        _ => null,
+      };
+  const sides = {'l': 'left', 'r': 'right', 'u': 'up', 'd': 'down'};
+  final dir = _attr(effect, 'dir');
+  final black =
+      _attr(effect, 'thruBlk') == '1' || _attr(effect, 'thruBlk') == 'true';
+  final (String type, String? option) = switch (effect.name.local) {
+    'morph' => (
+      'morph',
+      switch (_attr(effect, 'option')) {
+        'byWord' => 'word',
+        'byChar' => 'char',
+        _ => null,
+      },
+    ),
+    'fade' => ('fade', black ? 'black' : null),
+    'cut' => ('cut', black ? 'black' : null),
+    'push' => ('push', sides[dir ?? 'l']),
+    'wipe' => ('wipe', sides[dir ?? 'l']),
+    'cover' => ('cover', sides[dir ?? 'l']),
+    'pull' => ('uncover', sides[dir ?? 'l']),
+    'split' => ('split', dir == 'in' ? 'in' : null),
+    'zoom' => ('zoom', dir == 'out' ? 'out' : null),
+    _ => ('', null),
+  };
+  if (type.isEmpty) return null;
+  final allowed = DeckTransition.options[type]!;
+  final keptDuration =
+      type == 'cut' || durationMs == DeckTransition.defaultDurationMs(type)
+      ? null
+      : durationMs?.clamp(
+          DeckTransition.minDurationMs,
+          DeckTransition.maxDurationMs,
+        );
+  return DeckTransition(
+    type,
+    option: option == null || option == allowed.first ? null : option,
+    durationMs: keptDuration,
+  );
 }
 
 // --------------------------------------------------------------- Excel

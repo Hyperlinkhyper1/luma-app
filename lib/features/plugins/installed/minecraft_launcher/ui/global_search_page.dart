@@ -9,8 +9,9 @@ import '../data/minecraft_launcher_database.dart';
 import '../logic/modrinth_api_client.dart';
 import '../minecraft_launcher_repository.dart';
 import '../minecraft_launcher_scope.dart';
+import '../logic/library_view.dart';
 import 'hover_sync_scroll.dart';
-import 'instance_detail_page.dart';
+import 'launcher_kit.dart';
 import 'modrinth_ui.dart';
 import 'project_detail_page.dart';
 
@@ -67,6 +68,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
   /// browsing from global search costs no decisions up front.
   void _openModHit(ModrinthSearchHit hit, MinecraftLauncherRepository repository) {
     Navigator.of(context).push(MaterialPageRoute(
+      settings: RouteSettings(arguments: LauncherRouteInfo(title: hit.title)),
       builder: (_) => ProjectDetailPage(
         projectId: hit.projectId,
         instance: null,
@@ -86,6 +88,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
       appBar: AppBar(
         backgroundColor: luma.background,
         elevation: 0,
+        automaticallyImplyLeading: false,
         title: TextField(
           controller: _controller,
           autofocus: true,
@@ -118,12 +121,10 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
                       padding: const EdgeInsets.only(bottom: 8),
                       child: LumaCard(
                         child: InkWell(
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => InstanceDetailPage(instanceId: instance.id),
-                          )),
+                          onTap: () => openInstancePage(context, instance),
                           child: Row(
                             children: [
-                              LumaIconBadge(icon: Icons.videogame_asset_rounded, color: luma.accent),
+                              McInstanceIcon(instance: instance, size: 40, radius: 10),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
@@ -131,7 +132,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
                                   children: [
                                     Text(instance.name,
                                         style: TextStyle(color: luma.textPrimary, fontWeight: FontWeight.w700)),
-                                    Text(instance.versionId,
+                                    Text(instanceSubtitle(instance),
                                         style: TextStyle(color: luma.textMuted, fontSize: 12)),
                                   ],
                                 ),

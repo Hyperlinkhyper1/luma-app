@@ -66,6 +66,12 @@ class _Minecraft extends Fake implements MinecraftLauncherRepository {
 
   @override
   Stream<List<McAccount>> watchAccounts() => Stream.value(const []);
+
+  @override
+  Stream<List<McInstalledMod>> watchInstalledContent(
+    String instanceId, {
+    String? kind,
+  }) => Stream.value(const []);
 }
 
 Future<void> _finishTransition(WidgetTester tester) async {
@@ -146,13 +152,31 @@ void main() {
       final details = find.byType(InstanceDetailPage);
       final rail = find.byType(NavRail);
       final topBar = find.byType(WindowTitleBar);
+      final launcherRail = find.byKey(
+        const ValueKey('minecraft-launcher-rail'),
+      );
+      final launcherBar = find.byKey(
+        const ValueKey('minecraft-launcher-top-bar'),
+      );
 
+      // The page opens inside the launcher, which itself sits inside luma's
+      // shell: app rail, launcher rail, page; title bar, launcher bar, page.
       void expectDetailsInShell() {
         expect(details, findsOneWidget);
         expect(rail, findsOneWidget);
         expect(topBar, findsOneWidget);
-        expect(tester.getTopLeft(details).dx, tester.getRect(rail).right);
-        expect(tester.getTopLeft(details).dy, tester.getRect(topBar).bottom);
+        expect(launcherRail, findsOneWidget);
+        expect(launcherBar, findsOneWidget);
+        expect(tester.getRect(launcherRail).left, tester.getRect(rail).right);
+        expect(tester.getRect(launcherBar).top, tester.getRect(topBar).bottom);
+        expect(
+          tester.getTopLeft(details).dx,
+          tester.getRect(launcherRail).right,
+        );
+        expect(
+          tester.getTopLeft(details).dy,
+          tester.getRect(launcherBar).bottom,
+        );
       }
 
       await tester.tap(launcher);
@@ -172,7 +196,7 @@ void main() {
       await _finishTransition(tester);
       expectDetailsInShell();
 
-      await tester.tap(find.byType(BackButton));
+      await tester.tap(find.byTooltip('Back'));
       await _finishTransition(tester);
       expect(details, findsNothing);
       expect(instanceName, findsOneWidget);

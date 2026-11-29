@@ -24,6 +24,9 @@ extension HoldingEuroValue on Holding {
 
   double get _rate => isEuro ? 1.0 : (eurPerUnit ?? 1.0);
 
+  /// Euros per unit of the quote currency (1 for euro holdings).
+  double get eurRate => _rate;
+
   int get valueEurCents =>
       ((lastPriceCents ?? avgCostCents) * shares * _rate).round();
 
