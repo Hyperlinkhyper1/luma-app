@@ -161,6 +161,22 @@ void main() {
       expect(mailer.sendCount, 1);
     });
 
+    test('a wrong code answers the same with or without an account', () async {
+      await register('alice@example.com');
+      await call(
+          '/api/v1/auth/forgot-password', {'email': 'alice@example.com'});
+      await call(
+          '/api/v1/auth/forgot-password', {'email': 'nobody@example.com'});
+      final wrong = mailer.lastCode == '000000' ? '111111' : '000000';
+
+      final known = await reset('alice@example.com', wrong);
+      final unknown = await reset('nobody@example.com', wrong);
+
+      expect(unknown['httpStatus'], known['httpStatus']);
+      expect(unknown['error'], known['error']);
+      expect(unknown['message'], known['message']);
+    });
+
     test('the right code sets the new password, wipes sync data and sessions',
         () async {
       await register('bob@example.com');

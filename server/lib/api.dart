@@ -2642,9 +2642,12 @@ class Api {
             400, 'bad_code', 'That code is invalid or has already been used.');
       }
       final codeHash = c.sha256.convert(utf8.encode(code)).toString();
+      // Same answer as the no-account branch above, so a wrong guess cannot
+      // tell an address with a pending code from one with no account.
       if (!constantTimeEquals(
           utf8.encode(user.verificationTokenHash!), utf8.encode(codeHash))) {
-        return errorResponse(400, 'bad_code', 'That code is incorrect.');
+        return errorResponse(
+            400, 'bad_code', 'That code is invalid or has already been used.');
       }
       final now = DateTime.now().millisecondsSinceEpoch;
       if ((user.verificationExpiresAtMs ?? 0) <= now) {
@@ -2971,10 +2974,17 @@ class Api {
       );
     }
     final codeHash = c.sha256.convert(utf8.encode(code)).toString();
+    // Same answer as the no-account branch above: [_forgotPassword] replies
+    // identically for every address, and a wrong guess here must not undo
+    // that by telling an account with a pending code from no account.
     if (!constantTimeEquals(utf8.encode(user.passwordResetCodeHash!),
         utf8.encode(codeHash))) {
       _resetCodeAttemptLimiter.allow('$email|$clientKey');
-      return (null, errorResponse(400, 'bad_code', 'That code is incorrect.'));
+      return (
+        null,
+        errorResponse(
+            400, 'bad_code', 'That code is invalid or has already been used.'),
+      );
     }
     final now = DateTime.now().millisecondsSinceEpoch;
     if ((user.passwordResetCodeExpiresAtMs ?? 0) <= now) {
@@ -3780,8 +3790,9 @@ class Api {
     final httpClient = HttpClient();
     try {
       final uri = Uri.parse(
-          'https://generativelanguage.googleapis.com/v1beta/models?key=${config.googleApiKey}&pageSize=1000');
+          'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000');
       final request = await httpClient.getUrl(uri);
+      request.headers.set('x-goog-api-key', config.googleApiKey!);
       final response =
           await request.close().timeout(const Duration(seconds: 6));
       final body = await response.transform(utf8.decoder).join();
