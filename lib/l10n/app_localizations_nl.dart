@@ -27292,6 +27292,149 @@ class LNl extends L {
   String get smallGamesExportPdf => 'PDF exporteren';
 
   @override
+  String smallGamesOpenGame(String name) {
+    return '$name openen';
+  }
+
+  @override
+  String get smallGamesMinesName => 'Mijnenveld';
+
+  @override
+  String get smallGamesMinesDescription =>
+      'Maak het veld leeg zonder één mijn te raken.';
+
+  @override
+  String get smallGamesSnakeName => 'Slang';
+
+  @override
+  String get smallGamesSnakeDescription =>
+      'Stuur een groeiende slang naar het eten zonder een muur of jezelf te raken.';
+
+  @override
+  String get smallGamesMemoryName => 'Memory';
+
+  @override
+  String get smallGamesMemoryDescription =>
+      'Draai steeds twee kaarten om en vind alle paren.';
+
+  @override
+  String get smallGamesFourName => 'Vier op een rij';
+
+  @override
+  String get smallGamesFourDescription =>
+      'Laat schijven vallen tegen de computer en maak als eerste vier op een rij.';
+
+  @override
+  String smallGamesMinesLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Nog $count mijnen',
+      one: 'Nog 1 mijn',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get smallGamesMinesHint =>
+      'Tik om een vakje te openen. Houd lang ingedrukt, klik met rechts of gebruik de vlagmodus om een mijn te markeren. Je eerste tik is altijd veilig, en tikken op een getal waarvan alle mijnen gemarkeerd zijn opent de buren.';
+
+  @override
+  String get smallGamesMinesWon => 'Veld leeggemaakt. Goed gespeeld!';
+
+  @override
+  String get smallGamesMinesLost => 'Boem! Je raakte een mijn.';
+
+  @override
+  String get smallGamesEasy => 'Makkelijk';
+
+  @override
+  String get smallGamesMedium => 'Gemiddeld';
+
+  @override
+  String get smallGamesHard => 'Moeilijk';
+
+  @override
+  String get smallGamesFlagMode => 'Vlagmodus';
+
+  @override
+  String smallGamesScore(int score, int best) {
+    return 'Score $score · Beste $best';
+  }
+
+  @override
+  String get smallGamesStart => 'Starten';
+
+  @override
+  String get smallGamesPause => 'Pauze';
+
+  @override
+  String get smallGamesResume => 'Hervatten';
+
+  @override
+  String smallGamesSnakeOver(int score) {
+    return 'Game over. Je scoorde $score.';
+  }
+
+  @override
+  String get smallGamesSnakeHint =>
+      'Gebruik de pijltjestoetsen of WASD, of de knoppen hieronder. Spatie pauzeert. De slang wordt sneller naarmate hij groeit.';
+
+  @override
+  String get smallGamesUp => 'Omhoog';
+
+  @override
+  String get smallGamesDown => 'Omlaag';
+
+  @override
+  String get smallGamesLeft => 'Links';
+
+  @override
+  String get smallGamesRight => 'Rechts';
+
+  @override
+  String smallGamesMemoryProgress(int found, int total, int moves) {
+    String _temp0 = intl.Intl.pluralLogic(
+      moves,
+      locale: localeName,
+      other: '$moves zetten',
+      one: '1 zet',
+    );
+    return '$found / $total paren · $_temp0';
+  }
+
+  @override
+  String smallGamesMemoryWon(int moves) {
+    return 'Alle paren gevonden in $moves zetten!';
+  }
+
+  @override
+  String get smallGamesMemoryHint =>
+      'Draai twee kaarten om. Een passend paar blijft open liggen; anders draaien ze terug.';
+
+  @override
+  String get smallGamesYourTurn => 'Jouw beurt';
+
+  @override
+  String get smallGamesYouWin => 'Je wint!';
+
+  @override
+  String get smallGamesComputerWins => 'De computer wint.';
+
+  @override
+  String get smallGamesDraw => 'Gelijkspel.';
+
+  @override
+  String get smallGamesYou => 'Jij';
+
+  @override
+  String get smallGamesComputer => 'Computer';
+
+  @override
+  String get smallGamesFourHint =>
+      'Tik op een kolom om je schijf te laten vallen. Maak vier op een rij, horizontaal, verticaal of diagonaal, voordat de computer dat doet.';
+
+  @override
   String get smartHomeRefreshLights => 'Lampen vernieuwen';
 
   @override

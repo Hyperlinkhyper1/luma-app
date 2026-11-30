@@ -43968,6 +43968,228 @@ abstract class L {
   /// **'Export PDF'**
   String get smallGamesExportPdf;
 
+  /// No description provided for @smallGamesOpenGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {name}'**
+  String smallGamesOpenGame(String name);
+
+  /// No description provided for @smallGamesMinesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Mine Field'**
+  String get smallGamesMinesName;
+
+  /// No description provided for @smallGamesMinesDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the board without setting off a single mine.'**
+  String get smallGamesMinesDescription;
+
+  /// No description provided for @smallGamesSnakeName.
+  ///
+  /// In en, this message translates to:
+  /// **'Snake'**
+  String get smallGamesSnakeName;
+
+  /// No description provided for @smallGamesSnakeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Steer a growing snake to the food without hitting a wall or yourself.'**
+  String get smallGamesSnakeDescription;
+
+  /// No description provided for @smallGamesMemoryName.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory Match'**
+  String get smallGamesMemoryName;
+
+  /// No description provided for @smallGamesMemoryDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Flip cards two at a time and find every pair.'**
+  String get smallGamesMemoryDescription;
+
+  /// No description provided for @smallGamesFourName.
+  ///
+  /// In en, this message translates to:
+  /// **'Four in a Row'**
+  String get smallGamesFourName;
+
+  /// No description provided for @smallGamesFourDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop discs against the computer and line up four first.'**
+  String get smallGamesFourDescription;
+
+  /// No description provided for @smallGamesMinesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 mine left} other{{count} mines left}}'**
+  String smallGamesMinesLeft(int count);
+
+  /// No description provided for @smallGamesMinesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to reveal a square. Long-press, right-click, or use flag mode to mark a mine. Your first tap is always safe, and tapping a number with all its mines flagged opens its neighbours.'**
+  String get smallGamesMinesHint;
+
+  /// No description provided for @smallGamesMinesWon.
+  ///
+  /// In en, this message translates to:
+  /// **'Board cleared. Well played!'**
+  String get smallGamesMinesWon;
+
+  /// No description provided for @smallGamesMinesLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Boom! You hit a mine.'**
+  String get smallGamesMinesLost;
+
+  /// No description provided for @smallGamesEasy.
+  ///
+  /// In en, this message translates to:
+  /// **'Easy'**
+  String get smallGamesEasy;
+
+  /// No description provided for @smallGamesMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get smallGamesMedium;
+
+  /// No description provided for @smallGamesHard.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard'**
+  String get smallGamesHard;
+
+  /// No description provided for @smallGamesFlagMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Flag mode'**
+  String get smallGamesFlagMode;
+
+  /// No description provided for @smallGamesScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Score {score} · Best {best}'**
+  String smallGamesScore(int score, int best);
+
+  /// No description provided for @smallGamesStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get smallGamesStart;
+
+  /// No description provided for @smallGamesPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get smallGamesPause;
+
+  /// No description provided for @smallGamesResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get smallGamesResume;
+
+  /// No description provided for @smallGamesSnakeOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Game over. You scored {score}.'**
+  String smallGamesSnakeOver(int score);
+
+  /// No description provided for @smallGamesSnakeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the arrow keys or WASD, or the buttons below. Space pauses. The snake speeds up as it grows.'**
+  String get smallGamesSnakeHint;
+
+  /// No description provided for @smallGamesUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Up'**
+  String get smallGamesUp;
+
+  /// No description provided for @smallGamesDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Down'**
+  String get smallGamesDown;
+
+  /// No description provided for @smallGamesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get smallGamesLeft;
+
+  /// No description provided for @smallGamesRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get smallGamesRight;
+
+  /// No description provided for @smallGamesMemoryProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{found} / {total} pairs · {moves, plural, =1{1 move} other{{moves} moves}}'**
+  String smallGamesMemoryProgress(int found, int total, int moves);
+
+  /// No description provided for @smallGamesMemoryWon.
+  ///
+  /// In en, this message translates to:
+  /// **'All pairs found in {moves} moves!'**
+  String smallGamesMemoryWon(int moves);
+
+  /// No description provided for @smallGamesMemoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Flip two cards. A matching pair stays face up; a mismatch turns back over.'**
+  String get smallGamesMemoryHint;
+
+  /// No description provided for @smallGamesYourTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Your turn'**
+  String get smallGamesYourTurn;
+
+  /// No description provided for @smallGamesYouWin.
+  ///
+  /// In en, this message translates to:
+  /// **'You win!'**
+  String get smallGamesYouWin;
+
+  /// No description provided for @smallGamesComputerWins.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer wins.'**
+  String get smallGamesComputerWins;
+
+  /// No description provided for @smallGamesDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s a draw.'**
+  String get smallGamesDraw;
+
+  /// No description provided for @smallGamesYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get smallGamesYou;
+
+  /// No description provided for @smallGamesComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Computer'**
+  String get smallGamesComputer;
+
+  /// No description provided for @smallGamesFourHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a column to drop your disc. Line up four across, down, or diagonally before the computer does.'**
+  String get smallGamesFourHint;
+
   /// No description provided for @smartHomeRefreshLights.
   ///
   /// In en, this message translates to:
