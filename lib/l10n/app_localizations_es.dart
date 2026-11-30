@@ -5745,6 +5745,14 @@ class LEs extends L {
       'El modo imagen requiere que este dispositivo haya iniciado sesión en una cuenta de luma aprobada.';
 
   @override
+  String get assistantLocalModelNoOfficeFiles =>
+      'El modelo del dispositivo es demasiado pequeño para crear o editar bien archivos de Word, PowerPoint y Excel. Cambia a Luma AI o a un modelo de API para esto.';
+
+  @override
+  String get assistantFileNotFinished =>
+      'El modelo se detuvo antes de terminar el archivo. Inténtalo de nuevo o elige un modelo más potente.';
+
+  @override
   String get assistantResearchAgentsEmpty =>
       'Los agentes de investigación devolvieron resultados vacíos.';
 

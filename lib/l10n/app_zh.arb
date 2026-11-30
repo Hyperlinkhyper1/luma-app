@@ -1431,6 +1431,8 @@
   "assistantIAddedKey": "我已添加密钥",
   "assistantNoApiKeyYet": "尚未保存 {provider} API 密钥——请在设置中添加。",
   "assistantPictureNeedsAccount": "图片模式需要本设备登录已批准的 luma 账户。",
+  "assistantLocalModelNoOfficeFiles": "设备上的模型太小，无法很好地创建或编辑 Word、PowerPoint 和 Excel 文件。请改用 Luma AI 或 API 模型。",
+  "assistantFileNotFinished": "模型在文件完成前停止了。请重试或选择更强的模型。",
   "assistantResearchAgentsEmpty": "研究代理没有返回任何结果。",
   "assistantNewConversation": "新对话",
   "aiClientNoReply": "我想不出这个问题的回答。",

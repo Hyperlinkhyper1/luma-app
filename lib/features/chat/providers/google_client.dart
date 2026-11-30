@@ -10,13 +10,16 @@ class GoogleClient extends OpenAiCompatibleClient {
   GoogleClient({
     AiMode mode = AiMode.normal,
     AssistantEffort effort = AssistantEffort.medium,
+    bool authoringFiles = false,
   }) : super(
          baseUrl:
              'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
          defaultModel: mode.geminiModel,
          providerLabel: 'Luma AI',
          reasoningEffort: effort.reasoningEffortFor(mode.reasoningEffort),
-         maxOutputTokens: effort.maxOutputTokens,
+         maxOutputTokens: effort.outputTokensFor(
+           authoringFiles: authoringFiles,
+         ),
          timeout: effort.timeout,
        );
 }
@@ -50,6 +53,7 @@ class GoogleProxyClient extends OpenAiCompatibleClient {
     required String serverUrl,
     AiMode mode = AiMode.normal,
     this.effort = AssistantEffort.medium,
+    bool authoringFiles = false,
   }) : super(
          baseUrl: _proxyUrl(serverUrl),
          defaultModel: mode.name,
@@ -60,7 +64,9 @@ class GoogleProxyClient extends OpenAiCompatibleClient {
          // reasoning_effort is for servers from before effort levels; newer
          // ones replace it with their own.
          reasoningEffort: effort.reasoningEffortFor(mode.reasoningEffort),
-         maxOutputTokens: effort.maxOutputTokens,
+         maxOutputTokens: effort.outputTokensFor(
+           authoringFiles: authoringFiles,
+         ),
          timeout: effort.timeout,
          extraBody: {'luma_effort': effort.name},
          viaLumaServer: true,

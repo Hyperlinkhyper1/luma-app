@@ -1661,6 +1661,8 @@
   "assistantIAddedKey": "Ik heb een sleutel toegevoegd",
   "assistantNoApiKeyYet": "Nog geen {provider}-API-sleutel opgeslagen. Voeg er een toe in Instellingen.",
   "assistantPictureNeedsAccount": "De afbeeldingsmodus vereist dat dit apparaat is aangemeld bij een goedgekeurd luma-account.",
+  "assistantLocalModelNoOfficeFiles": "Het model op dit apparaat is te klein om Word-, PowerPoint- en Excel-bestanden goed te maken of te bewerken. Kies hiervoor Luma AI of een API-model.",
+  "assistantFileNotFinished": "Het model stopte voordat het bestand af was. Probeer het opnieuw of kies een sterker model.",
   "assistantResearchAgentsEmpty": "De onderzoeksagenten gaven een leeg resultaat terug.",
   "assistantNewConversation": "Nieuw gesprek",
   "aiClientNoReply": "Ik kon hier geen antwoord op bedenken.",

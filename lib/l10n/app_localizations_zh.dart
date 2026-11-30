@@ -5471,6 +5471,13 @@ class LZh extends L {
   String get assistantPictureNeedsAccount => '图片模式需要本设备登录已批准的 luma 账户。';
 
   @override
+  String get assistantLocalModelNoOfficeFiles =>
+      '设备上的模型太小，无法很好地创建或编辑 Word、PowerPoint 和 Excel 文件。请改用 Luma AI 或 API 模型。';
+
+  @override
+  String get assistantFileNotFinished => '模型在文件完成前停止了。请重试或选择更强的模型。';
+
+  @override
   String get assistantResearchAgentsEmpty => '研究代理没有返回任何结果。';
 
   @override

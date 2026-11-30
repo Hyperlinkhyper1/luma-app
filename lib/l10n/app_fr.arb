@@ -1431,6 +1431,8 @@
   "assistantIAddedKey": "J'ai ajouté une clé",
   "assistantNoApiKeyYet": "Aucune clé API {provider} enregistrée — ajoutez-en une dans les Paramètres.",
   "assistantPictureNeedsAccount": "Le mode image nécessite que cet appareil soit connecté à un compte luma approuvé.",
+  "assistantLocalModelNoOfficeFiles": "Le modèle de l'appareil est trop petit pour créer ou modifier correctement des fichiers Word, PowerPoint et Excel. Passez à Luma AI ou à un modèle d'API pour cela.",
+  "assistantFileNotFinished": "Le modèle s'est arrêté avant que le fichier soit terminé. Réessayez ou choisissez un modèle plus puissant.",
   "assistantResearchAgentsEmpty": "Les agents de recherche n'ont rien renvoyé.",
   "assistantNewConversation": "Nouvelle conversation",
   "aiClientNoReply": "Je n'ai pas pu trouver de réponse à cela.",

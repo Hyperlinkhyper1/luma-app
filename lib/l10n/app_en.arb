@@ -3135,6 +3135,8 @@
     }
   },
   "assistantPictureNeedsAccount": "Picture mode needs this device signed in to an approved luma account.",
+  "assistantLocalModelNoOfficeFiles": "The on-device model is too small to build or edit Word, PowerPoint and Excel files well. Switch to Luma AI or an API model for this.",
+  "assistantFileNotFinished": "The model stopped before the file was finished. Try again or choose a stronger model.",
   "assistantResearchAgentsEmpty": "The research agents came back empty.",
   "assistantNewConversation": "New conversation",
   "aiClientNoReply": "I couldn't come up with a reply for that.",

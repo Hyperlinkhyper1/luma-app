@@ -682,6 +682,10 @@ List<DocBlock> parseDocMarkdown(String source) {
 /// Parses slides separated by `---` lines. In each: `# Title`,
 /// `## Subtitle`, `-` bullets (indent two spaces per level) and an optional
 /// `<!-- transition: morph 1.2s -->` line; any other line becomes a bullet.
+///
+/// A second `# Title` in one chunk starts a new slide, since that is what a
+/// model that forgot the `---` separators meant, and a deeper `###` heading
+/// becomes a bold bullet instead of a bullet that starts with hashes.
 List<OfficeSlide> parseSlideMarkdown(String source) {
   final slides = <OfficeSlide>[];
   for (final chunk
@@ -690,13 +694,31 @@ List<OfficeSlide> parseSlideMarkdown(String source) {
           .split(RegExp(r'^\s*-{3,}\s*$', multiLine: true))) {
     var title = '';
     var subtitle = '';
-    final bullets = <SlideBullet>[];
+    var bullets = <SlideBullet>[];
     DeckTransition? transition;
+    void finish() {
+      if (title.isNotEmpty || subtitle.isNotEmpty || bullets.isNotEmpty) {
+        slides.add(
+          OfficeSlide(
+            title: title,
+            subtitle: subtitle,
+            bullets: bullets,
+            transition: transition,
+          ),
+        );
+      }
+      title = '';
+      subtitle = '';
+      bullets = <SlideBullet>[];
+      transition = null;
+    }
+
     for (final rawLine in chunk.split('\n')) {
       final line = rawLine.trim();
       if (line.isEmpty) continue;
       final transitionSpec = DeckTransition.directiveSpec(line);
       if (transitionSpec != null) {
+        if (bullets.isNotEmpty) finish();
         transition = DeckTransition.parse(transitionSpec);
         continue;
       }
@@ -704,29 +726,20 @@ List<OfficeSlide> parseSlideMarkdown(String source) {
         0,
         2,
       );
-      if (line.startsWith('## ') && subtitle.isEmpty) {
+      if (line.startsWith('# ') && title.isNotEmpty) finish();
+      if (line.startsWith('## ') && subtitle.isEmpty && bullets.isEmpty) {
         subtitle = line.substring(3).trim();
       } else if (line.startsWith('# ') && title.isEmpty) {
         title = line.substring(2).trim();
       } else {
-        bullets.add(
-          SlideBullet(
-            line.replaceFirst(RegExp(r'^([-*+]|\d+[.)])\s+'), ''),
-            depth,
-          ),
-        );
+        final heading = RegExp(r'^#{2,6}\s+(.*)$').firstMatch(line);
+        final text = heading != null
+            ? '**${heading.group(1)!.trim()}**'
+            : line.replaceFirst(RegExp(r'^([-*+]|\d+[.)])\s+'), '');
+        bullets.add(SlideBullet(text, depth));
       }
     }
-    if (title.isNotEmpty || subtitle.isNotEmpty || bullets.isNotEmpty) {
-      slides.add(
-        OfficeSlide(
-          title: title,
-          subtitle: subtitle,
-          bullets: bullets,
-          transition: transition,
-        ),
-      );
-    }
+    finish();
   }
   return slides;
 }

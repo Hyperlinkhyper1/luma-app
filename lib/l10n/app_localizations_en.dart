@@ -5712,6 +5712,14 @@ class LEn extends L {
       'Picture mode needs this device signed in to an approved luma account.';
 
   @override
+  String get assistantLocalModelNoOfficeFiles =>
+      'The on-device model is too small to build or edit Word, PowerPoint and Excel files well. Switch to Luma AI or an API model for this.';
+
+  @override
+  String get assistantFileNotFinished =>
+      'The model stopped before the file was finished. Try again or choose a stronger model.';
+
+  @override
   String get assistantResearchAgentsEmpty =>
       'The research agents came back empty.';
 

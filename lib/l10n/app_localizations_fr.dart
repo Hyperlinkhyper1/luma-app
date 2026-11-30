@@ -5766,6 +5766,14 @@ class LFr extends L {
       'Le mode image nécessite que cet appareil soit connecté à un compte luma approuvé.';
 
   @override
+  String get assistantLocalModelNoOfficeFiles =>
+      'Le modèle de l\'appareil est trop petit pour créer ou modifier correctement des fichiers Word, PowerPoint et Excel. Passez à Luma AI ou à un modèle d\'API pour cela.';
+
+  @override
+  String get assistantFileNotFinished =>
+      'Le modèle s\'est arrêté avant que le fichier soit terminé. Réessayez ou choisissez un modèle plus puissant.';
+
+  @override
   String get assistantResearchAgentsEmpty =>
       'Les agents de recherche n\'ont rien renvoyé.';
 

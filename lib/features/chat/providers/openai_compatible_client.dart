@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../../../l10n/current_l.dart';
@@ -117,9 +118,9 @@ class OpenAiCompatibleClient implements AiClient {
       final response = await _send(apiKey, messages, toolSchemas, onText);
       usage = addAiUsage(usage, _usageFrom(response));
       final choices = response['choices'] as List;
-      final message =
-          (choices.first as Map<String, dynamic>)['message']
-              as Map<String, dynamic>;
+      final choice = choices.first as Map<String, dynamic>;
+      final message = choice['message'] as Map<String, dynamic>;
+      final cutOff = choice['finish_reason'] == 'length';
       final toolCalls =
           (message['tool_calls'] as List?)?.cast<Map<String, dynamic>>() ??
           const [];
@@ -157,8 +158,10 @@ class OpenAiCompatibleClient implements AiClient {
       for (final call in toolCalls) {
         final fn = call['function'] as Map<String, dynamic>;
         final name = fn['name'] as String;
-        final args = _decodeArgs(fn['arguments']);
-        final result = await executeTool(name, args);
+        final args = decodeToolArguments(fn['arguments']);
+        final result = args == null
+            ? unreadableToolCallResult(cutOff: cutOff)
+            : await executeTool(name, args);
         metadataJson ??= metadataFor(name, result);
         messages.add({
           'role': 'tool',
@@ -192,17 +195,41 @@ class OpenAiCompatibleClient implements AiClient {
     return null;
   }
 
-  Map<String, dynamic> _decodeArgs(Object? raw) {
-    if (raw is String) {
-      try {
-        return (jsonDecode(raw) as Map).cast<String, dynamic>();
-      } catch (_) {
-        return {};
-      }
-    }
+  /// A tool call's arguments as a map, or null when they are not a JSON
+  /// object. Running the tool with `{}` instead used to answer a cut-off
+  /// or garbled call with an unrelated "file_id is required", which weaker
+  /// models then retried the same way.
+  @visibleForTesting
+  static Map<String, dynamic>? decodeToolArguments(Object? raw) {
+    if (raw == null) return {};
     if (raw is Map) return raw.cast<String, dynamic>();
-    return {};
+    if (raw is! String) return null;
+    if (raw.trim().isEmpty) return {};
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is Map ? decoded.cast<String, dynamic>() : null;
+    } catch (_) {
+      return null;
+    }
   }
+
+  /// What the model is told instead of running a call whose arguments could
+  /// not be read. A reply that hit the output limit mid-call is the usual
+  /// cause, and the fix is a smaller call, not the same one again.
+  @visibleForTesting
+  static Map<String, dynamic> unreadableToolCallResult({
+    required bool cutOff,
+  }) => {
+    'status': 'invalid',
+    'message': cutOff
+        ? 'This tool call was cut off at the output limit before its '
+              'arguments were complete, so nothing was run. Send the same '
+              'change in smaller pieces, such as one section, two or three '
+              'slides, or about 30 rows per call.'
+        : 'The tool arguments were not a valid JSON object, so nothing was '
+              'run. Call the tool again with valid JSON, escaping quotes and '
+              'newlines inside strings.',
+  };
 
   Future<Map<String, dynamic>> _send(
     String apiKey,
@@ -275,6 +302,7 @@ class OpenAiCompatibleClient implements AiClient {
     final reasoning = <Object?>[];
     final response = <String, dynamic>{};
     var finished = false;
+    String? finishReason;
     await for (final data in chatEventData(bytes)) {
       if (data == '[DONE]') {
         finished = true;
@@ -296,6 +324,7 @@ class OpenAiCompatibleClient implements AiClient {
         if (reason == 'error') {
           throw AiApiError(currentL.aiClientApiError(providerLabel, 502));
         }
+        finishReason = reason;
         finished = true;
       }
       final delta = choice['delta'] as Map<String, dynamic>?;
@@ -344,6 +373,7 @@ class OpenAiCompatibleClient implements AiClient {
       ...response,
       'choices': [
         {
+          'finish_reason': ?finishReason,
           'message': {
             'content': text.isEmpty ? null : text.toString(),
             if (indexes.isNotEmpty)

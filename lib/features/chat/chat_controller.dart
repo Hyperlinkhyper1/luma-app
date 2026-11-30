@@ -30,6 +30,7 @@ import 'providers/google_client.dart';
 import 'providers/local_qwen_client.dart';
 import 'picture_context.dart';
 import 'providers/luma_image_client.dart';
+import 'providers/mistral_client.dart';
 import 'providers/mistral_proxy_client.dart';
 import 'web_search_client.dart';
 
@@ -435,6 +436,20 @@ class ChatController extends ChangeNotifier {
         if (attachment.isOffice) ?officeKindOf(attachment.name),
     };
     final requestedOfficeKind = officeKindOf(artifactType ?? '');
+    final usingLocalModel = providerId == AiProviderId.local.name;
+    // The on-device model has a 512-token reply and an 8k context that the
+    // Office tool schemas alone would mostly fill, so it cannot build or
+    // edit these files at a quality worth handing over. Say so instead of
+    // producing a broken file.
+    if (usingLocalModel &&
+        (requestedOfficeKind != null || uploadedOfficeKinds.isNotEmpty)) {
+      await _repository.addMessage(
+        conversationId,
+        'error',
+        currentL.assistantLocalModelNoOfficeFiles,
+      );
+      return;
+    }
     if (attachments.any((a) => a.isOffice)) {
       try {
         attachments = [
@@ -448,7 +463,12 @@ class ChatController extends ChangeNotifier {
         return;
       }
     }
-    final usingLocalModel = providerId == AiProviderId.local.name;
+    final authoringFiles =
+        filesAllowed &&
+        !usingLocalModel &&
+        (requestedOfficeKind != null ||
+            uploadedOfficeKinds.isNotEmpty ||
+            await _conversationHasOfficeFiles(conversationId));
     var apiKey = usingLocalModel
         ? 'local'
         : await _keyStore.readKey(providerId);
@@ -488,20 +508,33 @@ class ChatController extends ChangeNotifier {
           ? selectedMode
           : AiMode.normal;
       if (apiKey != null) {
-        client = GoogleClient(mode: mode, effort: effort);
+        client = GoogleClient(
+          mode: mode,
+          effort: effort,
+          authoringFiles: authoringFiles,
+        );
       } else if (serverAvailable) {
         client = GoogleProxyClient(
           serverUrl: sync.serverUrl!,
           mode: mode,
           effort: effort,
+          authoringFiles: authoringFiles,
         );
         apiKey = sync.authToken!;
       }
-    } else if (providerId == AiProviderId.mistral.name &&
-        apiKey == null &&
-        serverAvailable) {
-      client = MistralProxyClient(serverUrl: sync.serverUrl!);
-      apiKey = sync.authToken!;
+    } else if (providerId == AiProviderId.mistral.name) {
+      final outputTokens = authoringFiles
+          ? AssistantEffort.authoringOutputTokens
+          : 1024;
+      if (apiKey != null) {
+        client = MistralClient(maxOutputTokens: outputTokens);
+      } else if (serverAvailable) {
+        client = MistralProxyClient(
+          serverUrl: sync.serverUrl!,
+          maxOutputTokens: outputTokens,
+        );
+        apiKey = sync.authToken!;
+      }
     }
     client = _clientOverride ?? client;
 
@@ -566,7 +599,7 @@ class ChatController extends ChangeNotifier {
               tool,
         if (filesAllowed && !planning && !research) ...[
           AssistantArtifactStore.schema,
-          ...AssistantWorkbench.schemas,
+          if (!usingLocalModel) ...AssistantWorkbench.schemas,
         ],
       ];
       final generated = <Map<String, dynamic>>[];
@@ -622,7 +655,8 @@ class ChatController extends ChangeNotifier {
             if (heading is String && heading.trim().isNotEmpty) {
               return {
                 'status': 'invalid',
-                'message': 'For Project memory, send each fact as a complete statement without a shared heading.',
+                'message':
+                    'For Project memory, send each fact as a complete statement without a shared heading.',
               };
             }
             try {
@@ -693,7 +727,7 @@ class ChatController extends ChangeNotifier {
         }
       }
 
-      final AiChatResult result;
+      AiChatResult result;
       UltraReasoningResult? ultraResult;
       final effortPrompt = effortSupported(providerId) ? effort.prompt : null;
       if (ultra) {
@@ -733,29 +767,31 @@ class ChatController extends ChangeNotifier {
         if (usingLocalModel && !planning) {
           await _searchAhead(turns, toolSchemas, executeTool);
         }
-        result = await client.chat(
-          apiKey: apiKey,
-          history: turns,
-          systemPrompt: [
-            _fullSystemPrompt(toolSchemas, project),
-            ?effortPrompt,
-            if (planning) kPlanModePrompt,
-            if (!planning && !usingLocalModel)
-              'When a tool is needed, you may briefly tell the user what '
-                  'you are about to do before calling it.',
-            if (!planning && filesAllowed) ...[
-              officeAuthoringPrompt,
-              for (final kind in {...uploadedOfficeKinds, ?requestedOfficeKind})
-                officeFormatPrompt(kind),
-            ],
-            if (requestedOfficeKind != null)
-              'Create a .$artifactType file for this request: start it with create_office_file, '
-                  'then build it section by section with edit_office_file. '
-                  'Report success only after the last edit succeeds.'
-            else if (artifactType != null)
-              'Create a .$artifactType file for this request using create_artifact. '
-                  'Supply complete content and report success only after the tool succeeds.',
-          ].join('\n\n'),
+        final systemPrompt = [
+          _fullSystemPrompt(toolSchemas, project),
+          ?effortPrompt,
+          if (planning) kPlanModePrompt,
+          if (!planning && !usingLocalModel)
+            'When a tool is needed, you may briefly tell the user what '
+                'you are about to do before calling it.',
+          if (!planning && filesAllowed && !usingLocalModel) ...[
+            officeAuthoringPrompt,
+            for (final kind in {...uploadedOfficeKinds, ?requestedOfficeKind})
+              officeFormatPrompt(kind),
+          ],
+          if (requestedOfficeKind != null)
+            'Create a .$artifactType file for this request: start it with create_office_file, '
+                'then build it section by section with edit_office_file. '
+                'Report success only after the last edit succeeds.'
+          else if (artifactType != null)
+            'Create a .$artifactType file for this request using create_artifact. '
+                'Supply complete content and report success only after the tool succeeds.',
+        ].join('\n\n');
+        final String chatKey = apiKey;
+        Future<AiChatResult> chat(List<AiTurn> history) => client.chat(
+          apiKey: chatKey,
+          history: history,
+          systemPrompt: systemPrompt,
           tools: toolSchemas,
           executeTool: executeTool,
           metadataFor: AiToolRegistry.metadataFor,
@@ -764,6 +800,30 @@ class ChatController extends ChangeNotifier {
             turnActivity.value = [...turnActivity.value, ChatCommentary(text)];
           },
         );
+        result = await chat(turns);
+        // Weaker models often answer "done" after create_office_file, or
+        // describe the file without making it. One follow-up that names
+        // what is missing finishes most of those turns.
+        final nudge = planning
+            ? null
+            : unfinishedFileNudge(
+                artifactType: artifactType,
+                generated: generated,
+                partCountOf: workbench.partCountOf,
+              );
+        if (nudge != null) {
+          final first = result;
+          final retry = await chat([
+            ...turns,
+            AiTurn(role: 'assistant', text: first.text),
+            AiTurn(role: 'user', text: nudge),
+          ]);
+          result = AiChatResult(
+            text: retry.text,
+            metadataJson: retry.metadataJson ?? first.metadataJson,
+            usage: addAiUsage(first.usage, retry.usage),
+          );
+        }
       }
 
       final artifactMissing =
@@ -771,6 +831,14 @@ class ChatController extends ChangeNotifier {
           !generated.any(
             (a) => a['name'].toString().endsWith('.$artifactType'),
           );
+      final fileUnfinished =
+          !artifactMissing &&
+          !planning &&
+          unfinishedFileNudge(
+                generated: generated,
+                partCountOf: workbench.partCountOf,
+              ) !=
+              null;
       final metadata =
           jsonDecode(result.metadataJson ?? '{}') as Map<String, dynamic>;
       if (turnActivity.value.isNotEmpty) {
@@ -791,6 +859,8 @@ class ChatController extends ChangeNotifier {
         artifactMissing ? 'error' : 'assistant',
         artifactMissing
             ? 'The model did not create the requested file. Try again or choose another model.'
+            : fileUnfinished
+            ? '${result.text}\n\n${currentL.assistantFileNotFinished}'
             : result.text,
         metadataJson: chatMetadataWithAutoRoute(
           chatMetadataWithComposeMode(
@@ -888,7 +958,10 @@ class ChatController extends ChangeNotifier {
 
       final image = await _imageClientFor(sync.serverUrl!).generate(
         authToken: sync.authToken!,
-        prompt: pictureContext.promptFor(prompt, editingImage: previous != null),
+        prompt: pictureContext.promptFor(
+          prompt,
+          editingImage: previous != null,
+        ),
         mode: mode.name,
         tier: tier,
         images: [
@@ -976,6 +1049,54 @@ class ChatController extends ChangeNotifier {
       systemPrompt: _fullSystemPrompt(tools),
       tools: tools,
     );
+  }
+
+  /// Whether [conversationId] already holds a Word, PowerPoint or Excel
+  /// file, so a follow-up such as "add a slide on pricing" gets the output
+  /// budget a document edit needs.
+  Future<bool> _conversationHasOfficeFiles(int conversationId) async {
+    try {
+      final artifacts = await _repository.watchArtifacts().first;
+      return artifacts.any(
+        (a) =>
+            a.conversationId == conversationId && officeKindOf(a.name) != null,
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// What to tell the model when its turn ended with the requested file
+  /// missing, or with an Office file it created this turn still empty;
+  /// null when nothing is unfinished. [generated] is what the turn's tools
+  /// created and [partCountOf] reads an open Office file's size.
+  @visibleForTesting
+  static String? unfinishedFileNudge({
+    String? artifactType,
+    required List<Map<String, dynamic>> generated,
+    required int? Function(int fileId) partCountOf,
+  }) {
+    if (artifactType != null &&
+        !generated.any((a) => '${a['name']}'.endsWith('.$artifactType'))) {
+      return officeKindOf(artifactType) != null
+          ? 'You have not made the requested .$artifactType file yet. Create it '
+                'now with create_office_file, write its complete content with '
+                'edit_office_file, check it with read_office_file, then reply '
+                'with a short summary of the file.'
+          : 'You have not made the requested .$artifactType file yet. Create it '
+                'now with create_artifact with its complete content, then reply '
+                'with a short summary of the file.';
+    }
+    for (final file in generated) {
+      final id = file['file_id'];
+      if (id is! int || officeKindOf('${file['name']}') == null) continue;
+      if (partCountOf(id) == 0) {
+        return 'The file "${file['name']}" (file_id $id) is still empty. Write '
+            'its complete content now with edit_office_file, check it with '
+            'read_office_file, then reply with a short summary of the file.';
+      }
+    }
+    return null;
   }
 
   Future<void> _maybeTitleConversation(

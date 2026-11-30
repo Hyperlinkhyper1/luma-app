@@ -9881,6 +9881,18 @@ abstract class L {
   /// **'Picture mode needs this device signed in to an approved luma account.'**
   String get assistantPictureNeedsAccount;
 
+  /// No description provided for @assistantLocalModelNoOfficeFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'The on-device model is too small to build or edit Word, PowerPoint and Excel files well. Switch to Luma AI or an API model for this.'**
+  String get assistantLocalModelNoOfficeFiles;
+
+  /// No description provided for @assistantFileNotFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'The model stopped before the file was finished. Try again or choose a stronger model.'**
+  String get assistantFileNotFinished;
+
   /// No description provided for @assistantResearchAgentsEmpty.
   ///
   /// In en, this message translates to:

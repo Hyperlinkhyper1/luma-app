@@ -5744,6 +5744,14 @@ class LNl extends L {
       'De afbeeldingsmodus vereist dat dit apparaat is aangemeld bij een goedgekeurd luma-account.';
 
   @override
+  String get assistantLocalModelNoOfficeFiles =>
+      'Het model op dit apparaat is te klein om Word-, PowerPoint- en Excel-bestanden goed te maken of te bewerken. Kies hiervoor Luma AI of een API-model.';
+
+  @override
+  String get assistantFileNotFinished =>
+      'Het model stopte voordat het bestand af was. Probeer het opnieuw of kies een sterker model.';
+
+  @override
   String get assistantResearchAgentsEmpty =>
       'De onderzoeksagenten gaven een leeg resultaat terug.';
 
