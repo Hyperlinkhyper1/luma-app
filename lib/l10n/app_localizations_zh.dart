@@ -1779,6 +1779,18 @@ class LZh extends L {
   String get assistantSuggestNotePrompt => '保存一条笔记，内容是：';
 
   @override
+  String get assistantHomeRecentArtifacts => '最近的产物';
+
+  @override
+  String get assistantHomeViewAll => '查看全部';
+
+  @override
+  String get assistantHomeProject => '项目';
+
+  @override
+  String get assistantHomeNoProject => '不使用项目';
+
+  @override
   String get assistantToggleSidebar => '切换侧边栏';
 
   @override

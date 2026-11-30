@@ -268,6 +268,13 @@ void main() {
       'https://openrouter.ai/api/v1/chat/completions',
     );
     expect(request.headers['Authorization'], 'Bearer key');
+    expect(request.headers['HTTP-Referer'], 'https://luma-app.cc');
+    expect(request.headers['X-OpenRouter-Title'], 'luma');
+    expect(request.headers['X-Title'], 'luma');
+    expect(
+      request.headers['X-OpenRouter-Categories'],
+      'general-chat,personal-agent',
+    );
     expect(body['model'], 'anthropic/claude-sonnet-5-5');
     expect(body['max_tokens'], greaterThan(1024));
   });
@@ -276,6 +283,7 @@ void main() {
     final request = await _send(aiClientFor('gemini'), _openAiReply);
     final body = jsonDecode(request.body) as Map<String, dynamic>;
     expect(request.url.host, 'generativelanguage.googleapis.com');
+    expect(request.headers.containsKey('HTTP-Referer'), isFalse);
     expect(body['model'], aiProviderById('gemini').defaultModel);
   });
 }

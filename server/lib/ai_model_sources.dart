@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 
 import 'ai_model_catalog.dart';
+import 'openrouter_attribution.dart';
 
 /// The catalogue's spine: the only upstream that enumerates every model, and
 /// the source of pricing, context, modalities and effort support. Free and
@@ -185,7 +186,8 @@ class AiCatalogFetcher {
         AiRefreshSourceResult result
       })> fetchOpenRouter() async {
     try {
-      final decoded = await _getJson(Uri.parse(kOpenRouterModelsUrl));
+      final decoded = await _getJson(Uri.parse(kOpenRouterModelsUrl),
+          headers: openRouterAttributionHeaders());
       final raw = (decoded is Map<String, dynamic> ? decoded['data'] : null);
       if (raw is! List) {
         return (
@@ -239,7 +241,8 @@ class AiCatalogFetcher {
   /// the `/models` list price stays put when a discount starts or ends.
   Future<List<AiEndpointPrice>> fetchOpenRouterEndpoints(String modelId) async {
     final decoded = await _getJson(
-        Uri.parse('https://openrouter.ai/api/v1/models/$modelId/endpoints'));
+        Uri.parse('https://openrouter.ai/api/v1/models/$modelId/endpoints'),
+        headers: openRouterAttributionHeaders());
     return parseOpenRouterEndpoints(decoded);
   }
 

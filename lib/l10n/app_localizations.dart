@@ -3263,6 +3263,30 @@ abstract class L {
   /// **'Save a note that says '**
   String get assistantSuggestNotePrompt;
 
+  /// No description provided for @assistantHomeRecentArtifacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent artifacts'**
+  String get assistantHomeRecentArtifacts;
+
+  /// No description provided for @assistantHomeViewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get assistantHomeViewAll;
+
+  /// No description provided for @assistantHomeProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get assistantHomeProject;
+
+  /// No description provided for @assistantHomeNoProject.
+  ///
+  /// In en, this message translates to:
+  /// **'No project'**
+  String get assistantHomeNoProject;
+
   /// No description provided for @assistantToggleSidebar.
   ///
   /// In en, this message translates to:

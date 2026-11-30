@@ -59,8 +59,56 @@ class ClaudeCodeScanner {
     return dir.existsSync() ? dir : null;
   }
 
-  Future<ClaudeCodeScanResult> scan(AiUsageDatabase db) =>
-      scanDirectory(db, projectsDirectory());
+  /// Locates the folder that usage exported from Claude Projects threads is
+  /// dropped into (`~/.luma/claude-projects-usage`), or null if it doesn't
+  /// exist.
+  ///
+  /// Claude Projects threads and other cloud Claude Code sessions run in a
+  /// throwaway container, so their logs never reach this device's
+  /// `~/.claude/projects`. `tool/export_claude_cloud_usage.py` copies the
+  /// usage-only fields of those logs out, in the same record shape, with
+  /// `cwd` set to `Claude Projects/<label>` so the turns group under their
+  /// own project name. Nothing here fetches them from Anthropic: if no file
+  /// was exported, no cloud usage is shown.
+  Directory? cloudImportDirectory() {
+    final path = cloudImportPath();
+    if (path == null) return null;
+    final dir = Directory(path);
+    return dir.existsSync() ? dir : null;
+  }
+
+  /// Where [cloudImportDirectory] lives, whether or not it exists yet, or
+  /// null when the home directory can't be resolved.
+  String? cloudImportPath() {
+    final home = Platform.environment['USERPROFILE'] ??
+        Platform.environment['HOME'] ??
+        '';
+    if (home.isEmpty) return null;
+    final sep = Platform.pathSeparator;
+    return '$home$sep.luma${sep}claude-projects-usage';
+  }
+
+  /// Creates the Claude Projects import folder if it's missing and returns
+  /// it, or null when the home directory can't be resolved.
+  Future<Directory?> ensureCloudImportDirectory() async {
+    final path = cloudImportPath();
+    if (path == null) return null;
+    return Directory(path).create(recursive: true);
+  }
+
+  /// Scans the local `~/.claude/projects` and the Claude Projects import
+  /// folder, and reports them as one Claude Code result.
+  Future<ClaudeCodeScanResult> scan(AiUsageDatabase db) async {
+    final local = await scanDirectory(db, projectsDirectory());
+    final imported = await scanDirectory(db, cloudImportDirectory());
+    return ClaudeCodeScanResult(
+      projectsDirFound: local.projectsDirFound || imported.projectsDirFound,
+      filesScanned: local.filesScanned + imported.filesScanned,
+      filesNew: local.filesNew + imported.filesNew,
+      filesUpdated: local.filesUpdated + imported.filesUpdated,
+      turnsAdded: local.turnsAdded + imported.turnsAdded,
+    );
+  }
 
   /// Scans [dir] directly — split out from [scan] so tests can point it at a
   /// fixture directory instead of the real `~/.claude/projects`.
