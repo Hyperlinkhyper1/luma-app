@@ -120,6 +120,10 @@ class AiUsageStore {
   /// How many days back [callSummary]'s `daily` series reaches.
   static const dailyDays = 30;
 
+  /// How many hours back [callSummary]'s `hourly` series reaches: two days,
+  /// so the dashboard's 24-hour view has a previous 24 hours to compare to.
+  static const hourlyHours = 48;
+
   /// userId -> {'tokens': [[ms, tokens, mode, units], ...], 'support': [ms, ...],
   ///             'webSearches': [ms, ...]}
   final Map<String, dynamic> _data;
@@ -560,42 +564,80 @@ class AiUsageStore {
         (a, b) => (b['totalTokens'] as int).compareTo(a['totalTokens'] as int),
       );
     // Per UTC day for the dashboard's charts: only days that saw a call,
-    // with each day's tokens split by feature.
+    // with each day's tokens split by feature and its usage split by model.
+    // `hourly` does the same per UTC hour for the last [hourlyHours], and
+    // `previous30d` totals the [dailyDays] before the daily window so the
+    // dashboard can compare a range with the one before it.
     final now = DateTime.now().toUtc();
-    final dailyCutoff = DateTime.utc(
-      now.year,
-      now.month,
-      now.day,
-    ).subtract(const Duration(days: dailyDays - 1)).millisecondsSinceEpoch;
+    final todayStart = DateTime.utc(now.year, now.month, now.day);
+    final dailyCutoff = todayStart
+        .subtract(const Duration(days: dailyDays - 1))
+        .millisecondsSinceEpoch;
+    final previousCutoff = todayStart
+        .subtract(const Duration(days: dailyDays * 2 - 1))
+        .millisecondsSinceEpoch;
+    final hourlyCutoff = DateTime.utc(now.year, now.month, now.day, now.hour)
+        .subtract(const Duration(hours: hourlyHours - 1))
+        .millisecondsSinceEpoch;
     final days = <int, Map<String, dynamic>>{};
+    final hours = <int, Map<String, dynamic>>{};
+    final previous = _usageBucket();
     for (final row in rows) {
       final at = row[0] as int;
-      if (at < dailyCutoff) continue;
+      if (at < previousCutoff) continue;
+      if (at < dailyCutoff) {
+        _addToBucket(previous, row);
+        continue;
+      }
       final d = DateTime.fromMillisecondsSinceEpoch(at, isUtc: true);
       final dayMs = DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch;
       final day = days.putIfAbsent(
         dayMs,
         () => {
           'dayMs': dayMs,
-          'calls': 0,
-          'tokens': 0,
-          'costUsd': null,
+          ..._usageBucket(),
           'features': <String, int>{},
+          'models': <String, Map<String, dynamic>>{},
         },
       );
-      final total = _count(row[6]);
-      day['calls'] = (day['calls'] as int) + 1;
-      day['tokens'] = (day['tokens'] as int) + total;
-      if (row[7] case final num cost) {
-        day['costUsd'] = ((day['costUsd'] as num?) ?? 0) + cost;
-      }
+      _addToBucket(day, row);
       final features = day['features'] as Map<String, int>;
-      features['${row[1]}'] = (features['${row[1]}'] ?? 0) + total;
+      features['${row[1]}'] = (features['${row[1]}'] ?? 0) + _count(row[6]);
+      _addToBucket(
+        (day['models'] as Map<String, Map<String, dynamic>>)
+            .putIfAbsent('${row[3]}', _usageBucket),
+        row,
+      );
+      if (at >= hourlyCutoff) {
+        final hourMs =
+            DateTime.utc(d.year, d.month, d.day, d.hour).millisecondsSinceEpoch;
+        final hour = hours.putIfAbsent(
+          hourMs,
+          () => {
+            'hourMs': hourMs,
+            ..._usageBucket(),
+            'features': <String, int>{},
+            'models': <String, Map<String, dynamic>>{},
+          },
+        );
+        _addToBucket(hour, row);
+        final hourFeatures = hour['features'] as Map<String, int>;
+        hourFeatures['${row[1]}'] =
+            (hourFeatures['${row[1]}'] ?? 0) + _count(row[6]);
+        _addToBucket(
+          (hour['models'] as Map<String, Map<String, dynamic>>)
+              .putIfAbsent('${row[3]}', _usageBucket),
+          row,
+        );
+      }
     }
     return {
       'models': models,
       'daily': days.values.toList()
         ..sort((a, b) => (a['dayMs'] as int).compareTo(b['dayMs'] as int)),
+      'hourly': hours.values.toList()
+        ..sort((a, b) => (a['hourMs'] as int).compareTo(b['hourMs'] as int)),
+      'previous30d': previous,
       'recent': [
         for (final row in rows.reversed.take(recent))
           {
@@ -613,6 +655,24 @@ class AiUsageStore {
   }
 
   static int _count(Object? v) => v is num ? v.toInt() : 0;
+
+  static Map<String, dynamic> _usageBucket() => {
+        'calls': 0,
+        'inputTokens': 0,
+        'outputTokens': 0,
+        'tokens': 0,
+        'costUsd': null,
+      };
+
+  static void _addToBucket(Map<String, dynamic> bucket, List<Object?> row) {
+    bucket['calls'] = (bucket['calls'] as int) + 1;
+    bucket['inputTokens'] = (bucket['inputTokens'] as int) + _count(row[4]);
+    bucket['outputTokens'] = (bucket['outputTokens'] as int) + _count(row[5]);
+    bucket['tokens'] = (bucket['tokens'] as int) + _count(row[6]);
+    if (row[7] case final num cost) {
+      bucket['costUsd'] = ((bucket['costUsd'] as num?) ?? 0) + cost;
+    }
+  }
 
   /// Gives [userId] a fresh allowance: clears every rolling window (5-hour
   /// and weekly units, support messages, web searches, AI Detector checks).

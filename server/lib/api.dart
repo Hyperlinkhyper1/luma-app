@@ -53,6 +53,7 @@ import 'meal_chef.dart';
 import 'metrics.dart';
 import 'process_metrics.dart';
 import 'oauth.dart';
+import 'openrouter_attribution.dart';
 import 'rate_limit.dart';
 import 'recipe_store.dart';
 import 'school_test.dart';
@@ -2642,9 +2643,12 @@ class Api {
             400, 'bad_code', 'That code is invalid or has already been used.');
       }
       final codeHash = c.sha256.convert(utf8.encode(code)).toString();
+      // Same answer as the no-account branch above, so a wrong guess cannot
+      // tell an address with a pending code from one with no account.
       if (!constantTimeEquals(
           utf8.encode(user.verificationTokenHash!), utf8.encode(codeHash))) {
-        return errorResponse(400, 'bad_code', 'That code is incorrect.');
+        return errorResponse(
+            400, 'bad_code', 'That code is invalid or has already been used.');
       }
       final now = DateTime.now().millisecondsSinceEpoch;
       if ((user.verificationExpiresAtMs ?? 0) <= now) {
@@ -2971,10 +2975,17 @@ class Api {
       );
     }
     final codeHash = c.sha256.convert(utf8.encode(code)).toString();
+    // Same answer as the no-account branch above: [_forgotPassword] replies
+    // identically for every address, and a wrong guess here must not undo
+    // that by telling an account with a pending code from no account.
     if (!constantTimeEquals(utf8.encode(user.passwordResetCodeHash!),
         utf8.encode(codeHash))) {
       _resetCodeAttemptLimiter.allow('$email|$clientKey');
-      return (null, errorResponse(400, 'bad_code', 'That code is incorrect.'));
+      return (
+        null,
+        errorResponse(
+            400, 'bad_code', 'That code is invalid or has already been used.'),
+      );
     }
     final now = DateTime.now().millisecondsSinceEpoch;
     if ((user.passwordResetCodeExpiresAtMs ?? 0) <= now) {
@@ -3734,7 +3745,6 @@ class Api {
     dataDir: config.dataDir,
     wikiDir: config.wikiDir,
     aiKey: (upstream) => config.aiUpstreamKey(upstream),
-    publicUrl: config.publicUrl,
   );
 
   /// The Team Clipboard's Discord bot (see `api_team_discord.dart`). It
@@ -3780,8 +3790,9 @@ class Api {
     final httpClient = HttpClient();
     try {
       final uri = Uri.parse(
-          'https://generativelanguage.googleapis.com/v1beta/models?key=${config.googleApiKey}&pageSize=1000');
+          'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000');
       final request = await httpClient.getUrl(uri);
+      request.headers.set('x-goog-api-key', config.googleApiKey!);
       final response =
           await request.close().timeout(const Duration(seconds: 6));
       final body = await response.transform(utf8.decoder).join();
@@ -3933,10 +3944,8 @@ class Api {
   Map<String, String> _aiUpstreamHeaders(AiModeRoute route, {String? apiKey}) => {
         HttpHeaders.authorizationHeader:
             'Bearer ${apiKey ?? config.aiUpstreamKey(route.upstream)}',
-        if (route.upstream == AiUpstream.openrouter) ...{
-          'HTTP-Referer': config.publicUrl,
-          'X-Title': 'luma',
-        },
+        if (route.upstream == AiUpstream.openrouter)
+          ...openRouterAttributionHeaders(),
       };
 
   /// Shared POST-JSON-with-retry for the AI proxies (Mistral, Google,
@@ -4879,10 +4888,9 @@ class Api {
             else
               HttpHeaders.authorizationHeader:
                 'Bearer ${config.aiUpstreamKey(drawWith.upstream)}',
-            if (drawWith.upstream == AiUpstream.openrouter) ...{
-              'HTTP-Referer': config.publicUrl,
-              'X-Title': 'luma',
-            },
+            if (drawWith.upstream == AiUpstream.openrouter)
+              ...openRouterAttributionHeaders(
+                  categories: kOpenRouterImageCategories),
           },
           jsonEncode(imageBody),
           timeout: const Duration(seconds: 120),
@@ -4983,10 +4991,9 @@ class Api {
           else
             HttpHeaders.authorizationHeader:
               'Bearer ${config.aiUpstreamKey(route.upstream)}',
-          if (route.upstream == AiUpstream.openrouter) ...{
-            'HTTP-Referer': config.publicUrl,
-            'X-Title': 'luma',
-          },
+          if (route.upstream == AiUpstream.openrouter)
+            ...openRouterAttributionHeaders(
+                categories: kOpenRouterImageCategories),
         },
         jsonEncode(aiImageRequestBody(route,
             'A small flat icon of a purple crescent moon on a plain background.')),
@@ -13821,52 +13828,125 @@ tbody tr:hover td{background:#181330}
 .badge.err{background:rgba(224,126,126,.12);color:#e07e7e}
 .meter{background:#241f38;border-radius:99px;overflow:hidden;width:120px;height:6px;display:inline-block;vertical-align:middle;margin-right:8px}
 .meter>div{background:linear-gradient(90deg,#8a7ee0,#a89bf0);height:100%}
-.usage-search{display:block;width:100%;box-sizing:border-box;background:#1a1530;color:#ece8f7;border:1px solid #2d2645;border-radius:9px;padding:10px 12px;font:inherit;margin:8px 0 14px}
-.usage-search:focus{outline:2px solid #8a7ee0;outline-offset:2px}
-.usage-picker{display:flex;flex-wrap:wrap;gap:8px;max-height:220px;overflow-y:auto;padding:2px}
-.usage-picker .btn{max-width:100%;overflow-wrap:anywhere;white-space:normal;text-align:left}
-.usage-picker .btn[aria-pressed=true]{background:#8a7ee0;color:#14111f;border-color:#8a7ee0}
-.usage-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
-.usage-heading h2{margin:0;overflow-wrap:anywhere}
+#panel-usage{--ux-bg:#151122;--ux-bg2:#12101e;--ux-bg3:#1a1530;--ux-pop:#191428;--ux-line:#241e36;--ux-line2:#2d2645;--ux-line3:#463d6b;--ux-grid:#201a31;--ux-track:#1f1a31;--ux-tx:#ece8f7;--ux-tx2:#c5bed9;--ux-tx3:#8d86a8;--ux-accent:#8a7ee0;--ux-accent-soft:rgba(138,126,224,.16);--ux-hot:rgba(138,126,224,.10)}
 .usage-note{color:#9b94b3;font-size:12px;line-height:1.6;margin:10px 0 0}
-.ukpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
-@media(max-width:900px){.ukpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:460px){.ukpis{grid-template-columns:1fr}}
-.ukpi{background:linear-gradient(180deg,#1a1628,#151122);border:1px solid #262038;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
-.ukpi-l{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#8d86a8}
+.ux-bar{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin:0 0 16px}
+.ux-heading{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;min-width:0}
+.ux-scope{font-size:20px;font-weight:700;letter-spacing:-.015em;text-transform:none;color:var(--ux-tx);margin:0;overflow-wrap:anywhere;min-width:0}
+.ux-status{margin:0;font-size:12px;color:var(--ux-tx3);font-variant-numeric:tabular-nums}
+.ux-clear{background:var(--ux-bg3);border:1px solid var(--ux-line2);color:var(--ux-tx2);border-radius:999px;padding:3px 11px;font:inherit;font-size:12px;cursor:pointer;transition:border-color .15s,color .15s}
+.ux-clear:hover{color:var(--ux-tx);border-color:var(--ux-line3)}
+.ux-clear:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
+.ux-clear[hidden]{display:none}
+.ux-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ux-filters .btn-sm{height:34px;padding:0 12px}
+.ux-range button{min-width:42px}
+.ux-user{position:relative}
+.ux-search{display:block;width:230px;max-width:100%;height:34px;background:var(--ux-bg3);color:var(--ux-tx);border:1px solid var(--ux-line2);border-radius:9px;padding:0 11px;font:inherit;font-size:12.5px;transition:border-color .15s,box-shadow .15s}
+.ux-search::placeholder{color:#8a83a3;opacity:1}
+.ux-search:hover{border-color:var(--ux-line3)}
+.ux-search:focus{outline:none;border-color:var(--ux-accent);box-shadow:0 0 0 3px var(--ux-accent-soft)}
+.ux-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:70;width:min(340px,calc(100vw - 32px));background:var(--ux-pop);border:1px solid #322a4d;border-radius:11px;padding:5px;box-shadow:0 12px 32px rgba(0,0,0,.55)}
+.ux-pop[hidden]{display:none}
+.usage-picker{display:flex;flex-direction:column;gap:1px;max-height:300px;overflow-y:auto}
+.ux-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:transparent;border:0;border-radius:7px;padding:8px 10px;font:inherit;font-size:13px;color:#cdc7e2;cursor:pointer;overflow-wrap:anywhere}
+.ux-opt:hover,.ux-opt:focus-visible{background:#241d3d;color:var(--ux-tx);outline:none}
+.ux-opt[aria-pressed=true]{color:var(--ux-tx);background:var(--ux-accent-soft)}
+.ux-opt[aria-pressed=true]::after{content:'\2713';color:var(--ux-accent);flex:none}
+.ux-pop .empty{padding:8px 10px}
+.ux-more{font-size:11.5px;color:var(--ux-tx3);padding:6px 10px 3px}
+.ux-more[hidden]{display:none}
+.ux-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.ux-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:1000px){.ux-cards{grid-template-columns:1fr}}
+.ux-card{background:var(--ux-bg);border:1px solid var(--ux-line);border-radius:14px;padding:16px 18px 14px;min-width:0;display:flex;flex-direction:column;transition:border-color .15s}
+.ux-card:hover{border-color:#2f2748}
+.ux-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px}
+.ux-card-label{font-size:13px;font-weight:600;color:var(--ux-tx2)}
+.ux-delta{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;font-variant-numeric:tabular-nums;background:#1f1a31;color:var(--ux-tx2);white-space:nowrap}
+.ux-delta.up{background:rgba(138,126,224,.16);color:#c3bbf7}
+.ux-delta.down{background:rgba(126,196,224,.12);color:#9fd2e6}
+.ux-delta[hidden]{display:none}
+.ux-card-value{font-size:30px;font-weight:700;letter-spacing:-.025em;color:var(--ux-tx);font-variant-numeric:tabular-nums;line-height:1.2;margin-top:4px}
+.ux-card-sub{font-size:12px;color:var(--ux-tx3);margin-top:2px;min-height:18px;font-variant-numeric:tabular-nums}
+.ux-chart{margin-top:14px;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px}
+.ux-y{position:relative;min-width:30px;height:128px;font-size:10.5px;color:var(--ux-tx3);font-variant-numeric:tabular-nums}
+.ux-y span{position:absolute;right:0;transform:translateY(50%);white-space:nowrap;line-height:1}
+.ux-plot{position:relative;height:128px;display:flex;align-items:flex-end;gap:2px;min-width:0}
+.ux-gl{position:absolute;left:0;right:0;height:0;border-top:1px solid var(--ux-grid);pointer-events:none}
+.ux-gl.base{border-top-color:#2c2542}
+.ux-col{flex:1 1 0;height:100%;display:flex;align-items:flex-end;justify-content:center;border-radius:4px;outline:none;min-width:0;position:relative;z-index:1;cursor:default}
+.ux-col:hover,.ux-col.is-hot,.ux-col:focus-visible{background:var(--ux-hot)}
+.ux-col:focus-visible{box-shadow:0 0 0 2px var(--ux-accent)}
+.ux-stack{width:100%;max-width:26px;display:flex;flex-direction:column-reverse;border-radius:3px 3px 1px 1px;overflow:hidden}
+.ux-stack>span{display:block;min-height:1px;transition:opacity .15s}
+.ux-x{grid-column:2;display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--ux-tx3);margin-top:7px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ux-chart-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:var(--ux-tx3);pointer-events:none;z-index:2;padding:0 12px}
+.ux-cards.ux-focus .ux-stack>span{opacity:.16}
+.ux-cards.ux-focus .ux-stack>span.is-on{opacity:1}
+.ux-card.is-loading .ux-card-value{color:#4a4263}
+.ux-legend{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 18px}
+.ux-legend:empty{display:none}
+.ux-chip{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:999px;background:var(--ux-bg);border:1px solid var(--ux-line);font:inherit;font-size:12px;color:var(--ux-tx2);max-width:100%;cursor:default;transition:border-color .15s,color .15s}
+.ux-chip:hover,.ux-chip:focus-visible{border-color:var(--ux-line3);color:var(--ux-tx);outline:none}
+.ux-chip>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ux-dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.card.ux-card-flat{padding:16px 18px}
+.ux-sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;margin-bottom:10px;flex-wrap:wrap}
+.ux-sec-head h3{margin:0;font-size:14.5px;font-weight:650;color:var(--ux-tx);letter-spacing:-.005em}
+.ux-sub{font-size:12px;color:var(--ux-tx3)}
+.ux-scroll{overflow-x:auto;margin:0 -18px;padding:0 18px}
+.ux-table{min-width:680px}
+.ux-table th{padding:8px 10px;border-bottom:1px solid var(--ux-line)}
+.ux-table td{padding:10px;border-bottom:1px solid #1b1629;vertical-align:middle}
+.ux-table th.num,.ux-table td.num{text-align:right}
+.ux-table th button{background:none;border:0;padding:0;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.ux-table th button:hover{color:var(--ux-tx)}
+.ux-table th button:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px;border-radius:3px}
+.ux-table th[aria-sort=ascending],.ux-table th[aria-sort=descending]{color:var(--ux-tx2)}
+.ux-table th[aria-sort=ascending] button::after{content:'\2191'}
+.ux-table th[aria-sort=descending] button::after{content:'\2193'}
+.ux-table td.num{font-variant-numeric:tabular-nums;color:var(--ux-tx2);white-space:nowrap}
+.ux-table td.ux-strong{color:var(--ux-tx)}
+.ux-share-h{width:22%}
+.ux-model{display:flex;align-items:center;gap:10px;min-width:0}
+.ux-model-name{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:var(--ux-tx);overflow-wrap:anywhere}
+.ux-model-sub{font-size:11.5px;color:var(--ux-tx3);margin-top:1px;overflow-wrap:anywhere}
+.ux-share{display:flex;align-items:center;gap:10px;min-width:130px}
+.ux-share-track{flex:1;height:6px;border-radius:3px;background:var(--ux-track);overflow:hidden}
+.ux-share-track>span{display:block;height:100%;border-radius:3px}
+.ux-share-n{font-size:12px;color:var(--ux-tx2);min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+.ux-provider{color:var(--ux-tx2);white-space:nowrap}
+.ux-log td{font-size:12.5px}
+.ux-time{color:var(--ux-tx2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ux-time small{display:block;color:var(--ux-tx3);font-size:11px}
+.ux-acct{background:none;border:0;padding:0;font:inherit;color:var(--ux-tx);cursor:pointer;text-align:left;overflow-wrap:anywhere}
+.ux-acct:hover{color:#b9b0f5;text-decoration:underline}
+.ux-acct:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px;border-radius:3px}
+.ux-table td.ux-feat{white-space:nowrap;color:var(--ux-tx2)}
+.ux-show-more{display:flex;margin:12px auto 0}
+.ux-show-more[hidden]{display:none}
+.ux-empty-row td{color:var(--ux-tx3);text-align:center;padding:26px 10px}
+.ux-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:18px}
+.ux-grid>.card{margin-bottom:0;min-width:0}
+.ux-grid>.card[hidden]{display:none}
+.ux-grid:has(>.card[hidden]){grid-template-columns:1fr}
+@media(max-width:860px){.ux-grid{grid-template-columns:1fr}}
+#panel-usage .section-label{margin-top:30px}
+.ux-tracking{margin:0 0 16px}
+.ukpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:0 0 10px}
+.ukpi{background:var(--ux-bg);border:1px solid var(--ux-line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.ukpi-l{font-size:13px;font-weight:600;color:var(--ux-tx2)}
 .ukpi-n{font-size:26px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#ece8f7}
 .ukpi-sub{font-size:12px;color:#c5bed9;font-variant-numeric:tabular-nums}
 .ukpi-foot{font-size:11.5px;color:#8d86a8;font-variant-numeric:tabular-nums;margin-top:2px}
 .umeter{display:flex;gap:2px;height:8px;background:#241f38;border-radius:4px;overflow:hidden;margin-top:8px}
 .umeter>span{display:block;height:100%}
-.uspark{display:flex;align-items:flex-end;gap:2px;height:34px;margin-top:8px}
-.uspark>span{flex:1;border-radius:2px 2px 0 0;min-width:2px}
-.ucharts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:18px}
-.ucharts .card{margin-bottom:0}
-.uchart--wide{grid-column:1/-1}
-.uchart[hidden]{display:none}
-@media(max-width:860px){.ucharts{grid-template-columns:1fr}}
-.uchart{min-width:0}
-.uchart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
-.uchart-head h2{margin:0}
 .useg{display:inline-flex;gap:2px;background:#12101e;border:1px solid #262038;border-radius:9px;padding:3px}
 .useg button{background:transparent;border:0;color:#9b94b3;font:inherit;font-size:12px;font-weight:500;padding:5px 11px;border-radius:6px;cursor:pointer}
 .useg button:hover{color:#ece8f7}
 .useg button[aria-pressed=true]{background:#2b2444;color:#ece8f7}
 .useg button:focus-visible{outline:2px solid #8a7ee0;outline-offset:1px}
-.ucols{display:flex;gap:8px;height:200px}
-.ucols-y{display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:#8d86a8;text-align:right;min-width:44px;font-variant-numeric:tabular-nums;margin:-7px 0}
-.ucols-plot{position:relative;flex:1;display:flex;align-items:flex-end;gap:3px;min-width:0}
-.ucols-grid{position:absolute;left:0;right:0;height:1px;background:#241e36;pointer-events:none}
-.ucol{flex:1;height:100%;display:flex;align-items:flex-end;border-radius:4px;position:relative;outline:none;min-width:0}
-.ucol:hover,.ucol:focus-visible{background:rgba(138,126,224,.08)}
-.ucol:focus-visible{box-shadow:0 0 0 2px #8a7ee0}
-.ucol-stack{width:100%;display:flex;flex-direction:column-reverse;gap:2px;border-radius:4px 4px 0 0;overflow:hidden}
-.ucol-stack>span{display:block;min-height:2px}
-.ucols-x{display:flex;justify-content:space-between;font-size:11px;color:#8d86a8;margin:6px 0 0 52px}
-.ucols-empty{color:#8d86a8;font-size:12.5px;text-align:center;margin-top:-120px;margin-bottom:100px;pointer-events:none}
-.ulegend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:12px;color:#c5bed9}
-.ulegend:empty{display:none}
 .ukey{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:7px;vertical-align:0;flex:none}
 .hbars{display:flex;flex-direction:column;gap:6px}
 .hbar{display:block;text-align:left;background:transparent;border:0;border-radius:8px;padding:6px 8px;margin:0 -8px;width:calc(100% + 16px);font:inherit;color:inherit;cursor:default;outline:none}
@@ -13890,6 +13970,13 @@ button.hbar{cursor:pointer}
 .udetails>p{margin-top:0;margin-bottom:10px}
 .utip{position:fixed;z-index:200;pointer-events:none;background:#0f0c19;border:1px solid #352d55;border-radius:9px;padding:8px 11px;font-size:12px;line-height:1.55;color:#ece8f7;white-space:pre-line;max-width:320px;box-shadow:0 8px 24px rgba(0,0,0,.45);font-variant-numeric:tabular-nums}
 .utip[hidden]{display:none}
+.utip-h{font-weight:650;margin-bottom:4px;white-space:nowrap}
+.utip-row{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.utip-row>span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#c5bed9;max-width:200px}
+.utip-row>b{font-weight:600;margin-left:12px}
+.utip-row.total{border-bottom:1px solid #2a2342;padding-bottom:4px;margin-bottom:4px}
+.utip-row.total>span:nth-child(2){color:#ece8f7}
+.utip-foot{color:#8d86a8;margin-top:4px;white-space:nowrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;border-radius:9px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;border:1px solid transparent;transition:background .15s,border-color .15s,color .15s}
 .btn-primary{background:#8a7ee0;color:#14111f}
 .btn-primary:hover{background:#9c91ec}
@@ -14092,68 +14179,94 @@ window.lumaAskReason = function (form, message) {
 
   static const _adminUsagePanel = '''
 <div class="tab-panel" id="panel-usage">
-  <div class="card">
-    <label for="usageSearch">Search users by email</label>
-    <input id="usageSearch" class="usage-search" type="search" placeholder="Search email…" autocomplete="off">
-    <div id="usagePicker" class="usage-picker" aria-label="Choose a user"></div>
-    <div id="usageSearchEmpty" class="empty" hidden>No matching users.</div>
-  </div>
-  <div class="card">
-    <div class="usage-heading">
-      <h2 id="usageScope">All users</h2>
-      <button id="usageRefresh" type="button" class="btn btn-ghost btn-sm">Refresh</button>
+  <div class="ux-bar">
+    <div class="ux-heading">
+      <h2 id="usageScope" class="ux-scope">All users</h2>
+      <button id="usageClear" type="button" class="ux-clear" hidden aria-label="Show all users">All users ×</button>
+      <p id="usageStatus" class="ux-status" role="status">Loading usage…</p>
     </div>
-    <p id="usageStatus" class="usage-note" role="status">Loading usage…</p>
-    <div id="usageKpis" class="ukpis"></div>
-    <p id="usageAccount" class="usage-note"></p>
-    <p id="usageTracking" class="usage-note"></p>
-  </div>
-  <div class="ucharts">
-    <div class="card uchart uchart--wide">
-      <div class="uchart-head">
-        <div><h2 id="usageDailyTitle">AI tokens per day</h2>
-        <div class="usage-note" style="margin:2px 0 0">Last 30 days · UTC</div></div>
-        <div class="useg" id="usageDailyMetric" role="group" aria-label="Daily chart metric">
-          <button type="button" data-metric="tokens" aria-pressed="true">Tokens</button>
-          <button type="button" data-metric="calls" aria-pressed="false">Requests</button>
-          <button type="button" data-metric="cost" aria-pressed="false">Cost</button>
+    <div class="ux-filters">
+      <div class="useg ux-range" id="usageRange" role="group" aria-label="Time range">
+        <button type="button" data-range="24h" aria-pressed="false">24h</button>
+        <button type="button" data-range="7d" aria-pressed="false">7d</button>
+        <button type="button" data-range="30d" aria-pressed="true">30d</button>
+      </div>
+      <div class="ux-user" id="usageUser">
+        <label for="usageSearch" class="ux-sr">Search users by email</label>
+        <input id="usageSearch" class="ux-search" type="search" placeholder="Filter by user…" autocomplete="off" aria-controls="usagePicker">
+        <div class="ux-pop" id="usagePop" hidden>
+          <div id="usagePicker" class="usage-picker" aria-label="Choose a user"></div>
+          <div id="usageSearchEmpty" class="empty" hidden>No matching users.</div>
+          <div id="usagePickerMore" class="ux-more" hidden></div>
         </div>
       </div>
-      <div id="usageDaily"></div>
-      <div id="usageDailyLegend" class="ulegend"></div>
+      <button id="usageRefresh" type="button" class="btn btn-ghost btn-sm">Refresh</button>
     </div>
-    <div class="card uchart">
-      <div class="uchart-head"><h2>AI tokens by model</h2></div>
-      <div id="usageByModel" class="hbars"></div>
+  </div>
+  <div id="usageCards" class="ux-cards" aria-live="polite"></div>
+  <div id="usageLegend" class="ux-legend"></div>
+  <div class="card ux-card-flat">
+    <div class="ux-sec-head">
+      <h3>Models</h3>
+      <span class="ux-sub" id="usageModelsNote">Last 30 days</span>
     </div>
-    <div class="card uchart">
-      <div class="uchart-head"><h2>Storage by collection</h2></div>
-      <div id="usageByCollection" class="hbars"></div>
+    <div class="ux-scroll">
+      <table class="ux-table" id="usageModelsTable">
+        <thead><tr>
+          <th data-sort="model" aria-sort="none"><button type="button">Model</button></th>
+          <th data-sort="provider" aria-sort="none"><button type="button">Provider</button></th>
+          <th data-sort="calls" aria-sort="none" class="num"><button type="button">Requests</button></th>
+          <th data-sort="inputTokens" aria-sort="none" class="num"><button type="button">Prompt</button></th>
+          <th data-sort="outputTokens" aria-sort="none" class="num"><button type="button">Completion</button></th>
+          <th data-sort="costUsd" aria-sort="none" class="num"><button type="button">Cost</button></th>
+          <th data-sort="tokens" aria-sort="descending" class="ux-share-h"><button type="button">Share of tokens</button></th>
+        </tr></thead>
+        <tbody id="usageModelsRows"></tbody>
+      </table>
     </div>
-    <div class="card uchart" data-all-users>
-      <div class="uchart-head"><h2>Top accounts by storage</h2>
-      <span class="usage-note" style="margin:0">Click to open</span></div>
-      <div id="usageTopStorage" class="hbars"></div>
+  </div>
+  <div class="ux-grid">
+    <div class="card ux-card-flat">
+      <div class="ux-sec-head"><h3>By feature</h3><span class="ux-sub" id="usageFeaturesNote">Tokens · last 30 days</span></div>
+      <div id="usageByFeature" class="hbars"></div>
     </div>
-    <div class="card uchart" data-all-users>
-      <div class="uchart-head"><h2>Top accounts by AI tokens</h2>
-      <span class="usage-note" style="margin:0">Click to open</span></div>
+    <div class="card ux-card-flat" data-all-users>
+      <div class="ux-sec-head"><h3>Top accounts by AI tokens</h3><span class="ux-sub" id="usageTopAiNote">Click to open</span></div>
       <div id="usageTopAi" class="hbars"></div>
     </div>
   </div>
+  <div class="card ux-card-flat">
+    <div class="ux-sec-head">
+      <h3>Recent activity</h3>
+      <span class="ux-sub" id="usageRecentNote">Latest requests</span>
+    </div>
+    <div class="ux-scroll">
+      <table class="ux-table ux-log">
+        <thead><tr><th>Time</th><th>Account</th><th>Feature</th><th>Model</th><th class="num">Tokens in</th><th class="num">Tokens out</th><th class="num">Cost</th></tr></thead>
+        <tbody id="usageAiRecent"></tbody>
+      </table>
+    </div>
+    <button id="usageRecentMore" type="button" class="btn btn-ghost btn-sm ux-show-more" hidden></button>
+  </div>
+  <div class="section-label"><span>Storage &amp; transfer</span><span class="section-note" id="usageAccount"></span></div>
+  <div id="usageKpis" class="ukpis"></div>
+  <p id="usageTracking" class="usage-note ux-tracking"></p>
+  <div class="ux-grid">
+    <div class="card ux-card-flat">
+      <div class="ux-sec-head"><h3>Storage by collection</h3></div>
+      <div id="usageByCollection" class="hbars"></div>
+    </div>
+    <div class="card ux-card-flat" data-all-users>
+      <div class="ux-sec-head"><h3>Top accounts by storage</h3><span class="ux-sub">Click to open</span></div>
+      <div id="usageTopStorage" class="hbars"></div>
+    </div>
+  </div>
   <details class="card table-card udetails">
-    <summary>AI usage on your API keys <span class="usage-note">full table</span></summary>
+    <summary>AI usage on your API keys <span class="usage-note">all time, by feature</span></summary>
     <p class="usage-note">Every Assistant, Picture, AI Detector and Luma Support request the server answered with your keys. On-device models are not included.</p>
     <table>
       <thead><tr><th>Feature</th><th>Provider</th><th>Model</th><th>Requests</th><th>Input tokens</th><th>Output tokens</th><th>Total tokens</th><th>Last 7 days</th><th>Cost</th><th>Last used</th></tr></thead>
       <tbody id="usageAiModels"></tbody>
-    </table>
-  </details>
-  <details class="card table-card udetails">
-    <summary>Recent AI requests <span class="usage-note">last 50</span></summary>
-    <table>
-      <thead><tr><th>When</th><th>Account</th><th>Feature</th><th>Model</th><th>Input tokens</th><th>Output tokens</th><th>Total tokens</th><th>Cost</th></tr></thead>
-      <tbody id="usageAiRecent"></tbody>
     </table>
   </details>
   <details class="card table-card udetails">
@@ -14163,7 +14276,7 @@ window.lumaAskReason = function (form, message) {
       <tbody id="usageCollections"></tbody>
     </table>
   </details>
-  <p class="usage-note">AI usage is logged per request from when this tracking was added, kept for 180 days. Storage covers encrypted sync collections and their plan quota. App transfer estimates authenticated API payloads before compression. Streamed bodies, headers, TLS, WebSockets and other device traffic are excluded.</p>
+  <p class="usage-note">AI usage is logged per request from when this tracking was added, kept for 180 days; the charts cover up to 30 days (24h is per UTC hour, longer ranges per UTC day). Storage covers encrypted sync collections and their plan quota. App transfer estimates authenticated API payloads before compression. Streamed bodies, headers, TLS, WebSockets and other device traffic are excluded.</p>
   <div id="usageTip" class="utip" role="tooltip" hidden></div>
   <noscript><p class="empty">Enable JavaScript to search users and view usage.</p></noscript>
 </div>
@@ -14176,21 +14289,42 @@ window.lumaAskReason = function (form, message) {
   const $ = id => document.getElementById(id);
   const search = $('usageSearch');
   const picker = $('usagePicker');
+  const pop = $('usagePop');
+  const userBox = $('usageUser');
+  const pickerMore = $('usagePickerMore');
   const empty = $('usageSearchEmpty');
   const scope = $('usageScope');
+  const clearScope = $('usageClear');
   const status = $('usageStatus');
+  const cards = $('usageCards');
+  const legend = $('usageLegend');
   const kpis = $('usageKpis');
   const account = $('usageAccount');
   const tracking = $('usageTracking');
   const collectionsBody = $('usageCollections');
   const aiModelsBody = $('usageAiModels');
   const aiRecentBody = $('usageAiRecent');
+  const modelsBody = $('usageModelsRows');
+  const modelsTable = $('usageModelsTable');
   const refresh = $('usageRefresh');
   const tip = $('usageTip');
   const DAYS = 30;
+  const HOURS = 48;
   const DAY_MS = 86400000;
+  const HOUR_MS = 3600000;
+  const TOP_MODELS = 8;
+  const PICKER_LIMIT = 60;
+  const RECENT_LIMIT = 50;
+  const RECENT_FOLDED = 12;
+  const RANGES = {
+    '24h': { title: 'Last 24 hours', long: 'last 24 hours', prev: 'previous 24h' },
+    '7d': { title: 'Last 7 days', long: 'last 7 days', prev: 'previous 7d' },
+    '30d': { title: 'Last 30 days', long: 'last 30 days', prev: 'previous 30d' },
+  };
   // Fixed categorical order (validated for CVD on the dashboard's dark
-  // surface). A feature keeps its colour whichever user is shown.
+  // surface). Models take these by their rank over the last 30 days, so a
+  // model keeps its colour when the range changes; a feature keeps its own
+  // colour whichever user is shown.
   const PALETTE = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767'];
   const OTHER = '#6f688a';
   const knownFeatures = ['Assistant · Aurora', 'Assistant · Nebula', 'Assistant · Pulsar', 'Picture',
@@ -14267,16 +14401,68 @@ window.lumaAskReason = function (form, message) {
     if (className) element.className = className;
     return element;
   }
+  function moneyAxis(value) {
+    if (value <= 0) return '$0';
+    if (value >= 1000) return '$' + compact(value);
+    if (value >= 10) return '$' + Math.round(value);
+    if (value >= 1) return '$' + value.toFixed(1).replace(/\.0$/, '');
+    return '$' + value.toFixed(value >= 0.1 ? 2 : 4).replace(/\.?0+$/, '');
+  }
+  function countAxis(value) {
+    return value > 0 && value < 10 && value % 1 ? String(+value.toFixed(2)) : compact(value);
+  }
+  function hourMinute(ms) {
+    return new Date(ms).toISOString().slice(11, 16);
+  }
+  function ago(ms) {
+    const seconds = Math.max(0, (Date.now() - ms) / 1000);
+    if (seconds < 60) return 'just now';
+    if (seconds < 3600) return Math.floor(seconds / 60) + 'm ago';
+    if (seconds < 86400) return Math.floor(seconds / 3600) + 'h ago';
+    return Math.floor(seconds / 86400) + 'd ago';
+  }
+  function dot(color) {
+    const element = node('span', undefined, 'ux-dot');
+    element.style.background = color;
+    return element;
+  }
+  function emptyRow(body, text, span) {
+    const row = node('tr', undefined, 'ux-empty-row');
+    const cell = node('td', text, 'empty');
+    cell.colSpan = span;
+    row.append(cell);
+    body.append(row);
+  }
+  function numCell(text, tipText, strong) {
+    const cell = node('td', text, strong ? 'num ux-strong' : 'num');
+    if (tipText) cell.dataset.tip = tipText;
+    return cell;
+  }
 
   let users = [];
   let selectedEmail = null;
   let loading = false;
-  let dailyMetric = 'tokens';
-  let lastDaily = null;
+  let range = '30d';
+  let sortKey = 'tokens';
+  let sortDir = -1;
+  let current = null;
+  let recentExpanded = false;
+  const recentMore = $('usageRecentMore');
+  recentMore.addEventListener('click', () => {
+    recentExpanded = !recentExpanded;
+    if (current) renderStats();
+  });
 
-  // ---- Tooltip: any element with data-tip shows it on hover or focus.
+  // ---- Tooltip: any element with data-tip shows it on hover or focus; the
+  // chart columns register a builder for a richer, per-model breakdown.
+  const richTips = new WeakMap();
+  let tipTarget = null;
   function showTip(target, x, y) {
-    tip.textContent = target.dataset.tip;
+    if (target !== tipTarget) {
+      const build = richTips.get(target);
+      if (build) tip.replaceChildren(build()); else tip.textContent = target.dataset.tip;
+      tipTarget = target;
+    }
     tip.hidden = false;
     const box = tip.getBoundingClientRect();
     let left = x + 14, top = y + 14;
@@ -14285,44 +14471,470 @@ window.lumaAskReason = function (form, message) {
     tip.style.left = Math.max(8, left) + 'px';
     tip.style.top = Math.max(8, top) + 'px';
   }
+  function hideTip() {
+    tip.hidden = true;
+    tipTarget = null;
+  }
+  let hot = null;
+  function setHot(index) {
+    if (hot === index) return;
+    hot = index;
+    cards.querySelectorAll('.ux-col.is-hot').forEach(col => col.classList.remove('is-hot'));
+    if (index != null) {
+      cards.querySelectorAll('.ux-col[data-i="' + Number(index) + '"]').forEach(col => col.classList.add('is-hot'));
+    }
+  }
   panel.addEventListener('mousemove', event => {
     const target = event.target.closest('[data-tip]');
-    if (target) showTip(target, event.clientX, event.clientY); else tip.hidden = true;
+    if (target) showTip(target, event.clientX, event.clientY); else hideTip();
+    const col = event.target.closest('.ux-col');
+    setHot(col ? col.dataset.i : null);
   });
-  panel.addEventListener('mouseleave', () => { tip.hidden = true; });
+  panel.addEventListener('mouseleave', () => { hideTip(); setHot(null); });
   panel.addEventListener('focusin', event => {
     const target = event.target.closest('[data-tip]');
     if (!target) return;
     const rect = target.getBoundingClientRect();
     showTip(target, rect.left + rect.width / 2, rect.top + rect.height / 2);
   });
-  panel.addEventListener('focusout', () => { tip.hidden = true; });
+  panel.addEventListener('focusout', hideTip);
+  window.addEventListener('scroll', hideTip, { passive: true });
 
+  // ---- Legend: pointing at a model fades every other model in the charts.
+  function focusModel(key) {
+    cards.classList.toggle('ux-focus', key != null);
+    cards.querySelectorAll('.ux-stack>span').forEach(segment => {
+      segment.classList.toggle('is-on', key != null && segment.dataset.m === key);
+    });
+  }
+  legend.addEventListener('mouseover', event => {
+    const chip = event.target.closest('.ux-chip');
+    focusModel(chip ? chip.dataset.m : null);
+  });
+  legend.addEventListener('mouseleave', () => focusModel(null));
+  legend.addEventListener('focusin', event => {
+    const chip = event.target.closest('.ux-chip');
+    focusModel(chip ? chip.dataset.m : null);
+  });
+  legend.addEventListener('focusout', () => focusModel(null));
+
+  // ---- User scope: a compact search box with a dropdown of matches.
+  function setPop(open) {
+    pop.hidden = !open;
+    search.setAttribute('aria-expanded', String(open));
+  }
   function select(email) {
     selectedEmail = email;
-    picker.querySelectorAll('button').forEach(button => {
-      button.setAttribute('aria-pressed', String((button.dataset.email || null) === selectedEmail));
-    });
+    search.value = '';
+    setPop(false);
+    renderPicker();
     renderStats();
   }
   function renderPicker() {
     picker.replaceChildren();
-    function button(label, email) {
-      const element = node('button', label, 'btn btn-ghost btn-sm');
+    function option(label, email) {
+      const element = node('button', label, 'ux-opt');
       element.type = 'button';
       element.dataset.email = email || '';
       element.setAttribute('aria-pressed', String(selectedEmail === email));
-      element.addEventListener('click', () => select(selectedEmail === email ? null : email));
+      element.addEventListener('click', () => select(email));
       picker.append(element);
     }
-    button('All users', null);
     const query = search.value.trim().toLowerCase();
+    if (!query) option('All users', null);
     const matching = users.filter(user => user.email.toLowerCase().includes(query));
-    matching.forEach(user => button(user.email, user.email));
+    matching.slice(0, PICKER_LIMIT).forEach(user => option(user.email, user.email));
     empty.hidden = matching.length > 0 || !query;
+    const rest = matching.length - PICKER_LIMIT;
+    pickerMore.hidden = rest <= 0;
+    pickerMore.textContent = rest > 0 ? rest.toLocaleString() + ' more · keep typing to narrow down' : '';
+  }
+  search.addEventListener('click', () => { renderPicker(); setPop(true); });
+  search.addEventListener('input', () => { renderPicker(); setPop(true); });
+  search.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      setPop(false);
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      renderPicker();
+      setPop(true);
+      const first = picker.querySelector('button');
+      if (first) first.focus();
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      const query = search.value.trim().toLowerCase();
+      const match = query && users.find(user => user.email.toLowerCase().includes(query));
+      if (match) select(match.email);
+    }
+  });
+  picker.addEventListener('keydown', event => {
+    const buttons = Array.from(picker.querySelectorAll('button'));
+    const index = buttons.indexOf(document.activeElement);
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const next = index + (event.key === 'ArrowDown' ? 1 : -1);
+      if (next < 0) search.focus(); else if (buttons[next]) buttons[next].focus();
+    } else if (event.key === 'Escape') {
+      setPop(false);
+      search.focus();
+    }
+  });
+  pop.addEventListener('mousedown', event => event.preventDefault());
+  userBox.addEventListener('focusout', event => {
+    if (!userBox.contains(event.relatedTarget)) setPop(false);
+  });
+  document.addEventListener('mousedown', event => {
+    if (!userBox.contains(event.target)) setPop(false);
+  });
+  clearScope.addEventListener('click', () => select(null));
+  $('usageRange').addEventListener('click', event => {
+    const button = event.target.closest('button[data-range]');
+    if (!button || !RANGES[button.dataset.range]) return;
+    range = button.dataset.range;
+    $('usageRange').querySelectorAll('button').forEach(b =>
+      b.setAttribute('aria-pressed', String(b === button)));
+    renderStats();
+  });
+  modelsTable.querySelector('thead').addEventListener('click', event => {
+    const th = event.target.closest('th[data-sort]');
+    if (!th) return;
+    const key = th.dataset.sort;
+    if (key === sortKey) {
+      sortDir = -sortDir;
+    } else {
+      sortKey = key;
+      sortDir = key === 'model' || key === 'provider' ? 1 : -1;
+    }
+    if (current) renderModels(current);
+  });
+
+  // ---- Usage series ------------------------------------------------------
+  // A bucket is one slice of usage. Days come from the server's `daily`
+  // (last 30 UTC days), hours from `hourly` (last 48 UTC hours); both carry
+  // a per-model split that the stacked bars and the models table read.
+  function bucket() {
+    return { calls: 0, inputTokens: 0, outputTokens: 0, tokens: 0, costUsd: 0, hasCost: false };
+  }
+  function addUsage(target, source) {
+    target.calls += source.calls || 0;
+    target.inputTokens += source.inputTokens || 0;
+    target.outputTokens += source.outputTokens || 0;
+    target.tokens += source.tokens || 0;
+    if (source.costUsd != null && source.hasCost !== false) {
+      target.costUsd += source.costUsd;
+      target.hasCost = true;
+    }
+  }
+  function slot(startMs) {
+    return Object.assign(bucket(), { startMs: startMs, models: new Map(), features: new Map() });
+  }
+  function addSlot(target, source) {
+    addUsage(target, source);
+    const models = source.models ? Object.entries(source.models) : [['Unattributed', source]];
+    models.forEach(([name, usage]) => {
+      let item = target.models.get(name);
+      if (!item) {
+        item = bucket();
+        target.models.set(name, item);
+      }
+      addUsage(item, usage);
+    });
+    Object.entries(source.features || {}).forEach(([feature, tokens]) => {
+      target.features.set(feature, (target.features.get(feature) || 0) + tokens);
+    });
+  }
+  function series(list) {
+    const now = Date.now();
+    const today = Math.floor(now / DAY_MS) * DAY_MS;
+    const thisHour = Math.floor(now / HOUR_MS) * HOUR_MS;
+    const days = [];
+    const hours = [];
+    for (let i = DAYS - 1; i >= 0; i--) days.push(slot(today - i * DAY_MS));
+    for (let i = HOURS - 1; i >= 0; i--) hours.push(slot(thisHour - i * HOUR_MS));
+    const dayAt = new Map(days.map(d => [d.startMs, d]));
+    const hourAt = new Map(hours.map(h => [h.startMs, h]));
+    const previous = bucket();
+    list.forEach(user => {
+      const ai = user.ai || {};
+      (ai.daily || []).forEach(d => {
+        const target = dayAt.get(d.dayMs);
+        if (target) addSlot(target, d);
+      });
+      (ai.hourly || []).forEach(h => {
+        const target = hourAt.get(h.hourMs);
+        if (target) addSlot(target, h);
+      });
+      if (ai.previous30d) addUsage(previous, ai.previous30d);
+    });
+    return { days: days, hours: hours, previous: previous };
+  }
+  function sum(slots) {
+    const total = bucket();
+    slots.forEach(s => addUsage(total, s));
+    return total;
+  }
+  function forRange(s) {
+    if (range === '24h') {
+      return { slots: s.hours.slice(-24), previous: sum(s.hours.slice(0, 24)), hourly: true };
+    }
+    if (range === '7d') {
+      return { slots: s.days.slice(-7), previous: sum(s.days.slice(-14, -7)), hourly: false };
+    }
+    return { slots: s.days, previous: s.previous, hourly: false };
+  }
+  function modelRanking(s) {
+    const totals = new Map();
+    s.days.forEach(d => d.models.forEach((usage, name) => {
+      const total = totals.get(name) || bucket();
+      addUsage(total, usage);
+      totals.set(name, total);
+    }));
+    const colors = new Map();
+    Array.from(totals.entries())
+      .sort((a, b) => b[1].tokens - a[1].tokens || b[1].calls - a[1].calls || a[0].localeCompare(b[0]))
+      .slice(0, TOP_MODELS)
+      .forEach(([name], index) => colors.set(name, index));
+    return colors;
+  }
+  function modelColor(index) {
+    return index == null ? OTHER : PALETTE[index];
+  }
+  function splitByModel(s, key, colors) {
+    const parts = new Map();
+    s.models.forEach((usage, name) => {
+      const index = colors.get(name);
+      const partKey = index == null ? 'o' : String(index);
+      const part = parts.get(partKey) || {
+        key: partKey, label: index == null ? 'Other' : name, color: modelColor(index),
+        rank: index == null ? TOP_MODELS : index, value: 0, names: 0
+      };
+      part.value += usage[key] || 0;
+      part.names++;
+      parts.set(partKey, part);
+    });
+    return Array.from(parts.values()).sort((a, b) => a.rank - b.rank);
   }
 
   // ---- Chart pieces ------------------------------------------------------
+  const METRICS = [
+    { key: 'costUsd', label: 'Spend', value: money, axis: moneyAxis },
+    { key: 'tokens', label: 'Tokens', value: compact, axis: countAxis, exact: v => count(v) + ' tokens' },
+    { key: 'calls', label: 'Requests', value: count, axis: countAxis },
+  ];
+  function bucketLabel(ms, hourly) {
+    return hourly ? day(ms) + ', ' + hourMinute(ms) + ' UTC' : day(ms) + ' (UTC)';
+  }
+  function tipContent(label, metric, total, parts, s) {
+    const box = document.createDocumentFragment();
+    box.append(node('div', label, 'utip-h'));
+    const head = node('div', undefined, 'utip-row total');
+    head.append(dot('transparent'), node('span', metric.label), node('b', metric.value(total)));
+    box.append(head);
+    parts.filter(p => p.value > 0).sort((a, b) => b.value - a.value).forEach(p => {
+      const row = node('div', undefined, 'utip-row');
+      row.append(dot(p.color), node('span', p.key === 'o' ? 'Other (' + p.names + ')' : p.label),
+        node('b', metric.value(p.value)));
+      box.append(row);
+    });
+    const foot = [];
+    if (metric.key !== 'calls') foot.push(count(s.calls) + ' requests');
+    if (metric.key !== 'tokens') foot.push(compact(s.tokens) + ' tokens');
+    if (metric.key !== 'costUsd' && s.hasCost) foot.push(money(s.costUsd));
+    if (foot.length) box.append(node('div', foot.join(' · '), 'utip-foot'));
+    return box;
+  }
+  function chart(metric, view, colors, r) {
+    const wrap = node('div', undefined, 'ux-chart');
+    const yAxis = node('div', undefined, 'ux-y');
+    const plot = node('div', undefined, 'ux-plot');
+    const n = view.slots.length;
+    plot.style.gap = n > 24 ? '2px' : n > 10 ? '3px' : '8px';
+    const values = view.slots.map(s => s[metric.key]);
+    const highest = Math.max(0, ...values);
+    const max = niceMax(highest);
+    [0, 0.5, 1].forEach(f => {
+      const line = node('i', undefined, f === 0 ? 'ux-gl base' : 'ux-gl');
+      line.style.bottom = (f * 100) + '%';
+      plot.append(line);
+      const label = node('span', f === 0 || highest > 0 ? metric.axis(max * f) : '');
+      label.style.bottom = (f * 100) + '%';
+      yAxis.append(label);
+    });
+    view.slots.forEach((s, i) => {
+      const col = node('div', undefined, 'ux-col');
+      col.tabIndex = 0;
+      col.dataset.i = String(i);
+      const total = s[metric.key];
+      const parts = splitByModel(s, metric.key, colors);
+      const stack = node('div', undefined, 'ux-stack');
+      stack.style.height = (total / max * 100) + '%';
+      if (total > 0) stack.style.minHeight = '2px';
+      const partsTotal = parts.reduce((acc, p) => acc + Math.max(0, p.value), 0);
+      parts.forEach(p => {
+        if (p.value <= 0) return;
+        const segment = node('span');
+        segment.style.flex = (p.value / partsTotal * 100) + ' 1 0px';
+        segment.style.background = p.color;
+        segment.dataset.m = p.key;
+        stack.append(segment);
+      });
+      col.append(stack);
+      const label = bucketLabel(s.startMs, view.hourly);
+      col.dataset.tip = label + ' · ' + metric.label + ': ' + metric.value(total);
+      col.setAttribute('aria-label', col.dataset.tip);
+      richTips.set(col, () => tipContent(label, metric, total, parts, s));
+      plot.append(col);
+    });
+    if (!values.some(v => v > 0)) {
+      const noCost = metric.key === 'costUsd' && view.slots.some(s => s.calls > 0);
+      plot.append(node('div', noCost ? 'No cost reported in the ' + r.long : 'No requests in the ' + r.long, 'ux-chart-empty'));
+    }
+    const xAxis = node('div', undefined, 'ux-x');
+    const tick = ms => view.hourly ? hourMinute(ms) : day(ms);
+    [0, Math.floor((n - 1) / 2), n - 1].forEach(i => xAxis.append(node('span', tick(view.slots[i].startMs))));
+    wrap.append(yAxis, plot, xAxis);
+    return wrap;
+  }
+  function headlineCard(metric, view, total, colors, r) {
+    const element = node('div', undefined, 'ux-card');
+    const head = node('div', undefined, 'ux-card-head');
+    head.append(node('span', metric.label, 'ux-card-label'));
+    const now = total[metric.key];
+    const before = view.previous[metric.key];
+    const delta = node('span', undefined, 'ux-delta');
+    delta.hidden = true;
+    let sub;
+    if (metric.key === 'costUsd' && !total.hasCost && total.calls > 0) {
+      sub = 'No cost reported for these requests';
+    } else if (before > 0) {
+      const change = (now - before) / before * 100;
+      const size = Math.abs(change);
+      const direction = change >= 0.05 ? 'up' : change <= -0.05 ? 'down' : 'flat';
+      delta.hidden = false;
+      delta.classList.add(direction);
+      delta.textContent = (direction === 'up' ? '▲ ' : direction === 'down' ? '▼ ' : '') +
+        (size >= 10 ? Math.round(size).toLocaleString() : size.toFixed(1)) + '%';
+      delta.dataset.tip = 'Compared with the ' + r.prev + ': ' + metric.value(before);
+      sub = 'vs ' + metric.value(before) + ' in the ' + r.prev;
+    } else {
+      sub = now > 0 ? 'Nothing in the ' + r.prev + ' to compare' : 'Nothing in the ' + r.long;
+    }
+    head.append(delta);
+    const value = node('div', metric.value(now), 'ux-card-value');
+    if (metric.exact) value.dataset.tip = metric.exact(now);
+    element.append(head, value, node('div', sub, 'ux-card-sub'), chart(metric, view, colors, r));
+    return element;
+  }
+  function renderSkeleton() {
+    cards.replaceChildren();
+    METRICS.forEach(metric => {
+      const element = node('div', undefined, 'ux-card is-loading');
+      const head = node('div', undefined, 'ux-card-head');
+      head.append(node('span', metric.label, 'ux-card-label'));
+      const box = node('div', undefined, 'ux-chart');
+      const plot = node('div', undefined, 'ux-plot');
+      const base = node('i', undefined, 'ux-gl base');
+      base.style.bottom = '0';
+      plot.append(base);
+      box.append(node('div', undefined, 'ux-y'), plot, node('div', ' ', 'ux-x'));
+      element.append(head, node('div', '—', 'ux-card-value'), node('div', 'Loading…', 'ux-card-sub'), box);
+      cards.append(element);
+    });
+  }
+  function renderLegend(view, colors) {
+    legend.replaceChildren();
+    const present = new Map();
+    view.slots.forEach(s => s.models.forEach((usage, name) => {
+      if (!usage.calls && !usage.tokens) return;
+      const index = colors.get(name);
+      const key = index == null ? 'o' : String(index);
+      const item = present.get(key) || {
+        key: key, rank: index == null ? TOP_MODELS : index, label: name,
+        color: modelColor(index), names: new Set()
+      };
+      item.names.add(name);
+      present.set(key, item);
+    }));
+    Array.from(present.values()).sort((a, b) => a.rank - b.rank).forEach(item => {
+      const chip = node('span', undefined, 'ux-chip');
+      chip.tabIndex = 0;
+      chip.dataset.m = item.key;
+      const names = Array.from(item.names).sort();
+      chip.append(dot(item.color), node('span', item.key === 'o' ? 'Other (' + names.length + ')' : item.label));
+      chip.dataset.tip = item.key === 'o'
+        ? names.slice(0, 12).join('\n') + (names.length > 12 ? '\n+' + (names.length - 12) + ' more' : '')
+        : item.label;
+      legend.append(chip);
+    });
+  }
+  function rangeModels(view, list) {
+    const providers = new Map();
+    const features = new Map();
+    list.forEach(user => ((user.ai && user.ai.models) || []).forEach(m => {
+      if (!providers.has(m.model)) providers.set(m.model, new Set());
+      providers.get(m.model).add(m.upstream);
+      if (!features.has(m.model)) features.set(m.model, new Set());
+      features.get(m.model).add(m.feature);
+    }));
+    const rows = new Map();
+    view.slots.forEach(s => s.models.forEach((usage, name) => {
+      let row = rows.get(name);
+      if (!row) {
+        row = Object.assign(bucket(), {
+          model: name,
+          provider: Array.from(providers.get(name) || []).join(', ') || '—',
+          features: Array.from(features.get(name) || [])
+        });
+        rows.set(name, row);
+      }
+      addUsage(row, usage);
+    }));
+    return Array.from(rows.values()).filter(row => row.calls > 0 || row.tokens > 0);
+  }
+  function renderModels(state) {
+    const rows = state.models.slice();
+    const totalTokens = rows.reduce((s, row) => s + row.tokens, 0);
+    const valueOf = row => sortKey === 'costUsd' ? (row.hasCost ? row.costUsd : -1) : row[sortKey];
+    rows.sort((a, b) => {
+      const x = valueOf(a), y = valueOf(b);
+      const order = typeof x === 'string' ? x.localeCompare(y) : x - y;
+      return order * sortDir || b.tokens - a.tokens || a.model.localeCompare(b.model);
+    });
+    modelsTable.querySelectorAll('th[data-sort]').forEach(th => {
+      th.setAttribute('aria-sort', th.dataset.sort === sortKey ? (sortDir > 0 ? 'ascending' : 'descending') : 'none');
+    });
+    modelsBody.replaceChildren();
+    rows.forEach(row => {
+      const color = modelColor(state.colors.get(row.model));
+      const tr = node('tr');
+      const nameCell = node('td');
+      const model = node('div', undefined, 'ux-model');
+      const text = node('div');
+      text.append(node('div', row.model, 'ux-model-name'));
+      if (row.features.length) text.append(node('div', row.features.join(' · '), 'ux-model-sub'));
+      model.append(dot(color), text);
+      nameCell.append(model);
+      const share = pct(row.tokens, totalTokens);
+      const shareCell = node('td');
+      const bar = node('div', undefined, 'ux-share');
+      const track = node('div', undefined, 'ux-share-track');
+      const fill = node('span');
+      fill.style.width = Math.max(row.tokens > 0 ? 1 : 0, share) + '%';
+      fill.style.background = color;
+      track.append(fill);
+      bar.append(track, node('span', share.toFixed(share >= 10 || share === 0 ? 0 : 1) + '%', 'ux-share-n'));
+      shareCell.append(bar);
+      tr.append(nameCell, node('td', row.provider, 'ux-provider'),
+        numCell(count(row.calls)),
+        numCell(compact(row.inputTokens), count(row.inputTokens) + ' prompt tokens'),
+        numCell(compact(row.outputTokens), count(row.outputTokens) + ' completion tokens'),
+        numCell(row.hasCost ? money(row.costUsd) : '—', null, true), shareCell);
+      modelsBody.append(tr);
+    });
+    if (!rows.length) emptyRow(modelsBody, 'No AI requests in the ' + RANGES[range].long + '.', 7);
+  }
+
+  // ---- Storage pieces ----------------------------------------------------
   function meter(segments, title) {
     const bar = node('div', undefined, 'umeter');
     segments.forEach(([value, color, label]) => {
@@ -14343,18 +14955,6 @@ window.lumaAskReason = function (form, message) {
     if (extra) card.append(extra);
     if (foot) card.append(node('div', foot, 'ukpi-foot'));
     return card;
-  }
-  function sparkline(values, color, format) {
-    const max = Math.max(1, ...values.map(v => v.value));
-    const box = node('div', undefined, 'uspark');
-    values.forEach(v => {
-      const bar = node('span');
-      bar.style.height = Math.max(v.value > 0 ? 6 : 2, v.value / max * 100) + '%';
-      bar.style.background = v.value > 0 ? color : '#2b2444';
-      bar.dataset.tip = day(v.dayMs) + '\n' + format(v.value);
-      box.append(bar);
-    });
-    return box;
   }
   /// Horizontal bars: label above a track, value on the right. Rows past
   /// [limit] fold into one "Other" bar so the chart stays readable.
@@ -14405,107 +15005,19 @@ window.lumaAskReason = function (form, message) {
     for (const step of [1, 2, 2.5, 5, 10]) if (step * power >= value) return step * power;
     return 10 * power;
   }
-  /// The 30-day column chart. Tokens stack by feature; requests and cost are
-  /// a single series (the server doesn't split those by feature per day).
-  function renderDaily(daily) {
-    lastDaily = daily;
-    const container = $('usageDaily');
-    const legend = $('usageDailyLegend');
-    const metricLabel = { tokens: 'AI tokens', calls: 'AI requests', cost: 'AI cost' }[dailyMetric];
-    $('usageDailyTitle').textContent = metricLabel + ' per day';
-    const format = dailyMetric === 'cost' ? money : dailyMetric === 'calls' ? count : compact;
-    const valueOf = d => dailyMetric === 'cost' ? (d.costUsd || 0) : dailyMetric === 'calls' ? d.calls : d.tokens;
-    const featureTotals = new Map();
-    daily.forEach(d => Object.entries(d.features).forEach(([f, t]) =>
-      featureTotals.set(f, (featureTotals.get(f) || 0) + t)));
-    const features = Array.from(featureTotals.keys()).sort((a, b) => {
-      const ia = knownFeatures.indexOf(a), ib = knownFeatures.indexOf(b);
-      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
-    });
-    const max = niceMax(Math.max(0, ...daily.map(valueOf)));
-    container.replaceChildren();
-    const chart = node('div', undefined, 'ucols');
-    const yAxis = node('div', undefined, 'ucols-y');
-    [max, max / 2, 0].forEach(v => yAxis.append(node('span', format(v))));
-    const plot = node('div', undefined, 'ucols-plot');
-    [0, 50, 100].forEach(p => {
-      const line = node('i', undefined, 'ucols-grid');
-      line.style.bottom = p + '%';
-      plot.append(line);
-    });
-    daily.forEach(d => {
-      const column = node('div', undefined, 'ucol');
-      column.tabIndex = 0;
-      const total = valueOf(d);
-      const stack = node('div', undefined, 'ucol-stack');
-      stack.style.height = (total / max * 100) + '%';
-      let lines = [day(d.dayMs), metricLabel + ': ' + format(total)];
-      if (dailyMetric === 'tokens' && total > 0) {
-        features.forEach(f => {
-          const t = d.features[f] || 0;
-          if (!t) return;
-          const seg = node('span');
-          seg.style.flexGrow = String(t);
-          seg.style.background = featureColor(f);
-          stack.append(seg);
-        });
-        lines = lines.concat(features.filter(f => d.features[f])
-          .sort((a, b) => d.features[b] - d.features[a])
-          .map(f => '  ' + f + ': ' + compact(d.features[f])));
-      } else if (total > 0) {
-        const seg = node('span');
-        seg.style.flexGrow = '1';
-        seg.style.background = '#8a7ee0';
-        stack.append(seg);
-      }
-      if (dailyMetric !== 'calls') lines.push(count(d.calls) + ' requests');
-      column.dataset.tip = lines.join('\n');
-      column.append(stack);
-      plot.append(column);
-    });
-    chart.append(yAxis, plot);
-    const xAxis = node('div', undefined, 'ucols-x');
-    [0, Math.floor(DAYS / 2), DAYS - 1].forEach(i => xAxis.append(node('span', day(daily[i].dayMs))));
-    container.append(chart, xAxis);
-    if (!daily.some(d => d.calls > 0)) {
-      container.append(node('div', 'No AI requests in the last 30 days.', 'ucols-empty'));
-    }
-    legend.replaceChildren();
-    if (dailyMetric === 'tokens' && features.length > 1) {
-      features.forEach(f => {
-        const item = node('span', f);
-        const key = node('i', undefined, 'ukey');
-        key.style.background = featureColor(f);
-        item.prepend(key);
-        legend.append(item);
-      });
-    }
-  }
-  $('usageDailyMetric').addEventListener('click', event => {
-    const button = event.target.closest('button[data-metric]');
-    if (!button) return;
-    dailyMetric = button.dataset.metric;
-    $('usageDailyMetric').querySelectorAll('button').forEach(b =>
-      b.setAttribute('aria-pressed', String(b === button)));
-    if (lastDaily) renderDaily(lastDaily);
-  });
-
   function renderStats() {
     const selected = users.find(user => user.email === selectedEmail);
     const shown = selected ? [selected] : users;
     scope.textContent = selected ? selected.email : 'All users';
+    clearScope.hidden = !selected;
+    hideTip();
+    hot = null;
+    focusModel(null);
     let used = 0, quota = 0, uploaded = 0, downloaded = 0, requests = 0;
     let tracked = 0, since = null, collectionCount = 0;
     const collections = new Map();
     const aiModels = new Map();
     const aiRecent = [];
-    let aiCalls = 0, aiTokens = 0, aiTokens7d = 0, aiCost = null;
-    const today = Math.floor(Date.now() / DAY_MS) * DAY_MS;
-    const daily = [];
-    for (let i = DAYS - 1; i >= 0; i--) {
-      daily.push({ dayMs: today - i * DAY_MS, calls: 0, tokens: 0, costUsd: 0, features: {} });
-    }
-    const dailyByMs = new Map(daily.map(d => [d.dayMs, d]));
     shown.forEach(user => {
       used += user.usedBytes;
       quota += user.quotaBytes;
@@ -14544,25 +15056,37 @@ window.lumaAskReason = function (form, message) {
         if (model.costUsd != null) item.costUsd = (item.costUsd || 0) + model.costUsd;
         item.lastAtMs = Math.max(item.lastAtMs, model.lastAtMs);
         aiModels.set(key, item);
-        aiCalls += model.calls;
-        aiTokens += model.totalTokens;
-        aiTokens7d += model.tokens7d;
-        if (model.costUsd != null) aiCost = (aiCost || 0) + model.costUsd;
       });
-      (ai.daily || []).forEach(d => {
-        const target = dailyByMs.get(d.dayMs);
-        if (!target) return;
-        target.calls += d.calls;
-        target.tokens += d.tokens;
-        target.costUsd += d.costUsd || 0;
-        Object.entries(d.features || {}).forEach(([f, t]) => {
-          target.features[f] = (target.features[f] || 0) + t;
-        });
-      });
-      ai.recent.forEach(call => aiRecent.push(Object.assign({ email: user.email }, call)));
+      (ai.recent || []).forEach(call => aiRecent.push(Object.assign({ email: user.email }, call)));
     });
 
-    // ---- Headline tiles
+    // ---- Headline cards: spend, tokens and requests for the range, each
+    // stacked by model per day (or per hour for 24h).
+    const r = RANGES[range];
+    const s = series(shown);
+    const view = forRange(s);
+    const colors = modelRanking(s);
+    const total = sum(view.slots);
+    current = { colors: colors, models: rangeModels(view, shown) };
+    cards.replaceChildren();
+    METRICS.forEach(metric => cards.append(headlineCard(metric, view, total, colors, r)));
+    renderLegend(view, colors);
+    $('usageModelsNote').textContent = r.title + (view.hourly ? ' · per UTC hour' : ' · per UTC day');
+    renderModels(current);
+
+    const featureTotals = new Map();
+    view.slots.forEach(slot => slot.features.forEach((tokens, feature) => {
+      featureTotals.set(feature, (featureTotals.get(feature) || 0) + tokens);
+    }));
+    $('usageFeaturesNote').textContent = 'Tokens · ' + r.long;
+    hbars($('usageByFeature'), Array.from(featureTotals.entries())
+      .filter(([, tokens]) => tokens > 0)
+      .sort((a, b) => b[1] - a[1])
+      .map(([feature, tokens]) => ({ label: feature, value: tokens, color: featureColor(feature),
+        tip: pct(tokens, total.tokens).toFixed(1) + '% of tokens' })),
+      { format: v => compact(v) + ' tokens', empty: 'No AI requests in the ' + r.long + '.' });
+
+    // ---- Storage & transfer tiles
     kpis.replaceChildren();
     const usedPct = pct(used, quota);
     kpis.append(kpi('Storage', bytes(used), 'of ' + bytes(quota) + ' · ' + usedPct.toFixed(0) + '% used',
@@ -14574,13 +15098,6 @@ window.lumaAskReason = function (form, message) {
       meter([[pct(downloaded, transfer), '#8a7ee0', '↓ ' + bytes(downloaded) + ' downloaded'],
         [pct(uploaded, transfer), '#7ee08a', '↑ ' + bytes(uploaded) + ' uploaded']], 'Download vs upload'),
       '↓ ' + bytes(downloaded) + ' down · ↑ ' + bytes(uploaded) + ' up'));
-    const last7 = daily.slice(-7).reduce((s, d) => s + d.tokens, 0);
-    kpis.append(kpi('AI tokens', compact(aiTokens), count(aiTokens7d) + ' in the last 7 days',
-      sparkline(daily.map(d => ({ dayMs: d.dayMs, value: d.tokens })), '#3987e5', v => compact(v) + ' tokens'),
-      'Last 30 days, per day'));
-    kpis.append(kpi('AI requests & cost', count(aiCalls), money(aiCost) + ' reported cost',
-      sparkline(daily.map(d => ({ dayMs: d.dayMs, value: d.calls })), '#199e70', v => count(v) + ' requests'),
-      last7 > 0 ? 'Last 30 days, per day' : 'Nothing in the last 7 days'));
 
     account.textContent = selected
       ? 'Plan: ' + selected.planId + ' · Status: ' + selected.status +
@@ -14591,21 +15108,6 @@ window.lumaAskReason = function (form, message) {
       : 'Transfer recorded since ' + date(since) +
         (selected ? '.' : ' · ' + tracked + ' of ' + shown.length + ' accounts have recorded traffic.');
 
-    // ---- Charts
-    renderDaily(daily);
-    const byModel = new Map();
-    aiModels.forEach(m => {
-      const item = byModel.get(m.model) || { label: m.model, value: 0, calls: 0, features: new Set(), upstream: m.upstream };
-      item.value += m.totalTokens;
-      item.calls += m.calls;
-      item.features.add(m.feature);
-      byModel.set(m.model, item);
-    });
-    hbars($('usageByModel'), Array.from(byModel.values())
-      .sort((a, b) => b.value - a.value)
-      .map(m => ({ label: m.label, value: m.value,
-        tip: m.upstream + ' · ' + count(m.calls) + ' requests\n' + Array.from(m.features).join(', ') })),
-      { format: v => compact(v) + ' tokens', empty: 'No AI requests on your keys yet.' });
     const sorted = Array.from(collections.values()).sort((a, b) => b.size - a.size || a.name.localeCompare(b.name));
     hbars($('usageByCollection'), sorted.map(c => ({
       label: c.name, value: c.size,
@@ -14618,24 +15120,16 @@ window.lumaAskReason = function (form, message) {
         .map(u => ({ label: u.email, value: u.usedBytes, onClick: () => select(u.email),
           tip: pct(u.usedBytes, u.quotaBytes).toFixed(0) + '% of their ' + bytes(u.quotaBytes) + ' (' + u.planId + ')' })),
         { limit: 6, format: bytes, empty: 'No account stores anything yet.' });
-      hbars($('usageTopAi'), users.map(u => {
-        const models = (u.ai && u.ai.models) || [];
-        return { user: u, value: models.reduce((s, m) => s + m.totalTokens, 0), calls: models.reduce((s, m) => s + m.calls, 0) };
-      }).filter(r => r.value > 0)
-        .sort((a, b) => b.value - a.value)
-        .map(r => ({ label: r.user.email, value: r.value, onClick: () => select(r.user.email),
-          tip: count(r.calls) + ' requests' })),
-        { limit: 6, format: v => compact(v) + ' tokens', empty: 'No AI requests yet.' });
+      $('usageTopAiNote').textContent = r.title + ' · click to open';
+      hbars($('usageTopAi'), users.map(u => ({ user: u, usage: sum(forRange(series([u])).slots) }))
+        .filter(row => row.usage.tokens > 0 || row.usage.calls > 0)
+        .sort((a, b) => b.usage.tokens - a.usage.tokens || b.usage.calls - a.usage.calls)
+        .map(row => ({ label: row.user.email, value: row.usage.tokens, onClick: () => select(row.user.email),
+          tip: count(row.usage.calls) + ' requests' + (row.usage.hasCost ? ' · ' + money(row.usage.costUsd) : '') })),
+        { limit: 6, format: v => compact(v) + ' tokens', empty: 'No AI requests in the ' + r.long + '.' });
     }
 
     // ---- Full tables (collapsed by default)
-    function emptyRow(body, text, span) {
-      const row = node('tr');
-      const cell = node('td', text, 'empty');
-      cell.colSpan = span;
-      row.append(cell);
-      body.append(row);
-    }
     collectionsBody.replaceChildren();
     sorted.forEach(collection => {
       const share = pct(collection.size, used);
@@ -14667,16 +15161,47 @@ window.lumaAskReason = function (form, message) {
         aiModelsBody.append(row);
       });
     if (!aiModels.size) emptyRow(aiModelsBody, 'No AI requests on your keys yet.', 10);
+
+    // ---- Recent activity: the newest requests inside the range. The server
+    // sends each account's latest 25, so older ones in a busy range drop out.
+    const rangeStart = view.hourly ? Date.now() - 24 * HOUR_MS : view.slots[0].startMs;
+    const recent = aiRecent.filter(call => call.atMs >= rangeStart)
+      .sort((a, b) => b.atMs - a.atMs).slice(0, RECENT_LIMIT);
+    $('usageRecentNote').textContent = recent.length
+      ? 'Newest ' + recent.length + ' in the ' + r.long + (selected ? '' : ' · up to 25 per account')
+      : r.title;
     aiRecentBody.replaceChildren();
-    aiRecent.sort((a, b) => b.atMs - a.atMs).slice(0, 50).forEach(call => {
+    recentMore.hidden = recent.length <= RECENT_FOLDED;
+    recentMore.textContent = recentExpanded ? 'Show fewer' : 'Show all ' + recent.length;
+    recentMore.setAttribute('aria-expanded', String(recentExpanded));
+    recent.slice(0, recentExpanded ? RECENT_LIMIT : RECENT_FOLDED).forEach(call => {
       const row = node('tr');
-      row.append(node('td', date(call.atMs)), node('td', call.email), node('td', call.feature),
-        node('td', call.model), node('td', count(call.inputTokens)),
-        node('td', count(call.outputTokens)), node('td', count(call.totalTokens)),
-        node('td', money(call.costUsd)));
+      const when = node('td', ago(call.atMs), 'ux-time');
+      when.append(node('small', day(call.atMs) + ', ' + hourMinute(call.atMs)));
+      when.dataset.tip = date(call.atMs);
+      const who = node('td');
+      if (selected) {
+        who.textContent = call.email;
+      } else {
+        const open = node('button', call.email, 'ux-acct');
+        open.type = 'button';
+        open.addEventListener('click', () => select(call.email));
+        who.append(open);
+      }
+      const feature = node('td', call.feature, 'ux-feat');
+      const modelCell = node('td');
+      const model = node('div', undefined, 'ux-model');
+      const text = node('div');
+      text.append(node('div', call.model, 'ux-model-name'));
+      if (call.upstream) text.append(node('div', call.upstream, 'ux-model-sub'));
+      model.append(dot(modelColor(colors.get(call.model))), text);
+      modelCell.append(model);
+      row.append(when, who, feature, modelCell,
+        numCell(count(call.inputTokens)), numCell(count(call.outputTokens)),
+        numCell(money(call.costUsd), count(call.totalTokens) + ' tokens in total', true));
       aiRecentBody.append(row);
     });
-    if (!aiRecent.length) emptyRow(aiRecentBody, 'No AI requests yet.', 8);
+    if (!recent.length) emptyRow(aiRecentBody, 'No AI requests in the ' + r.long + '.', 7);
   }
   async function load() {
     if (loading) return;
@@ -14689,18 +15214,19 @@ window.lumaAskReason = function (form, message) {
       const data = await response.json();
       users = data.users.sort((a, b) => a.email.localeCompare(b.email));
       if (!users.some(user => user.email === selectedEmail)) selectedEmail = null;
-      renderPicker();
+      if (pop.hidden) renderPicker();
       renderStats();
       status.textContent = 'Updated ' + date(Date.now());
     } catch (error) {
       status.textContent = error.message || 'Could not load usage. Try refreshing.';
+      if (!current) cards.querySelectorAll('.ux-card-sub').forEach(sub => { sub.textContent = 'Unavailable'; });
     } finally {
       loading = false;
       refresh.disabled = false;
     }
   }
-  search.addEventListener('input', renderPicker);
   refresh.addEventListener('click', load);
+  renderSkeleton();
   load();
   setInterval(function () {
     if (panel.classList.contains('active') && !document.hidden) load();

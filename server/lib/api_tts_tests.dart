@@ -30,6 +30,8 @@ extension TtsTestsApi on Api {
     try {
       final req = await client.getUrl(Uri.parse(
           'https://openrouter.ai/api/v1/models?output_modalities=speech'));
+      openRouterAttributionHeaders(categories: kOpenRouterAudioCategories)
+          .forEach(req.headers.set);
       final res = await req.close().timeout(const Duration(seconds: 20));
       final body = await res.transform(utf8.decoder).join();
       if (res.statusCode != HttpStatus.ok) throw HttpException('${res.statusCode}');
@@ -224,8 +226,8 @@ extension TtsTestsApi on Api {
       try {
         final req = await client.postUrl(Uri.parse(_kTtsSpeechUrl));
         req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $key');
-        req.headers.set('HTTP-Referer', config.publicUrl);
-        req.headers.set('X-Title', 'luma');
+        openRouterAttributionHeaders(categories: kOpenRouterAudioCategories)
+            .forEach(req.headers.set);
         req.headers.contentType = ContentType.json;
         req.add(payload);
         final res = await req.close().timeout(const Duration(seconds: 60));
@@ -295,6 +297,8 @@ extension TtsTestsApi on Api {
         final req = await client.getUrl(Uri.parse(
             'https://openrouter.ai/api/v1/generation?id=${Uri.encodeQueryComponent(id)}'));
         req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $key');
+        openRouterAttributionHeaders(categories: kOpenRouterAudioCategories)
+            .forEach(req.headers.set);
         final res = await req.close().timeout(const Duration(seconds: 15));
         final body = await res.transform(utf8.decoder).join();
         if (res.statusCode == HttpStatus.ok) {

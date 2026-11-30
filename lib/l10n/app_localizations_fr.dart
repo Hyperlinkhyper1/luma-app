@@ -1871,6 +1871,18 @@ class LFr extends L {
   String get assistantSuggestNotePrompt => 'Enregistre une note qui dit ';
 
   @override
+  String get assistantHomeRecentArtifacts => 'Artefacts récents';
+
+  @override
+  String get assistantHomeViewAll => 'Tout afficher';
+
+  @override
+  String get assistantHomeProject => 'Projet';
+
+  @override
+  String get assistantHomeNoProject => 'Aucun projet';
+
+  @override
   String get assistantToggleSidebar => 'Afficher/masquer la barre latérale';
 
   @override

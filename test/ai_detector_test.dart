@@ -310,9 +310,12 @@ distributed teams.''';
           'secretary. The final document was approved in the autumn session.';
       final withTic = plain.replaceFirst(
           'The committee reviewed', 'Moreover, the committee reviewed');
+      // The extra word nudges the style model's averages by a hair, so the
+      // comparison allows for that; what must never happen is the missing
+      // tic pulling the plain text's score down by a visible amount.
       expect(
         AiDetectorEngine.analyze(withTic).score,
-        greaterThanOrEqualTo(AiDetectorEngine.analyze(plain).score),
+        greaterThanOrEqualTo(AiDetectorEngine.analyze(plain).score - 0.5),
       );
     });
 
@@ -320,10 +323,10 @@ distributed teams.''';
       final report = AiDetectorEngine.analyze(_aiText);
       const oneWay = {
         'claude', 'phrases', 'formatting', 'contrast', 'openers', 'em-dash',
-        'repeated-openers', 'passive',
+        'repeated-openers', 'passive', 'paragraphs',
       };
       const twoSided = {
-        'burstiness', 'extremes', 'paragraphs', 'contractions', 'voice',
+        'burstiness', 'extremes', 'contractions', 'voice',
       };
       for (final t in report.triggers) {
         if (oneWay.contains(t.id)) {
@@ -439,6 +442,52 @@ Let me know if you need anything further on this topic.''';
         final index = bands.indexOf(band(score));
         expect(index, greaterThan(lastIndex));
         lastIndex = index;
+      }
+    });
+
+    test('checks too short to measure are marked unmeasured', () {
+      // The score used to skip these by checking whether the explanation
+      // started with the English word "Needs", which silently stopped
+      // working in Dutch, French, Spanish and Chinese: there, every
+      // unmeasurable check voted "human" and dragged the score down.
+      final report = AiDetectorEngine.analyze(
+          'One short line. Another short line. A third one here.');
+      for (final t in report.triggers) {
+        if (!t.measured) expect(t.strength, 0, reason: t.id);
+      }
+      expect(
+        report.triggers.where((t) => !t.measured).map((t) => t.id),
+        containsAll(['burstiness', 'extremes', 'voice', 'contractions']),
+      );
+    });
+
+    test('the style model reads human asides as human', () {
+      // Same content, but the second version carries the parentheses,
+      // semicolons and trailing-off a person writes with; the model learned
+      // those are among the clearest signs of a human hand.
+      const tidy = 'The project started in March. The team chose a simple '
+          'design. The first version shipped after six weeks. Users asked '
+          'for a dark theme. The team added it in the next release. The '
+          'feedback was positive overall. The roadmap now focuses on speed. '
+          'The next release is planned for the summer.';
+      const human = 'The project started in March (late March, really). We '
+          'went with a simple design; nothing else fit the deadline. The '
+          'first version shipped after six weeks... more or less. People '
+          'asked for a dark theme, so we added it (finally). Feedback was '
+          'good overall; the roadmap is about speed now. Next release: '
+          'summer, if we are lucky.';
+      expect(
+        AiDetectorEngine.analyze(human).score,
+        lessThan(AiDetectorEngine.analyze(tidy).score),
+      );
+    });
+
+    test('style features are all finite on ordinary input', () {
+      final features = AiDetectorEngine.styleFeatures(_aiText);
+      for (final e in features.entries) {
+        if (e.value != null) {
+          expect(e.value!.isFinite, isTrue, reason: e.key);
+        }
       }
     });
   });

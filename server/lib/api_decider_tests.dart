@@ -55,6 +55,7 @@ extension DeciderTestsApi on Api {
     try {
       final req = await client.getUrl(Uri.parse(
           'https://openrouter.ai/api/v1/models?output_modalities=decisions'));
+      openRouterAttributionHeaders().forEach(req.headers.set);
       final res = await req.close().timeout(const Duration(seconds: 20));
       final body = await res.transform(utf8.decoder).join();
       if (res.statusCode != HttpStatus.ok) throw HttpException('${res.statusCode}');
@@ -334,8 +335,7 @@ extension DeciderTestsApi on Api {
         final req = await client.postUrl(Uri.parse(provider.endpoint));
         req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $key');
         if (provider == DeciderProvider.openrouter) {
-          req.headers.set('HTTP-Referer', config.publicUrl);
-          req.headers.set('X-Title', 'luma');
+          openRouterAttributionHeaders().forEach(req.headers.set);
         }
         req.headers.contentType = ContentType.json;
         req.add(utf8.encode(payload));

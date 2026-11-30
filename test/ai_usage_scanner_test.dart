@@ -169,4 +169,39 @@ void main() {
     expect(rows, hasLength(2));
     expect(rows.map((r) => r.messageId), containsAll(['m1', 'm2']));
   });
+
+  test('a record exported from a Claude Projects thread groups under its label',
+      () async {
+    // The minimal shape tool/export_claude_cloud_usage.py writes.
+    await writeLog(
+      'cloud-sess.jsonl',
+      [
+        jsonEncode({
+          'type': 'assistant',
+          'sessionId': 'cloud-sess',
+          'timestamp': '2026-11-30T20:57:01.863Z',
+          'cwd': 'Claude Projects/Luma general Project',
+          'effort': 'medium',
+          'message': {
+            'id': 'msg_cloud',
+            'model': 'claude-opus-5-5',
+            'usage': {
+              'input_tokens': 2,
+              'output_tokens': 216,
+              'cache_read_input_tokens': 59296,
+              'cache_creation_input_tokens': 22942,
+            },
+          },
+        }),
+      ],
+      mtime: DateTime(2026, 11, 30),
+    );
+
+    await scanner.scanDirectory(db, tempDir);
+
+    final row = (await db.select(db.aiUsageTurns).get()).single;
+    expect(row.project, 'Claude Projects/Luma general Project');
+    expect(row.cacheReadTokens, 59296);
+    expect(row.outputTokens, 216);
+  });
 }

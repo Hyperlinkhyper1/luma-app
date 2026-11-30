@@ -1854,6 +1854,18 @@ class LEn extends L {
   String get assistantSuggestNotePrompt => 'Save a note that says ';
 
   @override
+  String get assistantHomeRecentArtifacts => 'Recent artifacts';
+
+  @override
+  String get assistantHomeViewAll => 'View all';
+
+  @override
+  String get assistantHomeProject => 'Project';
+
+  @override
+  String get assistantHomeNoProject => 'No project';
+
+  @override
   String get assistantToggleSidebar => 'Toggle sidebar';
 
   @override

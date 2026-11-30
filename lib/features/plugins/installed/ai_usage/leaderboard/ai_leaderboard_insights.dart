@@ -204,6 +204,17 @@ class _FrontierMetricPicker extends StatelessWidget {
   }
 }
 
+// fl_chart lays the plot out as: axis name + reserved title strip on the left
+// and bottom, then the border. The overlay painters below draw the frontier
+// line, the log ticks and the point labels in the same pixel space, so these
+// numbers must stay in sync with the chart's FlTitlesData / FlBorderData.
+const double _kAxisNameSize = 16;
+const double _kLeftReserved = 34;
+const double _kBottomReserved = 20;
+const double _kBorderWidth = 1;
+const double _kFrontierRadius = 7;
+const double _kDominatedRadius = 5;
+
 class _FrontierChart extends StatelessWidget {
   const _FrontierChart({required this.models, required this.scoreMetric});
 
@@ -239,98 +250,422 @@ class _FrontierChart extends StatelessWidget {
     final frontier = frontierOf(models,
         costMetric: AiMetric.blendedPrice, scoreMetric: scoreMetric);
     final frontierIds = frontier.map((p) => p.model.id).toSet();
-
-    final logCosts = [for (final p in all) math.log(p.cost) / math.ln10];
-    final minLogX = logCosts.reduce(math.min) - 0.15;
-    final maxLogX = logCosts.reduce(math.max) + 0.15;
-    final scores = [for (final p in all) p.score];
-    final minY = scores.reduce(math.min);
-    final maxY = scores.reduce(math.max);
-    final yPad = (maxY - minY) * 0.12 + 1;
+    bool onFrontier(AiFrontierPoint p) => frontierIds.contains(p.model.id);
 
     double sx(double cost) => math.log(cost) / math.ln10;
+
+    final logCosts = [for (final p in all) sx(p.cost)];
+    final minX = logCosts.reduce(math.min) - 0.12;
+    final maxX = logCosts.reduce(math.max) + 0.12;
+    final xTicks = _logTicks(
+        math.pow(10, minX).toDouble(), math.pow(10, maxX).toDouble());
+
+    final scores = [for (final p in all) p.score];
+    final yAxis = _niceAxis(scores.reduce(math.min), scores.reduce(math.max));
+
+    // Dominated points first, so frontier dots always paint on top of them.
+    final ordered = [
+      ...all.where((p) => !onFrontier(p)),
+      ...all.where(onFrontier),
+    ];
+
+    final labelStyle = TextStyle(color: luma.textMuted, fontSize: 10);
 
     return LumaCard(
       child: SizedBox(
         height: 340,
-        child: ScatterChart(
-          ScatterChartData(
-            minX: minLogX,
-            maxX: maxLogX,
-            minY: minY - yPad,
-            maxY: maxY + yPad,
-            gridData: FlGridData(
-              show: true,
-              getDrawingHorizontalLine: (_) => FlLine(color: luma.border, strokeWidth: 1),
-              getDrawingVerticalLine: (_) => FlLine(color: luma.border, strokeWidth: 1),
-            ),
-            borderData: FlBorderData(show: true, border: Border.all(color: luma.border)),
-            titlesData: FlTitlesData(
-              topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-              rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-              bottomTitles: AxisTitles(
-                axisNameWidget: Text(t.aiLeaderboardInsightsBlendedCostAxis,
-                    style: TextStyle(color: luma.textMuted, fontSize: 11)),
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: 28,
-                  getTitlesWidget: (value, meta) => Text(
-                    formatPrice(math.pow(10, value).toDouble()) ?? '',
-                    style: TextStyle(color: luma.textMuted, fontSize: 10),
+        child: LayoutBuilder(builder: (context, constraints) {
+          final size = Size(constraints.maxWidth, constraints.maxHeight);
+          final plot = Rect.fromLTRB(
+            _kAxisNameSize + _kLeftReserved + _kBorderWidth,
+            _kBorderWidth,
+            size.width - _kBorderWidth,
+            size.height - _kAxisNameSize - _kBottomReserved - _kBorderWidth,
+          );
+          Offset toPx(double cost, double score) => Offset(
+                plot.left + (sx(cost) - minX) / (maxX - minX) * plot.width,
+                plot.bottom -
+                    (score - yAxis.min) / (yAxis.max - yAxis.min) * plot.height,
+              );
+
+          return Stack(
+            children: [
+              // Under the chart: grid ticks, frontier step line, labels. Kept
+              // underneath so hover tooltips always draw over them.
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _FrontierBackdropPainter(
+                    plot: plot,
+                    xTicks: [
+                      for (final v in xTicks)
+                        (x: toPx(v, yAxis.min).dx, label: _tickLabel(v)),
+                    ],
+                    frontier: [
+                      for (final p in frontier)
+                        (at: toPx(p.cost, p.score), label: p.model.name),
+                    ],
+                    dominated: [
+                      for (final p in all)
+                        if (!onFrontier(p)) toPx(p.cost, p.score),
+                    ],
+                    gridColor: luma.border,
+                    lineColor: luma.success,
+                    tickStyle: labelStyle,
+                    pointLabelStyle: TextStyle(
+                      color: luma.textSecondary,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    labelBackground: luma.surface,
                   ),
                 ),
               ),
-              leftTitles: AxisTitles(
-                axisNameWidget: Text(scoreMetric.label,
-                    style: TextStyle(color: luma.textMuted, fontSize: 11)),
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: 34,
-                  getTitlesWidget: (value, meta) =>
-                      Text(value.toStringAsFixed(0),
-                          style: TextStyle(color: luma.textMuted, fontSize: 10)),
-                ),
-              ),
-            ),
-            scatterSpots: [
-              for (final p in all)
-                ScatterSpot(
-                  sx(p.cost),
-                  p.score,
-                  dotPainter: FlDotCirclePainter(
-                    radius: frontierIds.contains(p.model.id) ? 8 : 5,
-                    color: frontierIds.contains(p.model.id)
-                        ? luma.success
-                        : luma.textMuted.withValues(alpha: 0.6),
-                    strokeWidth: frontierIds.contains(p.model.id) ? 1.5 : 0,
-                    strokeColor: luma.background,
+              ScatterChart(
+                ScatterChartData(
+                  minX: minX,
+                  maxX: maxX,
+                  minY: yAxis.min,
+                  maxY: yAxis.max,
+                  gridData: FlGridData(
+                    show: true,
+                    // Vertical lines sit at the log ticks, which aren't evenly
+                    // spaced, so the backdrop draws them.
+                    drawVerticalLine: false,
+                    horizontalInterval: yAxis.step,
+                    getDrawingHorizontalLine: (_) =>
+                        FlLine(color: luma.border, strokeWidth: 1),
+                  ),
+                  borderData: FlBorderData(
+                    show: true,
+                    border: Border.all(color: luma.border, width: _kBorderWidth),
+                  ),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                    rightTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                    bottomTitles: AxisTitles(
+                      axisNameSize: _kAxisNameSize,
+                      axisNameWidget: Text(
+                          t.aiLeaderboardInsightsBlendedCostAxis,
+                          style: TextStyle(
+                              color: luma.textMuted, fontSize: 11)),
+                      // Space only: the backdrop paints the log tick labels.
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: _kBottomReserved,
+                        interval: maxX - minX,
+                        getTitlesWidget: (_, _) => const SizedBox.shrink(),
+                      ),
+                    ),
+                    leftTitles: AxisTitles(
+                      axisNameSize: _kAxisNameSize,
+                      axisNameWidget: Text(scoreMetric.label,
+                          style: TextStyle(
+                              color: luma.textMuted, fontSize: 11)),
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: _kLeftReserved,
+                        interval: yAxis.step,
+                        getTitlesWidget: (value, meta) => SideTitleWidget(
+                          meta: meta,
+                          child: Text(
+                            value.toStringAsFixed(
+                                yAxis.step % 1 == 0 ? 0 : 1),
+                            style: labelStyle,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  scatterSpots: [
+                    for (final p in ordered)
+                      ScatterSpot(
+                        sx(p.cost),
+                        p.score,
+                        dotPainter: onFrontier(p)
+                            ? FlDotCirclePainter(
+                                radius: _kFrontierRadius,
+                                color: luma.success,
+                                strokeWidth: 2,
+                                strokeColor: luma.surface,
+                              )
+                            : FlDotCirclePainter(
+                                radius: _kDominatedRadius,
+                                // Translucent so stacked models read as a
+                                // darker cluster instead of one dot.
+                                color: luma.textSecondary
+                                    .withValues(alpha: 0.5),
+                                strokeWidth: 0,
+                              ),
+                      ),
+                  ],
+                  scatterTouchData: ScatterTouchData(
+                    touchSpotThreshold: 12,
+                    touchTooltipData: ScatterTouchTooltipData(
+                      getTooltipColor: (_) => luma.surfaceHover,
+                      tooltipBorder: BorderSide(color: luma.border),
+                      tooltipRoundedRadius: 8,
+                      tooltipPadding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      maxContentWidth: 240,
+                      fitInsideHorizontally: true,
+                      fitInsideVertically: true,
+                      getTooltipItems: (spot) {
+                        final match = all.firstWhere(
+                          (p) =>
+                              (sx(p.cost) - spot.x).abs() < 1e-6 &&
+                              (p.score - spot.y).abs() < 1e-6,
+                          orElse: () => all.first,
+                        );
+                        return ScatterTooltipItem(
+                          '${match.model.name}\n',
+                          textStyle: TextStyle(
+                            color: luma.textPrimary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          textAlign: TextAlign.start,
+                          children: [
+                            TextSpan(
+                              text: '${formatPrice(match.cost)}/M · '
+                                  '${scoreMetric.label} '
+                                  '${match.score.toStringAsFixed(1)}',
+                              style: TextStyle(
+                                color: luma.textSecondary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
+              ),
             ],
-            scatterTouchData: ScatterTouchData(
-              touchSpotThreshold: 12,
-              touchTooltipData: ScatterTouchTooltipData(
-                getTooltipColor: (_) => luma.surfaceHover,
-                getTooltipItems: (spot) {
-                  final match = all.firstWhere(
-                    (p) => (sx(p.cost) - spot.x).abs() < 1e-6 &&
-                        (p.score - spot.y).abs() < 1e-6,
-                    orElse: () => all.first,
-                  );
-                  return ScatterTooltipItem(
-                    '${match.model.name}\n'
-                    '${formatPrice(match.cost)}/M · ${scoreMetric.label} '
-                    '${match.score.toStringAsFixed(1)}',
-                    textStyle: TextStyle(color: luma.textPrimary, fontSize: 12),
-                  );
-                },
-              ),
-            ),
-          ),
-        ),
+          );
+        }),
       ),
     );
   }
+}
+
+/// Round-number ticks for a log axis spanning [lo]..[hi]: 1-2-5 per decade
+/// on a narrow range, 1-3 on a typical one, decades only on a very wide one.
+List<double> _logTicks(double lo, double hi) {
+  final decades = math.log(hi / lo) / math.ln10;
+  final mantissas = decades > 4.5
+      ? const [1.0]
+      : decades > 1.6
+          ? const [1.0, 3.0]
+          : const [1.0, 2.0, 5.0];
+  final ticks = <double>[];
+  final first = (math.log(lo) / math.ln10).floor();
+  final last = (math.log(hi) / math.ln10).ceil();
+  for (var k = first; k <= last; k++) {
+    for (final m in mantissas) {
+      final v = m * math.pow(10, k);
+      if (v >= lo && v <= hi) ticks.add(v);
+    }
+  }
+  return ticks;
+}
+
+String _tickLabel(double v) =>
+    v >= 1 ? '\$${v.round()}' : '\$${v.toStringAsPrecision(1)}';
+
+/// A linear axis on round numbers (1, 2, 2.5 or 5 × 10ⁿ steps, about seven
+/// of them) that never dips below zero for all-positive data and leaves a
+/// little headroom above the best score so its dot isn't clipped.
+({double min, double max, double step}) _niceAxis(double lo, double hi) {
+  final span = math.max(hi - lo, 1.0);
+  final raw = span / 7;
+  final mag = math.pow(10, (math.log(raw) / math.ln10).floor()).toDouble();
+  final norm = raw / mag;
+  final step = (norm <= 1
+          ? 1
+          : norm <= 2
+              ? 2
+              : norm <= 2.5
+                  ? 2.5
+                  : norm <= 5
+                      ? 5
+                      : 10) *
+      mag;
+  var min = (lo / step).floor() * step;
+  if (lo >= 0 && min < 0) min = 0;
+  var max = (hi / step).ceil() * step;
+  if (max - hi < step * 0.25) max += step;
+  return (min: min, max: max, step: step);
+}
+
+/// Paints everything the scatter chart can't: vertical grid lines and labels
+/// at uneven log ticks, the pareto frontier as a step line with the
+/// dominated region faintly shaded, and name labels on frontier models.
+class _FrontierBackdropPainter extends CustomPainter {
+  _FrontierBackdropPainter({
+    required this.plot,
+    required this.xTicks,
+    required this.frontier,
+    required this.dominated,
+    required this.gridColor,
+    required this.lineColor,
+    required this.tickStyle,
+    required this.pointLabelStyle,
+    required this.labelBackground,
+  });
+
+  final Rect plot;
+  final List<({double x, String label})> xTicks;
+  final List<({Offset at, String label})> frontier;
+  final List<Offset> dominated;
+  final Color gridColor;
+  final Color lineColor;
+  final TextStyle tickStyle;
+  final TextStyle pointLabelStyle;
+  final Color labelBackground;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    _paintTicks(canvas, size);
+
+    canvas.save();
+    canvas.clipRect(plot);
+    _paintFrontier(canvas);
+    canvas.restore();
+
+    _paintPointLabels(canvas);
+  }
+
+  void _paintTicks(Canvas canvas, Size size) {
+    final grid = Paint()
+      ..color = gridColor
+      ..strokeWidth = 1;
+    var lastRight = double.negativeInfinity;
+    for (final tick in xTicks) {
+      canvas.drawLine(
+          Offset(tick.x, plot.top), Offset(tick.x, plot.bottom), grid);
+      final tp = TextPainter(
+        text: TextSpan(text: tick.label, style: tickStyle),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final left =
+          (tick.x - tp.width / 2).clamp(0.0, size.width - tp.width);
+      // Skip a label rather than let two overlap on a narrow card.
+      if (left < lastRight + 6) continue;
+      tp.paint(canvas, Offset(left, plot.bottom + 5));
+      lastRight = left + tp.width;
+    }
+  }
+
+  void _paintFrontier(Canvas canvas) {
+    if (frontier.isEmpty) return;
+    final pts = [for (final p in frontier) p.at];
+
+    // A staircase, not straight segments: between two frontier models the
+    // best score you can actually buy is the cheaper one's, until the next
+    // model's price is reached. A diagonal would imply models that don't
+    // exist. The last step runs on to the right edge.
+    final line = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (var i = 1; i < pts.length; i++) {
+      line
+        ..lineTo(pts[i].dx, pts[i - 1].dy)
+        ..lineTo(pts[i].dx, pts[i].dy);
+    }
+    line.lineTo(plot.right, pts.last.dy);
+
+    final shade = Path.from(line)
+      ..lineTo(plot.right, plot.bottom)
+      ..lineTo(pts.first.dx, plot.bottom)
+      ..close();
+    canvas.drawPath(shade, Paint()..color = lineColor.withValues(alpha: 0.06));
+    canvas.drawPath(
+      line,
+      Paint()
+        ..color = lineColor.withValues(alpha: 0.75)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  /// Greedy placement: try a few spots around each frontier dot and take the
+  /// first that stays inside the plot and clear of other labels and dots.
+  /// A label that fits nowhere is dropped; hovering still names the model.
+  void _paintPointLabels(Canvas canvas) {
+    const gap = 4.0;
+    const padX = 4.0;
+    const padY = 1.5;
+    final dotRects = [
+      for (final p in frontier)
+        Rect.fromCircle(center: p.at, radius: _kFrontierRadius + 1),
+    ];
+    final grayRects = [
+      for (final p in dominated)
+        Rect.fromCircle(center: p, radius: _kDominatedRadius),
+    ];
+    final placed = <Rect>[];
+    final bounds = plot.deflate(2);
+
+    for (final p in frontier) {
+      final tp = TextPainter(
+        text: TextSpan(text: p.label, style: pointLabelStyle),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+        ellipsis: '…',
+      )..layout(maxWidth: 140);
+      final w = tp.width + padX * 2;
+      final h = tp.height + padY * 2;
+      final c = p.at;
+      const r = _kFrontierRadius;
+      final candidates = [
+        Rect.fromLTWH(c.dx - w / 2, c.dy - r - gap - h, w, h), // above
+        Rect.fromLTWH(c.dx + r + gap, c.dy - h / 2, w, h), // right
+        Rect.fromLTWH(c.dx - r - gap - w, c.dy - h / 2, w, h), // left
+        Rect.fromLTWH(c.dx - w / 2, c.dy + r + gap, w, h), // below
+        Rect.fromLTWH(c.dx - w, c.dy - r - gap - h, w, h), // above-left
+        Rect.fromLTWH(c.dx, c.dy + r + gap, w, h), // below-right
+      ];
+
+      bool fits(Rect rect, {required bool avoidGray}) {
+        if (!bounds.contains(rect.topLeft) ||
+            !bounds.contains(rect.bottomRight)) {
+          return false;
+        }
+        final padded = rect.inflate(1);
+        if (placed.any(padded.overlaps)) return false;
+        if (dotRects.any(padded.overlaps)) return false;
+        if (avoidGray && grayRects.any(padded.overlaps)) return false;
+        return true;
+      }
+
+      // Prefer a clean spot; settle for one over grey dots before giving up.
+      final spot = candidates
+              .where((rect) => fits(rect, avoidGray: true))
+              .firstOrNull ??
+          candidates.where((rect) => fits(rect, avoidGray: false)).firstOrNull;
+      if (spot == null) continue;
+
+      placed.add(spot);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(spot, const Radius.circular(4)),
+        Paint()..color = labelBackground.withValues(alpha: 0.85),
+      );
+      tp.paint(canvas, Offset(spot.left + padX, spot.top + padY));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FrontierBackdropPainter old) =>
+      old.plot != plot ||
+      old.frontier != frontier ||
+      old.dominated != dominated ||
+      old.xTicks != xTicks ||
+      old.gridColor != gridColor ||
+      old.lineColor != lineColor ||
+      old.labelBackground != labelBackground;
 }
 
 // ─── Best by task ───────────────────────────────────────────────────────────

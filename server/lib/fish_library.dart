@@ -9,6 +9,7 @@ import 'package:shelf/shelf.dart';
 import 'ai_mode_routing.dart';
 import 'benchmark_github.dart' show GithubTransport;
 import 'fish_species_file.dart';
+import 'openrouter_attribution.dart';
 import 'util.dart';
 import 'wiki_flags.dart';
 
@@ -54,7 +55,6 @@ class FishLibrary {
     AiTransport? ai,
     LuauRunner? luau,
     this.aiKey,
-    this.publicUrl = '',
     DateTime Function()? clock,
     Duration batchPollInterval = const Duration(minutes: 1),
   })  : _environment = environment ?? Platform.environment,
@@ -72,7 +72,6 @@ class FishLibrary {
   final Duration _batchPollInterval;
   final LuauRunner? _luauOverride;
   final DateTime Function() _clock;
-  final String publicUrl;
 
   /// The operator's key for an AI provider, or null when it has none.
   final String? Function(AiUpstream upstream)? aiKey;
@@ -984,10 +983,7 @@ class FishLibrary {
     final headers = {
       'Authorization': 'Bearer $key',
       'Content-Type': 'application/json',
-      if (upstream == AiUpstream.openrouter) ...{
-        'HTTP-Referer': publicUrl,
-        'X-Title': 'luma fish editor',
-      },
+      if (upstream == AiUpstream.openrouter) ...openRouterAttributionHeaders(),
     };
     final decoded = batch
         ? await _batchChat(job, body, headers)

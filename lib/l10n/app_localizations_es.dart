@@ -1865,6 +1865,18 @@ class LEs extends L {
   String get assistantSuggestNotePrompt => 'Guarda una nota que diga ';
 
   @override
+  String get assistantHomeRecentArtifacts => 'Artefactos recientes';
+
+  @override
+  String get assistantHomeViewAll => 'Ver todo';
+
+  @override
+  String get assistantHomeProject => 'Proyecto';
+
+  @override
+  String get assistantHomeNoProject => 'Sin proyecto';
+
+  @override
   String get assistantToggleSidebar => 'Mostrar/ocultar barra lateral';
 
   @override
