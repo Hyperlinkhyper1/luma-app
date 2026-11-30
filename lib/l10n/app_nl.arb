@@ -12259,5 +12259,11 @@
   "mcLauncherStopInstance": "{name} stoppen",
   "mcLauncherSwitchAccount": "Ander account",
   "mcLauncherViewInstance": "Instantie bekijken",
-  "mcLauncherYourStats": "Jouw statistieken"
+  "mcLauncherYourStats": "Jouw statistieken",
+  "airportErrorAirlineRefuses": "{carrier} tekent niet met je luchthaven tot het vertrouwen hersteld is.",
+  "sceneAirlineTycoonStanding": "Reputatie {percent}%",
+  "sceneAirlineTycoonAirportRating": "Luchthavenscore: {percent}%",
+  "sceneAirlineTycoonAirportRatingNew": "Luchthavenscore: nog geen maatschappij heeft hier gevlogen",
+  "sceneAirlineTycoonStandingPay": "{change} vergoeding door je reputatie",
+  "sceneAirlineTycoonStandingHelp": "Maatschappijen beoordelen elke vlucht. Tevreden passagiers en vluchten op tijd verhogen je reputatie en wat ze betalen. Geannuleerde, niet-geplande of late vluchten verlagen die, en onder 25% tekent een maatschappij niet meer tot ze het vergeten is."
 }

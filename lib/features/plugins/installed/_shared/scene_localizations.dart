@@ -74,6 +74,15 @@ Map<String, String> sceneKeyStrings(L t, String scene) => switch (scene) {
     "sceneAirlineTycoonCancelPenalty": t.sceneAirlineTycoonCancelPenalty(
       "{cost}",
     ),
+    "sceneAirlineTycoonStanding": t.sceneAirlineTycoonStanding("{percent}"),
+    "sceneAirlineTycoonAirportRating": t.sceneAirlineTycoonAirportRating(
+      "{percent}",
+    ),
+    "sceneAirlineTycoonAirportRatingNew": t.sceneAirlineTycoonAirportRatingNew,
+    "sceneAirlineTycoonStandingPay": t.sceneAirlineTycoonStandingPay(
+      "{change}",
+    ),
+    "sceneAirlineTycoonStandingHelp": t.sceneAirlineTycoonStandingHelp,
     "sceneAirlineTycoonDemolishFacilityQuestion": t
         .sceneAirlineTycoonDemolishFacilityQuestion("{facility}"),
     "sceneAirlineTycoonDemolishRefund": t.sceneAirlineTycoonDemolishRefund(

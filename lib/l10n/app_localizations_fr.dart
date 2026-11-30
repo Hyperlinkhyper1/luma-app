@@ -43655,4 +43655,32 @@ class LFr extends L {
 
   @override
   String get mcLauncherYourStats => 'Vos statistiques';
+
+  @override
+  String airportErrorAirlineRefuses(String carrier) {
+    return '$carrier ne signera plus avec votre aéroport tant que sa confiance n\'est pas rétablie.';
+  }
+
+  @override
+  String sceneAirlineTycoonStanding(String percent) {
+    return 'Réputation $percent %';
+  }
+
+  @override
+  String sceneAirlineTycoonAirportRating(String percent) {
+    return 'Note de l\'aéroport : $percent %';
+  }
+
+  @override
+  String get sceneAirlineTycoonAirportRatingNew =>
+      'Note de l\'aéroport : aucune compagnie n\'a encore volé ici';
+
+  @override
+  String sceneAirlineTycoonStandingPay(String change) {
+    return '$change de rémunération grâce à votre réputation';
+  }
+
+  @override
+  String get sceneAirlineTycoonStandingHelp =>
+      'Les compagnies notent chaque vol. Les vols à l\'heure avec des passagers satisfaits améliorent votre réputation et leur rémunération. Les vols annulés, non planifiés ou en retard la font baisser, et sous 25 % une compagnie cesse de signer jusqu\'à ce qu\'elle oublie.';
 }

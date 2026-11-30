@@ -43574,4 +43574,32 @@ class LEs extends L {
 
   @override
   String get mcLauncherYourStats => 'Tus estadísticas';
+
+  @override
+  String airportErrorAirlineRefuses(String carrier) {
+    return '$carrier no firmará con tu aeropuerto hasta que recupere su confianza.';
+  }
+
+  @override
+  String sceneAirlineTycoonStanding(String percent) {
+    return 'Reputación $percent%';
+  }
+
+  @override
+  String sceneAirlineTycoonAirportRating(String percent) {
+    return 'Valoración del aeropuerto: $percent%';
+  }
+
+  @override
+  String get sceneAirlineTycoonAirportRatingNew =>
+      'Valoración del aeropuerto: ninguna aerolínea ha volado aquí todavía';
+
+  @override
+  String sceneAirlineTycoonStandingPay(String change) {
+    return '$change de pago por tu reputación';
+  }
+
+  @override
+  String get sceneAirlineTycoonStandingHelp =>
+      'Las aerolíneas valoran cada vuelo. Los vuelos puntuales y con pasajeros contentos suben su reputación y lo que pagan. Los vuelos cancelados, sin planificar o con retraso la bajan, y por debajo del 25% la aerolínea deja de firmar hasta que lo olvide.';
 }

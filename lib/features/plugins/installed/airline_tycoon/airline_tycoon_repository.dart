@@ -1086,7 +1086,13 @@ class AirlineTycoonRepository extends ChangeNotifier
             },
       'offers': [
         for (final o in world.offers)
-          {...o.toJson(), 'blockedReason': world.contractBlocker(o.id)},
+          {
+            ...o.toJson(),
+            'blockedReason': world.contractBlocker(o.id),
+            'standing': world.standingOf(o.carrier),
+            'standingPay':
+                standingFeeMultiplier(world.standingOf(o.carrier)) - 1,
+          },
       ],
       'rules': {
         'slots': {

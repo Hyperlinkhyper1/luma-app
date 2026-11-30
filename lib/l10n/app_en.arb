@@ -26154,5 +26154,39 @@
   },
   "mcLauncherSwitchAccount": "Switch account",
   "mcLauncherViewInstance": "View instance",
-  "mcLauncherYourStats": "Your stats"
+  "mcLauncherYourStats": "Your stats",
+  "airportErrorAirlineRefuses": "{carrier} won't sign with your airport until its standing recovers.",
+  "@airportErrorAirlineRefuses": {
+    "placeholders": {
+      "carrier": {
+        "type": "String"
+      }
+    }
+  },
+  "sceneAirlineTycoonStanding": "Standing {percent}%",
+  "@sceneAirlineTycoonStanding": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "sceneAirlineTycoonAirportRating": "Airport rating: {percent}%",
+  "@sceneAirlineTycoonAirportRating": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "sceneAirlineTycoonAirportRatingNew": "Airport rating: no airline has flown here yet",
+  "sceneAirlineTycoonStandingPay": "{change} pay for your standing",
+  "@sceneAirlineTycoonStandingPay": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "sceneAirlineTycoonStandingHelp": "Airlines rate every flight. Happy, on-time flights raise their standing and what they pay. Cancelled, unplanned or late flights lower it, and below 25% an airline stops signing until it forgets."
 }

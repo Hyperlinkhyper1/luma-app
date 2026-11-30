@@ -1514,6 +1514,10 @@ void main() {
       expect(penalties.single['amount'], -7 * c.offer.penalty);
       expect(airline.cashEur, lessThan(cash));
       expect(world.contractBlocker('coastal'), isNull);
+      expect(
+        world.standingOf('Coastal Connect'),
+        closeTo(standingStart - .2, .02),
+      );
     });
 
     test('the market is the same everywhere and forgets signed offers', () {
@@ -1573,6 +1577,70 @@ void main() {
       expect(c.offer.id, 'coastal');
       expect(c.remaining, 0);
       expect(c.satisfaction, .9);
+    });
+  });
+
+  group('airline standing', () {
+    test('every airline starts neutral and pays the listed price', () {
+      expect(world.airportRating, isNull);
+      expect(world.standingOf('Coastal Connect'), standingStart);
+      expect(world.offer('coastal')!.fee, airportOffers.first.fee);
+    });
+
+    test('well served flights raise standing and the next price', () {
+      expect(signAndPlace(world, airline, 'coastal'), isNull);
+      world.advance(3 * 1440, airline, catalog);
+      final after = world.standingOf('Coastal Connect');
+      expect(after, greaterThan(standingStart));
+      expect(world.airportRating, after);
+      expect(
+        world.offers.firstWhere((o) => o.id == 'coastal').fee,
+        greaterThan(airportOffers.first.fee),
+      );
+    });
+
+    test('a signed contract keeps the price it was signed at', () {
+      expect(world.acceptContract(airline, 'coastal'), isNull);
+      final signedFee = world.contracts.single.offer.fee;
+      world.standing['Coastal Connect'] = 1;
+      expect(world.contracts.single.offer.fee, signedFee);
+      expect(
+        world.offer('coastal')!.fee,
+        (airportOffers.first.fee * 1.2 / 100).round() * 100,
+      );
+    });
+
+    test('cancelling burns the airline until it forgets', () {
+      expect(world.acceptContract(airline, 'coastal'), isNull);
+      expect(world.cancelContract(airline, world.contracts.single.id), isNull);
+      // Seven unplanned flights: far below the refusal line.
+      expect(world.standingOf('Coastal Connect'), lessThan(standingRefuse));
+      expect(world.contractBlocker('coastal'), contains('Coastal Connect'));
+      expect(world.offer('coastal')!.fee, lessThan(airportOffers.first.fee));
+      var days = 0;
+      while (world.contractBlocker('coastal') != null && days < 60) {
+        world.advance(1440, airline, catalog);
+        days++;
+      }
+      expect(days, inInclusiveRange(1, 30));
+      expect(world.standingOf('Coastal Connect'), lessThan(standingStart));
+    });
+
+    test('standing survives a save and ignores junk', () {
+      world.standing['Coastal Connect'] = .8;
+      final json = world.toJson();
+      expect(json['rating'], .8);
+      final copy = AirportWorld.fromJson(
+        jsonDecode(jsonEncode(json)) as Map<String, Object?>,
+      );
+      expect(copy.standingOf('Coastal Connect'), .8);
+      final junk = {
+        ...json,
+        'standing': {'A': 'high', 'B': 7, 'C': double.nan},
+      };
+      final cleaned = AirportWorld.fromJson(junk);
+      expect(cleaned.standing.keys, ['B']);
+      expect(cleaned.standingOf('B'), 1);
     });
   });
 }

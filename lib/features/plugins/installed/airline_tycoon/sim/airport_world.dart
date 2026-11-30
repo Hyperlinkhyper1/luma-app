@@ -1365,6 +1365,24 @@ class AirportWorld {
 
   /// Generated offers already signed; they leave the market for good.
   final Set<String> signedOffers = {};
+
+  /// What each airline thinks of the airport, 0 to 1, keyed by carrier name.
+  /// Missing means it has not worked here yet ([standingStart]). Every flight
+  /// it sends moves it; cancelled and lapsed flights pull it down hard.
+  final Map<String, double> standing = {};
+
+  double standingOf(String carrier) => standing[carrier] ?? standingStart;
+
+  void _nudgeStanding(String carrier, double delta) {
+    standing[carrier] = (standingOf(carrier) + delta).clamp(0.0, 1.0);
+  }
+
+  /// The average standing of every airline that has worked with the airport,
+  /// or null before the first one has.
+  double? get airportRating => standing.isEmpty
+      ? null
+      : standing.values.reduce((a, b) => a + b) / standing.length;
+
   String? lastError;
   int get day => time ~/ 1440 + 1;
   String _id(String prefix) => '$prefix${nextId++}';
@@ -2378,12 +2396,16 @@ class AirportWorld {
 
   /// Offers open for signing today: the permanent starter offers plus what
   /// airlines published in the last two days.
+  /// Each is priced by the carrier's current standing with the airport.
   List<AirportOffer> get offers => [
-    ...airportOffers,
-    for (var d = math.max(1, day - 2); d <= day; d++)
-      ...offersPublishedOn(
-        d,
-      ).where((o) => o.expiresDay! >= day && !signedOffers.contains(o.id)),
+    for (final o in [
+      ...airportOffers,
+      for (var d = math.max(1, day - 2); d <= day; d++)
+        ...offersPublishedOn(
+          d,
+        ).where((o) => o.expiresDay! >= day && !signedOffers.contains(o.id)),
+    ])
+      o.priced(standingFeeMultiplier(standingOf(o.carrier))),
   ];
 
   AirportOffer? offer(String id) {
@@ -2403,6 +2425,9 @@ class AirportWorld {
     if (o == null) return currentL.airportErrorOfferGone;
     if (contracts.any((c) => c.offerId == offerId && _contractOpen(c))) {
       return currentL.airportErrorContractFlying;
+    }
+    if (standingOf(o.carrier) < standingRefuse) {
+      return currentL.airportErrorAirlineRefuses(o.carrier);
     }
     return _requirements(o);
   }
@@ -2783,6 +2808,8 @@ class AirportWorld {
         -unplaced * c.offer.penalty,
         '${c.carrier}: $unplaced unplanned flights',
       );
+      // Walking away from a whole series burns the airline for a few days.
+      _nudgeStanding(c.carrier, -math.min(.3, .05 * unplaced));
     }
     return null;
   }
@@ -2796,6 +2823,7 @@ class AirportWorld {
     if (c != null) {
       _book(airline, 'penalty', -c.offer.penalty, '${f.carrier}: $why');
       c.satisfaction = (c.satisfaction - .08).clamp(0, 1);
+      _nudgeStanding(c.carrier, -.08);
     }
     reservations.removeWhere((key, value) => value == f.id);
     passengers.removeWhere((p) => p.flightId == f.id);
@@ -2864,12 +2892,22 @@ class AirportWorld {
       final missed = c.remaining;
       c.lapsed += missed;
       c.satisfaction = (c.satisfaction - .1 * missed).clamp(0, 1);
+      // Forgetting to plan stings, but on its own never makes it refuse.
+      _nudgeStanding(c.carrier, -math.min(.2, .1 * missed));
       _book(
         airline,
         'penalty',
         -missed * c.offer.penalty,
         '${c.carrier}: $missed flights never planned',
       );
+    }
+    // Airlines slowly forget: a grudge fades back towards neutral faster
+    // than goodwill does, so a refusing airline returns after a while.
+    for (final e in standing.entries.toList()) {
+      final s = e.value;
+      standing[e.key] = s < standingStart
+          ? math.min(standingStart, s + .01)
+          : math.max(standingStart, s - .002);
     }
     _book(
       airline,
@@ -3920,7 +3958,8 @@ class AirportWorld {
           (c.offer.fee * reliability * fulfilled * (.5 + .5 * satisfaction))
               .round();
       _book(airline, 'handling', fee, '${c.offer.carrier} ${f.id}');
-      if (f.delay > 30 || fulfilled < .8) {
+      final late = f.delay > 30 || fulfilled < .8;
+      if (late) {
         _book(
           airline,
           'penalty',
@@ -3928,6 +3967,12 @@ class AirportWorld {
           'Late or incomplete service ${f.id}',
         );
       }
+      _nudgeStanding(
+        c.carrier,
+        (satisfaction * reliability * fulfilled - standingPar) *
+                standingPerFlight -
+            (late ? .03 : 0),
+      );
       _book(
         airline,
         'service',
@@ -4115,6 +4160,8 @@ class AirportWorld {
     'reservations': reservations,
     'queues': queues,
     'signedOffers': signedOffers.toList(),
+    'standing': standing,
+    'rating': airportRating,
   };
 
   factory AirportWorld.fromJson(Json j) {
@@ -4152,6 +4199,12 @@ class AirportWorld {
       w.queues[e.key as String] = (e.value as num).toDouble();
     }
     w.signedOffers.addAll((j['signedOffers'] as List? ?? []).cast<String>());
+    for (final e in (j['standing'] as Map? ?? {}).entries) {
+      final value = e.value;
+      if (e.key is String && value is num && value.isFinite) {
+        w.standing[e.key as String] = value.toDouble().clamp(0.0, 1.0);
+      }
+    }
     w.resolveConnections();
     return w;
   }

@@ -12259,5 +12259,11 @@
   "mcLauncherStopInstance": "Detener {name}",
   "mcLauncherSwitchAccount": "Cambiar de cuenta",
   "mcLauncherViewInstance": "Ver instancia",
-  "mcLauncherYourStats": "Tus estadísticas"
+  "mcLauncherYourStats": "Tus estadísticas",
+  "airportErrorAirlineRefuses": "{carrier} no firmará con tu aeropuerto hasta que recupere su confianza.",
+  "sceneAirlineTycoonStanding": "Reputación {percent}%",
+  "sceneAirlineTycoonAirportRating": "Valoración del aeropuerto: {percent}%",
+  "sceneAirlineTycoonAirportRatingNew": "Valoración del aeropuerto: ninguna aerolínea ha volado aquí todavía",
+  "sceneAirlineTycoonStandingPay": "{change} de pago por tu reputación",
+  "sceneAirlineTycoonStandingHelp": "Las aerolíneas valoran cada vuelo. Los vuelos puntuales y con pasajeros contentos suben su reputación y lo que pagan. Los vuelos cancelados, sin planificar o con retraso la bajan, y por debajo del 25% la aerolínea deja de firmar hasta que lo olvide."
 }

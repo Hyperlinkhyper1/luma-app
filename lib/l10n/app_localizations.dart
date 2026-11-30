@@ -70798,6 +70798,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Your stats'**
   String get mcLauncherYourStats;
+
+  /// No description provided for @airportErrorAirlineRefuses.
+  ///
+  /// In en, this message translates to:
+  /// **'{carrier} won\'t sign with your airport until its standing recovers.'**
+  String airportErrorAirlineRefuses(String carrier);
+
+  /// No description provided for @sceneAirlineTycoonStanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Standing {percent}%'**
+  String sceneAirlineTycoonStanding(String percent);
+
+  /// No description provided for @sceneAirlineTycoonAirportRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Airport rating: {percent}%'**
+  String sceneAirlineTycoonAirportRating(String percent);
+
+  /// No description provided for @sceneAirlineTycoonAirportRatingNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Airport rating: no airline has flown here yet'**
+  String get sceneAirlineTycoonAirportRatingNew;
+
+  /// No description provided for @sceneAirlineTycoonStandingPay.
+  ///
+  /// In en, this message translates to:
+  /// **'{change} pay for your standing'**
+  String sceneAirlineTycoonStandingPay(String change);
+
+  /// No description provided for @sceneAirlineTycoonStandingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Airlines rate every flight. Happy, on-time flights raise their standing and what they pay. Cancelled, unplanned or late flights lower it, and below 25% an airline stops signing until it forgets.'**
+  String get sceneAirlineTycoonStandingHelp;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
