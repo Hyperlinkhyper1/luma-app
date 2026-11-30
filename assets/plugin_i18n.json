@@ -1401,23 +1401,23 @@
     "small-games": {
       "nl": {
         "name": "Kleine spellen",
-        "description": "Speel BINGO, poker, blackjack en patience.",
-        "details": "Kies BINGO om nummers te trekken en afdrukbare kaarten te exporteren als pdf met vier per pagina. Of ga naar Kaartspellen, neem plaats aan een groene casinotafel en speel five-card draw-poker tegen de dealer, blackjack of Klondike-patience."
+        "description": "Speel BINGO, kaartspellen, Mijnenveld, Slang, Memory en Vier op een rij.",
+        "details": "Kies BINGO om nummers te trekken en afdrukbare kaarten te exporteren als pdf met vier per pagina. Ga naar Kaartspellen voor five-card draw-poker, blackjack of Klondike-patience aan een groene casinotafel. Of speel Mijnenveld, Slang, Memory en Vier op een rij tegen de computer. Elk spel draait op je apparaat en werkt offline."
       },
       "fr": {
         "name": "Petits jeux",
-        "description": "Jouez au BINGO, au poker, au blackjack et à la patience.",
-        "details": "Choisissez BINGO pour tirer des numéros et exporter des cartes imprimables au format PDF, quatre par page. Ou entrez dans Jeux de cartes, prenez place à une table de casino verte et jouez au poker five-card draw contre le croupier, au blackjack ou à la patience Klondike."
+        "description": "Jouez au BINGO, aux jeux de cartes, au Champ de mines, au Serpent, à Mémoire et à Quatre à la suite.",
+        "details": "Choisissez BINGO pour tirer des numéros et exporter des cartes imprimables au format PDF, quatre par page. Entrez dans Jeux de cartes pour le poker five-card draw, le blackjack ou la patience Klondike à une table de casino verte. Ou jouez au Champ de mines, au Serpent, à Mémoire et à Quatre à la suite contre l'ordinateur. Chaque jeu tourne sur votre appareil et fonctionne hors ligne."
       },
       "es": {
         "name": "Juegos pequeños",
-        "description": "Juega al BINGO, al póker, al blackjack y a la paciencia.",
-        "details": "Elige BINGO para sacar números y exportar cartones imprimibles en PDF, cuatro por página. O entra en Juegos de cartas, siéntate en una mesa de casino verde y juega al póker five-card draw contra el crupier, al blackjack o a la paciencia Klondike."
+        "description": "Juega al BINGO, a juegos de cartas, a Campo minado, Serpiente, Memoria y Cuatro en raya.",
+        "details": "Elige BINGO para sacar números y exportar cartones imprimibles en PDF, cuatro por página. Entra en Juegos de cartas para jugar al póker five-card draw, al blackjack o a la paciencia Klondike en una mesa de casino verde. O juega a Campo minado, Serpiente, Memoria y Cuatro en raya contra el ordenador. Todos los juegos se ejecutan en tu dispositivo y funcionan sin conexión."
       },
       "zh": {
         "name": "小游戏",
-        "description": "玩 BINGO、扑克、二十一点和接龙。",
-        "details": "选择 BINGO 抽取号码，并导出每页四张的可打印 PDF 卡片。或者进入纸牌游戏，在绿色赌场牌桌落座，与庄家玩五张牌抽换扑克、二十一点，或克朗代克接龙。"
+        "description": "玩 BINGO、纸牌游戏、雷区、贪吃蛇、记忆配对和四子连珠。",
+        "details": "选择 BINGO 抽取号码，并导出每页四张的可打印 PDF 卡片。进入纸牌游戏，在绿色赌场牌桌上玩五张牌抽换扑克、二十一点或克朗代克接龙。或者与电脑对战雷区、贪吃蛇、记忆配对和四子连珠。所有游戏都在你的设备上运行，可离线游玩。"
       }
     },
     "smart-home": {
