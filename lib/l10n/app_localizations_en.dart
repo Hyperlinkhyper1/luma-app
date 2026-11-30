@@ -1854,12 +1854,6 @@ class LEn extends L {
   String get assistantSuggestNotePrompt => 'Save a note that says ';
 
   @override
-  String get assistantHomeRecentArtifacts => 'Recent artifacts';
-
-  @override
-  String get assistantHomeViewAll => 'View all';
-
-  @override
   String get assistantHomeProject => 'Project';
 
   @override
@@ -11840,6 +11834,28 @@ class LEn extends L {
 
   @override
   String get aiUsageRescan => 'Rescan';
+
+  @override
+  String get aiUsageClaudeProjectsTitle => 'Claude Projects usage';
+
+  @override
+  String get aiUsageClaudeProjectsHint =>
+      'Claude Projects threads run in the cloud, so their usage only shows up here once a thread exports it into this folder. After creating it, add the folder in the Claude desktop app so threads can write to it.';
+
+  @override
+  String get aiUsageClaudeProjectsCreate => 'Create folder';
+
+  @override
+  String get aiUsageClaudeProjectsOpen => 'Open folder';
+
+  @override
+  String get aiUsageClaudeProjectsCopyPath => 'Copy path';
+
+  @override
+  String get aiUsageClaudeProjectsCreated => 'Folder created';
+
+  @override
+  String get aiUsageClaudeProjectsFailed => 'Couldn\'t create the folder';
 
   @override
   String get aiUsageSettingsTitle => 'Usage settings';

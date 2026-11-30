@@ -1871,12 +1871,6 @@ class LFr extends L {
   String get assistantSuggestNotePrompt => 'Enregistre une note qui dit ';
 
   @override
-  String get assistantHomeRecentArtifacts => 'Artefacts récents';
-
-  @override
-  String get assistantHomeViewAll => 'Tout afficher';
-
-  @override
   String get assistantHomeProject => 'Projet';
 
   @override
@@ -11951,6 +11945,28 @@ class LFr extends L {
 
   @override
   String get aiUsageRescan => 'Relancer l\'analyse';
+
+  @override
+  String get aiUsageClaudeProjectsTitle => 'Utilisation dans Claude Projects';
+
+  @override
+  String get aiUsageClaudeProjectsHint =>
+      'Les fils de Claude Projects s\'exécutent dans le cloud : leur utilisation n\'apparaît ici qu\'une fois qu\'un fil l\'exporte dans ce dossier. Après l\'avoir créé, ajoutez le dossier dans l\'application de bureau Claude pour que les fils puissent y écrire.';
+
+  @override
+  String get aiUsageClaudeProjectsCreate => 'Créer le dossier';
+
+  @override
+  String get aiUsageClaudeProjectsOpen => 'Ouvrir le dossier';
+
+  @override
+  String get aiUsageClaudeProjectsCopyPath => 'Copier le chemin';
+
+  @override
+  String get aiUsageClaudeProjectsCreated => 'Dossier créé';
+
+  @override
+  String get aiUsageClaudeProjectsFailed => 'Impossible de créer le dossier';
 
   @override
   String get aiUsageSettingsTitle => 'Paramètres d\'utilisation';

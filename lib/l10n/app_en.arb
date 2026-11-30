@@ -991,8 +991,6 @@
   "assistantSuggestQrPrompt": "Make a QR code for ",
   "assistantSuggestWeekPrompt": "What's on my calendar this week?",
   "assistantSuggestNotePrompt": "Save a note that says ",
-  "assistantHomeRecentArtifacts": "Recent artifacts",
-  "assistantHomeViewAll": "View all",
   "assistantHomeProject": "Project",
   "assistantHomeNoProject": "No project",
   "assistantToggleSidebar": "Toggle sidebar",

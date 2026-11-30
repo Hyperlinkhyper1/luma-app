@@ -3263,18 +3263,6 @@ abstract class L {
   /// **'Save a note that says '**
   String get assistantSuggestNotePrompt;
 
-  /// No description provided for @assistantHomeRecentArtifacts.
-  ///
-  /// In en, this message translates to:
-  /// **'Recent artifacts'**
-  String get assistantHomeRecentArtifacts;
-
-  /// No description provided for @assistantHomeViewAll.
-  ///
-  /// In en, this message translates to:
-  /// **'View all'**
-  String get assistantHomeViewAll;
-
   /// No description provided for @assistantHomeProject.
   ///
   /// In en, this message translates to:
@@ -19379,6 +19367,48 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Rescan'**
   String get aiUsageRescan;
+
+  /// No description provided for @aiUsageClaudeProjectsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude Projects usage'**
+  String get aiUsageClaudeProjectsTitle;
+
+  /// No description provided for @aiUsageClaudeProjectsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude Projects threads run in the cloud, so their usage only shows up here once a thread exports it into this folder. After creating it, add the folder in the Claude desktop app so threads can write to it.'**
+  String get aiUsageClaudeProjectsHint;
+
+  /// No description provided for @aiUsageClaudeProjectsCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create folder'**
+  String get aiUsageClaudeProjectsCreate;
+
+  /// No description provided for @aiUsageClaudeProjectsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open folder'**
+  String get aiUsageClaudeProjectsOpen;
+
+  /// No description provided for @aiUsageClaudeProjectsCopyPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy path'**
+  String get aiUsageClaudeProjectsCopyPath;
+
+  /// No description provided for @aiUsageClaudeProjectsCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder created'**
+  String get aiUsageClaudeProjectsCreated;
+
+  /// No description provided for @aiUsageClaudeProjectsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t create the folder'**
+  String get aiUsageClaudeProjectsFailed;
 
   /// No description provided for @aiUsageSettingsTitle.
   ///

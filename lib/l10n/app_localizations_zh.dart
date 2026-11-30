@@ -1779,12 +1779,6 @@ class LZh extends L {
   String get assistantSuggestNotePrompt => '保存一条笔记，内容是：';
 
   @override
-  String get assistantHomeRecentArtifacts => '最近的产物';
-
-  @override
-  String get assistantHomeViewAll => '查看全部';
-
-  @override
   String get assistantHomeProject => '项目';
 
   @override
@@ -11241,6 +11235,28 @@ class LZh extends L {
 
   @override
   String get aiUsageRescan => '重新扫描';
+
+  @override
+  String get aiUsageClaudeProjectsTitle => 'Claude Projects 用量';
+
+  @override
+  String get aiUsageClaudeProjectsHint =>
+      'Claude Projects 线程在云端运行，只有当线程把用量导出到此文件夹后才会显示在这里。创建后，请在 Claude 桌面应用中添加该文件夹，以便线程写入。';
+
+  @override
+  String get aiUsageClaudeProjectsCreate => '创建文件夹';
+
+  @override
+  String get aiUsageClaudeProjectsOpen => '打开文件夹';
+
+  @override
+  String get aiUsageClaudeProjectsCopyPath => '复制路径';
+
+  @override
+  String get aiUsageClaudeProjectsCreated => '文件夹已创建';
+
+  @override
+  String get aiUsageClaudeProjectsFailed => '无法创建文件夹';
 
   @override
   String get aiUsageSettingsTitle => '用量设置';

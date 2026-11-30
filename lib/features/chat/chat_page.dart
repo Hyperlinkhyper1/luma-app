@@ -699,8 +699,6 @@ class _ChatLayoutState extends State<_ChatLayout> {
                           syncService: widget.syncService,
                           composer: composer,
                           pinComposer: !wide,
-                          onViewArtifacts: () =>
-                              setState(() => _view = 'artifacts'),
                           onSuggestion: (prompt) {
                             _homeText.value = TextEditingValue(
                               text: prompt,
@@ -1544,22 +1542,20 @@ class _TitleBar extends StatelessWidget {
 }
 
 /// The greeting screen shown for a new chat: the moon and a time-of-day
-/// greeting in serif, the composer in the middle of the page, and under it
-/// the newest generated files. Until there are any, a row of suggestion
-/// chips that prefill the composer takes their place.
+/// greeting in serif, the composer in the middle of the page, and a row of
+/// suggestion chips that prefill it. The whole group is centred on the
+/// page, both ways.
 class _HomeView extends StatelessWidget {
   const _HomeView({
     required this.syncService,
     required this.composer,
     required this.onSuggestion,
-    required this.onViewArtifacts,
     this.pinComposer = false,
   });
 
   final SyncService syncService;
   final Widget composer;
   final ValueChanged<String> onSuggestion;
-  final VoidCallback onViewArtifacts;
 
   /// Phones keep the composer docked at the bottom, within thumb reach and
   /// right above the keyboard, with the greeting and chips above it.
@@ -1619,7 +1615,6 @@ class _HomeView extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(height: pinComposer ? 24 : 48),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -1642,16 +1637,9 @@ class _HomeView extends StatelessWidget {
                     ],
                   ),
                   if (!pinComposer) ...[const SizedBox(height: 28), composer],
-                  SizedBox(height: pinComposer ? 28 : 64),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: AssistantRecentArtifacts(
-                      repository: ChatScope.of(context),
-                      onViewAll: onViewArtifacts,
-                      fallback: chips,
-                    ),
-                  ),
-                  SizedBox(height: pinComposer ? 16 : 48),
+                  SizedBox(height: pinComposer ? 24 : 20),
+                  chips,
+                  if (pinComposer) const SizedBox(height: 16),
                 ],
               ),
             ),

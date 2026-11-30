@@ -1865,12 +1865,6 @@ class LEs extends L {
   String get assistantSuggestNotePrompt => 'Guarda una nota que diga ';
 
   @override
-  String get assistantHomeRecentArtifacts => 'Artefactos recientes';
-
-  @override
-  String get assistantHomeViewAll => 'Ver todo';
-
-  @override
   String get assistantHomeProject => 'Proyecto';
 
   @override
@@ -11921,6 +11915,28 @@ class LEs extends L {
 
   @override
   String get aiUsageRescan => 'Volver a escanear';
+
+  @override
+  String get aiUsageClaudeProjectsTitle => 'Uso en Claude Projects';
+
+  @override
+  String get aiUsageClaudeProjectsHint =>
+      'Los hilos de Claude Projects se ejecutan en la nube, así que su uso solo aparece aquí cuando un hilo lo exporta a esta carpeta. Después de crearla, añade la carpeta en la app de escritorio de Claude para que los hilos puedan escribir en ella.';
+
+  @override
+  String get aiUsageClaudeProjectsCreate => 'Crear carpeta';
+
+  @override
+  String get aiUsageClaudeProjectsOpen => 'Abrir carpeta';
+
+  @override
+  String get aiUsageClaudeProjectsCopyPath => 'Copiar ruta';
+
+  @override
+  String get aiUsageClaudeProjectsCreated => 'Carpeta creada';
+
+  @override
+  String get aiUsageClaudeProjectsFailed => 'No se pudo crear la carpeta';
 
   @override
   String get aiUsageSettingsTitle => 'Ajustes de uso';

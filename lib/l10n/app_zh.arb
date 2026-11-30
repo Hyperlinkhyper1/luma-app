@@ -508,8 +508,6 @@
   "assistantSuggestQrPrompt": "为以下内容生成二维码：",
   "assistantSuggestWeekPrompt": "我这周的日程有哪些？",
   "assistantSuggestNotePrompt": "保存一条笔记，内容是：",
-  "assistantHomeRecentArtifacts": "最近的产物",
-  "assistantHomeViewAll": "查看全部",
   "assistantHomeProject": "项目",
   "assistantHomeNoProject": "不使用项目",
   "assistantToggleSidebar": "切换侧边栏",

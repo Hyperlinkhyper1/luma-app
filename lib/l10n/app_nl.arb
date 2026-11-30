@@ -548,8 +548,6 @@
   "assistantSuggestQrPrompt": "Maak een QR-code voor ",
   "assistantSuggestWeekPrompt": "Wat staat er deze week in mijn agenda?",
   "assistantSuggestNotePrompt": "Sla een notitie op met ",
-  "assistantHomeRecentArtifacts": "Recente artefacten",
-  "assistantHomeViewAll": "Alles bekijken",
   "assistantHomeProject": "Project",
   "assistantHomeNoProject": "Geen project",
   "assistantToggleSidebar": "Zijbalk tonen/verbergen",

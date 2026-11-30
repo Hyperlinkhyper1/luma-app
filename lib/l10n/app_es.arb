@@ -508,8 +508,6 @@
   "assistantSuggestQrPrompt": "Crea un código QR para ",
   "assistantSuggestWeekPrompt": "¿Qué tengo en el calendario esta semana?",
   "assistantSuggestNotePrompt": "Guarda una nota que diga ",
-  "assistantHomeRecentArtifacts": "Artefactos recientes",
-  "assistantHomeViewAll": "Ver todo",
   "assistantHomeProject": "Proyecto",
   "assistantHomeNoProject": "Sin proyecto",
   "assistantToggleSidebar": "Mostrar/ocultar barra lateral",
