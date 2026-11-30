@@ -274,6 +274,39 @@ void main() {
       },
     );
 
+    test('format guidance goes out once per turn', () async {
+      final chat = await repo.createConversation();
+      workbench.modelActive = true;
+      final created = await workbench.execute(
+        chat,
+        AssistantWorkbench.createTool,
+        {'type': 'docx', 'name': 'd'},
+      );
+      expect(created['authoring_guidance'], isNotNull);
+      final outline = await workbench.execute(
+        chat,
+        AssistantWorkbench.readTool,
+        {'file_id': created['file_id']},
+      );
+      expect(outline.containsKey('authoring_guidance'), isFalse);
+
+      workbench.modelActive = false;
+      workbench.modelActive = true;
+      workbench.guidanceInPrompt({OfficeKind.pptx});
+      final deck = await workbench.execute(
+        chat,
+        AssistantWorkbench.createTool,
+        {'type': 'pptx', 'name': 'p'},
+      );
+      expect(deck.containsKey('authoring_guidance'), isFalse);
+      final again = await workbench.execute(
+        chat,
+        AssistantWorkbench.readTool,
+        {'file_id': created['file_id']},
+      );
+      expect(again['authoring_guidance'], isNotNull, reason: 'new turn');
+    });
+
     test('an edit with problems is saved and returns warnings', () async {
       final chat = await repo.createConversation();
       final deck = await workbench.execute(

@@ -5438,14 +5438,26 @@ class Api {
   static const _supportTurnWindow = Duration(minutes: 5);
   static const _supportFollowUpsPerTurn = 8;
 
+  /// Building or editing a Word, PowerPoint or Excel file takes a create,
+  /// several edits and a check, so those turns get more follow-ups and more
+  /// time. Each follow-up resends the conversation to mistral-small, so a
+  /// full document turn costs a few cents at most; the daily message cap
+  /// still bounds how many such turns there are.
+  static const _supportOfficeTurnWindow = Duration(minutes: 10);
+  static const _supportOfficeFollowUpsPerTurn = 24;
+
   /// A call that doesn't end with a user message is a tool follow-up, so it
   /// is free — but only a few of them, shortly after a turn that counted.
-  bool _supportFollowUpAllowed(String userId) {
+  bool _supportFollowUpAllowed(String userId, {bool officeTurn = false}) {
     final turn = _supportTurns[userId];
     final now = DateTime.now().millisecondsSinceEpoch;
+    final window =
+        officeTurn ? _supportOfficeTurnWindow : _supportTurnWindow;
+    final limit =
+        officeTurn ? _supportOfficeFollowUpsPerTurn : _supportFollowUpsPerTurn;
     if (turn == null ||
-        now - turn.atMs > _supportTurnWindow.inMilliseconds ||
-        turn.followUps >= _supportFollowUpsPerTurn) {
+        now - turn.atMs > window.inMilliseconds ||
+        turn.followUps >= limit) {
       return false;
     }
     _supportTurns[userId] = (atMs: turn.atMs, followUps: turn.followUps + 1);
@@ -5494,7 +5506,10 @@ class Api {
           "You've used all $kSupportMessagesPerDay Luma Support messages for "
               'today — more tomorrow.');
     }
-    if (!isNewUserTurn && !_supportFollowUpAllowed(user.id)) {
+    if (!isNewUserTurn &&
+        !_supportFollowUpAllowed(user.id,
+            officeTurn: assistantFilesAllowed(user.planId) &&
+                assistantRequestEditsOfficeFiles(body))) {
       return errorResponse(
           429,
           'usage_limit',

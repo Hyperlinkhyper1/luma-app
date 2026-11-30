@@ -93,9 +93,27 @@ class AssistantWorkbench extends ChangeNotifier {
   /// what just changed.
   int get revision => _revision;
 
+  /// The formats whose authoring guidance the model already has this turn,
+  /// from the system prompt or an earlier tool result. Every tool result
+  /// stays in the conversation and is resent on each later step, so the
+  /// guidance goes out once per turn rather than with every read.
+  final Set<OfficeKind> _guidanceGiven = {};
+
+  /// Records that the turn's system prompt already carries the guidance for
+  /// [kinds].
+  void guidanceInPrompt(Iterable<OfficeKind> kinds) =>
+      _guidanceGiven.addAll(kinds);
+
+  /// `authoring_guidance` for a tool result: the guidance the first time
+  /// [kind] comes up in a turn, nothing after that.
+  Map<String, String> _guidanceFor(OfficeKind kind) => _guidanceGiven.add(kind)
+      ? {'authoring_guidance': officeFormatPrompt(kind)}
+      : const {};
+
   set modelActive(bool value) {
     if (_modelActive == value) return;
     _modelActive = value;
+    _guidanceGiven.clear();
     if (!value) _focus = null;
     notifyListeners();
   }
@@ -340,7 +358,7 @@ class AssistantWorkbench extends ChangeNotifier {
       'name': name,
       'path': session.file.path,
       'mimeType': officeMimeTypes[kind],
-      'authoring_guidance': officeFormatPrompt(kind),
+      ..._guidanceFor(kind),
     };
   }
 
@@ -548,7 +566,7 @@ class AssistantWorkbench extends ChangeNotifier {
     }
     final session = await _sessionFor(input['file_id']);
     final document = session.document;
-    final authoringGuidance = officeFormatPrompt(document.kind);
+    final authoringGuidance = _guidanceFor(document.kind);
     final index = _int(input['index']);
     if (index == null) {
       _show(
@@ -561,7 +579,7 @@ class AssistantWorkbench extends ChangeNotifier {
         'type': document.kind.name,
         'title': document.title,
         'outline': document.outline(),
-        'authoring_guidance': authoringGuidance,
+        ...authoringGuidance,
       };
     }
     if (index < 0 || index >= document.partCount) {
@@ -597,7 +615,7 @@ class AssistantWorkbench extends ChangeNotifier {
       return {
         'status': 'ok',
         'sheet': sheet.name,
-        'authoring_guidance': authoringGuidance,
+        ...authoringGuidance,
         'rows': [
           for (var r = from.$1; r <= to.$1 && r < from.$1 + 200; r++)
             {
@@ -622,7 +640,7 @@ class AssistantWorkbench extends ChangeNotifier {
     ].join('\n\n');
     return {
       'status': 'ok',
-      'authoring_guidance': authoringGuidance,
+      ...authoringGuidance,
       'content': text.length > 20000 ? '${text.substring(0, 20000)}…' : text,
     };
   }

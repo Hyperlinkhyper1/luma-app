@@ -469,6 +469,12 @@ class ChatController extends ChangeNotifier {
         (requestedOfficeKind != null ||
             uploadedOfficeKinds.isNotEmpty ||
             await _conversationHasOfficeFiles(conversationId));
+    if (filesAllowed && !usingLocalModel) {
+      workbench.guidanceInPrompt({
+        ...uploadedOfficeKinds,
+        ?requestedOfficeKind,
+      });
+    }
     var apiKey = usingLocalModel
         ? 'local'
         : await _keyStore.readKey(providerId);
@@ -1081,7 +1087,7 @@ class ChatController extends ChangeNotifier {
       return officeKindOf(artifactType) != null
           ? 'You have not made the requested .$artifactType file yet. Create it '
                 'now with create_office_file, write its complete content with '
-                'edit_office_file, check it with read_office_file, then reply '
+                'edit_office_file, sending several edits per reply, then reply '
                 'with a short summary of the file.'
           : 'You have not made the requested .$artifactType file yet. Create it '
                 'now with create_artifact with its complete content, then reply '
@@ -1092,8 +1098,8 @@ class ChatController extends ChangeNotifier {
       if (id is! int || officeKindOf('${file['name']}') == null) continue;
       if (partCountOf(id) == 0) {
         return 'The file "${file['name']}" (file_id $id) is still empty. Write '
-            'its complete content now with edit_office_file, check it with '
-            'read_office_file, then reply with a short summary of the file.';
+            'its complete content now with edit_office_file, sending several '
+            'edits per reply, then reply with a short summary of the file.';
       }
     }
     return null;
