@@ -1,8 +1,20 @@
+import 'dart:math';
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
 part 'chat_database.g.dart';
+
+final _random = Random.secure();
+
+/// A random 128-bit id, hex encoded. Every synced chat record gets one so
+/// two devices can merge their histories without their local
+/// autoincrement ids colliding.
+String newChatSyncId() => List.generate(
+  16,
+  (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+).join();
 
 class ChatConversations extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -12,6 +24,12 @@ class ChatConversations extends Table {
   BoolColumn get pinned => boolean().withDefault(const Constant(false))();
   IntColumn get projectId =>
       integer().nullable().references(ChatProjects, #id)();
+  TextColumn get syncId => text().nullable().clientDefault(newChatSyncId)();
+
+  /// Last rename, pin or move. Decides which device wins when both edited
+  /// the same conversation; kept apart from [updatedAt] so pinning doesn't
+  /// reorder the list.
+  DateTimeColumn get modifiedAt => dateTime().nullable()();
 }
 
 class ChatProjects extends Table {
@@ -20,6 +38,8 @@ class ChatProjects extends Table {
   TextColumn get description => text().withDefault(const Constant(''))();
   TextColumn get memory => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  TextColumn get syncId => text().nullable().clientDefault(newChatSyncId)();
+  DateTimeColumn get modifiedAt => dateTime().nullable()();
 }
 
 class ChatArtifacts extends Table {
@@ -29,6 +49,7 @@ class ChatArtifacts extends Table {
   TextColumn get path => text().unique()();
   TextColumn get mimeType => text()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  TextColumn get syncId => text().nullable().clientDefault(newChatSyncId)();
 }
 
 class ChatMessages extends Table {
@@ -45,10 +66,26 @@ class ChatMessages extends Table {
   TextColumn get metadataJson => text().nullable()();
 
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  TextColumn get syncId => text().nullable().clientDefault(newChatSyncId)();
+}
+
+/// A deleted conversation or project, remembered so that merging another
+/// device's older copy doesn't bring it back.
+class ChatTombstones extends Table {
+  TextColumn get syncId => text()();
+  DateTimeColumn get deletedAt => dateTime()();
+  @override
+  Set<Column> get primaryKey => {syncId};
 }
 
 @DriftDatabase(
-  tables: [ChatConversations, ChatMessages, ChatProjects, ChatArtifacts],
+  tables: [
+    ChatConversations,
+    ChatMessages,
+    ChatProjects,
+    ChatArtifacts,
+    ChatTombstones,
+  ],
 )
 class ChatDatabase extends _$ChatDatabase {
   ChatDatabase([QueryExecutor? executor])
@@ -63,11 +100,30 @@ class ChatDatabase extends _$ChatDatabase {
       );
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
+
+  static const _syncedTables = [
+    'chat_conversations',
+    'chat_messages',
+    'chat_projects',
+    'chat_artifacts',
+  ];
+
+  Future<void> _indexSyncIds() async {
+    for (final table in _syncedTables) {
+      await customStatement(
+        'CREATE UNIQUE INDEX IF NOT EXISTS ${table}_sync_id '
+        'ON $table (sync_id)',
+      );
+    }
+  }
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) => m.createAll(),
+    onCreate: (m) async {
+      await m.createAll();
+      await _indexSyncIds();
+    },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.addColumn(chatConversations, chatConversations.pinned);
@@ -76,6 +132,26 @@ class ChatDatabase extends _$ChatDatabase {
         await m.createTable(chatProjects);
         await m.addColumn(chatConversations, chatConversations.projectId);
         await m.createTable(chatArtifacts);
+      }
+      if (from < 4) {
+        if (from >= 3) {
+          await m.addColumn(chatProjects, chatProjects.syncId);
+          await m.addColumn(chatArtifacts, chatArtifacts.syncId);
+        }
+        await m.addColumn(chatConversations, chatConversations.syncId);
+        await m.addColumn(chatMessages, chatMessages.syncId);
+        await m.addColumn(chatConversations, chatConversations.modifiedAt);
+        if (from >= 3) {
+          await m.addColumn(chatProjects, chatProjects.modifiedAt);
+        }
+        await m.createTable(chatTombstones);
+        for (final table in _syncedTables) {
+          await customStatement(
+            'UPDATE $table SET sync_id = lower(hex(randomblob(16))) '
+            'WHERE sync_id IS NULL',
+          );
+        }
+        await _indexSyncIds();
       }
     },
   );

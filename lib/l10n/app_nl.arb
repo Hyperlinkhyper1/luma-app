@@ -8568,6 +8568,8 @@
   "syncCollectionHomeLayout": "Startpagina-indeling ({family})",
   "syncCollectionSettings": "Instellingen",
   "syncCollectionAssistantMemory": "Assistentgeheugen",
+  "syncCollectionAssistantChats": "Assistentgesprekken",
+  "syncCollectionAssistantArtifacts": "Assistentbestanden",
   "syncCollectionNotes": "Notities",
   "syncCollectionFinance": "Financiën",
   "syncCollectionPasswords": "Wachtwoorden",

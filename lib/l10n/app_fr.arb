@@ -8568,6 +8568,8 @@
   "syncCollectionHomeLayout": "Disposition de l'accueil ({family})",
   "syncCollectionSettings": "Paramètres",
   "syncCollectionAssistantMemory": "Mémoire de l'assistant",
+  "syncCollectionAssistantChats": "Conversations de l'assistant",
+  "syncCollectionAssistantArtifacts": "Fichiers de l'assistant",
   "syncCollectionNotes": "Notes",
   "syncCollectionFinance": "Finances",
   "syncCollectionPasswords": "Mots de passe",

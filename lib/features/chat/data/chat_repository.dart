@@ -149,6 +149,7 @@ class ChatRepository {
       name: Value(name.trim()),
       description: Value(description.trim()),
       memory: Value(memory.trim()),
+      modifiedAt: Value(DateTime.now()),
     ),
   );
 
@@ -179,11 +180,35 @@ class ChatRepository {
     if (projectId != null && await loadProject(projectId) == null) {
       throw ArgumentError('Project does not exist.');
     }
-    await (_db.update(_db.chatConversations)..where((t) => t.id.equals(id)))
-        .write(ChatConversationsCompanion(projectId: Value(projectId)));
+    await (_db.update(
+      _db.chatConversations,
+    )..where((t) => t.id.equals(id))).write(
+      ChatConversationsCompanion(
+        projectId: Value(projectId),
+        modifiedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  /// Remembers that the record [syncId] was deleted, so a sync with a device
+  /// that still has it removes it there instead of restoring it here.
+  Future<void> _tombstone(String? syncId) async {
+    if (syncId == null) return;
+    await _db
+        .into(_db.chatTombstones)
+        .insertOnConflictUpdate(
+          ChatTombstonesCompanion.insert(
+            syncId: syncId,
+            deletedAt: DateTime.now(),
+          ),
+        );
   }
 
   Future<void> deleteProject(int id) => _db.transaction(() async {
+    final project = await (_db.select(
+      _db.chatProjects,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    await _tombstone(project?.syncId);
     await (_db.update(_db.chatConversations)
           ..where((t) => t.projectId.equals(id)))
         .write(const ChatConversationsCompanion(projectId: Value(null)));
@@ -278,16 +303,27 @@ class ChatRepository {
       ChatConversationsCompanion(
         title: Value(title),
         updatedAt: Value(DateTime.now()),
+        modifiedAt: Value(DateTime.now()),
       ),
     );
   }
 
   Future<void> setPinned(int id, bool pinned) {
-    return (_db.update(_db.chatConversations)..where((t) => t.id.equals(id)))
-        .write(ChatConversationsCompanion(pinned: Value(pinned)));
+    return (_db.update(
+      _db.chatConversations,
+    )..where((t) => t.id.equals(id))).write(
+      ChatConversationsCompanion(
+        pinned: Value(pinned),
+        modifiedAt: Value(DateTime.now()),
+      ),
+    );
   }
 
   Future<void> deleteConversation(int id) => _db.transaction(() async {
+    final conversation = await (_db.select(
+      _db.chatConversations,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    await _tombstone(conversation?.syncId);
     await (_db.update(_db.chatArtifacts)
           ..where((t) => t.conversationId.equals(id)))
         .write(const ChatArtifactsCompanion(conversationId: Value(null)));

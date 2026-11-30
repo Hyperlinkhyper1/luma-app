@@ -30312,6 +30312,12 @@ class LZh extends L {
   String get syncCollectionAssistantMemory => '助手记忆';
 
   @override
+  String get syncCollectionAssistantChats => '助手对话';
+
+  @override
+  String get syncCollectionAssistantArtifacts => '助手文件';
+
+  @override
   String get syncCollectionNotes => '笔记';
 
   @override

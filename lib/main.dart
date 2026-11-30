@@ -19,6 +19,7 @@ import 'app/update/update_gate.dart';
 import 'app/window_controls.dart';
 import 'l10n/current_l.dart';
 import 'features/chat/data/chat_database.dart';
+import 'features/chat/sync/chat_sync.dart';
 import 'features/chat/data/chat_repository.dart';
 import 'features/chat/chat_scope.dart';
 import 'features/chat/memory/assistant_memory_repository.dart';
@@ -457,6 +458,32 @@ class _LumaAppState extends State<LumaApp> {
         listenable: _assistantMemoryRepository,
         exporter: _assistantMemoryRepository.exportData,
         importer: _assistantMemoryRepository.importData,
+      ),
+      // The Assistant's conversations and its Artifacts library. Both merge
+      // record by record, and both count toward the account's server quota.
+      // Artifact files are screened on the way out and on the way in (see
+      // artifact_screening.dart).
+      AssistantChatsSyncCollection(
+        ChatHistorySync(_chatDb),
+        labelBuilder: () => currentL.syncCollectionAssistantChats,
+      ),
+      AssistantArtifactsSyncCollection(
+        ArtifactFileSync(
+          _chatDb,
+          budgetBytes: () {
+            final account = _sync.account;
+            return artifactSyncBudget(
+              quotaBytes: account?.quotaBytes,
+              usedBytes: account?.usedBytes,
+              currentArtifactBlobBytes:
+                  account
+                      ?.collections[kAssistantArtifactsCollectionId]
+                      ?.size ??
+                  0,
+            );
+          },
+        ),
+        labelBuilder: () => currentL.syncCollectionAssistantArtifacts,
       ),
       JsonStoreSyncCollection(
         id: 'notes',

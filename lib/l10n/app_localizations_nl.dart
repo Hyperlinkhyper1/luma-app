@@ -32058,6 +32058,12 @@ class LNl extends L {
   String get syncCollectionAssistantMemory => 'Assistentgeheugen';
 
   @override
+  String get syncCollectionAssistantChats => 'Assistentgesprekken';
+
+  @override
+  String get syncCollectionAssistantArtifacts => 'Assistentbestanden';
+
+  @override
   String get syncCollectionNotes => 'Notities';
 
   @override
