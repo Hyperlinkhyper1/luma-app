@@ -27532,6 +27532,149 @@ class LFr extends L {
   String get smallGamesExportPdf => 'Exporter en PDF';
 
   @override
+  String smallGamesOpenGame(String name) {
+    return 'Ouvrir $name';
+  }
+
+  @override
+  String get smallGamesMinesName => 'Champ de mines';
+
+  @override
+  String get smallGamesMinesDescription =>
+      'Dégagez le plateau sans déclencher une seule mine.';
+
+  @override
+  String get smallGamesSnakeName => 'Serpent';
+
+  @override
+  String get smallGamesSnakeDescription =>
+      'Guidez un serpent qui grandit vers la nourriture sans toucher un mur ni vous-même.';
+
+  @override
+  String get smallGamesMemoryName => 'Mémoire';
+
+  @override
+  String get smallGamesMemoryDescription =>
+      'Retournez les cartes deux par deux et trouvez toutes les paires.';
+
+  @override
+  String get smallGamesFourName => 'Quatre à la suite';
+
+  @override
+  String get smallGamesFourDescription =>
+      'Lâchez des jetons contre l\'ordinateur et alignez-en quatre le premier.';
+
+  @override
+  String smallGamesMinesLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mines restantes',
+      one: '1 mine restante',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get smallGamesMinesHint =>
+      'Touchez une case pour la révéler. Appui long, clic droit ou mode drapeau pour marquer une mine. Le premier coup est toujours sûr, et toucher un chiffre dont toutes les mines sont marquées ouvre ses voisines.';
+
+  @override
+  String get smallGamesMinesWon => 'Plateau dégagé. Bien joué !';
+
+  @override
+  String get smallGamesMinesLost => 'Boum ! Vous avez touché une mine.';
+
+  @override
+  String get smallGamesEasy => 'Facile';
+
+  @override
+  String get smallGamesMedium => 'Moyen';
+
+  @override
+  String get smallGamesHard => 'Difficile';
+
+  @override
+  String get smallGamesFlagMode => 'Mode drapeau';
+
+  @override
+  String smallGamesScore(int score, int best) {
+    return 'Score $score · Record $best';
+  }
+
+  @override
+  String get smallGamesStart => 'Démarrer';
+
+  @override
+  String get smallGamesPause => 'Pause';
+
+  @override
+  String get smallGamesResume => 'Reprendre';
+
+  @override
+  String smallGamesSnakeOver(int score) {
+    return 'Partie terminée. Vous avez marqué $score.';
+  }
+
+  @override
+  String get smallGamesSnakeHint =>
+      'Utilisez les flèches ou WASD, ou les boutons ci-dessous. Espace met en pause. Le serpent accélère en grandissant.';
+
+  @override
+  String get smallGamesUp => 'Haut';
+
+  @override
+  String get smallGamesDown => 'Bas';
+
+  @override
+  String get smallGamesLeft => 'Gauche';
+
+  @override
+  String get smallGamesRight => 'Droite';
+
+  @override
+  String smallGamesMemoryProgress(int found, int total, int moves) {
+    String _temp0 = intl.Intl.pluralLogic(
+      moves,
+      locale: localeName,
+      other: '$moves coups',
+      one: '1 coup',
+    );
+    return '$found / $total paires · $_temp0';
+  }
+
+  @override
+  String smallGamesMemoryWon(int moves) {
+    return 'Toutes les paires trouvées en $moves coups !';
+  }
+
+  @override
+  String get smallGamesMemoryHint =>
+      'Retournez deux cartes. Une paire reste visible ; sinon, elles se retournent.';
+
+  @override
+  String get smallGamesYourTurn => 'À vous de jouer';
+
+  @override
+  String get smallGamesYouWin => 'Vous gagnez !';
+
+  @override
+  String get smallGamesComputerWins => 'L\'ordinateur gagne.';
+
+  @override
+  String get smallGamesDraw => 'Match nul.';
+
+  @override
+  String get smallGamesYou => 'Vous';
+
+  @override
+  String get smallGamesComputer => 'Ordinateur';
+
+  @override
+  String get smallGamesFourHint =>
+      'Touchez une colonne pour lâcher votre jeton. Alignez-en quatre à l\'horizontale, à la verticale ou en diagonale avant l\'ordinateur.';
+
+  @override
   String get smartHomeRefreshLights => 'Actualiser les lampes';
 
   @override

@@ -25899,6 +25899,130 @@ class LZh extends L {
   String get smallGamesExportPdf => '导出 PDF';
 
   @override
+  String smallGamesOpenGame(String name) {
+    return '打开$name';
+  }
+
+  @override
+  String get smallGamesMinesName => '雷区';
+
+  @override
+  String get smallGamesMinesDescription => '清空棋盘，不要踩到任何地雷。';
+
+  @override
+  String get smallGamesSnakeName => '贪吃蛇';
+
+  @override
+  String get smallGamesSnakeDescription => '引导不断变长的蛇去吃食物，别撞墙也别咬到自己。';
+
+  @override
+  String get smallGamesMemoryName => '记忆配对';
+
+  @override
+  String get smallGamesMemoryDescription => '每次翻开两张牌，找出所有配对。';
+
+  @override
+  String get smallGamesFourName => '四子连珠';
+
+  @override
+  String get smallGamesFourDescription => '与电脑轮流落子，率先连成四子即获胜。';
+
+  @override
+  String smallGamesMinesLeft(int count) {
+    return '剩余 $count 颗地雷';
+  }
+
+  @override
+  String get smallGamesMinesHint =>
+      '点击揭开方格。长按、右键或使用插旗模式来标记地雷。第一次点击总是安全的；点击周围地雷已全部标记的数字会打开相邻方格。';
+
+  @override
+  String get smallGamesMinesWon => '棋盘已清空，玩得好！';
+
+  @override
+  String get smallGamesMinesLost => '轰！你踩到地雷了。';
+
+  @override
+  String get smallGamesEasy => '简单';
+
+  @override
+  String get smallGamesMedium => '中等';
+
+  @override
+  String get smallGamesHard => '困难';
+
+  @override
+  String get smallGamesFlagMode => '插旗模式';
+
+  @override
+  String smallGamesScore(int score, int best) {
+    return '得分 $score · 最高 $best';
+  }
+
+  @override
+  String get smallGamesStart => '开始';
+
+  @override
+  String get smallGamesPause => '暂停';
+
+  @override
+  String get smallGamesResume => '继续';
+
+  @override
+  String smallGamesSnakeOver(int score) {
+    return '游戏结束，你得了 $score 分。';
+  }
+
+  @override
+  String get smallGamesSnakeHint => '使用方向键或 WASD，或下方按钮操作。空格键暂停。蛇越长速度越快。';
+
+  @override
+  String get smallGamesUp => '上';
+
+  @override
+  String get smallGamesDown => '下';
+
+  @override
+  String get smallGamesLeft => '左';
+
+  @override
+  String get smallGamesRight => '右';
+
+  @override
+  String smallGamesMemoryProgress(int found, int total, int moves) {
+    return '$found / $total 对 · $moves 步';
+  }
+
+  @override
+  String smallGamesMemoryWon(int moves) {
+    return '用 $moves 步找出了所有配对！';
+  }
+
+  @override
+  String get smallGamesMemoryHint => '翻开两张牌。配对成功的牌保持翻开，不匹配则翻回去。';
+
+  @override
+  String get smallGamesYourTurn => '轮到你了';
+
+  @override
+  String get smallGamesYouWin => '你赢了！';
+
+  @override
+  String get smallGamesComputerWins => '电脑获胜。';
+
+  @override
+  String get smallGamesDraw => '平局。';
+
+  @override
+  String get smallGamesYou => '你';
+
+  @override
+  String get smallGamesComputer => '电脑';
+
+  @override
+  String get smallGamesFourHint => '点击某一列落下棋子。抢在电脑之前横向、纵向或斜向连成四子。';
+
+  @override
   String get smartHomeRefreshLights => '刷新灯具';
 
   @override

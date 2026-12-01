@@ -6,9 +6,12 @@ import 'package:flutter/services.dart';
 import '../../../../app/widgets.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../theme/luma_theme.dart';
+import 'arcade_games_page.dart';
 import 'bingo_card.dart';
 import 'bingo_card_export.dart';
 import 'card_games_page.dart';
+
+enum _SmallGame { bingo, cards, mines, snake, memory, four }
 
 class SmallGamesPage extends StatefulWidget {
   const SmallGamesPage({super.key});
@@ -18,20 +21,73 @@ class SmallGamesPage extends StatefulWidget {
 }
 
 class _SmallGamesPageState extends State<SmallGamesPage> {
-  bool _showBingo = false;
-  bool _showCardGames = false;
+  _SmallGame? _open;
+
+  void _back() => setState(() => _open = null);
 
   @override
   Widget build(BuildContext context) {
-    if (_showBingo) {
-      return BingoPage(onBack: () => setState(() => _showBingo = false));
-    }
-    if (_showCardGames) {
-      return CardGamesPage(
-        onBack: () => setState(() => _showCardGames = false),
-      );
+    switch (_open) {
+      case _SmallGame.bingo:
+        return BingoPage(onBack: _back);
+      case _SmallGame.cards:
+        return CardGamesPage(onBack: _back);
+      case _SmallGame.mines:
+        return MinesPage(onBack: _back);
+      case _SmallGame.snake:
+        return SnakePage(onBack: _back);
+      case _SmallGame.memory:
+        return MemoryMatchPage(onBack: _back);
+      case _SmallGame.four:
+        return FourInARowPage(onBack: _back);
+      case null:
+        break;
     }
     final t = L.of(context);
+    final games = [
+      (
+        _SmallGame.bingo,
+        Icons.casino_rounded,
+        t.smallGamesBingoName,
+        t.smallGamesBingoDescription,
+        t.smallGamesOpenBingo,
+      ),
+      (
+        _SmallGame.cards,
+        Icons.style_rounded,
+        t.smallGamesCardGamesName,
+        t.smallGamesCardGamesDescription,
+        t.smallGamesOpenCardGames,
+      ),
+      (
+        _SmallGame.mines,
+        Icons.grid_on_rounded,
+        t.smallGamesMinesName,
+        t.smallGamesMinesDescription,
+        t.smallGamesOpenGame(t.smallGamesMinesName),
+      ),
+      (
+        _SmallGame.snake,
+        Icons.timeline_rounded,
+        t.smallGamesSnakeName,
+        t.smallGamesSnakeDescription,
+        t.smallGamesOpenGame(t.smallGamesSnakeName),
+      ),
+      (
+        _SmallGame.memory,
+        Icons.extension_rounded,
+        t.smallGamesMemoryName,
+        t.smallGamesMemoryDescription,
+        t.smallGamesOpenGame(t.smallGamesMemoryName),
+      ),
+      (
+        _SmallGame.four,
+        Icons.view_column_rounded,
+        t.smallGamesFourName,
+        t.smallGamesFourDescription,
+        t.smallGamesOpenGame(t.smallGamesFourName),
+      ),
+    ];
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Align(
@@ -51,97 +107,59 @@ class _SmallGamesPageState extends State<SmallGamesPage> {
                 style: TextStyle(color: context.luma.textSecondary),
               ),
               const SizedBox(height: 24),
-              LumaCard(
-                child: Row(
-                  children: [
-                    Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: context.luma.accentSubtle,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Icon(
-                        Icons.casino_rounded,
-                        color: context.luma.accent,
-                        size: 32,
-                      ),
-                    ),
-                    const SizedBox(width: 18),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            t.smallGamesBingoName,
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            t.smallGamesBingoDescription,
-                            style: TextStyle(color: context.luma.textSecondary),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.filledTonal(
-                      tooltip: t.smallGamesOpenBingo,
-                      icon: const Icon(Icons.arrow_forward_rounded),
-                      onPressed: () => setState(() => _showBingo = true),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              LumaCard(
-                child: Row(
-                  children: [
-                    Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: context.luma.accentSubtle,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Icon(
-                        Icons.style_rounded,
-                        color: context.luma.accent,
-                        size: 32,
-                      ),
-                    ),
-                    const SizedBox(width: 18),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            t.smallGamesCardGamesName,
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            t.smallGamesCardGamesDescription,
-                            style: TextStyle(color: context.luma.textSecondary),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.filledTonal(
-                      tooltip: t.smallGamesOpenCardGames,
-                      icon: const Icon(Icons.arrow_forward_rounded),
-                      onPressed: () => setState(() => _showCardGames = true),
-                    ),
-                  ],
-                ),
-              ),
+              for (final (index, (game, icon, name, description, tooltip))
+                  in games.indexed) ...[
+                if (index > 0) const SizedBox(height: 14),
+                _gameTile(game, icon, name, description, tooltip),
+              ],
             ],
           ),
         ),
       ),
     );
   }
+
+  Widget _gameTile(
+    _SmallGame game,
+    IconData icon,
+    String name,
+    String description,
+    String tooltip,
+  ) => LumaCard(
+    child: Row(
+      children: [
+        Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(
+            color: context.luma.accentSubtle,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Icon(icon, color: context.luma.accent, size: 32),
+        ),
+        const SizedBox(width: 18),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 4),
+              Text(
+                description,
+                style: TextStyle(color: context.luma.textSecondary),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        IconButton.filledTonal(
+          tooltip: tooltip,
+          icon: const Icon(Icons.arrow_forward_rounded),
+          onPressed: () => setState(() => _open = game),
+        ),
+      ],
+    ),
+  );
 }
 
 class BingoPage extends StatefulWidget {

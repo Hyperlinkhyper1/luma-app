@@ -17321,6 +17321,94 @@
   "smallGamesExportDescription": "Create one printable PDF with unique 5×5 cards, four per page in a 2×2 layout. The last page can contain fewer. Each card has a free center.",
   "smallGamesNumberOfCards": "Number of cards",
   "smallGamesExportPdf": "Export PDF",
+  "smallGamesOpenGame": "Open {name}",
+  "@smallGamesOpenGame": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "smallGamesMinesName": "Mine Field",
+  "smallGamesMinesDescription": "Clear the board without setting off a single mine.",
+  "smallGamesSnakeName": "Snake",
+  "smallGamesSnakeDescription": "Steer a growing snake to the food without hitting a wall or yourself.",
+  "smallGamesMemoryName": "Memory Match",
+  "smallGamesMemoryDescription": "Flip cards two at a time and find every pair.",
+  "smallGamesFourName": "Four in a Row",
+  "smallGamesFourDescription": "Drop discs against the computer and line up four first.",
+  "smallGamesMinesLeft": "{count, plural, =1{1 mine left} other{{count} mines left}}",
+  "@smallGamesMinesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smallGamesMinesHint": "Tap to reveal a square. Long-press, right-click, or use flag mode to mark a mine. Your first tap is always safe, and tapping a number with all its mines flagged opens its neighbours.",
+  "smallGamesMinesWon": "Board cleared. Well played!",
+  "smallGamesMinesLost": "Boom! You hit a mine.",
+  "smallGamesEasy": "Easy",
+  "smallGamesMedium": "Medium",
+  "smallGamesHard": "Hard",
+  "smallGamesFlagMode": "Flag mode",
+  "smallGamesScore": "Score {score} · Best {best}",
+  "@smallGamesScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "best": {
+        "type": "int"
+      }
+    }
+  },
+  "smallGamesStart": "Start",
+  "smallGamesPause": "Pause",
+  "smallGamesResume": "Resume",
+  "smallGamesSnakeOver": "Game over. You scored {score}.",
+  "@smallGamesSnakeOver": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "smallGamesSnakeHint": "Use the arrow keys or WASD, or the buttons below. Space pauses. The snake speeds up as it grows.",
+  "smallGamesUp": "Up",
+  "smallGamesDown": "Down",
+  "smallGamesLeft": "Left",
+  "smallGamesRight": "Right",
+  "smallGamesMemoryProgress": "{found} / {total} pairs · {moves, plural, =1{1 move} other{{moves} moves}}",
+  "@smallGamesMemoryProgress": {
+    "placeholders": {
+      "found": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "moves": {
+        "type": "int"
+      }
+    }
+  },
+  "smallGamesMemoryWon": "All pairs found in {moves} moves!",
+  "@smallGamesMemoryWon": {
+    "placeholders": {
+      "moves": {
+        "type": "int"
+      }
+    }
+  },
+  "smallGamesMemoryHint": "Flip two cards. A matching pair stays face up; a mismatch turns back over.",
+  "smallGamesYourTurn": "Your turn",
+  "smallGamesYouWin": "You win!",
+  "smallGamesComputerWins": "The computer wins.",
+  "smallGamesDraw": "It's a draw.",
+  "smallGamesYou": "You",
+  "smallGamesComputer": "Computer",
+  "smallGamesFourHint": "Tap a column to drop your disc. Line up four across, down, or diagonally before the computer does.",
   "smartHomeRefreshLights": "Refresh lights",
   "smartHomeSubtitle": "Control IKEA lamps through your DIRIGERA hub on this network.",
   "smartHomeIkeaLamp": "IKEA lamp",
