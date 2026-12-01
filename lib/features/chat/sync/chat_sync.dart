@@ -555,10 +555,9 @@ class SkippedArtifact {
 class ArtifactFileSync {
   ArtifactFileSync(
     this._db, {
-    required int? Function() budgetBytes,
+    required this._budgetBytes,
     Future<Directory> Function()? syncedDirectory,
-  }) : _budgetBytes = budgetBytes,
-       _syncedDirectory = syncedDirectory ?? defaultSyncedArtifactDirectory;
+  }) : _syncedDirectory = syncedDirectory ?? defaultSyncedArtifactDirectory;
 
   final ChatDatabase _db;
   final int? Function() _budgetBytes;
