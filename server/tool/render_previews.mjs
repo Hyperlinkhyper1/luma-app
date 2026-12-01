@@ -26,7 +26,8 @@ const execFileAsync = promisify(execFile);
 // Without --ids it renders only scenes that have no banner yet; --ids a,b,c
 // renders exactly those, replacing what is there. --override <dir> is checked
 // for the scene file (<id>.html or <id>.glb) and manifest.json before --root,
-// mirroring the server's data-directory overlay.
+// mirroring the server's data-directory overlay. --scene-dir <dir> holds
+// pages the server prepared for this run and wins over both.
 //
 // Cathedral GLBs are shown with model-viewer and its fitted default camera.
 // Pagoda banners are all shot the same way however the scene was written:
@@ -577,11 +578,15 @@ async function shootWeaponSkin(page) {
       const state = document.documentElement.dataset.skinState;
       return state === 'ready' || state === 'error' ? state : false;
     },
-    { timeout: 30000 },
+    // Parsing and projecting the 5 MB Workshop mesh is CPU work, slow on a
+    // low-priority render capped to a couple of cores.
+    { timeout: 120000, polling: 250 },
   );
   if (await state.jsonValue() === 'error') {
     throw new BadSceneError(await page.$eval('#status', (status) => status.textContent));
   }
+  const mesh = await page.evaluate(() => document.documentElement.dataset.awpMesh);
+  note(mesh === 'cs2' ? 'mesh: CS2 Workshop AWP' : 'mesh: stand-in AWP (Workshop AWP unavailable)');
   await hideOverlays(page);
 }
 
@@ -832,6 +837,9 @@ async function main() {
   }
   const root = arg('root', '../benchmarks');
   const override = arg('override');
+  // Pages the server prepared for this run (Weapon Skin: the current viewer
+  // with the Workshop AWP embedded), read before the stored scene.
+  const sceneDir = arg('scene-dir');
   const outDir = arg('out', path.join(root, 'previews'));
   const onlyIds = arg('ids');
   const only = onlyIds ? onlyIds.split(',').map((s) => s.trim()).filter(Boolean) : [];
@@ -840,7 +848,11 @@ async function main() {
     manifest.benchmarks.find((x) => x.id === id)?.kind ??
     (SCENE_KINDS.find((k) => id.startsWith(`${k}_`)) ?? 'pagoda');
   const sceneExtension = (id) => (kindOf(id) === 'cathedral' ? 'glb' : 'html');
-  const sceneFile = (id) => benchmarkSceneFile({ root, override, id, ext: sceneExtension(id) });
+  const sceneFile = (id) => {
+    const staged = sceneDir && path.join(sceneDir, `${id}.${sceneExtension(id)}`);
+    if (staged && fs.existsSync(staged)) return staged;
+    return benchmarkSceneFile({ root, override, id, ext: sceneExtension(id) });
+  };
   // A hand-set camera from the dashboard's framing editor, overlaid the
   // same way as scenes.
   const framingOf = (id) => {

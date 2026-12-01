@@ -9,6 +9,7 @@ import '../../../../../theme/luma_theme.dart';
 import 'ai_benchmark.dart';
 import 'ai_benchmark_repository.dart';
 import 'ai_benchmark_scope.dart';
+import 'arena/arena_page.dart';
 import 'benchmark_webview.dart';
 import 'model_banner.dart';
 import 'model_search_field.dart';
@@ -95,6 +96,15 @@ class _CathedralTestPageState extends State<CathedralTestPage> {
         backgroundColor: luma.background,
         elevation: 0,
         title: Text(t.aiCathedralTitle),
+        actions: [
+          ArenaVoteAction(
+            kind: 'cathedral',
+            title: t.aiCathedralTitle,
+            contestants: repo.benchmarksOfKind('cathedral'),
+            loadScene: (b) async =>
+                ArenaScene.file((await _viewerFile(repo, b)).path),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),

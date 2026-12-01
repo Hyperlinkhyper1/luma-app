@@ -1,0 +1,968 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../../../../../app/widgets.dart';
+import '../../../../../../l10n/app_localizations.dart';
+import '../../../../../../theme/luma_theme.dart';
+import '../../leaderboard/vendor_logos.dart';
+import '../ai_benchmark.dart';
+import '../benchmark_webview.dart';
+import '../pagoda_test_page.dart' show pagodaVendorKey, pagodaVendorName;
+import '../ai_benchmark_api.dart' show ArenaVoteLimitException;
+import '../ai_benchmark_scope.dart';
+import 'arena_leaderboard.dart';
+import 'arena_source.dart';
+import 'arena_votes.dart';
+
+/// Where one contestant's scene comes from: a downloaded file or a bundled
+/// asset, the two sources [BenchmarkWebview] can open.
+@immutable
+class ArenaScene {
+  const ArenaScene.file(String this.path, {this.useWorkshopAwp = false})
+    : assetPath = null;
+  const ArenaScene.asset(String this.assetPath)
+    : path = null,
+      useWorkshopAwp = false;
+
+  final String? path;
+  final String? assetPath;
+  final bool useWorkshopAwp;
+}
+
+typedef ArenaSceneLoader = Future<ArenaScene> Function(AiBenchmark benchmark);
+
+/// The app-bar button every model test shows: opens [BenchmarkArenaPage]
+/// for that test's contestants.
+class ArenaVoteAction extends StatelessWidget {
+  const ArenaVoteAction({
+    super.key,
+    required this.kind,
+    required this.title,
+    required this.contestants,
+    required this.loadScene,
+  });
+
+  final String kind;
+  final String title;
+  final List<AiBenchmark> contestants;
+  final ArenaSceneLoader loadScene;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = L.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(right: 12),
+      child: LumaGhostButton(
+        label: t.aiArenaVoteAction,
+        icon: Icons.how_to_vote_rounded,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => BenchmarkArenaPage(
+              kind: kind,
+              title: title,
+              contestants: contestants,
+              loadScene: loadScene,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Blind head-to-head voting for one test: two contestants' scenes side by
+/// side, the voter picks the better one, and once enough votes are in the
+/// Leaderboard tab ranks every model on an arena-style index.
+class BenchmarkArenaPage extends StatefulWidget {
+  const BenchmarkArenaPage({
+    super.key,
+    required this.kind,
+    required this.title,
+    required this.contestants,
+    required this.loadScene,
+    this.source,
+    this.random,
+  });
+
+  final String kind;
+  final String title;
+  final List<AiBenchmark> contestants;
+  final ArenaSceneLoader loadScene;
+
+  /// Where votes go. Defaults to the shared server board when this device
+  /// holds an approved account, and to this device alone otherwise.
+  final ArenaVoteSource? source;
+  final math.Random? random;
+
+  @override
+  State<BenchmarkArenaPage> createState() => _BenchmarkArenaPageState();
+}
+
+class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
+  late final math.Random _rng = widget.random ?? math.Random();
+  final Map<String, Future<ArenaScene>> _scenes = {};
+  late ArenaVoteSource _source;
+  bool _started = false;
+
+  ArenaBoard _board = ArenaBoard.empty;
+  int _boardVersion = 0;
+  bool _loaded = false;
+  String? _loadError;
+  int _tab = 0;
+  (String, String)? _pair;
+  ArenaOutcome? _voted;
+  int _round = 0;
+
+  Future<ArenaRanking>? _ranking;
+  int _rankedVersion = -1;
+
+  late final Map<String, AiBenchmark> _byId = {
+    for (final b in widget.contestants) b.id: b,
+  };
+
+  List<String> get _ids => _byId.keys.toList();
+
+  bool _counts(ArenaVote v) =>
+      _byId.containsKey(v.left) && _byId.containsKey(v.right);
+
+  int get _countedVotes => _board.all.where(_counts).length;
+
+  int get _myVotes => _board.mine.where(_counts).length;
+
+  int get _needed => arenaVotesNeeded(_byId.length);
+
+  bool get _unlocked => _countedVotes >= _needed;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _source = widget.source ?? _defaultSource();
+    _load(first: true);
+  }
+
+  ArenaVoteSource _defaultSource() {
+    final repo = AiBenchmarkScope.of(context);
+    return repo.canRefresh
+        ? ServerArenaVoteSource(repo)
+        : LocalArenaVoteSource();
+  }
+
+  void _setBoard(ArenaBoard board) {
+    _board = board;
+    _boardVersion++;
+  }
+
+  Future<void> _load({bool first = false}) async {
+    try {
+      final board = await _source.load(widget.kind);
+      if (!mounted) return;
+      setState(() {
+        _setBoard(board);
+        _loaded = true;
+        _loadError = null;
+        if (first && _unlocked) _tab = 1;
+      });
+      if (first || _pair == null) _nextPair();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loaded = true;
+        if (first || _board.all.isEmpty) _loadError = '$e';
+      });
+    }
+  }
+
+  Future<ArenaScene> _scene(String id) => _scenes.putIfAbsent(id, () {
+    final future = widget.loadScene(_byId[id]!);
+    future.then((_) {}, onError: (Object _) => _scenes.remove(id));
+    return future;
+  });
+
+  void _prefetch((String, String)? pair) {
+    if (pair == null) return;
+    unawaited(_scene(pair.$1).then((_) {}, onError: (_) {}));
+    unawaited(_scene(pair.$2).then((_) {}, onError: (_) {}));
+  }
+
+  (String, String)? _pick({(String, String)? avoid}) => nextArenaPair(
+    _ids,
+    _board.mine,
+    _rng,
+    avoid: avoid,
+    maxPerPair: _board.maxPerPair,
+  );
+
+  void _nextPair() {
+    final pair = _pick(avoid: _pair);
+    setState(() {
+      _pair = pair;
+      _voted = null;
+      _round++;
+    });
+    _prefetch(pair);
+  }
+
+  void _toast(String message, {SnackBarAction? action}) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message), action: action));
+  }
+
+  void _vote(ArenaOutcome outcome) {
+    final pair = _pair;
+    if (pair == null || _voted != null) return;
+    final t = L.of(context);
+    final before = _board;
+    final wasUnlocked = _unlocked;
+    final vote = ArenaVote(
+      left: pair.$1,
+      right: pair.$2,
+      outcome: outcome,
+      at: DateTime.now(),
+    );
+    setState(() {
+      _setBoard(_board.withVote(vote));
+      _voted = outcome;
+    });
+    _prefetch(_pick(avoid: pair));
+    if (!wasUnlocked && _unlocked) {
+      _toast(
+        t.aiArenaUnlocked,
+        action: SnackBarAction(
+          label: t.aiArenaView,
+          onPressed: () {
+            if (mounted) _selectTab(1);
+          },
+        ),
+      );
+    }
+    _source
+        .vote(widget.kind, vote)
+        .then(
+          (board) {
+            if (mounted) setState(() => _setBoard(board));
+          },
+          onError: (Object error) {
+            if (!mounted) return;
+            setState(() {
+              _setBoard(before);
+              if (_pair == pair) _voted = null;
+            });
+            _toast(
+              error is ArenaVoteLimitException
+                  ? t.aiArenaPairLimit
+                  : t.aiArenaVoteFailed('$error'),
+            );
+            if (error is ArenaVoteLimitException && _pair == pair) {
+              _nextPair();
+            }
+          },
+        );
+  }
+
+  Future<void> _undo() async {
+    final t = L.of(context);
+    final last = _board.mine.isEmpty ? null : _board.mine.last;
+    try {
+      final board = await _source.undo(widget.kind);
+      if (!mounted) return;
+      setState(() {
+        _setBoard(board);
+        final pair = _pair;
+        if (pair != null &&
+            _voted != null &&
+            last != null &&
+            last.left == pair.$1 &&
+            last.right == pair.$2) {
+          _voted = null;
+        }
+      });
+    } catch (e) {
+      if (mounted) _toast(t.aiArenaVoteFailed('$e'));
+    }
+  }
+
+  Future<void> _reset() async {
+    final t = L.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.aiArenaResetTitle(widget.title)),
+        content: Text(
+          _source.shared ? t.aiArenaResetBodyShared : t.aiArenaResetBody,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(t.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(t.aiArenaReset),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      final board = await _source.reset(widget.kind);
+      if (!mounted) return;
+      setState(() {
+        _setBoard(board);
+        if (!_unlocked) _tab = 0;
+      });
+      _nextPair();
+    } catch (e) {
+      if (mounted) _toast(t.aiArenaVoteFailed('$e'));
+    }
+  }
+
+  void _selectTab(int tab) {
+    setState(() => _tab = tab);
+    if (tab == 1 && _source.shared) _load();
+  }
+
+  Future<ArenaRanking> _currentRanking() {
+    if (_ranking == null || _rankedVersion != _boardVersion) {
+      _rankedVersion = _boardVersion;
+      _ranking = compute(
+        rankArenaRequest,
+        ArenaRankingRequest(_ids, List.of(_board.all)),
+      );
+    }
+    return _ranking!;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final hasMine = _board.mine.isNotEmpty;
+    return Scaffold(
+      backgroundColor: luma.background,
+      appBar: AppBar(
+        backgroundColor: luma.background,
+        elevation: 0,
+        title: Text(t.aiArenaTitle(widget.title)),
+        actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert_rounded),
+            onSelected: (value) => switch (value) {
+              'undo' => _undo(),
+              'reset' => _reset(),
+              _ => null,
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'undo',
+                enabled: hasMine,
+                child: Text(t.aiArenaUndo),
+              ),
+              PopupMenuItem(
+                value: 'reset',
+                enabled: hasMine,
+                child: Text(t.aiArenaReset),
+              ),
+            ],
+          ),
+        ],
+      ),
+      body: !_loaded
+          ? const Center(child: CircularProgressIndicator())
+          : _loadError != null
+          ? Padding(
+              padding: const EdgeInsets.all(24),
+              child: LumaEmptyState(
+                icon: Icons.cloud_off_rounded,
+                title: t.aiArenaLoadFailed,
+                subtitle: _loadError,
+                action: LumaGhostButton(
+                  label: t.commonRetry,
+                  icon: Icons.refresh_rounded,
+                  onTap: () {
+                    setState(() => _loaded = false);
+                    _load(first: true);
+                  },
+                ),
+              ),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 16,
+                    runSpacing: 8,
+                    children: [
+                      LumaSegmentedTabs(
+                        tabs: [t.aiArenaTabVote, t.aiArenaTabLeaderboard],
+                        selectedIndex: _tab,
+                        onSelect: _selectTab,
+                      ),
+                      _ProgressPill(
+                        done: _countedVotes,
+                        needed: _needed,
+                        unlocked: _unlocked,
+                        mine: _source.shared ? _myVotes : null,
+                      ),
+                    ],
+                  ),
+                ),
+                if (!_source.shared)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.cloud_off_rounded,
+                          size: 16,
+                          color: luma.textMuted,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            t.aiArenaLocalOnly,
+                            style: TextStyle(
+                              color: luma.textMuted,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                Expanded(
+                  child: _tab == 0
+                      ? _voteView(context)
+                      : _leaderboardView(context),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _voteView(BuildContext context) {
+    final t = L.of(context);
+    final luma = context.luma;
+    final pair = _pair;
+    if (pair == null) {
+      final needTwo = _byId.length < 2;
+      return Padding(
+        padding: const EdgeInsets.all(24),
+        child: LumaEmptyState(
+          icon: needTwo ? Icons.how_to_vote_outlined : Icons.task_alt_rounded,
+          title: needTwo ? t.aiArenaNeedTwo : t.aiArenaAllJudgedTitle,
+          subtitle: needTwo ? null : t.aiArenaAllJudgedBody,
+          action: needTwo
+              ? null
+              : LumaPrimaryButton(
+                  label: t.aiArenaTabLeaderboard,
+                  icon: Icons.leaderboard_rounded,
+                  onTap: () => _selectTab(1),
+                ),
+        ),
+      );
+    }
+    if (!BenchmarkWebview.supported) {
+      return Padding(
+        padding: const EdgeInsets.all(24),
+        child: LumaEmptyState(
+          icon: Icons.computer_rounded,
+          title: t.aiTestNotAvailablePlatform,
+          subtitle: t.aiTestScenePlatformBody(widget.title),
+        ),
+      );
+    }
+    final phone = context.isPhoneWidth;
+    final voted = _voted;
+    final sides = [
+      for (final (index, id) in [pair.$1, pair.$2].indexed)
+        Expanded(
+          child: _ArenaSide(
+            key: ValueKey('$_round-$index'),
+            label: index == 0 ? t.aiArenaModelA : t.aiArenaModelB,
+            benchmark: _byId[id]!,
+            loadScene: () => _scene(id),
+            revealed: voted != null,
+            won: switch (voted) {
+              null => null,
+              ArenaOutcome.tie => null,
+              ArenaOutcome.left => index == 0,
+              ArenaOutcome.right => index == 1,
+            },
+            tie: voted == ArenaOutcome.tie,
+          ),
+        ),
+    ];
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+            _vote(ArenaOutcome.left),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+            _vote(ArenaOutcome.right),
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+            _vote(ArenaOutcome.tie),
+        const SingleActivator(LogicalKeyboardKey.enter): () {
+          if (_voted != null) _nextPair();
+        },
+      },
+      child: Focus(
+        autofocus: true,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                t.aiArenaBlindHint,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: luma.textSecondary, fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: Flex(
+                  direction: phone ? Axis.vertical : Axis.horizontal,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    sides[0],
+                    const SizedBox.square(dimension: 14),
+                    sides[1],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              _voteBar(context),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _voteBar(BuildContext context) {
+    final t = L.of(context);
+    final luma = context.luma;
+    if (_voted != null) {
+      return Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          LumaGhostButton(
+            label: t.aiArenaUndo,
+            icon: Icons.undo_rounded,
+            onTap: _undo,
+          ),
+          LumaPrimaryButton(
+            label: t.aiArenaNextPair,
+            icon: Icons.arrow_forward_rounded,
+            onTap: _nextPair,
+          ),
+        ],
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            LumaPrimaryButton(
+              label: t.aiArenaLeftBetter,
+              icon: context.isPhoneWidth
+                  ? Icons.arrow_upward_rounded
+                  : Icons.arrow_back_rounded,
+              onTap: () => _vote(ArenaOutcome.left),
+            ),
+            LumaGhostButton(
+              label: t.aiArenaTie,
+              icon: Icons.drag_handle_rounded,
+              onTap: () => _vote(ArenaOutcome.tie),
+            ),
+            LumaPrimaryButton(
+              label: t.aiArenaRightBetter,
+              icon: context.isPhoneWidth
+                  ? Icons.arrow_downward_rounded
+                  : Icons.arrow_forward_rounded,
+              onTap: () => _vote(ArenaOutcome.right),
+            ),
+            LumaGhostButton(
+              label: t.aiArenaSkip,
+              icon: Icons.skip_next_rounded,
+              onTap: _nextPair,
+            ),
+          ],
+        ),
+        if (!context.isPhoneWidth) ...[
+          const SizedBox(height: 8),
+          Text(
+            t.aiArenaShortcuts,
+            style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _leaderboardView(BuildContext context) {
+    final t = L.of(context);
+    if (!_unlocked) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        child: _LockedLeaderboard(
+          done: _countedVotes,
+          needed: _needed,
+          onVote: () => _selectTab(0),
+        ),
+      );
+    }
+    return FutureBuilder<ArenaRanking>(
+      future: _currentRanking(),
+      builder: (context, snapshot) {
+        final ranking = snapshot.data;
+        if (ranking == null) {
+          if (snapshot.hasError) {
+            return LumaEmptyState(
+              icon: Icons.error_outline_rounded,
+              title: t.commonError,
+              subtitle: t.commonErrorDetail('${snapshot.error}'),
+            );
+          }
+          return const Center(child: CircularProgressIndicator());
+        }
+        return ArenaLeaderboard(ranking: ranking, contestants: _byId);
+      },
+    );
+  }
+}
+
+class _ProgressPill extends StatelessWidget {
+  const _ProgressPill({
+    required this.done,
+    required this.needed,
+    required this.unlocked,
+    this.mine,
+  });
+
+  final int done;
+  final int needed;
+  final bool unlocked;
+
+  /// This account's share of [done] on the shared board; null when votes
+  /// stay on this device and every one is theirs.
+  final int? mine;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final count = unlocked
+        ? t.aiArenaVoteCount(done)
+        : t.aiArenaProgress(done, needed);
+    final label = mine == null ? count : '$count · ${t.aiArenaYours(mine!)}';
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!unlocked) ...[
+          SizedBox(
+            width: 120,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(
+                value: needed == 0 ? 0 : (done / needed).clamp(0.0, 1.0),
+                minHeight: 6,
+                backgroundColor: luma.border,
+                valueColor: AlwaysStoppedAnimation<Color>(luma.accent),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+        ] else ...[
+          Icon(Icons.leaderboard_rounded, size: 16, color: luma.accent),
+          const SizedBox(width: 6),
+        ],
+        Text(
+          label,
+          style: TextStyle(
+            color: luma.textSecondary,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One half of the head-to-head: a header that stays anonymous until the
+/// vote, and the contestant's scene below it.
+class _ArenaSide extends StatefulWidget {
+  const _ArenaSide({
+    super.key,
+    required this.label,
+    required this.benchmark,
+    required this.loadScene,
+    required this.revealed,
+    required this.won,
+    required this.tie,
+  });
+
+  final String label;
+  final AiBenchmark benchmark;
+  final Future<ArenaScene> Function() loadScene;
+  final bool revealed;
+  final bool? won;
+  final bool tie;
+
+  @override
+  State<_ArenaSide> createState() => _ArenaSideState();
+}
+
+class _ArenaSideState extends State<_ArenaSide> {
+  bool _loading = true;
+  int _attempt = 0;
+  late Future<ArenaScene> _scene = widget.loadScene();
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final b = widget.benchmark;
+    final won = widget.won == true;
+    final borderColor = won ? luma.accent : luma.border;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      decoration: BoxDecoration(
+        color: luma.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: borderColor, width: won ? 2 : 1),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            height: 46,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: luma.border)),
+            ),
+            child: Row(
+              children: [
+                if (widget.revealed) ...[
+                  VendorLogo(
+                    vendor: pagodaVendorKey(b.model, vendor: b.vendor) ?? '',
+                    vendorName: pagodaVendorName(b.model, vendor: b.vendor),
+                    size: 24,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      b.model,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: luma.textPrimary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (won || widget.tie)
+                    _Badge(
+                      label: won ? t.aiArenaWinner : t.aiArenaTie,
+                      strong: won,
+                    ),
+                ] else ...[
+                  Icon(
+                    Icons.visibility_off_rounded,
+                    size: 16,
+                    color: luma.textMuted,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    widget.label,
+                    style: TextStyle(
+                      color: luma.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Expanded(
+            child: FutureBuilder<ArenaScene>(
+              key: ValueKey(_attempt),
+              future: _scene,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return Center(
+                    child: CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(luma.accent),
+                    ),
+                  );
+                }
+                final scene = snapshot.data;
+                if (snapshot.hasError || scene == null) {
+                  return Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: LumaEmptyState(
+                      icon: Icons.cloud_off_rounded,
+                      title: t.aiTestDownloadFailed,
+                      subtitle: snapshot.error == null
+                          ? null
+                          : '${snapshot.error}',
+                      action: LumaGhostButton(
+                        label: t.commonRetry,
+                        icon: Icons.refresh_rounded,
+                        onTap: () => setState(() {
+                          _attempt++;
+                          _scene = widget.loadScene();
+                        }),
+                      ),
+                    ),
+                  );
+                }
+                return Stack(
+                  children: [
+                    Positioned.fill(
+                      child: BenchmarkWebview(
+                        key: ValueKey(scene.path ?? scene.assetPath),
+                        path: scene.path,
+                        assetPath: scene.assetPath,
+                        useWorkshopAwp: scene.useWorkshopAwp,
+                        onLoaded: () {
+                          if (mounted) setState(() => _loading = false);
+                        },
+                      ),
+                    ),
+                    if (_loading)
+                      Center(
+                        child: CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            luma.accent,
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({required this.label, required this.strong});
+
+  final String label;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: strong ? luma.accent : luma.accentSubtle,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: strong ? luma.onAccent : luma.textPrimary,
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class _LockedLeaderboard extends StatelessWidget {
+  const _LockedLeaderboard({
+    required this.done,
+    required this.needed,
+    required this.onVote,
+  });
+
+  final int done;
+  final int needed;
+  final VoidCallback onVote;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final left = math.max(0, needed - done);
+    return LumaCard(
+      child: Column(
+        children: [
+          const SizedBox(height: 12),
+          SizedBox(
+            width: 96,
+            height: 96,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                CircularProgressIndicator(
+                  value: needed == 0 ? 0 : (done / needed).clamp(0.0, 1.0),
+                  strokeWidth: 7,
+                  backgroundColor: luma.border,
+                  valueColor: AlwaysStoppedAnimation<Color>(luma.accent),
+                ),
+                Center(
+                  child: Icon(
+                    Icons.lock_outline_rounded,
+                    size: 32,
+                    color: luma.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            t.aiArenaLockedTitle,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: luma.textPrimary,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            t.aiArenaLockedBody(needed, left),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: luma.textSecondary, fontSize: 13),
+          ),
+          const SizedBox(height: 18),
+          LumaPrimaryButton(
+            label: t.aiArenaKeepVoting,
+            icon: Icons.how_to_vote_rounded,
+            onTap: onVote,
+          ),
+          const SizedBox(height: 12),
+        ],
+      ),
+    );
+  }
+}

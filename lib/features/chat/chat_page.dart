@@ -42,6 +42,7 @@ import 'providers/ai_providers.dart';
 import 'providers/local_qwen_client.dart';
 import 'data/chat_repository.dart';
 import 'widgets/assistant_effort_menu.dart';
+import 'widgets/assistant_icons.dart';
 import 'widgets/assistant_model_selector.dart';
 import 'widgets/chat_input_bar.dart';
 import 'widgets/chat_markdown.dart';
@@ -155,15 +156,15 @@ class _ChatPageState extends State<ChatPage> {
             return AssistantWorkbenchScope(
               workbench: controller.workbench,
               child: _ChatBody(
-              controller: controller,
-              keyStore: keyStore,
-              syncService: syncService,
-              settings: SettingsScope.of(context),
-              activeConversationId: _activeConversationId,
-              onSelectConversation: (id) =>
-                  setState(() => _activeConversationId = id),
-              onOpenSettings: widget.onOpenSettings,
-              onOpenPlugin: widget.onOpenPlugin,
+                controller: controller,
+                keyStore: keyStore,
+                syncService: syncService,
+                settings: SettingsScope.of(context),
+                activeConversationId: _activeConversationId,
+                onSelectConversation: (id) =>
+                    setState(() => _activeConversationId = id),
+                onOpenSettings: widget.onOpenSettings,
+                onOpenPlugin: widget.onOpenPlugin,
               ),
             );
           },
@@ -627,6 +628,8 @@ class _ChatLayoutState extends State<_ChatLayout> {
           onSelect: _select,
           onOpenPlugin: widget.onOpenPlugin,
           onProjects: () => _openProjects(),
+          onOpenProject: _openProjects,
+          selectedProjectId: _view == 'projects' ? _projectId : null,
           onArtifacts: () {
             _scaffoldKey.currentState?.closeDrawer();
             setState(() => _view = 'artifacts');
@@ -856,8 +859,10 @@ class AssistantSidebar extends StatefulWidget {
     required this.onCollapse,
     required this.onOpenPlugin,
     required this.onProjects,
+    required this.onOpenProject,
     required this.onArtifacts,
     required this.selectedView,
+    this.selectedProjectId,
   });
 
   final int? activeConversationId;
@@ -866,6 +871,8 @@ class AssistantSidebar extends StatefulWidget {
   final VoidCallback onCollapse;
   final ValueChanged<String> onOpenPlugin;
   final VoidCallback onProjects;
+  final ValueChanged<int> onOpenProject;
+  final int? selectedProjectId;
   final VoidCallback onArtifacts;
   final String selectedView;
 
@@ -897,12 +904,7 @@ class _SidebarState extends State<AssistantSidebar> {
           child: Row(
             children: [
               _IconAction(
-                icon: Icons.menu_rounded,
-                tooltip: t.assistantToggleSidebar,
-                onTap: widget.onCollapse,
-              ),
-              _IconAction(
-                icon: Icons.view_sidebar_outlined,
+                icon: const AssistantIcon(AssistantGlyph.panel),
                 tooltip: t.assistantToggleSidebar,
                 onTap: widget.onCollapse,
               ),
@@ -923,9 +925,9 @@ class _SidebarState extends State<AssistantSidebar> {
                 isDense: true,
                 hintText: t.assistantSearchChats,
                 hintStyle: TextStyle(color: luma.textMuted, fontSize: 13.5),
-                prefixIcon: Icon(
-                  Icons.search_rounded,
-                  size: 18,
+                prefixIcon: AssistantIcon(
+                  AssistantGlyph.search,
+                  size: 17,
                   color: luma.textMuted,
                 ),
                 prefixIconConstraints: const BoxConstraints(minWidth: 40),
@@ -945,24 +947,24 @@ class _SidebarState extends State<AssistantSidebar> {
             padding: const EdgeInsets.fromLTRB(0, 0, 0, 12),
             children: [
               _navigation(
-                Icons.add_circle_outline_rounded,
+                AssistantIcon(AssistantGlyph.newChat, color: luma.accent),
                 'New',
                 () => widget.onSelect(null),
               ),
               _navigation(
-                Icons.folder_outlined,
+                const AssistantIcon(AssistantGlyph.projects),
                 'Projects',
                 widget.onProjects,
                 selected: widget.selectedView == 'projects',
               ),
               _navigation(
-                Icons.category_outlined,
+                const AssistantIcon(AssistantGlyph.artifacts),
                 'Artifacts',
                 widget.onArtifacts,
                 selected: widget.selectedView == 'artifacts',
               ),
               _navigation(
-                Icons.work_outline_rounded,
+                const AssistantIcon(AssistantGlyph.customize),
                 'Customize',
                 () => showAssistantPanel(
                   context,
@@ -971,24 +973,18 @@ class _SidebarState extends State<AssistantSidebar> {
                 ),
               ),
               _navigation(
-                _moreOpen
-                    ? Icons.expand_more_rounded
-                    : Icons.chevron_right_rounded,
+                AnimatedRotation(
+                  turns: _moreOpen ? 0.25 : 0,
+                  duration: const Duration(milliseconds: 160),
+                  curve: Curves.easeOutCubic,
+                  child: const AssistantIcon(AssistantGlyph.chevron),
+                ),
                 'More',
                 () => setState(() => _moreOpen = !_moreOpen),
               ),
               if (_moreOpen) ...[
                 _navigation(
-                  Icons.data_usage_rounded,
-                  t.assistantMenuUsage,
-                  () => showAssistantPanel(
-                    context,
-                    AssistantPanel.usage,
-                    onOpenPlugin: widget.onOpenPlugin,
-                  ),
-                ),
-                _navigation(
-                  Icons.smart_toy_outlined,
+                  const AssistantIcon(AssistantGlyph.agents),
                   t.assistantMenuAgents,
                   () => showAssistantPanel(
                     context,
@@ -998,43 +994,67 @@ class _SidebarState extends State<AssistantSidebar> {
                 ),
               ],
               const SizedBox(height: 10),
-              StreamData<List<ChatConversationRecord>>(
-                stream: repo.watchConversations(query: _query),
-                builder: (context, conversations) {
-                  final visible = _query.isEmpty
-                      ? conversations.where((c) => c.projectId == null).toList()
-                      : conversations;
-                  if (visible.isEmpty) {
-                    return Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(
-                        _query.isEmpty
-                            ? t.assistantNoChats
-                            : t.assistantNoMatches,
-                        style: TextStyle(color: luma.textMuted, fontSize: 13),
-                      ),
-                    );
-                  }
-                  final starred = visible.where((c) => c.pinned).toList();
-                  final recents = visible.where((c) => !c.pinned).toList();
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (starred.isNotEmpty) ...[
-                          _SectionLabel(t.assistantStarred),
-                          for (final c in starred) _tile(c),
-                          const SizedBox(height: 10),
-                        ],
-                        if (recents.isNotEmpty) ...[
-                          _SectionLabel(t.assistantRecents),
-                          for (final c in recents) _tile(c),
-                        ],
-                      ],
+              StreamData<List<ChatProjectRecord>>(
+                stream: repo.watchProjects(),
+                builder: (context, allProjects) =>
+                    StreamData<List<ChatConversationRecord>>(
+                      stream: repo.watchConversations(query: _query),
+                      builder: (context, conversations) {
+                        final projects = _query.isEmpty
+                            ? allProjects
+                            : allProjects
+                                  .where(
+                                    (p) =>
+                                        p.name.toLowerCase().contains(_query),
+                                  )
+                                  .toList();
+                        final visible = _query.isEmpty
+                            ? conversations
+                                  .where((c) => c.projectId == null)
+                                  .toList()
+                            : conversations;
+                        if (visible.isEmpty && projects.isEmpty) {
+                          return Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(
+                              _query.isEmpty
+                                  ? t.assistantNoChats
+                                  : t.assistantNoMatches,
+                              style: TextStyle(
+                                color: luma.textMuted,
+                                fontSize: 13,
+                              ),
+                            ),
+                          );
+                        }
+                        final starred = visible.where((c) => c.pinned).toList();
+                        final recents = visible
+                            .where((c) => !c.pinned)
+                            .toList();
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (projects.isNotEmpty) ...[
+                                _SectionLabel(t.assistantProjectsTitle),
+                                for (final p in projects) _projectTile(p),
+                                const SizedBox(height: 10),
+                              ],
+                              if (starred.isNotEmpty) ...[
+                                _SectionLabel(t.assistantStarred),
+                                for (final c in starred) _tile(c),
+                                const SizedBox(height: 10),
+                              ],
+                              if (recents.isNotEmpty) ...[
+                                _SectionLabel(t.assistantRecents),
+                                for (final c in recents) _tile(c),
+                              ],
+                            ],
+                          ),
+                        );
+                      },
                     ),
-                  );
-                },
               ),
             ],
           ),
@@ -1049,7 +1069,7 @@ class _SidebarState extends State<AssistantSidebar> {
   }
 
   Widget _navigation(
-    IconData icon,
+    Widget icon,
     String label,
     VoidCallback onTap, {
     bool selected = false,
@@ -1060,7 +1080,15 @@ class _SidebarState extends State<AssistantSidebar> {
       selected: selected,
       child: Row(
         children: [
-          Icon(icon, size: 19, color: context.luma.textSecondary),
+          IconTheme.merge(
+            data: IconThemeData(
+              size: 19,
+              color: selected
+                  ? context.luma.textPrimary
+                  : context.luma.textSecondary,
+            ),
+            child: icon,
+          ),
           const SizedBox(width: 12),
           Text(
             label,
@@ -1070,6 +1098,38 @@ class _SidebarState extends State<AssistantSidebar> {
       ),
     ),
   );
+
+  Widget _projectTile(ChatProjectRecord p) {
+    final luma = context.luma;
+    final selected = p.id == widget.selectedProjectId;
+    return _SidebarRow(
+      selected: selected,
+      onTap: () => widget.onOpenProject(p.id),
+      child: Row(
+        children: [
+          AssistantIcon(
+            AssistantGlyph.projects,
+            size: 17,
+            color: selected ? luma.textPrimary : luma.textSecondary,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              p.name,
+              maxLines: 1,
+              overflow: TextOverflow.fade,
+              softWrap: false,
+              style: TextStyle(
+                color: selected ? luma.textPrimary : luma.textSecondary,
+                fontSize: 13.5,
+                fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _tile(ChatConversationRecord c) => _ConversationTile(
     conversation: c,
@@ -1218,7 +1278,7 @@ class _ConversationTileState extends State<_ConversationTile> {
           if (showMenuButton)
             Builder(
               builder: (buttonContext) => _IconAction(
-                icon: Icons.more_horiz_rounded,
+                icon: const AssistantIcon(AssistantGlyph.more),
                 size: 26,
                 onTap: () {
                   final box = buttonContext.findRenderObject()! as RenderBox;
@@ -1327,8 +1387,8 @@ class _AccountFooterState extends State<_AccountFooter> {
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.unfold_more_rounded,
+                AssistantIcon(
+                  AssistantGlyph.unfold,
                   size: 17,
                   color: luma.textMuted,
                 ),
@@ -1372,7 +1432,7 @@ class _IconAction extends StatelessWidget {
     this.selected = false,
   });
 
-  final IconData icon;
+  final Widget icon;
   final VoidCallback onTap;
   final String? tooltip;
   final double size;
@@ -1395,7 +1455,7 @@ class _IconAction extends StatelessWidget {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
-      icon: Icon(icon),
+      icon: icon,
     );
   }
 }
@@ -1443,13 +1503,13 @@ class _TitleBar extends StatelessWidget {
           children: [
             if (showSidebarButton)
               _IconAction(
-                icon: Icons.view_sidebar_outlined,
+                icon: const AssistantIcon(AssistantGlyph.panel),
                 tooltip: t.assistantToggleSidebar,
                 onTap: onToggleSidebar,
               ),
             if (showNewChatButton && activeConversationId != null)
               _IconAction(
-                icon: Icons.edit_square,
+                icon: const AssistantIcon(AssistantGlyph.compose),
                 tooltip: t.assistantNewChat,
                 onTap: () => onSelect(null),
               ),
@@ -1527,7 +1587,7 @@ class _TitleBar extends StatelessWidget {
               const Spacer(),
             if (onToggleDetails != null)
               _IconAction(
-                icon: Icons.subject_rounded,
+                icon: const Icon(Icons.subject_rounded),
                 tooltip: detailsOpen
                     ? t.assistantDetailsHide
                     : t.assistantDetailsShow,

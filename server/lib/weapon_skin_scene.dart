@@ -68,6 +68,21 @@ class WeaponSkinViewer {
   }
 }
 
+const _workshopSlot =
+    '<script type="application/octet-stream" id="workshop-awp-gzip"></script>';
+
+/// Fills a built viewer's empty Workshop slot with Valve's gzipped AWP, the
+/// way the app does on device, so the banner renderer shows the same mesh.
+/// A page without the slot (a legacy hand-installed scene) is returned as is.
+List<int> embedWorkshopAwp(List<int> scene, List<int> gzippedObj) {
+  final html = utf8.decode(scene, allowMalformed: true);
+  if (!html.contains(_workshopSlot)) return scene;
+  return utf8.encode(html.replaceFirst(
+      _workshopSlot,
+      _workshopSlot.replaceFirst(
+          '</script>', '${base64Encode(gzippedObj)}</script>')));
+}
+
 Map<String, dynamic> parseWeaponSkinRecipe(List<int> submission,
     {bool stored = false}) {
   final html = utf8.decode(submission, allowMalformed: true);

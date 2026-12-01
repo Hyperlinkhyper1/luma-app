@@ -7,6 +7,7 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import 'ai_benchmark.dart';
 import 'ai_benchmark_scope.dart';
+import 'arena/arena_page.dart';
 import 'benchmark_webview.dart';
 import 'model_banner.dart';
 import 'model_search_field.dart';
@@ -177,6 +178,39 @@ class _EngineTestPageState extends State<EngineTestPage> {
     );
   }
 
+  /// Every engine contestant, bundled ones included. A bundled scene votes
+  /// under its server id when it has one, so its votes carry over once the
+  /// server publishes it.
+  Widget _arenaAction(BuildContext context) {
+    final t = L.of(context);
+    final repo = AiBenchmarkScope.of(context);
+    final bundled = <String, _BundledEngineTest>{
+      for (final test in _bundledEngineTests)
+        if (test.serverId == null || repo.byId(test.serverId!) == null)
+          test.serverId ?? 'bundled:${test.id}': test,
+    };
+    return ArenaVoteAction(
+      kind: 'engine',
+      title: t.aiTestsEngineTitle,
+      contestants: [
+        ...repo.benchmarksOfKind('engine'),
+        for (final MapEntry(key: id, value: test) in bundled.entries)
+          AiBenchmark(
+            id: id,
+            kind: 'engine',
+            model: test.model,
+            description: test.describe(t),
+            sizeBytes: 0,
+            sha256: '',
+          ),
+      ],
+      loadScene: (b) async => switch (bundled[b.id]) {
+        final test? => ArenaScene.asset(test.asset),
+        null => ArenaScene.file((await repo.sceneFile(b.id)).path),
+      },
+    );
+  }
+
   Widget _listView(
     BuildContext context,
     List<AiBenchmark> filtered,
@@ -191,6 +225,7 @@ class _EngineTestPageState extends State<EngineTestPage> {
         backgroundColor: luma.background,
         elevation: 0,
         title: Text(t.aiTestsEngineTitle),
+        actions: [_arenaAction(context)],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),

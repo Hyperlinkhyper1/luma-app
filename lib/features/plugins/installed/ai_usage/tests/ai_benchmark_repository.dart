@@ -195,6 +195,25 @@ class AiBenchmarkRepository extends ChangeNotifier {
     }
   }
 
+  /// Runs one call against the arena's shared vote board. Like every other
+  /// call here it refuses outright, without touching the network, unless
+  /// this device holds an approved account.
+  Future<Map<String, dynamic>> arenaBoard(
+    Future<Map<String, dynamic>> Function(AiBenchmarkApi api) call,
+  ) async {
+    final sync = _sync;
+    final baseUrl = sync?.serverUrl;
+    if (sync == null || !sync.serverReady || baseUrl == null) {
+      throw const ServerAccessDeniedException();
+    }
+    final api = _apiFactory(baseUrl, sync.authToken);
+    try {
+      return await call(api);
+    } finally {
+      api.close();
+    }
+  }
+
   Map<String, dynamic>? wikiSearch;
   bool wikiSearchLoading = false;
   String? wikiSearchError;

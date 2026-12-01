@@ -660,7 +660,10 @@ class _AppShellState extends State<AppShell> {
                         },
                       ),
                       PluginsPage(onOpenPlugin: _selectPlugin),
-                      SettingsPage(onEditHome: _editHome),
+                      SettingsPage(
+                        onEditHome: _editHome,
+                        onOpenPlugin: _selectPlugin,
+                      ),
                       const AccountPage(),
                     ],
                   ),
