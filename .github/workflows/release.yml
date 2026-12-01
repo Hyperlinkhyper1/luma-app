@@ -179,13 +179,17 @@ jobs:
 
       - run: flutter pub get
 
-      # The runner's mirror list puts azure.archive.ubuntu.com first, and when
-      # that mirror stalls apt has no timeout of its own — a release run once
+      # When a mirror stalls apt has no timeout of its own — a release run once
       # sat in `apt-get update` for four hours, holding the `release`
-      # concurrency group (cancel-in-progress: false) the entire time. Pin the
-      # canonical mirror, cap every fetch, retry a few times, and let the step
-      # die in minutes instead of hours. NEEDRESTART_MODE=a keeps the 24.04
-      # needrestart hook from opening an interactive service-restart prompt.
+      # concurrency group (cancel-in-progress: false) the entire time. So every
+      # fetch is capped and retried, and the step dies in minutes, not hours.
+      #
+      # Which mirror is healthy changes from run to run: pinning the canonical
+      # one first later made every package wait out its timeout on a 26.04
+      # runner before apt fell back to Azure, and the step ran out of time.
+      # Probe each candidate and list only the ones that answer, fastest first.
+      # NEEDRESTART_MODE=a keeps the needrestart hook from opening an
+      # interactive service-restart prompt.
       - name: Install Linux build dependencies
         timeout-minutes: 15
         env:
@@ -194,10 +198,24 @@ jobs:
         run: |
           set -euo pipefail
 
-          sudo tee /etc/apt/apt-mirrors.txt >/dev/null <<'EOF'
-          https://archive.ubuntu.com/ubuntu/
-          http://azure.archive.ubuntu.com/ubuntu/
-          EOF
+          codename="$(. /etc/os-release && echo "$VERSION_CODENAME")"
+          probes=""
+          for m in http://azure.archive.ubuntu.com/ubuntu/ \
+                   http://archive.ubuntu.com/ubuntu/ \
+                   https://archive.ubuntu.com/ubuntu/; do
+            if t=$(curl -fsS -o /dev/null --connect-timeout 5 --max-time 15 \
+                     -w '%{time_total}' "${m}dists/${codename}/InRelease"); then
+              echo "mirror ok in ${t}s: $m"
+              probes+="$t $m"$'\n'
+            else
+              echo "mirror unreachable: $m"
+            fi
+          done
+          mirrors="$(printf '%s' "$probes" | sort -n | awk 'NF {print $2}')"
+          if [ -z "$mirrors" ]; then
+            mirrors="http://azure.archive.ubuntu.com/ubuntu/"$'\n'"http://archive.ubuntu.com/ubuntu/"
+          fi
+          printf '%s\n' "$mirrors" | sudo tee /etc/apt/apt-mirrors.txt
           sudo tee /etc/apt/apt.conf.d/99-ci-timeouts >/dev/null <<'EOF'
           Acquire::http::Timeout "20";
           Acquire::https::Timeout "20";
