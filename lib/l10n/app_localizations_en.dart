@@ -304,4 +304,15 @@ class LEn extends L {
   String planSuffix(String name) {
     return '$name plan';
   }
+
+  @override
+  String get passwordKeyErrorTitle => 'luma can\'t open your password key';
+
+  @override
+  String passwordKeyErrorBody(String path) {
+    return 'The key that unlocks your saved passwords is at $path, but luma couldn\'t read it. Nothing was changed or deleted. Close anything that might be holding the file (antivirus, a backup or sync tool), then restart luma. If it keeps happening, restore the file from a backup.';
+  }
+
+  @override
+  String get passwordKeyErrorClose => 'Close luma';
 }

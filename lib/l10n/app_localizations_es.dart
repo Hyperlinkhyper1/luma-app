@@ -306,4 +306,16 @@ class LEs extends L {
   String planSuffix(String name) {
     return 'Plan $name';
   }
+
+  @override
+  String get passwordKeyErrorTitle =>
+      'luma no puede abrir tu clave de contraseñas';
+
+  @override
+  String passwordKeyErrorBody(String path) {
+    return 'La clave que desbloquea tus contraseñas guardadas está en $path, pero luma no pudo leerla. No se ha cambiado ni borrado nada. Cierra lo que pueda estar bloqueando el archivo (antivirus, una herramienta de copia de seguridad o sincronización) y reinicia luma. Si sigue pasando, restaura el archivo desde una copia de seguridad.';
+  }
+
+  @override
+  String get passwordKeyErrorClose => 'Cerrar luma';
 }

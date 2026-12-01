@@ -299,4 +299,15 @@ class LZh extends L {
   String planSuffix(String name) {
     return '$name 套餐';
   }
+
+  @override
+  String get passwordKeyErrorTitle => 'luma 无法打开你的密码密钥';
+
+  @override
+  String passwordKeyErrorBody(String path) {
+    return '解锁已保存密码的密钥位于 $path，但 luma 无法读取它。没有任何内容被更改或删除。请关闭可能占用该文件的程序（杀毒软件、备份或同步工具），然后重新启动 luma。如果问题持续出现，请从备份中恢复该文件。';
+  }
+
+  @override
+  String get passwordKeyErrorClose => '关闭 luma';
 }

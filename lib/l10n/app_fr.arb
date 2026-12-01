@@ -115,5 +115,8 @@
     "placeholders": {
       "name": { "type": "String" }
     }
-  }
+  },
+  "passwordKeyErrorTitle": "luma ne peut pas ouvrir votre clé de mots de passe",
+  "passwordKeyErrorBody": "La clé qui déverrouille vos mots de passe enregistrés se trouve dans {path}, mais luma n'a pas pu la lire. Rien n'a été modifié ni supprimé. Fermez tout ce qui pourrait bloquer le fichier (antivirus, outil de sauvegarde ou de synchronisation), puis redémarrez luma. Si le problème persiste, restaurez le fichier depuis une sauvegarde.",
+  "passwordKeyErrorClose": "Fermer luma"
 }

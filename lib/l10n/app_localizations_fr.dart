@@ -306,4 +306,16 @@ class LFr extends L {
   String planSuffix(String name) {
     return 'Formule $name';
   }
+
+  @override
+  String get passwordKeyErrorTitle =>
+      'luma ne peut pas ouvrir votre clé de mots de passe';
+
+  @override
+  String passwordKeyErrorBody(String path) {
+    return 'La clé qui déverrouille vos mots de passe enregistrés se trouve dans $path, mais luma n\'a pas pu la lire. Rien n\'a été modifié ni supprimé. Fermez tout ce qui pourrait bloquer le fichier (antivirus, outil de sauvegarde ou de synchronisation), puis redémarrez luma. Si le problème persiste, restaurez le fichier depuis une sauvegarde.';
+  }
+
+  @override
+  String get passwordKeyErrorClose => 'Fermer luma';
 }

@@ -678,6 +678,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{name} plan'**
   String planSuffix(String name);
+
+  /// Shown instead of the app when the password key file exists but cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'luma can\'t open your password key'**
+  String get passwordKeyErrorTitle;
+
+  /// No description provided for @passwordKeyErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The key that unlocks your saved passwords is at {path}, but luma couldn\'t read it. Nothing was changed or deleted. Close anything that might be holding the file (antivirus, a backup or sync tool), then restart luma. If it keeps happening, restore the file from a backup.'**
+  String passwordKeyErrorBody(String path);
+
+  /// No description provided for @passwordKeyErrorClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close luma'**
+  String get passwordKeyErrorClose;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

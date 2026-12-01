@@ -115,5 +115,8 @@
     "placeholders": {
       "name": { "type": "String" }
     }
-  }
+  },
+  "passwordKeyErrorTitle": "luma no puede abrir tu clave de contraseñas",
+  "passwordKeyErrorBody": "La clave que desbloquea tus contraseñas guardadas está en {path}, pero luma no pudo leerla. No se ha cambiado ni borrado nada. Cierra lo que pueda estar bloqueando el archivo (antivirus, una herramienta de copia de seguridad o sincronización) y reinicia luma. Si sigue pasando, restaura el archivo desde una copia de seguridad.",
+  "passwordKeyErrorClose": "Cerrar luma"
 }

@@ -306,4 +306,16 @@ class LNl extends L {
   String planSuffix(String name) {
     return '$name abonnement';
   }
+
+  @override
+  String get passwordKeyErrorTitle =>
+      'luma kan je wachtwoordsleutel niet openen';
+
+  @override
+  String passwordKeyErrorBody(String path) {
+    return 'De sleutel voor je opgeslagen wachtwoorden staat in $path, maar luma kon hem niet lezen. Er is niets gewijzigd of verwijderd. Sluit alles wat het bestand kan vasthouden (antivirus, een back-up- of synchronisatieprogramma) en start luma opnieuw. Gebeurt het steeds, zet het bestand dan terug uit een back-up.';
+  }
+
+  @override
+  String get passwordKeyErrorClose => 'luma sluiten';
 }

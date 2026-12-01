@@ -22,6 +22,7 @@ import 'features/plugins/installed/server_tycoon/server_tycoon_scope.dart';
 import 'features/plugins/installed/data_management/data_management_scope.dart';
 import 'features/passwords/data/password_database.dart';
 import 'features/passwords/password_crypto.dart';
+import 'features/passwords/password_key_error_app.dart';
 import 'features/passwords/password_repository.dart';
 import 'features/passwords/password_scope.dart';
 import 'features/plugins/data/plugin_database.dart';
@@ -76,7 +77,13 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initWindowChrome();
   final settings = await SettingsController.load();
-  final passwordCrypto = await PasswordCrypto.load();
+  final PasswordCrypto passwordCrypto;
+  try {
+    passwordCrypto = await PasswordCrypto.load();
+  } on PasswordKeyException catch (e) {
+    runApp(PasswordKeyErrorApp(settings: settings, error: e));
+    return;
+  }
   runApp(LumaApp(settings: settings, passwordCrypto: passwordCrypto));
 }
 
