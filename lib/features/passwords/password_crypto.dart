@@ -31,15 +31,23 @@ class PasswordCrypto {
   /// instance.
   static Future<PasswordCrypto> load() async {
     if (_instance != null) return _instance!;
-    final dir = await getApplicationSupportDirectory();
-    final file = File('${dir.path}${Platform.pathSeparator}$_keyFileName');
 
-    Uint8List key;
-    if (await file.exists()) {
-      key = base64Decode((await file.readAsString()).trim());
-    } else {
+    Uint8List? key;
+    try {
+      final dir = await getApplicationSupportDirectory();
+      final file = File('${dir.path}${Platform.pathSeparator}$_keyFileName');
+      if (await file.exists()) {
+        key = base64Decode((await file.readAsString()).trim());
+      } else {
+        key = _randomBytes(32);
+        await file.writeAsString(base64Encode(key), flush: true);
+      }
+    } catch (_) {
+      // No usable path_provider implementation (e.g. web) or the file
+      // couldn't be read/written — fall back to an ephemeral in-memory key
+      // rather than blocking app startup. Secrets encrypted under it won't
+      // survive a restart, but that's strictly better than main() hanging.
       key = _randomBytes(32);
-      await file.writeAsString(base64Encode(key), flush: true);
     }
     return _instance = PasswordCrypto._(key);
   }
