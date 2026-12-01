@@ -35,6 +35,7 @@ import 'features/plugins/installed/ai_usage/ai_usage_cloud_sync.dart';
 import 'features/plugins/installed/ai_usage/ai_workbench_repository.dart';
 import 'features/plugins/installed/ai_usage/ai_workbench_scope.dart';
 import 'features/plugins/installed/ai_usage/ai_usage_repository.dart';
+import 'features/plugins/installed/ai_usage/openrouter_price_loader.dart';
 import 'features/plugins/installed/ai_usage/ai_usage_scope.dart';
 import 'features/plugins/installed/ai_usage/leaderboard/ai_catalog_repository.dart';
 import 'features/plugins/installed/ai_usage/leaderboard/ai_catalog_scope.dart';
@@ -265,6 +266,7 @@ class _LumaAppState extends State<LumaApp> {
     backendAccount: () =>
         _sync.serverReady ? '${_sync.serverUrl}:${_sync.email}' : null,
     cloudSync: () => _aiUsageCloudSync.syncOnOpen(),
+    priceLoader: OpenRouterPriceLoader(),
   );
   late final AiWorkbenchRepository _aiWorkbenchRepository =
       AiWorkbenchRepository();

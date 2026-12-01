@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/features/chat/ai_key_store.dart';
@@ -26,6 +27,27 @@ class _Keys implements AiKeyStore {
 class _Sync implements SyncService {
   @override
   bool get serverReady => false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _ReadySync implements SyncService {
+  @override
+  bool get serverReady => true;
+
+  @override
+  Future<AiServerStatus?> aiStatus() async => const AiServerStatus(
+    mistralConfigured: false,
+    googleConfigured: true,
+    fiveHourPct: 0,
+    weeklyPct: 0,
+    supportUsed: 0,
+    supportLimit: 15,
+    webSearchUsed: 0,
+    webSearchLimit: 0,
+    modeWeights: {'normal': 1, 'smarter': 1.5, 'smartest': 2.5},
+  );
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -111,6 +133,65 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('hovering a model shows its usage rate and what it suits', (
+    tester,
+  ) async {
+    final settings = await SettingsController.load();
+    addTearDown(settings.dispose);
+    await tester.pumpWidget(_app(settings, _Keys(), sync: _ReadySync()));
+    await _openPicker(tester);
+
+    expect(
+      find.byTooltip(
+        'Standard usage (1×)\n'
+        'Best for quick questions, small talk and short answers.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byTooltip(
+        '1.5× the usage of Aurora\n'
+        'Best for explanations, rewrites, summaries and everyday writing.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byTooltip(RegExp(r'^Usage depends on the model it picks\n')),
+      findsOneWidget,
+    );
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    final row = find.textContaining('Luma Nebula');
+    await mouse.moveTo(tester.getCenter(row));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    final card = find.textContaining('1.5× the usage of Aurora');
+    expect(card, findsOneWidget);
+    expect(
+      tester.getRect(card).right,
+      lessThan(tester.getRect(row).left),
+      reason: 'the menu hugs the right edge, so the card opens to its left',
+    );
+  });
+
+  testWidgets('without the server a model hint leaves the usage rate out', (
+    tester,
+  ) async {
+    final settings = await SettingsController.load();
+    addTearDown(settings.dispose);
+    await tester.pumpWidget(_app(settings, _Keys()));
+    await _openPicker(tester);
+
+    expect(
+      find.byTooltip('Best for quick questions, small talk and short answers.'),
+      findsOneWidget,
+    );
+    expect(find.byTooltip(RegExp('usage of Aurora')), findsNothing);
+  });
+
   test('saved models persist locally with the legacy selection', () async {
     final directory = await Directory.systemTemp.createTemp('luma-ai-models-');
     final file = File('${directory.path}/luma_settings.json');
@@ -145,8 +226,12 @@ void main() {
   });
 }
 
-Widget _app(SettingsController settings, AiKeyStore keys) => SyncScope(
-  service: _Sync(),
+Widget _app(
+  SettingsController settings,
+  AiKeyStore keys, {
+  SyncService? sync,
+}) => SyncScope(
+  service: sync ?? _Sync(),
   child: MaterialApp(
     theme: LumaTheme.dark,
     locale: const Locale('en'),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -35,9 +37,8 @@ class _ModelChoice {
   /// Luma Auto: picks a Luma AI mode, picture model or file per message.
   final bool auto;
 
-  String get usageKey => auto
-      ? kAutoModelUsageKey
-      : modelUsageKeyFor(providerId, mode: mode);
+  String get usageKey =>
+      auto ? kAutoModelUsageKey : modelUsageKeyFor(providerId, mode: mode);
 
   bool isActive(SettingsController settings) =>
       settings.aiProviderId == providerId &&
@@ -277,6 +278,42 @@ class _AssistantModelSelectorState extends State<AssistantModelSelector> {
     }
   }
 
+  /// What hovering a model row says: a bold first line on how much of the
+  /// Luma usage limit it takes, then what it is good at. An API model,
+  /// whose name may be cut short in the row, leads with its full name.
+  (String?, String?) _hintFor(_ModelChoice choice, L t) {
+    if (choice.modelId != null) return (choice.label, t.assistantModelUsageApi);
+    if (choice.auto) {
+      return (t.assistantModelUsageAuto, t.assistantModelBestAuto);
+    }
+    if (choice.providerId == AiProviderId.local.name) {
+      return (t.assistantModelUsageLocal, t.assistantModelBestLocal);
+    }
+    final mode = choice.mode;
+    if (mode == null) return (null, null);
+    return (
+      _usageFor(mode, t),
+      switch (mode) {
+        AiMode.normal => t.assistantModelBestNormal,
+        AiMode.smarter => t.assistantModelBestSmarter,
+        AiMode.smartest => t.assistantModelBestSmartest,
+      },
+    );
+  }
+
+  /// How fast [mode] drains the shared allowance, as the server charges it
+  /// (a multiple of Aurora). Null until the server has said, so the card
+  /// never shows a rate the server doesn't actually use.
+  String? _usageFor(AiMode mode, L t) {
+    final weight = _status?.modeWeights[mode.name];
+    if (weight == null) return null;
+    if (weight == 1) return t.assistantModelUsageStandard;
+    return t.assistantModelUsageWeighted(
+      formatAiModeWeight(weight),
+      AiMode.normal.baseName,
+    );
+  }
+
   Future<void> _openMenu() async {
     final (providers, _) = await (
       _connectedProviders(),
@@ -297,8 +334,7 @@ class _AssistantModelSelectorState extends State<AssistantModelSelector> {
     PopupMenuEntry<_ModelChoice> item(_ModelChoice choice) {
       final selected = choice.isActive(settings);
       final apiModel = choice.modelId != null;
-      final count =
-          counts[choice.usageKey] ?? 0;
+      final count = counts[choice.usageKey] ?? 0;
       final label = Text(
         choice.label,
         maxLines: 1,
@@ -309,51 +345,49 @@ class _AssistantModelSelectorState extends State<AssistantModelSelector> {
           fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
         ),
       );
+      final (hintTitle, hintBody) = _hintFor(choice, t);
       return CompactMenuItem<_ModelChoice>(
         value: choice,
         rowHeight: apiModel ? 38 : 30,
-        child: Semantics(
-          selected: selected,
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (apiModel)
-                      Tooltip(
-                        message: choice.label,
-                        excludeFromSemantics: true,
-                        child: label,
-                      )
-                    else
+        child: _ModelHint(
+          title: hintTitle,
+          body: hintBody,
+          child: Semantics(
+            selected: selected,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       label,
-                    if (apiModel)
-                      Text(
-                        aiProviderById(choice.providerId).displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: providerStyle,
-                      ),
-                  ],
+                      if (apiModel)
+                        Text(
+                          aiProviderById(choice.providerId).displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: providerStyle,
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              if (!apiModel)
-                Text(
-                  count == 0
-                      ? t.assistantModelUnused
-                      : t.assistantModelMessageCount(count),
-                  style: captionStyle,
+                if (!apiModel)
+                  Text(
+                    count == 0
+                        ? t.assistantModelUnused
+                        : t.assistantModelMessageCount(count),
+                    style: captionStyle,
+                  ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 15,
+                  child: selected
+                      ? Icon(Icons.check_rounded, size: 15, color: luma.accent)
+                      : null,
                 ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 15,
-                child: selected
-                    ? Icon(Icons.check_rounded, size: 15, color: luma.accent)
-                    : null,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
@@ -467,6 +501,82 @@ class _AssistantModelSelectorState extends State<AssistantModelSelector> {
       ),
     );
   }
+}
+
+/// A model row's hover card. It opens beside the menu, the way a submenu
+/// would, so it never covers the rows under the pointer.
+class _ModelHint extends StatelessWidget {
+  const _ModelHint({
+    required this.title,
+    required this.body,
+    required this.child,
+  });
+
+  final String? title;
+  final String? body;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = this.title;
+    final body = this.body;
+    if (title == null && body == null) return child;
+    final luma = context.luma;
+    return Tooltip(
+      richMessage: TextSpan(
+        children: [
+          if (title != null)
+            TextSpan(
+              text: title,
+              style: TextStyle(
+                color: luma.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          if (title != null && body != null) const TextSpan(text: '\n'),
+          if (body != null)
+            TextSpan(
+              text: body,
+              style: TextStyle(color: luma.textSecondary),
+            ),
+        ],
+      ),
+      constraints: const BoxConstraints(maxWidth: 250),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      waitDuration: const Duration(milliseconds: 250),
+      positionDelegate: _besideMenu,
+      child: child,
+    );
+  }
+}
+
+/// Puts a row's hover card just past the menu's right edge, or its left
+/// edge when the menu sits against the right of the window. On a screen
+/// too narrow for either it goes above or below the row instead.
+Offset _besideMenu(TooltipPositionContext context) {
+  const margin = 8.0;
+  const reach = kCompactMenuTextPadding + 8;
+  final card = context.tooltipSize;
+  final overlay = context.overlaySize;
+  final halfRow = context.targetSize.width / 2;
+  final top = math.max(
+    margin,
+    math.min(
+      context.target.dy - card.height / 2,
+      overlay.height - card.height - margin,
+    ),
+  );
+  final right = context.target.dx + halfRow + reach;
+  if (right + card.width <= overlay.width - margin) return Offset(right, top);
+  final left = context.target.dx - halfRow - reach - card.width;
+  if (left >= margin) return Offset(left, top);
+  return positionDependentBox(
+    size: overlay,
+    childSize: card,
+    target: context.target,
+    verticalOffset: context.targetSize.height / 2 + 4,
+    preferBelow: true,
+  );
 }
 
 class _AddApiModelDialog extends StatefulWidget {

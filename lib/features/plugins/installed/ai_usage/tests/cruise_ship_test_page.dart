@@ -14,6 +14,7 @@ import '../../_shared/windows_webview.dart' show windowsAssetPath;
 import 'ai_benchmark.dart';
 import 'ai_benchmark_repository.dart';
 import 'ai_benchmark_scope.dart';
+import 'arena/arena_page.dart';
 import 'benchmark_webview.dart';
 import 'model_banner.dart';
 import 'model_search_field.dart';
@@ -180,6 +181,18 @@ class _CruiseShipTestPageState extends State<CruiseShipTestPage> {
                     onPressed: () => setState(() => _selectedId = null),
                   ),
             actions: [
+              if (selected == null)
+                ArenaVoteAction(
+                  kind: 'cruise_ship',
+                  title: t.aiCruiseTitle,
+                  contestants: benchmarks,
+                  loadScene: (b) async {
+                    final source = await _cruiseSceneSource(repo, b);
+                    return source.path != null
+                        ? ArenaScene.file(source.path!)
+                        : ArenaScene.asset(source.assetPath!);
+                  },
+                ),
               if (selected != null && Platform.isWindows)
                 Padding(
                   padding: const EdgeInsets.only(right: 12),

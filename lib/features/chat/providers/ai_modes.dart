@@ -59,3 +59,8 @@ enum AiMode {
 
 AiMode aiModeById(String id) =>
     AiMode.values.firstWhere((m) => m.name == id, orElse: () => AiMode.normal);
+
+/// A mode's usage weight as shown next to a "×": "2" or "1.5".
+String formatAiModeWeight(double weight) => weight == weight.roundToDouble()
+    ? weight.toStringAsFixed(0)
+    : weight.toStringAsFixed(1);

@@ -59,17 +59,20 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       late int chat;
+      late int project;
       await tester.runAsync(() async {
-        final project = await repository.createProject('Project');
+        project = await repository.createProject('Launch plan');
         chat = await repository.createConversation(
           title: 'Found by contents',
           projectId: project,
         );
         await repository.addMessage(chat, 'user', 'needle');
+        await repository.createConversation(title: 'Loose chat');
       });
       var projects = 0;
       var artifacts = 0;
       int? selected;
+      int? openedProject;
       final sync = _Sync();
       addTearDown(sync.dispose);
       await tester.pumpWidget(
@@ -81,6 +84,7 @@ void main() {
             onCollapse: () {},
             onOpenPlugin: (_) {},
             onProjects: () => projects++,
+            onOpenProject: (id) => openedProject = id,
             onArtifacts: () => artifacts++,
             selectedView: 'chat',
           ),
@@ -91,13 +95,19 @@ void main() {
       expect(searchY, lessThan(tester.getTopLeft(find.text('New')).dy));
       expect(
         tester.getTopLeft(find.text('New')).dy,
-        lessThan(tester.getTopLeft(find.text('Projects')).dy),
+        lessThan(tester.getTopLeft(find.text('Projects').first).dy),
       );
       expect(find.text('Found by contents'), findsNothing);
-      await tester.tap(find.text('Projects'));
+      expect(
+        tester.getTopLeft(find.text('Launch plan')).dy,
+        lessThan(tester.getTopLeft(find.text('Loose chat')).dy),
+      );
+      await tester.tap(find.text('Projects').first);
       await tester.tap(find.text('Artifacts'));
       expect(projects, 1);
       expect(artifacts, 1);
+      await tester.tap(find.text('Launch plan'));
+      expect(openedProject, project);
       await tester.enterText(find.byType(TextField), 'needle');
       await tester.runAsync(() async {
         await Future<void>.delayed(const Duration(milliseconds: 40));

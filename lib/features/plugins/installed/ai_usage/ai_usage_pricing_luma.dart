@@ -2,6 +2,7 @@ import 'ai_usage_pricing_anthropic.dart';
 import 'ai_usage_pricing_gemini.dart';
 import 'ai_usage_pricing_openai.dart';
 import 'ai_usage_pricing_opencode.dart';
+import 'ai_usage_pricing_openrouter.dart';
 import 'ai_usage_pricing_rates.dart';
 import 'ai_usage_source.dart';
 
@@ -61,18 +62,25 @@ const Map<String, AiPricingRates> kMistralPricing = {
   ),
 };
 
-/// Resolves a Mistral slug, longest key first so `magistral-small` is never
-/// shadowed. Anything unrecognized — a hosted agent's model, a new release —
-/// prices at Mistral Small, the model Luma Support is configured with.
-AiPricingRates mistralPricingFor(String model) {
+/// Resolves a Mistral slug against [kMistralPricing], longest key first so
+/// `magistral-small` is never shadowed. Null for anything not in the table.
+AiPricingRates? mistralTablePricingFor(String model) {
   final m = model.toLowerCase();
   final keysByLengthDesc = kMistralPricing.keys.toList()
     ..sort((a, b) => b.length.compareTo(a.length));
   for (final key in keysByLengthDesc) {
     if (m.startsWith(key)) return kMistralPricing[key]!;
   }
-  return kMistralPricing['mistral-small']!;
+  return null;
 }
+
+/// [mistralTablePricingFor], then OpenRouter's listed price for the model.
+/// Anything still unrecognized — a hosted agent's model — prices at Mistral
+/// Small, the model Luma Support is configured with.
+AiPricingRates mistralPricingFor(String model) =>
+    mistralTablePricingFor(model) ??
+    openRouterPricingFor(model, provider: 'mistral') ??
+    kMistralPricing['mistral-small']!;
 
 /// Which Gemini each rolling `-latest` alias is priced as. Google never says
 /// in the response which release an alias resolved to, so this is the one
@@ -110,6 +118,11 @@ String? geminiDisplayNameForSlug(String slug) {
 /// priced with. A server mode can route to an OpenRouter vendor/model while
 /// the stored outer provider remains `google`. Historical turns without a
 /// reported cost use that vendor's API estimate, as OpenCode turns do.
+///
+/// Whatever luma's own tables cannot place — a Gemma served by Google AI
+/// Studio, a model behind the server's `backend` or `openrouter` upstream —
+/// is looked up in OpenRouter's public price list before falling back to a
+/// provider estimate or going unpriced.
 AiPricingRates? lumaPricingFor(String? model) {
   if (model == null) return null;
   final split = splitLumaModel(model);
@@ -120,32 +133,39 @@ AiPricingRates? lumaPricingFor(String? model) {
   if (routed != null) {
     (provider, modelId) = routed;
     if (provider.isEmpty || modelId.isEmpty) return null;
-    return switch (provider.toLowerCase()) {
-      'anthropic' =>
-        anthropicPricingFor(modelId) ?? opencodeProviderPricingFor('anthropic'),
-      'openai' =>
-        openAiPricingFor(modelId) ?? opencodeProviderPricingFor('openai'),
+    final vendor = provider.toLowerCase();
+    final known = switch (vendor) {
+      'anthropic' => anthropicPricingFor(modelId),
+      'openai' => openAiPricingFor(modelId),
       'google' => switch (geminiDisplayNameForSlug(modelId)) {
-        final name? =>
-          geminiPricingFor(name) ?? opencodeProviderPricingFor('google'),
-        null => opencodeProviderPricingFor('google'),
-      },
-      'mistralai' => mistralPricingFor(modelId),
-      'z-ai' => opencodeProviderPricingFor('zai'),
-      'x-ai' => opencodeProviderPricingFor('xai'),
-      _ => opencodeProviderPricingFor(provider.toLowerCase()),
-    };
-  }
-  return switch (provider) {
-    'anthropic' => anthropicPricingFor(modelId),
-    'openai' => openAiPricingFor(modelId),
-    'mistral' => mistralPricingFor(modelId),
-    'google' || 'gemini' => switch (geminiDisplayNameForSlug(modelId)) {
         final name? => geminiPricingFor(name),
         null => null,
       },
-    _ => null,
-  };
+      'mistralai' => mistralTablePricingFor(modelId),
+      _ => null,
+    };
+    if (known != null) return known;
+    final listed = openRouterPricingFor('$vendor/$modelId');
+    if (listed != null) return listed;
+    return switch (vendor) {
+      'mistralai' => kMistralPricing['mistral-small'],
+      'z-ai' => opencodeProviderPricingFor('zai'),
+      'x-ai' => opencodeProviderPricingFor('xai'),
+      _ => opencodeProviderPricingFor(vendor),
+    };
+  }
+  return switch (provider) {
+        'anthropic' => anthropicPricingFor(modelId),
+        'openai' => openAiPricingFor(modelId),
+        'mistral' => mistralTablePricingFor(modelId),
+        'google' || 'gemini' => switch (geminiDisplayNameForSlug(modelId)) {
+            final name? => geminiPricingFor(name),
+            null => null,
+          },
+        _ => null,
+      } ??
+      openRouterPricingFor(modelId, provider: provider) ??
+      (provider == 'mistral' ? kMistralPricing['mistral-small'] : null);
 }
 
 /// Splits a luma turn's stored model into provider and model id — the same

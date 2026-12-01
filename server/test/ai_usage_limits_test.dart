@@ -5,6 +5,30 @@ import 'package:luma_sync_server/ai_usage_store.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('each window reports when its usage clears back to zero', () async {
+    final dir = await Directory.systemTemp.createTemp('ai_window_clears_');
+    addTearDown(() => dir.delete(recursive: true));
+    final store = await AiUsageStore.open(dir.path);
+    expect(store.windowClearsAt('u', const Duration(hours: 5)), isNull);
+    expect(store.windowClearsAt('u', const Duration(days: 7)), isNull);
+
+    final before = DateTime.now();
+    await store.recordTokens('u', 100);
+    final after = DateTime.now();
+    final session = store.windowClearsAt('u', const Duration(hours: 5))!;
+    final week = store.windowClearsAt('u', const Duration(days: 7))!;
+    final sessionEarliest = before
+        .add(const Duration(hours: 5))
+        .subtract(const Duration(milliseconds: 1));
+    final weekEarliest = before
+        .add(const Duration(days: 7))
+        .subtract(const Duration(milliseconds: 1));
+    expect(session.isAfter(sessionEarliest), isTrue);
+    expect(session.isAfter(after.add(const Duration(hours: 5))), isFalse);
+    expect(week.isAfter(weekEarliest), isTrue);
+    expect(week.isAfter(after.add(const Duration(days: 7))), isFalse);
+  });
+
   test(
     'weekly-only charges persist without changing five-hour usage or credits',
     () async {

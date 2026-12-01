@@ -4,11 +4,10 @@ import '../../../l10n/app_localizations.dart';
 import '../../../theme/luma_theme.dart';
 import 'assistant_agents_view.dart';
 import 'assistant_settings_view.dart';
-import 'assistant_usage_view.dart';
 
 /// The screens behind the account menu at the foot of the chat sidebar.
 /// [api] is the Settings panel opened straight on its API section.
-enum AssistantPanel { usage, settings, agents, api }
+enum AssistantPanel { settings, agents, api }
 
 /// Opens the Claude-style account menu just above the sidebar footer —
 /// [footerRect] is the footer's global rect — and then the picked panel.
@@ -24,8 +23,8 @@ Future<void> showAssistantAccountMenu(
   final topLeft = overlay.globalToLocal(footerRect.topLeft);
   // showMenu always puts the menu's top at `position.top`, so to open it
   // upward from the footer the top is lifted by the menu's own height: the
-  // optional email line, three 40px rows and the menu's 8px padding.
-  final menuHeight = (email == null ? 0 : 32) + 3 * 40 + 16;
+  // optional email line, two 40px rows and the menu's 8px padding.
+  final menuHeight = (email == null ? 0 : 32) + 2 * 40 + 16;
   final position = RelativeRect.fromLTRB(
     topLeft.dx + 8,
     topLeft.dy - menuHeight - 4,
@@ -74,11 +73,6 @@ Future<void> showAssistantAccountMenu(
           ),
         ),
       item(
-        AssistantPanel.usage,
-        Icons.data_usage_rounded,
-        t.assistantMenuUsage,
-      ),
-      item(
         AssistantPanel.settings,
         Icons.settings_outlined,
         t.assistantMenuSettings,
@@ -109,12 +103,6 @@ Future<void> showAssistantPanel(
       final compact = size.width < 720;
       final luma = dialogContext.luma;
       final Widget body = switch (panel) {
-        AssistantPanel.usage => AssistantUsageView(
-          onOpenPlugin: (id) {
-            Navigator.of(dialogContext).pop();
-            onOpenPlugin?.call(id);
-          },
-        ),
         AssistantPanel.settings => const AssistantSettingsView(),
         AssistantPanel.api => const AssistantSettingsView(openApi: true),
         AssistantPanel.agents => AssistantAgentsView(

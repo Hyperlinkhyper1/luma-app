@@ -8,6 +8,7 @@ import '../leaderboard/ai_vendor_style.dart';
 import '../leaderboard/vendor_logos.dart';
 import 'ai_benchmark.dart';
 import 'ai_benchmark_scope.dart';
+import 'arena/arena_page.dart';
 import 'benchmark_webview.dart';
 import 'model_banner.dart';
 import 'model_search_field.dart';
@@ -343,12 +344,16 @@ class _PagodaTestPageState extends State<PagodaTestPage> {
           }
         }
 
-        return _listView(context, filtered);
+        return _listView(context, filtered, benchmarks);
       },
     );
   }
 
-  Widget _listView(BuildContext context, List<AiBenchmark> filtered) {
+  Widget _listView(
+    BuildContext context,
+    List<AiBenchmark> filtered,
+    List<AiBenchmark> all,
+  ) {
     final luma = context.luma;
     final t = L.of(context);
     final repo = AiBenchmarkScope.of(context);
@@ -358,6 +363,19 @@ class _PagodaTestPageState extends State<PagodaTestPage> {
         backgroundColor: luma.background,
         elevation: 0,
         title: Text(t.aiTestsPagodaTitle),
+        actions: [
+          ArenaVoteAction(
+            kind: 'pagoda',
+            title: t.aiTestsPagodaTitle,
+            contestants: all,
+            loadScene: (b) async => _nativeModelIds.contains(b.id)
+                ? ArenaScene.asset(
+                    _nativeAssetPaths[b.id] ??
+                        'assets/tests/pagoda_space_bunny.html',
+                  )
+                : ArenaScene.file((await repo.sceneFile(b.id)).path),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),

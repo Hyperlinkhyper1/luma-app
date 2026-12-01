@@ -305,6 +305,23 @@ class AiUsageStore {
     return sum;
   }
 
+  /// When this user's usage inside the trailing [window] drops back to zero:
+  /// the newest counted event plus [window]. Null when the window is empty.
+  DateTime? windowClearsAt(String userId, Duration window) {
+    final cutoff = DateTime.now().subtract(window).millisecondsSinceEpoch;
+    var newest = 0;
+    for (final e in _tokenEvents(userId)) {
+      if (e.$1 > cutoff && e.$4 > 0 && e.$1 > newest) newest = e.$1;
+    }
+    if (window >= _tokenWindow) {
+      for (final e in _weeklyOnlyEvents(userId)) {
+        if (e.$1 > cutoff && e.$1 > newest) newest = e.$1;
+      }
+    }
+    if (newest == 0) return null;
+    return DateTime.fromMillisecondsSinceEpoch(newest).add(window);
+  }
+
   /// Luma Support messages this user sent within the trailing day.
   int supportMessagesUsed(String userId) => _supportEvents(userId).length;
 

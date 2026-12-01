@@ -2,6 +2,7 @@ import '../security/password_hash.dart';
 import 'package:flutter/material.dart';
 
 import '../app/pin_dialog.dart';
+import '../app/widgets.dart';
 import '../app/luma_license_page.dart';
 
 import '../account/plan.dart';
@@ -17,19 +18,21 @@ import '../theme/luma_theme.dart';
 import '../theme/theme_style.dart';
 import 'settings_controller.dart';
 import 'settings_scope.dart';
+import 'usage_section.dart';
 
 /// The Settings destination: appearance (theme + accent), behavior and an
 /// about section. Reads and mutates the app-wide [SettingsController].
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key, this.onEditHome});
+  const SettingsPage({super.key, this.onEditHome, this.onOpenPlugin});
 
   final VoidCallback? onEditHome;
+  final ValueChanged<String>? onOpenPlugin;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
-enum _SettingsCategory { appearance, general, assistant, pet, about }
+enum _SettingsCategory { appearance, general, assistant, usage, pet, about }
 
 class _SettingsPageState extends State<SettingsPage> {
   _SettingsCategory _selected = _SettingsCategory.appearance;
@@ -47,6 +50,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _SettingsCategory.appearance => t.settingsAppearance,
     _SettingsCategory.general => t.settingsGeneral,
     _SettingsCategory.assistant => t.settingsAiAssistant,
+    _SettingsCategory.usage => t.settingsUsage,
     _SettingsCategory.pet => t.petSettingsTitle,
     _SettingsCategory.about => t.settingsAbout,
   };
@@ -55,6 +59,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _SettingsCategory.appearance => Icons.palette_outlined,
     _SettingsCategory.general => Icons.tune_rounded,
     _SettingsCategory.assistant => Icons.smart_toy_outlined,
+    _SettingsCategory.usage => Icons.data_usage_rounded,
     _SettingsCategory.pet => Icons.auto_awesome_outlined,
     _SettingsCategory.about => Icons.info_outline_rounded,
   };
@@ -67,7 +72,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 900;
+        final wide = constraints.maxWidth >= 820;
         final content = Expanded(
           child: Stack(
             children: [
@@ -81,41 +86,31 @@ class _SettingsPageState extends State<SettingsPage> {
                       child: SingleChildScrollView(
                         primary: false,
                         key: PageStorageKey('settings-scroll-${category.name}'),
-                        padding: EdgeInsets.fromLTRB(
-                          wide ? 44 : 20,
-                          wide ? 38 : 24,
-                          wide ? 44 : 20,
-                          40,
-                        ),
-                        child: Align(
-                          alignment: Alignment.topLeft,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 960),
-                            child: Column(
-                              key: ValueKey(
-                                'settings-content-${category.name}',
+                        padding: wide
+                            ? const EdgeInsets.only(bottom: 40)
+                            : const EdgeInsets.fromLTRB(16, 20, 16, 40),
+                        child: Column(
+                          key: ValueKey('settings-content-${category.name}'),
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (category != _SettingsCategory.usage)
+                              _SectionTitle(
+                                title: _title(category, t),
+                                subtitle: switch (category) {
+                                  _SettingsCategory.appearance =>
+                                    t.settingsAppearanceSub,
+                                  _SettingsCategory.general =>
+                                    t.settingsGeneralSub,
+                                  _SettingsCategory.assistant =>
+                                    t.settingsAiAssistantSub,
+                                  _SettingsCategory.usage => null,
+                                  _SettingsCategory.pet =>
+                                    t.petSettingsSubtitle,
+                                  _SettingsCategory.about => null,
+                                },
                               ),
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _PageHeading(
-                                  title: _title(category, t),
-                                  subtitle: switch (category) {
-                                    _SettingsCategory.appearance =>
-                                      t.settingsAppearanceSub,
-                                    _SettingsCategory.general =>
-                                      t.settingsGeneralSub,
-                                    _SettingsCategory.assistant =>
-                                      t.settingsAiAssistantSub,
-                                    _SettingsCategory.pet =>
-                                      t.petSettingsSubtitle,
-                                    _SettingsCategory.about => null,
-                                  },
-                                ),
-                                const SizedBox(height: 30),
-                                ..._body(category, settings, t),
-                              ],
-                            ),
-                          ),
+                            ..._body(category, settings, t),
+                          ],
                         ),
                       ),
                     ),
@@ -128,94 +123,101 @@ class _SettingsPageState extends State<SettingsPage> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-                decoration: BoxDecoration(
-                  color: luma.surface.withValues(alpha: 0.65),
-                  border: Border(bottom: BorderSide(color: luma.border)),
-                ),
-                child: _DropdownFrame(
-                  child: DropdownButton<_SettingsCategory>(
-                    key: const ValueKey('settings-category-picker'),
-                    value: _selected,
-                    isExpanded: true,
-                    dropdownColor: luma.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    icon: Icon(
-                      Icons.expand_more_rounded,
-                      color: luma.textSecondary,
-                    ),
-                    items: [
-                      for (final category in _SettingsCategory.values)
-                        DropdownMenuItem(
-                          value: category,
-                          child: Row(
-                            children: [
-                              Icon(
-                                _icon(category),
-                                size: 19,
-                                color: luma.accent,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(child: Text(_title(category, t))),
-                            ],
-                          ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _PageHeader(),
+                    const SizedBox(height: 16),
+                    _DropdownFrame(
+                      child: DropdownButton<_SettingsCategory>(
+                        key: const ValueKey('settings-category-picker'),
+                        value: _selected,
+                        isExpanded: true,
+                        dropdownColor: luma.surface,
+                        borderRadius: BorderRadius.circular(12),
+                        icon: Icon(
+                          Icons.expand_more_rounded,
+                          color: luma.textSecondary,
                         ),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) _select(value);
-                    },
-                  ),
+                        items: [
+                          for (final category in _SettingsCategory.values)
+                            DropdownMenuItem(
+                              value: category,
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    _icon(category),
+                                    size: 18,
+                                    color: luma.accent,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: Text(_title(category, t))),
+                                ],
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) _select(value);
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ),
               content,
             ],
           );
         }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              width: 236,
-              decoration: BoxDecoration(
-                color: luma.surface.withValues(alpha: 0.45),
-                border: Border(right: BorderSide(color: luma.border)),
-              ),
-              child: SingleChildScrollView(
-                primary: false,
-                padding: const EdgeInsets.fromLTRB(18, 38, 18, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(32, 24, 32, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _PageHeader(),
+              const SizedBox(height: 24),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.only(left: 12, bottom: 28),
-                      child: Text(
-                        t.navSettings,
-                        style: context.lumaDecor.applyDisplayFont(
-                          TextStyle(
-                            color: luma.textPrimary,
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700,
-                          ),
+                    SizedBox(
+                      width: 248,
+                      child: LumaCard(
+                        padding: const EdgeInsets.all(8),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final category
+                                in _SettingsCategory.values) ...[
+                              if (category == _SettingsCategory.about)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 6,
+                                    horizontal: 8,
+                                  ),
+                                  child: Divider(color: luma.border, height: 1),
+                                ),
+                              _CategoryButton(
+                                key: ValueKey('settings-nav-${category.name}'),
+                                title: _title(category, t),
+                                icon: _icon(category),
+                                selected: category == _selected,
+                                onTap: () => _select(category),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ),
-                    for (final category in _SettingsCategory.values) ...[
-                      _CategoryButton(
-                        key: ValueKey('settings-nav-${category.name}'),
-                        title: _title(category, t),
-                        icon: _icon(category),
-                        selected: category == _selected,
-                        onTap: () => _select(category),
-                      ),
-                      const SizedBox(height: 6),
-                    ],
+                    const SizedBox(width: 28),
+                    content,
                   ],
                 ),
               ),
-            ),
-            content,
-          ],
+            ],
+          ),
         );
       },
     );
@@ -241,7 +243,6 @@ class _SettingsPageState extends State<SettingsPage> {
           title: t.settingsAccentColor,
           child: _AccentPicker(settings: settings, t: t),
         ),
-        const SizedBox(height: 4),
         _HomeScreenCallout(onEditHome: widget.onEditHome),
       ],
       _SettingsCategory.general => [
@@ -289,7 +290,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         _SettingsPanel(
           child: Column(
             children: [
@@ -325,10 +326,13 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       ],
       _SettingsCategory.assistant => [const AiSettingsSection()],
+      _SettingsCategory.usage => [
+        UsageSection(onOpenPlugin: widget.onOpenPlugin),
+      ],
       _SettingsCategory.pet => [const PetSettingsSection()],
       _SettingsCategory.about => [
         const _AboutCard(),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         _SettingsPanel(
           child: Align(
             alignment: Alignment.centerLeft,
@@ -349,24 +353,27 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
         ),
-        const SizedBox(height: 32),
-        Divider(color: luma.border, height: 1),
-        const SizedBox(height: 24),
-        _FormRow(
-          icon: Icons.restart_alt_rounded,
-          title: t.settingsResetDefaults,
-          subtitle: t.settingsResetContent,
-          control: OutlinedButton.icon(
-            key: const ValueKey('settings-reset'),
-            icon: const Icon(Icons.restart_alt_rounded, size: 18),
-            label: Text(t.settingsResetDefaults),
-            style: OutlinedButton.styleFrom(
-              textStyle: _settingsButtonTextStyle(context),
-              foregroundColor: luma.danger,
-              side: BorderSide(color: luma.danger.withValues(alpha: 0.4)),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        const SizedBox(height: 16),
+        _SettingsPanel(
+          child: _FormRow(
+            icon: Icons.restart_alt_rounded,
+            title: t.settingsResetDefaults,
+            subtitle: t.settingsResetContent,
+            control: OutlinedButton.icon(
+              key: const ValueKey('settings-reset'),
+              icon: const Icon(Icons.restart_alt_rounded, size: 18),
+              label: Text(t.settingsResetDefaults),
+              style: OutlinedButton.styleFrom(
+                textStyle: _settingsButtonTextStyle(context),
+                foregroundColor: luma.danger,
+                side: BorderSide(color: luma.danger.withValues(alpha: 0.4)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
+                ),
+              ),
+              onPressed: () => _confirmReset(context, settings),
             ),
-            onPressed: () => _confirmReset(context, settings),
           ),
         ),
       ],
@@ -1254,46 +1261,74 @@ class _AboutCard extends StatelessWidget {
   }
 }
 
-class _PageHeading extends StatelessWidget {
-  const _PageHeading({required this.title, required this.subtitle});
+class _PageHeader extends StatelessWidget {
+  const _PageHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          t.navSettings,
+          style: context.lumaDecor.applyDisplayFont(
+            TextStyle(
+              color: luma.textPrimary,
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          t.settingsPageSubtitle,
+          style: TextStyle(color: luma.textMuted, fontSize: 13),
+        ),
+      ],
+    );
+  }
+}
+
+/// The picked category's title above its cards, matching the Account page.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.title, this.subtitle});
+
   final String title;
   final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: context.lumaDecor.applyDisplayFont(
-            TextStyle(
-              color: luma.textPrimary,
-              fontSize: 28,
-              fontWeight: FontWeight.w700,
-              height: 1.2,
-              letterSpacing: -0.5,
-            ),
-          ),
-        ),
-        if (subtitle != null) ...[
-          const SizedBox(height: 8),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Text(
-            subtitle!,
+            title,
             style: TextStyle(
-              color: luma.textSecondary,
-              fontSize: 13,
-              height: 1.5,
+              color: luma.textPrimary,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
             ),
           ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 3),
+            Text(
+              subtitle!,
+              style: TextStyle(color: luma.textMuted, fontSize: 13),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
 
-class _CategoryButton extends StatelessWidget {
+class _CategoryButton extends StatefulWidget {
   const _CategoryButton({
     super.key,
     required this.title,
@@ -1307,41 +1342,81 @@ class _CategoryButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_CategoryButton> createState() => _CategoryButtonState();
+}
+
+class _CategoryButtonState extends State<_CategoryButton> {
+  bool _hovering = false;
+
+  @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    final shape = context.lumaDecor.cardShape();
-    return Semantics(
-      selected: selected,
-      child: Material(
-        color: selected ? luma.accentSubtle : Colors.transparent,
-        shape: shape,
-        child: InkWell(
-          onTap: onTap,
-          customBorder: shape,
-          focusColor: luma.accent.withValues(alpha: 0.18),
-          hoverColor: luma.surfaceHover,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  size: 20,
-                  color: selected ? luma.accent : luma.textSecondary,
+    final decor = context.lumaDecor;
+    final selected = widget.selected;
+    final shape = decor.buttonShape();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hovering = true),
+          onExit: (_) => setState(() => _hovering = false),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              customBorder: shape,
+              onTap: widget.onTap,
+              focusColor: luma.accent.withValues(alpha: 0.18),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                curve: Curves.easeOut,
+                constraints: const BoxConstraints(minHeight: 44),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: ShapeDecoration(
+                  color: selected
+                      ? luma.accentSubtle
+                      : (_hovering ? luma.surfaceHover : Colors.transparent),
+                  shape: shape,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      color: selected ? luma.accent : luma.textSecondary,
-                      fontSize: 14,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      height: 1.35,
+                child: Row(
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      width: 3,
+                      height: selected ? 18 : 0,
+                      decoration: BoxDecoration(
+                        color: luma.accent,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
-                  ),
+                    SizedBox(width: selected ? 9 : 0),
+                    Icon(
+                      widget.icon,
+                      size: 18,
+                      color: selected ? luma.accent : luma.textSecondary,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        decor.labelText(widget.title),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: decor.labelStyle(
+                          TextStyle(
+                            color: selected ? luma.accent : luma.textPrimary,
+                            fontSize: 14,
+                            fontWeight: selected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -1350,6 +1425,8 @@ class _CategoryButton extends StatelessWidget {
   }
 }
 
+/// One titled card of the Look & feel category, like the Account page's
+/// "Loyalty rank" or "Account details" cards.
 class _SettingSection extends StatelessWidget {
   const _SettingSection({required this.title, required this.child});
   final String title;
@@ -1357,21 +1434,23 @@ class _SettingSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 30),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          title,
-          style: TextStyle(
-            color: context.luma.textPrimary,
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
+    padding: const EdgeInsets.only(bottom: 16),
+    child: LumaCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              color: context.luma.textPrimary,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-        ),
-        const SizedBox(height: 14),
-        child,
-      ],
+          const SizedBox(height: 16),
+          child,
+        ],
+      ),
     ),
   );
 }
@@ -1381,16 +1460,7 @@ class _SettingsPanel extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(24),
-    decoration: ShapeDecoration(
-      color: context.luma.surface,
-      shape: context.lumaDecor.cardShape(
-        side: BorderSide(color: context.luma.border),
-      ),
-    ),
-    child: child,
-  );
+  Widget build(BuildContext context) => LumaCard(child: child);
 }
 
 class _FormRow extends StatelessWidget {

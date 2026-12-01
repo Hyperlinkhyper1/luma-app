@@ -4,6 +4,7 @@ import 'ai_usage_pricing_gemini.dart';
 import 'ai_usage_pricing_luma.dart';
 import 'ai_usage_pricing_opencode.dart';
 import 'ai_usage_pricing_openai.dart';
+import 'ai_usage_pricing_openrouter.dart';
 import 'ai_usage_pricing_rates.dart';
 import 'ai_usage_source.dart';
 
@@ -13,6 +14,7 @@ export 'ai_usage_pricing_gemini.dart';
 export 'ai_usage_pricing_luma.dart';
 export 'ai_usage_pricing_opencode.dart';
 export 'ai_usage_pricing_openai.dart';
+export 'ai_usage_pricing_openrouter.dart';
 export 'ai_usage_pricing_rates.dart';
 
 /// Antigravity's own UI names the model in prose (e.g. `"Gemini 3.1 Pro
@@ -57,17 +59,22 @@ AiPricingRates? _opencodePricingFor(String model) {
   final split = splitOpencodeModel(model);
   if (split == null) return null;
   final (provider, modelId) = split;
-  // Exact per-model lookup first; a provider this app prices precisely
-  // (Anthropic, OpenAI) whose specific model variant isn't in that table
-  // yet still falls through to the provider-level estimate below, rather
-  // than going unpriced.
+  // Exact per-model lookup first, then OpenRouter's listed price for the
+  // same model, and only then the provider-level estimate below, so a model
+  // this app has no table for still prices at a real rate when OpenRouter
+  // sells it. A local runtime stays at its real $0.
   final exact = switch (provider) {
     'anthropic' => anthropicPricingFor(modelId),
     'openai' => openAiPricingFor(modelId),
     'opencode' => opencodeZenPricingFor(modelId),
     _ => null,
   };
-  return exact ?? opencodeProviderPricingFor(provider);
+  if (exact != null) return exact;
+  if (!kOpencodeLocalProviders.contains(provider)) {
+    final listed = openRouterPricingFor(modelId, provider: provider);
+    if (listed != null) return listed;
+  }
+  return opencodeProviderPricingFor(provider);
 }
 
 /// A Freebuff turn's model is either a `"<providerID>/<modelID>"` pair from
@@ -94,6 +101,11 @@ AiPricingRates _freebuffPricingFor(String model) {
   if (provider == 'openai' || isOpenAiBillableModel(modelId)) {
     return openAiPricingFor(modelId) ?? kFreebuffGenericProviderFallback;
   }
+  if (provider != null && kOpencodeLocalProviders.contains(provider)) {
+    return freebuffProviderPricingFor(provider);
+  }
+  final listed = openRouterPricingFor(modelId, provider: provider);
+  if (listed != null) return listed;
   if (provider == null) return kFreebuffGenericProviderFallback;
   return freebuffProviderPricingFor(provider);
 }
@@ -103,6 +115,19 @@ AiPricingRates _freebuffPricingFor(String model) {
 // turn, so the substring matching below runs once per model, not per turn.
 final Map<(AiUsageSource, String?), bool> _billableCache = {};
 final Map<(AiUsageSource, String?), AiPricingRates?> _pricingCache = {};
+
+// Which OpenRouter price list the two caches above were filled against. A
+// fresh list can turn an unpriced model into a priced one, so they are
+// dropped whenever it changes.
+int _cachedPriceBookVersion = -1;
+
+void _syncCachesWithPriceBook() {
+  final version = OpenRouterPriceBook.instance.version;
+  if (version == _cachedPriceBookVersion) return;
+  _cachedPriceBookVersion = version;
+  _billableCache.clear();
+  _pricingCache.clear();
+}
 
 /// Whether [model] is a recognized, priced model for [source]. Anything else
 /// is grouped as "Other" in the UI, with cost shown as n/a. For Antigravity,
@@ -117,8 +142,11 @@ final Map<(AiUsageSource, String?), AiPricingRates?> _pricingCache = {};
 /// prices, deliberately, rather than only the ones this app knows exactly.
 /// The only way an OpenCode turn reads as unbillable is a stored model
 /// string with no `providerID` prefix at all.
-bool isBillableModel(AiUsageSource source, String? model) =>
-    _billableCache.putIfAbsent((source, model), () => _resolveBillable(source, model));
+bool isBillableModel(AiUsageSource source, String? model) {
+  _syncCachesWithPriceBook();
+  return _billableCache.putIfAbsent(
+      (source, model), () => _resolveBillable(source, model));
+}
 
 bool _resolveBillable(AiUsageSource source, String? model) => switch (source) {
       AiUsageSource.claudeCode => isAnthropicBillableModel(model),
@@ -132,8 +160,11 @@ bool _resolveBillable(AiUsageSource source, String? model) => switch (source) {
     };
 
 /// Resolves [model]'s pricing rates for [source], or null if unrecognized.
-AiPricingRates? pricingFor(AiUsageSource source, String? model) =>
-    _pricingCache.putIfAbsent((source, model), () => _resolvePricing(source, model));
+AiPricingRates? pricingFor(AiUsageSource source, String? model) {
+  _syncCachesWithPriceBook();
+  return _pricingCache.putIfAbsent(
+      (source, model), () => _resolvePricing(source, model));
+}
 
 AiPricingRates? _resolvePricing(AiUsageSource source, String? model) => switch (source) {
       AiUsageSource.claudeCode => anthropicPricingFor(model),

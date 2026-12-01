@@ -7,6 +7,7 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import 'ai_benchmark.dart';
 import 'ai_benchmark_scope.dart';
+import 'arena/arena_page.dart';
 import 'benchmark_webview.dart';
 import 'model_banner.dart';
 import 'model_search_field.dart';
@@ -172,6 +173,17 @@ class _SceneTestPageState extends State<SceneTestPage> {
         backgroundColor: luma.background,
         elevation: 0,
         title: Text(_test.title),
+        actions: [
+          ArenaVoteAction(
+            kind: _test.kind,
+            title: _test.title,
+            contestants: repo.benchmarksOfKind(_test.kind),
+            loadScene: (b) async => ArenaScene.file(
+              (await repo.sceneFile(b.id)).path,
+              useWorkshopAwp: _test.kind == 'weapon_skin',
+            ),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),

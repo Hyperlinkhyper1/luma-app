@@ -2252,7 +2252,14 @@ class AiModeUsage {
     this.fiveHourLimit = 0,
     this.weeklyUsed = 0,
     this.weeklyLimit = 0,
+    this.fiveHourResetsAt,
+    this.weeklyResetsAt,
   });
+
+  /// When the 5-hour and weekly windows empty out again, from servers that
+  /// report it. Null when the window is already empty or the server is older.
+  final DateTime? fiveHourResetsAt;
+  final DateTime? weeklyResetsAt;
 
   final int fiveHourPct;
   final int weeklyPct;
@@ -2263,6 +2270,9 @@ class AiModeUsage {
 
   factory AiModeUsage.fromJson(Map json) {
     int value(String key) => json[key] is num ? (json[key] as num).toInt() : 0;
+    DateTime? time(String key) => json[key] is num
+        ? DateTime.fromMillisecondsSinceEpoch((json[key] as num).toInt())
+        : null;
     return AiModeUsage(
       fiveHourPct: value('fiveHourPct'),
       weeklyPct: value('weeklyPct'),
@@ -2270,6 +2280,8 @@ class AiModeUsage {
       fiveHourLimit: value('fiveHourLimit'),
       weeklyUsed: value('weeklyUsed'),
       weeklyLimit: value('weeklyLimit'),
+      fiveHourResetsAt: time('fiveHourResetsAt'),
+      weeklyResetsAt: time('weeklyResetsAt'),
     );
   }
 }
