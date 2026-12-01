@@ -32032,6 +32032,12 @@ class LEn extends L {
   String get syncCollectionAssistantMemory => 'Assistant memory';
 
   @override
+  String get syncCollectionAssistantChats => 'Assistant chats';
+
+  @override
+  String get syncCollectionAssistantArtifacts => 'Assistant artifacts';
+
+  @override
   String get syncCollectionNotes => 'Notes';
 
   @override

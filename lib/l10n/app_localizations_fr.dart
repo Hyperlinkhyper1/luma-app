@@ -32426,6 +32426,12 @@ class LFr extends L {
   String get syncCollectionAssistantMemory => 'Mémoire de l\'assistant';
 
   @override
+  String get syncCollectionAssistantChats => 'Conversations de l\'assistant';
+
+  @override
+  String get syncCollectionAssistantArtifacts => 'Fichiers de l\'assistant';
+
+  @override
   String get syncCollectionNotes => 'Notes';
 
   @override

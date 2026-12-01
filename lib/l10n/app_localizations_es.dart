@@ -32358,6 +32358,12 @@ class LEs extends L {
   String get syncCollectionAssistantMemory => 'Memoria del asistente';
 
   @override
+  String get syncCollectionAssistantChats => 'Chats del asistente';
+
+  @override
+  String get syncCollectionAssistantArtifacts => 'Archivos del asistente';
+
+  @override
   String get syncCollectionNotes => 'Notas';
 
   @override

@@ -20587,6 +20587,8 @@
   },
   "syncCollectionSettings": "Settings",
   "syncCollectionAssistantMemory": "Assistant memory",
+  "syncCollectionAssistantChats": "Assistant chats",
+  "syncCollectionAssistantArtifacts": "Assistant artifacts",
   "syncCollectionNotes": "Notes",
   "syncCollectionFinance": "Finance",
   "syncCollectionPasswords": "Passwords",

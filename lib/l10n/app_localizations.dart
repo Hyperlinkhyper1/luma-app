@@ -51838,6 +51838,18 @@ abstract class L {
   /// **'Assistant memory'**
   String get syncCollectionAssistantMemory;
 
+  /// No description provided for @syncCollectionAssistantChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant chats'**
+  String get syncCollectionAssistantChats;
+
+  /// No description provided for @syncCollectionAssistantArtifacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant artifacts'**
+  String get syncCollectionAssistantArtifacts;
+
   /// No description provided for @syncCollectionNotes.
   ///
   /// In en, this message translates to:

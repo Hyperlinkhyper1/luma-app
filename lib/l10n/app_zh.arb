@@ -8626,6 +8626,8 @@
   "syncCollectionHomeLayout": "主页布局（{family}）",
   "syncCollectionSettings": "设置",
   "syncCollectionAssistantMemory": "助手记忆",
+  "syncCollectionAssistantChats": "助手对话",
+  "syncCollectionAssistantArtifacts": "助手文件",
   "syncCollectionNotes": "笔记",
   "syncCollectionFinance": "财务",
   "syncCollectionPasswords": "密码",

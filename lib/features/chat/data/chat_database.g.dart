@@ -69,6 +69,27 @@ class $ChatProjectsTable extends ChatProjects
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _syncIdMeta = const VerificationMeta('syncId');
+  @override
+  late final GeneratedColumn<String> syncId = GeneratedColumn<String>(
+    'sync_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newChatSyncId,
+  );
+  static const VerificationMeta _modifiedAtMeta = const VerificationMeta(
+    'modifiedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> modifiedAt = GeneratedColumn<DateTime>(
+    'modified_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -76,6 +97,8 @@ class $ChatProjectsTable extends ChatProjects
     description,
     memory,
     createdAt,
+    syncId,
+    modifiedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -121,6 +144,18 @@ class $ChatProjectsTable extends ChatProjects
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('sync_id')) {
+      context.handle(
+        _syncIdMeta,
+        syncId.isAcceptableOrUnknown(data['sync_id']!, _syncIdMeta),
+      );
+    }
+    if (data.containsKey('modified_at')) {
+      context.handle(
+        _modifiedAtMeta,
+        modifiedAt.isAcceptableOrUnknown(data['modified_at']!, _modifiedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -150,6 +185,14 @@ class $ChatProjectsTable extends ChatProjects
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      syncId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_id'],
+      ),
+      modifiedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}modified_at'],
+      ),
     );
   }
 
@@ -165,12 +208,16 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
   final String description;
   final String memory;
   final DateTime createdAt;
+  final String? syncId;
+  final DateTime? modifiedAt;
   const ChatProject({
     required this.id,
     required this.name,
     required this.description,
     required this.memory,
     required this.createdAt,
+    this.syncId,
+    this.modifiedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -180,6 +227,12 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
     map['description'] = Variable<String>(description);
     map['memory'] = Variable<String>(memory);
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || syncId != null) {
+      map['sync_id'] = Variable<String>(syncId);
+    }
+    if (!nullToAbsent || modifiedAt != null) {
+      map['modified_at'] = Variable<DateTime>(modifiedAt);
+    }
     return map;
   }
 
@@ -190,6 +243,12 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
       description: Value(description),
       memory: Value(memory),
       createdAt: Value(createdAt),
+      syncId: syncId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncId),
+      modifiedAt: modifiedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(modifiedAt),
     );
   }
 
@@ -204,6 +263,8 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
       description: serializer.fromJson<String>(json['description']),
       memory: serializer.fromJson<String>(json['memory']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      syncId: serializer.fromJson<String?>(json['syncId']),
+      modifiedAt: serializer.fromJson<DateTime?>(json['modifiedAt']),
     );
   }
   @override
@@ -215,6 +276,8 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
       'description': serializer.toJson<String>(description),
       'memory': serializer.toJson<String>(memory),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'syncId': serializer.toJson<String?>(syncId),
+      'modifiedAt': serializer.toJson<DateTime?>(modifiedAt),
     };
   }
 
@@ -224,12 +287,16 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
     String? description,
     String? memory,
     DateTime? createdAt,
+    Value<String?> syncId = const Value.absent(),
+    Value<DateTime?> modifiedAt = const Value.absent(),
   }) => ChatProject(
     id: id ?? this.id,
     name: name ?? this.name,
     description: description ?? this.description,
     memory: memory ?? this.memory,
     createdAt: createdAt ?? this.createdAt,
+    syncId: syncId.present ? syncId.value : this.syncId,
+    modifiedAt: modifiedAt.present ? modifiedAt.value : this.modifiedAt,
   );
   ChatProject copyWithCompanion(ChatProjectsCompanion data) {
     return ChatProject(
@@ -240,6 +307,10 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
           : this.description,
       memory: data.memory.present ? data.memory.value : this.memory,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      syncId: data.syncId.present ? data.syncId.value : this.syncId,
+      modifiedAt: data.modifiedAt.present
+          ? data.modifiedAt.value
+          : this.modifiedAt,
     );
   }
 
@@ -250,13 +321,16 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
           ..write('name: $name, ')
           ..write('description: $description, ')
           ..write('memory: $memory, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('syncId: $syncId, ')
+          ..write('modifiedAt: $modifiedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, description, memory, createdAt);
+  int get hashCode =>
+      Object.hash(id, name, description, memory, createdAt, syncId, modifiedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -265,7 +339,9 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
           other.name == this.name &&
           other.description == this.description &&
           other.memory == this.memory &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.syncId == this.syncId &&
+          other.modifiedAt == this.modifiedAt);
 }
 
 class ChatProjectsCompanion extends UpdateCompanion<ChatProject> {
@@ -274,12 +350,16 @@ class ChatProjectsCompanion extends UpdateCompanion<ChatProject> {
   final Value<String> description;
   final Value<String> memory;
   final Value<DateTime> createdAt;
+  final Value<String?> syncId;
+  final Value<DateTime?> modifiedAt;
   const ChatProjectsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.description = const Value.absent(),
     this.memory = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.syncId = const Value.absent(),
+    this.modifiedAt = const Value.absent(),
   });
   ChatProjectsCompanion.insert({
     this.id = const Value.absent(),
@@ -287,6 +367,8 @@ class ChatProjectsCompanion extends UpdateCompanion<ChatProject> {
     this.description = const Value.absent(),
     this.memory = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.syncId = const Value.absent(),
+    this.modifiedAt = const Value.absent(),
   }) : name = Value(name);
   static Insertable<ChatProject> custom({
     Expression<int>? id,
@@ -294,6 +376,8 @@ class ChatProjectsCompanion extends UpdateCompanion<ChatProject> {
     Expression<String>? description,
     Expression<String>? memory,
     Expression<DateTime>? createdAt,
+    Expression<String>? syncId,
+    Expression<DateTime>? modifiedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -301,6 +385,8 @@ class ChatProjectsCompanion extends UpdateCompanion<ChatProject> {
       if (description != null) 'description': description,
       if (memory != null) 'memory': memory,
       if (createdAt != null) 'created_at': createdAt,
+      if (syncId != null) 'sync_id': syncId,
+      if (modifiedAt != null) 'modified_at': modifiedAt,
     });
   }
 
@@ -310,6 +396,8 @@ class ChatProjectsCompanion extends UpdateCompanion<ChatProject> {
     Value<String>? description,
     Value<String>? memory,
     Value<DateTime>? createdAt,
+    Value<String?>? syncId,
+    Value<DateTime?>? modifiedAt,
   }) {
     return ChatProjectsCompanion(
       id: id ?? this.id,
@@ -317,6 +405,8 @@ class ChatProjectsCompanion extends UpdateCompanion<ChatProject> {
       description: description ?? this.description,
       memory: memory ?? this.memory,
       createdAt: createdAt ?? this.createdAt,
+      syncId: syncId ?? this.syncId,
+      modifiedAt: modifiedAt ?? this.modifiedAt,
     );
   }
 
@@ -338,6 +428,12 @@ class ChatProjectsCompanion extends UpdateCompanion<ChatProject> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (syncId.present) {
+      map['sync_id'] = Variable<String>(syncId.value);
+    }
+    if (modifiedAt.present) {
+      map['modified_at'] = Variable<DateTime>(modifiedAt.value);
+    }
     return map;
   }
 
@@ -348,7 +444,9 @@ class ChatProjectsCompanion extends UpdateCompanion<ChatProject> {
           ..write('name: $name, ')
           ..write('description: $description, ')
           ..write('memory: $memory, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('syncId: $syncId, ')
+          ..write('modifiedAt: $modifiedAt')
           ..write(')'))
         .toString();
   }
@@ -437,6 +535,27 @@ class $ChatConversationsTable extends ChatConversations
       'REFERENCES chat_projects (id)',
     ),
   );
+  static const VerificationMeta _syncIdMeta = const VerificationMeta('syncId');
+  @override
+  late final GeneratedColumn<String> syncId = GeneratedColumn<String>(
+    'sync_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newChatSyncId,
+  );
+  static const VerificationMeta _modifiedAtMeta = const VerificationMeta(
+    'modifiedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> modifiedAt = GeneratedColumn<DateTime>(
+    'modified_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -445,6 +564,8 @@ class $ChatConversationsTable extends ChatConversations
     updatedAt,
     pinned,
     projectId,
+    syncId,
+    modifiedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -493,6 +614,18 @@ class $ChatConversationsTable extends ChatConversations
         projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
       );
     }
+    if (data.containsKey('sync_id')) {
+      context.handle(
+        _syncIdMeta,
+        syncId.isAcceptableOrUnknown(data['sync_id']!, _syncIdMeta),
+      );
+    }
+    if (data.containsKey('modified_at')) {
+      context.handle(
+        _modifiedAtMeta,
+        modifiedAt.isAcceptableOrUnknown(data['modified_at']!, _modifiedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -526,6 +659,14 @@ class $ChatConversationsTable extends ChatConversations
         DriftSqlType.int,
         data['${effectivePrefix}project_id'],
       ),
+      syncId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_id'],
+      ),
+      modifiedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}modified_at'],
+      ),
     );
   }
 
@@ -543,6 +684,12 @@ class ChatConversation extends DataClass
   final DateTime updatedAt;
   final bool pinned;
   final int? projectId;
+  final String? syncId;
+
+  /// Last rename, pin or move. Decides which device wins when both edited
+  /// the same conversation; kept apart from [updatedAt] so pinning doesn't
+  /// reorder the list.
+  final DateTime? modifiedAt;
   const ChatConversation({
     required this.id,
     required this.title,
@@ -550,6 +697,8 @@ class ChatConversation extends DataClass
     required this.updatedAt,
     required this.pinned,
     this.projectId,
+    this.syncId,
+    this.modifiedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -561,6 +710,12 @@ class ChatConversation extends DataClass
     map['pinned'] = Variable<bool>(pinned);
     if (!nullToAbsent || projectId != null) {
       map['project_id'] = Variable<int>(projectId);
+    }
+    if (!nullToAbsent || syncId != null) {
+      map['sync_id'] = Variable<String>(syncId);
+    }
+    if (!nullToAbsent || modifiedAt != null) {
+      map['modified_at'] = Variable<DateTime>(modifiedAt);
     }
     return map;
   }
@@ -575,6 +730,12 @@ class ChatConversation extends DataClass
       projectId: projectId == null && nullToAbsent
           ? const Value.absent()
           : Value(projectId),
+      syncId: syncId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncId),
+      modifiedAt: modifiedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(modifiedAt),
     );
   }
 
@@ -590,6 +751,8 @@ class ChatConversation extends DataClass
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       pinned: serializer.fromJson<bool>(json['pinned']),
       projectId: serializer.fromJson<int?>(json['projectId']),
+      syncId: serializer.fromJson<String?>(json['syncId']),
+      modifiedAt: serializer.fromJson<DateTime?>(json['modifiedAt']),
     );
   }
   @override
@@ -602,6 +765,8 @@ class ChatConversation extends DataClass
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'pinned': serializer.toJson<bool>(pinned),
       'projectId': serializer.toJson<int?>(projectId),
+      'syncId': serializer.toJson<String?>(syncId),
+      'modifiedAt': serializer.toJson<DateTime?>(modifiedAt),
     };
   }
 
@@ -612,6 +777,8 @@ class ChatConversation extends DataClass
     DateTime? updatedAt,
     bool? pinned,
     Value<int?> projectId = const Value.absent(),
+    Value<String?> syncId = const Value.absent(),
+    Value<DateTime?> modifiedAt = const Value.absent(),
   }) => ChatConversation(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -619,6 +786,8 @@ class ChatConversation extends DataClass
     updatedAt: updatedAt ?? this.updatedAt,
     pinned: pinned ?? this.pinned,
     projectId: projectId.present ? projectId.value : this.projectId,
+    syncId: syncId.present ? syncId.value : this.syncId,
+    modifiedAt: modifiedAt.present ? modifiedAt.value : this.modifiedAt,
   );
   ChatConversation copyWithCompanion(ChatConversationsCompanion data) {
     return ChatConversation(
@@ -628,6 +797,10 @@ class ChatConversation extends DataClass
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       pinned: data.pinned.present ? data.pinned.value : this.pinned,
       projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      syncId: data.syncId.present ? data.syncId.value : this.syncId,
+      modifiedAt: data.modifiedAt.present
+          ? data.modifiedAt.value
+          : this.modifiedAt,
     );
   }
 
@@ -639,14 +812,24 @@ class ChatConversation extends DataClass
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('pinned: $pinned, ')
-          ..write('projectId: $projectId')
+          ..write('projectId: $projectId, ')
+          ..write('syncId: $syncId, ')
+          ..write('modifiedAt: $modifiedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, title, createdAt, updatedAt, pinned, projectId);
+  int get hashCode => Object.hash(
+    id,
+    title,
+    createdAt,
+    updatedAt,
+    pinned,
+    projectId,
+    syncId,
+    modifiedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -656,7 +839,9 @@ class ChatConversation extends DataClass
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.pinned == this.pinned &&
-          other.projectId == this.projectId);
+          other.projectId == this.projectId &&
+          other.syncId == this.syncId &&
+          other.modifiedAt == this.modifiedAt);
 }
 
 class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
@@ -666,6 +851,8 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
   final Value<DateTime> updatedAt;
   final Value<bool> pinned;
   final Value<int?> projectId;
+  final Value<String?> syncId;
+  final Value<DateTime?> modifiedAt;
   const ChatConversationsCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
@@ -673,6 +860,8 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
     this.updatedAt = const Value.absent(),
     this.pinned = const Value.absent(),
     this.projectId = const Value.absent(),
+    this.syncId = const Value.absent(),
+    this.modifiedAt = const Value.absent(),
   });
   ChatConversationsCompanion.insert({
     this.id = const Value.absent(),
@@ -681,6 +870,8 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
     this.updatedAt = const Value.absent(),
     this.pinned = const Value.absent(),
     this.projectId = const Value.absent(),
+    this.syncId = const Value.absent(),
+    this.modifiedAt = const Value.absent(),
   }) : title = Value(title);
   static Insertable<ChatConversation> custom({
     Expression<int>? id,
@@ -689,6 +880,8 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
     Expression<DateTime>? updatedAt,
     Expression<bool>? pinned,
     Expression<int>? projectId,
+    Expression<String>? syncId,
+    Expression<DateTime>? modifiedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -697,6 +890,8 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
       if (updatedAt != null) 'updated_at': updatedAt,
       if (pinned != null) 'pinned': pinned,
       if (projectId != null) 'project_id': projectId,
+      if (syncId != null) 'sync_id': syncId,
+      if (modifiedAt != null) 'modified_at': modifiedAt,
     });
   }
 
@@ -707,6 +902,8 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
     Value<DateTime>? updatedAt,
     Value<bool>? pinned,
     Value<int?>? projectId,
+    Value<String?>? syncId,
+    Value<DateTime?>? modifiedAt,
   }) {
     return ChatConversationsCompanion(
       id: id ?? this.id,
@@ -715,6 +912,8 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
       updatedAt: updatedAt ?? this.updatedAt,
       pinned: pinned ?? this.pinned,
       projectId: projectId ?? this.projectId,
+      syncId: syncId ?? this.syncId,
+      modifiedAt: modifiedAt ?? this.modifiedAt,
     );
   }
 
@@ -739,6 +938,12 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
     if (projectId.present) {
       map['project_id'] = Variable<int>(projectId.value);
     }
+    if (syncId.present) {
+      map['sync_id'] = Variable<String>(syncId.value);
+    }
+    if (modifiedAt.present) {
+      map['modified_at'] = Variable<DateTime>(modifiedAt.value);
+    }
     return map;
   }
 
@@ -750,7 +955,9 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('pinned: $pinned, ')
-          ..write('projectId: $projectId')
+          ..write('projectId: $projectId, ')
+          ..write('syncId: $syncId, ')
+          ..write('modifiedAt: $modifiedAt')
           ..write(')'))
         .toString();
   }
@@ -832,6 +1039,16 @@ class $ChatMessagesTable extends ChatMessages
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _syncIdMeta = const VerificationMeta('syncId');
+  @override
+  late final GeneratedColumn<String> syncId = GeneratedColumn<String>(
+    'sync_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newChatSyncId,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -840,6 +1057,7 @@ class $ChatMessagesTable extends ChatMessages
     content,
     metadataJson,
     createdAt,
+    syncId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -898,6 +1116,12 @@ class $ChatMessagesTable extends ChatMessages
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('sync_id')) {
+      context.handle(
+        _syncIdMeta,
+        syncId.isAcceptableOrUnknown(data['sync_id']!, _syncIdMeta),
+      );
+    }
     return context;
   }
 
@@ -931,6 +1155,10 @@ class $ChatMessagesTable extends ChatMessages
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      syncId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_id'],
+      ),
     );
   }
 
@@ -952,6 +1180,7 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
   /// `{"qrUrl": "..."}` when a tool call generated a QR code this turn.
   final String? metadataJson;
   final DateTime createdAt;
+  final String? syncId;
   const ChatMessage({
     required this.id,
     required this.conversationId,
@@ -959,6 +1188,7 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
     required this.content,
     this.metadataJson,
     required this.createdAt,
+    this.syncId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -971,6 +1201,9 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
       map['metadata_json'] = Variable<String>(metadataJson);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || syncId != null) {
+      map['sync_id'] = Variable<String>(syncId);
+    }
     return map;
   }
 
@@ -984,6 +1217,9 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
           ? const Value.absent()
           : Value(metadataJson),
       createdAt: Value(createdAt),
+      syncId: syncId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncId),
     );
   }
 
@@ -999,6 +1235,7 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
       content: serializer.fromJson<String>(json['content']),
       metadataJson: serializer.fromJson<String?>(json['metadataJson']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      syncId: serializer.fromJson<String?>(json['syncId']),
     );
   }
   @override
@@ -1011,6 +1248,7 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
       'content': serializer.toJson<String>(content),
       'metadataJson': serializer.toJson<String?>(metadataJson),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'syncId': serializer.toJson<String?>(syncId),
     };
   }
 
@@ -1021,6 +1259,7 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
     String? content,
     Value<String?> metadataJson = const Value.absent(),
     DateTime? createdAt,
+    Value<String?> syncId = const Value.absent(),
   }) => ChatMessage(
     id: id ?? this.id,
     conversationId: conversationId ?? this.conversationId,
@@ -1028,6 +1267,7 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
     content: content ?? this.content,
     metadataJson: metadataJson.present ? metadataJson.value : this.metadataJson,
     createdAt: createdAt ?? this.createdAt,
+    syncId: syncId.present ? syncId.value : this.syncId,
   );
   ChatMessage copyWithCompanion(ChatMessagesCompanion data) {
     return ChatMessage(
@@ -1041,6 +1281,7 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
           ? data.metadataJson.value
           : this.metadataJson,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      syncId: data.syncId.present ? data.syncId.value : this.syncId,
     );
   }
 
@@ -1052,14 +1293,22 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
           ..write('role: $role, ')
           ..write('content: $content, ')
           ..write('metadataJson: $metadataJson, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('syncId: $syncId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, conversationId, role, content, metadataJson, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    conversationId,
+    role,
+    content,
+    metadataJson,
+    createdAt,
+    syncId,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1069,7 +1318,8 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
           other.role == this.role &&
           other.content == this.content &&
           other.metadataJson == this.metadataJson &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.syncId == this.syncId);
 }
 
 class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
@@ -1079,6 +1329,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
   final Value<String> content;
   final Value<String?> metadataJson;
   final Value<DateTime> createdAt;
+  final Value<String?> syncId;
   const ChatMessagesCompanion({
     this.id = const Value.absent(),
     this.conversationId = const Value.absent(),
@@ -1086,6 +1337,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
     this.content = const Value.absent(),
     this.metadataJson = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.syncId = const Value.absent(),
   });
   ChatMessagesCompanion.insert({
     this.id = const Value.absent(),
@@ -1094,6 +1346,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
     required String content,
     this.metadataJson = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.syncId = const Value.absent(),
   }) : conversationId = Value(conversationId),
        role = Value(role),
        content = Value(content);
@@ -1104,6 +1357,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
     Expression<String>? content,
     Expression<String>? metadataJson,
     Expression<DateTime>? createdAt,
+    Expression<String>? syncId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1112,6 +1366,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
       if (content != null) 'content': content,
       if (metadataJson != null) 'metadata_json': metadataJson,
       if (createdAt != null) 'created_at': createdAt,
+      if (syncId != null) 'sync_id': syncId,
     });
   }
 
@@ -1122,6 +1377,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
     Value<String>? content,
     Value<String?>? metadataJson,
     Value<DateTime>? createdAt,
+    Value<String?>? syncId,
   }) {
     return ChatMessagesCompanion(
       id: id ?? this.id,
@@ -1130,6 +1386,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
       content: content ?? this.content,
       metadataJson: metadataJson ?? this.metadataJson,
       createdAt: createdAt ?? this.createdAt,
+      syncId: syncId ?? this.syncId,
     );
   }
 
@@ -1154,6 +1411,9 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (syncId.present) {
+      map['sync_id'] = Variable<String>(syncId.value);
+    }
     return map;
   }
 
@@ -1165,7 +1425,8 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
           ..write('role: $role, ')
           ..write('content: $content, ')
           ..write('metadataJson: $metadataJson, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('syncId: $syncId')
           ..write(')'))
         .toString();
   }
@@ -1243,6 +1504,16 @@ class $ChatArtifactsTable extends ChatArtifacts
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _syncIdMeta = const VerificationMeta('syncId');
+  @override
+  late final GeneratedColumn<String> syncId = GeneratedColumn<String>(
+    'sync_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newChatSyncId,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1251,6 +1522,7 @@ class $ChatArtifactsTable extends ChatArtifacts
     path,
     mimeType,
     createdAt,
+    syncId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1306,6 +1578,12 @@ class $ChatArtifactsTable extends ChatArtifacts
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('sync_id')) {
+      context.handle(
+        _syncIdMeta,
+        syncId.isAcceptableOrUnknown(data['sync_id']!, _syncIdMeta),
+      );
+    }
     return context;
   }
 
@@ -1339,6 +1617,10 @@ class $ChatArtifactsTable extends ChatArtifacts
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      syncId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_id'],
+      ),
     );
   }
 
@@ -1355,6 +1637,7 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
   final String path;
   final String mimeType;
   final DateTime createdAt;
+  final String? syncId;
   const ChatArtifact({
     required this.id,
     this.conversationId,
@@ -1362,6 +1645,7 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
     required this.path,
     required this.mimeType,
     required this.createdAt,
+    this.syncId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1374,6 +1658,9 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
     map['path'] = Variable<String>(path);
     map['mime_type'] = Variable<String>(mimeType);
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || syncId != null) {
+      map['sync_id'] = Variable<String>(syncId);
+    }
     return map;
   }
 
@@ -1387,6 +1674,9 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
       path: Value(path),
       mimeType: Value(mimeType),
       createdAt: Value(createdAt),
+      syncId: syncId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncId),
     );
   }
 
@@ -1402,6 +1692,7 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
       path: serializer.fromJson<String>(json['path']),
       mimeType: serializer.fromJson<String>(json['mimeType']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      syncId: serializer.fromJson<String?>(json['syncId']),
     );
   }
   @override
@@ -1414,6 +1705,7 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
       'path': serializer.toJson<String>(path),
       'mimeType': serializer.toJson<String>(mimeType),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'syncId': serializer.toJson<String?>(syncId),
     };
   }
 
@@ -1424,6 +1716,7 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
     String? path,
     String? mimeType,
     DateTime? createdAt,
+    Value<String?> syncId = const Value.absent(),
   }) => ChatArtifact(
     id: id ?? this.id,
     conversationId: conversationId.present
@@ -1433,6 +1726,7 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
     path: path ?? this.path,
     mimeType: mimeType ?? this.mimeType,
     createdAt: createdAt ?? this.createdAt,
+    syncId: syncId.present ? syncId.value : this.syncId,
   );
   ChatArtifact copyWithCompanion(ChatArtifactsCompanion data) {
     return ChatArtifact(
@@ -1444,6 +1738,7 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
       path: data.path.present ? data.path.value : this.path,
       mimeType: data.mimeType.present ? data.mimeType.value : this.mimeType,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      syncId: data.syncId.present ? data.syncId.value : this.syncId,
     );
   }
 
@@ -1455,14 +1750,15 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
           ..write('name: $name, ')
           ..write('path: $path, ')
           ..write('mimeType: $mimeType, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('syncId: $syncId')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(id, conversationId, name, path, mimeType, createdAt);
+      Object.hash(id, conversationId, name, path, mimeType, createdAt, syncId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1472,7 +1768,8 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
           other.name == this.name &&
           other.path == this.path &&
           other.mimeType == this.mimeType &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.syncId == this.syncId);
 }
 
 class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
@@ -1482,6 +1779,7 @@ class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
   final Value<String> path;
   final Value<String> mimeType;
   final Value<DateTime> createdAt;
+  final Value<String?> syncId;
   const ChatArtifactsCompanion({
     this.id = const Value.absent(),
     this.conversationId = const Value.absent(),
@@ -1489,6 +1787,7 @@ class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
     this.path = const Value.absent(),
     this.mimeType = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.syncId = const Value.absent(),
   });
   ChatArtifactsCompanion.insert({
     this.id = const Value.absent(),
@@ -1497,6 +1796,7 @@ class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
     required String path,
     required String mimeType,
     this.createdAt = const Value.absent(),
+    this.syncId = const Value.absent(),
   }) : name = Value(name),
        path = Value(path),
        mimeType = Value(mimeType);
@@ -1507,6 +1807,7 @@ class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
     Expression<String>? path,
     Expression<String>? mimeType,
     Expression<DateTime>? createdAt,
+    Expression<String>? syncId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1515,6 +1816,7 @@ class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
       if (path != null) 'path': path,
       if (mimeType != null) 'mime_type': mimeType,
       if (createdAt != null) 'created_at': createdAt,
+      if (syncId != null) 'sync_id': syncId,
     });
   }
 
@@ -1525,6 +1827,7 @@ class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
     Value<String>? path,
     Value<String>? mimeType,
     Value<DateTime>? createdAt,
+    Value<String?>? syncId,
   }) {
     return ChatArtifactsCompanion(
       id: id ?? this.id,
@@ -1533,6 +1836,7 @@ class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
       path: path ?? this.path,
       mimeType: mimeType ?? this.mimeType,
       createdAt: createdAt ?? this.createdAt,
+      syncId: syncId ?? this.syncId,
     );
   }
 
@@ -1557,6 +1861,9 @@ class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (syncId.present) {
+      map['sync_id'] = Variable<String>(syncId.value);
+    }
     return map;
   }
 
@@ -1568,7 +1875,224 @@ class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
           ..write('name: $name, ')
           ..write('path: $path, ')
           ..write('mimeType: $mimeType, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('syncId: $syncId')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ChatTombstonesTable extends ChatTombstones
+    with TableInfo<$ChatTombstonesTable, ChatTombstone> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ChatTombstonesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _syncIdMeta = const VerificationMeta('syncId');
+  @override
+  late final GeneratedColumn<String> syncId = GeneratedColumn<String>(
+    'sync_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [syncId, deletedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'chat_tombstones';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ChatTombstone> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('sync_id')) {
+      context.handle(
+        _syncIdMeta,
+        syncId.isAcceptableOrUnknown(data['sync_id']!, _syncIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_syncIdMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deletedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {syncId};
+  @override
+  ChatTombstone map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ChatTombstone(
+      syncId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_id'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ChatTombstonesTable createAlias(String alias) {
+    return $ChatTombstonesTable(attachedDatabase, alias);
+  }
+}
+
+class ChatTombstone extends DataClass implements Insertable<ChatTombstone> {
+  final String syncId;
+  final DateTime deletedAt;
+  const ChatTombstone({required this.syncId, required this.deletedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['sync_id'] = Variable<String>(syncId);
+    map['deleted_at'] = Variable<DateTime>(deletedAt);
+    return map;
+  }
+
+  ChatTombstonesCompanion toCompanion(bool nullToAbsent) {
+    return ChatTombstonesCompanion(
+      syncId: Value(syncId),
+      deletedAt: Value(deletedAt),
+    );
+  }
+
+  factory ChatTombstone.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ChatTombstone(
+      syncId: serializer.fromJson<String>(json['syncId']),
+      deletedAt: serializer.fromJson<DateTime>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'syncId': serializer.toJson<String>(syncId),
+      'deletedAt': serializer.toJson<DateTime>(deletedAt),
+    };
+  }
+
+  ChatTombstone copyWith({String? syncId, DateTime? deletedAt}) =>
+      ChatTombstone(
+        syncId: syncId ?? this.syncId,
+        deletedAt: deletedAt ?? this.deletedAt,
+      );
+  ChatTombstone copyWithCompanion(ChatTombstonesCompanion data) {
+    return ChatTombstone(
+      syncId: data.syncId.present ? data.syncId.value : this.syncId,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChatTombstone(')
+          ..write('syncId: $syncId, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(syncId, deletedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ChatTombstone &&
+          other.syncId == this.syncId &&
+          other.deletedAt == this.deletedAt);
+}
+
+class ChatTombstonesCompanion extends UpdateCompanion<ChatTombstone> {
+  final Value<String> syncId;
+  final Value<DateTime> deletedAt;
+  final Value<int> rowid;
+  const ChatTombstonesCompanion({
+    this.syncId = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ChatTombstonesCompanion.insert({
+    required String syncId,
+    required DateTime deletedAt,
+    this.rowid = const Value.absent(),
+  }) : syncId = Value(syncId),
+       deletedAt = Value(deletedAt);
+  static Insertable<ChatTombstone> custom({
+    Expression<String>? syncId,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (syncId != null) 'sync_id': syncId,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ChatTombstonesCompanion copyWith({
+    Value<String>? syncId,
+    Value<DateTime>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return ChatTombstonesCompanion(
+      syncId: syncId ?? this.syncId,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (syncId.present) {
+      map['sync_id'] = Variable<String>(syncId.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChatTombstonesCompanion(')
+          ..write('syncId: $syncId, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -1582,6 +2106,7 @@ abstract class _$ChatDatabase extends GeneratedDatabase {
       $ChatConversationsTable(this);
   late final $ChatMessagesTable chatMessages = $ChatMessagesTable(this);
   late final $ChatArtifactsTable chatArtifacts = $ChatArtifactsTable(this);
+  late final $ChatTombstonesTable chatTombstones = $ChatTombstonesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1591,6 +2116,7 @@ abstract class _$ChatDatabase extends GeneratedDatabase {
     chatConversations,
     chatMessages,
     chatArtifacts,
+    chatTombstones,
   ];
 }
 
@@ -1601,6 +2127,8 @@ typedef $$ChatProjectsTableCreateCompanionBuilder =
       Value<String> description,
       Value<String> memory,
       Value<DateTime> createdAt,
+      Value<String?> syncId,
+      Value<DateTime?> modifiedAt,
     });
 typedef $$ChatProjectsTableUpdateCompanionBuilder =
     ChatProjectsCompanion Function({
@@ -1609,6 +2137,8 @@ typedef $$ChatProjectsTableUpdateCompanionBuilder =
       Value<String> description,
       Value<String> memory,
       Value<DateTime> createdAt,
+      Value<String?> syncId,
+      Value<DateTime?> modifiedAt,
     });
 
 final class $$ChatProjectsTableReferences
@@ -1671,6 +2201,16 @@ class $$ChatProjectsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get syncId => $composableBuilder(
+    column: $table.syncId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get modifiedAt => $composableBuilder(
+    column: $table.modifiedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> chatConversationsRefs(
     Expression<bool> Function($$ChatConversationsTableFilterComposer f) f,
   ) {
@@ -1730,6 +2270,16 @@ class $$ChatProjectsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get syncId => $composableBuilder(
+    column: $table.syncId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get modifiedAt => $composableBuilder(
+    column: $table.modifiedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ChatProjectsTableAnnotationComposer
@@ -1757,6 +2307,14 @@ class $$ChatProjectsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get syncId =>
+      $composableBuilder(column: $table.syncId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get modifiedAt => $composableBuilder(
+    column: $table.modifiedAt,
+    builder: (column) => column,
+  );
 
   Expression<T> chatConversationsRefs<T extends Object>(
     Expression<T> Function($$ChatConversationsTableAnnotationComposer a) f,
@@ -1818,12 +2376,16 @@ class $$ChatProjectsTableTableManager
                 Value<String> description = const Value.absent(),
                 Value<String> memory = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> syncId = const Value.absent(),
+                Value<DateTime?> modifiedAt = const Value.absent(),
               }) => ChatProjectsCompanion(
                 id: id,
                 name: name,
                 description: description,
                 memory: memory,
                 createdAt: createdAt,
+                syncId: syncId,
+                modifiedAt: modifiedAt,
               ),
           createCompanionCallback:
               ({
@@ -1832,12 +2394,16 @@ class $$ChatProjectsTableTableManager
                 Value<String> description = const Value.absent(),
                 Value<String> memory = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> syncId = const Value.absent(),
+                Value<DateTime?> modifiedAt = const Value.absent(),
               }) => ChatProjectsCompanion.insert(
                 id: id,
                 name: name,
                 description: description,
                 memory: memory,
                 createdAt: createdAt,
+                syncId: syncId,
+                modifiedAt: modifiedAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -1905,6 +2471,8 @@ typedef $$ChatConversationsTableCreateCompanionBuilder =
       Value<DateTime> updatedAt,
       Value<bool> pinned,
       Value<int?> projectId,
+      Value<String?> syncId,
+      Value<DateTime?> modifiedAt,
     });
 typedef $$ChatConversationsTableUpdateCompanionBuilder =
     ChatConversationsCompanion Function({
@@ -1914,6 +2482,8 @@ typedef $$ChatConversationsTableUpdateCompanionBuilder =
       Value<DateTime> updatedAt,
       Value<bool> pinned,
       Value<int?> projectId,
+      Value<String?> syncId,
+      Value<DateTime?> modifiedAt,
     });
 
 final class $$ChatConversationsTableReferences
@@ -2000,6 +2570,16 @@ class $$ChatConversationsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get syncId => $composableBuilder(
+    column: $table.syncId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get modifiedAt => $composableBuilder(
+    column: $table.modifiedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$ChatProjectsTableFilterComposer get projectId {
     final $$ChatProjectsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -2083,6 +2663,16 @@ class $$ChatConversationsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get syncId => $composableBuilder(
+    column: $table.syncId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get modifiedAt => $composableBuilder(
+    column: $table.modifiedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ChatProjectsTableOrderingComposer get projectId {
     final $$ChatProjectsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -2130,6 +2720,14 @@ class $$ChatConversationsTableAnnotationComposer
 
   GeneratedColumn<bool> get pinned =>
       $composableBuilder(column: $table.pinned, builder: (column) => column);
+
+  GeneratedColumn<String> get syncId =>
+      $composableBuilder(column: $table.syncId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get modifiedAt => $composableBuilder(
+    column: $table.modifiedAt,
+    builder: (column) => column,
+  );
 
   $$ChatProjectsTableAnnotationComposer get projectId {
     final $$ChatProjectsTableAnnotationComposer composer = $composerBuilder(
@@ -2219,6 +2817,8 @@ class $$ChatConversationsTableTableManager
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<bool> pinned = const Value.absent(),
                 Value<int?> projectId = const Value.absent(),
+                Value<String?> syncId = const Value.absent(),
+                Value<DateTime?> modifiedAt = const Value.absent(),
               }) => ChatConversationsCompanion(
                 id: id,
                 title: title,
@@ -2226,6 +2826,8 @@ class $$ChatConversationsTableTableManager
                 updatedAt: updatedAt,
                 pinned: pinned,
                 projectId: projectId,
+                syncId: syncId,
+                modifiedAt: modifiedAt,
               ),
           createCompanionCallback:
               ({
@@ -2235,6 +2837,8 @@ class $$ChatConversationsTableTableManager
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<bool> pinned = const Value.absent(),
                 Value<int?> projectId = const Value.absent(),
+                Value<String?> syncId = const Value.absent(),
+                Value<DateTime?> modifiedAt = const Value.absent(),
               }) => ChatConversationsCompanion.insert(
                 id: id,
                 title: title,
@@ -2242,6 +2846,8 @@ class $$ChatConversationsTableTableManager
                 updatedAt: updatedAt,
                 pinned: pinned,
                 projectId: projectId,
+                syncId: syncId,
+                modifiedAt: modifiedAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -2345,6 +2951,7 @@ typedef $$ChatMessagesTableCreateCompanionBuilder =
       required String content,
       Value<String?> metadataJson,
       Value<DateTime> createdAt,
+      Value<String?> syncId,
     });
 typedef $$ChatMessagesTableUpdateCompanionBuilder =
     ChatMessagesCompanion Function({
@@ -2354,6 +2961,7 @@ typedef $$ChatMessagesTableUpdateCompanionBuilder =
       Value<String> content,
       Value<String?> metadataJson,
       Value<DateTime> createdAt,
+      Value<String?> syncId,
     });
 
 final class $$ChatMessagesTableReferences
@@ -2410,6 +3018,11 @@ class $$ChatMessagesTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncId => $composableBuilder(
+    column: $table.syncId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2471,6 +3084,11 @@ class $$ChatMessagesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get syncId => $composableBuilder(
+    column: $table.syncId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ChatConversationsTableOrderingComposer get conversationId {
     final $$ChatConversationsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -2520,6 +3138,9 @@ class $$ChatMessagesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get syncId =>
+      $composableBuilder(column: $table.syncId, builder: (column) => column);
 
   $$ChatConversationsTableAnnotationComposer get conversationId {
     final $$ChatConversationsTableAnnotationComposer composer =
@@ -2580,6 +3201,7 @@ class $$ChatMessagesTableTableManager
                 Value<String> content = const Value.absent(),
                 Value<String?> metadataJson = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> syncId = const Value.absent(),
               }) => ChatMessagesCompanion(
                 id: id,
                 conversationId: conversationId,
@@ -2587,6 +3209,7 @@ class $$ChatMessagesTableTableManager
                 content: content,
                 metadataJson: metadataJson,
                 createdAt: createdAt,
+                syncId: syncId,
               ),
           createCompanionCallback:
               ({
@@ -2596,6 +3219,7 @@ class $$ChatMessagesTableTableManager
                 required String content,
                 Value<String?> metadataJson = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> syncId = const Value.absent(),
               }) => ChatMessagesCompanion.insert(
                 id: id,
                 conversationId: conversationId,
@@ -2603,6 +3227,7 @@ class $$ChatMessagesTableTableManager
                 content: content,
                 metadataJson: metadataJson,
                 createdAt: createdAt,
+                syncId: syncId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -2679,6 +3304,7 @@ typedef $$ChatArtifactsTableCreateCompanionBuilder =
       required String path,
       required String mimeType,
       Value<DateTime> createdAt,
+      Value<String?> syncId,
     });
 typedef $$ChatArtifactsTableUpdateCompanionBuilder =
     ChatArtifactsCompanion Function({
@@ -2688,6 +3314,7 @@ typedef $$ChatArtifactsTableUpdateCompanionBuilder =
       Value<String> path,
       Value<String> mimeType,
       Value<DateTime> createdAt,
+      Value<String?> syncId,
     });
 
 class $$ChatArtifactsTableFilterComposer
@@ -2726,6 +3353,11 @@ class $$ChatArtifactsTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncId => $composableBuilder(
+    column: $table.syncId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -2768,6 +3400,11 @@ class $$ChatArtifactsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get syncId => $composableBuilder(
+    column: $table.syncId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ChatArtifactsTableAnnotationComposer
@@ -2798,6 +3435,9 @@ class $$ChatArtifactsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get syncId =>
+      $composableBuilder(column: $table.syncId, builder: (column) => column);
 }
 
 class $$ChatArtifactsTableTableManager
@@ -2837,6 +3477,7 @@ class $$ChatArtifactsTableTableManager
                 Value<String> path = const Value.absent(),
                 Value<String> mimeType = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> syncId = const Value.absent(),
               }) => ChatArtifactsCompanion(
                 id: id,
                 conversationId: conversationId,
@@ -2844,6 +3485,7 @@ class $$ChatArtifactsTableTableManager
                 path: path,
                 mimeType: mimeType,
                 createdAt: createdAt,
+                syncId: syncId,
               ),
           createCompanionCallback:
               ({
@@ -2853,6 +3495,7 @@ class $$ChatArtifactsTableTableManager
                 required String path,
                 required String mimeType,
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> syncId = const Value.absent(),
               }) => ChatArtifactsCompanion.insert(
                 id: id,
                 conversationId: conversationId,
@@ -2860,6 +3503,7 @@ class $$ChatArtifactsTableTableManager
                 path: path,
                 mimeType: mimeType,
                 createdAt: createdAt,
+                syncId: syncId,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -2886,6 +3530,151 @@ typedef $$ChatArtifactsTableProcessedTableManager =
       ChatArtifact,
       PrefetchHooks Function()
     >;
+typedef $$ChatTombstonesTableCreateCompanionBuilder =
+    ChatTombstonesCompanion Function({
+      required String syncId,
+      required DateTime deletedAt,
+      Value<int> rowid,
+    });
+typedef $$ChatTombstonesTableUpdateCompanionBuilder =
+    ChatTombstonesCompanion Function({
+      Value<String> syncId,
+      Value<DateTime> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$ChatTombstonesTableFilterComposer
+    extends Composer<_$ChatDatabase, $ChatTombstonesTable> {
+  $$ChatTombstonesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get syncId => $composableBuilder(
+    column: $table.syncId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ChatTombstonesTableOrderingComposer
+    extends Composer<_$ChatDatabase, $ChatTombstonesTable> {
+  $$ChatTombstonesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get syncId => $composableBuilder(
+    column: $table.syncId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ChatTombstonesTableAnnotationComposer
+    extends Composer<_$ChatDatabase, $ChatTombstonesTable> {
+  $$ChatTombstonesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get syncId =>
+      $composableBuilder(column: $table.syncId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$ChatTombstonesTableTableManager
+    extends
+        RootTableManager<
+          _$ChatDatabase,
+          $ChatTombstonesTable,
+          ChatTombstone,
+          $$ChatTombstonesTableFilterComposer,
+          $$ChatTombstonesTableOrderingComposer,
+          $$ChatTombstonesTableAnnotationComposer,
+          $$ChatTombstonesTableCreateCompanionBuilder,
+          $$ChatTombstonesTableUpdateCompanionBuilder,
+          (
+            ChatTombstone,
+            BaseReferences<_$ChatDatabase, $ChatTombstonesTable, ChatTombstone>,
+          ),
+          ChatTombstone,
+          PrefetchHooks Function()
+        > {
+  $$ChatTombstonesTableTableManager(
+    _$ChatDatabase db,
+    $ChatTombstonesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ChatTombstonesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ChatTombstonesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ChatTombstonesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> syncId = const Value.absent(),
+                Value<DateTime> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ChatTombstonesCompanion(
+                syncId: syncId,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String syncId,
+                required DateTime deletedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ChatTombstonesCompanion.insert(
+                syncId: syncId,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ChatTombstonesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$ChatDatabase,
+      $ChatTombstonesTable,
+      ChatTombstone,
+      $$ChatTombstonesTableFilterComposer,
+      $$ChatTombstonesTableOrderingComposer,
+      $$ChatTombstonesTableAnnotationComposer,
+      $$ChatTombstonesTableCreateCompanionBuilder,
+      $$ChatTombstonesTableUpdateCompanionBuilder,
+      (
+        ChatTombstone,
+        BaseReferences<_$ChatDatabase, $ChatTombstonesTable, ChatTombstone>,
+      ),
+      ChatTombstone,
+      PrefetchHooks Function()
+    >;
 
 class $ChatDatabaseManager {
   final _$ChatDatabase _db;
@@ -2898,4 +3687,6 @@ class $ChatDatabaseManager {
       $$ChatMessagesTableTableManager(_db, _db.chatMessages);
   $$ChatArtifactsTableTableManager get chatArtifacts =>
       $$ChatArtifactsTableTableManager(_db, _db.chatArtifacts);
+  $$ChatTombstonesTableTableManager get chatTombstones =>
+      $$ChatTombstonesTableTableManager(_db, _db.chatTombstones);
 }

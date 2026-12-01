@@ -8626,6 +8626,8 @@
   "syncCollectionHomeLayout": "Diseño de inicio ({family})",
   "syncCollectionSettings": "Ajustes",
   "syncCollectionAssistantMemory": "Memoria del asistente",
+  "syncCollectionAssistantChats": "Chats del asistente",
+  "syncCollectionAssistantArtifacts": "Archivos del asistente",
   "syncCollectionNotes": "Notas",
   "syncCollectionFinance": "Finanzas",
   "syncCollectionPasswords": "Contraseñas",
