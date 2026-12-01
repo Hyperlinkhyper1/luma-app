@@ -22,7 +22,10 @@
 # both before they reach the real origin). DNS-01 only needs the API
 # token to create a TXT record, no inbound connectivity required, so it
 # works the same whether the domain is Cloudflare-proxied or not.
-{$LUMA_DOMAIN} {
+#
+# LUMA_EXTRA_DOMAINS (space-separated, optional) are served by the same app,
+# e.g. the bare domain, which gets luma's landing page and favicon.
+{$LUMA_DOMAIN} {$LUMA_EXTRA_DOMAINS} {
 	tls {
 		dns cloudflare {$CLOUDFLARE_API_TOKEN}
 	}

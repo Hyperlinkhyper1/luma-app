@@ -137,6 +137,7 @@ services:
       - "${LUMA_HTTPS_LISTEN:-443}:443"
     environment:
       LUMA_DOMAIN: ${LUMA_DOMAIN}
+      LUMA_EXTRA_DOMAINS: ${LUMA_EXTRA_DOMAINS:-}
       CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro

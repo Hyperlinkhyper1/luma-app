@@ -63,6 +63,7 @@ import 'storage_usage.dart';
 import 'subway_relay.dart';
 import 'subway_store.dart';
 import 'team_board.dart';
+import 'site_icon.dart';
 import 'team_discord.dart';
 import 'team_library.dart';
 import 'util.dart';
@@ -710,6 +711,9 @@ class Api {
   Handler get handler {
     final router = Router()
       ..get('/', _root)
+      ..get('/favicon.ico', siteIconResponse)
+      ..get('/favicon.png', siteIconResponse)
+      ..get('/apple-touch-icon.png', siteIconResponse)
       ..get('/health', _health)
       ..post('/api/v1/auth/params', _authParams)
       ..post('/api/v1/auth/register', _register)
@@ -1963,9 +1967,17 @@ class Api {
 
   /// A friendly landing page. This server is an API, not a website — there is
   /// nothing to browse here; the luma app connects to it directly.
-  Response _root(Request request) => Response.ok(
+  Response _root(Request request) {
+    if (isApexHost(request.headers['host'])) {
+      return Response.ok(kApexLandingHtml,
+          headers: {'Content-Type': 'text/html; charset=utf-8'});
+    }
+    return _syncLanding(request);
+  }
+
+  Response _syncLanding(Request request) => Response.ok(
         '<!doctype html><html><head><meta charset="utf-8">'
-        '<title>luma sync server</title>'
+        '<title>luma sync server</title>$kSiteIconLink'
         '<style>body{background:#161320;color:#e8e4f3;font-family:system-ui,'
         'sans-serif;display:flex;min-height:100vh;margin:0;align-items:center;'
         'justify-content:center}main{max-width:420px;padding:32px;text-align:'
