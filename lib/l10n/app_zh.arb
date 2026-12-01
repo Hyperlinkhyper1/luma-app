@@ -12380,5 +12380,11 @@
   "aiArenaVoteFailed": "投票未成功：{error}",
   "aiArenaPairLimit": "你对这一组的投票次数已达上限。",
   "aiArenaYours": "你投了 {count} 票",
-  "aiArenaResetBodyShared": "这会撤回你在此测试中的所有投票，其他人的投票仍保留在排行榜上。此操作无法撤销。"
+  "aiArenaResetBodyShared": "这会撤回你在此测试中的所有投票，其他人的投票仍保留在排行榜上。此操作无法撤销。",
+  "airportErrorAirlineRefuses": "在信誉恢复之前，{carrier}不会与你的机场签约。",
+  "sceneAirlineTycoonStanding": "信誉 {percent}%",
+  "sceneAirlineTycoonAirportRating": "机场评分：{percent}%",
+  "sceneAirlineTycoonAirportRatingNew": "机场评分：尚无航空公司在此飞行",
+  "sceneAirlineTycoonStandingPay": "因信誉调整报酬 {change}",
+  "sceneAirlineTycoonStandingHelp": "航空公司会为每个航班打分。准时且乘客满意的航班会提高信誉和报酬。取消、未安排或延误的航班会降低信誉，低于 25% 时航空公司将停止签约，直到淡忘为止。"
 }

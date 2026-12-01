@@ -12380,5 +12380,11 @@
   "aiArenaVoteFailed": "Tu voto no se registró: {error}",
   "aiArenaPairLimit": "Ya has juzgado este par todas las veces permitidas.",
   "aiArenaYours": "{count} tuyos",
-  "aiArenaResetBodyShared": "Esto retira todos los votos que emitiste en esta prueba. Los votos de los demás siguen en la clasificación. No se puede deshacer."
+  "aiArenaResetBodyShared": "Esto retira todos los votos que emitiste en esta prueba. Los votos de los demás siguen en la clasificación. No se puede deshacer.",
+  "airportErrorAirlineRefuses": "{carrier} no firmará con tu aeropuerto hasta que recupere su confianza.",
+  "sceneAirlineTycoonStanding": "Reputación {percent}%",
+  "sceneAirlineTycoonAirportRating": "Valoración del aeropuerto: {percent}%",
+  "sceneAirlineTycoonAirportRatingNew": "Valoración del aeropuerto: ninguna aerolínea ha volado aquí todavía",
+  "sceneAirlineTycoonStandingPay": "{change} de pago por tu reputación",
+  "sceneAirlineTycoonStandingHelp": "Las aerolíneas valoran cada vuelo. Los vuelos puntuales y con pasajeros contentos suben su reputación y lo que pagan. Los vuelos cancelados, sin planificar o con retraso la bajan, y por debajo del 25% la aerolínea deja de firmar hasta que lo olvide."
 }

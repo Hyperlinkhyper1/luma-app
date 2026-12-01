@@ -518,7 +518,7 @@ window.AirportHud = (() => {
   const holding = () => list('contracts').filter(c => !c.cancelled && (c.remaining || 0) > 0);
   function contractsPanel() {
     const ui = S.contractsUi;
-    const signature = JSON.stringify([list('offers'), list('contracts'), S.world?.day, ui, list('flights').filter(f => f.contractId).map(f => [f.id, f.stage])]);
+    const signature = JSON.stringify([list('offers'), list('contracts'), S.world?.day, S.world?.standing, ui, list('flights').filter(f => f.contractId).map(f => [f.id, f.stage])]);
     const refresh = () => {
       const t = S.world?.time || 0, left = 1440 - (((t % 1440) + 1440) % 1440);
       const clock = $('ct-refresh'), bar = $('ct-refresh-bar');
@@ -544,7 +544,7 @@ window.AirportHud = (() => {
         for (const o of offers) {
           const open = ui.open === o.id;
           html += `<tr class="${open ? 'open' : ''}${o.blockedReason ? ' blocked' : ''}">
-            ${airlineCell(o.carrier)}
+            ${airlineCell(o.carrier, o.standing)}
             <td class="num reward">${esc(exactMoney(o.total ?? o.fee * o.flights))}</td>
             <td><span class="slot slot-${esc(o.slot)}" title="${esc(slotText(o.slot))}">${esc(o.slot === 'ALL' ? 'ANY' : o.slot)}</span></td>
             <td class="craft">${svg('Fleet')}<span><b>${esc(modelName(o.modelId))}</b><span class="sub">${esc(haulName(o.haul))}</span></span></td>
@@ -563,7 +563,7 @@ window.AirportHud = (() => {
           const flown = list('flights').filter(f => f.contractId === c.id && f.stage === 'completed').length;
           const sat = Math.round((c.satisfaction || 0) * 100);
           html += `<tr>
-            ${airlineCell(c.carrier)}
+            ${airlineCell(c.carrier, standingOf(c.carrier))}
             <td class="num reward">${esc(exactMoney(o.fee * o.flights))}</td>
             <td><span class="slot slot-${esc(o.slot)}" title="${esc(slotText(o.slot))}">${esc(o.slot === 'ALL' ? 'ANY' : o.slot)}</span></td>
             <td class="craft">${svg('Fleet')}<span><b>${esc(modelName(o.modelId))}</b><span class="sub">${esc(haulName(o.haul))}</span></span></td>
@@ -574,13 +574,25 @@ window.AirportHud = (() => {
         }
         html += '</tbody></table>';
       }
-      html += `</div><div class="ct-foot"><span>Sign a contract, then drag it onto a stand in Planning.</span><span>Current contracts signed: <b class="num">${signed}</b></span></div></div>`;
+      const rating = S.world?.rating;
+      const ratingText = rating == null
+        ? window.LumaSceneI18n.value('sceneAirlineTycoonAirportRatingNew')
+        : window.LumaSceneI18n.format('sceneAirlineTycoonAirportRating', {percent: Math.round(rating * 100)});
+      html += `</div><div class="ct-foot"><span>Sign a contract, then drag it onto a stand in Planning.</span><span class="ct-rating" title="${esc(window.LumaSceneI18n.value('sceneAirlineTycoonStandingHelp'))}">${esc(ratingText)}</span><span>Current contracts signed: <b class="num">${signed}</b></span></div></div>`;
       return html;
     }, refresh];
   }
   const haulName = h => ({SH: 'Short haul', MH: 'Medium haul', LH: 'Long haul'}[h] || '');
-  function airlineCell(carrier) {
-    return `<td class="airline" style="--livery:${livery(carrier)}"><span class="mark">${svg('tail')}</span><span class="name">${esc(carrier)}</span></td>`;
+  // What the airline thinks of the airport, 0-1; 0.5 until it has flown here.
+  const standingOf = carrier => S.world?.standing?.[carrier] ?? 0.5;
+  function standingTag(standing) {
+    if (standing == null) return '';
+    const pct = Math.round(standing * 100);
+    const tone = standing >= 0.6 ? 'good' : standing >= 0.35 ? 'mid' : 'low';
+    return `<span class="standing ${tone}" title="${esc(window.LumaSceneI18n.value('sceneAirlineTycoonStandingHelp'))}">${esc(window.LumaSceneI18n.format('sceneAirlineTycoonStanding', {percent: pct}))}</span>`;
+  }
+  function airlineCell(carrier, standing) {
+    return `<td class="airline" style="--livery:${livery(carrier)}"><span class="mark">${svg('tail')}</span><span class="who"><span class="name">${esc(carrier)}</span>${standingTag(standing)}</span></td>`;
   }
   const serviceIcon = {fuelDepot: 'fuel', baggage: 'bag', cafe: 'cup', seating: 'seat', lounge: 'star', toilets: 'wc', shop: 'shop', vehicleDepot: 'truck'};
   function serviceIcons(o) {
@@ -592,6 +604,7 @@ window.AirportHud = (() => {
     return `<div class="ct-detail">
       <dl>
         <div><dt>Per flight</dt><dd class="num">${esc(exactMoney(o.fee))}</dd></div>
+        ${o.standing == null ? '' : `<div title="${esc(window.LumaSceneI18n.value('sceneAirlineTycoonStandingHelp'))}"><dt>${esc(window.LumaSceneI18n.format('sceneAirlineTycoonStanding', {percent: Math.round(o.standing * 100)}))}</dt><dd class="num ${(o.standingPay || 0) < 0 ? 'neg' : ''}">${esc(window.LumaSceneI18n.format('sceneAirlineTycoonStandingPay', {change: `${(o.standingPay || 0) >= 0 ? '+' : '−'}${Math.abs(Math.round((o.standingPay || 0) * 100))}%`}))}</dd></div>`}
         <div><dt>Passengers</dt><dd class="num">${esc(o.passengers)}</dd></div>
         <div><dt>Arrival window</dt><dd>${esc(slotText(o.slot))}</dd></div>
         <div><dt>Stand time</dt><dd>${esc(o.standMinutes / 60)} h</dd></div>

@@ -1,6 +1,21 @@
 import '../../../../../l10n/current_l.dart';
 import '../data/aircraft.dart';
 
+/// Where every airline's opinion of a new airport starts, from 0 to 1.
+const standingStart = .5;
+
+/// Below this an airline refuses to sign anything new with the airport.
+const standingRefuse = .25;
+
+/// How a flight's score (satisfaction × punctuality × passengers boarded)
+/// moves the airline's standing: a score above [standingPar] raises it.
+const standingPar = .93, standingPerFlight = .12;
+
+/// What an airline pays at a given standing: 0.8× when it is fed up with
+/// the airport, 1× at the start, 1.2× when it rates the airport highly.
+double standingFeeMultiplier(double standing) =>
+    .8 + .4 * standing.clamp(0.0, 1.0);
+
 /// Start windows an airline accepts, in minutes of the day. `ALL` is any time.
 const airportSlots = <String, (int, int)>{
   'EAM': (0, 360),
@@ -145,6 +160,22 @@ class AirportOffer {
   /// Days after signing within which a regular series must start, or by
   /// which every charter flight must have flown.
   int get placementDays => isRegular ? 3 : 6;
+
+  /// The same offer at another price, rounded to €100. Signing stores the
+  /// offer, so a later change of standing never reprices a signed contract.
+  AirportOffer priced(double multiplier) => AirportOffer(
+    id: id,
+    carrier: carrier,
+    modelId: modelId,
+    type: type,
+    flights: flights,
+    slot: slot,
+    passengers: passengers,
+    fee: (fee * multiplier / 100).round() * 100,
+    penalty: penalty,
+    requiredServices: requiredServices,
+    expiresDay: expiresDay,
+  );
 
   Map<String, Object?> toJson() => {
     'id': id,

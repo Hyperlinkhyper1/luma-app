@@ -43883,4 +43883,32 @@ class LNl extends L {
   @override
   String get aiArenaResetBodyShared =>
       'Dit trekt elke stem in die je in deze test hebt uitgebracht. De stemmen van anderen blijven op de ranglijst. Dit kan niet ongedaan worden gemaakt.';
+
+  @override
+  String airportErrorAirlineRefuses(String carrier) {
+    return '$carrier tekent niet met je luchthaven tot het vertrouwen hersteld is.';
+  }
+
+  @override
+  String sceneAirlineTycoonStanding(String percent) {
+    return 'Reputatie $percent%';
+  }
+
+  @override
+  String sceneAirlineTycoonAirportRating(String percent) {
+    return 'Luchthavenscore: $percent%';
+  }
+
+  @override
+  String get sceneAirlineTycoonAirportRatingNew =>
+      'Luchthavenscore: nog geen maatschappij heeft hier gevlogen';
+
+  @override
+  String sceneAirlineTycoonStandingPay(String change) {
+    return '$change vergoeding door je reputatie';
+  }
+
+  @override
+  String get sceneAirlineTycoonStandingHelp =>
+      'Maatschappijen beoordelen elke vlucht. Tevreden passagiers en vluchten op tijd verhogen je reputatie en wat ze betalen. Geannuleerde, niet-geplande of late vluchten verlagen die, en onder 25% tekent een maatschappij niet meer tot ze het vergeten is.';
 }

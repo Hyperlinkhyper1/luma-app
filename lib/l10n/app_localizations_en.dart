@@ -43571,4 +43571,32 @@ class LEn extends L {
   @override
   String get aiArenaResetBodyShared =>
       'This takes back every vote you cast in this test. Everyone else’s votes stay on the leaderboard. It can’t be undone.';
+
+  @override
+  String airportErrorAirlineRefuses(String carrier) {
+    return '$carrier won\'t sign with your airport until its standing recovers.';
+  }
+
+  @override
+  String sceneAirlineTycoonStanding(String percent) {
+    return 'Standing $percent%';
+  }
+
+  @override
+  String sceneAirlineTycoonAirportRating(String percent) {
+    return 'Airport rating: $percent%';
+  }
+
+  @override
+  String get sceneAirlineTycoonAirportRatingNew =>
+      'Airport rating: no airline has flown here yet';
+
+  @override
+  String sceneAirlineTycoonStandingPay(String change) {
+    return '$change pay for your standing';
+  }
+
+  @override
+  String get sceneAirlineTycoonStandingHelp =>
+      'Airlines rate every flight. Happy, on-time flights raise their standing and what they pay. Cancelled, unplanned or late flights lower it, and below 25% an airline stops signing until it forgets.';
 }

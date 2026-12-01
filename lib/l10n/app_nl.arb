@@ -12380,5 +12380,11 @@
   "aiArenaVoteFailed": "Je stem is niet verwerkt: {error}",
   "aiArenaPairLimit": "Je hebt dit paar al zo vaak beoordeeld als mag.",
   "aiArenaYours": "{count} van jou",
-  "aiArenaResetBodyShared": "Dit trekt elke stem in die je in deze test hebt uitgebracht. De stemmen van anderen blijven op de ranglijst. Dit kan niet ongedaan worden gemaakt."
+  "aiArenaResetBodyShared": "Dit trekt elke stem in die je in deze test hebt uitgebracht. De stemmen van anderen blijven op de ranglijst. Dit kan niet ongedaan worden gemaakt.",
+  "airportErrorAirlineRefuses": "{carrier} tekent niet met je luchthaven tot het vertrouwen hersteld is.",
+  "sceneAirlineTycoonStanding": "Reputatie {percent}%",
+  "sceneAirlineTycoonAirportRating": "Luchthavenscore: {percent}%",
+  "sceneAirlineTycoonAirportRatingNew": "Luchthavenscore: nog geen maatschappij heeft hier gevlogen",
+  "sceneAirlineTycoonStandingPay": "{change} vergoeding door je reputatie",
+  "sceneAirlineTycoonStandingHelp": "Maatschappijen beoordelen elke vlucht. Tevreden passagiers en vluchten op tijd verhogen je reputatie en wat ze betalen. Geannuleerde, niet-geplande of late vluchten verlagen die, en onder 25% tekent een maatschappij niet meer tot ze het vergeten is."
 }

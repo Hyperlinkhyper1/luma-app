@@ -41555,4 +41555,31 @@ class LZh extends L {
   @override
   String get aiArenaResetBodyShared =>
       '这会撤回你在此测试中的所有投票，其他人的投票仍保留在排行榜上。此操作无法撤销。';
+
+  @override
+  String airportErrorAirlineRefuses(String carrier) {
+    return '在信誉恢复之前，$carrier不会与你的机场签约。';
+  }
+
+  @override
+  String sceneAirlineTycoonStanding(String percent) {
+    return '信誉 $percent%';
+  }
+
+  @override
+  String sceneAirlineTycoonAirportRating(String percent) {
+    return '机场评分：$percent%';
+  }
+
+  @override
+  String get sceneAirlineTycoonAirportRatingNew => '机场评分：尚无航空公司在此飞行';
+
+  @override
+  String sceneAirlineTycoonStandingPay(String change) {
+    return '因信誉调整报酬 $change';
+  }
+
+  @override
+  String get sceneAirlineTycoonStandingHelp =>
+      '航空公司会为每个航班打分。准时且乘客满意的航班会提高信誉和报酬。取消、未安排或延误的航班会降低信誉，低于 25% 时航空公司将停止签约，直到淡忘为止。';
 }
