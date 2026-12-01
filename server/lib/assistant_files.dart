@@ -55,6 +55,19 @@ bool assistantRequestUsesFiles(Map<String, dynamic> body) {
       containsFile(body['tool_choice']);
 }
 
+/// Whether the request offers the app's Office file tools, so it may be a
+/// turn that builds a Word, PowerPoint or Excel file in many tool steps.
+bool assistantRequestEditsOfficeFiles(Map<String, dynamic> body) {
+  final tools = body['tools'];
+  if (tools is! List) return false;
+  return tools.any((tool) {
+    if (tool is! Map) return false;
+    final function = tool['function'];
+    final name = function is Map ? function['name'] : tool['name'];
+    return name == 'edit_office_file';
+  });
+}
+
 bool assistantRequestHasImages(Map<String, dynamic> body) {
   bool image(Object? value) {
     if (value is List) return value.any(image);

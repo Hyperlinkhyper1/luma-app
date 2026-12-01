@@ -1264,7 +1264,7 @@ class _LumaAppState extends State<LumaApp> {
   }
 }
 
-/// Prepares the shell offstage while the static splash covers startup work.
+/// Prepares the shell offstage while the splash covers startup work.
 class _BootGate extends StatefulWidget {
   const _BootGate({required this.bootstrap, required this.accent});
 

@@ -778,7 +778,8 @@ void main() {
     final lib = library(ai: (method, url, headers, body) async {
       calls.add('$method ${url.path}');
       expect(headers['Authorization'], 'Bearer or-key');
-      expect(headers['X-Title'], 'luma fish editor');
+      expect(headers['HTTP-Referer'], 'https://luma-app.cc');
+      expect(headers['X-OpenRouter-Title'], 'luma');
       if (method == 'POST') {
         requestId = ((jsonDecode(body!) as Map)['requests'] as List)
             .single['custom_id'] as String;

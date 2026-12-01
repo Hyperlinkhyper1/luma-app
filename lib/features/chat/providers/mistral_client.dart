@@ -7,7 +7,7 @@ import 'openai_compatible_client.dart';
 /// see `providers/ai_providers.dart` — that's a UI label only; the wire
 /// protocol underneath is Mistral's.
 class MistralClient extends OpenAiCompatibleClient {
-  MistralClient()
+  MistralClient({super.maxOutputTokens})
       : super(
           baseUrl: 'https://api.mistral.ai/v1/chat/completions',
           defaultModel: 'mistral-small-latest',

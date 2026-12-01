@@ -18,6 +18,19 @@ void main() {
     ),
   );
 
+  double barFill(WidgetTester tester) {
+    final fill = tester.widget<FractionallySizedBox>(
+      find.byType(FractionallySizedBox),
+    );
+    return fill.widthFactor!;
+  }
+
+  Future<void> settleOut(WidgetTester tester) async {
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
   testWidgets(
     'keeps the splash visible for five seconds when startup is ready',
     (tester) async {
@@ -27,10 +40,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 4999));
 
       expect(completed, 0);
-      expect(tester.binding.hasScheduledFrame, isFalse);
 
       await tester.pump(const Duration(milliseconds: 1));
-      await tester.pump(const Duration(milliseconds: 200));
+      await settleOut(tester);
 
       expect(completed, 1);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -43,6 +55,7 @@ void main() {
     final bootstrap = Completer<void>();
     var completed = 0;
     await tester.pumpWidget(splash(bootstrap.future, () => completed++));
+    await tester.pump();
     await tester.pump(const Duration(seconds: 6));
 
     expect(completed, 0);
@@ -50,8 +63,7 @@ void main() {
 
     bootstrap.complete();
     await tester.pump();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
+    await settleOut(tester);
     expect(completed, 1);
     await tester.pump(const Duration(seconds: 1));
     expect(completed, 1);
@@ -72,9 +84,39 @@ void main() {
     expect(completed, 0);
 
     await tester.pump(const Duration(milliseconds: 1));
-    await tester.pump(const Duration(milliseconds: 200));
+    await settleOut(tester);
 
     expect(tester.takeException(), isNull);
+    expect(completed, 1);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('the loading bar fills over startup and holds until it is done', (
+    tester,
+  ) async {
+    final bootstrap = Completer<void>();
+    var completed = 0;
+    await tester.pumpWidget(splash(bootstrap.future, () => completed++));
+    await tester.pump();
+
+    expect(barFill(tester), 0);
+
+    await tester.pump(const Duration(milliseconds: 2500));
+    final midway = barFill(tester);
+    expect(midway, greaterThan(0.3));
+    expect(midway, lessThan(0.9));
+
+    await tester.pump(const Duration(milliseconds: 2600));
+    expect(barFill(tester), closeTo(0.9, 0.001));
+    expect(completed, 0);
+
+    bootstrap.complete();
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(barFill(tester), 1);
+
+    await settleOut(tester);
     expect(completed, 1);
     await tester.pumpWidget(const SizedBox.shrink());
   });

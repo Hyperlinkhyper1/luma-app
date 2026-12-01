@@ -47,6 +47,20 @@ enum AssistantEffort {
     AssistantEffort.max => 16384,
   };
 
+  /// The least output a turn that writes an Office file asks for. One
+  /// edit_office_file call carries a whole section or a few slides, and
+  /// Gemini counts its thinking against the same budget, so 1024 cut calls
+  /// off mid-argument. 4096 is the top of the server's range for low and
+  /// medium, which cost the same, so it buys room without a pricier level.
+  static const authoringOutputTokens = 4096;
+
+  /// [maxOutputTokens], raised to [authoringOutputTokens] for a turn that
+  /// is writing Office files.
+  int outputTokensFor({required bool authoringFiles}) =>
+      authoringFiles && maxOutputTokens < authoringOutputTokens
+      ? authoringOutputTokens
+      : maxOutputTokens;
+
   /// Higher levels think longer, so they wait longer for the first token.
   Duration get timeout => index >= AssistantEffort.extra.index
       ? const Duration(seconds: 180)

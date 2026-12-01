@@ -1257,11 +1257,9 @@ extension BenchmarkGenerateApi on Api {
       final req = await client
           .openUrl(method, Uri.parse('$_openRouterApi$path'))
           .timeout(const Duration(seconds: 30));
-      req.headers
-        ..set(HttpHeaders.authorizationHeader,
-            'Bearer ${config.aiUpstreamKey(AiUpstream.openrouter)}')
-        ..set('HTTP-Referer', config.publicUrl)
-        ..set('X-Title', 'luma');
+      req.headers.set(HttpHeaders.authorizationHeader,
+          'Bearer ${config.aiUpstreamKey(AiUpstream.openrouter)}');
+      openRouterAttributionHeaders().forEach(req.headers.set);
       if (body != null) {
         req.headers.contentType = ContentType.json;
         req.add(utf8.encode(jsonEncode(body)));
@@ -1312,9 +1310,7 @@ extension BenchmarkGenerateApi on Api {
           'Bearer ${config.aiUpstreamKey(route.upstream)}')
       ..set(HttpHeaders.acceptHeader, 'text/event-stream');
     if (route.upstream == AiUpstream.openrouter) {
-      req.headers
-        ..set('HTTP-Referer', config.publicUrl)
-        ..set('X-Title', 'luma');
+      openRouterAttributionHeaders().forEach(req.headers.set);
     }
     req.headers.contentType = ContentType.json;
     req.add(utf8.encode(jsonEncode(body)));

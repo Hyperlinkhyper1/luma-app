@@ -3263,6 +3263,18 @@ abstract class L {
   /// **'Save a note that says '**
   String get assistantSuggestNotePrompt;
 
+  /// No description provided for @assistantHomeProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get assistantHomeProject;
+
+  /// No description provided for @assistantHomeNoProject.
+  ///
+  /// In en, this message translates to:
+  /// **'No project'**
+  String get assistantHomeNoProject;
+
   /// No description provided for @assistantToggleSidebar.
   ///
   /// In en, this message translates to:
@@ -9880,6 +9892,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Picture mode needs this device signed in to an approved luma account.'**
   String get assistantPictureNeedsAccount;
+
+  /// No description provided for @assistantLocalModelNoOfficeFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'The on-device model is too small to build or edit Word, PowerPoint and Excel files well. Switch to Luma AI or an API model for this.'**
+  String get assistantLocalModelNoOfficeFiles;
+
+  /// No description provided for @assistantFileNotFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'The model stopped before the file was finished. Try again or choose a stronger model.'**
+  String get assistantFileNotFinished;
 
   /// No description provided for @assistantResearchAgentsEmpty.
   ///
@@ -19343,6 +19367,48 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Rescan'**
   String get aiUsageRescan;
+
+  /// No description provided for @aiUsageClaudeProjectsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude Projects usage'**
+  String get aiUsageClaudeProjectsTitle;
+
+  /// No description provided for @aiUsageClaudeProjectsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude Projects threads run in the cloud, so their usage only shows up here once a thread exports it into this folder. After creating it, add the folder in the Claude desktop app so threads can write to it.'**
+  String get aiUsageClaudeProjectsHint;
+
+  /// No description provided for @aiUsageClaudeProjectsCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create folder'**
+  String get aiUsageClaudeProjectsCreate;
+
+  /// No description provided for @aiUsageClaudeProjectsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open folder'**
+  String get aiUsageClaudeProjectsOpen;
+
+  /// No description provided for @aiUsageClaudeProjectsCopyPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy path'**
+  String get aiUsageClaudeProjectsCopyPath;
+
+  /// No description provided for @aiUsageClaudeProjectsCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder created'**
+  String get aiUsageClaudeProjectsCreated;
+
+  /// No description provided for @aiUsageClaudeProjectsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t create the folder'**
+  String get aiUsageClaudeProjectsFailed;
 
   /// No description provided for @aiUsageSettingsTitle.
   ///
