@@ -170,10 +170,13 @@ void main() {
 
     test('read lists, outlines and returns parts in edit markdown', () async {
       final chat = await repo.createConversation();
-      final id = (await workbench.execute(chat, AssistantWorkbench.createTool, {
-        'type': 'pptx',
-        'name': 'deck',
-      }))['file_id'];
+      final created = await workbench.execute(
+        chat,
+        AssistantWorkbench.createTool,
+        {'type': 'pptx', 'name': 'deck'},
+      );
+      expect(created['authoring_guidance'], contains('one message'));
+      final id = created['file_id'];
       await workbench.execute(chat, AssistantWorkbench.editTool, {
         'file_id': id,
         'action': 'append',
@@ -194,7 +197,11 @@ void main() {
         {'file_id': id},
       );
       expect((outline['outline'] as List).length, 2);
-      expect(outline['authoring_guidance'], contains('one message'));
+      expect(
+        outline.containsKey('authoring_guidance'),
+        isFalse,
+        reason: 'the create result already carried it',
+      );
       expect(
         workbench.focus?.start,
         -1,
@@ -205,18 +212,20 @@ void main() {
         'index': 1,
       });
       expect(part['content'], '[1]\n# Punten\n- een');
-      expect(part['authoring_guidance'], outline['authoring_guidance']);
+      expect(part.containsKey('authoring_guidance'), isFalse);
     });
 
     test(
       'spreadsheets take sheet, cell and rows and read back a range',
       () async {
         final chat = await repo.createConversation();
-        final id = (await workbench.execute(
+        final created = await workbench.execute(
           chat,
           AssistantWorkbench.createTool,
           {'type': 'xlsx', 'name': 'budget'},
-        ))['file_id'];
+        );
+        expect(created['authoring_guidance'], contains('exact ranges'));
+        final id = created['file_id'];
         final edited = await workbench.execute(
           chat,
           AssistantWorkbench.editTool,
@@ -238,7 +247,7 @@ void main() {
           AssistantWorkbench.readTool,
           {'file_id': id, 'index': 0, 'range': 'B2:B3'},
         );
-        expect(read['authoring_guidance'], contains('exact ranges'));
+        expect(read.containsKey('authoring_guidance'), isFalse);
         expect(read['rows'], [
           {
             'row': 2,

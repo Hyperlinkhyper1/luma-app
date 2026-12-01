@@ -243,6 +243,18 @@ ${reloadButtons}
 function registerAdminRoutes(app) {
   const form = express.urlencoded({ extended: false });
 
+  // The control panel carries the admin key in its URLs, so its pages must
+  // never be cached, framed, or announced to another site in a Referer.
+  app.use('/admin', (req, res, next) => {
+    res.set({
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+      'X-Frame-Options': 'DENY',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    next();
+  });
+
   app.get('/admin', requireAdmin, async (req, res, next) => {
     try {
       const status = await collectStatus();

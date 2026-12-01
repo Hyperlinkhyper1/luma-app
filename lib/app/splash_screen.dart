@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 
 /// An IntelliJ-style startup splash with a luma (lunar) theme: a deep night-sky
-/// window with a star field, a glowing crescent moon, and the wordmark.
+/// window with a star field, a glowing crescent moon, the wordmark and a slim
+/// loading bar.
 ///
-/// The artwork stays still for at least five seconds while [bootstrap] runs,
-/// then briefly fades out. The minimum display time uses a timer, so waiting
-/// does not continuously render frames.
+/// The splash stays up for at least five seconds while [bootstrap] runs. The
+/// loading bar eases most of the way across over those five seconds, holds
+/// still if startup is slower, then fills and the splash briefly fades out.
+/// Only the bar repaints while it moves, and nothing is drawn while it holds.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
@@ -29,7 +31,7 @@ class SplashScreen extends StatefulWidget {
   /// Called once the splash has fully faded out.
   final VoidCallback onDone;
 
-  /// Brand accent used to tint the moonlight and wordmark.
+  /// Brand accent used to tint the moonlight, wordmark and loading bar.
   final Color accent;
 
   /// Shown small in the bottom corner, IntelliJ-style.
@@ -44,12 +46,19 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  static const _minimumDuration = Duration(seconds: 5);
+
+  /// Where the bar rests while startup is still running past the minimum.
+  static const _holdProgress = 0.9;
+
   late final AnimationController _fade = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 160),
     value: 1,
   );
+
+  late final AnimationController _progress = AnimationController(vsync: this);
 
   late final List<_Star> _stars = _buildStars(110);
   final Completer<void> _minimumDisplay = Completer<void>();
@@ -60,10 +69,33 @@ class _SplashScreenState extends State<SplashScreen>
     super.initState();
 
     _minimumDisplayTimer = Timer(
-      const Duration(seconds: 5),
+      _minimumDuration,
       () => _minimumDisplay.complete(),
     );
     unawaited(_finishAfterBootstrap());
+  }
+
+  bool _progressStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_progressStarted) return;
+    _progressStarted = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _progress.value = _holdProgress;
+    } else {
+      unawaited(
+        _progress
+            .animateTo(
+              _holdProgress,
+              duration: _minimumDuration,
+              curve: Curves.easeOutCubic,
+            )
+            .orCancel
+            .catchError((_) {}),
+      );
+    }
   }
 
   Future<void> _finishAfterBootstrap() async {
@@ -75,7 +107,23 @@ class _SplashScreenState extends State<SplashScreen>
     if (!mounted) return;
     await _minimumDisplay.future;
     if (!mounted) return;
-    if (!MediaQuery.disableAnimationsOf(context)) await _fade.reverse();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _progress.value = 1;
+    } else {
+      try {
+        await _progress
+            .animateTo(
+              1,
+              duration: const Duration(milliseconds: 140),
+              curve: Curves.easeOut,
+            )
+            .orCancel;
+      } on TickerCanceled {
+        return;
+      }
+      if (!mounted) return;
+      await _fade.reverse();
+    }
     if (mounted) widget.onDone();
   }
 
@@ -83,6 +131,7 @@ class _SplashScreenState extends State<SplashScreen>
   void dispose() {
     _minimumDisplayTimer.cancel();
     if (!_minimumDisplay.isCompleted) _minimumDisplay.complete();
+    _progress.dispose();
     _fade.dispose();
     super.dispose();
   }
@@ -175,14 +224,30 @@ class _SplashScreenState extends State<SplashScreen>
                     left: (w - statusWidth) / 2,
                     right: (w - statusWidth) / 2,
                     bottom: math.max(48, h * 0.12),
-                    child: Text(
-                      t.splashStarting,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.7),
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w500,
-                      ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          t.splashStarting,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.7),
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        RepaintBoundary(
+                          child: AnimatedBuilder(
+                            animation: _progress,
+                            builder: (context, _) => _LoadingBar(
+                              value: _progress.value,
+                              accent: widget.accent,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
 
@@ -212,6 +277,57 @@ class _SplashScreenState extends State<SplashScreen>
                 ],
               );
             },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The slim moonlit loading bar: a faint track with an accent fill that
+/// brightens toward its leading edge.
+class _LoadingBar extends StatelessWidget {
+  const _LoadingBar({required this.value, required this.accent});
+
+  final double value;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = value.clamp(0.0, 1.0);
+    return Semantics(
+      label: L.of(context).splashStarting,
+      value: '${(fill * 100).round()}%',
+      child: SizedBox(
+        height: 4,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(2),
+          ),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: fill,
+              heightFactor: 1,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(2),
+                  gradient: LinearGradient(
+                    colors: [
+                      accent.withValues(alpha: 0.75),
+                      Color.lerp(accent, Colors.white, 0.45)!,
+                    ],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: accent.withValues(alpha: 0.45),
+                      blurRadius: 8,
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),

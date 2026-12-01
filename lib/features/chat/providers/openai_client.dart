@@ -29,8 +29,18 @@ class OpenRouterClient extends OpenAiCompatibleClient {
         defaultModel: model,
         providerLabel: 'OpenRouter',
         maxOutputTokens: 8192,
-        extraHeaders: const {'X-Title': 'luma'},
+        extraHeaders: attributionHeaders,
       );
 
   static const defaultModelId = 'openrouter/auto';
+
+  /// OpenRouter's app attribution, matching the luma server's
+  /// `openRouterAttributionHeaders`: the referer is what puts luma on an app
+  /// page and in the rankings, so it is always the primary domain.
+  static const attributionHeaders = {
+    'HTTP-Referer': 'https://luma-app.cc',
+    'X-OpenRouter-Title': 'luma',
+    'X-Title': 'luma',
+    'X-OpenRouter-Categories': 'general-chat,personal-agent',
+  };
 }

@@ -1871,6 +1871,12 @@ class LFr extends L {
   String get assistantSuggestNotePrompt => 'Enregistre une note qui dit ';
 
   @override
+  String get assistantHomeProject => 'Projet';
+
+  @override
+  String get assistantHomeNoProject => 'Aucun projet';
+
+  @override
   String get assistantToggleSidebar => 'Afficher/masquer la barre latérale';
 
   @override
@@ -5764,6 +5770,14 @@ class LFr extends L {
   @override
   String get assistantPictureNeedsAccount =>
       'Le mode image nécessite que cet appareil soit connecté à un compte luma approuvé.';
+
+  @override
+  String get assistantLocalModelNoOfficeFiles =>
+      'Le modèle de l\'appareil est trop petit pour créer ou modifier correctement des fichiers Word, PowerPoint et Excel. Passez à Luma AI ou à un modèle d\'API pour cela.';
+
+  @override
+  String get assistantFileNotFinished =>
+      'Le modèle s\'est arrêté avant que le fichier soit terminé. Réessayez ou choisissez un modèle plus puissant.';
 
   @override
   String get assistantResearchAgentsEmpty =>
@@ -11931,6 +11945,28 @@ class LFr extends L {
 
   @override
   String get aiUsageRescan => 'Relancer l\'analyse';
+
+  @override
+  String get aiUsageClaudeProjectsTitle => 'Utilisation dans Claude Projects';
+
+  @override
+  String get aiUsageClaudeProjectsHint =>
+      'Les fils de Claude Projects s\'exécutent dans le cloud : leur utilisation n\'apparaît ici qu\'une fois qu\'un fil l\'exporte dans ce dossier. Après l\'avoir créé, ajoutez le dossier dans l\'application de bureau Claude pour que les fils puissent y écrire.';
+
+  @override
+  String get aiUsageClaudeProjectsCreate => 'Créer le dossier';
+
+  @override
+  String get aiUsageClaudeProjectsOpen => 'Ouvrir le dossier';
+
+  @override
+  String get aiUsageClaudeProjectsCopyPath => 'Copier le chemin';
+
+  @override
+  String get aiUsageClaudeProjectsCreated => 'Dossier créé';
+
+  @override
+  String get aiUsageClaudeProjectsFailed => 'Impossible de créer le dossier';
 
   @override
   String get aiUsageSettingsTitle => 'Paramètres d\'utilisation';

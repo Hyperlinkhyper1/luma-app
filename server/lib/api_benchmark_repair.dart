@@ -692,8 +692,7 @@ extension BenchmarkRepairApi on Api {
       req.headers.contentType = ContentType.json;
       req.headers.set(HttpHeaders.acceptHeader, 'text/event-stream');
       if (route.upstream == AiUpstream.openrouter) {
-        req.headers.set('HTTP-Referer', config.publicUrl);
-        req.headers.set('X-Title', 'luma');
+        openRouterAttributionHeaders().forEach(req.headers.set);
       }
       req.add(utf8.encode(jsonEncode(body)));
       final res = await req.close();

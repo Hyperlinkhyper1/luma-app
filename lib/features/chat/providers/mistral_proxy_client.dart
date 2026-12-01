@@ -10,7 +10,7 @@ import 'openai_compatible_client.dart';
 /// credential slot. The server attaches the real Mistral key itself
 /// (Api._mistralChatProxy); this client never sees or sends it.
 class MistralProxyClient extends OpenAiCompatibleClient {
-  MistralProxyClient({required String serverUrl})
+  MistralProxyClient({required String serverUrl, super.maxOutputTokens})
       : super(
           baseUrl: _proxyUrl(serverUrl),
           defaultModel: 'mistral-small-latest',

@@ -650,6 +650,13 @@ class _ChatLayoutState extends State<_ChatLayout> {
               ? L.of(context).assistantHowCanIHelp
               : null,
           minLines: activeId == null && wide ? 2 : 1,
+          homeLayout: activeId == null,
+          projectPicker: activeId == null
+              ? _HomeProjectPicker(
+                  projectId: _projectId,
+                  onChanged: (id) => setState(() => _projectId = id),
+                )
+              : null,
           // On a phone, focusing would throw the keyboard over the page on
           // every visit; the user taps the field when they want to type.
           autofocus: !touch,
@@ -738,7 +745,7 @@ class _ChatLayoutState extends State<_ChatLayout> {
                   ? () => setState(() => _detailsOpen = !_detailsOpen)
                   : null,
             ),
-            if (_view == 'chat' && _projectId != null)
+            if (_view == 'chat' && _projectId != null && activeId != null)
               StreamBuilder<List<ChatProjectRecord>>(
                 stream: ChatScope.of(context).watchProjects(),
                 builder: (context, snap) {
@@ -1536,7 +1543,8 @@ class _TitleBar extends StatelessWidget {
 
 /// The greeting screen shown for a new chat: the moon and a time-of-day
 /// greeting in serif, the composer in the middle of the page, and a row of
-/// suggestion chips that prefill it.
+/// suggestion chips that prefill it. The whole group is centred on the
+/// page, both ways.
 class _HomeView extends StatelessWidget {
   const _HomeView({
     required this.syncService,
@@ -1580,6 +1588,19 @@ class _HomeView extends StatelessWidget {
         t.assistantSuggestNotePrompt,
       ),
     ];
+    final chips = Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final (icon, label, prompt) in suggestions)
+          _SuggestionChip(
+            icon: icon,
+            label: label,
+            onTap: () => onSuggestion(prompt),
+          ),
+      ],
+    );
 
     final page = LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
@@ -1589,7 +1610,7 @@ class _HomeView extends StatelessWidget {
           constraints: BoxConstraints(minHeight: constraints.maxHeight),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 680),
+              constraints: const BoxConstraints(maxWidth: 760),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1615,22 +1636,10 @@ class _HomeView extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (!pinComposer) ...[const SizedBox(height: 30), composer],
-                  SizedBox(height: pinComposer ? 24 : 18),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final (icon, label, prompt) in suggestions)
-                        _SuggestionChip(
-                          icon: icon,
-                          label: label,
-                          onTap: () => onSuggestion(prompt),
-                        ),
-                    ],
-                  ),
-                  SizedBox(height: pinComposer ? 16 : 40),
+                  if (!pinComposer) ...[const SizedBox(height: 28), composer],
+                  SizedBox(height: pinComposer ? 24 : 20),
+                  chips,
+                  if (pinComposer) const SizedBox(height: 16),
                 ],
               ),
             ),
@@ -1648,6 +1657,112 @@ class _HomeView extends StatelessWidget {
           child: composer,
         ),
       ],
+    );
+  }
+}
+
+/// The "Project" dropdown under the new-chat composer: picks which project
+/// the chat is started in, or none. Projects are the only grouping luma
+/// has, so there is no folder option here.
+class _HomeProjectPicker extends StatelessWidget {
+  const _HomeProjectPicker({required this.projectId, required this.onChanged});
+
+  final int? projectId;
+  final ValueChanged<int?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    return StreamBuilder<List<ChatProjectRecord>>(
+      stream: ChatScope.of(context).watchProjects(),
+      builder: (context, snap) {
+        final projects = snap.data ?? const <ChatProjectRecord>[];
+        final current = projects.where((p) => p.id == projectId).firstOrNull;
+        return MenuAnchor(
+          alignmentOffset: const Offset(0, 4),
+          style: MenuStyle(
+            backgroundColor: WidgetStatePropertyAll(luma.surface),
+            surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+            padding: const WidgetStatePropertyAll(EdgeInsets.all(6)),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: luma.border),
+              ),
+            ),
+          ),
+          menuChildren: [
+            MenuItemButton(
+              leadingIcon: Icon(
+                projectId == null
+                    ? Icons.check_rounded
+                    : Icons.chat_bubble_outline_rounded,
+                size: 16,
+              ),
+              onPressed: () => onChanged(null),
+              child: Text(t.assistantHomeNoProject),
+            ),
+            for (final project in projects)
+              MenuItemButton(
+                leadingIcon: Icon(
+                  project.id == projectId
+                      ? Icons.check_rounded
+                      : Icons.folder_outlined,
+                  size: 16,
+                ),
+                onPressed: () => onChanged(project.id),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 240),
+                  child: Text(project.name, overflow: TextOverflow.ellipsis),
+                ),
+              ),
+            if (projects.isEmpty)
+              MenuItemButton(
+                onPressed: null,
+                child: Text(t.assistantCreateProjectFirst),
+              ),
+          ],
+          builder: (context, controller, _) => TextButton(
+            onPressed: () =>
+                controller.isOpen ? controller.close() : controller.open(),
+            style: TextButton.styleFrom(
+              foregroundColor: current == null
+                  ? luma.textSecondary
+                  : luma.textPrimary,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: const Size(0, 32),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              textStyle: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  current == null
+                      ? Icons.folder_open_outlined
+                      : Icons.folder_rounded,
+                  size: 16,
+                  color: current == null ? luma.textSecondary : luma.accent,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    current?.name ?? t.assistantHomeProject,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 2),
+                const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -2011,7 +2126,16 @@ class _ChatComposer extends StatefulWidget {
     this.hintText,
     this.minLines = 1,
     this.autofocus = false,
+    this.homeLayout = false,
+    this.projectPicker,
   });
+
+  /// The new-chat screen's roomier layout: + and send inside the field, the
+  /// project picker and model controls underneath.
+  final bool homeLayout;
+
+  /// Shown under the field in [homeLayout].
+  final Widget? projectPicker;
 
   /// Null on the greeting screen, before the chat exists.
   final int? conversationId;
@@ -2184,6 +2308,8 @@ class _ChatComposerState extends State<_ChatComposer> {
       sending: widget.controller.isSending,
       enabled: !_blocked,
       caption: '',
+      toolbarInside: widget.homeLayout,
+      belowLeading: widget.projectPicker,
       leading: ComposeModeButton(
         mode: composeMode,
         onChanged: widget.onComposeModeChanged,
@@ -2205,7 +2331,7 @@ class _ChatComposerState extends State<_ChatComposer> {
                   widget.onComposeModeChanged(AssistantComposeMode.chat),
               onClearArtifact: () => widget.onArtifactTypeChanged(null),
             ),
-      footerLeading: filesAllowed
+      footerLeading: filesAllowed && !widget.homeLayout
           ? IconButton(
               tooltip: t.assistantUploadFiles,
               onPressed: widget.controller.isSending ? null : widget.onUpload,

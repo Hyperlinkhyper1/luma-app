@@ -379,6 +379,74 @@ void main() {
     expect(reopened.callSummary('user')['models'], isEmpty);
   });
 
+  test('callSummary splits days and hours by model and totals the 30 days '
+      'before', () async {
+    final dir = await Directory.systemTemp.createTemp('ai_call_breakdown_');
+    addTearDown(() => dir.delete(recursive: true));
+    final now = DateTime.now().millisecondsSinceEpoch;
+    const hour = 3600000;
+    const day = 24 * hour;
+    List<Object?> row(int at, String model, int input, int output,
+            num? cost) =>
+        [at, 'Assistant · Aurora', 'OpenRouter', model, input, output,
+          input + output, cost];
+    await File('${dir.path}${Platform.pathSeparator}ai_calls.json')
+        .writeAsString(jsonEncode({
+      'user': [
+        row(now - 100 * day, 'old/model', 1, 1, 9),
+        row(now - 40 * day, 'a/one', 100, 50, 0.5),
+        row(now - 35 * day, 'b/two', 10, 10, null),
+        row(now - 5 * day, 'a/one', 200, 20, 0.25),
+        row(now - hour, 'a/one', 30, 3, 0.01),
+        row(now - hour, 'b/two', 40, 4, null),
+      ],
+    }));
+    final store = await AiUsageStore.open(dir.path);
+    final summary = store.callSummary('user');
+
+    final previous = summary['previous30d'] as Map<String, dynamic>;
+    expect(previous['calls'], 2);
+    expect(previous['inputTokens'], 110);
+    expect(previous['outputTokens'], 60);
+    expect(previous['tokens'], 170);
+    expect(previous['costUsd'], closeTo(0.5, 1e-9));
+
+    final daily = (summary['daily'] as List).cast<Map<String, dynamic>>();
+    expect(daily.fold<int>(0, (s, d) => s + (d['calls'] as int)), 3);
+    final models = <String, Map<String, num>>{};
+    for (final d in daily) {
+      expect(d['inputTokens'], isA<int>());
+      expect(d['outputTokens'], isA<int>());
+      (d['models'] as Map<String, dynamic>).forEach((name, value) {
+        final m = models.putIfAbsent(name, () => {});
+        (value as Map<String, dynamic>).forEach((k, v) {
+          if (v is num) m[k] = (m[k] ?? 0) + v;
+        });
+      });
+    }
+    expect(models.keys, unorderedEquals(['a/one', 'b/two']));
+    expect(models['a/one']!['calls'], 2);
+    expect(models['a/one']!['inputTokens'], 230);
+    expect(models['a/one']!['outputTokens'], 23);
+    expect(models['a/one']!['tokens'], 253);
+    expect(models['a/one']!['costUsd'], closeTo(0.26, 1e-9));
+    expect(models['b/two']!['costUsd'], isNull);
+
+    final hourly = (summary['hourly'] as List).cast<Map<String, dynamic>>();
+    expect(hourly, hasLength(1));
+    expect(hourly.single['calls'], 2);
+    expect(hourly.single['tokens'], 77);
+    final hourModels = hourly.single['models'] as Map<String, dynamic>;
+    expect(hourModels['a/one']['tokens'], 33);
+    expect(hourModels['b/two']['tokens'], 44);
+    expect(hourly.single['features'], {'Assistant · Aurora': 77});
+    expect(hourly.single['hourMs'] % hour, 0);
+
+    final empty = store.callSummary('nobody');
+    expect(empty['hourly'], isEmpty);
+    expect((empty['previous30d'] as Map)['calls'], 0);
+  });
+
   test('resetLimits clears every window but keeps credits', () async {
     final dir = await Directory.systemTemp.createTemp('ai_reset_limits_');
     addTearDown(() => dir.delete(recursive: true));

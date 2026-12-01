@@ -12,6 +12,7 @@ import 'office_authoring_prompt.dart';
 import 'office_document.dart';
 import 'office_export.dart';
 import 'office_import.dart';
+import 'office_quality.dart';
 
 /// A file shown in the Assistant's preview panel.
 class AssistantPreviewFile {
@@ -92,9 +93,27 @@ class AssistantWorkbench extends ChangeNotifier {
   /// what just changed.
   int get revision => _revision;
 
+  /// The formats whose authoring guidance the model already has this turn,
+  /// from the system prompt or an earlier tool result. Every tool result
+  /// stays in the conversation and is resent on each later step, so the
+  /// guidance goes out once per turn rather than with every read.
+  final Set<OfficeKind> _guidanceGiven = {};
+
+  /// Records that the turn's system prompt already carries the guidance for
+  /// [kinds].
+  void guidanceInPrompt(Iterable<OfficeKind> kinds) =>
+      _guidanceGiven.addAll(kinds);
+
+  /// `authoring_guidance` for a tool result: the guidance the first time
+  /// [kind] comes up in a turn, nothing after that.
+  Map<String, String> _guidanceFor(OfficeKind kind) => _guidanceGiven.add(kind)
+      ? {'authoring_guidance': officeFormatPrompt(kind)}
+      : const {};
+
   set modelActive(bool value) {
     if (_modelActive == value) return;
     _modelActive = value;
+    _guidanceGiven.clear();
     if (!value) _focus = null;
     notifyListeners();
   }
@@ -183,7 +202,8 @@ class AssistantWorkbench extends ChangeNotifier {
       name: editTool,
       description:
           'Change a new or existing Office file. Read the affected parts of an existing '
-          'file first. Word: content is Markdown blocks '
+          'file first. Keep each call to about one section, two or three slides or 40 rows. '
+          'Word: content is Markdown blocks '
           '(# headings, paragraphs, - or 1. lists indented two spaces per level, > quotes, '
           '| pipe | tables |, --- page break, **bold**, *italic*). PowerPoint: content is '
           'slides separated by --- lines, each with "# Title", an optional "## Subtitle" and '
@@ -263,7 +283,55 @@ class AssistantWorkbench extends ChangeNotifier {
       };
     } on FormatException catch (e) {
       return {'status': 'invalid', 'message': e.message};
+    } on TypeError {
+      return {
+        'status': 'invalid',
+        'message':
+            'An argument had the wrong type. file_id, index and end_index are '
+            'whole numbers, content is text and rows is an array of arrays.',
+      };
     }
+  }
+
+  /// How many blocks, slides or sheets the file with [fileId] holds, or
+  /// null when it is not an Office file this workbench has open.
+  int? partCountOf(int fileId) => _sessions[fileId]?.document.partCount;
+
+  /// A whole number from a model's argument, which may arrive as 3, 3.0 or
+  /// "3" depending on the provider.
+  static int? _int(Object? raw) => switch (raw) {
+    null => null,
+    num value => value.toInt(),
+    String text when text.trim().isEmpty => null,
+    String text =>
+      int.tryParse(text.trim()) ??
+          double.tryParse(text.trim())?.round() ??
+          (throw FormatException('"$text" is not a whole number.')),
+    _ => throw const FormatException('Indices must be whole numbers.'),
+  };
+
+  /// The rows of an Excel write. Some models send the array as a JSON
+  /// string, or one flat row instead of an array of rows.
+  static List<Object?> _rows(Object? raw) {
+    var value = raw;
+    if (value is String) {
+      try {
+        value = jsonDecode(value);
+      } catch (_) {
+        throw const FormatException(
+          'rows must be an array of rows, such as [["Item", "Cost"], ["Rent", 950]].',
+        );
+      }
+    }
+    if (value is! List) {
+      throw const FormatException(
+        'rows must be an array of rows, such as [["Item", "Cost"], ["Rent", 950]].',
+      );
+    }
+    if (value.isNotEmpty && value.every((row) => row is! List)) {
+      return [value];
+    }
+    return value;
   }
 
   Future<Map<String, dynamic>> _create(
@@ -290,7 +358,7 @@ class AssistantWorkbench extends ChangeNotifier {
       'name': name,
       'path': session.file.path,
       'mimeType': officeMimeTypes[kind],
-      'authoring_guidance': officeFormatPrompt(kind),
+      ..._guidanceFor(kind),
     };
   }
 
@@ -434,10 +502,7 @@ class AssistantWorkbench extends ChangeNotifier {
       if (action == 'delete_sheet') {
         focus = document.deleteSheet(sheet);
       } else {
-        final rows = input['rows'];
-        if (rows is! List) {
-          throw const FormatException('rows must be an array of rows.');
-        }
+        final rows = _rows(input['rows']);
         focus = document.writeCells(
           sheetName: sheet,
           cell: input['cell']?.toString() ?? 'A1',
@@ -451,7 +516,9 @@ class AssistantWorkbench extends ChangeNotifier {
         );
       }
     } else {
-      final content = input['content']?.toString() ?? '';
+      final content = normalizeOfficeContent(
+        input['content']?.toString() ?? '',
+      );
       if (content.length > 60000) {
         throw const FormatException(
           'Send at most 60,000 characters per edit; split it up.',
@@ -459,18 +526,25 @@ class AssistantWorkbench extends ChangeNotifier {
       }
       focus = document.edit(
         action: action,
-        index: (input['index'] as num?)?.toInt(),
+        index: _int(input['index']),
         content: content,
       );
     }
     await _save(session);
     _show(session, focus);
+    final warnings = officeQualityWarnings(document, focus);
     return {
       'status': session.saveError == null ? 'saved' : 'saved_in_luma_only',
       if (session.saveError != null) 'message': session.saveError,
       'file_id': session.file.artifactId,
       'parts': document.partCount,
       'changed': _describe(document.kind, focus),
+      if (warnings.isNotEmpty) ...{
+        'warnings': warnings,
+        'next_step':
+            'The edit was saved, but fix these with another edit before you '
+            'finish, unless one is intended.',
+      },
     };
   }
 
@@ -492,8 +566,8 @@ class AssistantWorkbench extends ChangeNotifier {
     }
     final session = await _sessionFor(input['file_id']);
     final document = session.document;
-    final authoringGuidance = officeFormatPrompt(document.kind);
-    final index = (input['index'] as num?)?.toInt();
+    final authoringGuidance = _guidanceFor(document.kind);
+    final index = _int(input['index']);
     if (index == null) {
       _show(
         session,
@@ -505,7 +579,7 @@ class AssistantWorkbench extends ChangeNotifier {
         'type': document.kind.name,
         'title': document.title,
         'outline': document.outline(),
-        'authoring_guidance': authoringGuidance,
+        ...authoringGuidance,
       };
     }
     if (index < 0 || index >= document.partCount) {
@@ -515,7 +589,7 @@ class AssistantWorkbench extends ChangeNotifier {
             : 'index must be between 0 and ${document.partCount - 1}.',
       );
     }
-    final end = ((input['end_index'] as num?)?.toInt() ?? index).clamp(
+    final end = (_int(input['end_index']) ?? index).clamp(
       index,
       document.partCount - 1,
     );
@@ -541,7 +615,7 @@ class AssistantWorkbench extends ChangeNotifier {
       return {
         'status': 'ok',
         'sheet': sheet.name,
-        'authoring_guidance': authoringGuidance,
+        ...authoringGuidance,
         'rows': [
           for (var r = from.$1; r <= to.$1 && r < from.$1 + 200; r++)
             {
@@ -566,7 +640,7 @@ class AssistantWorkbench extends ChangeNotifier {
     ].join('\n\n');
     return {
       'status': 'ok',
-      'authoring_guidance': authoringGuidance,
+      ...authoringGuidance,
       'content': text.length > 20000 ? '${text.substring(0, 20000)}…' : text,
     };
   }

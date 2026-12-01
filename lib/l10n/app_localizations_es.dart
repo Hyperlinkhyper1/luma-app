@@ -1865,6 +1865,12 @@ class LEs extends L {
   String get assistantSuggestNotePrompt => 'Guarda una nota que diga ';
 
   @override
+  String get assistantHomeProject => 'Proyecto';
+
+  @override
+  String get assistantHomeNoProject => 'Sin proyecto';
+
+  @override
   String get assistantToggleSidebar => 'Mostrar/ocultar barra lateral';
 
   @override
@@ -5743,6 +5749,14 @@ class LEs extends L {
   @override
   String get assistantPictureNeedsAccount =>
       'El modo imagen requiere que este dispositivo haya iniciado sesión en una cuenta de luma aprobada.';
+
+  @override
+  String get assistantLocalModelNoOfficeFiles =>
+      'El modelo del dispositivo es demasiado pequeño para crear o editar bien archivos de Word, PowerPoint y Excel. Cambia a Luma AI o a un modelo de API para esto.';
+
+  @override
+  String get assistantFileNotFinished =>
+      'El modelo se detuvo antes de terminar el archivo. Inténtalo de nuevo o elige un modelo más potente.';
 
   @override
   String get assistantResearchAgentsEmpty =>
@@ -11901,6 +11915,28 @@ class LEs extends L {
 
   @override
   String get aiUsageRescan => 'Volver a escanear';
+
+  @override
+  String get aiUsageClaudeProjectsTitle => 'Uso en Claude Projects';
+
+  @override
+  String get aiUsageClaudeProjectsHint =>
+      'Los hilos de Claude Projects se ejecutan en la nube, así que su uso solo aparece aquí cuando un hilo lo exporta a esta carpeta. Después de crearla, añade la carpeta en la app de escritorio de Claude para que los hilos puedan escribir en ella.';
+
+  @override
+  String get aiUsageClaudeProjectsCreate => 'Crear carpeta';
+
+  @override
+  String get aiUsageClaudeProjectsOpen => 'Abrir carpeta';
+
+  @override
+  String get aiUsageClaudeProjectsCopyPath => 'Copiar ruta';
+
+  @override
+  String get aiUsageClaudeProjectsCreated => 'Carpeta creada';
+
+  @override
+  String get aiUsageClaudeProjectsFailed => 'No se pudo crear la carpeta';
 
   @override
   String get aiUsageSettingsTitle => 'Ajustes de uso';

@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/widgets.dart';
@@ -13,6 +15,7 @@ import 'ai_usage_repository.dart';
 import 'ai_usage_scope.dart';
 import 'ai_usage_source.dart';
 import 'ai_usage_stats.dart';
+import 'claude_code_scanner.dart';
 import 'effort_breakdown_section.dart';
 
 /// How many models get their own pie slice / legend row before the rest are
@@ -447,6 +450,12 @@ class _AiUsageSettingsDialogState extends State<_AiUsageSettingsDialog> {
                 value: _providerSort,
                 onChanged: (v) => setState(() => _providerSort = v),
               ),
+              // Cloud threads can only hand their usage to a desktop, so
+              // the import folder is meaningless on a phone.
+              if (!Platform.isAndroid) ...[
+                const SizedBox(height: 20),
+                const _ClaudeProjectsFolderSection(),
+              ],
             ],
           ),
         ),
@@ -461,6 +470,141 @@ class _AiUsageSettingsDialogState extends State<_AiUsageSettingsDialog> {
           onPressed: () => Navigator.of(context).pop(_current()),
           child: Text(t.commonDone),
         ),
+      ],
+    );
+  }
+}
+
+/// Creates and opens `~/.luma/claude-projects-usage`, the folder Claude
+/// Projects threads drop their exported usage into (see
+/// [ClaudeCodeScanner.cloudImportDirectory]). The folder still has to be
+/// added in the Claude desktop app by hand before a thread may write to it:
+/// nothing in luma can grant that.
+class _ClaudeProjectsFolderSection extends StatefulWidget {
+  const _ClaudeProjectsFolderSection();
+
+  @override
+  State<_ClaudeProjectsFolderSection> createState() =>
+      _ClaudeProjectsFolderSectionState();
+}
+
+class _ClaudeProjectsFolderSectionState
+    extends State<_ClaudeProjectsFolderSection> {
+  static const _scanner = ClaudeCodeScanner();
+  late final String? _path = _scanner.cloudImportPath();
+  late bool _exists = _scanner.cloudImportDirectory() != null;
+  bool _busy = false;
+
+  Future<void> _createAndOpen() async {
+    final t = L.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    setState(() => _busy = true);
+    try {
+      final dir = await _scanner.ensureCloudImportDirectory();
+      if (dir == null) throw const FileSystemException('no home directory');
+      if (!mounted) return;
+      setState(() => _exists = true);
+      messenger?.showSnackBar(
+        SnackBar(content: Text(t.aiUsageClaudeProjectsCreated)),
+      );
+      await _open();
+    } on FileSystemException {
+      messenger?.showSnackBar(
+        SnackBar(content: Text(t.aiUsageClaudeProjectsFailed)),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _open() async {
+    final path = _path;
+    if (path == null) return;
+    try {
+      await Process.run(Platform.isWindows ? 'explorer' : 'xdg-open', [path]);
+    } on ProcessException {
+      // No file manager to hand it to; the path is still shown to copy.
+    }
+  }
+
+  Future<void> _copyPath() async {
+    final path = _path;
+    if (path == null) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final copied = L.of(context).commonCopiedToClipboard;
+    await Clipboard.setData(ClipboardData(text: path));
+    messenger?.showSnackBar(SnackBar(content: Text(copied)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final path = _path;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.cloud_download_outlined, color: luma.accent, size: 18),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    t.aiUsageClaudeProjectsTitle,
+                    style: TextStyle(
+                      color: luma.textPrimary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    t.aiUsageClaudeProjectsHint,
+                    style: TextStyle(color: luma.textMuted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (path != null) ...[
+          const SizedBox(height: 8),
+          SelectableText(
+            path,
+            style: TextStyle(
+              color: luma.textPrimary,
+              fontSize: 12,
+              fontFamily: 'monospace',
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (_exists)
+                OutlinedButton.icon(
+                  onPressed: _open,
+                  icon: const Icon(Icons.folder_open_rounded, size: 16),
+                  label: Text(t.aiUsageClaudeProjectsOpen),
+                )
+              else
+                FilledButton.icon(
+                  onPressed: _busy ? null : _createAndOpen,
+                  icon: const Icon(Icons.create_new_folder_rounded, size: 16),
+                  label: Text(t.aiUsageClaudeProjectsCreate),
+                ),
+              TextButton.icon(
+                onPressed: _copyPath,
+                icon: const Icon(Icons.copy_rounded, size: 16),
+                label: Text(t.aiUsageClaudeProjectsCopyPath),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }

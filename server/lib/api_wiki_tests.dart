@@ -76,6 +76,7 @@ extension WikiTestsApi on Api {
           .timeout(const Duration(seconds: 10));
       if (key != null && key.isNotEmpty)
         req.headers.set('Authorization', 'Bearer $key');
+      openRouterAttributionHeaders().forEach(req.headers.set);
       final res = await req.close().timeout(const Duration(seconds: 20));
       final body = await res
           .transform(utf8.decoder)
@@ -172,6 +173,7 @@ extension WikiTestsApi on Api {
     final req = await client
         .postUrl(Uri.parse('https://openrouter.ai/api/v1/embeddings'));
     req.headers.set('Authorization', 'Bearer $key');
+    openRouterAttributionHeaders().forEach(req.headers.set);
     req.headers.contentType = ContentType.json;
     req.write(jsonEncode({
       'model': model,

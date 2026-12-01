@@ -8,6 +8,26 @@ const { registerAdminRoutes } = require('./admin');
 const VALID_SORTS = new Set(['relevance', 'price_asc', 'price_desc', 'name_asc']);
 const MAX_LIMIT = 100;
 
+// Search is public and unauthenticated. Every query word becomes two LIKE
+// scans and every market slug a placeholder, and a deep OFFSET makes MySQL
+// walk and discard every row before it, so a single long URL could tie up
+// the database. These bounds sit far above anything the app sends.
+const MAX_QUERY_WORDS = 10;
+const MAX_QUERY_LENGTH = 200;
+const MAX_MARKETS = 20;
+const MAX_OFFSET = 10000;
+
+function marketSlugsFrom(raw) {
+  const value = typeof raw === 'string' ? raw.trim() : '';
+  if (!value) return null;
+  return value.split(',').map((s) => s.trim()).filter(Boolean).slice(0, MAX_MARKETS);
+}
+
+function searchQueryFrom(raw) {
+  const value = typeof raw === 'string' ? raw.trim().slice(0, MAX_QUERY_LENGTH) : '';
+  return value.split(/\s+/).filter(Boolean).slice(0, MAX_QUERY_WORDS).join(' ');
+}
+
 function serializeProduct(row) {
   return {
     id: row.id,
@@ -67,11 +87,8 @@ function createApp() {
 
   app.get('/api/products/search', async (req, res, next) => {
     try {
-      const query = typeof req.query.q === 'string' ? req.query.q.trim() : '';
-      const marketParam = typeof req.query.market === 'string' ? req.query.market.trim() : '';
-      const marketSlugs = marketParam
-        ? marketParam.split(',').map((s) => s.trim()).filter(Boolean)
-        : null;
+      const query = searchQueryFrom(req.query.q);
+      const marketSlugs = marketSlugsFrom(req.query.market);
       const category = typeof req.query.category === 'string' && req.query.category.trim()
         ? req.query.category.trim()
         : null;
@@ -79,7 +96,7 @@ function createApp() {
 
       const sort = VALID_SORTS.has(req.query.sort) ? req.query.sort : 'relevance';
       const limit = Math.min(MAX_LIMIT, Math.max(1, Number.parseInt(req.query.limit, 10) || 40));
-      const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
+      const offset = Math.min(MAX_OFFSET, Math.max(0, Number.parseInt(req.query.offset, 10) || 0));
 
       const rows = await Product.search({
         query: query || null,
@@ -103,10 +120,7 @@ function createApp() {
 
   app.get('/api/products/categories', async (req, res, next) => {
     try {
-      const marketParam = typeof req.query.market === 'string' ? req.query.market.trim() : '';
-      const marketSlugs = marketParam
-        ? marketParam.split(',').map((s) => s.trim()).filter(Boolean)
-        : null;
+      const marketSlugs = marketSlugsFrom(req.query.market);
 
       const rows = await Product.categories({ marketSlugs });
       res.json({

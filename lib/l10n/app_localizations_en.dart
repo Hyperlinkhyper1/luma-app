@@ -1854,6 +1854,12 @@ class LEn extends L {
   String get assistantSuggestNotePrompt => 'Save a note that says ';
 
   @override
+  String get assistantHomeProject => 'Project';
+
+  @override
+  String get assistantHomeNoProject => 'No project';
+
+  @override
   String get assistantToggleSidebar => 'Toggle sidebar';
 
   @override
@@ -5710,6 +5716,14 @@ class LEn extends L {
   @override
   String get assistantPictureNeedsAccount =>
       'Picture mode needs this device signed in to an approved luma account.';
+
+  @override
+  String get assistantLocalModelNoOfficeFiles =>
+      'The on-device model is too small to build or edit Word, PowerPoint and Excel files well. Switch to Luma AI or an API model for this.';
+
+  @override
+  String get assistantFileNotFinished =>
+      'The model stopped before the file was finished. Try again or choose a stronger model.';
 
   @override
   String get assistantResearchAgentsEmpty =>
@@ -11820,6 +11834,28 @@ class LEn extends L {
 
   @override
   String get aiUsageRescan => 'Rescan';
+
+  @override
+  String get aiUsageClaudeProjectsTitle => 'Claude Projects usage';
+
+  @override
+  String get aiUsageClaudeProjectsHint =>
+      'Claude Projects threads run in the cloud, so their usage only shows up here once a thread exports it into this folder. After creating it, add the folder in the Claude desktop app so threads can write to it.';
+
+  @override
+  String get aiUsageClaudeProjectsCreate => 'Create folder';
+
+  @override
+  String get aiUsageClaudeProjectsOpen => 'Open folder';
+
+  @override
+  String get aiUsageClaudeProjectsCopyPath => 'Copy path';
+
+  @override
+  String get aiUsageClaudeProjectsCreated => 'Folder created';
+
+  @override
+  String get aiUsageClaudeProjectsFailed => 'Couldn\'t create the folder';
 
   @override
   String get aiUsageSettingsTitle => 'Usage settings';

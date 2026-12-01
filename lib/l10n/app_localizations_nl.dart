@@ -1864,6 +1864,12 @@ class LNl extends L {
   String get assistantSuggestNotePrompt => 'Sla een notitie op met ';
 
   @override
+  String get assistantHomeProject => 'Project';
+
+  @override
+  String get assistantHomeNoProject => 'Geen project';
+
+  @override
   String get assistantToggleSidebar => 'Zijbalk tonen/verbergen';
 
   @override
@@ -5742,6 +5748,14 @@ class LNl extends L {
   @override
   String get assistantPictureNeedsAccount =>
       'De afbeeldingsmodus vereist dat dit apparaat is aangemeld bij een goedgekeurd luma-account.';
+
+  @override
+  String get assistantLocalModelNoOfficeFiles =>
+      'Het model op dit apparaat is te klein om Word-, PowerPoint- en Excel-bestanden goed te maken of te bewerken. Kies hiervoor Luma AI of een API-model.';
+
+  @override
+  String get assistantFileNotFinished =>
+      'Het model stopte voordat het bestand af was. Probeer het opnieuw of kies een sterker model.';
 
   @override
   String get assistantResearchAgentsEmpty =>
@@ -11893,6 +11907,28 @@ class LNl extends L {
 
   @override
   String get aiUsageRescan => 'Opnieuw scannen';
+
+  @override
+  String get aiUsageClaudeProjectsTitle => 'Gebruik in Claude Projects';
+
+  @override
+  String get aiUsageClaudeProjectsHint =>
+      'Threads in Claude Projects draaien in de cloud, dus hun gebruik verschijnt hier pas als een thread het naar deze map exporteert. Voeg de map na het aanmaken toe in de Claude-desktopapp, zodat threads erin kunnen schrijven.';
+
+  @override
+  String get aiUsageClaudeProjectsCreate => 'Map aanmaken';
+
+  @override
+  String get aiUsageClaudeProjectsOpen => 'Map openen';
+
+  @override
+  String get aiUsageClaudeProjectsCopyPath => 'Pad kopiëren';
+
+  @override
+  String get aiUsageClaudeProjectsCreated => 'Map aangemaakt';
+
+  @override
+  String get aiUsageClaudeProjectsFailed => 'Kon de map niet aanmaken';
 
   @override
   String get aiUsageSettingsTitle => 'Gebruiksinstellingen';

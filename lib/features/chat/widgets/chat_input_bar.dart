@@ -8,6 +8,11 @@ import '../../../theme/luma_theme.dart';
 /// A growing message field with a full-height send button, and a separate
 /// row for the add menu, model settings and usage.
 ///
+/// With [toolbarInside] the + menu and the send button move into a row at
+/// the foot of the writing surface, and the row below holds only
+/// [belowLeading] and the model controls — the roomier layout of the
+/// new-chat screen.
+///
 /// Enter sends; Shift+Enter inserts a newline.
 class ChatInputBar extends StatefulWidget {
   const ChatInputBar({
@@ -20,6 +25,8 @@ class ChatInputBar extends StatefulWidget {
     this.leading,
     this.modeActions,
     this.footerLeading,
+    this.belowLeading,
+    this.toolbarInside = false,
     this.hintText,
     this.controller,
     this.focusNode,
@@ -30,6 +37,13 @@ class ChatInputBar extends StatefulWidget {
     this.onStartTyping,
     this.onPaste,
   });
+
+  /// Puts the + menu and send button inside the writing surface.
+  final bool toolbarInside;
+
+  /// Left of the model controls under the field when [toolbarInside], e.g.
+  /// the project picker.
+  final Widget? belowLeading;
 
   final ValueChanged<String> onSend;
   final bool sending;
@@ -209,6 +223,15 @@ class _ChatInputBarState extends State<ChatInputBar> {
         ),
       ),
     );
+    if (widget.toolbarInside) {
+      return _buildToolbarInside(
+        context,
+        input: input,
+        buttonSize: buttonSize,
+        minTextHeight:
+            widget.minLines * fontSize * lineHeight + verticalPadding * 2,
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -308,6 +331,114 @@ class _ChatInputBarState extends State<ChatInputBar> {
             style: TextStyle(color: luma.textMuted, fontSize: 11.5),
           ),
         ],
+      ],
+    );
+  }
+
+  /// The text on top, a toolbar row (+ menu left, send right) at the foot of
+  /// the same surface, and the project picker and model controls underneath.
+  Widget _buildToolbarInside(
+    BuildContext context, {
+    required Widget input,
+    required double buttonSize,
+    required double minTextHeight,
+  }) {
+    final luma = context.luma;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          decoration: BoxDecoration(
+            color: luma.surfaceHover,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: _focusNode.hasFocus
+                  ? luma.accent.withValues(alpha: 0.5)
+                  : luma.border,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.18),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (widget.modeActions != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                  child: widget.modeActions,
+                ),
+              if (widget.attachments != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                  child: widget.attachments,
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: minTextHeight),
+                  child: Align(alignment: Alignment.topLeft, child: input),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+                child: LayoutBuilder(
+                  builder: (context, constraints) => Row(
+                    children: [
+                      if (widget.leading != null)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: constraints.maxWidth * 0.6,
+                          ),
+                          child: widget.leading,
+                        ),
+                      if (widget.footerLeading != null) widget.footerLeading!,
+                      const Spacer(),
+                      SizedBox(
+                        width: buttonSize,
+                        height: buttonSize,
+                        child: _SendButton(
+                          width: buttonSize,
+                          enabled: _canSend,
+                          sending: widget.sending,
+                          onTap: _submit,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 8, 4, 0),
+          child: LayoutBuilder(
+            builder: (context, constraints) => Row(
+              children: [
+                if (widget.belowLeading != null)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: constraints.maxWidth * 0.45,
+                    ),
+                    child: widget.belowLeading,
+                  ),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: widget.modelSelector,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }
