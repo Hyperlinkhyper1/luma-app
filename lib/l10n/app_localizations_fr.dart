@@ -9,6 +9,43 @@ class LFr extends L {
   LFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get settingsUsage => 'Utilisation';
+
+  @override
+  String settingsUsageResetsAt(String time) {
+    return 'Réinitialisation $time';
+  }
+
+  @override
+  String get settingsUsageExtras => 'Extras hebdomadaires';
+
+  @override
+  String get settingsUsageAiChecks => 'Analyses AI Detector';
+
+  @override
+  String get settingsUsageCredits => 'Crédits d\'utilisation';
+
+  @override
+  String get settingsUsageCreditsSub =>
+      'Utilisables pour n\'importe quelle tâche.';
+
+  @override
+  String settingsUsageCreditsTokens(String amount) {
+    return '$amount jetons';
+  }
+
+  @override
+  String get settingsUsageCreditsNote =>
+      'Les crédits sont utilisés automatiquement dès qu\'une limite de votre forfait est atteinte.';
+
+  @override
+  String get settingsUsageCreditsGet => 'Obtenir des crédits';
+
+  @override
+  String get settingsUsageSignedOut =>
+      'Connectez-vous à un compte luma approuvé pour voir votre utilisation.';
+
+  @override
   String get mapMakerCityPlanner => 'Planificateur urbain';
 
   @override
@@ -1165,6 +1202,10 @@ class LFr extends L {
 
   @override
   String get settingsAppearanceSub => 'Faites de luma le vôtre.';
+
+  @override
+  String get settingsPageSubtitle =>
+      'Réglez l\'apparence, le comportement et l\'aide de luma.';
 
   @override
   String get settingsTheme => 'Thème';
@@ -5706,6 +5747,46 @@ class LFr extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get assistantModelUsageStandard => 'Consommation standard (1×)';
+
+  @override
+  String assistantModelUsageWeighted(String weight, String base) {
+    return '$weight× la consommation de $base';
+  }
+
+  @override
+  String get assistantModelUsageAuto =>
+      'La consommation dépend du modèle choisi';
+
+  @override
+  String get assistantModelUsageLocal =>
+      'Gratuit : fonctionne sur cet appareil, sans consommation Luma';
+
+  @override
+  String get assistantModelUsageApi =>
+      'Facturé sur votre propre clé API, pas sur votre consommation Luma';
+
+  @override
+  String get assistantModelBestAuto =>
+      'Choisit un modèle pour chaque message : le moins cher pour les questions rapides, des modèles plus puissants pour la rédaction, le code et l\'analyse.';
+
+  @override
+  String get assistantModelBestNormal =>
+      'Idéal pour les questions rapides, la discussion et les réponses courtes.';
+
+  @override
+  String get assistantModelBestSmarter =>
+      'Idéal pour les explications, la reformulation, les résumés et la rédaction courante.';
+
+  @override
+  String get assistantModelBestSmartest =>
+      'Idéal pour le code, les maths, l\'analyse et les problèmes difficiles. Réfléchit plus longtemps avant de répondre.';
+
+  @override
+  String get assistantModelBestLocal =>
+      'Idéal pour les conversations privées et le travail hors ligne. Plus petit que les modèles cloud, il peut se tromper sur les faits.';
 
   @override
   String get assistantModelsHeader => 'Modèles';
@@ -11544,7 +11625,7 @@ class LFr extends L {
   }
 
   @override
-  String get aiDetectorWatermarkMatch => 'Filigrane détecté';
+  String get aiDetectorWatermarkMatch => 'Signature détectée';
 
   @override
   String get aiDetectorSummarySigned =>
@@ -32585,6 +32666,10 @@ class LFr extends L {
   String get aiDetectorVerdictGeneratedClaude => 'Généré par Claude';
 
   @override
+  String get aiDetectorVerdictHiddenCharacters =>
+      'Contient des caractères cachés';
+
+  @override
   String get aiDetectorVerdictVeryLikelyHuman =>
       'Très probablement écrit par une personne';
 
@@ -32624,7 +32709,7 @@ class LFr extends L {
   String get aiDetectorHighlightClaudeSignature => 'Signature Claude';
 
   @override
-  String get aiDetectorHighlightClaudeWatermark => 'Filigrane Claude';
+  String get aiDetectorHighlightClaudeWatermark => 'Caractère caché';
 
   @override
   String get airportErrorUnknownZone => 'Zone inconnue.';
@@ -32868,7 +32953,7 @@ class LFr extends L {
   String get aiDetectorTriggerRepeatedOpeners => 'Débuts de phrase répétés';
 
   @override
-  String get aiDetectorTriggerWatermarkFound => 'Filigrane Claude détecté';
+  String get aiDetectorTriggerWatermarkFound => 'Caractères cachés détectés';
 
   @override
   String get aiDetectorTriggerClaudeSignature =>
@@ -32879,7 +32964,7 @@ class LFr extends L {
       'Formulation standard d\'assistant';
 
   @override
-  String get aiDetectorTriggerNoWatermark => 'Aucun filigrane Claude';
+  String get aiDetectorTriggerNoWatermark => 'Aucune signature cachée';
 
   @override
   String aiDetectorWatermarkExplanation(int count) {
@@ -32889,7 +32974,7 @@ class LFr extends L {
       other: '$count caractères invisibles',
       one: 'un caractère invisible',
     );
-    return 'Le texte contient $_temp0 qui ne prend pas de place à l’écran, mais accompagne le texte à chaque copier-coller. La saisie ne le produit pas. luma interprète cette charge cachée comme le filigrane de Claude ; le verdict nomme donc Claude plutôt que de rester sur « généré par IA ».';
+    return 'Le texte contient $_temp0 qui n’occupent aucune place à l’écran. Un clavier ne les tape pas : ils ont été collés depuis un outil d’IA, un « humaniseur », une page web ou un traitement de texte. Cela justifie un examen plus attentif, mais ne dit pas qui a écrit le texte, donc le verdict ne nomme aucun auteur.';
   }
 
   @override
@@ -32902,7 +32987,7 @@ class LFr extends L {
 
   @override
   String get aiDetectorNoWatermarkExplanation =>
-      'Aucun caractère de filigrane invisible ni autoréférence à Claude. Cela ne garantit pas une origine humaine : beaucoup de textes générés ne portent aucune signature. Les vérifications de style restent donc utiles.';
+      'Aucun caractère invisible et aucune mention de Claude comme auteur. Cela ne prouve rien : beaucoup de textes générés ne portent aucune signature, les contrôles de style ci-dessous restent donc déterminants.';
 
   @override
   String get aiDetectorBurstinessExplanationHigh =>
@@ -43691,6 +43776,207 @@ class LFr extends L {
 
   @override
   String get mcLauncherYourStats => 'Vos statistiques';
+
+  @override
+  String get aiArenaVoteAction => 'Voter';
+
+  @override
+  String aiArenaTitle(String test) {
+    return 'Arène $test';
+  }
+
+  @override
+  String get aiArenaTabVote => 'Voter';
+
+  @override
+  String get aiArenaTabLeaderboard => 'Classement';
+
+  @override
+  String get aiArenaModelA => 'Modèle A';
+
+  @override
+  String get aiArenaModelB => 'Modèle B';
+
+  @override
+  String get aiArenaBlindHint =>
+      'Lequel est le meilleur ? Les noms restent cachés jusqu’à votre vote.';
+
+  @override
+  String get aiArenaLeftBetter => 'Gauche meilleur';
+
+  @override
+  String get aiArenaRightBetter => 'Droite meilleur';
+
+  @override
+  String get aiArenaTie => 'Égalité';
+
+  @override
+  String get aiArenaSkip => 'Passer';
+
+  @override
+  String get aiArenaNextPair => 'Paire suivante';
+
+  @override
+  String get aiArenaUndo => 'Annuler le dernier vote';
+
+  @override
+  String get aiArenaReset => 'Réinitialiser les votes';
+
+  @override
+  String aiArenaResetTitle(String test) {
+    return 'Réinitialiser les votes de $test ?';
+  }
+
+  @override
+  String get aiArenaResetBody =>
+      'Cela efface tous vos votes pour ce test et masque à nouveau son classement. Action irréversible.';
+
+  @override
+  String get aiArenaWinner => 'Gagnant';
+
+  @override
+  String aiArenaVoteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count votes',
+      one: '1 vote',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String aiArenaProgress(int done, int needed) {
+    return '$done / $needed votes';
+  }
+
+  @override
+  String get aiArenaLockedTitle =>
+      'Continuez à voter pour débloquer le classement';
+
+  @override
+  String aiArenaLockedBody(int needed, int left) {
+    return 'Le classement apparaît après $needed votes, pour que chaque modèle ait été jugé plusieurs fois. Encore $left.';
+  }
+
+  @override
+  String get aiArenaKeepVoting => 'Continuer à voter';
+
+  @override
+  String get aiArenaUnlocked =>
+      'Classement débloqué — découvrez le rang des modèles.';
+
+  @override
+  String get aiArenaView => 'Voir';
+
+  @override
+  String get aiArenaNeedTwo =>
+      'Il faut au moins deux modèles dans ce test pour voter.';
+
+  @override
+  String get aiArenaShortcuts =>
+      'Touches : ← gauche · ↓ égalité · → droite · Entrée suivant';
+
+  @override
+  String get aiArenaTopRated => 'Mieux noté';
+
+  @override
+  String aiArenaTopRatedBody(String rating, String gap) {
+    return '$rating sur l’indice. $gap points devant le 2ᵉ.';
+  }
+
+  @override
+  String get aiArenaFastest => 'Le plus rapide';
+
+  @override
+  String aiArenaFastestBody(String rating, String time) {
+    return '$rating sur l’indice, construit en $time.';
+  }
+
+  @override
+  String get aiArenaLeanest => 'Le plus sobre';
+
+  @override
+  String aiArenaLeanestBody(String rating, String tokens) {
+    return '$rating sur l’indice avec $tokens tokens.';
+  }
+
+  @override
+  String get aiArenaPreliminary => 'Provisoire';
+
+  @override
+  String get aiArenaIndexTitle => 'Indice de l’arène';
+
+  @override
+  String get aiArenaColRanking => 'Classement des modèles';
+
+  @override
+  String get aiArenaColIndex => 'Indice';
+
+  @override
+  String get aiArenaColVotes => 'Votes';
+
+  @override
+  String get aiArenaColWinRate => 'Taux de victoire';
+
+  @override
+  String get aiArenaColTokens => 'Tokens';
+
+  @override
+  String get aiArenaColTime => 'Temps';
+
+  @override
+  String aiArenaMethodNote(int count, int min) {
+    return 'Scores Bradley–Terry calculés sur $count votes. Les moustaches montrent l’intervalle à 95 % ; un modèle avec moins de $min votes est provisoire.';
+  }
+
+  @override
+  String aiArenaBarTooltip(
+    String model,
+    String rating,
+    String low,
+    String high,
+    String votes,
+  ) {
+    return '$model : $rating ($low–$high) · $votes';
+  }
+
+  @override
+  String aiArenaServerFailed(int status) {
+    return 'Le serveur n’a pas pu charger les votes (HTTP $status).';
+  }
+
+  @override
+  String get aiArenaLoadFailed => 'Impossible de charger les votes';
+
+  @override
+  String get aiArenaLocalOnly =>
+      'Les votes restent sur cet appareil. Connectez-vous à un compte luma approuvé pour voter sur le classement partagé.';
+
+  @override
+  String get aiArenaAllJudgedTitle => 'Vous avez jugé toutes les paires';
+
+  @override
+  String get aiArenaAllJudgedBody =>
+      'Chaque paire accepte jusqu’à trois de vos votes. Découvrez le classement issu des votes de tous.';
+
+  @override
+  String aiArenaVoteFailed(String error) {
+    return 'Votre vote n’a pas été pris en compte : $error';
+  }
+
+  @override
+  String get aiArenaPairLimit =>
+      'Vous avez déjà jugé cette paire autant de fois que permis.';
+
+  @override
+  String aiArenaYours(int count) {
+    return '$count de vous';
+  }
+
+  @override
+  String get aiArenaResetBodyShared =>
+      'Cela retire tous vos votes pour ce test. Les votes des autres restent dans le classement. Action irréversible.';
 
   @override
   String airportErrorAirlineRefuses(String carrier) {

@@ -225,5 +225,87 @@ class AiBenchmarkApi {
     return response.bodyBytes;
   }
 
+  /// The shared arena board for test [kind]: a tally per pair of
+  /// contestants across every account, plus this account's own votes.
+  Future<Map<String, dynamic>> fetchArenaVotes(String kind) =>
+      _arena('GET', kind);
+
+  /// Casts this account's vote and returns the board with it counted.
+  /// Throws [ArenaVoteLimitException] once this pair (or the test) has had
+  /// as many of this account's votes as the server allows.
+  Future<Map<String, dynamic>> castArenaVote(
+    String kind, {
+    required String left,
+    required String right,
+    required String outcome,
+  }) => _arena(
+    'POST',
+    kind,
+    body: {'left': left, 'right': right, 'outcome': outcome},
+  );
+
+  /// Takes back this account's most recent vote in [kind].
+  Future<Map<String, dynamic>> undoArenaVote(String kind) =>
+      _arena('DELETE', kind, suffix: '/last');
+
+  /// Clears every vote this account cast in [kind]; nobody else's.
+  Future<Map<String, dynamic>> resetArenaVotes(String kind) =>
+      _arena('DELETE', kind);
+
+  Future<Map<String, dynamic>> _arena(
+    String method,
+    String kind, {
+    String suffix = '',
+    Map<String, String>? body,
+  }) async {
+    final request =
+        http.Request(
+            method,
+            Uri.parse(
+              '$baseUrl/api/v1/ai-benchmarks/votes/'
+              '${Uri.encodeComponent(kind)}$suffix',
+            ),
+          )
+          ..headers.addAll({
+            if (token case final value?) 'Authorization': 'Bearer $value',
+            if (body != null) 'Content-Type': 'application/json',
+          });
+    if (body != null) request.body = jsonEncode(body);
+    final response = await http.Response.fromStream(
+      await _client.send(request).timeout(_timeout),
+    );
+    Object? decoded;
+    try {
+      decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    } on FormatException {
+      decoded = null;
+    }
+    if (response.statusCode == 409 && decoded is Map) {
+      throw ArenaVoteLimitException('${decoded['error'] ?? ''}');
+    }
+    if (response.statusCode != 200) {
+      throw AiBenchmarkApiException(
+        response.statusCode,
+        currentL.aiArenaServerFailed(response.statusCode),
+      );
+    }
+    if (decoded is! Map<String, dynamic>) {
+      throw AiBenchmarkApiException(200, currentL.aiBenchmarkMalformed);
+    }
+    return decoded;
+  }
+
   void close() => _client.close();
+}
+
+/// The server refused an arena vote because this account has judged the
+/// pair (or the test) as often as allowed. [code] is `pair_vote_limit` or
+/// `kind_vote_limit`.
+class ArenaVoteLimitException implements Exception {
+  const ArenaVoteLimitException(this.code);
+
+  final String code;
+
+  @override
+  String toString() => code;
 }

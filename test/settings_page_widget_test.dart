@@ -88,6 +88,7 @@ Future<void> _selectCategory(WidgetTester tester, String category) async {
       'appearance' => 'Look & feel',
       'general' => 'General',
       'assistant' => 'AI Assistant',
+      'usage' => 'Usage',
       'pet' => 'luma pet',
       'about' => 'About',
       _ => throw ArgumentError.value(category, 'category'),
@@ -143,6 +144,7 @@ void main() {
           'appearance',
           'general',
           'assistant',
+          'usage',
           'pet',
           'about',
         ]) {
@@ -162,7 +164,7 @@ void main() {
         textScale: 1.6,
       );
       expect(tester.takeException(), isNull);
-      for (final category in ['general', 'pet', 'about']) {
+      for (final category in ['general', 'usage', 'pet', 'about']) {
         await _selectCategory(tester, category);
         expect(tester.takeException(), isNull, reason: category);
       }
@@ -172,6 +174,22 @@ void main() {
       );
       expect(find.byKey(const ValueKey('settings-licenses')), findsOneWidget);
       expect(find.byKey(const ValueKey('settings-reset')), findsOneWidget);
+    });
+  });
+
+  group('usage', () {
+    testWidgets('signed out, the Usage tab says how to see usage', (
+      tester,
+    ) async {
+      await _pump(tester, plan: 'orbit', size: const Size(1400, 1000));
+      await _selectCategory(tester, 'usage');
+      expect(find.text('Your usage'), findsOneWidget);
+      expect(find.text('Orbit'), findsOneWidget);
+      expect(
+        find.text('Sign in to an approved luma account to see your usage.'),
+        findsOneWidget,
+      );
+      expect(find.text('Assistant memory'), findsOneWidget);
     });
   });
 

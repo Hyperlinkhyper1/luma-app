@@ -7,6 +7,7 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import 'pagoda_test_page.dart' show ModelButton;
 import 'ai_benchmark_scope.dart';
+import 'arena/arena_page.dart';
 import 'ai_benchmark.dart';
 import 'benchmark_webview.dart';
 import 'model_banner.dart';
@@ -206,6 +207,26 @@ class _ServerRackTestPageState extends State<ServerRackTestPage> {
         backgroundColor: luma.background,
         elevation: 0,
         title: Text(t.aiTestServerRackTitle),
+        actions: [
+          ArenaVoteAction(
+            kind: 'server_rack',
+            title: t.aiTestServerRackTitle,
+            contestants: [
+              ...uploads,
+              for (final entry in bundled)
+                if (repo.byId(entry.benchmark.id) == null) entry.benchmark,
+            ],
+            loadScene: (b) async {
+              final rack = bundled
+                  .where((entry) => entry.benchmark.id == b.id)
+                  .firstOrNull;
+              if (rack != null && repo.byId(b.id) == null) {
+                return ArenaScene.asset(rack.asset);
+              }
+              return ArenaScene.file((await repo.sceneFile(b.id)).path);
+            },
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),

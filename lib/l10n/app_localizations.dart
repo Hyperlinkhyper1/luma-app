@@ -103,6 +103,66 @@ abstract class L {
     Locale('zh'),
   ];
 
+  /// No description provided for @settingsUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage'**
+  String get settingsUsage;
+
+  /// No description provided for @settingsUsageResetsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Resets {time}'**
+  String settingsUsageResetsAt(String time);
+
+  /// No description provided for @settingsUsageExtras.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly extras'**
+  String get settingsUsageExtras;
+
+  /// No description provided for @settingsUsageAiChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Detector reviews'**
+  String get settingsUsageAiChecks;
+
+  /// No description provided for @settingsUsageCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage credits'**
+  String get settingsUsageCredits;
+
+  /// No description provided for @settingsUsageCreditsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Available for any task.'**
+  String get settingsUsageCreditsSub;
+
+  /// No description provided for @settingsUsageCreditsTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} tokens'**
+  String settingsUsageCreditsTokens(String amount);
+
+  /// No description provided for @settingsUsageCreditsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Credits are used automatically once you hit a plan limit.'**
+  String get settingsUsageCreditsNote;
+
+  /// No description provided for @settingsUsageCreditsGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Get credits'**
+  String get settingsUsageCreditsGet;
+
+  /// No description provided for @settingsUsageSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to an approved luma account to see your usage.'**
+  String get settingsUsageSignedOut;
+
   /// No description provided for @mapMakerCityPlanner.
   ///
   /// In en, this message translates to:
@@ -1978,6 +2038,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Make luma yours.'**
   String get settingsAppearanceSub;
+
+  /// Subtitle under the Settings page header.
+  ///
+  /// In en, this message translates to:
+  /// **'Tune how luma looks, behaves and helps.'**
+  String get settingsPageSubtitle;
 
   /// No description provided for @settingsTheme.
   ///
@@ -9790,6 +9856,66 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 msg} other{{count} msgs}}'**
   String assistantModelMessageCount(int count);
+
+  /// No description provided for @assistantModelUsageStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard usage (1×)'**
+  String get assistantModelUsageStandard;
+
+  /// How fast a Luma AI mode drains the shared usage limit, next to the base mode. weight is a number such as 1.5; base is a mode name such as Aurora.
+  ///
+  /// In en, this message translates to:
+  /// **'{weight}× the usage of {base}'**
+  String assistantModelUsageWeighted(String weight, String base);
+
+  /// No description provided for @assistantModelUsageAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage depends on the model it picks'**
+  String get assistantModelUsageAuto;
+
+  /// No description provided for @assistantModelUsageLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Free: runs on this device, no Luma usage'**
+  String get assistantModelUsageLocal;
+
+  /// No description provided for @assistantModelUsageApi.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed to your own API key, not your Luma usage'**
+  String get assistantModelUsageApi;
+
+  /// No description provided for @assistantModelBestAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Picks a model for each message: the cheapest for quick questions, stronger ones for writing, code and analysis.'**
+  String get assistantModelBestAuto;
+
+  /// No description provided for @assistantModelBestNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Best for quick questions, small talk and short answers.'**
+  String get assistantModelBestNormal;
+
+  /// No description provided for @assistantModelBestSmarter.
+  ///
+  /// In en, this message translates to:
+  /// **'Best for explanations, rewrites, summaries and everyday writing.'**
+  String get assistantModelBestSmarter;
+
+  /// No description provided for @assistantModelBestSmartest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best for code, maths, analysis and hard problems. Thinks longer before answering.'**
+  String get assistantModelBestSmartest;
+
+  /// No description provided for @assistantModelBestLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Best for private chats and working offline. Smaller than the cloud models, so it can get facts wrong.'**
+  String get assistantModelBestLocal;
 
   /// No description provided for @assistantModelsHeader.
   ///
@@ -18765,7 +18891,7 @@ abstract class L {
   /// No description provided for @aiDetectorWatermarkMatch.
   ///
   /// In en, this message translates to:
-  /// **'Watermark match'**
+  /// **'Signature match'**
   String get aiDetectorWatermarkMatch;
 
   /// No description provided for @aiDetectorSummarySigned.
@@ -52168,6 +52294,12 @@ abstract class L {
   /// **'Generated by Claude'**
   String get aiDetectorVerdictGeneratedClaude;
 
+  /// No description provided for @aiDetectorVerdictHiddenCharacters.
+  ///
+  /// In en, this message translates to:
+  /// **'Contains hidden characters'**
+  String get aiDetectorVerdictHiddenCharacters;
+
   /// No description provided for @aiDetectorVerdictVeryLikelyHuman.
   ///
   /// In en, this message translates to:
@@ -52237,7 +52369,7 @@ abstract class L {
   /// No description provided for @aiDetectorHighlightClaudeWatermark.
   ///
   /// In en, this message translates to:
-  /// **'Claude watermark'**
+  /// **'Hidden character'**
   String get aiDetectorHighlightClaudeWatermark;
 
   /// No description provided for @airportErrorUnknownZone.
@@ -52633,7 +52765,7 @@ abstract class L {
   /// No description provided for @aiDetectorTriggerWatermarkFound.
   ///
   /// In en, this message translates to:
-  /// **'Claude watermark found'**
+  /// **'Hidden characters found'**
   String get aiDetectorTriggerWatermarkFound;
 
   /// No description provided for @aiDetectorTriggerClaudeSignature.
@@ -52651,13 +52783,13 @@ abstract class L {
   /// No description provided for @aiDetectorTriggerNoWatermark.
   ///
   /// In en, this message translates to:
-  /// **'No Claude watermark'**
+  /// **'No hidden signature'**
   String get aiDetectorTriggerNoWatermark;
 
   /// No description provided for @aiDetectorWatermarkExplanation.
   ///
   /// In en, this message translates to:
-  /// **'The text carries {count, plural, =1{one invisible character} other{{count} invisible characters}} that take up no space on screen but travel with the text through every copy and paste. Typing cannot produce them. luma reads that hidden payload as Claude’s watermark, which is why the verdict names Claude instead of hedging at \"AI-generated\".'**
+  /// **'The text carries {count, plural, =1{one invisible character} other{{count} invisible characters}} that take up no space on screen. A keyboard does not type them, so they were pasted in from somewhere: an AI tool, a \"humanizer\", a web page or a word processor. That makes the text worth a closer look, but it does not say who wrote it, so the verdict names no author.'**
   String aiDetectorWatermarkExplanation(int count);
 
   /// No description provided for @aiDetectorSignatureExplanation.
@@ -52675,7 +52807,7 @@ abstract class L {
   /// No description provided for @aiDetectorNoWatermarkExplanation.
   ///
   /// In en, this message translates to:
-  /// **'No invisible watermark characters and no self-reference to Claude. That is not a clean bill of health: plenty of generated text carries no signature at all, so the style checks below still do the work.'**
+  /// **'No invisible characters and no self-reference to Claude. That is not a clean bill of health: plenty of generated text carries no signature at all, so the style checks below still do the work.'**
   String get aiDetectorNoWatermarkExplanation;
 
   /// No description provided for @aiDetectorBurstinessExplanationHigh.
@@ -70864,6 +70996,318 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Your stats'**
   String get mcLauncherYourStats;
+
+  /// No description provided for @aiArenaVoteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Vote'**
+  String get aiArenaVoteAction;
+
+  /// No description provided for @aiArenaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{test} arena'**
+  String aiArenaTitle(String test);
+
+  /// No description provided for @aiArenaTabVote.
+  ///
+  /// In en, this message translates to:
+  /// **'Vote'**
+  String get aiArenaTabVote;
+
+  /// No description provided for @aiArenaTabLeaderboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaderboard'**
+  String get aiArenaTabLeaderboard;
+
+  /// No description provided for @aiArenaModelA.
+  ///
+  /// In en, this message translates to:
+  /// **'Model A'**
+  String get aiArenaModelA;
+
+  /// No description provided for @aiArenaModelB.
+  ///
+  /// In en, this message translates to:
+  /// **'Model B'**
+  String get aiArenaModelB;
+
+  /// No description provided for @aiArenaBlindHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Which one is better? Names stay hidden until you vote.'**
+  String get aiArenaBlindHint;
+
+  /// No description provided for @aiArenaLeftBetter.
+  ///
+  /// In en, this message translates to:
+  /// **'Left is better'**
+  String get aiArenaLeftBetter;
+
+  /// No description provided for @aiArenaRightBetter.
+  ///
+  /// In en, this message translates to:
+  /// **'Right is better'**
+  String get aiArenaRightBetter;
+
+  /// No description provided for @aiArenaTie.
+  ///
+  /// In en, this message translates to:
+  /// **'Tie'**
+  String get aiArenaTie;
+
+  /// No description provided for @aiArenaSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get aiArenaSkip;
+
+  /// No description provided for @aiArenaNextPair.
+  ///
+  /// In en, this message translates to:
+  /// **'Next pair'**
+  String get aiArenaNextPair;
+
+  /// No description provided for @aiArenaUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo last vote'**
+  String get aiArenaUndo;
+
+  /// No description provided for @aiArenaReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset votes'**
+  String get aiArenaReset;
+
+  /// No description provided for @aiArenaResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset votes for {test}?'**
+  String aiArenaResetTitle(String test);
+
+  /// No description provided for @aiArenaResetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This clears every vote you cast in this test and hides its leaderboard again. It can’t be undone.'**
+  String get aiArenaResetBody;
+
+  /// No description provided for @aiArenaWinner.
+  ///
+  /// In en, this message translates to:
+  /// **'Winner'**
+  String get aiArenaWinner;
+
+  /// No description provided for @aiArenaVoteCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 vote} other{{count} votes}}'**
+  String aiArenaVoteCount(int count);
+
+  /// No description provided for @aiArenaProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} / {needed} votes'**
+  String aiArenaProgress(int done, int needed);
+
+  /// No description provided for @aiArenaLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep voting to unlock the leaderboard'**
+  String get aiArenaLockedTitle;
+
+  /// No description provided for @aiArenaLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The ranking appears after {needed} votes, so every model has been judged a few times. {left} to go.'**
+  String aiArenaLockedBody(int needed, int left);
+
+  /// No description provided for @aiArenaKeepVoting.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep voting'**
+  String get aiArenaKeepVoting;
+
+  /// No description provided for @aiArenaUnlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaderboard unlocked — see how the models rank.'**
+  String get aiArenaUnlocked;
+
+  /// No description provided for @aiArenaView.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get aiArenaView;
+
+  /// No description provided for @aiArenaNeedTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'Voting needs at least two models in this test.'**
+  String get aiArenaNeedTwo;
+
+  /// No description provided for @aiArenaShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys: ← left · ↓ tie · → right · Enter next'**
+  String get aiArenaShortcuts;
+
+  /// No description provided for @aiArenaTopRated.
+  ///
+  /// In en, this message translates to:
+  /// **'Top rated'**
+  String get aiArenaTopRated;
+
+  /// No description provided for @aiArenaTopRatedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{rating} on the index. {gap} points above rank 2.'**
+  String aiArenaTopRatedBody(String rating, String gap);
+
+  /// No description provided for @aiArenaFastest.
+  ///
+  /// In en, this message translates to:
+  /// **'Fastest'**
+  String get aiArenaFastest;
+
+  /// No description provided for @aiArenaFastestBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{rating} on the index, built in {time}.'**
+  String aiArenaFastestBody(String rating, String time);
+
+  /// No description provided for @aiArenaLeanest.
+  ///
+  /// In en, this message translates to:
+  /// **'Leanest'**
+  String get aiArenaLeanest;
+
+  /// No description provided for @aiArenaLeanestBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{rating} on the index on {tokens} tokens.'**
+  String aiArenaLeanestBody(String rating, String tokens);
+
+  /// No description provided for @aiArenaPreliminary.
+  ///
+  /// In en, this message translates to:
+  /// **'Preliminary'**
+  String get aiArenaPreliminary;
+
+  /// No description provided for @aiArenaIndexTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Arena Index'**
+  String get aiArenaIndexTitle;
+
+  /// No description provided for @aiArenaColRanking.
+  ///
+  /// In en, this message translates to:
+  /// **'Model ranking'**
+  String get aiArenaColRanking;
+
+  /// No description provided for @aiArenaColIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'Index'**
+  String get aiArenaColIndex;
+
+  /// No description provided for @aiArenaColVotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Votes'**
+  String get aiArenaColVotes;
+
+  /// No description provided for @aiArenaColWinRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Win rate'**
+  String get aiArenaColWinRate;
+
+  /// No description provided for @aiArenaColTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'Tokens'**
+  String get aiArenaColTokens;
+
+  /// No description provided for @aiArenaColTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get aiArenaColTime;
+
+  /// No description provided for @aiArenaMethodNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Bradley–Terry ratings from {count} votes. Whiskers show the 95% range; models with fewer than {min} votes are preliminary.'**
+  String aiArenaMethodNote(int count, int min);
+
+  /// No description provided for @aiArenaBarTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'{model}: {rating} ({low}–{high}) · {votes}'**
+  String aiArenaBarTooltip(
+    String model,
+    String rating,
+    String low,
+    String high,
+    String votes,
+  );
+
+  /// No description provided for @aiArenaServerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The server could not load the votes (HTTP {status}).'**
+  String aiArenaServerFailed(int status);
+
+  /// No description provided for @aiArenaLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load the votes'**
+  String get aiArenaLoadFailed;
+
+  /// No description provided for @aiArenaLocalOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Votes stay on this device. Sign in to an approved luma account to vote on the shared leaderboard.'**
+  String get aiArenaLocalOnly;
+
+  /// No description provided for @aiArenaAllJudgedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve judged every pair'**
+  String get aiArenaAllJudgedTitle;
+
+  /// No description provided for @aiArenaAllJudgedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Each pair takes up to three of your votes. See how everyone’s votes rank the models.'**
+  String get aiArenaAllJudgedBody;
+
+  /// No description provided for @aiArenaVoteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your vote didn’t go through: {error}'**
+  String aiArenaVoteFailed(String error);
+
+  /// No description provided for @aiArenaPairLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve already judged this pair as often as allowed.'**
+  String get aiArenaPairLimit;
+
+  /// No description provided for @aiArenaYours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} yours'**
+  String aiArenaYours(int count);
+
+  /// No description provided for @aiArenaResetBodyShared.
+  ///
+  /// In en, this message translates to:
+  /// **'This takes back every vote you cast in this test. Everyone else’s votes stay on the leaderboard. It can’t be undone.'**
+  String get aiArenaResetBodyShared;
 
   /// No description provided for @airportErrorAirlineRefuses.
   ///

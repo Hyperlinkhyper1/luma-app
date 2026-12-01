@@ -145,14 +145,36 @@ __LUMA_WORKSHOP_AWP_JS__
       prop.traverse((object) => {
         if (object.isMesh) defaults.set(object.material.name, object.material);
       });
-      const materials = new Map(await Promise.all([...defaults].map(async ([name, material]) => [
-        name,
-        Object.hasOwn(recipe.materials, name) ?
-          await styledMaterial(material, recipe.materials[name], !forBanner) : material,
-      ])));
-      prop.traverse((object) => {
-        if (object.isMesh) object.material = materials.get(object.material.name);
+      const skinMaterials = async (useWorkshopArt) => new Map(await Promise.all(
+        [...defaults].map(async ([name, material]) => [
+          name,
+          Object.hasOwn(recipe.materials, name) ?
+            await styledMaterial(material, recipe.materials[name], useWorkshopArt) : material,
+        ])));
+      const dressProp = (byName) => prop.traverse((object) => {
+        if (object.isMesh) object.material = byName.get(object.material.name);
       });
+
+      // The banner renderer embeds Valve's AWP when the server could fetch
+      // it, so the banner shows the same mesh and artwork as the app. Without
+      // it the bundled stand-in mesh carries the recipe's generic artwork.
+      let bannerModel = null;
+      let materials;
+      if (forBanner) {
+        const embedded = await embeddedWorkshopFile().catch(() => null);
+        if (embedded) {
+          try {
+            materials = await skinMaterials(true);
+            bannerModel = await workshopAwp(embedded, materials);
+          } catch (error) {
+            console.warn('Workshop AWP unusable for the banner: ' + error.message);
+          }
+        }
+        if (!bannerModel) materials = await skinMaterials(false);
+      } else {
+        materials = await skinMaterials(true);
+      }
+      dressProp(materials);
 
       const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -232,7 +254,7 @@ __LUMA_WORKSHOP_AWP_JS__
       resize();
       new ResizeObserver(resize).observe(canvas);
       if (forBanner) {
-        showModel(prop, 'benchmark');
+        showModel(bannerModel ?? prop, bannerModel ? 'cs2' : 'benchmark');
         status.hidden = true;
         return;
       }

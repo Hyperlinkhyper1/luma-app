@@ -9,6 +9,40 @@ class LZh extends L {
   LZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get settingsUsage => '用量';
+
+  @override
+  String settingsUsageResetsAt(String time) {
+    return '$time 重置';
+  }
+
+  @override
+  String get settingsUsageExtras => '每周附加额度';
+
+  @override
+  String get settingsUsageAiChecks => 'AI 检测器审查';
+
+  @override
+  String get settingsUsageCredits => '用量额度';
+
+  @override
+  String get settingsUsageCreditsSub => '可用于任何任务。';
+
+  @override
+  String settingsUsageCreditsTokens(String amount) {
+    return '$amount 个令牌';
+  }
+
+  @override
+  String get settingsUsageCreditsNote => '达到套餐限额后会自动使用额度。';
+
+  @override
+  String get settingsUsageCreditsGet => '获取额度';
+
+  @override
+  String get settingsUsageSignedOut => '登录已获批准的 luma 账户即可查看用量。';
+
+  @override
   String get mapMakerCityPlanner => '城市规划器';
 
   @override
@@ -1097,6 +1131,9 @@ class LZh extends L {
 
   @override
   String get settingsAppearanceSub => '让 luma 属于你。';
+
+  @override
+  String get settingsPageSubtitle => '调整 luma 的外观、行为和助手。';
 
   @override
   String get settingsTheme => '主题';
@@ -5415,6 +5452,38 @@ class LZh extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get assistantModelUsageStandard => '标准用量（1×）';
+
+  @override
+  String assistantModelUsageWeighted(String weight, String base) {
+    return '用量是 $base 的 $weight 倍';
+  }
+
+  @override
+  String get assistantModelUsageAuto => '用量取决于它所选的模型';
+
+  @override
+  String get assistantModelUsageLocal => '免费：在本设备上运行，不消耗 Luma 用量';
+
+  @override
+  String get assistantModelUsageApi => '由你自己的 API 密钥计费，不消耗 Luma 用量';
+
+  @override
+  String get assistantModelBestAuto => '为每条消息选择模型：简单问题用最便宜的，写作、代码和分析用更强的。';
+
+  @override
+  String get assistantModelBestNormal => '适合快速提问、闲聊和简短回答。';
+
+  @override
+  String get assistantModelBestSmarter => '适合讲解、改写、总结和日常写作。';
+
+  @override
+  String get assistantModelBestSmartest => '适合代码、数学、分析和难题。回答前会思考更久。';
+
+  @override
+  String get assistantModelBestLocal => '适合私密聊天和离线使用。比云端模型小，可能会弄错事实。';
 
   @override
   String get assistantModelsHeader => '模型';
@@ -10854,7 +10923,7 @@ class LZh extends L {
   }
 
   @override
-  String get aiDetectorWatermarkMatch => '匹配水印';
+  String get aiDetectorWatermarkMatch => '匹配签名';
 
   @override
   String get aiDetectorSummarySigned =>
@@ -30663,6 +30732,9 @@ class LZh extends L {
   String get aiDetectorVerdictGeneratedClaude => '由 Claude 生成';
 
   @override
+  String get aiDetectorVerdictHiddenCharacters => '包含隐藏字符';
+
+  @override
   String get aiDetectorVerdictVeryLikelyHuman => '极有可能由人类撰写';
 
   @override
@@ -30696,7 +30768,7 @@ class LZh extends L {
   String get aiDetectorHighlightClaudeSignature => 'Claude 特征标记';
 
   @override
-  String get aiDetectorHighlightClaudeWatermark => 'Claude 水印';
+  String get aiDetectorHighlightClaudeWatermark => '隐藏字符';
 
   @override
   String get airportErrorUnknownZone => '未知区域。';
@@ -30902,7 +30974,7 @@ class LZh extends L {
   String get aiDetectorTriggerRepeatedOpeners => '重复的句子开头';
 
   @override
-  String get aiDetectorTriggerWatermarkFound => '检测到 Claude 水印';
+  String get aiDetectorTriggerWatermarkFound => '发现隐藏字符';
 
   @override
   String get aiDetectorTriggerClaudeSignature => '文本中含有 Claude 特征标记';
@@ -30911,11 +30983,17 @@ class LZh extends L {
   String get aiDetectorTriggerAssistantBoilerplate => '助手套话';
 
   @override
-  String get aiDetectorTriggerNoWatermark => '没有 Claude 水印';
+  String get aiDetectorTriggerNoWatermark => '没有隐藏签名';
 
   @override
   String aiDetectorWatermarkExplanation(int count) {
-    return '文本含有 $count 个不可见字符，它们不占屏幕空间，但会随文本一起被复制粘贴。打字无法产生这些字符。luma 将这些隐藏内容识别为 Claude 的水印，因此判定会明确提及 Claude，而非仅称其为“AI 生成”。';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: ' $count 个不可见字符',
+      one: ' 1 个不可见字符',
+    );
+    return '文本中含有$_temp0，它们在屏幕上不占空间。键盘打不出这些字符，所以它们是从别处粘贴进来的：AI 工具、“改写”工具、网页或文字处理软件。这值得仔细检查，但并不能说明作者是谁，因此结论不点名任何作者。';
   }
 
   @override
@@ -30928,7 +31006,7 @@ class LZh extends L {
 
   @override
   String get aiDetectorNoWatermarkExplanation =>
-      '未发现不可见水印字符或 Claude 自我指称。这不代表文本一定由人类撰写：许多生成文本没有任何签名，因此仍需进行下方风格检查。';
+      '没有不可见字符，也没有自称 Claude 的内容。这并不能证明是人写的：很多 AI 生成的文本根本没有签名，所以下面的风格检查仍然是关键。';
 
   @override
   String get aiDetectorBurstinessExplanationHigh =>
@@ -41162,6 +41240,197 @@ class LZh extends L {
 
   @override
   String get mcLauncherYourStats => '你的统计';
+
+  @override
+  String get aiArenaVoteAction => '投票';
+
+  @override
+  String aiArenaTitle(String test) {
+    return '$test 竞技场';
+  }
+
+  @override
+  String get aiArenaTabVote => '投票';
+
+  @override
+  String get aiArenaTabLeaderboard => '排行榜';
+
+  @override
+  String get aiArenaModelA => '模型 A';
+
+  @override
+  String get aiArenaModelB => '模型 B';
+
+  @override
+  String get aiArenaBlindHint => '哪个更好？投票前不会显示模型名称。';
+
+  @override
+  String get aiArenaLeftBetter => '左边更好';
+
+  @override
+  String get aiArenaRightBetter => '右边更好';
+
+  @override
+  String get aiArenaTie => '平局';
+
+  @override
+  String get aiArenaSkip => '跳过';
+
+  @override
+  String get aiArenaNextPair => '下一组';
+
+  @override
+  String get aiArenaUndo => '撤销上一票';
+
+  @override
+  String get aiArenaReset => '重置投票';
+
+  @override
+  String aiArenaResetTitle(String test) {
+    return '要重置 $test 的投票吗？';
+  }
+
+  @override
+  String get aiArenaResetBody => '这会清除你在此测试中的所有投票，并再次隐藏排行榜。此操作无法撤销。';
+
+  @override
+  String get aiArenaWinner => '胜者';
+
+  @override
+  String aiArenaVoteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 票',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String aiArenaProgress(int done, int needed) {
+    return '$done / $needed 票';
+  }
+
+  @override
+  String get aiArenaLockedTitle => '继续投票以解锁排行榜';
+
+  @override
+  String aiArenaLockedBody(int needed, int left) {
+    return '投满 $needed 票后显示排名，确保每个模型都被评判过几次。还差 $left 票。';
+  }
+
+  @override
+  String get aiArenaKeepVoting => '继续投票';
+
+  @override
+  String get aiArenaUnlocked => '排行榜已解锁，看看各模型的排名吧。';
+
+  @override
+  String get aiArenaView => '查看';
+
+  @override
+  String get aiArenaNeedTwo => '此测试至少需要两个模型才能投票。';
+
+  @override
+  String get aiArenaShortcuts => '快捷键：← 左 · ↓ 平局 · → 右 · Enter 下一组';
+
+  @override
+  String get aiArenaTopRated => '评分最高';
+
+  @override
+  String aiArenaTopRatedBody(String rating, String gap) {
+    return '指数 $rating，领先第 2 名 $gap 分。';
+  }
+
+  @override
+  String get aiArenaFastest => '最快';
+
+  @override
+  String aiArenaFastestBody(String rating, String time) {
+    return '指数 $rating，用时 $time。';
+  }
+
+  @override
+  String get aiArenaLeanest => '最省';
+
+  @override
+  String aiArenaLeanestBody(String rating, String tokens) {
+    return '指数 $rating，仅用 $tokens 个 token。';
+  }
+
+  @override
+  String get aiArenaPreliminary => '初步';
+
+  @override
+  String get aiArenaIndexTitle => '竞技场指数';
+
+  @override
+  String get aiArenaColRanking => '模型排名';
+
+  @override
+  String get aiArenaColIndex => '指数';
+
+  @override
+  String get aiArenaColVotes => '票数';
+
+  @override
+  String get aiArenaColWinRate => '胜率';
+
+  @override
+  String get aiArenaColTokens => 'Token';
+
+  @override
+  String get aiArenaColTime => '用时';
+
+  @override
+  String aiArenaMethodNote(int count, int min) {
+    return '基于 $count 票计算的 Bradley–Terry 评分。误差线为 95% 区间；少于 $min 票的模型为初步结果。';
+  }
+
+  @override
+  String aiArenaBarTooltip(
+    String model,
+    String rating,
+    String low,
+    String high,
+    String votes,
+  ) {
+    return '$model：$rating（$low–$high）· $votes';
+  }
+
+  @override
+  String aiArenaServerFailed(int status) {
+    return '服务器无法加载投票（HTTP $status）。';
+  }
+
+  @override
+  String get aiArenaLoadFailed => '无法加载投票';
+
+  @override
+  String get aiArenaLocalOnly => '投票仅保存在此设备上。登录已批准的 luma 账户即可为共享排行榜投票。';
+
+  @override
+  String get aiArenaAllJudgedTitle => '你已评判了所有组合';
+
+  @override
+  String get aiArenaAllJudgedBody => '每组最多计入你的三票。看看大家的投票如何为模型排名。';
+
+  @override
+  String aiArenaVoteFailed(String error) {
+    return '投票未成功：$error';
+  }
+
+  @override
+  String get aiArenaPairLimit => '你对这一组的投票次数已达上限。';
+
+  @override
+  String aiArenaYours(int count) {
+    return '你投了 $count 票';
+  }
+
+  @override
+  String get aiArenaResetBodyShared =>
+      '这会撤回你在此测试中的所有投票，其他人的投票仍保留在排行榜上。此操作无法撤销。';
 
   @override
   String airportErrorAirlineRefuses(String carrier) {

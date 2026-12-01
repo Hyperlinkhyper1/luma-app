@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'ai_benchmark_store.dart';
 import 'util.dart';
+import 'weapon_skin_scene.dart';
+import 'workshop_awp.dart';
 
 /// How many scenes may render side by side, and how many do by default.
 const kMinPreviewWorkers = 1;
@@ -202,7 +204,11 @@ class PreviewRenderService {
     Future<ProcessResult> Function(String exe, List<String> args)? runProcess,
     Future<Process> Function(String exe, List<String> args)? startProcess,
     Future<bool> Function(String path)? fileExists,
-  })  : _environment = environment ?? Platform.environment,
+    WorkshopAwp? workshopAwp,
+  })  : _workshopAwp = workshopAwp ??
+            WorkshopAwp('$dataDir${Platform.pathSeparator}cache'
+                '${Platform.pathSeparator}weapon_skin'),
+        _environment = environment ?? Platform.environment,
         _runProcess = runProcess ??
             ((exe, args) => Process.run(exe, args,
                 includeParentEnvironment: false,
@@ -233,6 +239,7 @@ class PreviewRenderService {
   final Future<Process> Function(String exe, List<String> args) _startProcess;
   final Future<bool> Function(String path) _fileExists;
   final bool? _enabledOverride;
+  final WorkshopAwp _workshopAwp;
 
   static Map<String, String> childEnvironment(Map<String, String> source) => {
         for (final name in const [
@@ -374,6 +381,7 @@ class PreviewRenderService {
         runProcess: _runProcess,
         startProcess: _startProcess,
         fileExists: _fileExists,
+        workshopAwp: _workshopAwp,
         enabled: false,
       );
       final problem =
@@ -512,6 +520,9 @@ class PreviewRenderService {
         '--ids',
         ids.join(','),
       ];
+      if (await _stageBannerScenes(store, ids) case final dir?) {
+        args.addAll(['--scene-dir', dir]);
+      }
       args.addAll(['--jobs', '$workers']);
       if (chromiumBin ?? _environment['LUMA_CHROMIUM_BIN'] case final bin?) {
         args.addAll(['--chromium-bin', bin]);
@@ -531,6 +542,39 @@ class PreviewRenderService {
         ..finishedAtMs = DateTime.now().millisecondsSinceEpoch;
       return status.error;
     }
+  }
+
+  /// The page the renderer shoots for [id]. Weapon Skin pages get Valve's
+  /// AWP embedded, so the banner shows the mesh and artwork the app shows;
+  /// when it cannot be fetched they fall back to the bundled stand-in.
+  Future<List<int>> _bannerScene(String id, List<int> bytes) async {
+    if (!id.startsWith('weapon_skin_')) return bytes;
+    try {
+      return embedWorkshopAwp(bytes, await _workshopAwp.gzipped());
+    } catch (e) {
+      stdout.writeln('[luma] preview-render: $id uses the stand-in AWP: $e');
+      return bytes;
+    }
+  }
+
+  /// The local renderer reads scenes off disk, where a Weapon Skin page
+  /// holds the viewer from upload time and no Workshop mesh. Writes the
+  /// current viewer, as the store serves it, plus the mesh, to a directory
+  /// the renderer checks first. Null when no Weapon Skin is in [ids].
+  Future<String?> _stageBannerScenes(
+      AiBenchmarkStore store, List<String> ids) async {
+    final skins = ids.where((id) => id.startsWith('weapon_skin_')).toList();
+    if (skins.isEmpty) return null;
+    final dir = Directory('$dataDir${Platform.pathSeparator}banner_scenes');
+    if (await dir.exists()) await dir.delete(recursive: true);
+    await dir.create(recursive: true);
+    for (final id in skins) {
+      final scene = await store.readScene(id);
+      if (scene == null) continue;
+      await File('${dir.path}${Platform.pathSeparator}$id.html')
+          .writeAsBytes(await _bannerScene(id, scene.bytes));
+    }
+    return dir.path;
   }
 
   String _cancelStart(PreviewRenderMode mode, List<String> ids) {
@@ -597,7 +641,7 @@ class PreviewRenderService {
             final body = utf8.encode(jsonEncode({
               'id': id,
               'kind': entries[id]?['kind'],
-              'scene': base64Encode(scene.bytes),
+              'scene': base64Encode(await _bannerScene(id, scene.bytes)),
               'framing': savedFraming == null
                   ? null
                   : {

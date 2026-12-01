@@ -96,6 +96,14 @@ on your device. Previously saved results open in the current viewer with
 their original recipes. A standalone viewer can also open
 `weapon_snip_awp.obj` through **Load CS2 AWP**.
 
+Banners show the same thing. The renderer's network is sealed off, so the
+server fetches that same verified file itself (`lib/workshop_awp.dart`,
+cached in `<dataDir>/cache/weapon_skin/`, never served to clients) and
+embeds it in the page it hands the renderer, which then uses the recipe's
+`workshopArt`. If Valve is unreachable the banner falls back to the bundled
+stand-in mesh with the generic `art`; the render's notes say which mesh was
+used (`mesh: CS2 Workshop AWP` or `mesh: stand-in AWP`).
+
 ### Registering a finished scene directly
 
 1. Drop the scene in as `scenes/<test>_<model>.html` (`pagoda_…` or

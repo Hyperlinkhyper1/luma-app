@@ -25,6 +25,7 @@ import 'ai_price_guard.dart';
 import 'preview_render.dart';
 import 'ai_usage_store.dart';
 import 'benchmark_cost.dart';
+import 'benchmark_votes.dart';
 import 'benchmark_generate.dart';
 import 'benchmark_github.dart';
 import 'benchmark_prompts.dart';
@@ -70,6 +71,7 @@ import 'wiki_flags.dart';
 
 part 'api_ai_chat_stream.dart';
 part 'api_benchmark_generate.dart';
+part 'api_benchmark_votes.dart';
 part 'api_benchmark_repair.dart';
 part 'api_classroom.dart';
 part 'api_cs2_datasets.dart';
@@ -563,6 +565,11 @@ class Api {
   final SubwayRelay _subwayRelay = SubwayRelay();
   final SubwayTicketStore _subwayTickets = SubwayTicketStore();
 
+  /// Arena votes per account: generous for someone clicking through pairs,
+  /// tight enough that a script can't flood the shared leaderboard.
+  final RateLimiter _arenaVoteLimiter =
+      RateLimiter(maxRequests: 40, window: const Duration(minutes: 1));
+
   /// Browser sign-ins currently in flight, and the client that talks to
   /// Google/GitHub on their behalf. See oauth.dart for the whole dance.
   final OAuthFlowStore _oauthFlows = OAuthFlowStore();
@@ -807,6 +814,14 @@ class Api {
           _requireAuth(_getAiBenchmarkPreview))
       ..get('/api/v1/ai-benchmarks/fallback/<file>',
           _requireAuth(_getAiBenchmarkFallback))
+      ..get('/api/v1/ai-benchmarks/votes/<kind>',
+          _requireAuth(_benchmarkVotesGet))
+      ..post('/api/v1/ai-benchmarks/votes/<kind>',
+          _requireAuth(_benchmarkVoteCast))
+      ..delete('/api/v1/ai-benchmarks/votes/<kind>/last',
+          _requireAuth(_benchmarkVoteUndo))
+      ..delete('/api/v1/ai-benchmarks/votes/<kind>',
+          _requireAuth(_benchmarkVotesReset))
       ..get('/api/v1/recipes', _requireAuth(_listPublicRecipes))
       ..post('/api/v1/recipes', _requireAuth(_publishRecipe))
       ..get('/api/v1/recipes/media/<photoId>', _requireAuth(_getRecipeMedia))
@@ -3205,6 +3220,7 @@ class Api {
     await recipeStore.deleteUser(user.id);
     await teamBoard.forgetUser(user.id);
     await teamLibrary.forgetUser(user.id);
+    await benchmarkVotes.forgetUser(user.id);
     await subwayStore.deleteUser(user.id);
     await aiUsage.deleteUser(user.id);
     await store.forgetUser(user.id, user.email);
@@ -3336,6 +3352,12 @@ class Api {
       'weeklyUsed': weeklyUsed,
       'weeklyLimit': budget.weekly,
       'weeklyPct': pct(weeklyUsed, budget.weekly),
+      if (aiUsage.windowClearsAt(user.id, const Duration(hours: 5))
+          case final at?)
+        'fiveHourResetsAt': at.millisecondsSinceEpoch,
+      if (aiUsage.windowClearsAt(user.id, const Duration(days: 7))
+          case final at?)
+        'weeklyResetsAt': at.millisecondsSinceEpoch,
     };
     final modes = {
       for (final mode in kAiModeNames.keys)
@@ -3733,6 +3755,8 @@ class Api {
   /// The Team Clipboard: its entries, files and who is on the team (see
   /// `api_team_board.dart`).
   late final TeamBoardStore teamBoard = TeamBoardStore(config.dataDir);
+  late final BenchmarkVoteStore benchmarkVotes =
+      BenchmarkVoteStore(config.dataDir);
 
   /// The admin dashboard's Fishing Waters project and the Roblox game's
   /// heartbeat endpoint (see `fishing_waters.dart`).

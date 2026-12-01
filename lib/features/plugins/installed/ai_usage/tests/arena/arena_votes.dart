@@ -1,0 +1,410 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+
+/// Which side of a head-to-head the voter preferred.
+enum ArenaOutcome { left, right, tie }
+
+/// One blind head-to-head between two scenes of the same test, as the voter
+/// judged it. Contestants are stored by benchmark id, so a model's votes
+/// survive a roster refresh as long as its id does.
+@immutable
+class ArenaVote {
+  const ArenaVote({
+    required this.left,
+    required this.right,
+    required this.outcome,
+    required this.at,
+  });
+
+  final String left;
+  final String right;
+  final ArenaOutcome outcome;
+  final DateTime at;
+
+  /// The winning id, or null for a tie.
+  String? get winner => switch (outcome) {
+    ArenaOutcome.left => left,
+    ArenaOutcome.right => right,
+    ArenaOutcome.tie => null,
+  };
+
+  Map<String, Object> toJson() => {
+    'l': left,
+    'r': right,
+    'o': outcome.name,
+    't': at.millisecondsSinceEpoch,
+  };
+
+  static ArenaVote? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final left = json['l'];
+    final right = json['r'];
+    final outcome = ArenaOutcome.values
+        .where((o) => o.name == json['o'])
+        .firstOrNull;
+    if (left is! String || right is! String || outcome == null) return null;
+    if (left.isEmpty || right.isEmpty || left == right) return null;
+    final ms = json['t'];
+    return ArenaVote(
+      left: left,
+      right: right,
+      outcome: outcome,
+      at: DateTime.fromMillisecondsSinceEpoch(ms is num ? ms.toInt() : 0),
+    );
+  }
+}
+
+/// The votes cast on this device, one list per test kind, kept in a small
+/// JSON file in the app support directory like the tests' other prefs.
+///
+/// Votes never leave the device: the leaderboard is this voter's own
+/// ranking of the scenes they have judged.
+class ArenaVoteStore {
+  ArenaVoteStore({Future<Directory> Function()? directory})
+    : _directory = directory ?? getApplicationSupportDirectory;
+
+  static final ArenaVoteStore instance = ArenaVoteStore();
+
+  static const _fileName = 'luma_benchmark_arena.json';
+
+  final Future<Directory> Function() _directory;
+  Map<String, List<ArenaVote>>? _cache;
+  Future<void> _writing = Future.value();
+
+  Future<File> _file() async => File('${(await _directory()).path}/$_fileName');
+
+  Future<Map<String, List<ArenaVote>>> _read() async {
+    final cached = _cache;
+    if (cached != null) return cached;
+    final kinds = <String, List<ArenaVote>>{};
+    try {
+      final file = await _file();
+      if (await file.exists()) {
+        final data = jsonDecode(await file.readAsString());
+        final node = data is Map ? data['kinds'] : null;
+        if (node is Map) {
+          for (final entry in node.entries) {
+            if (entry.key is! String || entry.value is! List) continue;
+            kinds[entry.key as String] = [
+              for (final v in entry.value as List) ?ArenaVote.fromJson(v),
+            ];
+          }
+        }
+      }
+    } catch (_) {
+      // A damaged file starts the arena over rather than blocking it.
+    }
+    return _cache = kinds;
+  }
+
+  Future<void> _save() {
+    final snapshot = {
+      'version': 1,
+      'kinds': {
+        for (final e in (_cache ?? const {}).entries)
+          e.key: [for (final v in e.value) v.toJson()],
+      },
+    };
+    return _writing = _writing.then((_) async {
+      try {
+        final file = await _file();
+        await file.parent.create(recursive: true);
+        final temp = File('${file.path}.tmp');
+        await temp.writeAsString(jsonEncode(snapshot), flush: true);
+        await temp.rename(file.path);
+      } catch (_) {
+        // Best effort, like the other test prefs.
+      }
+    });
+  }
+
+  Future<List<ArenaVote>> votes(String kind) async =>
+      List.unmodifiable((await _read())[kind] ?? const <ArenaVote>[]);
+
+  Future<void> add(String kind, ArenaVote vote) async {
+    final kinds = await _read();
+    (kinds[kind] ??= []).add(vote);
+    await _save();
+  }
+
+  /// Removes and returns the most recent vote in [kind], if any.
+  Future<ArenaVote?> undo(String kind) async {
+    final list = (await _read())[kind];
+    if (list == null || list.isEmpty) return null;
+    final removed = list.removeLast();
+    await _save();
+    return removed;
+  }
+
+  Future<void> reset(String kind) async {
+    (await _read()).remove(kind);
+    await _save();
+  }
+}
+
+/// How many votes a test needs before its leaderboard is shown: two
+/// head-to-heads per contestant, never fewer than 10 or more than 60.
+int arenaVotesNeeded(int contestants) => (contestants * 2).clamp(10, 60);
+
+/// A contestant with fewer head-to-heads than this is flagged preliminary
+/// on the leaderboard: its rating still leans mostly on the prior.
+const int arenaPreliminaryBattles = 5;
+
+/// The next head-to-head to show, as `(left, right)`, or null when there are
+/// fewer than two contestants or every pair has had [maxPerPair] of [votes].
+///
+/// Picks the contestant seen least so far, then the opponent it has met
+/// least (and, among those, the one seen least), so every pairing gets
+/// covered before any repeats. [avoid] is the pair just shown; it is only
+/// repeated when there is no other pair. Sides are random, so a model is not
+/// recognisable by always sitting on the left.
+(String, String)? nextArenaPair(
+  List<String> ids,
+  List<ArenaVote> votes,
+  math.Random rng, {
+  (String, String)? avoid,
+  int? maxPerPair,
+}) {
+  final pool = ids.toSet().toList();
+  if (pool.length < 2) return null;
+  final seen = {for (final id in pool) id: 0};
+  final met = <String, int>{};
+  String key(String a, String b) => a.compareTo(b) < 0 ? '$a|$b' : '$b|$a';
+  for (final v in votes) {
+    if (!seen.containsKey(v.left) || !seen.containsKey(v.right)) continue;
+    seen[v.left] = seen[v.left]! + 1;
+    seen[v.right] = seen[v.right]! + 1;
+    met.update(key(v.left, v.right), (n) => n + 1, ifAbsent: () => 1);
+  }
+  final avoidKey = avoid == null ? null : key(avoid.$1, avoid.$2);
+
+  pool.shuffle(rng);
+  pool.sort((a, b) => seen[a]!.compareTo(seen[b]!));
+
+  bool open(String a, String b) =>
+      maxPerPair == null || (met[key(a, b)] ?? 0) < maxPerPair;
+  final openPairs = <String>{
+    for (final a in pool)
+      for (final b in pool)
+        if (a.compareTo(b) < 0 && open(a, b)) key(a, b),
+  };
+  if (openPairs.isEmpty) return null;
+  final skipAvoided = openPairs.length > 1;
+
+  for (final first in pool) {
+    final opponents = [
+      for (final id in pool)
+        if (id != first &&
+            open(first, id) &&
+            (!skipAvoided || key(first, id) != avoidKey))
+          id,
+    ]..shuffle(rng);
+    if (opponents.isEmpty) continue;
+    opponents.sort((a, b) {
+      final byMet = (met[key(first, a)] ?? 0).compareTo(
+        met[key(first, b)] ?? 0,
+      );
+      return byMet != 0 ? byMet : seen[a]!.compareTo(seen[b]!);
+    });
+    final second = opponents.first;
+    return rng.nextBool() ? (first, second) : (second, first);
+  }
+  return null;
+}
+
+/// One contestant's place on the leaderboard.
+@immutable
+class ArenaStanding {
+  const ArenaStanding({
+    required this.id,
+    required this.rating,
+    required this.low,
+    required this.high,
+    required this.battles,
+    required this.wins,
+    required this.ties,
+  });
+
+  final String id;
+
+  /// Bradley–Terry strength on the Elo scale (400 points = 10:1 odds),
+  /// centred on 1200.
+  final double rating;
+
+  /// 95% bootstrap confidence range around [rating].
+  final double low;
+  final double high;
+
+  final int battles;
+  final int wins;
+  final int ties;
+
+  /// Share of head-to-heads won, a tie counting as half.
+  double get winRate => battles == 0 ? 0 : (wins + ties / 2) / battles;
+
+  bool get preliminary => battles < arenaPreliminaryBattles;
+}
+
+@immutable
+class ArenaRanking {
+  const ArenaRanking({required this.standings, required this.votes});
+
+  /// Best first.
+  final List<ArenaStanding> standings;
+
+  /// Votes that counted (both contestants still on the roster).
+  final int votes;
+}
+
+/// Input for [rankArena], bundled so it can run through `compute`.
+@immutable
+class ArenaRankingRequest {
+  const ArenaRankingRequest(this.ids, this.votes, {this.bootstrap = 200});
+
+  final List<String> ids;
+  final List<ArenaVote> votes;
+  final int bootstrap;
+}
+
+ArenaRanking rankArenaRequest(ArenaRankingRequest request) =>
+    rankArena(request.ids, request.votes, bootstrap: request.bootstrap);
+
+/// Ranks [ids] from [votes] with a Bradley–Terry model, the method behind
+/// public model arenas.
+///
+/// Every contestant also plays one virtual drawn game against a fixed
+/// 1200-rated anchor. That keeps a model that has won (or lost) everything
+/// at a finite rating and pulls thinly-voted models towards the middle until
+/// the votes say otherwise.
+///
+/// The confidence range is a percentile bootstrap: the votes are resampled
+/// [bootstrap] times and refitted. The resampling is seeded from the vote
+/// count, so the same votes always draw the same whiskers.
+ArenaRanking rankArena(
+  List<String> ids,
+  List<ArenaVote> votes, {
+  int bootstrap = 200,
+}) {
+  final roster = ids.toSet().toList();
+  final index = {for (var i = 0; i < roster.length; i++) roster[i]: i};
+  final games = <_Game>[];
+  final battles = List.filled(roster.length, 0);
+  final wins = List.filled(roster.length, 0);
+  final ties = List.filled(roster.length, 0);
+  for (final v in votes) {
+    final a = index[v.left];
+    final b = index[v.right];
+    if (a == null || b == null || a == b) continue;
+    final score = switch (v.outcome) {
+      ArenaOutcome.left => 1.0,
+      ArenaOutcome.right => 0.0,
+      ArenaOutcome.tie => 0.5,
+    };
+    games.add(_Game(a, b, score));
+    battles[a]++;
+    battles[b]++;
+    switch (v.outcome) {
+      case ArenaOutcome.left:
+        wins[a]++;
+      case ArenaOutcome.right:
+        wins[b]++;
+      case ArenaOutcome.tie:
+        ties[a]++;
+        ties[b]++;
+    }
+  }
+
+  final point = _fitRatings(roster.length, games);
+  final samples = List.generate(roster.length, (_) => <double>[]);
+  if (games.isNotEmpty && bootstrap > 0) {
+    final rng = math.Random(games.length * 7919 + roster.length);
+    for (var round = 0; round < bootstrap; round++) {
+      final resample = [
+        for (var i = 0; i < games.length; i++) games[rng.nextInt(games.length)],
+      ];
+      final fit = _fitRatings(roster.length, resample);
+      for (var i = 0; i < roster.length; i++) {
+        samples[i].add(fit[i]);
+      }
+    }
+  }
+
+  double percentile(List<double> sorted, double q) {
+    if (sorted.isEmpty) return double.nan;
+    final at = (sorted.length - 1) * q;
+    final lo = at.floor();
+    final hi = at.ceil();
+    return sorted[lo] + (sorted[hi] - sorted[lo]) * (at - lo);
+  }
+
+  final standings =
+      [
+        for (var i = 0; i < roster.length; i++)
+          () {
+            final sorted = samples[i]..sort();
+            final low = percentile(sorted, 0.025);
+            final high = percentile(sorted, 0.975);
+            return ArenaStanding(
+              id: roster[i],
+              rating: point[i],
+              low: low.isNaN ? point[i] : math.min(low, point[i]),
+              high: high.isNaN ? point[i] : math.max(high, point[i]),
+              battles: battles[i],
+              wins: wins[i],
+              ties: ties[i],
+            );
+          }(),
+      ]..sort((a, b) {
+        final byRating = b.rating.compareTo(a.rating);
+        return byRating != 0 ? byRating : b.battles.compareTo(a.battles);
+      });
+  return ArenaRanking(standings: standings, votes: games.length);
+}
+
+class _Game {
+  const _Game(this.a, this.b, this.scoreA);
+  final int a;
+  final int b;
+  final double scoreA;
+}
+
+/// Hunter's MM iteration for Bradley–Terry strengths, with the anchor game
+/// from [rankArena] folded in. Returns Elo-scale ratings.
+List<double> _fitRatings(int n, List<_Game> games) {
+  if (n == 0) return const [];
+  final won = List.filled(n, 0.5);
+  final pairCount = <int, double>{};
+  for (final g in games) {
+    won[g.a] += g.scoreA;
+    won[g.b] += 1 - g.scoreA;
+    final lo = math.min(g.a, g.b);
+    final hi = math.max(g.a, g.b);
+    pairCount.update(lo * n + hi, (c) => c + 1, ifAbsent: () => 1);
+  }
+  final pairs = [
+    for (final e in pairCount.entries) (e.key ~/ n, e.key % n, e.value),
+  ];
+  var p = List.filled(n, 1.0);
+  for (var iter = 0; iter < 500; iter++) {
+    final denom = [for (var i = 0; i < n; i++) 1 / (p[i] + 1)];
+    for (final (i, j, count) in pairs) {
+      final share = count / (p[i] + p[j]);
+      denom[i] += share;
+      denom[j] += share;
+    }
+    var change = 0.0;
+    final next = List<double>.generate(n, (i) {
+      final v = won[i] / denom[i];
+      change = math.max(change, (v - p[i]).abs() / p[i]);
+      return v;
+    });
+    p = next;
+    if (change < 1e-7) break;
+  }
+  return [for (final v in p) 1200 + 400 * math.log(v) / math.ln10];
+}

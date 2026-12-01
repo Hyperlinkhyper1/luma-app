@@ -7,6 +7,7 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import 'ai_benchmark.dart';
 import 'ai_benchmark_scope.dart';
+import 'arena/arena_page.dart';
 import 'benchmark_webview.dart';
 import 'model_banner.dart';
 import 'model_search_field.dart';
@@ -92,6 +93,15 @@ class _KeyboardTestPageState extends State<KeyboardTestPage> {
         backgroundColor: luma.background,
         elevation: 0,
         title: Text(t.aiTestsKeyboardTitle),
+        actions: [
+          ArenaVoteAction(
+            kind: 'keyboard',
+            title: t.aiTestsKeyboardTitle,
+            contestants: repo.benchmarksOfKind('keyboard'),
+            loadScene: (b) async =>
+                ArenaScene.file((await repo.sceneFile(b.id)).path),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),

@@ -7,6 +7,7 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import 'ai_benchmark.dart';
 import 'ai_benchmark_scope.dart';
+import 'arena/arena_page.dart';
 import 'benchmark_webview.dart';
 import 'model_banner.dart';
 import 'model_search_field.dart';
@@ -100,12 +101,16 @@ class _PcTestPageState extends State<PcTestPage> {
           }
         }
 
-        return _listView(context, filtered);
+        return _listView(context, filtered, benchmarks);
       },
     );
   }
 
-  Widget _listView(BuildContext context, List<AiBenchmark> filtered) {
+  Widget _listView(
+    BuildContext context,
+    List<AiBenchmark> filtered,
+    List<AiBenchmark> all,
+  ) {
     final luma = context.luma;
     final t = L.of(context);
     final repo = AiBenchmarkScope.of(context);
@@ -115,6 +120,16 @@ class _PcTestPageState extends State<PcTestPage> {
         backgroundColor: luma.background,
         elevation: 0,
         title: Text(t.aiTestPcTitle),
+        actions: [
+          ArenaVoteAction(
+            kind: 'pc',
+            title: t.aiTestPcTitle,
+            contestants: all,
+            loadScene: (b) async => b.id == _bundledId
+                ? const ArenaScene.asset(_bundledAsset)
+                : ArenaScene.file((await repo.sceneFile(b.id)).path),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
