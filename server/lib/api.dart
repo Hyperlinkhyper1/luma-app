@@ -12528,10 +12528,11 @@ syncToolbar();
         '<th>Their reason</th><th>Your note</th></tr></thead>'
         '<tbody>${decidedDeletionRows.isEmpty ? '<tr><td colspan="5" class="muted">No decisions yet.</td></tr>' : decidedDeletionRows}</tbody></table>'
         '</div>'
-        '<div class="card" id="benchmark-reports">'
-        '<h2>Benchmark reports</h2>'
-        '<div class="maint-desc">Filed from a test\'s arena in the app (the '
-        'flag on a scene). Hiding a scene takes it out of every account\'s '
+        '<div class="card" id="benchmark-reports" tabindex="-1" '
+        'role="region" aria-labelledby="benchmark-reports-title">'
+        '<h2 id="benchmark-reports-title">Benchmark reports</h2>'
+        '<div class="maint-desc">Filed using Report on a scene in the app\'s '
+        'arena. Hiding a scene takes it out of every account\'s '
         'arena and stops its votes counting; clearing also deletes those '
         'votes. Dismissing leaves the scene in play.</div>'
         '${reportCards.isEmpty ? '<div class="empty">No reports waiting. New ones show up here.</div>' : '<div class="inbox-list">$reportCards</div>'}'
@@ -12768,6 +12769,8 @@ syncToolbar();
         '$_bnGridIcon Coverage…</button>'
         '<button id="bmPullBtn" type="button" class="btn btn-ghost">'
         'Pull from GitHub</button>'
+        '<a class="btn btn-ghost" href="#benchmark-reports">Benchmark reports'
+        '${pendingReports.isEmpty ? '' : ' (${pendingReports.length})'}</a>'
         '</div>'
         '<div id="bmPullStatus" class="maint-status" aria-live="polite"></div>'
         '<details id="bmPullUnlisted" hidden>'
@@ -15496,7 +15499,19 @@ window.lumaAskReason = function (form, message) {
     activate(b.dataset.tab);
     history.replaceState(null, '', '#' + b.dataset.tab);
   }));
-  activate((location.hash || '#users').slice(1));
+  function activateHash() {
+    const target = location.hash.slice(1);
+    if (target === 'benchmark-reports') {
+      activate('inbox');
+      const reports = document.getElementById(target);
+      reports.focus({preventScroll: true});
+      reports.scrollIntoView({block: 'start'});
+    } else {
+      activate(target);
+    }
+  }
+  window.addEventListener('hashchange', activateHash);
+  activateHash();
 })();
 ''';
 

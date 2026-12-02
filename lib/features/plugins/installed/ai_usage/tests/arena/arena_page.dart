@@ -134,6 +134,7 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
   /// Scenes reported from this screen; they leave this voter's rotation
   /// right away instead of waiting for the next board from the server.
   final Set<String> _reportedHere = {};
+  bool _reporting = false;
 
   int _countedVotes = 0;
   int _myVotes = 0;
@@ -341,18 +342,20 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
         );
   }
 
-  Future<void> _report(String id) async {
+  Future<void> _report(String id, String label) async {
+    if (_reporting || _reportedHere.contains(id)) return;
     final t = L.of(context);
     if (!_source.shared) {
       _toast(t.aiArenaReportNeedsAccount);
       return;
     }
-    final draft = await showDialog<_ReportDraft>(
-      context: context,
-      builder: (_) => const _ReportDialog(),
-    );
-    if (draft == null || !mounted) return;
+    setState(() => _reporting = true);
     try {
+      final draft = await showDialog<_ReportDraft>(
+        context: context,
+        builder: (_) => _ReportDialog(label: label),
+      );
+      if (draft == null || !mounted) return;
       await _source.report(
         widget.kind,
         contestant: id,
@@ -371,6 +374,8 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
     } catch (e) {
       if (mounted) _toast(t.aiArenaReportFailed('$e'));
       return;
+    } finally {
+      if (mounted) setState(() => _reporting = false);
     }
     setState(() => _reportedHere.add(id));
     final pair = _pair;
@@ -597,15 +602,21 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
     }
     final phone = context.isPhoneWidth;
     final voted = _voted;
+    final labels = [t.aiArenaModelA, t.aiArenaModelB];
     final sides = [
       for (final (index, id) in [pair.$1, pair.$2].indexed)
         Expanded(
           child: _ArenaSide(
             key: ValueKey('$_round-$index'),
-            label: index == 0 ? t.aiArenaModelA : t.aiArenaModelB,
+            label: labels[index],
             benchmark: _byId[id]!,
             loadScene: () => _scene(id),
-            onReport: () => _report(id),
+            onReport: _reporting || _reportedHere.contains(id)
+                ? null
+                : () => _report(
+                    id,
+                    voted == null ? labels[index] : _byId[id]!.model,
+                  ),
             revealed: voted != null,
             won: switch (voted) {
               null => null,
@@ -861,7 +872,7 @@ class _ArenaSide extends StatefulWidget {
   final String label;
   final AiBenchmark benchmark;
   final Future<ArenaScene> Function() loadScene;
-  final VoidCallback onReport;
+  final VoidCallback? onReport;
   final bool revealed;
   final bool? won;
   final bool tie;
@@ -945,12 +956,9 @@ class _ArenaSideState extends State<_ArenaSide> {
                     ),
                   ),
                 ],
-                IconButton(
-                  tooltip: t.aiArenaReport,
-                  visualDensity: VisualDensity.compact,
-                  iconSize: 18,
-                  color: luma.textMuted,
-                  icon: const Icon(Icons.outlined_flag_rounded),
+                TextButton.icon(
+                  icon: const Icon(Icons.outlined_flag_rounded, size: 18),
+                  label: Text(t.aiArenaReport),
                   onPressed: widget.onReport,
                 ),
               ],
@@ -1128,10 +1136,11 @@ class _ReportDraft {
   final String note;
 }
 
-/// Asks why a scene is being reported. Nothing on it names the model, so
-/// reporting before the vote keeps the round blind.
+/// Asks why a scene is being reported, using the current arena label.
 class _ReportDialog extends StatefulWidget {
-  const _ReportDialog();
+  const _ReportDialog({required this.label});
+
+  final String label;
 
   @override
   State<_ReportDialog> createState() => _ReportDialogState();
@@ -1161,12 +1170,15 @@ class _ReportDialogState extends State<_ReportDialog> {
     };
     return AlertDialog(
       title: Text(t.aiArenaReportTitle),
+      scrollable: true,
       content: SizedBox(
         width: 420,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Text(widget.label, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 8),
             Text(
               t.aiArenaReportBody,
               style: TextStyle(color: luma.textSecondary, fontSize: 13),

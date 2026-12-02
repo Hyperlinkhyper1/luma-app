@@ -210,7 +210,7 @@ void main() {
         verificationTtl: const Duration(hours: 24),
         maxVerificationEmailsPerHour: 50,
         approvalMode: ApprovalMode.open,
-        adminKey: null,
+        adminKey: 'test-admin-key',
         mistralApiKey: null,
         googleApiKey: null,
         itadApiKey: null,
@@ -366,7 +366,36 @@ void main() {
       final report = api.benchmarkReports.pending.single;
       expect(report.email, 'erin@example.com');
       expect(report.note, 'just a grey screen');
-      await api.benchmarkReports.decide(report.id, BenchmarkReportDecision.hide);
+      const formHeaders = {
+        'content-type': 'application/x-www-form-urlencoded',
+        'origin': 'http://localhost',
+      };
+      final login = await handler(Request(
+        'POST',
+        Uri.parse('http://localhost/admin/login'),
+        headers: formHeaders,
+        body: 'key=test-admin-key',
+      ));
+      expect(login.statusCode, 302);
+      final cookie = login.headers['set-cookie']!.split(';').first;
+      final dashboard = await handler(Request(
+          'GET', Uri.parse('http://localhost/admin'),
+          headers: {'cookie': cookie}));
+      expect(dashboard.statusCode, 200);
+      final html = await dashboard.readAsString();
+      expect(html,
+          contains('href="#benchmark-reports">Benchmark reports (1)</a>'));
+      expect(html, contains('id="benchmark-reports"'));
+      expect(html, contains('just a grey screen'));
+
+      final decision = await handler(Request(
+        'POST',
+        Uri.parse('http://localhost/admin/benchmark-reports/decide'),
+        headers: {...formHeaders, 'cookie': cookie},
+        body: Uri(queryParameters: {'id': report.id, 'decision': 'hide'}).query,
+      ));
+      expect(decision.statusCode, 302);
+      expect(decision.headers['location'], '/admin#benchmark-reports');
 
       final (_, after) =
           await call('GET', '/api/v1/ai-benchmarks/votes/pagoda', token: frank);

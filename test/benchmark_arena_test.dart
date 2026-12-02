@@ -494,11 +494,18 @@ void main() {
       tester,
     ) async {
       final source = await pumpArena(tester);
-      expect(find.byIcon(Icons.outlined_flag_rounded), findsNWidgets(2));
+      expect(find.text('Report'), findsNWidgets(2));
 
-      await tester.tap(find.byIcon(Icons.outlined_flag_rounded).first);
+      await tester.tap(find.text('Report').first);
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Report this scene'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Model A'),
+        ),
+        findsOneWidget,
+      );
       expect(
         tester
             .widget<FilledButton>(

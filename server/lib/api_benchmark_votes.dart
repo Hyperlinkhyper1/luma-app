@@ -206,7 +206,7 @@ extension BenchmarkVotesApi on Api {
                 '$cleared votes cleared',
         });
     return _adminFormResponse(request, '/admin',
-        fragment: 'inbox',
+        fragment: 'benchmark-reports',
         json: {'ok': true, 'report': report.toJson(), 'clearedVotes': cleared});
   }
 
@@ -223,7 +223,7 @@ extension BenchmarkVotesApi on Api {
     }
     await store.logActivity(
         'benchmark_unhidden', '$contestant is back in the $kind arena');
-    return _adminFormResponse(request, '/admin', fragment: 'inbox');
+    return _adminFormResponse(request, '/admin', fragment: 'benchmark-reports');
   }
 
   /// A reported scene on its own, for the operator to look at before
