@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -21,9 +22,14 @@ class _FakeSharedSource implements ArenaVoteSource {
 
   final List<ArenaVote> others;
   final List<ArenaVote> mine = [];
+  final List<(String, ArenaReportReason, String)> reports = [];
 
-  ArenaBoard get _board =>
-      ArenaBoard(all: [...others, ...mine], mine: List.of(mine), maxPerPair: 3);
+  ArenaBoard get _board => ArenaBoard(
+    all: [...others, ...mine],
+    mine: List.of(mine),
+    maxPerPair: 3,
+    reported: {for (final r in reports) r.$1},
+  );
 
   @override
   bool get shared => true;
@@ -48,6 +54,15 @@ class _FakeSharedSource implements ArenaVoteSource {
     mine.clear();
     return _board;
   }
+
+  @override
+  Future<void> report(
+    String kind, {
+    required String contestant,
+    required String model,
+    required ArenaReportReason reason,
+    String note = '',
+  }) async => reports.add((contestant, reason, note));
 }
 
 ArenaVote _vote(String left, String right, ArenaOutcome outcome) =>
@@ -167,6 +182,45 @@ void main() {
       expect(seen, hasLength(10));
     });
 
+    test('the order is random, not the same run every time', () {
+      final ids = ['a', 'b', 'c', 'd', 'e', 'f'];
+      final firsts = {
+        for (var seed = 0; seed < 40; seed++)
+          () {
+            final pair = nextArenaPair(ids, const [], Random(seed))!;
+            return ([pair.$1, pair.$2]..sort()).join('|');
+          }(),
+      };
+      expect(firsts.length, greaterThan(8));
+    });
+
+    test('prefers a pair with neither model from the last round', () {
+      final ids = ['a', 'b', 'c', 'd', 'e'];
+      for (var seed = 0; seed < 30; seed++) {
+        final pair = nextArenaPair(
+          ids,
+          const [],
+          Random(seed),
+          avoid: ('a', 'b'),
+        )!;
+        expect({pair.$1, pair.$2}.intersection({'a', 'b'}), isEmpty);
+      }
+    });
+
+    test('recent pairs only come back when nothing else is left', () {
+      final ids = ['a', 'b', 'c'];
+      for (var seed = 0; seed < 30; seed++) {
+        final pair = nextArenaPair(
+          ids,
+          const [],
+          Random(seed),
+          avoid: ('a', 'b'),
+          recent: const [('b', 'c')],
+        )!;
+        expect({pair.$1, pair.$2}, {'a', 'c'});
+      }
+    });
+
     test('does not show the same pair twice in a row', () {
       final ids = ['a', 'b', 'c'];
       final rng = Random(3);
@@ -216,7 +270,11 @@ void main() {
         {'l': 'y', 'r': 'y', 'o': 'left'},
       ],
       'maxPerPair': 3,
+      'hidden': ['z'],
+      'reported': ['x', 7],
     });
+    expect(board.hidden, {'z'});
+    expect(board.reported, {'x'});
     expect(board.all, hasLength(6));
     expect(board.all.where((v) => v.winner == 'x'), hasLength(3));
     expect(board.all.where((v) => v.winner == 'y'), hasLength(1));
@@ -367,5 +425,113 @@ void main() {
     expect(find.textContaining('Sign in to an approved'), findsNothing);
     expect(tester.takeException(), isNull);
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  group('arena page', () {
+    final contestants = [
+      for (final id in ['a', 'b', 'c', 'd'])
+        AiBenchmark(
+          id: id,
+          kind: 'pagoda',
+          model: 'Model $id',
+          description: '',
+          sizeBytes: 0,
+          sha256: '',
+        ),
+    ];
+
+    Future<_FakeSharedSource> pumpArena(WidgetTester tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      tester.view.physicalSize = const Size(1600, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final source = _FakeSharedSource([]);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LumaTheme.dark,
+          localizationsDelegates: L.localizationsDelegates,
+          supportedLocales: L.supportedLocales,
+          home: BenchmarkArenaPage(
+            kind: 'pagoda',
+            title: 'Pagoda',
+            contestants: contestants,
+            loadScene: (_) => Completer<ArenaScene>().future,
+            source: source,
+            random: Random(4),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      return source;
+    }
+
+    String shownPair(WidgetTester tester) {
+      final names = tester
+          .widgetList<Text>(find.textContaining('Model '))
+          .map((t) => t.data!)
+          .toList();
+      return names.join(',');
+    }
+
+    testWidgets('vote buttons share one row', (tester) async {
+      await pumpArena(tester);
+      final rows = {
+        for (final label in [
+          'Left is better',
+          'Tie',
+          'Right is better',
+          'Skip',
+        ])
+          tester.getCenter(find.text(label)).dy.round(),
+      };
+      expect(rows, hasLength(1));
+      expect(tester.takeException(), isNull);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('reporting a scene sends it and moves on without it', (
+      tester,
+    ) async {
+      final source = await pumpArena(tester);
+      expect(find.byIcon(Icons.outlined_flag_rounded), findsNWidgets(2));
+
+      await tester.tap(find.byIcon(Icons.outlined_flag_rounded).first);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Report this scene'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Send report'),
+            )
+            .onPressed,
+        isNull,
+        reason: 'a reason must be picked first',
+      );
+      await tester.tap(find.text('Blank or unfinished'));
+      await tester.enterText(find.byType(TextField), 'grey screen');
+      await tester.pump();
+      await tester.tap(find.text('Send report'));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(source.reports, hasLength(1));
+      final (reported, reason, note) = source.reports.single;
+      expect(reason, ArenaReportReason.blank);
+      expect(note, 'grey screen');
+      expect(find.textContaining('Report sent'), findsOneWidget);
+
+      for (var round = 0; round < 6; round++) {
+        await tester.tap(find.text('Left is better'));
+        await tester.pump();
+        final shown = shownPair(tester);
+        expect(shown, contains('Model '), reason: 'names show after a vote');
+        expect(shown, isNot(contains('Model $reported')));
+        await tester.tap(find.text('Next pair'));
+        await tester.pump();
+      }
+      expect(source.mine, hasLength(6));
+      expect(tester.takeException(), isNull);
+      debugDefaultTargetPlatformOverride = null;
+    });
   });
 }

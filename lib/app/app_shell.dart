@@ -511,9 +511,7 @@ class _AppShellState extends State<AppShell> {
       return;
     }
 
-    final navigator = GlobalObjectKey<NavigatorState>(
-      _tabs.active,
-    ).currentState;
+    final navigator = _pluginNavigatorKey(_tabs.active)?.currentState;
     if (navigator != null && navigator.canPop()) {
       unawaited(navigator.maybePop());
       return;
@@ -901,6 +899,18 @@ class _AppShellState extends State<AppShell> {
     _ => null,
   };
 
+  /// The navigator a plugin keeps under luma's rail and top bar, for the
+  /// plugins that have one; null for the rest. It is per tab, so each tab
+  /// keeps its own page stack, and per plugin, because a tab can switch
+  /// plugins and a GlobalKey they shared would carry one plugin's pages
+  /// over into the other's navigator.
+  static GlobalKey<NavigatorState>? _pluginNavigatorKey(ShellTab tab) =>
+      switch (tab.mountedPluginId) {
+        'minecraft-launcher' => GlobalObjectKey<NavigatorState>(tab),
+        'ai-usage' => _AiToolsNavigatorKey(tab),
+        _ => null,
+      };
+
   /// Resolves a plugin id to its page, wrapping the server-only ones in a
   /// [ServerAccountGate] so they stay inert until an account is approved.
   static Widget _pluginPageFor(ShellTab tab, L t) {
@@ -908,9 +918,12 @@ class _AppShellState extends State<AppShell> {
     if (pluginId == 'minecraft-launcher') {
       // The launcher keeps its own navigator under its rail and top bar.
       // The per-tab key retains its pages per tab and lets Back reach it.
-      return MinecraftLauncherPage(
-        navigatorKey: GlobalObjectKey<NavigatorState>(tab),
-      );
+      return MinecraftLauncherPage(navigatorKey: _pluginNavigatorKey(tab));
+    }
+    if (pluginId == 'ai-usage') {
+      // Its tests, arenas and model pages open under its section rail and
+      // luma's top bar instead of covering the whole window.
+      return AiUsagePage(navigatorKey: _pluginNavigatorKey(tab));
     }
     final page = _pluginBodyFor(pluginId, t);
     final gate = serverOnlyPlugins.contains(pluginId)
@@ -1035,4 +1048,10 @@ class _PhoneBackButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The plugin navigator key for the AI Tools plugin: its own key type,
+/// so it never equals the launcher's key for the same tab.
+class _AiToolsNavigatorKey extends GlobalObjectKey<NavigatorState> {
+  const _AiToolsNavigatorKey(super.value);
 }

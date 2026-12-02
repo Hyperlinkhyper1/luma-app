@@ -26464,6 +26464,29 @@
     }
   },
   "aiArenaResetBodyShared": "This takes back every vote you cast in this test. Everyone else’s votes stay on the leaderboard. It can’t be undone.",
+  "aiArenaReport": "Report",
+  "aiArenaReportTitle": "Report this scene",
+  "aiArenaReportBody": "Tell the luma team what’s wrong with it. The model stays hidden from you until you vote.",
+  "aiArenaReportReasonBroken": "Broken or won’t load",
+  "aiArenaReportReasonBlank": "Blank or unfinished",
+  "aiArenaReportReasonOffensive": "Offensive content",
+  "aiArenaReportReasonOffPrompt": "Doesn’t match the test",
+  "aiArenaReportReasonOther": "Something else",
+  "aiArenaReportNoteHint": "Add details (optional)",
+  "aiArenaReportSend": "Send report",
+  "aiArenaReportSent": "Report sent. That scene won’t show up for you while it’s reviewed.",
+  "aiArenaReportDuplicate": "You already reported this scene. It’s waiting for review.",
+  "aiArenaReportFailed": "The report didn’t go through: {error}",
+  "@aiArenaReportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "aiArenaReportNeedsAccount": "Reporting needs an approved luma account.",
+  "aiArenaSceneHidden": "That scene was taken out of the arena. Here’s another pair.",
+  "aiArenaSlowDown": "Too many requests. Wait a moment and try again.",
   "airportErrorAirlineRefuses": "{carrier} won't sign with your airport until its standing recovers.",
   "@airportErrorAirlineRefuses": {
     "placeholders": {

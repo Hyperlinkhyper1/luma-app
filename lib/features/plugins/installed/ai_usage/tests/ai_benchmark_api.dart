@@ -252,9 +252,33 @@ class AiBenchmarkApi {
   Future<Map<String, dynamic>> resetArenaVotes(String kind) =>
       _arena('DELETE', kind);
 
+  /// Reports one scene of test [kind] to the luma team, who see it on the
+  /// admin dashboard. [reason] is one of the server's reason codes
+  /// (`broken`, `blank`, `offensive`, `off_prompt`, `other`). Throws
+  /// [ArenaReportDuplicateException] when this account already has an open
+  /// report on the scene.
+  Future<Map<String, dynamic>> reportArenaScene(
+    String kind, {
+    required String contestant,
+    required String model,
+    required String reason,
+    String note = '',
+  }) => _arena(
+    'POST',
+    kind,
+    route: 'reports',
+    body: {
+      'contestant': contestant,
+      'model': model,
+      'reason': reason,
+      if (note.isNotEmpty) 'note': note,
+    },
+  );
+
   Future<Map<String, dynamic>> _arena(
     String method,
     String kind, {
+    String route = 'votes',
     String suffix = '',
     Map<String, String>? body,
   }) async {
@@ -262,7 +286,7 @@ class AiBenchmarkApi {
         http.Request(
             method,
             Uri.parse(
-              '$baseUrl/api/v1/ai-benchmarks/votes/'
+              '$baseUrl/api/v1/ai-benchmarks/$route/'
               '${Uri.encodeComponent(kind)}$suffix',
             ),
           )
@@ -281,7 +305,15 @@ class AiBenchmarkApi {
       decoded = null;
     }
     if (response.statusCode == 409 && decoded is Map) {
-      throw ArenaVoteLimitException('${decoded['error'] ?? ''}');
+      final code = '${decoded['error'] ?? ''}';
+      throw switch (code) {
+        'already_reported' => const ArenaReportDuplicateException(),
+        'contestant_hidden' => const ArenaSceneHiddenException(),
+        _ => ArenaVoteLimitException(code),
+      };
+    }
+    if (response.statusCode == 429) {
+      throw AiBenchmarkApiException(429, currentL.aiArenaSlowDown);
     }
     if (response.statusCode != 200) {
       throw AiBenchmarkApiException(
@@ -308,4 +340,21 @@ class ArenaVoteLimitException implements Exception {
 
   @override
   String toString() => code;
+}
+
+/// The server refused an arena vote because one of the two scenes was
+/// taken out of the arena after a report.
+class ArenaSceneHiddenException implements Exception {
+  const ArenaSceneHiddenException();
+
+  @override
+  String toString() => 'contestant_hidden';
+}
+
+/// This account already has an open report on that scene.
+class ArenaReportDuplicateException implements Exception {
+  const ArenaReportDuplicateException();
+
+  @override
+  String toString() => 'already_reported';
 }

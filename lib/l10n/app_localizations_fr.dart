@@ -44128,6 +44128,62 @@ class LFr extends L {
       'Cela retire tous vos votes pour ce test. Les votes des autres restent dans le classement. Action irréversible.';
 
   @override
+  String get aiArenaReport => 'Signaler';
+
+  @override
+  String get aiArenaReportTitle => 'Signaler cette scène';
+
+  @override
+  String get aiArenaReportBody =>
+      'Dites à l’équipe luma ce qui ne va pas. Le modèle reste masqué jusqu’à votre vote.';
+
+  @override
+  String get aiArenaReportReasonBroken => 'Cassée ou ne se charge pas';
+
+  @override
+  String get aiArenaReportReasonBlank => 'Vide ou inachevée';
+
+  @override
+  String get aiArenaReportReasonOffensive => 'Contenu choquant';
+
+  @override
+  String get aiArenaReportReasonOffPrompt => 'Ne correspond pas au test';
+
+  @override
+  String get aiArenaReportReasonOther => 'Autre chose';
+
+  @override
+  String get aiArenaReportNoteHint => 'Ajouter des détails (facultatif)';
+
+  @override
+  String get aiArenaReportSend => 'Envoyer le signalement';
+
+  @override
+  String get aiArenaReportSent =>
+      'Signalement envoyé. Cette scène ne vous sera plus montrée pendant son examen.';
+
+  @override
+  String get aiArenaReportDuplicate =>
+      'Vous avez déjà signalé cette scène. Elle attend d’être examinée.';
+
+  @override
+  String aiArenaReportFailed(String error) {
+    return 'Le signalement n’a pas abouti : $error';
+  }
+
+  @override
+  String get aiArenaReportNeedsAccount =>
+      'Le signalement nécessite un compte luma approuvé.';
+
+  @override
+  String get aiArenaSceneHidden =>
+      'Cette scène a été retirée de l’arène. Voici une autre paire.';
+
+  @override
+  String get aiArenaSlowDown =>
+      'Trop de requêtes. Patientez un instant et réessayez.';
+
+  @override
   String airportErrorAirlineRefuses(String carrier) {
     return '$carrier ne signera plus avec votre aéroport tant que sa confiance n\'est pas rétablie.';
   }

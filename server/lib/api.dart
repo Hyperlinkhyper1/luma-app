@@ -25,6 +25,7 @@ import 'ai_price_guard.dart';
 import 'preview_render.dart';
 import 'ai_usage_store.dart';
 import 'benchmark_cost.dart';
+import 'benchmark_reports.dart';
 import 'benchmark_votes.dart';
 import 'benchmark_generate.dart';
 import 'benchmark_github.dart';
@@ -571,6 +572,11 @@ class Api {
   final RateLimiter _arenaVoteLimiter =
       RateLimiter(maxRequests: 40, window: const Duration(minutes: 1));
 
+  /// Arena reports per account: plenty for flagging a few broken scenes in
+  /// a row, not enough to bury the dashboard's Inbox.
+  final RateLimiter _arenaReportLimiter =
+      RateLimiter(maxRequests: 10, window: const Duration(minutes: 10));
+
   /// Browser sign-ins currently in flight, and the client that talks to
   /// Google/GitHub on their behalf. See oauth.dart for the whole dance.
   final OAuthFlowStore _oauthFlows = OAuthFlowStore();
@@ -826,6 +832,8 @@ class Api {
           _requireAuth(_benchmarkVoteUndo))
       ..delete('/api/v1/ai-benchmarks/votes/<kind>',
           _requireAuth(_benchmarkVotesReset))
+      ..post('/api/v1/ai-benchmarks/reports/<kind>',
+          _requireAuth(_benchmarkReportFile))
       ..get('/api/v1/recipes', _requireAuth(_listPublicRecipes))
       ..post('/api/v1/recipes', _requireAuth(_publishRecipe))
       ..get('/api/v1/recipes/media/<photoId>', _requireAuth(_getRecipeMedia))
@@ -1069,6 +1077,13 @@ class Api {
           _requireAdmin(_adminBannerFramingSave))
       ..delete('/admin/benchmark-banners/framing/<id>',
           _requireAdmin(_adminBannerFramingDelete))
+      ..get('/admin/benchmark-reports', _requireAdmin(_adminBenchmarkReports))
+      ..post('/admin/benchmark-reports/decide',
+          _requireAdmin(_adminBenchmarkReportDecide))
+      ..post('/admin/benchmark-reports/unhide',
+          _requireAdmin(_adminBenchmarkUnhide))
+      ..get('/admin/benchmark-reports/scene/<id>',
+          _requireAdmin(_adminBenchmarkReportScene))
       ..post('/admin/benchmarks/upload', _requireAdmin(_adminBenchmarkUpload))
       ..get('/admin/benchmarks/upload/status',
           _requireAdmin(_adminBenchmarkUploadStatus))
@@ -3233,6 +3248,7 @@ class Api {
     await teamBoard.forgetUser(user.id);
     await teamLibrary.forgetUser(user.id);
     await benchmarkVotes.forgetUser(user.id);
+    await benchmarkReports.forgetUser(user.id);
     await subwayStore.deleteUser(user.id);
     await aiUsage.deleteUser(user.id);
     await store.forgetUser(user.id, user.email);
@@ -3769,6 +3785,11 @@ class Api {
   late final TeamBoardStore teamBoard = TeamBoardStore(config.dataDir);
   late final BenchmarkVoteStore benchmarkVotes =
       BenchmarkVoteStore(config.dataDir);
+
+  /// Scenes reported from the arena, and the ones hidden because of it (see
+  /// `benchmark_reports.dart`); worked through on the dashboard's Inbox.
+  late final BenchmarkReportStore benchmarkReports =
+      BenchmarkReportStore(config.dataDir);
 
   /// The admin dashboard's Fishing Waters project and the Roblox game's
   /// heartbeat endpoint (see `fishing_waters.dart`).
@@ -12172,6 +12193,94 @@ syncToolbar();
 
     final deletionCards = pendingDeletions.map(deletionCard).join();
 
+    // ---- Inbox: benchmark arena reports ------------------------------------
+    const reportReasonLabels = {
+      'broken': 'Broken / won\'t load',
+      'blank': 'Blank or unfinished',
+      'offensive': 'Offensive content',
+      'off_prompt': 'Doesn\'t match the test',
+      'other': 'Other',
+    };
+    final pendingReports = benchmarkReports.pending;
+    final decidedReports =
+        benchmarkReports.all.where((r) => !r.isPending).take(50).toList();
+
+    String reportSceneLink(String contestant) =>
+        AiBenchmarkStore.idPattern.hasMatch(contestant) &&
+                !contestant.startsWith('cathedral_')
+            ? '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" '
+                'href="/admin/benchmark-reports/scene/${Uri.encodeComponent(contestant)}">'
+                'Open scene</a>'
+            : '<span class="muted" style="font-size:12px">'
+                '${contestant.startsWith('bundled:') ? 'Bundled with the app' : 'No server copy'}'
+                '</span>';
+
+    String reportCard(BenchmarkReport r) {
+      final model = r.model.isEmpty ? r.contestant : r.model;
+      final others = benchmarkReports.openReportsOn(r) - 1;
+      final votes = benchmarkVotes.votesFor(r.kind, r.contestant);
+      return '<div class="inbox-item">'
+          '<div class="inbox-head">'
+          '<span class="inbox-from">${_htmlEscape(model)}</span>'
+          '<span class="badge warn">${_htmlEscape(reportReasonLabels[r.reason] ?? r.reason)}</span>'
+          '${others > 0 ? '<span class="badge err">+$others more report${others == 1 ? '' : 's'}</span>' : ''}'
+          '<span class="muted inbox-when">${fmtDate(r.createdAtMs)}</span>'
+          '</div>'
+          '<div class="muted" style="font-size:12px;margin:2px 0 6px">'
+          '${_htmlEscape(r.kind)} test · <code>${_htmlEscape(r.contestant)}</code>'
+          ' · $votes vote${votes == 1 ? '' : 's'} · reported by ${_htmlEscape(r.email)}'
+          '</div>'
+          '${r.note.isEmpty ? '' : '<div class="inbox-reason">${_htmlEscape(r.note)}</div>'}'
+          '<form method="post" action="/admin/benchmark-reports/decide" '
+          'class="inbox-actions">'
+          '<input type="hidden" name="id" value="${_htmlEscape(r.id)}">'
+          '${reportSceneLink(r.contestant)}'
+          '<input type="text" name="note" maxlength="500" '
+          'placeholder="Note for the record (optional)">'
+          '<button type="submit" name="decision" value="dismiss" '
+          'class="btn btn-ghost btn-sm">Dismiss</button>'
+          '<button type="submit" name="decision" value="hide" '
+          'class="btn btn-primary btn-sm">Hide from arena</button>'
+          '<button type="submit" name="decision" value="hide_clear" '
+          'class="btn btn-danger btn-sm" '
+          'onclick="return confirm(\'Hide ${_jsAttrString(model)} and clear its '
+          '$votes vote${votes == 1 ? '' : 's'}?\\n\\nThe scene leaves every '
+          'arena and the votes it was in are deleted for good.\')">'
+          'Hide &amp; clear votes</button>'
+          '</form>'
+          '</div>';
+    }
+
+    final reportCards = pendingReports.map(reportCard).join();
+    final hiddenReportRows = [
+      for (final e in benchmarkReports.hidden.entries)
+        for (final id in e.value.toList()..sort())
+          '<tr><td>${_htmlEscape(e.key)}</td>'
+              '<td><code>${_htmlEscape(id)}</code></td>'
+              '<td>${reportSceneLink(id)}</td>'
+              '<td><form method="post" action="/admin/benchmark-reports/unhide" style="margin:0">'
+              '<input type="hidden" name="kind" value="${_htmlEscape(e.key)}">'
+              '<input type="hidden" name="contestant" value="${_htmlEscape(id)}">'
+              '<button type="submit" class="btn btn-ghost btn-sm">Unhide</button>'
+              '</form></td></tr>',
+    ].join();
+    final decidedReportRows = decidedReports.map((r) {
+      final badge = r.status == BenchmarkReport.statusHidden
+          ? '<span class="badge err">hidden</span>'
+          : '<span class="badge ok">dismissed</span>';
+      return '<tr>'
+          '<td>${fmtDate(r.decidedAtMs ?? r.createdAtMs)}</td>'
+          '<td>${_htmlEscape(r.model.isEmpty ? r.contestant : r.model)}'
+          '<div class="muted" style="font-size:11px">${_htmlEscape(r.kind)} · ${_htmlEscape(r.contestant)}</div></td>'
+          '<td>$badge</td>'
+          '<td>${_htmlEscape(reportReasonLabels[r.reason] ?? r.reason)}'
+          '${r.note.isEmpty ? '' : '<div class="muted" style="font-size:11px">${_htmlEscape(r.note)}</div>'}</td>'
+          '<td>${_htmlEscape(r.email)}</td>'
+          '<td>${r.adminNote == null ? '<span class="muted">—</span>' : _htmlEscape(r.adminNote!)}</td>'
+          '</tr>';
+    }).join();
+    final inboxCount = pendingDeletions.length + pendingReports.length;
+
     final decidedDeletionRows = decidedDeletions.map((r) {
       final badge = r.status == DeletionRequest.statusAccepted
           ? '<span class="badge err">deleted</span>'
@@ -12321,7 +12430,7 @@ syncToolbar();
         '<button class="tab-btn" data-tab="users">Users</button>'
         '<button class="tab-btn" data-tab="usage">Usage &amp; stats</button>'
         '<button class="tab-btn" data-tab="inbox">Inbox'
-        '${pendingDeletions.isEmpty ? '' : '<span class="tab-count">${pendingDeletions.length}</span>'}'
+        '${inboxCount == 0 ? '' : '<span class="tab-count">$inboxCount</span>'}'
         '</button>'
         '<button class="tab-btn" data-tab="messages">Messages</button>'
         '<button class="tab-btn" data-tab="products">Products</button>'
@@ -12358,6 +12467,25 @@ syncToolbar();
         '<table><thead><tr><th>Decided</th><th>Account</th><th>Outcome</th>'
         '<th>Their reason</th><th>Your note</th></tr></thead>'
         '<tbody>${decidedDeletionRows.isEmpty ? '<tr><td colspan="5" class="muted">No decisions yet.</td></tr>' : decidedDeletionRows}</tbody></table>'
+        '</div>'
+        '<div class="card" id="benchmark-reports">'
+        '<h2>Benchmark reports</h2>'
+        '<div class="maint-desc">Filed from a test\'s arena in the app (the '
+        'flag on a scene). Hiding a scene takes it out of every account\'s '
+        'arena and stops its votes counting; clearing also deletes those '
+        'votes. Dismissing leaves the scene in play.</div>'
+        '${reportCards.isEmpty ? '<div class="empty">No reports waiting. New ones show up here.</div>' : '<div class="inbox-list">$reportCards</div>'}'
+        '</div>'
+        '<div class="card table-card">'
+        '<h2>Hidden from the arena</h2>'
+        '<table><thead><tr><th>Test</th><th>Scene</th><th></th><th></th></tr></thead>'
+        '<tbody>${hiddenReportRows.isEmpty ? '<tr><td colspan="4" class="muted">Nothing hidden.</td></tr>' : hiddenReportRows}</tbody></table>'
+        '</div>'
+        '<div class="card table-card">'
+        '<h2>Decided reports</h2>'
+        '<table><thead><tr><th>Decided</th><th>Scene</th><th>Outcome</th>'
+        '<th>Reason</th><th>Reporter</th><th>Your note</th></tr></thead>'
+        '<tbody>${decidedReportRows.isEmpty ? '<tr><td colspan="6" class="muted">No decisions yet.</td></tr>' : decidedReportRows}</tbody></table>'
         '</div>'
         '</div>'
         '$messagesPanel'

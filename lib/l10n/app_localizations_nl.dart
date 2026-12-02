@@ -43891,6 +43891,62 @@ class LNl extends L {
       'Dit trekt elke stem in die je in deze test hebt uitgebracht. De stemmen van anderen blijven op de ranglijst. Dit kan niet ongedaan worden gemaakt.';
 
   @override
+  String get aiArenaReport => 'Melden';
+
+  @override
+  String get aiArenaReportTitle => 'Deze scène melden';
+
+  @override
+  String get aiArenaReportBody =>
+      'Vertel het luma-team wat er mis mee is. Het model blijft verborgen tot je stemt.';
+
+  @override
+  String get aiArenaReportReasonBroken => 'Kapot of laadt niet';
+
+  @override
+  String get aiArenaReportReasonBlank => 'Leeg of onaf';
+
+  @override
+  String get aiArenaReportReasonOffensive => 'Aanstootgevende inhoud';
+
+  @override
+  String get aiArenaReportReasonOffPrompt => 'Past niet bij de test';
+
+  @override
+  String get aiArenaReportReasonOther => 'Iets anders';
+
+  @override
+  String get aiArenaReportNoteHint => 'Details toevoegen (optioneel)';
+
+  @override
+  String get aiArenaReportSend => 'Melding versturen';
+
+  @override
+  String get aiArenaReportSent =>
+      'Melding verstuurd. Je ziet die scène niet meer zolang ze wordt bekeken.';
+
+  @override
+  String get aiArenaReportDuplicate =>
+      'Je hebt deze scène al gemeld. Ze wacht op beoordeling.';
+
+  @override
+  String aiArenaReportFailed(String error) {
+    return 'De melding is niet verstuurd: $error';
+  }
+
+  @override
+  String get aiArenaReportNeedsAccount =>
+      'Melden kan alleen met een goedgekeurd luma-account.';
+
+  @override
+  String get aiArenaSceneHidden =>
+      'Die scène is uit de arena gehaald. Hier is een ander paar.';
+
+  @override
+  String get aiArenaSlowDown =>
+      'Te veel verzoeken. Wacht even en probeer het opnieuw.';
+
+  @override
   String airportErrorAirlineRefuses(String carrier) {
     return '$carrier tekent niet met je luchthaven tot het vertrouwen hersteld is.';
   }

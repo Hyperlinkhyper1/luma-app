@@ -7,7 +7,13 @@ import 'arena_votes.dart';
 /// towards the leaderboard, and the subset this voter cast.
 @immutable
 class ArenaBoard {
-  const ArenaBoard({required this.all, required this.mine, this.maxPerPair});
+  const ArenaBoard({
+    required this.all,
+    required this.mine,
+    this.maxPerPair,
+    this.hidden = const {},
+    this.reported = const {},
+  });
 
   static const empty = ArenaBoard(all: [], mine: []);
 
@@ -22,10 +28,20 @@ class ArenaBoard {
   /// nothing limits it (votes kept on this device).
   final int? maxPerPair;
 
+  /// Scenes the luma team took out of the arena after a report: never
+  /// shown, and their votes don't count.
+  final Set<String> hidden;
+
+  /// Scenes this voter has an open report on. They are not shown to this
+  /// voter while the report waits, but still count on the leaderboard.
+  final Set<String> reported;
+
   ArenaBoard withVote(ArenaVote vote) => ArenaBoard(
     all: [...all, vote],
     mine: [...mine, vote],
     maxPerPair: maxPerPair,
+    hidden: hidden,
+    reported: reported,
   );
 
   /// Reads the server's board: `pairs` tallies (`a`, `b`, `aw`, `bw`, `t`)
@@ -50,6 +66,10 @@ class ArenaBoard {
       }
     }
     final maxPerPair = json['maxPerPair'];
+    Set<String> ids(Object? list) => {
+      for (final id in (list is List ? list : const []))
+        if (id is String) id,
+    };
     return ArenaBoard(
       all: all,
       mine: [
@@ -57,8 +77,29 @@ class ArenaBoard {
           ?ArenaVote.fromJson({...?(v as Map?), 't': 0}),
       ],
       maxPerPair: maxPerPair is num ? maxPerPair.toInt() : null,
+      hidden: ids(json['hidden']),
+      reported: ids(json['reported']),
     );
   }
+}
+
+/// Why a voter reports a scene; [code] is what the server stores.
+enum ArenaReportReason {
+  broken('broken'),
+  blank('blank'),
+  offensive('offensive'),
+  offPrompt('off_prompt'),
+  other('other');
+
+  const ArenaReportReason(this.code);
+
+  final String code;
+}
+
+/// Reporting needs the luma server, so it is refused while votes stay on
+/// this device.
+class ArenaReportUnavailableException implements Exception {
+  const ArenaReportUnavailableException();
 }
 
 /// Where the arena reads and writes votes.
@@ -70,6 +111,15 @@ abstract class ArenaVoteSource {
   Future<ArenaBoard> vote(String kind, ArenaVote vote);
   Future<ArenaBoard> undo(String kind);
   Future<ArenaBoard> reset(String kind);
+
+  /// Sends a report on [contestant] to the luma team.
+  Future<void> report(
+    String kind, {
+    required String contestant,
+    required String model,
+    required ArenaReportReason reason,
+    String note = '',
+  });
 }
 
 /// The shared leaderboard: every approved account's votes, kept by the luma
@@ -110,6 +160,23 @@ class ServerArenaVoteSource implements ArenaVoteSource {
   Future<ArenaBoard> reset(String kind) async => ArenaBoard.fromServerJson(
     await _repo.arenaBoard((api) => api.resetArenaVotes(kind)),
   );
+
+  @override
+  Future<void> report(
+    String kind, {
+    required String contestant,
+    required String model,
+    required ArenaReportReason reason,
+    String note = '',
+  }) => _repo.arenaBoard(
+    (api) => api.reportArenaScene(
+      kind,
+      contestant: contestant,
+      model: model,
+      reason: reason.code,
+      note: note,
+    ),
+  );
 }
 
 /// Votes kept on this device only, for when there is no approved account to
@@ -148,4 +215,13 @@ class LocalArenaVoteSource implements ArenaVoteSource {
     await _store.reset(kind);
     return _board(kind);
   }
+
+  @override
+  Future<void> report(
+    String kind, {
+    required String contestant,
+    required String model,
+    required ArenaReportReason reason,
+    String note = '',
+  }) async => throw const ArenaReportUnavailableException();
 }
