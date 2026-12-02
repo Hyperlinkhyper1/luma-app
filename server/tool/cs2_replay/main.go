@@ -56,7 +56,7 @@ func run(path string) error {
 	if magic, _ := buffer.Peek(3); string(magic) == "BZh" {
 		reader = bzip2.NewReader(buffer)
 	}
-	limited := &io.LimitedReader{R: reader, N: 768 * 1024 * 1024}
+	limited := &io.LimitedReader{R: reader, N: 3 * 1024 * 1024 * 1024}
 	hash := sha256.New()
 	demoReader := bufio.NewReader(io.TeeReader(limited, hash))
 	magic, err := demoReader.Peek(8)

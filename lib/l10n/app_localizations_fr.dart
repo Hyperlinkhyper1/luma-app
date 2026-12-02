@@ -9251,6 +9251,149 @@ class LFr extends L {
   }
 
   @override
+  String get notesEditorTabHome => 'Accueil';
+
+  @override
+  String get notesEditorTabInsert => 'Insertion';
+
+  @override
+  String get notesEditorTabView => 'Affichage';
+
+  @override
+  String get notesEditorFont => 'Police';
+
+  @override
+  String get notesEditorDefaultFont => 'Par défaut';
+
+  @override
+  String get notesEditorFontSans => 'Sans empattement';
+
+  @override
+  String get notesEditorFontSerif => 'Avec empattement';
+
+  @override
+  String get notesEditorFontMono => 'Chasse fixe';
+
+  @override
+  String get notesEditorSubscript => 'Indice';
+
+  @override
+  String get notesEditorSuperscript => 'Exposant';
+
+  @override
+  String get notesEditorLineSpacing => 'Interligne';
+
+  @override
+  String get notesEditorDefaultSpacing => 'Par défaut';
+
+  @override
+  String get notesEditorFindReplace => 'Rechercher et remplacer (Ctrl+F)';
+
+  @override
+  String get notesEditorFind => 'Rechercher';
+
+  @override
+  String get notesEditorReplaceWith => 'Remplacer par';
+
+  @override
+  String get notesEditorReplace => 'Remplacer';
+
+  @override
+  String get notesEditorReplaceAll => 'Tout remplacer';
+
+  @override
+  String get notesEditorMatchCase => 'Respecter la casse';
+
+  @override
+  String notesEditorMatchCount(int current, int total) {
+    return '$current sur $total';
+  }
+
+  @override
+  String get notesEditorNoMatches => 'Aucun résultat';
+
+  @override
+  String notesEditorReplacedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count remplacements',
+      one: '1 remplacement',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notesEditorPreviousMatch => 'Résultat précédent';
+
+  @override
+  String get notesEditorNextMatch => 'Résultat suivant';
+
+  @override
+  String get notesEditorToggleReplace => 'Afficher le remplacement';
+
+  @override
+  String get notesEditorLink => 'Lien';
+
+  @override
+  String get notesEditorLinkTooltip => 'Insérer un lien (Ctrl+K)';
+
+  @override
+  String get notesEditorLinkText => 'Texte à afficher';
+
+  @override
+  String get notesEditorLinkAddress => 'Adresse';
+
+  @override
+  String get notesEditorLinkInvalid =>
+      'Saisissez une adresse web, e-mail ou un numéro de téléphone';
+
+  @override
+  String get notesEditorRemoveLink => 'Supprimer le lien';
+
+  @override
+  String get notesEditorDateTime => 'Date et heure';
+
+  @override
+  String get notesEditorSymbol => 'Symbole';
+
+  @override
+  String get notesEditorInlineCode => 'Code en ligne';
+
+  @override
+  String get notesEditorPageColor => 'Couleur de page';
+
+  @override
+  String get notesEditorPageTheme => 'Thème';
+
+  @override
+  String get notesEditorPageWhite => 'Blanc';
+
+  @override
+  String get notesEditorPageSepia => 'Sépia';
+
+  @override
+  String get notesEditorPrintLayout => 'Page';
+
+  @override
+  String get notesEditorWebLayout => 'Web';
+
+  @override
+  String get notesEditorZoom => 'Zoom';
+
+  @override
+  String get notesEditorZoomIn => 'Zoom avant';
+
+  @override
+  String get notesEditorZoomOut => 'Zoom arrière';
+
+  @override
+  String get notesEditorZoomReset => 'Rétablir le zoom à 100 %';
+
+  @override
+  String get notesEditorShowWordCount => 'Nombre de mots';
+
+  @override
   String get passwordsUnreadableCredential => 'Identifiant illisible';
 
   @override
@@ -12573,11 +12716,11 @@ class LFr extends L {
 
   @override
   String get cs2DatasetReplayPrivacy =>
-      'Le serveur analyse temporairement votre replay. Les manches extraites sont enregistrées sur cet appareil.';
+      'Le serveur lit votre replay puis le supprime aussitôt. Les manches extraites sont enregistrées sur cet appareil.';
 
   @override
   String get cs2DatasetReplayFormats =>
-      'Choisissez un replay .dem ou .dem.bz2 de 95 Mio maximum.';
+      'Choisissez un replay .dem ou .dem.bz2 de 1 Gio maximum.';
 
   @override
   String get cs2DatasetRoundsSaved =>

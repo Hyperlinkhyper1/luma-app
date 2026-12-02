@@ -8668,6 +8668,147 @@ class LZh extends L {
   }
 
   @override
+  String get notesEditorTabHome => '开始';
+
+  @override
+  String get notesEditorTabInsert => '插入';
+
+  @override
+  String get notesEditorTabView => '视图';
+
+  @override
+  String get notesEditorFont => '字体';
+
+  @override
+  String get notesEditorDefaultFont => '默认';
+
+  @override
+  String get notesEditorFontSans => '无衬线';
+
+  @override
+  String get notesEditorFontSerif => '衬线';
+
+  @override
+  String get notesEditorFontMono => '等宽';
+
+  @override
+  String get notesEditorSubscript => '下标';
+
+  @override
+  String get notesEditorSuperscript => '上标';
+
+  @override
+  String get notesEditorLineSpacing => '行距';
+
+  @override
+  String get notesEditorDefaultSpacing => '默认';
+
+  @override
+  String get notesEditorFindReplace => '查找和替换 (Ctrl+F)';
+
+  @override
+  String get notesEditorFind => '查找';
+
+  @override
+  String get notesEditorReplaceWith => '替换为';
+
+  @override
+  String get notesEditorReplace => '替换';
+
+  @override
+  String get notesEditorReplaceAll => '全部替换';
+
+  @override
+  String get notesEditorMatchCase => '区分大小写';
+
+  @override
+  String notesEditorMatchCount(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get notesEditorNoMatches => '无结果';
+
+  @override
+  String notesEditorReplacedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已替换 $count 处',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notesEditorPreviousMatch => '上一个结果';
+
+  @override
+  String get notesEditorNextMatch => '下一个结果';
+
+  @override
+  String get notesEditorToggleReplace => '显示替换';
+
+  @override
+  String get notesEditorLink => '链接';
+
+  @override
+  String get notesEditorLinkTooltip => '插入链接 (Ctrl+K)';
+
+  @override
+  String get notesEditorLinkText => '要显示的文字';
+
+  @override
+  String get notesEditorLinkAddress => '地址';
+
+  @override
+  String get notesEditorLinkInvalid => '请输入网址、电子邮件或电话号码';
+
+  @override
+  String get notesEditorRemoveLink => '移除链接';
+
+  @override
+  String get notesEditorDateTime => '日期和时间';
+
+  @override
+  String get notesEditorSymbol => '符号';
+
+  @override
+  String get notesEditorInlineCode => '行内代码';
+
+  @override
+  String get notesEditorPageColor => '页面颜色';
+
+  @override
+  String get notesEditorPageTheme => '主题';
+
+  @override
+  String get notesEditorPageWhite => '白色';
+
+  @override
+  String get notesEditorPageSepia => '棕褐色';
+
+  @override
+  String get notesEditorPrintLayout => '页面视图';
+
+  @override
+  String get notesEditorWebLayout => 'Web 版式';
+
+  @override
+  String get notesEditorZoom => '缩放';
+
+  @override
+  String get notesEditorZoomIn => '放大';
+
+  @override
+  String get notesEditorZoomOut => '缩小';
+
+  @override
+  String get notesEditorZoomReset => '重置缩放为 100%';
+
+  @override
+  String get notesEditorShowWordCount => '字数统计';
+
+  @override
   String get passwordsUnreadableCredential => '无法读取的凭据';
 
   @override
@@ -11770,10 +11911,10 @@ class LZh extends L {
   String get cs2DatasetUpload => '上传回放';
 
   @override
-  String get cs2DatasetReplayPrivacy => '服务器会临时分析回放。提取的回合保存在此设备上。';
+  String get cs2DatasetReplayPrivacy => '服务器读取回放后会立即删除。提取的回合保存在此设备上。';
 
   @override
-  String get cs2DatasetReplayFormats => '请选择不超过 95 MiB 的 .dem 或 .dem.bz2 回放。';
+  String get cs2DatasetReplayFormats => '请选择不超过 1 GiB 的 .dem 或 .dem.bz2 回放。';
 
   @override
   String get cs2DatasetRoundsSaved => '回合已保存到你的私有数据库。';

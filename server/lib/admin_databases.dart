@@ -13,7 +13,7 @@ class AdminDatabases {
       <h3 id="cs2-db-stage-title">Stage rounds</h3>
       <form class="cs2-db-form" id="cs2-db-replay">
         <label for="cs2-db-file">Replay file</label>
-        <p class="muted" id="cs2-db-file-help">Choose a CS2 .dem or .dem.bz2 file up to 95 MiB.</p>
+        <p class="muted" id="cs2-db-file-help">Choose a CS2 .dem or .dem.bz2 file up to 1 GiB. It is deleted from the server as soon as its rounds are read.</p>
         <input id="cs2-db-file" type="file" accept=".dem,.bz2"
                aria-describedby="cs2-db-file-help cs2-db-folder-help" required>
         <div class="cs2-db-folder">
@@ -161,7 +161,8 @@ class AdminDatabases {
   const maps = byId('maps');
   const forms = [manual, replay, publish];
   const number = new Intl.NumberFormat();
-  const maxReplaySize = 95 * 1024 * 1024;
+  const maxReplaySize = 1024 * 1024 * 1024;
+  const replayChunkSize = 64 * 1024 * 1024;
   let busy = false;
   let state;
 
@@ -443,19 +444,33 @@ class AdminDatabases {
     const file = input.files[0];
     if (!file || !/\.dem(?:\.bz2)?$/i.test(file.name) || !file.size ||
         file.size > maxReplaySize) {
-      show(status, 'Choose a .dem or .dem.bz2 file up to 95 MiB.', 'error');
+      show(status, 'Choose a .dem or .dem.bz2 file up to 1 GiB.', 'error');
       return;
     }
-    run(status, 'Uploading and reading replay…', async () => {
-      const query = new URLSearchParams({name: file.name});
-      const next = await request('/replay?' + query, {
+    run(status, 'Uploading replay…', async () => {
+      const upload = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+          (byte) => byte.toString(16).padStart(2, '0')).join('');
+      const send = (offset, body) => request('/replay?' + new URLSearchParams({
+        name: file.name, upload, offset, total: file.size,
+      }), {
         method: 'POST',
         headers: {'Content-Type': 'application/octet-stream'},
-        body: file,
+        body,
       });
+      let next;
+      for (let offset = 0; offset < file.size; offset += replayChunkSize) {
+        show(status, 'Uploading replay… ' +
+            Math.floor(offset * 100 / file.size) + '%');
+        next = await send(offset, file.slice(offset, offset + replayChunkSize));
+      }
+      while (next.processing) {
+        show(status, 'Reading replay…');
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        next = await send(file.size, new Blob());
+      }
       input.value = '';
       return next;
-    }, 'Replay rounds added to the staging pool.');
+    }, 'Replay rounds added to the staging pool. The replay file was deleted.');
   });
   publish.addEventListener('submit', (event) => {
     event.preventDefault();

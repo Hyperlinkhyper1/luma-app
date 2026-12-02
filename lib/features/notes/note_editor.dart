@@ -1,14 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_quill/quill_delta.dart';
+import 'package:intl/intl.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../settings/settings_controller.dart';
+import '../../settings/settings_scope.dart';
 import '../../theme/luma_theme.dart';
 import 'note_document.dart';
+import 'note_view.dart';
 import 'notes_repository.dart';
 
 const double _pageWidth = 816;
@@ -24,6 +29,43 @@ const List<String> _textColors = [
 const List<String> _highlightColors = [
   '#66ffeb3b', '#664caf50', '#6600bcd4', '#662196f3',
   '#669c27b0', '#66e91e63', '#66f44336', '#66ff9800',
+];
+
+const List<String> _symbols = [
+  '©', '®', '™', '€', '£', '¥', '¢', '°',
+  '±', '×', '÷', '≈', '≠', '≤', '≥', '∞',
+  '√', 'π', 'µ', 'Ω', '∑', '½', '¼', '¾',
+  '→', '←', '↑', '↓', '⇒', '↔', '•', '…',
+  '–', '—', '§', '¶', '†', '‰', '«', '»',
+  '✓', '✗', '★', '☆', '♥', '☐', '☑', '✉',
+];
+
+const List<double> _lineSpacings = [1.0, 1.15, 1.5, 2.0];
+
+/// Font families offered in the ribbon. Windows has the usual document fonts
+/// installed; elsewhere only the generic families are certain to resolve.
+/// LumaPixel ships with the app, so it is there on every platform.
+List<(String family, String label)> _fontChoices(L t) => [
+  if (defaultTargetPlatform == TargetPlatform.windows) ...[
+    for (final f in const [
+      'Arial',
+      'Calibri',
+      'Cambria',
+      'Comic Sans MS',
+      'Consolas',
+      'Courier New',
+      'Georgia',
+      'Segoe UI',
+      'Times New Roman',
+      'Verdana',
+    ])
+      (f, f),
+  ] else ...[
+    ('sans-serif', t.notesEditorFontSans),
+    ('serif', t.notesEditorFontSerif),
+    ('monospace', t.notesEditorFontMono),
+  ],
+  ('LumaPixel', 'Luma Pixel'),
 ];
 
 /// Parses the `#rrggbb` / `#aarrggbb` strings the editor stores.
@@ -43,8 +85,44 @@ String formatNoteTime(L t, DateTime dt) {
   return '${dt.day}/${dt.month}/${dt.year}';
 }
 
-/// A note opened as a document: a ribbon of formatting tools over a page,
-/// with a word count underneath. Edits save on their own shortly after
+/// A typed link address made safe to open: a bare `example.com` becomes
+/// `https://example.com`, and only web, mail and phone links are accepted.
+/// Returns null for anything else.
+String? normalizeNoteLink(String raw) {
+  final value = raw.trim();
+  if (value.isEmpty) return null;
+  final hasScheme = RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*:').hasMatch(value);
+  final candidate = hasScheme
+      ? value
+      : value.contains('@') && !value.contains('/')
+      ? 'mailto:$value'
+      : 'https://$value';
+  final uri = Uri.tryParse(candidate);
+  if (uri == null) return null;
+  const allowed = {'http', 'https', 'mailto', 'tel'};
+  if (!allowed.contains(uri.scheme.toLowerCase())) return null;
+  if ((uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isEmpty) {
+    return null;
+  }
+  return candidate;
+}
+
+class _FindIntent extends Intent {
+  const _FindIntent();
+}
+
+class _ReplaceIntent extends Intent {
+  const _ReplaceIntent();
+}
+
+class _LinkIntent extends Intent {
+  const _LinkIntent();
+}
+
+enum _RibbonTab { home, insert, view }
+
+/// A note opened as a document: a tabbed ribbon (Home, Insert, View) over a
+/// page, with a word count underneath. Edits save on their own shortly after
 /// typing stops, on Ctrl+S, and when the editor closes.
 class NoteEditor extends StatefulWidget {
   const NoteEditor({
@@ -90,6 +168,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   );
   final FocusNode _focus = FocusNode();
   final ScrollController _scroll = ScrollController();
+  final GlobalKey<EditorState> _editorKey = GlobalKey<EditorState>();
   final ValueNotifier<_SaveState> _saveState = ValueNotifier(
     _SaveState.untouched,
   );
@@ -100,16 +179,54 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   bool _closed = false;
   late String _savedTitle = widget.note.title;
 
-  /// Built once per theme/locale and handed back unchanged on every rebuild.
-  /// A new QuillEditor makes flutter_quill re-merge its styles, which
-  /// re-lays out every line; each autosave rebuilds this widget.
+  _RibbonTab _tab = _RibbonTab.home;
+  SettingsController? _settings;
+  NoteViewPrefs _localView = const NoteViewPrefs();
+
+  bool _findOpen = false;
+  bool _replaceOpen = false;
+  bool _matchCase = false;
+  bool _bulkEdit = false;
+  final TextEditingController _findText = TextEditingController();
+  final TextEditingController _replaceText = TextEditingController();
+  final FocusNode _findFocus = FocusNode();
+  List<int> _matches = const [];
+  int _matchIndex = -1;
+  int? _replacedCount;
+
+  /// Built once per page palette/locale and handed back unchanged on every
+  /// rebuild. A new QuillEditor makes flutter_quill re-merge its styles,
+  /// which re-lays out every line; each autosave rebuilds this widget.
   Widget? _editor;
+  Object? _editorInputs;
+
+  NoteViewPrefs get _view {
+    final settings = _settings;
+    return settings == null
+        ? _localView
+        : NoteViewPrefs.fromJson(settings.noteView);
+  }
+
+  void _setView(NoteViewPrefs view) {
+    final settings = _settings;
+    if (settings == null) {
+      setState(() => _localView = view);
+    } else {
+      settings.setNoteView(view.toJson());
+    }
+  }
+
+  void _zoomBy(int direction) =>
+      _setView(_view.copyWith(zoom: _view.stepZoom(direction)));
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _changes = _controller.document.changes.listen((_) => _markDirty());
+    _changes = _controller.document.changes.listen((_) {
+      _markDirty();
+      if (_findOpen && !_bulkEdit) _refreshMatches();
+    });
     _title.addListener(() {
       if (_title.text != _savedTitle) _markDirty();
     });
@@ -125,15 +242,46 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _editor = QuillEditor(
+    _settings = context
+        .dependOnInheritedWidgetOfExactType<SettingsScope>()
+        ?.notifier;
+  }
+
+  Widget _editorFor(NotePagePalette palette) {
+    final luma = context.luma;
+    final placeholder = L.of(context).notesJotHint;
+    final inputs = (palette, placeholder, luma);
+    if (_editor != null && _editorInputs == inputs) return _editor!;
+    _editorInputs = inputs;
+    return _editor = QuillEditor(
       controller: _controller,
       focusNode: _focus,
       scrollController: _scroll,
       config: QuillEditorConfig(
+        editorKey: _editorKey,
         scrollable: false,
-        placeholder: L.of(context).notesJotHint,
-        customStyles: _editorStyles(context, context.luma),
+        placeholder: placeholder,
+        customStyles: _editorStyles(context, palette),
         showCodeBlockLineNumbers: false,
+        customShortcuts: const {
+          SingleActivator(LogicalKeyboardKey.keyF, control: true):
+              _FindIntent(),
+          SingleActivator(LogicalKeyboardKey.keyH, control: true):
+              _ReplaceIntent(),
+          SingleActivator(LogicalKeyboardKey.keyK, control: true):
+              _LinkIntent(),
+        },
+        customActions: {
+          _FindIntent: CallbackAction<_FindIntent>(
+            onInvoke: (_) => _openFind(),
+          ),
+          _ReplaceIntent: CallbackAction<_ReplaceIntent>(
+            onInvoke: (_) => _openFind(replace: true),
+          ),
+          _LinkIntent: CallbackAction<_LinkIntent>(
+            onInvoke: (_) => _editLink(),
+          ),
+        },
       ),
     );
   }
@@ -155,12 +303,19 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     _scroll.dispose();
     _saveState.dispose();
     _counts.dispose();
+    _findText.dispose();
+    _replaceText.dispose();
+    _findFocus.dispose();
     super.dispose();
   }
 
   @override
   Future<bool> didPopRoute() async {
     if (ModalRoute.of(context)?.isCurrent == false) return false;
+    if (_findOpen) {
+      _closeFind();
+      return true;
+    }
     _close();
     return true;
   }
@@ -212,13 +367,259 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     _controller.moveCursorToEnd();
   }
 
+  // ---- Insert ---------------------------------------------------------------
+
+  /// Puts [text] at the caret, replacing any selection.
+  void _insertText(String text) {
+    final sel = _controller.selection;
+    final docEnd = _controller.document.length - 1;
+    final start = sel.isValid ? sel.start.clamp(0, docEnd) : docEnd;
+    final end = sel.isValid ? sel.end.clamp(start, docEnd) : start;
+    _controller.replaceText(
+      start,
+      end - start,
+      text,
+      TextSelection.collapsed(offset: start + text.length),
+    );
+    _focus.requestFocus();
+  }
+
+  /// The run of text the link at [offset] covers, if the caret is in one.
+  (int, int, String)? _linkAt(int offset) {
+    final leaf = _controller.document.querySegmentLeafNode(offset).leaf;
+    final url = leaf?.style.attributes[Attribute.link.key]?.value;
+    if (leaf == null || url is! String) return null;
+    return (leaf.documentOffset, leaf.length, url);
+  }
+
+  Future<void> _editLink() async {
+    final sel = _controller.selection;
+    if (!sel.isValid) return;
+    final plain = _controller.document.toPlainText();
+    var start = sel.start;
+    var end = sel.end;
+    String? existing;
+    if (sel.isCollapsed) {
+      final link = _linkAt(start) ?? (start > 0 ? _linkAt(start - 1) : null);
+      if (link != null) {
+        start = link.$1;
+        end = link.$1 + link.$2;
+        existing = link.$3;
+      }
+    } else {
+      final value = _controller
+          .getSelectionStyle()
+          .attributes[Attribute.link.key]
+          ?.value;
+      if (value is String) existing = value;
+    }
+    final selected = plain.substring(start, end.clamp(start, plain.length));
+    final result = await showDialog<_LinkResult>(
+      context: context,
+      builder: (_) => _LinkDialog(
+        text: selected.contains('\n') ? '' : selected,
+        url: existing ?? '',
+        canRemove: existing != null,
+      ),
+    );
+    if (result == null || !mounted) return;
+    if (result.remove) {
+      _controller.formatText(start, end - start, const LinkAttribute(null));
+      _focus.requestFocus();
+      return;
+    }
+    final url = result.url;
+    final text = result.text.isEmpty ? url : result.text;
+    if (text != selected) {
+      _controller.replaceText(
+        start,
+        end - start,
+        text,
+        TextSelection.collapsed(offset: start + text.length),
+      );
+    }
+    _controller.formatText(start, text.length, LinkAttribute(url));
+    _controller.updateSelection(
+      TextSelection.collapsed(offset: start + text.length),
+      ChangeSource.local,
+    );
+    _focus.requestFocus();
+  }
+
+  // ---- Find and replace -----------------------------------------------------
+
+  void _openFind({bool replace = false}) {
+    final sel = _controller.selection;
+    if (sel.isValid && !sel.isCollapsed) {
+      final picked = _controller.document.toPlainText().substring(
+        sel.start,
+        sel.end,
+      );
+      if (picked.isNotEmpty && !picked.contains('\n') && picked.length < 120) {
+        _findText.text = picked;
+      }
+    }
+    setState(() {
+      _findOpen = true;
+      _replaceOpen = replace || _replaceOpen;
+    });
+    _search(select: _findText.text.isNotEmpty);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _findFocus.requestFocus();
+      _findText.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _findText.text.length,
+      );
+    });
+  }
+
+  void _closeFind() {
+    setState(() {
+      _findOpen = false;
+      _matches = const [];
+      _matchIndex = -1;
+      _replacedCount = null;
+    });
+    _focus.requestFocus();
+  }
+
+  List<int> _findMatches() {
+    final query = _findText.text;
+    if (query.isEmpty) return const [];
+    return RegExp(RegExp.escape(query), caseSensitive: _matchCase)
+        .allMatches(_controller.document.toPlainText())
+        .map((m) => m.start)
+        .toList();
+  }
+
+  /// Re-runs the search from the caret and, when [select] is set, selects
+  /// the first match at or after it.
+  void _search({bool select = true, int? from}) {
+    final matches = _findMatches();
+    final origin = from ?? _controller.selection.start;
+    var index = -1;
+    if (matches.isNotEmpty) {
+      index = matches.indexWhere((m) => m >= origin);
+      if (index < 0) index = 0;
+    }
+    setState(() {
+      _matches = matches;
+      _matchIndex = index;
+    });
+    if (select && index >= 0) _selectMatch();
+  }
+
+  /// Keeps the match list current while the text changes under it.
+  void _refreshMatches() {
+    final matches = _findMatches();
+    setState(() {
+      _matches = matches;
+      _matchIndex = matches.isEmpty
+          ? -1
+          : _matchIndex.clamp(0, matches.length - 1);
+    });
+  }
+
+  void _selectMatch() {
+    if (_matchIndex < 0 || _matchIndex >= _matches.length) return;
+    final start = _matches[_matchIndex];
+    _controller.updateSelection(
+      TextSelection(
+        baseOffset: start,
+        extentOffset: start + _findText.text.length,
+      ),
+      ChangeSource.local,
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(start));
+  }
+
+  void _reveal(int offset) {
+    final render = _editorKey.currentState?.renderEditor;
+    if (render == null || !render.attached) return;
+    final rect = render.getLocalRectForCaret(TextPosition(offset: offset));
+    render.showOnScreen(
+      rect: rect.inflate(80),
+      duration: const Duration(milliseconds: 180),
+    );
+  }
+
+  void _step(int direction) {
+    if (_matches.isEmpty) return;
+    setState(() {
+      _matchIndex = (_matchIndex + direction) % _matches.length;
+      _replacedCount = null;
+    });
+    _selectMatch();
+  }
+
+  bool get _matchSelected {
+    if (_matchIndex < 0 || _matchIndex >= _matches.length) return false;
+    final sel = _controller.selection;
+    final start = _matches[_matchIndex];
+    return sel.start == start && sel.end == start + _findText.text.length;
+  }
+
+  void _replaceOne() {
+    if (_matches.isEmpty) return;
+    if (!_matchSelected) {
+      _selectMatch();
+      return;
+    }
+    final start = _matches[_matchIndex];
+    final replacement = _replaceText.text;
+    _bulkEdit = true;
+    _controller.replaceText(
+      start,
+      _findText.text.length,
+      replacement,
+      TextSelection.collapsed(offset: start + replacement.length),
+    );
+    _bulkEdit = false;
+    setState(() => _replacedCount = null);
+    _search(from: start + replacement.length);
+  }
+
+  void _replaceAll() {
+    final matches = _findMatches();
+    if (matches.isEmpty) return;
+    final length = _findText.text.length;
+    final replacement = _replaceText.text;
+    _bulkEdit = true;
+    for (final start in matches.reversed) {
+      _controller.replaceText(start, length, replacement, null);
+    }
+    _bulkEdit = false;
+    final caret = matches.first + replacement.length;
+    _controller.updateSelection(
+      TextSelection.collapsed(offset: caret),
+      ChangeSource.local,
+    );
+    setState(() => _replacedCount = matches.length);
+    _search(select: false);
+  }
+
+  // ---- Build ----------------------------------------------------------------
+
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
+    final view = _view;
+    final palette = NotePagePalette.of(view.page, luma);
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyS, control: true): _save,
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true):
+            _openFind,
+        const SingleActivator(LogicalKeyboardKey.keyH, control: true): () =>
+            _openFind(replace: true),
+        const SingleActivator(LogicalKeyboardKey.equal, control: true): () =>
+            _zoomBy(1),
+        const SingleActivator(LogicalKeyboardKey.minus, control: true): () =>
+            _zoomBy(-1),
+        const SingleActivator(LogicalKeyboardKey.digit0, control: true): () =>
+            _setView(view.copyWith(zoom: 1)),
       },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -233,14 +634,29 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
               children: [
                 _header(luma, t),
                 Divider(height: 1, thickness: 1, color: luma.border),
+                _tabs(luma, t),
                 TextFieldTapRegion(
-                  child: _Ribbon(controller: _controller, editorFocus: _focus),
+                  child: _Ribbon(
+                    controller: _controller,
+                    editorFocus: _focus,
+                    tab: _tab,
+                    view: view,
+                    findOpen: _findOpen,
+                    onView: _setView,
+                    onFind: _openFind,
+                    onLink: _editLink,
+                    onInsertText: _insertText,
+                  ),
                 ),
+                if (_findOpen) ...[
+                  Divider(height: 1, thickness: 1, color: luma.border),
+                  TextFieldTapRegion(child: _findBar(luma, t)),
+                ],
               ],
             ),
           ),
-          Expanded(child: _page(luma)),
-          _statusBar(luma, t),
+          Expanded(child: _page(luma, view, palette)),
+          _statusBar(luma, t, view),
         ],
       ),
     );
@@ -281,14 +697,11 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
         const SizedBox(width: 12),
         ValueListenableBuilder<_SaveState>(
           valueListenable: _saveState,
-          builder: (context, state, _) => Text(
-            switch (state) {
-              _SaveState.untouched => formatNoteTime(t, widget.note.updatedAt),
-              _SaveState.pending => t.notesEditorSaving,
-              _SaveState.saved => t.commonSaved,
-            },
-            style: TextStyle(color: luma.textMuted, fontSize: 12),
-          ),
+          builder: (context, state, _) => Text(switch (state) {
+            _SaveState.untouched => formatNoteTime(t, widget.note.updatedAt),
+            _SaveState.pending => t.notesEditorSaving,
+            _SaveState.saved => t.commonSaved,
+          }, style: TextStyle(color: luma.textMuted, fontSize: 12)),
         ),
         const SizedBox(width: 8),
         _RibbonButton(
@@ -300,87 +713,411 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     ),
   );
 
-  Widget _page(LumaPalette luma) => LayoutBuilder(
-    builder: (context, constraints) {
-      final narrow = constraints.maxWidth < 600;
-      final margin = narrow ? 0.0 : 28.0;
-      final width = narrow
-          ? constraints.maxWidth
-          : (constraints.maxWidth - margin * 2).clamp(0.0, _pageWidth);
-      final padding = narrow
-          ? const EdgeInsets.fromLTRB(18, 16, 18, 40)
-          : EdgeInsets.symmetric(
-              horizontal: width < 700 ? 44 : 72,
-              vertical: 56,
-            );
-      final minHeight = (constraints.maxHeight - margin * 2).clamp(
-        0.0,
-        double.infinity,
-      );
-      return SingleChildScrollView(
-        controller: _scroll,
-        padding: EdgeInsets.all(margin),
-        child: Center(
-          child: SizedBox(
-            width: width,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: minHeight),
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _focusEnd,
-                      child: DecoratedBox(
-                        decoration: narrow
-                            ? const BoxDecoration()
-                            : BoxDecoration(
-                                color: luma.surface,
-                                borderRadius: BorderRadius.circular(4),
-                                border: Border.all(color: luma.border),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.18),
-                                    blurRadius: 18,
-                                    offset: const Offset(0, 6),
-                                  ),
-                                ],
+  Widget _tabs(LumaPalette luma, L t) => Padding(
+    padding: const EdgeInsets.only(left: 8, top: 2),
+    child: Row(
+      children: [
+        for (final (tab, label) in [
+          (_RibbonTab.home, t.notesEditorTabHome),
+          (_RibbonTab.insert, t.notesEditorTabInsert),
+          (_RibbonTab.view, t.notesEditorTabView),
+        ])
+          _TabLabel(
+            label: label,
+            selected: _tab == tab,
+            onTap: () => setState(() => _tab = tab),
+          ),
+      ],
+    ),
+  );
+
+  Widget _findBar(LumaPalette luma, L t) {
+    final countLabel = _replacedCount != null
+        ? t.notesEditorReplacedCount(_replacedCount!)
+        : _findText.text.isEmpty
+        ? ''
+        : _matches.isEmpty
+        ? t.notesEditorNoMatches
+        : t.notesEditorMatchCount(_matchIndex + 1, _matches.length);
+    InputDecoration field(String hint, IconData icon) => InputDecoration(
+      hintText: hint,
+      hintStyle: TextStyle(color: luma.textMuted, fontSize: 13),
+      prefixIcon: Icon(icon, size: 17, color: luma.textMuted),
+      prefixIconConstraints: const BoxConstraints(minWidth: 32),
+      isDense: true,
+      filled: true,
+      fillColor: luma.background,
+      contentPadding: const EdgeInsets.symmetric(vertical: 9, horizontal: 8),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(6),
+        borderSide: BorderSide(color: luma.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(6),
+        borderSide: BorderSide(color: luma.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(6),
+        borderSide: BorderSide(color: luma.accent),
+      ),
+    );
+    final textStyle = TextStyle(color: luma.textPrimary, fontSize: 13);
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): _closeFind,
+        const SingleActivator(LogicalKeyboardKey.enter, shift: true): () =>
+            _step(-1),
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Wrap(
+          spacing: 4,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            _RibbonButton(
+              icon: _replaceOpen
+                  ? Icons.expand_more_rounded
+                  : Icons.chevron_right_rounded,
+              tooltip: t.notesEditorToggleReplace,
+              active: _replaceOpen,
+              onTap: () => setState(() => _replaceOpen = !_replaceOpen),
+            ),
+            SizedBox(
+              width: 230,
+              child: TextField(
+                controller: _findText,
+                focusNode: _findFocus,
+                style: textStyle,
+                decoration: field(t.notesEditorFind, Icons.search_rounded),
+                onChanged: (_) {
+                  _replacedCount = null;
+                  _search();
+                },
+                onSubmitted: (_) {
+                  _step(1);
+                  _findFocus.requestFocus();
+                },
+              ),
+            ),
+            SizedBox(
+              width: 86,
+              child: Text(
+                countLabel,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: luma.textMuted, fontSize: 12),
+              ),
+            ),
+            _RibbonButton(
+              icon: Icons.keyboard_arrow_up_rounded,
+              tooltip: t.notesEditorPreviousMatch,
+              enabled: _matches.isNotEmpty,
+              onTap: () => _step(-1),
+            ),
+            _RibbonButton(
+              icon: Icons.keyboard_arrow_down_rounded,
+              tooltip: t.notesEditorNextMatch,
+              enabled: _matches.isNotEmpty,
+              onTap: () => _step(1),
+            ),
+            _RibbonButton(
+              label: 'Aa',
+              tooltip: t.notesEditorMatchCase,
+              active: _matchCase,
+              onTap: () {
+                setState(() => _matchCase = !_matchCase);
+                _search();
+              },
+            ),
+            if (_replaceOpen) ...[
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 230,
+                child: TextField(
+                  controller: _replaceText,
+                  style: textStyle,
+                  decoration: field(
+                    t.notesEditorReplaceWith,
+                    Icons.find_replace_rounded,
+                  ),
+                  onSubmitted: (_) => _replaceOne(),
+                ),
+              ),
+              _RibbonButton(
+                label: t.notesEditorReplace,
+                tooltip: t.notesEditorReplace,
+                enabled: _matches.isNotEmpty,
+                onTap: _replaceOne,
+              ),
+              _RibbonButton(
+                label: t.notesEditorReplaceAll,
+                tooltip: t.notesEditorReplaceAll,
+                enabled: _matches.isNotEmpty,
+                onTap: _replaceAll,
+              ),
+            ],
+            _RibbonButton(
+              icon: Icons.close_rounded,
+              tooltip: t.commonClose,
+              onTap: _closeFind,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _page(LumaPalette luma, NoteViewPrefs view, NotePagePalette palette) {
+    final editor = _editorFor(palette);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final zoom = view.zoom;
+        final narrow = constraints.maxWidth < 600;
+        final framed = !narrow && view.layout == NoteLayout.print;
+        final margin = framed ? 28.0 : 0.0;
+        final width = framed
+            ? (constraints.maxWidth - margin * 2).clamp(0.0, _pageWidth * zoom)
+            : constraints.maxWidth;
+        final padding = narrow
+            ? const EdgeInsets.fromLTRB(18, 16, 18, 40)
+            : framed
+            ? EdgeInsets.symmetric(
+                horizontal: (width < 700 ? 44 : 72) * zoom,
+                vertical: 56 * zoom,
+              )
+            : const EdgeInsets.fromLTRB(48, 28, 48, 60);
+        final minHeight = (constraints.maxHeight - margin * 2).clamp(
+          0.0,
+          double.infinity,
+        );
+        final paperFill = view.page == NotePageColor.theme
+            ? const BoxDecoration()
+            : BoxDecoration(color: palette.paper);
+        final mq = MediaQuery.of(context);
+        return Container(
+          color: framed ? null : paperFill.color,
+          child: SingleChildScrollView(
+            controller: _scroll,
+            padding: EdgeInsets.all(margin),
+            child: Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerSignal: _onPointerSignal,
+              child: Center(
+                child: SizedBox(
+                  width: width,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: minHeight),
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: _focusEnd,
+                            child: DecoratedBox(
+                              decoration: framed
+                                  ? BoxDecoration(
+                                      color: palette.paper,
+                                      borderRadius: BorderRadius.circular(4),
+                                      border: Border.all(
+                                        color: view.page == NotePageColor.theme
+                                            ? luma.border
+                                            : palette.border.withValues(
+                                                alpha: 0.5,
+                                              ),
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(
+                                            alpha: 0.18,
+                                          ),
+                                          blurRadius: 18,
+                                          offset: const Offset(0, 6),
+                                        ),
+                                      ],
+                                    )
+                                  : const BoxDecoration(),
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: padding,
+                          child: MediaQuery(
+                            data: mq.copyWith(
+                              textScaler: TextScaler.linear(
+                                mq.textScaler.scale(1) * zoom,
                               ),
-                      ),
+                            ),
+                            // Superscript and subscript characters are drawn
+                            // as separate Text widgets that take their colour
+                            // from here, not from the editor's styles.
+                            child: DefaultTextStyle.merge(
+                              style: TextStyle(color: palette.text),
+                              child: editor,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  Padding(padding: padding, child: _editor),
-                ],
+                ),
               ),
             ),
           ),
-        ),
-      );
-    },
-  );
+        );
+      },
+    );
+  }
 
-  Widget _statusBar(LumaPalette luma, L t) => Container(
+  /// Ctrl + mouse wheel zooms, like in a word processor. Registering here,
+  /// below the scroll view, claims the event before the scroll view can.
+  void _onPointerSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    if (!HardwareKeyboard.instance.isControlPressed) return;
+    GestureBinding.instance.pointerSignalResolver.register(event, (e) {
+      final dy = (e as PointerScrollEvent).scrollDelta.dy;
+      if (dy != 0) _zoomBy(dy < 0 ? 1 : -1);
+    });
+  }
+
+  Widget _statusBar(LumaPalette luma, L t, NoteViewPrefs view) => Container(
     height: 28,
-    padding: const EdgeInsets.symmetric(horizontal: 14),
+    padding: const EdgeInsets.only(left: 14, right: 6),
     decoration: BoxDecoration(
       color: luma.surface,
       border: Border(top: BorderSide(color: luma.border)),
     ),
-    alignment: Alignment.centerLeft,
-    child: ValueListenableBuilder<(int, int)>(
-      valueListenable: _counts,
-      builder: (context, counts, _) => Text(
-        '${t.notesEditorWordCount(counts.$1)}  ·  '
-        '${t.notesEditorCharacterCount(counts.$2)}',
-        style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+    child: Row(
+      children: [
+        Expanded(
+          child: view.showWordCount
+              ? ValueListenableBuilder<(int, int)>(
+                  valueListenable: _counts,
+                  builder: (context, counts, _) => Text(
+                    '${t.notesEditorWordCount(counts.$1)}  ·  '
+                    '${t.notesEditorCharacterCount(counts.$2)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+        _StatusIcon(
+          icon: Icons.remove_rounded,
+          tooltip: t.notesEditorZoomOut,
+          onTap: () => _zoomBy(-1),
+        ),
+        Tooltip(
+          message: t.notesEditorZoomReset,
+          waitDuration: const Duration(milliseconds: 400),
+          child: InkWell(
+            onTap: () => _setView(view.copyWith(zoom: 1)),
+            borderRadius: BorderRadius.circular(4),
+            child: SizedBox(
+              width: 44,
+              child: Text(
+                '${(view.zoom * 100).round()}%',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+              ),
+            ),
+          ),
+        ),
+        _StatusIcon(
+          icon: Icons.add_rounded,
+          tooltip: t.notesEditorZoomIn,
+          onTap: () => _zoomBy(1),
+        ),
+      ],
+    ),
+  );
+}
+
+class _StatusIcon extends StatelessWidget {
+  const _StatusIcon({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    waitDuration: const Duration(milliseconds: 400),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(4),
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: Icon(icon, size: 15, color: context.luma.textMuted),
       ),
     ),
   );
 }
 
-DefaultStyles _editorStyles(BuildContext context, LumaPalette luma) {
+class _TabLabel extends StatefulWidget {
+  const _TabLabel({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  State<_TabLabel> createState() => _TabLabelState();
+}
+
+class _TabLabelState extends State<_TabLabel> {
+  bool _hovering = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovering = true),
+      onExit: (_) => setState(() => _hovering = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                width: 2,
+                color: widget.selected ? luma.accent : Colors.transparent,
+              ),
+            ),
+          ),
+          child: Text(
+            widget.label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: widget.selected ? FontWeight.w600 : FontWeight.w500,
+              color: widget.selected
+                  ? luma.accent
+                  : _hovering
+                  ? luma.textPrimary
+                  : luma.textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+DefaultStyles _editorStyles(BuildContext context, NotePagePalette page) {
   final base = DefaultTextStyle.of(context).style.copyWith(
-    color: luma.textPrimary,
+    color: page.text,
     fontSize: _baseFontSize,
     height: 1.55,
     decoration: TextDecoration.none,
@@ -398,6 +1135,7 @@ DefaultStyles _editorStyles(BuildContext context, LumaPalette luma) {
   }) => DefaultTextBlockStyle(style, flush, spacing, lineSpacing, decoration);
 
   return DefaultStyles(
+    color: page.text,
     h1: block(
       base.copyWith(
         fontSize: _headingSizes[1],
@@ -434,32 +1172,29 @@ DefaultStyles _editorStyles(BuildContext context, LumaPalette luma) {
       null,
     ),
     quote: block(
-      base.copyWith(color: luma.textSecondary, fontStyle: FontStyle.italic),
+      base.copyWith(color: page.secondary, fontStyle: FontStyle.italic),
       const VerticalSpacing(6, 6),
       lineSpacing: const VerticalSpacing(2, 2),
       decoration: BoxDecoration(
-        border: Border(left: BorderSide(width: 3, color: luma.accent)),
+        border: Border(left: BorderSide(width: 3, color: page.accent)),
       ),
     ),
     code: block(
-      mono.copyWith(fontSize: 13.5, height: 1.5, color: luma.textPrimary),
+      mono.copyWith(fontSize: 13.5, height: 1.5, color: page.text),
       const VerticalSpacing(6, 6),
       decoration: BoxDecoration(
-        color: luma.background,
+        color: page.codeBackground,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: luma.border),
+        border: Border.all(color: page.border),
       ),
     ),
     inlineCode: InlineCodeStyle(
-      style: mono.copyWith(fontSize: 14, color: luma.accent),
-      backgroundColor: luma.background,
+      style: mono.copyWith(fontSize: 14, color: page.accent),
+      backgroundColor: page.codeBackground,
       radius: const Radius.circular(4),
     ),
-    link: TextStyle(color: luma.accent, decoration: TextDecoration.underline),
-    placeHolder: block(
-      base.copyWith(color: luma.textMuted),
-      VerticalSpacing.zero,
-    ),
+    link: TextStyle(color: page.accent, decoration: TextDecoration.underline),
+    placeHolder: block(base.copyWith(color: page.muted), VerticalSpacing.zero),
     indent: block(base, VerticalSpacing.zero),
     align: block(base, VerticalSpacing.zero),
     leading: block(base, VerticalSpacing.zero),
@@ -468,13 +1203,31 @@ DefaultStyles _editorStyles(BuildContext context, LumaPalette luma) {
 
 const Map<int, double> _headingSizes = {1: 30, 2: 24, 3: 20};
 
-/// The Word-style toolbar. Every control reads its state from the current
-/// selection, applies to it, and hands focus straight back to the page.
+/// The Word-style toolbar under the Home / Insert / View tabs. Every
+/// formatting control reads its state from the current selection, applies to
+/// it, and hands focus straight back to the page.
 class _Ribbon extends StatefulWidget {
-  const _Ribbon({required this.controller, required this.editorFocus});
+  const _Ribbon({
+    required this.controller,
+    required this.editorFocus,
+    required this.tab,
+    required this.view,
+    required this.findOpen,
+    required this.onView,
+    required this.onFind,
+    required this.onLink,
+    required this.onInsertText,
+  });
 
   final QuillController controller;
   final FocusNode editorFocus;
+  final _RibbonTab tab;
+  final NoteViewPrefs view;
+  final bool findOpen;
+  final ValueChanged<NoteViewPrefs> onView;
+  final VoidCallback onFind;
+  final VoidCallback onLink;
+  final ValueChanged<String> onInsertText;
 
   @override
   State<_Ribbon> createState() => _RibbonState();
@@ -508,7 +1261,10 @@ class _RibbonState extends State<_Ribbon> {
       controller.addListener(_onControllerChanged);
       _read();
       _built = null;
-    } else if (oldWidget.editorFocus != widget.editorFocus) {
+    } else if (oldWidget.editorFocus != widget.editorFocus ||
+        oldWidget.tab != widget.tab ||
+        oldWidget.view != widget.view ||
+        oldWidget.findOpen != widget.findOpen) {
       _built = null;
     }
   }
@@ -555,6 +1311,17 @@ class _RibbonState extends State<_Ribbon> {
         : attribute,
   );
 
+  /// Sub- and superscript share one attribute, so turning one on replaces
+  /// the other and pressing the active one turns it off.
+  void _toggleScript(Style style, Attribute<String?> attribute) {
+    final current = style.attributes[Attribute.script.key]?.value;
+    _apply(
+      current == attribute.value
+          ? Attribute.clone(Attribute.script, null)
+          : attribute,
+    );
+  }
+
   void _toggleList(Style style, Attribute<String?> attribute) {
     final current = style.attributes[Attribute.list.key]?.value;
     final isChecklist = attribute.value == Attribute.unchecked.value;
@@ -582,8 +1349,26 @@ class _RibbonState extends State<_Ribbon> {
   Widget build(BuildContext context) => _built ??= _buildRibbon(context);
 
   Widget _buildRibbon(BuildContext context) {
-    final luma = context.luma;
     final t = L.of(context);
+    return SizedBox(
+      height: 44,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        child: Row(
+          key: ValueKey(widget.tab),
+          children: switch (widget.tab) {
+            _RibbonTab.home => _homeTab(context, t),
+            _RibbonTab.insert => _insertTab(context, t),
+            _RibbonTab.view => _viewTab(context, t),
+          },
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _homeTab(BuildContext context, L t) {
+    final luma = context.luma;
     final editorFocus = widget.editorFocus;
     final style = _style;
     final attrs = style.attributes;
@@ -591,212 +1376,427 @@ class _RibbonState extends State<_Ribbon> {
     final list = attrs[Attribute.list.key]?.value;
     final align = attrs[Attribute.align.key]?.value;
     final size = attrs[Attribute.size.key]?.value;
+    final script = attrs[Attribute.script.key]?.value;
+    final font = attrs[Attribute.font.key]?.value as String?;
+    final lineHeight = (attrs[Attribute.lineHeight.key]?.value as num?)
+        ?.toDouble();
     final shownSize =
         double.tryParse('$size')?.round() ??
         (_headingSizes[header] ?? _baseFontSize).round();
     final color = noteColor(attrs[Attribute.color.key]?.value);
     final highlight = noteColor(attrs[Attribute.background.key]?.value);
+    final fonts = _fontChoices(t);
+    final fontLabel = font == null
+        ? t.notesEditorDefaultFont
+        : fonts.where((f) => f.$1 == font).firstOrNull?.$2 ?? font;
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      child: Row(
-        children: [
-          _RibbonButton(
-            icon: Icons.undo_rounded,
-            tooltip: t.commonUndo,
-            enabled: _hasUndo,
-            onTap: () {
-              controller.undo();
-              editorFocus.requestFocus();
-            },
+    return [
+      _RibbonButton(
+        icon: Icons.undo_rounded,
+        tooltip: t.commonUndo,
+        enabled: _hasUndo,
+        onTap: () {
+          controller.undo();
+          editorFocus.requestFocus();
+        },
+      ),
+      _RibbonButton(
+        icon: Icons.redo_rounded,
+        tooltip: t.commonRedo,
+        enabled: _hasRedo,
+        onTap: () {
+          controller.redo();
+          editorFocus.requestFocus();
+        },
+      ),
+      const _RibbonDivider(),
+      _RibbonMenu(
+        tooltip: t.notesEditorTextStyle,
+        width: 132,
+        label: header == null || header > 3
+            ? t.notesEditorNormalText
+            : t.notesEditorHeading(header),
+        items: [
+          _MenuEntry(
+            label: t.notesEditorNormalText,
+            selected: header == null,
+            style: const TextStyle(fontSize: 14),
+            onTap: () => _apply(Attribute.header),
           ),
-          _RibbonButton(
-            icon: Icons.redo_rounded,
-            tooltip: t.commonRedo,
-            enabled: _hasRedo,
-            onTap: () {
-              controller.redo();
-              editorFocus.requestFocus();
-            },
-          ),
-          const _RibbonDivider(),
-          _RibbonMenu(
-            tooltip: t.notesEditorTextStyle,
-            width: 132,
-            label: header == null || header > 3
-                ? t.notesEditorNormalText
-                : t.notesEditorHeading(header),
-            items: [
-              _MenuEntry(
-                label: t.notesEditorNormalText,
-                selected: header == null,
-                style: const TextStyle(fontSize: 14),
-                onTap: () => _apply(Attribute.header),
+          for (final level in const [1, 2, 3])
+            _MenuEntry(
+              label: t.notesEditorHeading(level),
+              selected: header == level,
+              style: TextStyle(
+                fontSize: 14 + (4 - level) * 3.0,
+                fontWeight: FontWeight.w700,
               ),
-              for (final level in const [1, 2, 3])
-                _MenuEntry(
-                  label: t.notesEditorHeading(level),
-                  selected: header == level,
-                  style: TextStyle(
-                    fontSize: 14 + (4 - level) * 3.0,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  onTap: () => _apply(
-                    switch (level) {
-                      1 => Attribute.h1,
-                      2 => Attribute.h2,
-                      _ => Attribute.h3,
-                    },
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(width: 6),
-          _RibbonMenu(
-            tooltip: t.notesEditorFontSize,
-            width: 64,
-            label: '$shownSize',
-            items: [
-              for (final s in _fontSizes)
-                _MenuEntry(
-                  label: '$s',
-                  selected: shownSize == s,
-                  onTap: () => _apply(
-                    SizeAttribute(
-                      s == _baseFontSize && header == null ? null : '$s',
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const _RibbonDivider(),
-          _RibbonButton(
-            icon: Icons.format_bold_rounded,
-            tooltip: t.notesEditorBold,
-            active: attrs.containsKey(Attribute.bold.key),
-            onTap: () => _toggle(style, Attribute.bold),
-          ),
-          _RibbonButton(
-            icon: Icons.format_italic_rounded,
-            tooltip: t.notesEditorItalic,
-            active: attrs.containsKey(Attribute.italic.key),
-            onTap: () => _toggle(style, Attribute.italic),
-          ),
-          _RibbonButton(
-            icon: Icons.format_underlined_rounded,
-            tooltip: t.notesEditorUnderline,
-            active: attrs.containsKey(Attribute.underline.key),
-            onTap: () => _toggle(style, Attribute.underline),
-          ),
-          _RibbonButton(
-            icon: Icons.strikethrough_s_rounded,
-            tooltip: t.notesEditorStrikethrough,
-            active: attrs.containsKey(Attribute.strikeThrough.key),
-            onTap: () => _toggle(style, Attribute.strikeThrough),
-          ),
-          const SizedBox(width: 4),
-          _ColorMenu(
-            icon: Icons.format_color_text_rounded,
-            tooltip: t.notesEditorTextColor,
-            bar: color ?? luma.textPrimary,
-            colors: _textColors,
-            resetLabel: t.notesEditorAutomaticColor,
-            onPick: (hex) => _apply(ColorAttribute(hex)),
-          ),
-          _ColorMenu(
-            icon: Icons.border_color_rounded,
-            tooltip: t.notesEditorHighlight,
-            bar: highlight ?? const Color(0xFFFFEB3B),
-            colors: _highlightColors,
-            resetLabel: t.notesEditorNoHighlight,
-            onPick: (hex) => _apply(BackgroundAttribute(hex)),
-          ),
-          const _RibbonDivider(),
-          _RibbonButton(
-            icon: Icons.format_list_bulleted_rounded,
-            tooltip: t.notesEditorBulletList,
-            active: list == Attribute.ul.value,
-            onTap: () => _toggleList(style, Attribute.ul),
-          ),
-          _RibbonButton(
-            icon: Icons.format_list_numbered_rounded,
-            tooltip: t.notesEditorNumberedList,
-            active: list == Attribute.ol.value,
-            onTap: () => _toggleList(style, Attribute.ol),
-          ),
-          _RibbonButton(
-            icon: Icons.checklist_rounded,
-            tooltip: t.notesEditorChecklist,
-            active:
-                list == Attribute.checked.value ||
-                list == Attribute.unchecked.value,
-            onTap: () => _toggleList(style, Attribute.unchecked),
-          ),
-          const _RibbonDivider(),
-          _RibbonButton(
-            icon: Icons.format_align_left_rounded,
-            tooltip: t.notesEditorAlignLeft,
-            active: align == null || align == 'left',
-            onTap: () => _apply(Attribute.clone(Attribute.leftAlignment, null)),
-          ),
-          _RibbonButton(
-            icon: Icons.format_align_center_rounded,
-            tooltip: t.notesEditorAlignCenter,
-            active: align == 'center',
-            onTap: () => _apply(Attribute.centerAlignment),
-          ),
-          _RibbonButton(
-            icon: Icons.format_align_right_rounded,
-            tooltip: t.notesEditorAlignRight,
-            active: align == 'right',
-            onTap: () => _apply(Attribute.rightAlignment),
-          ),
-          _RibbonButton(
-            icon: Icons.format_align_justify_rounded,
-            tooltip: t.notesEditorJustify,
-            active: align == 'justify',
-            onTap: () => _apply(Attribute.justifyAlignment),
-          ),
-          const _RibbonDivider(),
-          _RibbonButton(
-            icon: Icons.format_indent_decrease_rounded,
-            tooltip: t.notesEditorIndentLess,
-            onTap: () {
-              controller.indentSelection(false);
-              editorFocus.requestFocus();
-            },
-          ),
-          _RibbonButton(
-            icon: Icons.format_indent_increase_rounded,
-            tooltip: t.notesEditorIndentMore,
-            onTap: () {
-              controller.indentSelection(true);
-              editorFocus.requestFocus();
-            },
-          ),
-          const _RibbonDivider(),
-          _RibbonButton(
-            icon: Icons.format_quote_rounded,
-            tooltip: t.notesEditorQuote,
-            active: attrs.containsKey(Attribute.blockQuote.key),
-            onTap: () => _toggle(style, Attribute.blockQuote),
-          ),
-          _RibbonButton(
-            icon: Icons.code_rounded,
-            tooltip: t.notesEditorCodeBlock,
-            active: attrs.containsKey(Attribute.codeBlock.key),
-            onTap: () => _toggle(style, Attribute.codeBlock),
-          ),
-          const _RibbonDivider(),
-          _RibbonButton(
-            icon: Icons.format_clear_rounded,
-            tooltip: t.notesEditorClearFormatting,
-            onTap: _clearFormatting,
-          ),
+              onTap: () => _apply(switch (level) {
+                1 => Attribute.h1,
+                2 => Attribute.h2,
+                _ => Attribute.h3,
+              }),
+            ),
         ],
       ),
+      const SizedBox(width: 6),
+      _RibbonMenu(
+        tooltip: t.notesEditorFont,
+        width: 132,
+        label: fontLabel,
+        labelStyle: font == null ? null : TextStyle(fontFamily: font),
+        items: [
+          _MenuEntry(
+            label: t.notesEditorDefaultFont,
+            selected: font == null,
+            onTap: () => _apply(const FontAttribute(null)),
+          ),
+          for (final (family, label) in fonts)
+            _MenuEntry(
+              label: label,
+              selected: font == family,
+              style: TextStyle(fontSize: 14, fontFamily: family),
+              onTap: () => _apply(FontAttribute(family)),
+            ),
+        ],
+      ),
+      const SizedBox(width: 6),
+      _RibbonMenu(
+        tooltip: t.notesEditorFontSize,
+        width: 64,
+        label: '$shownSize',
+        items: [
+          for (final s in _fontSizes)
+            _MenuEntry(
+              label: '$s',
+              selected: shownSize == s,
+              onTap: () => _apply(
+                SizeAttribute(
+                  s == _baseFontSize && header == null ? null : '$s',
+                ),
+              ),
+            ),
+        ],
+      ),
+      const _RibbonDivider(),
+      _RibbonButton(
+        icon: Icons.format_bold_rounded,
+        tooltip: t.notesEditorBold,
+        active: attrs.containsKey(Attribute.bold.key),
+        onTap: () => _toggle(style, Attribute.bold),
+      ),
+      _RibbonButton(
+        icon: Icons.format_italic_rounded,
+        tooltip: t.notesEditorItalic,
+        active: attrs.containsKey(Attribute.italic.key),
+        onTap: () => _toggle(style, Attribute.italic),
+      ),
+      _RibbonButton(
+        icon: Icons.format_underlined_rounded,
+        tooltip: t.notesEditorUnderline,
+        active: attrs.containsKey(Attribute.underline.key),
+        onTap: () => _toggle(style, Attribute.underline),
+      ),
+      _RibbonButton(
+        icon: Icons.strikethrough_s_rounded,
+        tooltip: t.notesEditorStrikethrough,
+        active: attrs.containsKey(Attribute.strikeThrough.key),
+        onTap: () => _toggle(style, Attribute.strikeThrough),
+      ),
+      _RibbonButton(
+        icon: Icons.subscript_rounded,
+        tooltip: t.notesEditorSubscript,
+        active: script == Attribute.subscript.value,
+        onTap: () => _toggleScript(style, Attribute.subscript),
+      ),
+      _RibbonButton(
+        icon: Icons.superscript_rounded,
+        tooltip: t.notesEditorSuperscript,
+        active: script == Attribute.superscript.value,
+        onTap: () => _toggleScript(style, Attribute.superscript),
+      ),
+      const SizedBox(width: 4),
+      _ColorMenu(
+        icon: Icons.format_color_text_rounded,
+        tooltip: t.notesEditorTextColor,
+        bar: color ?? luma.textPrimary,
+        colors: _textColors,
+        resetLabel: t.notesEditorAutomaticColor,
+        onPick: (hex) => _apply(ColorAttribute(hex)),
+      ),
+      _ColorMenu(
+        icon: Icons.border_color_rounded,
+        tooltip: t.notesEditorHighlight,
+        bar: highlight ?? const Color(0xFFFFEB3B),
+        colors: _highlightColors,
+        resetLabel: t.notesEditorNoHighlight,
+        onPick: (hex) => _apply(BackgroundAttribute(hex)),
+      ),
+      const _RibbonDivider(),
+      _RibbonButton(
+        icon: Icons.format_list_bulleted_rounded,
+        tooltip: t.notesEditorBulletList,
+        active: list == Attribute.ul.value,
+        onTap: () => _toggleList(style, Attribute.ul),
+      ),
+      _RibbonButton(
+        icon: Icons.format_list_numbered_rounded,
+        tooltip: t.notesEditorNumberedList,
+        active: list == Attribute.ol.value,
+        onTap: () => _toggleList(style, Attribute.ol),
+      ),
+      _RibbonButton(
+        icon: Icons.checklist_rounded,
+        tooltip: t.notesEditorChecklist,
+        active:
+            list == Attribute.checked.value ||
+            list == Attribute.unchecked.value,
+        onTap: () => _toggleList(style, Attribute.unchecked),
+      ),
+      const _RibbonDivider(),
+      _RibbonButton(
+        icon: Icons.format_align_left_rounded,
+        tooltip: t.notesEditorAlignLeft,
+        active: align == null || align == 'left',
+        onTap: () => _apply(Attribute.clone(Attribute.leftAlignment, null)),
+      ),
+      _RibbonButton(
+        icon: Icons.format_align_center_rounded,
+        tooltip: t.notesEditorAlignCenter,
+        active: align == 'center',
+        onTap: () => _apply(Attribute.centerAlignment),
+      ),
+      _RibbonButton(
+        icon: Icons.format_align_right_rounded,
+        tooltip: t.notesEditorAlignRight,
+        active: align == 'right',
+        onTap: () => _apply(Attribute.rightAlignment),
+      ),
+      _RibbonButton(
+        icon: Icons.format_align_justify_rounded,
+        tooltip: t.notesEditorJustify,
+        active: align == 'justify',
+        onTap: () => _apply(Attribute.justifyAlignment),
+      ),
+      _IconMenu(
+        icon: Icons.format_line_spacing_rounded,
+        tooltip: t.notesEditorLineSpacing,
+        active: lineHeight != null,
+        items: () => [
+          _MenuEntry(
+            label: t.notesEditorDefaultSpacing,
+            selected: lineHeight == null,
+            onTap: () => _apply(const LineHeightAttribute()),
+          ),
+          for (final spacing in _lineSpacings)
+            _MenuEntry(
+              label: spacing.toStringAsFixed(spacing == 1.15 ? 2 : 1),
+              selected: lineHeight == spacing,
+              onTap: () => _apply(LineHeightAttribute(lineHeight: spacing)),
+            ),
+        ],
+      ),
+      const _RibbonDivider(),
+      _RibbonButton(
+        icon: Icons.format_indent_decrease_rounded,
+        tooltip: t.notesEditorIndentLess,
+        onTap: () {
+          controller.indentSelection(false);
+          editorFocus.requestFocus();
+        },
+      ),
+      _RibbonButton(
+        icon: Icons.format_indent_increase_rounded,
+        tooltip: t.notesEditorIndentMore,
+        onTap: () {
+          controller.indentSelection(true);
+          editorFocus.requestFocus();
+        },
+      ),
+      const _RibbonDivider(),
+      _RibbonButton(
+        icon: Icons.format_quote_rounded,
+        tooltip: t.notesEditorQuote,
+        active: attrs.containsKey(Attribute.blockQuote.key),
+        onTap: () => _toggle(style, Attribute.blockQuote),
+      ),
+      _RibbonButton(
+        icon: Icons.code_rounded,
+        tooltip: t.notesEditorCodeBlock,
+        active: attrs.containsKey(Attribute.codeBlock.key),
+        onTap: () => _toggle(style, Attribute.codeBlock),
+      ),
+      const _RibbonDivider(),
+      _RibbonButton(
+        icon: Icons.format_clear_rounded,
+        tooltip: t.notesEditorClearFormatting,
+        onTap: _clearFormatting,
+      ),
+      _RibbonButton(
+        icon: Icons.search_rounded,
+        tooltip: t.notesEditorFindReplace,
+        active: widget.findOpen,
+        onTap: widget.onFind,
+      ),
+    ];
+  }
+
+  List<Widget> _insertTab(BuildContext context, L t) {
+    final attrs = _style.attributes;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    String format(DateFormat Function(String? locale) make, DateTime when) {
+      try {
+        return make(locale).format(when);
+      } catch (_) {
+        return make(null).format(when);
+      }
+    }
+
+    return [
+      _RibbonButton(
+        icon: Icons.link_rounded,
+        label: t.notesEditorLink,
+        tooltip: t.notesEditorLinkTooltip,
+        active: attrs.containsKey(Attribute.link.key),
+        onTap: widget.onLink,
+      ),
+      _IconMenu(
+        icon: Icons.event_rounded,
+        label: t.notesEditorDateTime,
+        tooltip: t.notesEditorDateTime,
+        items: () {
+          final now = DateTime.now();
+          return [
+            for (final make in <DateFormat Function(String?)>[
+              DateFormat.yMMMMd,
+              DateFormat.yMMMMEEEEd,
+              DateFormat.yMd,
+              DateFormat.jm,
+              (l) => DateFormat.yMd(l).add_jm(),
+            ])
+              () {
+                final text = format(make, now);
+                return _MenuEntry(
+                  label: text,
+                  onTap: () => widget.onInsertText(text),
+                );
+              }(),
+          ];
+        },
+      ),
+      _SymbolMenu(label: t.notesEditorSymbol, onPick: widget.onInsertText),
+      const _RibbonDivider(),
+      _RibbonButton(
+        icon: Icons.data_object_rounded,
+        label: t.notesEditorInlineCode,
+        tooltip: t.notesEditorInlineCode,
+        active: attrs.containsKey(Attribute.inlineCode.key),
+        onTap: () => _toggle(_style, Attribute.inlineCode),
+      ),
+      _RibbonButton(
+        icon: Icons.checklist_rounded,
+        label: t.notesEditorChecklist,
+        tooltip: t.notesEditorChecklist,
+        active:
+            attrs[Attribute.list.key]?.value == Attribute.checked.value ||
+            attrs[Attribute.list.key]?.value == Attribute.unchecked.value,
+        onTap: () => _toggleList(_style, Attribute.unchecked),
+      ),
+      _RibbonButton(
+        icon: Icons.code_rounded,
+        label: t.notesEditorCodeBlock,
+        tooltip: t.notesEditorCodeBlock,
+        active: attrs.containsKey(Attribute.codeBlock.key),
+        onTap: () => _toggle(_style, Attribute.codeBlock),
+      ),
+      _RibbonButton(
+        icon: Icons.format_quote_rounded,
+        label: t.notesEditorQuote,
+        tooltip: t.notesEditorQuote,
+        active: attrs.containsKey(Attribute.blockQuote.key),
+        onTap: () => _toggle(_style, Attribute.blockQuote),
+      ),
+    ];
+  }
+
+  List<Widget> _viewTab(BuildContext context, L t) {
+    final luma = context.luma;
+    final view = widget.view;
+    Widget swatch(NotePageColor page) => Container(
+      width: 16,
+      height: 16,
+      decoration: BoxDecoration(
+        color: NotePagePalette.of(page, luma).paper,
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: luma.textMuted.withValues(alpha: 0.6)),
+      ),
     );
+    return [
+      _RibbonCaption(t.notesEditorPageColor),
+      for (final (page, label) in [
+        (NotePageColor.theme, t.notesEditorPageTheme),
+        (NotePageColor.white, t.notesEditorPageWhite),
+        (NotePageColor.sepia, t.notesEditorPageSepia),
+      ])
+        _RibbonButton(
+          leading: swatch(page),
+          label: label,
+          tooltip: '${t.notesEditorPageColor}: $label',
+          active: view.page == page,
+          onTap: () => widget.onView(view.copyWith(page: page)),
+        ),
+      const _RibbonDivider(),
+      _RibbonButton(
+        icon: Icons.article_outlined,
+        label: t.notesEditorPrintLayout,
+        tooltip: t.notesEditorPrintLayout,
+        active: view.layout == NoteLayout.print,
+        onTap: () => widget.onView(view.copyWith(layout: NoteLayout.print)),
+      ),
+      _RibbonButton(
+        icon: Icons.web_asset_rounded,
+        label: t.notesEditorWebLayout,
+        tooltip: t.notesEditorWebLayout,
+        active: view.layout == NoteLayout.web,
+        onTap: () => widget.onView(view.copyWith(layout: NoteLayout.web)),
+      ),
+      const _RibbonDivider(),
+      _RibbonCaption(t.notesEditorZoom),
+      _RibbonButton(
+        icon: Icons.zoom_out_rounded,
+        tooltip: t.notesEditorZoomOut,
+        enabled: view.zoom > NoteViewPrefs.zoomSteps.first,
+        onTap: () => widget.onView(view.copyWith(zoom: view.stepZoom(-1))),
+      ),
+      _RibbonMenu(
+        tooltip: t.notesEditorZoom,
+        width: 72,
+        label: '${(view.zoom * 100).round()}%',
+        items: [
+          for (final z in NoteViewPrefs.zoomSteps)
+            _MenuEntry(
+              label: '${(z * 100).round()}%',
+              selected: z == view.zoom,
+              onTap: () => widget.onView(view.copyWith(zoom: z)),
+            ),
+        ],
+      ),
+      _RibbonButton(
+        icon: Icons.zoom_in_rounded,
+        tooltip: t.notesEditorZoomIn,
+        enabled: view.zoom < NoteViewPrefs.zoomSteps.last,
+        onTap: () => widget.onView(view.copyWith(zoom: view.stepZoom(1))),
+      ),
+      const _RibbonDivider(),
+      _RibbonButton(
+        icon: Icons.numbers_rounded,
+        label: t.notesEditorShowWordCount,
+        tooltip: t.notesEditorShowWordCount,
+        active: view.showWordCount,
+        onTap: () =>
+            widget.onView(view.copyWith(showWordCount: !view.showWordCount)),
+      ),
+    ];
   }
 }
 
@@ -812,16 +1812,36 @@ class _RibbonDivider extends StatelessWidget {
   );
 }
 
+class _RibbonCaption extends StatelessWidget {
+  const _RibbonCaption(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 4, right: 6),
+    child: Text(
+      text,
+      style: TextStyle(color: context.luma.textMuted, fontSize: 12),
+    ),
+  );
+}
+
+/// A ribbon button: an icon, an icon with a label, or a label alone.
 class _RibbonButton extends StatelessWidget {
   const _RibbonButton({
-    required this.icon,
     required this.tooltip,
     required this.onTap,
+    this.icon,
+    this.leading,
+    this.label,
     this.active = false,
     this.enabled = true,
   });
 
-  final IconData icon;
+  final IconData? icon;
+  final Widget? leading;
+  final String? label;
   final String tooltip;
   final VoidCallback onTap;
   final bool active;
@@ -833,6 +1853,8 @@ class _RibbonButton extends StatelessWidget {
     waitDuration: const Duration(milliseconds: 400),
     child: _RibbonButtonFace(
       icon: icon,
+      leading: leading,
+      label: label,
       onTap: onTap,
       active: active,
       enabled: enabled,
@@ -844,13 +1866,19 @@ class _RibbonButton extends StatelessWidget {
 /// hovering rebuilds only this and not the Tooltip.
 class _RibbonButtonFace extends StatefulWidget {
   const _RibbonButtonFace({
-    required this.icon,
     required this.onTap,
     required this.active,
     required this.enabled,
+    this.icon,
+    this.leading,
+    this.label,
+    this.trailing,
   });
 
-  final IconData icon;
+  final IconData? icon;
+  final Widget? leading;
+  final String? label;
+  final Widget? trailing;
   final VoidCallback onTap;
   final bool active;
   final bool enabled;
@@ -870,6 +1898,12 @@ class _RibbonButtonFaceState extends State<_RibbonButtonFace> {
         : widget.active
         ? luma.accent
         : luma.textSecondary;
+    final lead =
+        widget.leading ??
+        (widget.icon == null
+            ? null
+            : Icon(widget.icon, size: 20, color: color));
+    final label = widget.label;
     return MouseRegion(
       cursor: widget.enabled
           ? SystemMouseCursors.click
@@ -881,9 +1915,12 @@ class _RibbonButtonFaceState extends State<_RibbonButtonFace> {
         onTap: widget.enabled ? widget.onTap : null,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 110),
-          width: 34,
+          width: label == null ? 34 : null,
           height: 34,
           margin: const EdgeInsets.symmetric(horizontal: 1),
+          padding: label == null
+              ? null
+              : EdgeInsets.only(left: lead == null ? 10 : 8, right: 10),
           decoration: BoxDecoration(
             color: widget.active
                 ? luma.accentSubtle
@@ -892,7 +1929,26 @@ class _RibbonButtonFaceState extends State<_RibbonButtonFace> {
                       : Colors.transparent),
             borderRadius: BorderRadius.circular(6),
           ),
-          child: Icon(widget.icon, size: 20, color: color),
+          child: label == null
+              ? Center(child: lead)
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (lead != null) ...[lead, const SizedBox(width: 6)],
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: !widget.enabled
+                            ? color
+                            : widget.active
+                            ? luma.accent
+                            : luma.textPrimary,
+                        fontSize: 13,
+                      ),
+                    ),
+                    ?widget.trailing,
+                  ],
+                ),
         ),
       ),
     );
@@ -913,41 +1969,49 @@ class _MenuEntry {
   final TextStyle? style;
 }
 
-/// A dropdown field in the ribbon (text style, font size).
+List<Widget> _menuItems(
+  LumaPalette luma,
+  List<_MenuEntry> items,
+  double width,
+) => [
+  for (final item in items)
+    MenuItemButton(
+      onPressed: item.onTap,
+      style: MenuItemButton.styleFrom(
+        backgroundColor: item.selected ? luma.accentSubtle : null,
+        minimumSize: Size(width, 36),
+      ),
+      child: Text(
+        item.label,
+        style: (item.style ?? const TextStyle(fontSize: 14)).copyWith(
+          color: item.selected ? luma.accent : luma.textPrimary,
+        ),
+      ),
+    ),
+];
+
+/// A dropdown field in the ribbon (text style, font, size, zoom).
 class _RibbonMenu extends StatelessWidget {
   const _RibbonMenu({
     required this.tooltip,
     required this.label,
     required this.width,
     required this.items,
+    this.labelStyle,
   });
 
   final String tooltip;
   final String label;
   final double width;
   final List<_MenuEntry> items;
+  final TextStyle? labelStyle;
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
     return MenuAnchor(
       style: _menuStyle(luma),
-      menuChildren: [
-        for (final item in items)
-          MenuItemButton(
-            onPressed: item.onTap,
-            style: MenuItemButton.styleFrom(
-              backgroundColor: item.selected ? luma.accentSubtle : null,
-              minimumSize: Size(width + 40, 36),
-            ),
-            child: Text(
-              item.label,
-              style: (item.style ?? const TextStyle(fontSize: 14)).copyWith(
-                color: item.selected ? luma.accent : luma.textPrimary,
-              ),
-            ),
-          ),
-      ],
+      menuChildren: _menuItems(luma, items, width + 40),
       builder: (context, menu, _) => Tooltip(
         message: tooltip,
         waitDuration: const Duration(milliseconds: 400),
@@ -972,7 +2036,10 @@ class _RibbonMenu extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: luma.textPrimary, fontSize: 13),
+                      style: (labelStyle ?? const TextStyle()).copyWith(
+                        color: luma.textPrimary,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
                   Icon(
@@ -983,6 +2050,158 @@ class _RibbonMenu extends StatelessWidget {
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A ribbon button that opens a list. Its entries are built each time it
+/// opens, so ones that show the current time are never stale.
+class _IconMenu extends StatefulWidget {
+  const _IconMenu({
+    required this.icon,
+    required this.tooltip,
+    required this.items,
+    this.label,
+    this.active = false,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final String? label;
+  final bool active;
+  final List<_MenuEntry> Function() items;
+
+  @override
+  State<_IconMenu> createState() => _IconMenuState();
+}
+
+class _IconMenuState extends State<_IconMenu> {
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return MenuAnchor(
+      style: _menuStyle(luma),
+      onOpen: () => setState(() {}),
+      menuChildren: _menuItems(luma, widget.items(), 140),
+      builder: (context, menu, _) => Tooltip(
+        message: widget.tooltip,
+        waitDuration: const Duration(milliseconds: 400),
+        child: _RibbonButtonFace(
+          icon: widget.icon,
+          label: widget.label,
+          active: widget.active,
+          enabled: true,
+          trailing: Icon(
+            Icons.arrow_drop_down_rounded,
+            size: 18,
+            color: luma.textSecondary,
+          ),
+          onTap: () => menu.isOpen ? menu.close() : menu.open(),
+        ),
+      ),
+    );
+  }
+}
+
+/// The Insert tab's symbol picker: a grid of characters Word users reach
+/// for that keyboards rarely have.
+class _SymbolMenu extends StatefulWidget {
+  const _SymbolMenu({required this.label, required this.onPick});
+
+  final String label;
+  final ValueChanged<String> onPick;
+
+  @override
+  State<_SymbolMenu> createState() => _SymbolMenuState();
+}
+
+class _SymbolMenuState extends State<_SymbolMenu> {
+  final MenuController _menu = MenuController();
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return MenuAnchor(
+      controller: _menu,
+      style: _menuStyle(luma),
+      menuChildren: [
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: SizedBox(
+            width: 8 * 34.0,
+            child: Wrap(
+              children: [
+                for (final symbol in _symbols)
+                  _SymbolCell(
+                    symbol: symbol,
+                    onTap: () {
+                      _menu.close();
+                      widget.onPick(symbol);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+      builder: (context, menu, _) => Tooltip(
+        message: widget.label,
+        waitDuration: const Duration(milliseconds: 400),
+        child: _RibbonButtonFace(
+          icon: Icons.emoji_symbols_rounded,
+          label: widget.label,
+          active: false,
+          enabled: true,
+          trailing: Icon(
+            Icons.arrow_drop_down_rounded,
+            size: 18,
+            color: luma.textSecondary,
+          ),
+          onTap: () => menu.isOpen ? menu.close() : menu.open(),
+        ),
+      ),
+    );
+  }
+}
+
+class _SymbolCell extends StatefulWidget {
+  const _SymbolCell({required this.symbol, required this.onTap});
+
+  final String symbol;
+  final VoidCallback onTap;
+
+  @override
+  State<_SymbolCell> createState() => _SymbolCellState();
+}
+
+class _SymbolCellState extends State<_SymbolCell> {
+  bool _hovering = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovering = true),
+      onExit: (_) => setState(() => _hovering = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: Container(
+          width: 32,
+          height: 32,
+          margin: const EdgeInsets.all(1),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: _hovering ? luma.surfaceHover : Colors.transparent,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: luma.border.withValues(alpha: 0.6)),
+          ),
+          child: Text(
+            widget.symbol,
+            style: TextStyle(color: luma.textPrimary, fontSize: 16),
           ),
         ),
       ),
@@ -1121,6 +2340,104 @@ class _Swatch extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _LinkResult {
+  const _LinkResult({this.text = '', this.url = '', this.remove = false});
+
+  final String text;
+  final String url;
+  final bool remove;
+}
+
+class _LinkDialog extends StatefulWidget {
+  const _LinkDialog({
+    required this.text,
+    required this.url,
+    required this.canRemove,
+  });
+
+  final String text;
+  final String url;
+  final bool canRemove;
+
+  @override
+  State<_LinkDialog> createState() => _LinkDialogState();
+}
+
+class _LinkDialogState extends State<_LinkDialog> {
+  late final TextEditingController _text = TextEditingController(
+    text: widget.text,
+  );
+  late final TextEditingController _url = TextEditingController(
+    text: widget.url,
+  );
+  bool _invalid = false;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _url.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final url = normalizeNoteLink(_url.text);
+    if (url == null) {
+      setState(() => _invalid = true);
+      return;
+    }
+    Navigator.of(context).pop(_LinkResult(text: _text.text.trim(), url: url));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = L.of(context);
+    return AlertDialog(
+      title: Text(t.notesEditorLink),
+      content: SizedBox(
+        width: 380,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _text,
+              decoration: InputDecoration(labelText: t.notesEditorLinkText),
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _url,
+              autofocus: true,
+              keyboardType: TextInputType.url,
+              decoration: InputDecoration(
+                labelText: t.notesEditorLinkAddress,
+                hintText: 'https://',
+                errorText: _invalid ? t.notesEditorLinkInvalid : null,
+              ),
+              onChanged: (_) {
+                if (_invalid) setState(() => _invalid = false);
+              },
+              onSubmitted: (_) => _submit(),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        if (widget.canRemove)
+          TextButton(
+            onPressed: () =>
+                Navigator.of(context).pop(const _LinkResult(remove: true)),
+            child: Text(t.notesEditorRemoveLink),
+          ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t.commonCancel),
+        ),
+        FilledButton(onPressed: _submit, child: Text(t.commonOk)),
+      ],
+    );
+  }
 }
 
 MenuStyle _menuStyle(LumaPalette luma) => MenuStyle(

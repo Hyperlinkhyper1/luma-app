@@ -5447,6 +5447,67 @@
       }
     }
   },
+  "notesEditorTabHome": "Home",
+  "notesEditorTabInsert": "Insert",
+  "notesEditorTabView": "View",
+  "notesEditorFont": "Font",
+  "notesEditorDefaultFont": "Default",
+  "notesEditorFontSans": "Sans serif",
+  "notesEditorFontSerif": "Serif",
+  "notesEditorFontMono": "Monospace",
+  "notesEditorSubscript": "Subscript",
+  "notesEditorSuperscript": "Superscript",
+  "notesEditorLineSpacing": "Line spacing",
+  "notesEditorDefaultSpacing": "Default",
+  "notesEditorFindReplace": "Find and replace (Ctrl+F)",
+  "notesEditorFind": "Find",
+  "notesEditorReplaceWith": "Replace with",
+  "notesEditorReplace": "Replace",
+  "notesEditorReplaceAll": "Replace all",
+  "notesEditorMatchCase": "Match case",
+  "notesEditorMatchCount": "{current} of {total}",
+  "@notesEditorMatchCount": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "notesEditorNoMatches": "No results",
+  "notesEditorReplacedCount": "{count, plural, =1{1 replaced} other{{count} replaced}}",
+  "@notesEditorReplacedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notesEditorPreviousMatch": "Previous result",
+  "notesEditorNextMatch": "Next result",
+  "notesEditorToggleReplace": "Show replace",
+  "notesEditorLink": "Link",
+  "notesEditorLinkTooltip": "Insert link (Ctrl+K)",
+  "notesEditorLinkText": "Text to display",
+  "notesEditorLinkAddress": "Address",
+  "notesEditorLinkInvalid": "Enter a web, email or phone address",
+  "notesEditorRemoveLink": "Remove link",
+  "notesEditorDateTime": "Date & time",
+  "notesEditorSymbol": "Symbol",
+  "notesEditorInlineCode": "Inline code",
+  "notesEditorPageColor": "Page colour",
+  "notesEditorPageTheme": "Theme",
+  "notesEditorPageWhite": "White",
+  "notesEditorPageSepia": "Sepia",
+  "notesEditorPrintLayout": "Print layout",
+  "notesEditorWebLayout": "Web layout",
+  "notesEditorZoom": "Zoom",
+  "notesEditorZoomIn": "Zoom in",
+  "notesEditorZoomOut": "Zoom out",
+  "notesEditorZoomReset": "Reset zoom to 100%",
+  "notesEditorShowWordCount": "Word count",
   "passwordsUnreadableCredential": "Unreadable credential",
   "passwordsErrorEnterService": "Enter the service name.",
   "passwordsErrorEnterEmail": "Enter the email.",
@@ -7665,8 +7726,8 @@
   "cs2DatasetRetry": "Try again",
   "cs2DatasetManual": "Add rounds",
   "cs2DatasetUpload": "Upload replay",
-  "cs2DatasetReplayPrivacy": "The server analyzes your replay temporarily. The extracted rounds are saved on this device.",
-  "cs2DatasetReplayFormats": "Choose a .dem or .dem.bz2 replay up to 95 MiB.",
+  "cs2DatasetReplayPrivacy": "The server reads your replay and deletes it right after. The extracted rounds are saved on this device.",
+  "cs2DatasetReplayFormats": "Choose a .dem or .dem.bz2 replay up to 1 GiB.",
   "cs2DatasetRoundsSaved": "Rounds saved to your private database.",
   "cs2DatasetReplayDuplicate": "This replay is already in your private database.",
   "cs2DatasetDownload": "Download for offline use",

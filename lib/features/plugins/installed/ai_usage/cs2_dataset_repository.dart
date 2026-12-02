@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -113,34 +114,93 @@ class Cs2DatasetRepository {
 
   Uint8List downloadedBytes() => _downloadFile.readAsBytesSync();
 
+  /// Sends the replay in [cs2ReplayChunkBytes] pieces, since Cloudflare
+  /// refuses larger request bodies, then asks again every two seconds while
+  /// the server is still reading it. The server deletes the replay as soon as
+  /// its rounds are read.
   Future<Cs2MatchInput> importReplay({
     required String name,
     required int size,
     required Stream<List<int>> data,
   }) async {
-    final request =
-        http.StreamedRequest('POST', _uri('/replay', {'name': name}))
-          ..headers.addAll(_headers)
-          ..headers['Content-Type'] = 'application/octet-stream'
-          ..contentLength = size;
-    final client = GatedServerClient();
-    try {
-      final response = client.send(request).then(http.Response.fromStream);
-      final upload = request.sink
-          .addStream(data)
-          .whenComplete(request.sink.close);
-      final results = await Future.wait<Object?>([
-        response,
-        upload,
-      ], eagerError: true).timeout(const Duration(minutes: 3));
-      final body = _readResponse(results.first! as http.Response);
-      return Cs2MatchInput(
-        Cs2Match.fromJson(body),
-        digest: body['digest'] as String,
-      );
-    } finally {
-      client.close();
+    final random = Random.secure();
+    final upload = [
+      for (var i = 0; i < 16; i++)
+        random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ].join();
+    var offset = 0;
+
+    Future<Map<String, dynamic>> send(List<int> bytes, Duration limit) async {
+      final client = GatedServerClient();
+      try {
+        final response = await client
+            .post(
+              _uri('/replay', {
+                'name': name,
+                'upload': upload,
+                'offset': '$offset',
+                'total': '$size',
+              }),
+              headers: {
+                ..._headers,
+                'Content-Type': 'application/octet-stream',
+              },
+              body: bytes,
+            )
+            .timeout(limit);
+        return _readResponse(response, accepted: true);
+      } finally {
+        client.close();
+      }
     }
+
+    Map<String, dynamic>? body;
+    await for (final piece in replayPieces(data)) {
+      body = await send(piece, const Duration(minutes: 6));
+      offset += piece.length;
+    }
+    if (body == null || offset != size) {
+      throw const Cs2DatasetRequestException(
+        'The replay file could not be read completely.',
+      );
+    }
+    final deadline = DateTime.now().add(const Duration(minutes: 12));
+    while (body!['processing'] == true) {
+      if (DateTime.now().isAfter(deadline)) {
+        throw const Cs2DatasetRequestException(
+          'The server took too long to read the replay.',
+        );
+      }
+      await Future<void>.delayed(const Duration(seconds: 2));
+      body = await send(const [], const Duration(seconds: 90));
+    }
+    return Cs2MatchInput(
+      Cs2Match.fromJson(body),
+      digest: body['digest'] as String,
+    );
+  }
+
+  /// Regroups a file stream into upload pieces of exactly
+  /// [cs2ReplayChunkBytes], the last one shorter.
+  static Stream<Uint8List> replayPieces(
+    Stream<List<int>> data, {
+    int size = cs2ReplayChunkBytes,
+  }) async* {
+    final buffer = BytesBuilder(copy: false);
+    await for (final part in data) {
+      var start = 0;
+      while (start < part.length) {
+        final take = min(part.length - start, size - buffer.length);
+        buffer.add(
+          start == 0 && take == part.length
+              ? part
+              : part.sublist(start, start + take),
+        );
+        start += take;
+        if (buffer.length == size) yield buffer.takeBytes();
+      }
+    }
+    if (buffer.isNotEmpty) yield buffer.takeBytes();
   }
 
   Future<Map<String, dynamic>> _get(
@@ -172,8 +232,12 @@ class Cs2DatasetRepository {
     'Authorization': 'Bearer ${_sync!.authToken}',
   };
 
-  static Map<String, dynamic> _readResponse(http.Response response) {
-    if (response.statusCode != 200) {
+  static Map<String, dynamic> _readResponse(
+    http.Response response, {
+    bool accepted = false,
+  }) {
+    if (response.statusCode != 200 &&
+        !(accepted && response.statusCode == 202)) {
       try {
         final message = _decode(utf8.decode(response.bodyBytes))['message'];
         if (message is String) throw Cs2DatasetRequestException(message);

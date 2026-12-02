@@ -44,7 +44,11 @@ const cs2Maps = {
 };
 
 const cs2MaxManualRounds = 500;
-const cs2MaxReplayBytes = 95 * 1024 * 1024;
+
+/// Largest replay the server accepts. Replays go up in [cs2ReplayChunkBytes]
+/// pieces because Cloudflare refuses any single request body over 100 MB.
+const cs2MaxReplayBytes = 1024 * 1024 * 1024;
+const cs2ReplayChunkBytes = 64 * 1024 * 1024;
 final _mapId = RegExp(r'^de_[a-z0-9_]{1,60}$');
 
 String? cs2BombMapId(String raw) {

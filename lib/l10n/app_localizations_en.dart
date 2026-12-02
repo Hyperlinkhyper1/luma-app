@@ -9163,6 +9163,148 @@ class LEn extends L {
   }
 
   @override
+  String get notesEditorTabHome => 'Home';
+
+  @override
+  String get notesEditorTabInsert => 'Insert';
+
+  @override
+  String get notesEditorTabView => 'View';
+
+  @override
+  String get notesEditorFont => 'Font';
+
+  @override
+  String get notesEditorDefaultFont => 'Default';
+
+  @override
+  String get notesEditorFontSans => 'Sans serif';
+
+  @override
+  String get notesEditorFontSerif => 'Serif';
+
+  @override
+  String get notesEditorFontMono => 'Monospace';
+
+  @override
+  String get notesEditorSubscript => 'Subscript';
+
+  @override
+  String get notesEditorSuperscript => 'Superscript';
+
+  @override
+  String get notesEditorLineSpacing => 'Line spacing';
+
+  @override
+  String get notesEditorDefaultSpacing => 'Default';
+
+  @override
+  String get notesEditorFindReplace => 'Find and replace (Ctrl+F)';
+
+  @override
+  String get notesEditorFind => 'Find';
+
+  @override
+  String get notesEditorReplaceWith => 'Replace with';
+
+  @override
+  String get notesEditorReplace => 'Replace';
+
+  @override
+  String get notesEditorReplaceAll => 'Replace all';
+
+  @override
+  String get notesEditorMatchCase => 'Match case';
+
+  @override
+  String notesEditorMatchCount(int current, int total) {
+    return '$current of $total';
+  }
+
+  @override
+  String get notesEditorNoMatches => 'No results';
+
+  @override
+  String notesEditorReplacedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count replaced',
+      one: '1 replaced',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notesEditorPreviousMatch => 'Previous result';
+
+  @override
+  String get notesEditorNextMatch => 'Next result';
+
+  @override
+  String get notesEditorToggleReplace => 'Show replace';
+
+  @override
+  String get notesEditorLink => 'Link';
+
+  @override
+  String get notesEditorLinkTooltip => 'Insert link (Ctrl+K)';
+
+  @override
+  String get notesEditorLinkText => 'Text to display';
+
+  @override
+  String get notesEditorLinkAddress => 'Address';
+
+  @override
+  String get notesEditorLinkInvalid => 'Enter a web, email or phone address';
+
+  @override
+  String get notesEditorRemoveLink => 'Remove link';
+
+  @override
+  String get notesEditorDateTime => 'Date & time';
+
+  @override
+  String get notesEditorSymbol => 'Symbol';
+
+  @override
+  String get notesEditorInlineCode => 'Inline code';
+
+  @override
+  String get notesEditorPageColor => 'Page colour';
+
+  @override
+  String get notesEditorPageTheme => 'Theme';
+
+  @override
+  String get notesEditorPageWhite => 'White';
+
+  @override
+  String get notesEditorPageSepia => 'Sepia';
+
+  @override
+  String get notesEditorPrintLayout => 'Print layout';
+
+  @override
+  String get notesEditorWebLayout => 'Web layout';
+
+  @override
+  String get notesEditorZoom => 'Zoom';
+
+  @override
+  String get notesEditorZoomIn => 'Zoom in';
+
+  @override
+  String get notesEditorZoomOut => 'Zoom out';
+
+  @override
+  String get notesEditorZoomReset => 'Reset zoom to 100%';
+
+  @override
+  String get notesEditorShowWordCount => 'Word count';
+
+  @override
   String get passwordsUnreadableCredential => 'Unreadable credential';
 
   @override
@@ -12445,11 +12587,11 @@ class LEn extends L {
 
   @override
   String get cs2DatasetReplayPrivacy =>
-      'The server analyzes your replay temporarily. The extracted rounds are saved on this device.';
+      'The server reads your replay and deletes it right after. The extracted rounds are saved on this device.';
 
   @override
   String get cs2DatasetReplayFormats =>
-      'Choose a .dem or .dem.bz2 replay up to 95 MiB.';
+      'Choose a .dem or .dem.bz2 replay up to 1 GiB.';
 
   @override
   String get cs2DatasetRoundsSaved => 'Rounds saved to your private database.';

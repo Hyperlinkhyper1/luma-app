@@ -9224,6 +9224,149 @@ class LNl extends L {
   }
 
   @override
+  String get notesEditorTabHome => 'Start';
+
+  @override
+  String get notesEditorTabInsert => 'Invoegen';
+
+  @override
+  String get notesEditorTabView => 'Beeld';
+
+  @override
+  String get notesEditorFont => 'Lettertype';
+
+  @override
+  String get notesEditorDefaultFont => 'Standaard';
+
+  @override
+  String get notesEditorFontSans => 'Schreefloos';
+
+  @override
+  String get notesEditorFontSerif => 'Schreef';
+
+  @override
+  String get notesEditorFontMono => 'Monospace';
+
+  @override
+  String get notesEditorSubscript => 'Subscript';
+
+  @override
+  String get notesEditorSuperscript => 'Superscript';
+
+  @override
+  String get notesEditorLineSpacing => 'Regelafstand';
+
+  @override
+  String get notesEditorDefaultSpacing => 'Standaard';
+
+  @override
+  String get notesEditorFindReplace => 'Zoeken en vervangen (Ctrl+F)';
+
+  @override
+  String get notesEditorFind => 'Zoeken';
+
+  @override
+  String get notesEditorReplaceWith => 'Vervangen door';
+
+  @override
+  String get notesEditorReplace => 'Vervangen';
+
+  @override
+  String get notesEditorReplaceAll => 'Alles vervangen';
+
+  @override
+  String get notesEditorMatchCase => 'Hoofdlettergevoelig';
+
+  @override
+  String notesEditorMatchCount(int current, int total) {
+    return '$current van $total';
+  }
+
+  @override
+  String get notesEditorNoMatches => 'Geen resultaten';
+
+  @override
+  String notesEditorReplacedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count vervangen',
+      one: '1 vervangen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notesEditorPreviousMatch => 'Vorig resultaat';
+
+  @override
+  String get notesEditorNextMatch => 'Volgend resultaat';
+
+  @override
+  String get notesEditorToggleReplace => 'Vervangen tonen';
+
+  @override
+  String get notesEditorLink => 'Link';
+
+  @override
+  String get notesEditorLinkTooltip => 'Link invoegen (Ctrl+K)';
+
+  @override
+  String get notesEditorLinkText => 'Weer te geven tekst';
+
+  @override
+  String get notesEditorLinkAddress => 'Adres';
+
+  @override
+  String get notesEditorLinkInvalid =>
+      'Vul een web-, e-mail- of telefoonadres in';
+
+  @override
+  String get notesEditorRemoveLink => 'Link verwijderen';
+
+  @override
+  String get notesEditorDateTime => 'Datum en tijd';
+
+  @override
+  String get notesEditorSymbol => 'Symbool';
+
+  @override
+  String get notesEditorInlineCode => 'Inline code';
+
+  @override
+  String get notesEditorPageColor => 'Paginakleur';
+
+  @override
+  String get notesEditorPageTheme => 'Thema';
+
+  @override
+  String get notesEditorPageWhite => 'Wit';
+
+  @override
+  String get notesEditorPageSepia => 'Sepia';
+
+  @override
+  String get notesEditorPrintLayout => 'Afdrukweergave';
+
+  @override
+  String get notesEditorWebLayout => 'Weblay-out';
+
+  @override
+  String get notesEditorZoom => 'Zoomen';
+
+  @override
+  String get notesEditorZoomIn => 'Inzoomen';
+
+  @override
+  String get notesEditorZoomOut => 'Uitzoomen';
+
+  @override
+  String get notesEditorZoomReset => 'Zoom terugzetten naar 100%';
+
+  @override
+  String get notesEditorShowWordCount => 'Aantal woorden';
+
+  @override
   String get passwordsUnreadableCredential => 'Onleesbare inlog';
 
   @override
@@ -12526,11 +12669,11 @@ class LNl extends L {
 
   @override
   String get cs2DatasetReplayPrivacy =>
-      'De server analyseert je replay tijdelijk. De uitgelezen rondes worden op dit apparaat opgeslagen.';
+      'De server leest je replay uit en verwijdert hem meteen daarna. De uitgelezen rondes worden op dit apparaat opgeslagen.';
 
   @override
   String get cs2DatasetReplayFormats =>
-      'Kies een .dem- of .dem.bz2-replay van maximaal 95 MiB.';
+      'Kies een .dem- of .dem.bz2-replay van maximaal 1 GiB.';
 
   @override
   String get cs2DatasetRoundsSaved => 'Rondes opgeslagen in je privédatabase.';

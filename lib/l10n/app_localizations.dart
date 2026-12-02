@@ -15128,6 +15128,270 @@ abstract class L {
   /// **'{count, plural, =1{1 character} other{{count} characters}}'**
   String notesEditorCharacterCount(int count);
 
+  /// No description provided for @notesEditorTabHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get notesEditorTabHome;
+
+  /// No description provided for @notesEditorTabInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert'**
+  String get notesEditorTabInsert;
+
+  /// No description provided for @notesEditorTabView.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get notesEditorTabView;
+
+  /// No description provided for @notesEditorFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get notesEditorFont;
+
+  /// No description provided for @notesEditorDefaultFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get notesEditorDefaultFont;
+
+  /// No description provided for @notesEditorFontSans.
+  ///
+  /// In en, this message translates to:
+  /// **'Sans serif'**
+  String get notesEditorFontSans;
+
+  /// No description provided for @notesEditorFontSerif.
+  ///
+  /// In en, this message translates to:
+  /// **'Serif'**
+  String get notesEditorFontSerif;
+
+  /// No description provided for @notesEditorFontMono.
+  ///
+  /// In en, this message translates to:
+  /// **'Monospace'**
+  String get notesEditorFontMono;
+
+  /// No description provided for @notesEditorSubscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscript'**
+  String get notesEditorSubscript;
+
+  /// No description provided for @notesEditorSuperscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Superscript'**
+  String get notesEditorSuperscript;
+
+  /// No description provided for @notesEditorLineSpacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Line spacing'**
+  String get notesEditorLineSpacing;
+
+  /// No description provided for @notesEditorDefaultSpacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get notesEditorDefaultSpacing;
+
+  /// No description provided for @notesEditorFindReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Find and replace (Ctrl+F)'**
+  String get notesEditorFindReplace;
+
+  /// No description provided for @notesEditorFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get notesEditorFind;
+
+  /// No description provided for @notesEditorReplaceWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace with'**
+  String get notesEditorReplaceWith;
+
+  /// No description provided for @notesEditorReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get notesEditorReplace;
+
+  /// No description provided for @notesEditorReplaceAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace all'**
+  String get notesEditorReplaceAll;
+
+  /// No description provided for @notesEditorMatchCase.
+  ///
+  /// In en, this message translates to:
+  /// **'Match case'**
+  String get notesEditorMatchCase;
+
+  /// No description provided for @notesEditorMatchCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {total}'**
+  String notesEditorMatchCount(int current, int total);
+
+  /// No description provided for @notesEditorNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No results'**
+  String get notesEditorNoMatches;
+
+  /// No description provided for @notesEditorReplacedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 replaced} other{{count} replaced}}'**
+  String notesEditorReplacedCount(int count);
+
+  /// No description provided for @notesEditorPreviousMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous result'**
+  String get notesEditorPreviousMatch;
+
+  /// No description provided for @notesEditorNextMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Next result'**
+  String get notesEditorNextMatch;
+
+  /// No description provided for @notesEditorToggleReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Show replace'**
+  String get notesEditorToggleReplace;
+
+  /// No description provided for @notesEditorLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get notesEditorLink;
+
+  /// No description provided for @notesEditorLinkTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert link (Ctrl+K)'**
+  String get notesEditorLinkTooltip;
+
+  /// No description provided for @notesEditorLinkText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text to display'**
+  String get notesEditorLinkText;
+
+  /// No description provided for @notesEditorLinkAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get notesEditorLinkAddress;
+
+  /// No description provided for @notesEditorLinkInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a web, email or phone address'**
+  String get notesEditorLinkInvalid;
+
+  /// No description provided for @notesEditorRemoveLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove link'**
+  String get notesEditorRemoveLink;
+
+  /// No description provided for @notesEditorDateTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Date & time'**
+  String get notesEditorDateTime;
+
+  /// No description provided for @notesEditorSymbol.
+  ///
+  /// In en, this message translates to:
+  /// **'Symbol'**
+  String get notesEditorSymbol;
+
+  /// No description provided for @notesEditorInlineCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Inline code'**
+  String get notesEditorInlineCode;
+
+  /// No description provided for @notesEditorPageColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Page colour'**
+  String get notesEditorPageColor;
+
+  /// No description provided for @notesEditorPageTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get notesEditorPageTheme;
+
+  /// No description provided for @notesEditorPageWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get notesEditorPageWhite;
+
+  /// No description provided for @notesEditorPageSepia.
+  ///
+  /// In en, this message translates to:
+  /// **'Sepia'**
+  String get notesEditorPageSepia;
+
+  /// No description provided for @notesEditorPrintLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Print layout'**
+  String get notesEditorPrintLayout;
+
+  /// No description provided for @notesEditorWebLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Web layout'**
+  String get notesEditorWebLayout;
+
+  /// No description provided for @notesEditorZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom'**
+  String get notesEditorZoom;
+
+  /// No description provided for @notesEditorZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get notesEditorZoomIn;
+
+  /// No description provided for @notesEditorZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get notesEditorZoomOut;
+
+  /// No description provided for @notesEditorZoomReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset zoom to 100%'**
+  String get notesEditorZoomReset;
+
+  /// No description provided for @notesEditorShowWordCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Word count'**
+  String get notesEditorShowWordCount;
+
   /// No description provided for @passwordsUnreadableCredential.
   ///
   /// In en, this message translates to:
@@ -20295,13 +20559,13 @@ abstract class L {
   /// No description provided for @cs2DatasetReplayPrivacy.
   ///
   /// In en, this message translates to:
-  /// **'The server analyzes your replay temporarily. The extracted rounds are saved on this device.'**
+  /// **'The server reads your replay and deletes it right after. The extracted rounds are saved on this device.'**
   String get cs2DatasetReplayPrivacy;
 
   /// No description provided for @cs2DatasetReplayFormats.
   ///
   /// In en, this message translates to:
-  /// **'Choose a .dem or .dem.bz2 replay up to 95 MiB.'**
+  /// **'Choose a .dem or .dem.bz2 replay up to 1 GiB.'**
   String get cs2DatasetReplayFormats;
 
   /// No description provided for @cs2DatasetRoundsSaved.

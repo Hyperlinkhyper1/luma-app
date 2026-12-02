@@ -15870,8 +15870,8 @@ window.lumaAskReason = function (form, message) {
       'Hide complete</label>'
       '<span class="bn-spacer"></span>'
       '<span class="bm-cov-legend"><span><i class="bm-cov-dot is-done"></i>'
-      'added</span><span><i class="bm-cov-dot"></i>missing: click to paste '
-      'it in</span></span></div>'
+      'added</span><span><i class="bm-cov-dot"></i>missing: click to '
+      'generate, Shift+click to paste</span></span></div>'
       '<div class="bm-cov-wrap"><table class="bm-cov">'
       '<thead><tr id="bmCovHead"></tr></thead>'
       '<tbody id="bmCovRows"></tbody></table>'
@@ -15884,9 +15884,11 @@ window.lumaAskReason = function (form, message) {
   /// trailing "(High)", or for a scene the roster doesn't name, the id's
   /// last part; the model is the rest, compared on letters and digits
   /// only, so "flint-v1.0:free" and "Flint V1.0 (free)" are one row. An
-  /// empty cell opens the upload dialog filled in with that test, the
-  /// model's name as the roster already spells it, the effort, the company
-  /// and the id the model's other runs use; a filled one opens it in edit.
+  /// empty cell opens the Add benchmark dialog with that test, the effort,
+  /// the company and the model of that name on a server key picked, the
+  /// entry named as the roster already spells it; Shift+click opens the
+  /// upload dialog filled in the same way plus the id the model's other
+  /// runs use. A filled cell opens its test in edit.
   static const _adminBenchmarkCoverageScript = r'''
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -16042,8 +16044,8 @@ window.lumaAskReason = function (form, message) {
           b.dataset.edit = ids[0];
         } else {
           b.textContent = '+';
-          b.title = 'Add ' + KINDS[k] + ' for ' + who(r);
-          b.setAttribute('aria-label', b.title);
+          b.setAttribute('aria-label', 'Generate ' + KINDS[k] + ' for ' + who(r));
+          b.title = 'Generate ' + KINDS[k] + ' for ' + who(r) + ' on a server key. Shift+click to paste it in.';
           b.dataset.kind = k;
         }
         b._row = r;
@@ -16073,9 +16075,14 @@ window.lumaAskReason = function (form, message) {
 
   rowsEl.addEventListener('click', function (e) {
     const b = e.target.closest('.bm-cov-cell');
-    if (!b || !window.lumaBmUpload) return;
-    if (b.dataset.edit) { window.lumaBmUpload.edit(b.dataset.edit); return; }
+    if (!b) return;
+    if (b.dataset.edit) { if (window.lumaBmUpload) window.lumaBmUpload.edit(b.dataset.edit); return; }
     const r = b._row, k = b.dataset.kind;
+    if (!e.shiftKey && window.lumaBgAdd) {
+      window.lumaBgAdd({ kind: k, model: r.name, effort: r.effort, effortLabel: EFFORT_LABEL[r.effort], vendor: r.vendor });
+      return;
+    }
+    if (!window.lumaBmUpload) return;
     window.lumaBmUpload.add({
       kind: k, model: r.name, effort: r.effort, vendor: r.vendor,
       id: r.slug ? [k, r.slug, r.effort].filter(Boolean).join('_') : '',

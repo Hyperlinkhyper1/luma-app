@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -100,6 +101,7 @@ class SettingsController extends ChangeNotifier {
     required bool useAmericanGpaScale,
     required bool includeCs2InInvestments,
     bool trackBackendAiUsage = false,
+    Map<String, Object?> noteView = const {},
     required File? file,
   }) : _themeMode = themeMode,
        _themeStyle = themeStyle,
@@ -128,6 +130,7 @@ class SettingsController extends ChangeNotifier {
        _useAmericanGpaScale = useAmericanGpaScale,
        _includeCs2InInvestments = includeCs2InInvestments,
        _trackBackendAiUsage = trackBackendAiUsage,
+       _noteView = noteView,
        _file = file;
 
   // These fields are deliberately assigned in the initializer list (rather than
@@ -191,6 +194,17 @@ class SettingsController extends ChangeNotifier {
   void setTrackBackendAiUsage(bool value) {
     if (value == _trackBackendAiUsage) return;
     _trackBackendAiUsage = value;
+    _changed();
+  }
+
+  /// How the notes editor shows its page (paper colour, layout, zoom, word
+  /// count). Local to this device, like a window size, so it is not synced.
+  Map<String, Object?> _noteView;
+  Map<String, Object?> get noteView => _noteView;
+
+  void setNoteView(Map<String, Object?> value) {
+    if (mapEquals(value, _noteView)) return;
+    _noteView = Map.unmodifiable(value);
     _changed();
   }
 
@@ -628,6 +642,7 @@ class SettingsController extends ChangeNotifier {
     _useAmericanGpaScale = false;
     _includeCs2InInvestments = true;
     _trackBackendAiUsage = false;
+    _noteView = const {};
     _changed();
   }
 
@@ -731,6 +746,7 @@ class SettingsController extends ChangeNotifier {
           'savedAiModels': _savedAiModels,
           'modelUsage': _modelUsage,
           'trackBackendAiUsage': _trackBackendAiUsage,
+          'noteView': _noteView,
           'navOrder': _navOrder,
           'visitedCountries': _visitedCountries,
           'useAmericanGpaScale': _useAmericanGpaScale,
@@ -803,6 +819,11 @@ class SettingsController extends ChangeNotifier {
       useAmericanGpaScale: data['useAmericanGpaScale'] == true,
       includeCs2InInvestments: data['includeCs2InInvestments'] != false,
       trackBackendAiUsage: data['trackBackendAiUsage'] == true,
+      noteView: data['noteView'] is Map
+          ? Map<String, Object?>.unmodifiable(
+              (data['noteView'] as Map).map((k, v) => MapEntry('$k', v)),
+            )
+          : const {},
       file: file,
     );
     // An account already on a paid plan before streaks were tracked starts

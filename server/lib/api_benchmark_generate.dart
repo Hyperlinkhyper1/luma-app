@@ -1760,6 +1760,9 @@ const _bgScript = r'''
   let nameEdited = false, vendorEdited = false, maxEdited = false;
   // Set while regenerating an existing test: { id, kind, name }.
   let replace = null;
+  // Set when the coverage grid opened the dialog: the model's name as the
+  // roster spells it, which the entry keeps so the run lands on its row.
+  let baseName = '';
   let timer = null;
   // Multi-test: every test in pickedKinds at every effort in pickedEfforts,
   // each queued as a run of its own (the server runs 3 at a time).
@@ -2077,6 +2080,29 @@ const _bgScript = r'''
   }
 
   function modelsFor(upstream) { return allModels.filter((m) => m.upstream === upstream); }
+  function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function shortName(m) {
+    let n = m.name || m.id.split('/').pop();
+    const colon = n.indexOf(': ');
+    if (colon > 0 && colon < 30) n = n.slice(colon + 2);
+    return n.replace(/\s*\(batch\)$/i, '');
+  }
+  // The listed model a roster name means: the same letters and digits as
+  // its display name or the last part of its ID. Streamed variants only;
+  // the company's own prefix, then the key already picked, break ties.
+  function findModel(name, vendorId) {
+    const want = norm(name);
+    if (!want || !state) return null;
+    const ownKey = { google: 'google', mistralai: 'mistral' }[vendorId];
+    const score = (m) => (vendorId && (m.id.startsWith(vendorId + '/') || m.upstream === ownKey) ? 2 : 0) + (m.upstream === key ? 1 : 0);
+    const hits = [];
+    state.keys.filter((k) => k.configured).forEach((k) => modelsFor(k.upstream).forEach((m) => {
+      if (m.id.endsWith(BATCH)) return;
+      if (norm(shortName(m)) === want || norm(m.id.split('/').pop()) === want) hits.push(m);
+    }));
+    hits.sort((a, b) => score(b) - score(a));
+    return hits[0] || null;
+  }
   // OpenRouter's `:batch` variants are models of their own that run
   // through its Batch API: half price, finished within 24 hours.
   function isBatch(id) { return key === 'openrouter' && id.endsWith(BATCH); }
@@ -2155,9 +2181,13 @@ const _bgScript = r'''
     autofill();
   }
   function renderModels() {
-    const q = search.value.trim().toLowerCase();
+    const q = search.value.trim().toLowerCase(), nq = norm(q);
     const list = modelsFor(key)
-      .filter((m) => !q || (m.id + ' ' + (m.name || '') + (isBatch(m.id) ? ' batch' : '')).toLowerCase().includes(q))
+      .filter((m) => {
+        if (!q) return true;
+        const hay = (m.id + ' ' + (m.name || '') + (isBatch(m.id) ? ' batch' : '')).toLowerCase();
+        return hay.includes(q) || (!!nq && norm(hay).includes(nq));
+      })
       .sort((a, b) => (b.intelligence || 0) - (a.intelligence || 0) || (a.name || a.id).localeCompare(b.name || b.id));
     $('bgModelCount').textContent = key ? list.length + ' on ' + labelOf(key) : '';
     if (!key) { modelsBox.innerHTML = '<div class="bg-empty">Pick a key first.</div>'; return; }
@@ -2230,7 +2260,7 @@ const _bgScript = r'''
   }
 
   function entryName() {
-    let base = model && model.name ? model.name : modelId.value.trim().split('/').pop();
+    let base = baseName || (model && model.name ? model.name : modelId.value.trim().split('/').pop());
     if (!base) return '';
     const colon = base.indexOf(': ');
     if (colon > 0 && colon < 30) base = base.slice(colon + 2).trim();
@@ -2344,12 +2374,22 @@ const _bgScript = r'''
   // Regenerating keeps the entry's name and company, so those fields are
   // locked; the model list is pre-searched for the entry's name and the
   // effort read from its "(High)"-style suffix, as a starting guess.
-  function openDialog(rep) {
+  // [pre] comes from the coverage grid's empty cells: { kind, model,
+  // effort, effortLabel, vendor }. It picks that test, the reasoning level,
+  // and the listed model of the same name on whichever key has it.
+  function openDialog(rep, pre) {
     replace = rep || null;
-    if (replace && window.lumaBenchmarkMode) window.lumaBenchmarkMode('scene');
+    pre = !replace && pre ? pre : null;
+    baseName = pre && pre.model ? pre.model : '';
+    if ((replace || pre) && window.lumaBenchmarkMode) window.lumaBenchmarkMode('scene');
     // Regenerating rewrites one existing test, so it is always a single run.
     $('bgRunModeField').hidden = !!replace;
-    if (replace && multi) setMulti(false);
+    if ((replace || pre) && multi) setMulti(false);
+    if (pre) {
+      nameEdited = false;
+      vendorEdited = !!pre.vendor && [...vendor.options].some((o) => o.value === pre.vendor);
+      if (vendorEdited) vendor.value = pre.vendor;
+    }
     nameBox.readOnly = !!replace;
     vendor.disabled = !!replace;
     if (replace) {
@@ -2390,13 +2430,43 @@ const _bgScript = r'''
         pickTest(replace.kind);
         renderModels();
         if (!status.textContent) status.textContent = 'Pick the model that should write ' + replace.name + '’s test again. The current page is backed up first.';
+      } else if (pre) {
+        applyPrefill(pre, s);
       } else if (!kind || !s.tests.some((t) => t.kind === kind)) pickTest(s.tests[0].kind);
       if (multi) setMulti(true);
       search.focus();
     }).catch((e) => { status.textContent = e.message || 'Could not load the keys and tests.'; });
   }
+  function applyPrefill(pre, s) {
+    const notes = [];
+    const eff = pre.effort || '';
+    const has = (v) => [...effort.options].some((o) => o.value === v);
+    if (has(eff)) effort.value = eff;
+    else {
+      const top = [...effort.options].map((o) => o.value).filter(Boolean).pop() || '';
+      effort.value = top;
+      notes.push((pre.effortLabel || eff) + ' isn’t a reasoning level the server can ask for, so this runs at '
+        + (EFFORT_LABEL[top] || top || 'the model’s default') + ' and is named after it.');
+    }
+    if (s.tests.some((t) => t.kind === pre.kind)) pickTest(pre.kind);
+    else {
+      if (!kind || !s.tests.some((t) => t.kind === kind)) pickTest(s.tests[0].kind);
+      notes.push('That test can’t be written by a model here. Upload it by hand instead.');
+    }
+    const m = findModel(pre.model, pre.vendor);
+    if (m) pickKey(m.upstream);
+    search.value = pre.model || '';
+    renderModels();
+    if (m) pickModel(m.id);
+    else {
+      autofill();
+      notes.push('No model on the server’s keys is called ' + pre.model + '. Pick it from the list, or type its ID.');
+    }
+    if (notes.length && !manualNote) status.textContent = notes.join(' ');
+  }
   openBtn.addEventListener('click', () => openDialog(null));
   window.lumaRegenerate = (rep) => openDialog(rep);
+  window.lumaBgAdd = (pre) => openDialog(null, pre);
 
   $('bgForm').addEventListener('submit', (e) => {
     e.preventDefault();
