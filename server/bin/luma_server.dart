@@ -73,6 +73,10 @@ Future<void> main() async {
   );
   // The reverse proxy (Caddy) terminates TLS; never expose this port directly.
   server.autoCompress = true;
+  // dart:io stamps X-Frame-Options on every response by default. The API's
+  // CORS middleware sets it itself on everything except the public benchmark
+  // scenes, which the website frames under their own CSP frame-ancestors.
+  server.defaultResponseHeaders.remove('x-frame-options', 'SAMEORIGIN');
 
   stdout.writeln('[luma] sync server listening on port ${server.port}');
   stdout.writeln(
