@@ -54,6 +54,34 @@ points here.
 
 So an upload stays an upload in `<dataDir>/ai_benchmarks/uploads/` — on a
 volume that survives redeploys — rather than coming back as a seed file.
+
+## Publishing from the benchmarks repository
+
+The server also reads that repository back (`lib/benchmark_repo_sync.dart`):
+at startup and every 5 minutes it checks the branch head, and every scene
+file a commit changed since the last check replaces the server's copy in
+`uploads/` and gets its banner re-rendered. The dashboard's **Pull from
+GitHub** button (Tests → AI benchmark scenes) does the same at once and says
+what it imported. After the server is deployed with repository sync enabled,
+push the scene and its `manifest.json` entry to the configured benchmarks
+branch. Use **Pull from GitHub** for an immediate check, or wait for the next
+automatic check. **Update & restart server** updates the app repository.
+
+- Only files the repository changed since the last check come over, so a
+  server-side edit whose GitHub commit failed is never overwritten by the
+  older repository copy.
+- The first check imports new listed scenes and keeps existing server copies.
+  The repository was filled by a bulk import, so commit dates cannot say
+  which copy is newer.
+- A scene the server doesn't have comes over only once `manifest.json` lists
+  it. The pull status lists scene files that are still missing a manifest
+  entry. For Claude runs, merge the metadata with `_claude_runs/add_entries.py`
+  in the benchmarks repository before pushing the manifest.
+- A file an operator dropped into `<dataDir>/ai_benchmarks/` by hand always
+  wins and is never replaced.
+
+What was seen lives in `<dataDir>/ai_benchmarks/repo_sync.json`; delete it
+to make the next check record a fresh baseline.
 To make one part of the seed baked into the image, copy it from the
 benchmarks repository into this folder by hand, review it, and commit it
 like any other change. An upload wins over the seed only while it is newer. The company is stored as an optional `vendor` key; without one

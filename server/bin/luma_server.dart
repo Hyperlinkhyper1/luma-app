@@ -64,6 +64,7 @@ Future<void> main() async {
   api.teamDiscord.start();
   api.teamLibrary.start();
   await api.resumeBenchmarkBatches();
+  api.startBenchmarkRepoSync();
 
   final server = await shelf_io.serve(
     api.handler,

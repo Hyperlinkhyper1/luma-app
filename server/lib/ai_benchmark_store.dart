@@ -534,6 +534,54 @@ class AiBenchmarkStore {
     return (bytes: bytes, etag: etag);
   }
 
+  /// The file served for [id] exactly as stored (a weapon skin is not rebuilt),
+  /// when it was written, and whether it is an operator's hand-dropped file,
+  /// which outranks uploads. Null when there is no scene [id].
+  Future<({List<int> bytes, DateTime modified, bool operatorFile})?>
+      storedScene(String id) async {
+    if (!_validId(id)) return null;
+    final file = await _sceneFile(id);
+    if (file == null) return null;
+    final ext = _extOf(id);
+    final operatorFile = file.path == '$_dir/$id.$ext' ||
+        file.path == '$_dir/$id/index.html';
+    return (
+      bytes: await file.readAsBytes(),
+      modified: await file.lastModified(),
+      operatorFile: operatorFile,
+    );
+  }
+
+  /// The roster stanza the server currently lists for [id], or null.
+  Future<({String kind, String model, String vendor, String description})?>
+      rosterEntry(String id) async {
+    for (final item in (await _readRoster()).benchmarks) {
+      if (item.id == id) {
+        return (
+          kind: item.kind,
+          model: item.model,
+          vendor: item.vendor,
+          description: item.description,
+        );
+      }
+    }
+    return null;
+  }
+
+  /// The test a scene id belongs to, or null when it matches none.
+  static String? kindOfId(String id) {
+    if (!idPattern.hasMatch(id)) return null;
+    String? best;
+    for (final kind in kinds) {
+      if (id.startsWith('${kind}_') &&
+          id.length > kind.length + 1 &&
+          (best == null || kind.length > best.length)) {
+        best = kind;
+      }
+    }
+    return best;
+  }
+
   Future<({List<int> bytes, String etag})?> readPreview(String id) async {
     if (!_validId(id)) return null;
     final file = await _previewFile('$id.png');

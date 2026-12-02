@@ -29,6 +29,7 @@ import 'benchmark_reports.dart';
 import 'benchmark_votes.dart';
 import 'benchmark_generate.dart';
 import 'benchmark_github.dart';
+import 'benchmark_repo_sync.dart';
 import 'benchmark_prompts.dart';
 import 'benchmark_repair.dart';
 import 'chat_store.dart';
@@ -1087,6 +1088,8 @@ class Api {
       ..post('/admin/benchmarks/upload', _requireAdmin(_adminBenchmarkUpload))
       ..get('/admin/benchmarks/upload/status',
           _requireAdmin(_adminBenchmarkUploadStatus))
+      ..get('/admin/benchmarks/pull', _requireAdmin(_adminBenchmarkPullStatus))
+      ..post('/admin/benchmarks/pull', _requireAdmin(_adminBenchmarkPull))
       ..get('/admin/benchmarks/entries',
           _requireAdmin(_adminBenchmarkEntries))
       ..get('/admin/benchmarks/generate',
@@ -3456,6 +3459,41 @@ class Api {
   /// [AiPriceGuardStore]).
   late final AiPriceGuardStore aiPriceGuard =
       AiPriceGuardStore(config.dataDir);
+
+  late final BenchmarkRepoSync benchmarkRepoSync =
+      BenchmarkRepoSync(aiBenchmarks, benchmarkGithub, config.dataDir);
+  Timer? _benchmarkRepoTimer;
+  static const _benchmarkRepoSyncEvery = Duration(minutes: 5);
+
+  /// Pulls scenes changed in the benchmarks repository at startup (so
+  /// "Update & restart server" brings them in) and every few minutes after.
+  void startBenchmarkRepoSync() {
+    _benchmarkRepoTimer?.cancel();
+    if (!benchmarkGithub.enabled) return;
+    unawaited(pullBenchmarkRepo());
+    _benchmarkRepoTimer = Timer.periodic(
+        _benchmarkRepoSyncEvery, (_) => unawaited(pullBenchmarkRepo()));
+  }
+
+  void stopBenchmarkRepoSync() => _benchmarkRepoTimer?.cancel();
+
+  /// One pull; every scene it replaced gets a fresh banner.
+  Future<BenchmarkRepoPull> pullBenchmarkRepo() async {
+    final result = await benchmarkRepoSync.pull();
+    if (result.error != null) {
+      stderr.writeln('[luma] benchmark repo pull failed: ${result.error}');
+    }
+    if (result.pulled.isNotEmpty) {
+      stdout.writeln('[luma] benchmark repo: pulled '
+          '${result.pulled.length} scene(s): ${result.pulled.join(', ')}');
+      try {
+        await previewRenders.enqueue(result.pulled);
+      } catch (e) {
+        stderr.writeln('[luma] banner render after repo pull failed: $e');
+      }
+    }
+    return result;
+  }
 
   Timer? _aiPriceTimer;
   static const _aiPriceWatchEvery = Duration(minutes: 5);
@@ -6164,6 +6202,28 @@ class Api {
         'branch': benchmarkGithub.branch,
         'maxBytes': AiBenchmarkStore.maxUploadBytes,
       });
+
+  /// The last pull from the benchmarks repository, for the scenes card.
+  Future<Response> _adminBenchmarkPullStatus(Request request) async =>
+      jsonResponse(200, {
+        'enabled': benchmarkGithub.enabled,
+        if (benchmarkGithub.setupProblem case final problem?) 'problem': problem,
+        'repo': benchmarkGithub.repo,
+        'running': benchmarkRepoSync.running,
+        if (benchmarkRepoSync.last case final last?) 'last': last.toJson(),
+      });
+
+  /// "Pull from GitHub": the same pull the timer runs, right now.
+  Future<Response> _adminBenchmarkPull(Request request) async {
+    if (!_sameOrigin(request)) {
+      return errorResponse(403, 'bad_origin', 'Cross-origin request rejected.');
+    }
+    if (benchmarkGithub.setupProblem case final problem?) {
+      return errorResponse(409, 'github_off', problem);
+    }
+    final result = await pullBenchmarkRepo();
+    return jsonResponse(200, {'last': result.toJson()});
+  }
 
   /// Every test with its roster fields, for the dashboard's edit picker.
   Future<Response> _adminBenchmarkEntries(Request request) async =>
@@ -12692,9 +12752,11 @@ syncToolbar();
         'the separate Decider test (Moderation) on decision models or the '
         'Text to Speech test on speech models; "Upload" '
         'takes a page you already have. Either way the scene is live in the '
-        'app right away and is committed to <code>server/benchmarks/</code> '
-        'on GitHub (with <code>[skip ci]</code>, so no release build runs), '
-        'so the repo keeps every test.</div>'
+        'app right away and is committed to the benchmarks repository on '
+        'GitHub, so the repo keeps every test. Scenes you fix and push there '
+        'come back here by themselves: the server pulls changed files at '
+        'startup and every 5 minutes, then re-renders their banners. '
+        '"Pull from GitHub" does it now.</div>'
         '<div class="maint-actions">'
         '<button id="bgOpenBtn" type="button" class="btn btn-primary">'
         '${_ico('plus')}Add benchmark…</button>'
@@ -12704,7 +12766,13 @@ syncToolbar();
         'Edit test…</button>'
         '<button id="bmCoverageBtn" type="button" class="btn btn-ghost">'
         '$_bnGridIcon Coverage…</button>'
+        '<button id="bmPullBtn" type="button" class="btn btn-ghost">'
+        'Pull from GitHub</button>'
         '</div>'
+        '<div id="bmPullStatus" class="maint-status" aria-live="polite"></div>'
+        '<details id="bmPullUnlisted" hidden>'
+        '<summary>Scenes missing from manifest.json</summary>'
+        '<div id="bmPullUnlistedIds" class="maint-status"></div></details>'
         '<div id="bmUploadSummary" class="maint-status"></div>'
         '<div id="bgRuns" class="bg-runs" aria-live="polite"></div>'
         '<div id="bgRepairs" class="bg-runs" aria-live="polite"></div>'
@@ -12774,6 +12842,7 @@ syncToolbar();
         '<script>$_adminAssistantScript</script>'
         '<script>$_adminBannersScript</script>'
         '<script>$_adminBenchmarkUploadScript</script>'
+        '<script>$_adminBenchmarkPullScript</script>'
         '<script>$_adminBenchmarkCoverageScript</script>'
         '<script>$_bgScript</script>'
         '<script>$_adminSchoolTestsScript</script>'
@@ -15689,6 +15758,7 @@ window.lumaAskReason = function (form, message) {
     'website_landing_page': 'Website landing page (.html)',
     'butterfly_knife': 'Butterfly Knife (.html)',
     'weapon_skin': 'Weapon Skin (.html)',
+    'motherboard_pcb': 'Motherboard PCB (.html)',
     'cathedral': 'Cathedral (3D model, .glb)',
   };
 
@@ -15722,6 +15792,7 @@ window.lumaAskReason = function (form, message) {
     'website_landing_page': 'Website',
     'butterfly_knife': 'Butterfly Knife',
     'weapon_skin': 'Weapon Skin',
+    'motherboard_pcb': 'Motherboard PCB',
     'cathedral': 'Cathedral',
   };
 
@@ -15755,7 +15826,6 @@ window.lumaAskReason = function (form, message) {
       '<select id="bmEffort" class="bn-input">${_bmOptions(_bmEfforts)}'
       '</select></label>'
       '<label class="bm-field bm-wide"><span>Description</span>'
-    'motherboard_pcb': 'Motherboard PCB (.html)',
       '<input id="bmDesc" class="bn-input" maxlength="300" '
       'placeholder="Shown under the model name in the app" autocomplete="off">'
       '</label>'
@@ -15789,7 +15859,6 @@ window.lumaAskReason = function (form, message) {
       'data-kinds="${_htmlEscape(jsonEncode(_bmKindShort))}">'
       '<div class="bn-dlg-head"><div><h2 id="bmCoverageTitle">Benchmark '
       'coverage</h2>'
-    'motherboard_pcb': 'Motherboard PCB',
       '<div id="bmCovCount" class="bn-dlg-sub">Loading tests…</div></div>'
       '<button type="button" class="bn-icon-btn" data-close aria-label="Close">'
       '$_bnCloseIcon</button></div>'
@@ -16070,10 +16139,62 @@ window.lumaAskReason = function (form, message) {
 @media (max-width:700px){.bm-cov tbody th,.bm-cov thead th.bm-cov-model{padding-left:14px;max-width:170px}.bm-cov-vendor,.bm-cov-legend{display:none}}
 ''';
 
-  /// The scenes card: "Upload test…" opens a form for the roster fields,
-  /// derives the id and display name the rest of the roster uses
-  /// (`keyboard_sonnet55_high` / "Sonnet 5.5 (High)"), and POSTs the file
-  /// raw to /admin/benchmarks/upload with those fields in the query.
+  /// The scenes card's "Pull from GitHub" button and the line under it
+  /// saying what the last pull from the benchmarks repository did.
+  static const _adminBenchmarkPullScript = r'''
+(function () {
+  const btn = document.getElementById('bmPullBtn');
+  const line = document.getElementById('bmPullStatus');
+  const unlisted = document.getElementById('bmPullUnlisted');
+  const unlistedIds = document.getElementById('bmPullUnlistedIds');
+  if (!btn || !line) return;
+  function list(ids) {
+    return ids.length > 6 ? ids.slice(0, 6).join(', ') + ' and ' + (ids.length - 6) + ' more' : ids.join(', ');
+  }
+  function show(j) {
+    const ids = j && j.last && j.last.unlisted || [];
+    if (unlisted && unlistedIds) {
+      unlisted.hidden = !ids.length;
+      unlistedIds.textContent = ids.join(', ');
+    }
+    if (!j || j.enabled === false) {
+      line.textContent = (j && j.problem) || '';
+      btn.disabled = !!(j && j.enabled === false);
+      return;
+    }
+    const last = j.last;
+    if (!last) { line.textContent = j.running ? 'Pulling from GitHub…' : ''; return; }
+    const when = new Date(last.atMs).toLocaleTimeString();
+    const parts = [];
+    if (last.error) parts.push('Pull failed: ' + last.error);
+    if (last.pulled && last.pulled.length) parts.push('pulled ' + last.pulled.length + ' (' + list(last.pulled) + '), banners re-rendering');
+    if (last.kept && last.kept.length) parts.push('kept the server copy of ' + list(last.kept));
+    const failed = Object.keys(last.failed || {});
+    if (failed.length) parts.push('refused ' + failed.map(function (id) { return id + ': ' + last.failed[id]; }).join('; '));
+    if (!parts.length) parts.push(last.upToDate ? 'up to date' : 'nothing changed');
+    line.textContent = 'GitHub pull at ' + when + ': ' + parts.join(' · ');
+  }
+  function checkStatus() {
+    fetch('/admin/benchmarks/pull').then(function (r) { return r.json(); }).then(function (j) {
+      show(j);
+      if (j.running) setTimeout(checkStatus, 2000);
+    }).catch(function () {});
+  }
+  checkStatus();
+  btn.addEventListener('click', function () {
+    btn.disabled = true;
+    line.textContent = 'Pulling from GitHub…';
+    fetch('/admin/benchmarks/pull', { method: 'POST' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { show(j.last ? j : { last: { atMs: Date.now(), error: (j.error && j.error.message) || j.message || 'unknown error' } }); })
+      .catch(function (e) { line.textContent = 'Pull failed: ' + e; })
+      .finally(function () { btn.disabled = false; });
+  });
+})();
+''';
+
+  /// The upload dialog derives the roster id and display name, then posts
+  /// the raw scene file to /admin/benchmarks/upload.
   static const _adminBenchmarkUploadScript = r'''
 (function () {
   const $ = (id) => document.getElementById(id);

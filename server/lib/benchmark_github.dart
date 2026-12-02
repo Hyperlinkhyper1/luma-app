@@ -152,6 +152,43 @@ class BenchmarkGithubPublisher {
     }
   }
 
+  /// The branch head's commit sha. Cheap: one request, so a poll that finds
+  /// nothing new costs only this.
+  Future<String> headCommit() async {
+    if (setupProblem case final problem?) {
+      throw GithubPublishException(problem);
+    }
+    final head = await _get('/git/ref/heads/$branch');
+    return (head['object'] as Map)['sha'] as String;
+  }
+
+  /// Every file at [commit] (path → git blob sha) and the text of its
+  /// `manifest.json`.
+  Future<({Map<String, String> blobs, String manifest})> snapshot(
+      String commit) async {
+    final commitJson = await _get('/git/commits/$commit');
+    final treeSha = (commitJson['tree'] as Map)['sha'] as String;
+    final tree = await _get('/git/trees/$treeSha?recursive=1');
+    if (tree['truncated'] == true) {
+      throw const GithubPublishException(
+          'The benchmarks repository tree is too large to list in one call.');
+    }
+    final blobs = <String, String>{
+      for (final e in (tree['tree'] as List? ?? const []))
+        if (e is Map && e['type'] == 'blob' && e['path'] is String)
+          e['path'] as String: e['sha'] as String,
+    };
+    final manifest = await _raw('/contents/$manifestPath?ref=$commit');
+    return (blobs: blobs, manifest: manifest);
+  }
+
+  /// One file's bytes by git blob sha.
+  Future<List<int>> blob(String sha) async {
+    final json = await _get('/git/blobs/$sha');
+    final content = (json['content'] as String? ?? '').replaceAll('\n', '');
+    return base64Decode(content);
+  }
+
   /// [manifest] with [entry] replacing the stanza of the same id in place,
   /// or appended. Keeps the file's one-line layout and trailing newline so
   /// the diff on GitHub is just the stanza.
