@@ -74,9 +74,12 @@ class ArenaLeaderboard extends StatelessWidget {
   }
 }
 
-String _fmt(BuildContext context, double rating) => NumberFormat.decimalPattern(
-  Localizations.localeOf(context).toString(),
-).format(rating.round());
+/// The index to one decimal (`67.3`); [decimals] 0 for axis ticks.
+String _fmt(BuildContext context, double value, {int decimals = 1}) =>
+    NumberFormat.decimalPatternDigits(
+      locale: Localizations.localeOf(context).toString(),
+      decimalDigits: decimals,
+    ).format(value);
 
 class _Headlines extends StatelessWidget {
   const _Headlines({required this.standings, required this.contestants});
@@ -223,20 +226,21 @@ class _Logo extends StatelessWidget {
 }
 
 /// Y-axis bounds and tick step for the index chart: a floor below the
-/// lowest whisker and a ceiling above the highest, on round numbers.
+/// lowest whisker and a ceiling above the highest, on round numbers and
+/// never outside the index's 0–100.
 ({double lo, double hi, double step}) arenaAxis(List<ArenaStanding> standings) {
   final low = standings.map((s) => s.low).reduce(math.min);
   final high = standings.map((s) => s.high).reduce(math.max);
-  final span = math.max(high - low, 60.0);
-  final step = span <= 120
-      ? 25.0
-      : span <= 300
-      ? 50.0
-      : span <= 700
-      ? 100.0
-      : 200.0;
-  final lo = ((low - span * 0.2) / step).floor() * step;
-  final hi = ((high + span * 0.12) / step).ceil() * step;
+  final span = math.max(high - low, 10.0);
+  final step = span <= 12
+      ? 2.0
+      : span <= 30
+      ? 5.0
+      : span <= 60
+      ? 10.0
+      : 20.0;
+  final lo = math.max(0.0, ((low - span * 0.2) / step).floor() * step);
+  final hi = math.min(100.0, ((high + span * 0.12) / step).ceil() * step);
   return (lo: lo, hi: hi, step: step);
 }
 
@@ -279,7 +283,7 @@ class ArenaBarChart extends StatelessWidget {
                   hi: axis.hi,
                   step: axis.step,
                   color: luma.textMuted,
-                  format: (v) => _fmt(context, v),
+                  format: (v) => _fmt(context, v, decimals: 0),
                   base: DefaultTextStyle.of(context).style,
                 ),
               ),

@@ -676,9 +676,30 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
   /// The buttons under the scenes, on a single row. Luma's buttons fill the
   /// width they are given, so in a [Wrap] each took a row of its own and the
   /// bar ate a quarter of the screen the scenes needed.
+  ///
+  /// Both states keep the same height, shortcut line included, so voting
+  /// never resizes the scenes above.
   Widget _voteBar(BuildContext context) {
     final t = L.of(context);
     final luma = context.luma;
+    final phone = context.isPhoneWidth;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _voteButtons(context),
+        if (!phone) ...[
+          const SizedBox(height: 6),
+          Text(
+            t.aiArenaShortcuts,
+            style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _voteButtons(BuildContext context) {
+    final t = L.of(context);
     final phone = context.isPhoneWidth;
     Widget cell(int flex, Widget child) => Expanded(flex: flex, child: child);
     const gap = SizedBox(width: 10);
@@ -707,59 +728,45 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
         ],
       );
     }
-    return Column(
-      mainAxisSize: MainAxisSize.min,
+    return Row(
       children: [
-        Row(
-          children: [
-            cell(
-              3,
-              LumaPrimaryButton(
-                label: t.aiArenaLeftBetter,
-                icon: phone
-                    ? Icons.arrow_upward_rounded
-                    : Icons.arrow_back_rounded,
-                onTap: () => _vote(ArenaOutcome.left),
-              ),
-            ),
-            gap,
-            cell(
-              2,
-              LumaGhostButton(
-                label: t.aiArenaTie,
-                icon: Icons.drag_handle_rounded,
-                onTap: () => _vote(ArenaOutcome.tie),
-              ),
-            ),
-            gap,
-            cell(
-              3,
-              LumaPrimaryButton(
-                label: t.aiArenaRightBetter,
-                icon: phone
-                    ? Icons.arrow_downward_rounded
-                    : Icons.arrow_forward_rounded,
-                onTap: () => _vote(ArenaOutcome.right),
-              ),
-            ),
-            gap,
-            cell(
-              2,
-              LumaGhostButton(
-                label: t.aiArenaSkip,
-                icon: Icons.skip_next_rounded,
-                onTap: _nextPair,
-              ),
-            ),
-          ],
-        ),
-        if (!phone) ...[
-          const SizedBox(height: 6),
-          Text(
-            t.aiArenaShortcuts,
-            style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+        cell(
+          3,
+          LumaPrimaryButton(
+            label: t.aiArenaLeftBetter,
+            icon: phone ? Icons.arrow_upward_rounded : Icons.arrow_back_rounded,
+            onTap: () => _vote(ArenaOutcome.left),
           ),
-        ],
+        ),
+        gap,
+        cell(
+          2,
+          LumaGhostButton(
+            label: t.aiArenaTie,
+            icon: Icons.drag_handle_rounded,
+            onTap: () => _vote(ArenaOutcome.tie),
+          ),
+        ),
+        gap,
+        cell(
+          3,
+          LumaPrimaryButton(
+            label: t.aiArenaRightBetter,
+            icon: phone
+                ? Icons.arrow_downward_rounded
+                : Icons.arrow_forward_rounded,
+            onTap: () => _vote(ArenaOutcome.right),
+          ),
+        ),
+        gap,
+        cell(
+          2,
+          LumaGhostButton(
+            label: t.aiArenaSkip,
+            icon: Icons.skip_next_rounded,
+            onTap: _nextPair,
+          ),
+        ),
       ],
     );
   }
@@ -892,13 +899,21 @@ class _ArenaSideState extends State<_ArenaSide> {
     final t = L.of(context);
     final b = widget.benchmark;
     final won = widget.won == true;
-    final borderColor = won ? luma.accent : luma.border;
+    // The winner's thicker ring is painted over the card rather than as a
+    // wider border, so the scene inside keeps its exact size after a vote.
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       decoration: BoxDecoration(
         color: luma.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: borderColor, width: won ? 2 : 1),
+        border: Border.all(color: luma.border),
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: won ? luma.accent : Colors.transparent,
+          width: 2,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(

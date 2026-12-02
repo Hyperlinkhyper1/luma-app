@@ -44226,7 +44226,7 @@ class LFr extends L {
 
   @override
   String aiArenaMethodNote(int count, int min) {
-    return 'Scores Bradley–Terry calculés sur $count votes. Les moustaches montrent l’intervalle à 95 % ; un modèle avec moins de $min votes est provisoire.';
+    return 'Indice = taux de victoire attendu face au reste des modèles, de 0 à 100, calculé sur $count votes. Chaque modèle part de quelques matchs nuls, donc deux victoires chanceuses ne suffisent pas pour prendre la tête. Les moustaches montrent l’intervalle à 95 % ; un modèle avec moins de $min votes est provisoire.';
   }
 
   @override

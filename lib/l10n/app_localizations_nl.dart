@@ -43989,7 +43989,7 @@ class LNl extends L {
 
   @override
   String aiArenaMethodNote(int count, int min) {
-    return 'Bradley–Terry-scores op basis van $count stemmen. De strepen tonen het 95%-bereik; modellen met minder dan $min stemmen zijn voorlopig.';
+    return 'Index = verwacht winpercentage tegen de rest van het veld, 0–100, op basis van $count stemmen. Elk model begint met een paar gelijke spelen, dus een paar gelukkige zeges zetten het niet bovenaan. De strepen tonen het 95%-bereik; modellen met minder dan $min stemmen zijn voorlopig.';
   }
 
   @override

@@ -155,6 +155,12 @@ int arenaVotesNeeded(int contestants) => (contestants * 2).clamp(10, 60);
 /// on the leaderboard: its rating still leans mostly on the prior.
 const int arenaPreliminaryBattles = 5;
 
+/// Virtual drawn games every contestant plays against an average model
+/// before its real votes count. A model has to win clearly more votes than
+/// this before it can pull far from 50, so two lucky wins cannot top the
+/// board.
+const int arenaPriorGames = 4;
+
 /// The next head-to-head to show, as `(left, right)`, or null when there are
 /// fewer than two contestants or every pair has had [maxPerPair] of [votes].
 ///
@@ -248,8 +254,8 @@ class ArenaStanding {
 
   final String id;
 
-  /// Bradley–Terry strength on the Elo scale (400 points = 10:1 odds),
-  /// centred on 1200.
+  /// Expected share of head-to-heads won against the rest of the field,
+  /// 0–100, from the Bradley–Terry fit. 50 is an average model.
   final double rating;
 
   /// 95% bootstrap confidence range around [rating].
@@ -293,10 +299,13 @@ ArenaRanking rankArenaRequest(ArenaRankingRequest request) =>
 /// Ranks [ids] from [votes] with a Bradley–Terry model, the method behind
 /// public model arenas.
 ///
-/// Every contestant also plays one virtual drawn game against a fixed
-/// 1200-rated anchor. That keeps a model that has won (or lost) everything
-/// at a finite rating and pulls thinly-voted models towards the middle until
-/// the votes say otherwise.
+/// Every contestant also plays [arenaPriorGames] virtual drawn games against
+/// a fixed average anchor. That keeps a model that has won (or lost)
+/// everything at a finite strength and holds thinly-voted models near the
+/// middle until the votes say otherwise.
+///
+/// The fitted strengths are reported as each model's expected win rate
+/// against every other contestant, so the index is bounded to 0–100.
 ///
 /// The confidence range is a percentile bootstrap: the votes are resampled
 /// [bootstrap] times and refitted. The resampling is seeded from the vote
@@ -389,11 +398,13 @@ class _Game {
   final double scoreA;
 }
 
-/// Hunter's MM iteration for Bradley–Terry strengths, with the anchor game
-/// from [rankArena] folded in. Returns Elo-scale ratings.
+/// Hunter's MM iteration for Bradley–Terry strengths, with the anchor games
+/// from [rankArena] folded in. Returns each contestant's expected win rate
+/// against the others, 0–100.
 List<double> _fitRatings(int n, List<_Game> games) {
   if (n == 0) return const [];
-  final won = List.filled(n, 0.5);
+  const prior = arenaPriorGames;
+  final won = List.filled(n, prior / 2);
   final pairCount = <int, double>{};
   for (final g in games) {
     won[g.a] += g.scoreA;
@@ -407,7 +418,7 @@ List<double> _fitRatings(int n, List<_Game> games) {
   ];
   var p = List.filled(n, 1.0);
   for (var iter = 0; iter < 500; iter++) {
-    final denom = [for (var i = 0; i < n; i++) 1 / (p[i] + 1)];
+    final denom = [for (var i = 0; i < n; i++) prior / (p[i] + 1)];
     for (final (i, j, count) in pairs) {
       final share = count / (p[i] + p[j]);
       denom[i] += share;
@@ -422,5 +433,22 @@ List<double> _fitRatings(int n, List<_Game> games) {
     p = next;
     if (change < 1e-7) break;
   }
-  return [for (final v in p) 1200 + 400 * math.log(v) / math.ln10];
+  return fieldWinRates(p);
+}
+
+/// Each strength in [p] as its expected win rate, 0–100, against every
+/// other contestant: the mean of `p[i] / (p[i] + p[j])` over all `j ≠ i`.
+List<double> fieldWinRates(List<double> p) {
+  final n = p.length;
+  if (n < 2) return List.filled(n, 50.0);
+  return [
+    for (var i = 0; i < n; i++)
+      () {
+        var sum = 0.0;
+        for (var j = 0; j < n; j++) {
+          if (j != i) sum += p[i] / (p[i] + p[j]);
+        }
+        return 100 * sum / (n - 1);
+      }(),
+  ];
 }

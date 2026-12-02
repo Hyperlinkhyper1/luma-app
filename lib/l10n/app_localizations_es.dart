@@ -44143,7 +44143,7 @@ class LEs extends L {
 
   @override
   String aiArenaMethodNote(int count, int min) {
-    return 'Puntuaciones Bradley–Terry a partir de $count votos. Los bigotes muestran el rango del 95 %; los modelos con menos de $min votos son preliminares.';
+    return 'Índice = tasa de victorias esperada frente al resto de modelos, de 0 a 100, a partir de $count votos. Cada modelo parte de unos cuantos empates, así que un par de victorias con suerte no lo ponen en cabeza. Los bigotes muestran el rango del 95 %; los modelos con menos de $min votos son preliminares.';
   }
 
   @override

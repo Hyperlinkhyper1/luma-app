@@ -115,8 +115,28 @@ void main() {
         expect(s.high, greaterThanOrEqualTo(s.rating));
         expect(s.battles, 18);
       }
-      expect(ranking.standings.first.rating, greaterThan(1200));
-      expect(ranking.standings.last.rating, lessThan(1200));
+      expect(ranking.standings.first.rating, greaterThan(50));
+      expect(ranking.standings.last.rating, lessThan(50));
+    });
+
+    test('a couple of lucky wins do not outrank a long winning record', () {
+      final fillers = [for (var i = 0; i < 10; i++) 'f$i'];
+      final votes = [
+        _vote('lucky', 'f0', ArenaOutcome.left),
+        _vote('lucky', 'f1', ArenaOutcome.left),
+        for (var i = 0; i < 9; i++)
+          _vote('steady', fillers[i], ArenaOutcome.left),
+        _vote('steady', 'f9', ArenaOutcome.right),
+      ];
+      final ranking = rankArena(
+        ['lucky', 'steady', ...fillers],
+        votes,
+        bootstrap: 0,
+      );
+      expect(ranking.standings.first.id, 'steady');
+      final lucky = ranking.standings.firstWhere((s) => s.id == 'lucky');
+      expect(lucky.winRate, 1);
+      expect(lucky.preliminary, isTrue);
     });
 
     test('a clean sweep stays finite thanks to the anchor game', () {
@@ -126,9 +146,11 @@ void main() {
       final ranking = rankArena(['a', 'b'], votes, bootstrap: 20);
       final top = ranking.standings.first;
       expect(top.id, 'a');
-      expect(top.rating.isFinite, isTrue);
+      expect(top.rating, inExclusiveRange(50, 100));
+      expect(top.high, lessThanOrEqualTo(100));
       expect(top.winRate, 1);
-      expect(ranking.standings.last.rating.isFinite, isTrue);
+      expect(ranking.standings.last.rating, inExclusiveRange(0, 50));
+      expect(ranking.standings.last.low, greaterThanOrEqualTo(0));
     });
 
     test('ties count half and votes for unknown ids are ignored', () {
@@ -143,7 +165,7 @@ void main() {
       expect(ranking.votes, 1);
       for (final s in ranking.standings) {
         expect(s.winRate, 0.5);
-        expect(s.rating, closeTo(1200, 1e-6));
+        expect(s.rating, closeTo(50, 1e-6));
         expect(s.preliminary, isTrue);
       }
     });
@@ -486,6 +508,24 @@ void main() {
           tester.getCenter(find.text(label)).dy.round(),
       };
       expect(rows, hasLength(1));
+      expect(tester.takeException(), isNull);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('voting keeps both scenes the same size', (tester) async {
+      await pumpArena(tester);
+      final scenes = find.byType(FutureBuilder<ArenaScene>);
+      List<Rect> rects() => [
+        for (final element in scenes.evaluate())
+          tester.getRect(find.byWidget(element.widget)),
+      ];
+      final before = rects();
+      expect(before, hasLength(2));
+
+      await tester.tap(find.text('Left is better'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Next pair'), findsOneWidget);
+      expect(rects(), before);
       expect(tester.takeException(), isNull);
       debugDefaultTargetPlatformOverride = null;
     });

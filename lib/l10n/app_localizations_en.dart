@@ -43676,7 +43676,7 @@ class LEn extends L {
 
   @override
   String aiArenaMethodNote(int count, int min) {
-    return 'Bradley–Terry ratings from $count votes. Whiskers show the 95% range; models with fewer than $min votes are preliminary.';
+    return 'Index = expected win rate against the rest of the field, 0–100, from $count votes. Every model starts from a few drawn games, so a couple of lucky wins can\'t top the board. Whiskers show the 95% range; models with fewer than $min votes are preliminary.';
   }
 
   @override

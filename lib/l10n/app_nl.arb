@@ -12418,7 +12418,7 @@
   "aiArenaColWinRate": "Winstpercentage",
   "aiArenaColTokens": "Tokens",
   "aiArenaColTime": "Tijd",
-  "aiArenaMethodNote": "Bradley–Terry-scores op basis van {count} stemmen. De strepen tonen het 95%-bereik; modellen met minder dan {min} stemmen zijn voorlopig.",
+  "aiArenaMethodNote": "Index = verwacht winpercentage tegen de rest van het veld, 0–100, op basis van {count} stemmen. Elk model begint met een paar gelijke spelen, dus een paar gelukkige zeges zetten het niet bovenaan. De strepen tonen het 95%-bereik; modellen met minder dan {min} stemmen zijn voorlopig.",
   "aiArenaBarTooltip": "{model}: {rating} ({low}–{high}) · {votes}",
   "aiArenaServerFailed": "De server kon de stemmen niet laden (HTTP {status}).",
   "aiArenaLoadFailed": "Kon de stemmen niet laden",

@@ -41662,7 +41662,7 @@ class LZh extends L {
 
   @override
   String aiArenaMethodNote(int count, int min) {
-    return '基于 $count 票计算的 Bradley–Terry 评分。误差线为 95% 区间；少于 $min 票的模型为初步结果。';
+    return '指数 = 对其余模型的预期胜率（0–100），基于 $count 票计算。每个模型都从几场平局起步，因此靠几次侥幸获胜无法登顶。误差线为 95% 区间；少于 $min 票的模型为初步结果。';
   }
 
   @override
