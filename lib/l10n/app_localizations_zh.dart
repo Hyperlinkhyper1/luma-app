@@ -41570,6 +41570,56 @@ class LZh extends L {
       '这会撤回你在此测试中的所有投票，其他人的投票仍保留在排行榜上。此操作无法撤销。';
 
   @override
+  String get aiArenaReport => '举报';
+
+  @override
+  String get aiArenaReportTitle => '举报此场景';
+
+  @override
+  String get aiArenaReportBody => '告诉 luma 团队它有什么问题。在你投票之前，模型名称仍保持隐藏。';
+
+  @override
+  String get aiArenaReportReasonBroken => '损坏或无法加载';
+
+  @override
+  String get aiArenaReportReasonBlank => '空白或未完成';
+
+  @override
+  String get aiArenaReportReasonOffensive => '冒犯性内容';
+
+  @override
+  String get aiArenaReportReasonOffPrompt => '与测试不符';
+
+  @override
+  String get aiArenaReportReasonOther => '其他问题';
+
+  @override
+  String get aiArenaReportNoteHint => '补充详情（可选）';
+
+  @override
+  String get aiArenaReportSend => '发送举报';
+
+  @override
+  String get aiArenaReportSent => '举报已发送。审核期间你不会再看到该场景。';
+
+  @override
+  String get aiArenaReportDuplicate => '你已经举报过此场景，正在等待审核。';
+
+  @override
+  String aiArenaReportFailed(String error) {
+    return '举报未能发送：$error';
+  }
+
+  @override
+  String get aiArenaReportNeedsAccount => '举报需要已获批准的 luma 账户。';
+
+  @override
+  String get aiArenaSceneHidden => '该场景已从竞技场移除。换一对看看。';
+
+  @override
+  String get aiArenaSlowDown => '请求过多，请稍等片刻再试。';
+
+  @override
   String airportErrorAirlineRefuses(String carrier) {
     return '在信誉恢复之前，$carrier不会与你的机场签约。';
   }

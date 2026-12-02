@@ -44052,6 +44052,62 @@ class LEs extends L {
       'Esto retira todos los votos que emitiste en esta prueba. Los votos de los demás siguen en la clasificación. No se puede deshacer.';
 
   @override
+  String get aiArenaReport => 'Reportar';
+
+  @override
+  String get aiArenaReportTitle => 'Reportar esta escena';
+
+  @override
+  String get aiArenaReportBody =>
+      'Cuéntale al equipo de luma qué le pasa. El modelo sigue oculto hasta que votes.';
+
+  @override
+  String get aiArenaReportReasonBroken => 'Rota o no carga';
+
+  @override
+  String get aiArenaReportReasonBlank => 'Vacía o sin terminar';
+
+  @override
+  String get aiArenaReportReasonOffensive => 'Contenido ofensivo';
+
+  @override
+  String get aiArenaReportReasonOffPrompt => 'No corresponde a la prueba';
+
+  @override
+  String get aiArenaReportReasonOther => 'Otra cosa';
+
+  @override
+  String get aiArenaReportNoteHint => 'Añadir detalles (opcional)';
+
+  @override
+  String get aiArenaReportSend => 'Enviar reporte';
+
+  @override
+  String get aiArenaReportSent =>
+      'Reporte enviado. No verás esa escena mientras se revisa.';
+
+  @override
+  String get aiArenaReportDuplicate =>
+      'Ya reportaste esta escena. Está pendiente de revisión.';
+
+  @override
+  String aiArenaReportFailed(String error) {
+    return 'El reporte no se envió: $error';
+  }
+
+  @override
+  String get aiArenaReportNeedsAccount =>
+      'Para reportar necesitas una cuenta de luma aprobada.';
+
+  @override
+  String get aiArenaSceneHidden =>
+      'Esa escena se retiró de la arena. Aquí tienes otro par.';
+
+  @override
+  String get aiArenaSlowDown =>
+      'Demasiadas solicitudes. Espera un momento y vuelve a intentarlo.';
+
+  @override
   String airportErrorAirlineRefuses(String carrier) {
     return '$carrier no firmará con tu aeropuerto hasta que recupere su confianza.';
   }

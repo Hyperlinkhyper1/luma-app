@@ -158,61 +158,77 @@ const int arenaPreliminaryBattles = 5;
 /// The next head-to-head to show, as `(left, right)`, or null when there are
 /// fewer than two contestants or every pair has had [maxPerPair] of [votes].
 ///
-/// Picks the contestant seen least so far, then the opponent it has met
-/// least (and, among those, the one seen least), so every pairing gets
-/// covered before any repeats. [avoid] is the pair just shown; it is only
-/// repeated when there is no other pair. Sides are random, so a model is not
-/// recognisable by always sitting on the left.
+/// The pick is random every time: a pair is drawn uniformly from the pairs
+/// this voter has judged least, so every pairing comes up once before any
+/// comes up again, but in no fixed order. [avoid] is the pair just shown and
+/// [recent] the ones before it; those are only drawn again when nothing
+/// else is left, and a pair sharing no model with [avoid] is preferred, so
+/// consecutive rounds look different. Sides are random too, so a model is
+/// not recognisable by always sitting on the left.
 (String, String)? nextArenaPair(
   List<String> ids,
   List<ArenaVote> votes,
   math.Random rng, {
   (String, String)? avoid,
+  Iterable<(String, String)> recent = const [],
   int? maxPerPair,
 }) {
   final pool = ids.toSet().toList();
   if (pool.length < 2) return null;
-  final seen = {for (final id in pool) id: 0};
-  final met = <String, int>{};
+  final roster = pool.toSet();
   String key(String a, String b) => a.compareTo(b) < 0 ? '$a|$b' : '$b|$a';
+  final met = <String, int>{};
   for (final v in votes) {
-    if (!seen.containsKey(v.left) || !seen.containsKey(v.right)) continue;
-    seen[v.left] = seen[v.left]! + 1;
-    seen[v.right] = seen[v.right]! + 1;
+    if (!roster.contains(v.left) || !roster.contains(v.right)) continue;
     met.update(key(v.left, v.right), (n) => n + 1, ifAbsent: () => 1);
   }
+
+  final open = <(String, String, int)>[];
+  for (var i = 0; i < pool.length; i++) {
+    for (var j = i + 1; j < pool.length; j++) {
+      final count = met[key(pool[i], pool[j])] ?? 0;
+      if (maxPerPair == null || count < maxPerPair) {
+        open.add((pool[i], pool[j], count));
+      }
+    }
+  }
+  if (open.isEmpty) return null;
+
   final avoidKey = avoid == null ? null : key(avoid.$1, avoid.$2);
-
-  pool.shuffle(rng);
-  pool.sort((a, b) => seen[a]!.compareTo(seen[b]!));
-
-  bool open(String a, String b) =>
-      maxPerPair == null || (met[key(a, b)] ?? 0) < maxPerPair;
-  final openPairs = <String>{
-    for (final a in pool)
-      for (final b in pool)
-        if (a.compareTo(b) < 0 && open(a, b)) key(a, b),
+  final stale = {
+    ?avoidKey,
+    for (final (a, b) in recent) key(a, b),
   };
-  if (openPairs.isEmpty) return null;
-  final skipAvoided = openPairs.length > 1;
+  final lastShown = avoid == null ? const <String>{} : {avoid.$1, avoid.$2};
+  bool fresh((String, String, int) p) => !stale.contains(key(p.$1, p.$2));
+  bool apart((String, String, int) p) =>
+      !lastShown.contains(p.$1) && !lastShown.contains(p.$2);
+  bool notLast((String, String, int) p) => key(p.$1, p.$2) != avoidKey;
 
-  for (final first in pool) {
-    final opponents = [
-      for (final id in pool)
-        if (id != first &&
-            open(first, id) &&
-            (!skipAvoided || key(first, id) != avoidKey))
-          id,
-    ]..shuffle(rng);
-    if (opponents.isEmpty) continue;
-    opponents.sort((a, b) {
-      final byMet = (met[key(first, a)] ?? 0).compareTo(
-        met[key(first, b)] ?? 0,
-      );
-      return byMet != 0 ? byMet : seen[a]!.compareTo(seen[b]!);
-    });
-    final second = opponents.first;
-    return rng.nextBool() ? (first, second) : (second, first);
+  List<(String, String, int)> leastJudged(
+    Iterable<(String, String, int)> pairs,
+  ) {
+    final list = pairs.toList();
+    if (list.isEmpty) return list;
+    final least = list.map((p) => p.$3).reduce(math.min);
+    return [
+      for (final p in list)
+        if (p.$3 == least) p,
+    ];
+  }
+
+  final tier = leastJudged(open);
+  for (final candidates in [
+    () => tier.where((p) => fresh(p) && apart(p)).toList(),
+    () => tier.where(fresh).toList(),
+    () => leastJudged(open.where(fresh)),
+    () => leastJudged(open.where(notLast)),
+    () => open,
+  ]) {
+    final list = candidates();
+    if (list.isEmpty) continue;
+    final (a, b, _) = list[rng.nextInt(list.length)];
+    return rng.nextBool() ? (a, b) : (b, a);
   }
   return null;
 }

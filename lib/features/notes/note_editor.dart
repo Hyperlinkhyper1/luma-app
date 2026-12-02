@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
@@ -99,6 +100,11 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   bool _closed = false;
   late String _savedTitle = widget.note.title;
 
+  /// Built once per theme/locale and handed back unchanged on every rebuild.
+  /// A new QuillEditor makes flutter_quill re-merge its styles, which
+  /// re-lays out every line; each autosave rebuilds this widget.
+  Widget? _editor;
+
   @override
   void initState() {
     super.initState();
@@ -114,6 +120,22 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focus.requestFocus();
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _editor = QuillEditor(
+      controller: _controller,
+      focusNode: _focus,
+      scrollController: _scroll,
+      config: QuillEditorConfig(
+        scrollable: false,
+        placeholder: L.of(context).notesJotHint,
+        customStyles: _editorStyles(context, context.luma),
+        showCodeBlockLineNumbers: false,
+      ),
+    );
   }
 
   @override
@@ -217,7 +239,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
               ],
             ),
           ),
-          Expanded(child: _page(luma, t)),
+          Expanded(child: _page(luma)),
           _statusBar(luma, t),
         ],
       ),
@@ -278,7 +300,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     ),
   );
 
-  Widget _page(LumaPalette luma, L t) => LayoutBuilder(
+  Widget _page(LumaPalette luma) => LayoutBuilder(
     builder: (context, constraints) {
       final narrow = constraints.maxWidth < 600;
       final margin = narrow ? 0.0 : 28.0;
@@ -327,20 +349,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
                       ),
                     ),
                   ),
-                  Padding(
-                    padding: padding,
-                    child: QuillEditor(
-                      controller: _controller,
-                      focusNode: _focus,
-                      scrollController: _scroll,
-                      config: QuillEditorConfig(
-                        scrollable: false,
-                        placeholder: t.notesJotHint,
-                        customStyles: _editorStyles(context, luma),
-                        showCodeBlockLineNumbers: false,
-                      ),
-                    ),
-                  ),
+                  Padding(padding: padding, child: _editor),
                 ],
               ),
             ),
@@ -461,15 +470,83 @@ const Map<int, double> _headingSizes = {1: 30, 2: 24, 3: 20};
 
 /// The Word-style toolbar. Every control reads its state from the current
 /// selection, applies to it, and hands focus straight back to the page.
-class _Ribbon extends StatelessWidget {
+class _Ribbon extends StatefulWidget {
   const _Ribbon({required this.controller, required this.editorFocus});
 
   final QuillController controller;
   final FocusNode editorFocus;
 
+  @override
+  State<_Ribbon> createState() => _RibbonState();
+}
+
+/// The controller notifies on every keystroke, but the ribbon only shows the
+/// formatting at the caret and whether undo/redo are possible. Rebuilding its
+/// buttons (each with a Tooltip, which sits on an OverlayPortal) per keystroke
+/// made typing lag, so it rebuilds only when that shown state changes, and
+/// otherwise hands back the same widget so nothing under it rebuilds either.
+class _RibbonState extends State<_Ribbon> {
+  late Style _style;
+  late bool _hasUndo;
+  late bool _hasRedo;
+  Widget? _built;
+
+  QuillController get controller => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _read();
+    controller.addListener(_onControllerChanged);
+  }
+
+  @override
+  void didUpdateWidget(_Ribbon oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != controller) {
+      oldWidget.controller.removeListener(_onControllerChanged);
+      controller.addListener(_onControllerChanged);
+      _read();
+      _built = null;
+    } else if (oldWidget.editorFocus != widget.editorFocus) {
+      _built = null;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _built = null;
+  }
+
+  @override
+  void dispose() {
+    controller.removeListener(_onControllerChanged);
+    super.dispose();
+  }
+
+  void _read() {
+    _style = controller.getSelectionStyle();
+    _hasUndo = controller.hasUndo;
+    _hasRedo = controller.hasRedo;
+  }
+
+  void _onControllerChanged() {
+    final style = controller.getSelectionStyle();
+    if (controller.hasUndo == _hasUndo &&
+        controller.hasRedo == _hasRedo &&
+        mapEquals(style.attributes, _style.attributes)) {
+      return;
+    }
+    setState(() {
+      _read();
+      _built = null;
+    });
+  }
+
   void _apply(Attribute<dynamic> attribute) {
     controller.formatSelection(attribute);
-    editorFocus.requestFocus();
+    widget.editorFocus.requestFocus();
   }
 
   void _toggle(Style style, Attribute<dynamic> attribute) => _apply(
@@ -498,230 +575,227 @@ class _Ribbon extends StatelessWidget {
       final attribute = Attribute.fromKeyValue(key, null);
       if (attribute != null) controller.formatSelection(attribute);
     }
-    editorFocus.requestFocus();
+    widget.editorFocus.requestFocus();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _built ??= _buildRibbon(context);
+
+  Widget _buildRibbon(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
-    return ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) {
-        final style = controller.getSelectionStyle();
-        final attrs = style.attributes;
-        final header = attrs[Attribute.header.key]?.value as int?;
-        final list = attrs[Attribute.list.key]?.value;
-        final align = attrs[Attribute.align.key]?.value;
-        final size = attrs[Attribute.size.key]?.value;
-        final shownSize =
-            double.tryParse('$size')?.round() ??
-            (_headingSizes[header] ?? _baseFontSize).round();
-        final color = noteColor(attrs[Attribute.color.key]?.value);
-        final highlight = noteColor(attrs[Attribute.background.key]?.value);
+    final editorFocus = widget.editorFocus;
+    final style = _style;
+    final attrs = style.attributes;
+    final header = attrs[Attribute.header.key]?.value as int?;
+    final list = attrs[Attribute.list.key]?.value;
+    final align = attrs[Attribute.align.key]?.value;
+    final size = attrs[Attribute.size.key]?.value;
+    final shownSize =
+        double.tryParse('$size')?.round() ??
+        (_headingSizes[header] ?? _baseFontSize).round();
+    final color = noteColor(attrs[Attribute.color.key]?.value);
+    final highlight = noteColor(attrs[Attribute.background.key]?.value);
 
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-          child: Row(
-            children: [
-              _RibbonButton(
-                icon: Icons.undo_rounded,
-                tooltip: t.commonUndo,
-                enabled: controller.hasUndo,
-                onTap: () {
-                  controller.undo();
-                  editorFocus.requestFocus();
-                },
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      child: Row(
+        children: [
+          _RibbonButton(
+            icon: Icons.undo_rounded,
+            tooltip: t.commonUndo,
+            enabled: _hasUndo,
+            onTap: () {
+              controller.undo();
+              editorFocus.requestFocus();
+            },
+          ),
+          _RibbonButton(
+            icon: Icons.redo_rounded,
+            tooltip: t.commonRedo,
+            enabled: _hasRedo,
+            onTap: () {
+              controller.redo();
+              editorFocus.requestFocus();
+            },
+          ),
+          const _RibbonDivider(),
+          _RibbonMenu(
+            tooltip: t.notesEditorTextStyle,
+            width: 132,
+            label: header == null || header > 3
+                ? t.notesEditorNormalText
+                : t.notesEditorHeading(header),
+            items: [
+              _MenuEntry(
+                label: t.notesEditorNormalText,
+                selected: header == null,
+                style: const TextStyle(fontSize: 14),
+                onTap: () => _apply(Attribute.header),
               ),
-              _RibbonButton(
-                icon: Icons.redo_rounded,
-                tooltip: t.commonRedo,
-                enabled: controller.hasRedo,
-                onTap: () {
-                  controller.redo();
-                  editorFocus.requestFocus();
-                },
-              ),
-              const _RibbonDivider(),
-              _RibbonMenu(
-                tooltip: t.notesEditorTextStyle,
-                width: 132,
-                label: header == null || header > 3
-                    ? t.notesEditorNormalText
-                    : t.notesEditorHeading(header),
-                items: [
-                  _MenuEntry(
-                    label: t.notesEditorNormalText,
-                    selected: header == null,
-                    style: const TextStyle(fontSize: 14),
-                    onTap: () => _apply(Attribute.header),
+              for (final level in const [1, 2, 3])
+                _MenuEntry(
+                  label: t.notesEditorHeading(level),
+                  selected: header == level,
+                  style: TextStyle(
+                    fontSize: 14 + (4 - level) * 3.0,
+                    fontWeight: FontWeight.w700,
                   ),
-                  for (final level in const [1, 2, 3])
-                    _MenuEntry(
-                      label: t.notesEditorHeading(level),
-                      selected: header == level,
-                      style: TextStyle(
-                        fontSize: 14 + (4 - level) * 3.0,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      onTap: () => _apply(
-                        switch (level) {
-                          1 => Attribute.h1,
-                          2 => Attribute.h2,
-                          _ => Attribute.h3,
-                        },
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(width: 6),
-              _RibbonMenu(
-                tooltip: t.notesEditorFontSize,
-                width: 64,
-                label: '$shownSize',
-                items: [
-                  for (final s in _fontSizes)
-                    _MenuEntry(
-                      label: '$s',
-                      selected: shownSize == s,
-                      onTap: () => _apply(
-                        SizeAttribute(
-                          s == _baseFontSize && header == null ? null : '$s',
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const _RibbonDivider(),
-              _RibbonButton(
-                icon: Icons.format_bold_rounded,
-                tooltip: t.notesEditorBold,
-                active: attrs.containsKey(Attribute.bold.key),
-                onTap: () => _toggle(style, Attribute.bold),
-              ),
-              _RibbonButton(
-                icon: Icons.format_italic_rounded,
-                tooltip: t.notesEditorItalic,
-                active: attrs.containsKey(Attribute.italic.key),
-                onTap: () => _toggle(style, Attribute.italic),
-              ),
-              _RibbonButton(
-                icon: Icons.format_underlined_rounded,
-                tooltip: t.notesEditorUnderline,
-                active: attrs.containsKey(Attribute.underline.key),
-                onTap: () => _toggle(style, Attribute.underline),
-              ),
-              _RibbonButton(
-                icon: Icons.strikethrough_s_rounded,
-                tooltip: t.notesEditorStrikethrough,
-                active: attrs.containsKey(Attribute.strikeThrough.key),
-                onTap: () => _toggle(style, Attribute.strikeThrough),
-              ),
-              const SizedBox(width: 4),
-              _ColorMenu(
-                icon: Icons.format_color_text_rounded,
-                tooltip: t.notesEditorTextColor,
-                bar: color ?? luma.textPrimary,
-                colors: _textColors,
-                resetLabel: t.notesEditorAutomaticColor,
-                onPick: (hex) => _apply(ColorAttribute(hex)),
-              ),
-              _ColorMenu(
-                icon: Icons.border_color_rounded,
-                tooltip: t.notesEditorHighlight,
-                bar: highlight ?? const Color(0xFFFFEB3B),
-                colors: _highlightColors,
-                resetLabel: t.notesEditorNoHighlight,
-                onPick: (hex) => _apply(BackgroundAttribute(hex)),
-              ),
-              const _RibbonDivider(),
-              _RibbonButton(
-                icon: Icons.format_list_bulleted_rounded,
-                tooltip: t.notesEditorBulletList,
-                active: list == Attribute.ul.value,
-                onTap: () => _toggleList(style, Attribute.ul),
-              ),
-              _RibbonButton(
-                icon: Icons.format_list_numbered_rounded,
-                tooltip: t.notesEditorNumberedList,
-                active: list == Attribute.ol.value,
-                onTap: () => _toggleList(style, Attribute.ol),
-              ),
-              _RibbonButton(
-                icon: Icons.checklist_rounded,
-                tooltip: t.notesEditorChecklist,
-                active:
-                    list == Attribute.checked.value ||
-                    list == Attribute.unchecked.value,
-                onTap: () => _toggleList(style, Attribute.unchecked),
-              ),
-              const _RibbonDivider(),
-              _RibbonButton(
-                icon: Icons.format_align_left_rounded,
-                tooltip: t.notesEditorAlignLeft,
-                active: align == null || align == 'left',
-                onTap: () =>
-                    _apply(Attribute.clone(Attribute.leftAlignment, null)),
-              ),
-              _RibbonButton(
-                icon: Icons.format_align_center_rounded,
-                tooltip: t.notesEditorAlignCenter,
-                active: align == 'center',
-                onTap: () => _apply(Attribute.centerAlignment),
-              ),
-              _RibbonButton(
-                icon: Icons.format_align_right_rounded,
-                tooltip: t.notesEditorAlignRight,
-                active: align == 'right',
-                onTap: () => _apply(Attribute.rightAlignment),
-              ),
-              _RibbonButton(
-                icon: Icons.format_align_justify_rounded,
-                tooltip: t.notesEditorJustify,
-                active: align == 'justify',
-                onTap: () => _apply(Attribute.justifyAlignment),
-              ),
-              const _RibbonDivider(),
-              _RibbonButton(
-                icon: Icons.format_indent_decrease_rounded,
-                tooltip: t.notesEditorIndentLess,
-                onTap: () {
-                  controller.indentSelection(false);
-                  editorFocus.requestFocus();
-                },
-              ),
-              _RibbonButton(
-                icon: Icons.format_indent_increase_rounded,
-                tooltip: t.notesEditorIndentMore,
-                onTap: () {
-                  controller.indentSelection(true);
-                  editorFocus.requestFocus();
-                },
-              ),
-              const _RibbonDivider(),
-              _RibbonButton(
-                icon: Icons.format_quote_rounded,
-                tooltip: t.notesEditorQuote,
-                active: attrs.containsKey(Attribute.blockQuote.key),
-                onTap: () => _toggle(style, Attribute.blockQuote),
-              ),
-              _RibbonButton(
-                icon: Icons.code_rounded,
-                tooltip: t.notesEditorCodeBlock,
-                active: attrs.containsKey(Attribute.codeBlock.key),
-                onTap: () => _toggle(style, Attribute.codeBlock),
-              ),
-              const _RibbonDivider(),
-              _RibbonButton(
-                icon: Icons.format_clear_rounded,
-                tooltip: t.notesEditorClearFormatting,
-                onTap: _clearFormatting,
-              ),
+                  onTap: () => _apply(
+                    switch (level) {
+                      1 => Attribute.h1,
+                      2 => Attribute.h2,
+                      _ => Attribute.h3,
+                    },
+                  ),
+                ),
             ],
           ),
-        );
-      },
+          const SizedBox(width: 6),
+          _RibbonMenu(
+            tooltip: t.notesEditorFontSize,
+            width: 64,
+            label: '$shownSize',
+            items: [
+              for (final s in _fontSizes)
+                _MenuEntry(
+                  label: '$s',
+                  selected: shownSize == s,
+                  onTap: () => _apply(
+                    SizeAttribute(
+                      s == _baseFontSize && header == null ? null : '$s',
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const _RibbonDivider(),
+          _RibbonButton(
+            icon: Icons.format_bold_rounded,
+            tooltip: t.notesEditorBold,
+            active: attrs.containsKey(Attribute.bold.key),
+            onTap: () => _toggle(style, Attribute.bold),
+          ),
+          _RibbonButton(
+            icon: Icons.format_italic_rounded,
+            tooltip: t.notesEditorItalic,
+            active: attrs.containsKey(Attribute.italic.key),
+            onTap: () => _toggle(style, Attribute.italic),
+          ),
+          _RibbonButton(
+            icon: Icons.format_underlined_rounded,
+            tooltip: t.notesEditorUnderline,
+            active: attrs.containsKey(Attribute.underline.key),
+            onTap: () => _toggle(style, Attribute.underline),
+          ),
+          _RibbonButton(
+            icon: Icons.strikethrough_s_rounded,
+            tooltip: t.notesEditorStrikethrough,
+            active: attrs.containsKey(Attribute.strikeThrough.key),
+            onTap: () => _toggle(style, Attribute.strikeThrough),
+          ),
+          const SizedBox(width: 4),
+          _ColorMenu(
+            icon: Icons.format_color_text_rounded,
+            tooltip: t.notesEditorTextColor,
+            bar: color ?? luma.textPrimary,
+            colors: _textColors,
+            resetLabel: t.notesEditorAutomaticColor,
+            onPick: (hex) => _apply(ColorAttribute(hex)),
+          ),
+          _ColorMenu(
+            icon: Icons.border_color_rounded,
+            tooltip: t.notesEditorHighlight,
+            bar: highlight ?? const Color(0xFFFFEB3B),
+            colors: _highlightColors,
+            resetLabel: t.notesEditorNoHighlight,
+            onPick: (hex) => _apply(BackgroundAttribute(hex)),
+          ),
+          const _RibbonDivider(),
+          _RibbonButton(
+            icon: Icons.format_list_bulleted_rounded,
+            tooltip: t.notesEditorBulletList,
+            active: list == Attribute.ul.value,
+            onTap: () => _toggleList(style, Attribute.ul),
+          ),
+          _RibbonButton(
+            icon: Icons.format_list_numbered_rounded,
+            tooltip: t.notesEditorNumberedList,
+            active: list == Attribute.ol.value,
+            onTap: () => _toggleList(style, Attribute.ol),
+          ),
+          _RibbonButton(
+            icon: Icons.checklist_rounded,
+            tooltip: t.notesEditorChecklist,
+            active:
+                list == Attribute.checked.value ||
+                list == Attribute.unchecked.value,
+            onTap: () => _toggleList(style, Attribute.unchecked),
+          ),
+          const _RibbonDivider(),
+          _RibbonButton(
+            icon: Icons.format_align_left_rounded,
+            tooltip: t.notesEditorAlignLeft,
+            active: align == null || align == 'left',
+            onTap: () => _apply(Attribute.clone(Attribute.leftAlignment, null)),
+          ),
+          _RibbonButton(
+            icon: Icons.format_align_center_rounded,
+            tooltip: t.notesEditorAlignCenter,
+            active: align == 'center',
+            onTap: () => _apply(Attribute.centerAlignment),
+          ),
+          _RibbonButton(
+            icon: Icons.format_align_right_rounded,
+            tooltip: t.notesEditorAlignRight,
+            active: align == 'right',
+            onTap: () => _apply(Attribute.rightAlignment),
+          ),
+          _RibbonButton(
+            icon: Icons.format_align_justify_rounded,
+            tooltip: t.notesEditorJustify,
+            active: align == 'justify',
+            onTap: () => _apply(Attribute.justifyAlignment),
+          ),
+          const _RibbonDivider(),
+          _RibbonButton(
+            icon: Icons.format_indent_decrease_rounded,
+            tooltip: t.notesEditorIndentLess,
+            onTap: () {
+              controller.indentSelection(false);
+              editorFocus.requestFocus();
+            },
+          ),
+          _RibbonButton(
+            icon: Icons.format_indent_increase_rounded,
+            tooltip: t.notesEditorIndentMore,
+            onTap: () {
+              controller.indentSelection(true);
+              editorFocus.requestFocus();
+            },
+          ),
+          const _RibbonDivider(),
+          _RibbonButton(
+            icon: Icons.format_quote_rounded,
+            tooltip: t.notesEditorQuote,
+            active: attrs.containsKey(Attribute.blockQuote.key),
+            onTap: () => _toggle(style, Attribute.blockQuote),
+          ),
+          _RibbonButton(
+            icon: Icons.code_rounded,
+            tooltip: t.notesEditorCodeBlock,
+            active: attrs.containsKey(Attribute.codeBlock.key),
+            onTap: () => _toggle(style, Attribute.codeBlock),
+          ),
+          const _RibbonDivider(),
+          _RibbonButton(
+            icon: Icons.format_clear_rounded,
+            tooltip: t.notesEditorClearFormatting,
+            onTap: _clearFormatting,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -738,7 +812,7 @@ class _RibbonDivider extends StatelessWidget {
   );
 }
 
-class _RibbonButton extends StatefulWidget {
+class _RibbonButton extends StatelessWidget {
   const _RibbonButton({
     required this.icon,
     required this.tooltip,
@@ -754,10 +828,38 @@ class _RibbonButton extends StatefulWidget {
   final bool enabled;
 
   @override
-  State<_RibbonButton> createState() => _RibbonButtonState();
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    waitDuration: const Duration(milliseconds: 400),
+    child: _RibbonButtonFace(
+      icon: icon,
+      onTap: onTap,
+      active: active,
+      enabled: enabled,
+    ),
+  );
 }
 
-class _RibbonButtonState extends State<_RibbonButton> {
+/// The hoverable part of a [_RibbonButton], kept under its Tooltip so that
+/// hovering rebuilds only this and not the Tooltip.
+class _RibbonButtonFace extends StatefulWidget {
+  const _RibbonButtonFace({
+    required this.icon,
+    required this.onTap,
+    required this.active,
+    required this.enabled,
+  });
+
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool active;
+  final bool enabled;
+
+  @override
+  State<_RibbonButtonFace> createState() => _RibbonButtonFaceState();
+}
+
+class _RibbonButtonFaceState extends State<_RibbonButtonFace> {
   bool _hovering = false;
 
   @override
@@ -768,33 +870,29 @@ class _RibbonButtonState extends State<_RibbonButton> {
         : widget.active
         ? luma.accent
         : luma.textSecondary;
-    return Tooltip(
-      message: widget.tooltip,
-      waitDuration: const Duration(milliseconds: 400),
-      child: MouseRegion(
-        cursor: widget.enabled
-            ? SystemMouseCursors.click
-            : SystemMouseCursors.basic,
-        onEnter: (_) => setState(() => _hovering = true),
-        onExit: (_) => setState(() => _hovering = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.enabled ? widget.onTap : null,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 110),
-            width: 34,
-            height: 34,
-            margin: const EdgeInsets.symmetric(horizontal: 1),
-            decoration: BoxDecoration(
-              color: widget.active
-                  ? luma.accentSubtle
-                  : (_hovering && widget.enabled
-                        ? luma.surfaceHover
-                        : Colors.transparent),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Icon(widget.icon, size: 20, color: color),
+    return MouseRegion(
+      cursor: widget.enabled
+          ? SystemMouseCursors.click
+          : SystemMouseCursors.basic,
+      onEnter: (_) => setState(() => _hovering = true),
+      onExit: (_) => setState(() => _hovering = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.enabled ? widget.onTap : null,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 110),
+          width: 34,
+          height: 34,
+          margin: const EdgeInsets.symmetric(horizontal: 1),
+          decoration: BoxDecoration(
+            color: widget.active
+                ? luma.accentSubtle
+                : (_hovering && widget.enabled
+                      ? luma.surfaceHover
+                      : Colors.transparent),
+            borderRadius: BorderRadius.circular(6),
           ),
+          child: Icon(widget.icon, size: 20, color: color),
         ),
       ),
     );

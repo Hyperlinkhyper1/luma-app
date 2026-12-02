@@ -43586,6 +43586,62 @@ class LEn extends L {
       'This takes back every vote you cast in this test. Everyone else’s votes stay on the leaderboard. It can’t be undone.';
 
   @override
+  String get aiArenaReport => 'Report';
+
+  @override
+  String get aiArenaReportTitle => 'Report this scene';
+
+  @override
+  String get aiArenaReportBody =>
+      'Tell the luma team what’s wrong with it. The model stays hidden from you until you vote.';
+
+  @override
+  String get aiArenaReportReasonBroken => 'Broken or won’t load';
+
+  @override
+  String get aiArenaReportReasonBlank => 'Blank or unfinished';
+
+  @override
+  String get aiArenaReportReasonOffensive => 'Offensive content';
+
+  @override
+  String get aiArenaReportReasonOffPrompt => 'Doesn’t match the test';
+
+  @override
+  String get aiArenaReportReasonOther => 'Something else';
+
+  @override
+  String get aiArenaReportNoteHint => 'Add details (optional)';
+
+  @override
+  String get aiArenaReportSend => 'Send report';
+
+  @override
+  String get aiArenaReportSent =>
+      'Report sent. That scene won’t show up for you while it’s reviewed.';
+
+  @override
+  String get aiArenaReportDuplicate =>
+      'You already reported this scene. It’s waiting for review.';
+
+  @override
+  String aiArenaReportFailed(String error) {
+    return 'The report didn’t go through: $error';
+  }
+
+  @override
+  String get aiArenaReportNeedsAccount =>
+      'Reporting needs an approved luma account.';
+
+  @override
+  String get aiArenaSceneHidden =>
+      'That scene was taken out of the arena. Here’s another pair.';
+
+  @override
+  String get aiArenaSlowDown =>
+      'Too many requests. Wait a moment and try again.';
+
+  @override
   String airportErrorAirlineRefuses(String carrier) {
     return '$carrier won\'t sign with your airport until its standing recovers.';
   }

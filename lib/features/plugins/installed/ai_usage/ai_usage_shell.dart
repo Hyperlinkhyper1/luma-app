@@ -60,8 +60,16 @@ enum AiUsageSection {
 /// every switch — the usage dashboard holds a scan in flight and a range
 /// selection, and the leaderboard holds a scroll position and filters, none
 /// of which should reset because the user glanced at another tab.
+///
+/// The sections sit on a navigator of their own, so the pages they open (a
+/// test, its arena, a model's details) stay beside the sidebar and under
+/// luma's top bar instead of covering the window. Picking a section in the
+/// sidebar closes whatever was open on top.
 class AiUsagePage extends StatefulWidget {
-  const AiUsagePage({super.key});
+  const AiUsagePage({super.key, this.navigatorKey});
+
+  /// How luma's shell reaches that navigator for the system Back button.
+  final GlobalKey<NavigatorState>? navigatorKey;
 
   @override
   State<AiUsagePage> createState() => _AiUsagePageState();
@@ -71,6 +79,13 @@ class _AiUsagePageState extends State<AiUsagePage> {
   AiUsageSection _section = AiUsageSection.usage;
   bool _collapsed = false;
 
+  late final GlobalKey<NavigatorState> _navigatorKey =
+      widget.navigatorKey ?? GlobalKey<NavigatorState>();
+
+  /// Bumped on every section change. The navigator builds its first route
+  /// once, so that route listens to this to show the new section.
+  final ValueNotifier<int> _revision = ValueNotifier(0);
+
   /// Bumped every time the Tests section is selected. It keys [TestsTab], so
   /// the tab is rebuilt from scratch on each visit and re-rolls the random
   /// artwork on its hero tiles — an IndexedStack otherwise keeps the state
@@ -78,20 +93,47 @@ class _AiUsagePageState extends State<AiUsagePage> {
   int _testsVisit = 0;
 
   @override
+  void dispose() {
+    _revision.dispose();
+    super.dispose();
+  }
+
+  void _select(AiUsageSection section) {
+    _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    setState(() {
+      if (section == AiUsageSection.tests && section != _section) {
+        _testsVisit++;
+      }
+      _section = section;
+    });
+    _revision.value++;
+  }
+
+  Widget _sectionStack() => IndexedStack(
+    index: _section.index,
+    children: [
+      const AiUsageDashboardTab(),
+      const AiLeaderboardTab(),
+      const OpenSourceTab(),
+      const AiMarkdownLibraryTab(),
+      const AiAgentBuilderTab(),
+      TestsTab(key: ValueKey(_testsVisit)),
+      const AssetsTab(),
+      const DatasetsTab(),
+    ],
+  );
+
+  @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    final sections = IndexedStack(
-      index: _section.index,
-      children: [
-        const AiUsageDashboardTab(),
-        const AiLeaderboardTab(),
-        const OpenSourceTab(),
-        const AiMarkdownLibraryTab(),
-        const AiAgentBuilderTab(),
-        TestsTab(key: ValueKey(_testsVisit)),
-        const AssetsTab(),
-        const DatasetsTab(),
-      ],
+    final sections = Navigator(
+      key: _navigatorKey,
+      onGenerateRoute: (_) => MaterialPageRoute<void>(
+        builder: (_) => ValueListenableBuilder<int>(
+          valueListenable: _revision,
+          builder: (_, _, _) => _sectionStack(),
+        ),
+      ),
     );
     if (context.isPhoneWidth) {
       return Column(
@@ -104,13 +146,7 @@ class _AiUsagePageState extends State<AiUsagePage> {
               ],
               selectedIndex: _section.index,
               scrollable: true,
-              onSelect: (index) => setState(() {
-                final section = AiUsageSection.values[index];
-                if (section == AiUsageSection.tests && section != _section) {
-                  _testsVisit++;
-                }
-                _section = section;
-              }),
+              onSelect: (index) => _select(AiUsageSection.values[index]),
             ),
           ),
           Expanded(child: sections),
@@ -123,10 +159,7 @@ class _AiUsagePageState extends State<AiUsagePage> {
         _SectionRail(
           selected: _section,
           collapsed: _collapsed,
-          onSelect: (s) => setState(() {
-            if (s == AiUsageSection.tests && s != _section) _testsVisit++;
-            _section = s;
-          }),
+          onSelect: _select,
           onToggleCollapsed: () => setState(() => _collapsed = !_collapsed),
         ),
         Container(width: 1, color: luma.border),

@@ -154,6 +154,34 @@ void main() {
     }
   });
 
+  test('a hostile arena report cannot escape the inbox markup', () async {
+    final token = await register('reporter@example.com');
+    const model = "m'+alert(2)+'\"<i>";
+    final filed = await send('POST', '/api/v1/ai-benchmarks/reports/pagoda',
+        token: token,
+        json: {
+          'contestant': 'pagoda_x',
+          'model': model,
+          'reason': 'offensive',
+          'note': '</div><script>alert(3)</script>',
+        });
+    expect(filed.statusCode, 200, reason: await filed.readAsString());
+
+    final response = await send('GET', '/admin', admin: true);
+    expect(response.statusCode, 200);
+    final html = await response.readAsString();
+    expect(html, contains('Benchmark reports'));
+    expect(html, isNot(contains('<script>alert(3)')));
+    expect(html, isNot(contains('"<i>')));
+    final handlers = RegExp(r'onclick="([^"]*)"')
+        .allMatches(html)
+        .map((m) => decodeEntities(m.group(1)!))
+        .where((js) => js.contains('alert(2)'))
+        .toList();
+    expect(handlers, hasLength(1));
+    expect(handlers.single, isNot(contains("'+alert(2)+'")));
+  });
+
   test('the admin login form refuses an oversized body', () async {
     final response = await send('POST', '/admin/login',
         body: Stream<List<int>>.fromIterable(

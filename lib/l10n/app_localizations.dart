@@ -71555,6 +71555,102 @@ abstract class L {
   /// **'This takes back every vote you cast in this test. Everyone else’s votes stay on the leaderboard. It can’t be undone.'**
   String get aiArenaResetBodyShared;
 
+  /// No description provided for @aiArenaReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get aiArenaReport;
+
+  /// No description provided for @aiArenaReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this scene'**
+  String get aiArenaReportTitle;
+
+  /// No description provided for @aiArenaReportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell the luma team what’s wrong with it. The model stays hidden from you until you vote.'**
+  String get aiArenaReportBody;
+
+  /// No description provided for @aiArenaReportReasonBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'Broken or won’t load'**
+  String get aiArenaReportReasonBroken;
+
+  /// No description provided for @aiArenaReportReasonBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank or unfinished'**
+  String get aiArenaReportReasonBlank;
+
+  /// No description provided for @aiArenaReportReasonOffensive.
+  ///
+  /// In en, this message translates to:
+  /// **'Offensive content'**
+  String get aiArenaReportReasonOffensive;
+
+  /// No description provided for @aiArenaReportReasonOffPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Doesn’t match the test'**
+  String get aiArenaReportReasonOffPrompt;
+
+  /// No description provided for @aiArenaReportReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get aiArenaReportReasonOther;
+
+  /// No description provided for @aiArenaReportNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add details (optional)'**
+  String get aiArenaReportNoteHint;
+
+  /// No description provided for @aiArenaReportSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get aiArenaReportSend;
+
+  /// No description provided for @aiArenaReportSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Report sent. That scene won’t show up for you while it’s reviewed.'**
+  String get aiArenaReportSent;
+
+  /// No description provided for @aiArenaReportDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'You already reported this scene. It’s waiting for review.'**
+  String get aiArenaReportDuplicate;
+
+  /// No description provided for @aiArenaReportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The report didn’t go through: {error}'**
+  String aiArenaReportFailed(String error);
+
+  /// No description provided for @aiArenaReportNeedsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Reporting needs an approved luma account.'**
+  String get aiArenaReportNeedsAccount;
+
+  /// No description provided for @aiArenaSceneHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'That scene was taken out of the arena. Here’s another pair.'**
+  String get aiArenaSceneHidden;
+
+  /// No description provided for @aiArenaSlowDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Wait a moment and try again.'**
+  String get aiArenaSlowDown;
+
   /// No description provided for @airportErrorAirlineRefuses.
   ///
   /// In en, this message translates to:

@@ -6,6 +6,7 @@ import 'package:luma_sync_server/ai_benchmark_store.dart';
 import 'package:luma_sync_server/ai_model_catalog.dart';
 import 'package:luma_sync_server/ai_usage_store.dart';
 import 'package:luma_sync_server/api.dart';
+import 'package:luma_sync_server/benchmark_reports.dart';
 import 'package:luma_sync_server/benchmark_votes.dart';
 import 'package:luma_sync_server/chat_store.dart';
 import 'package:luma_sync_server/family_store.dart';
@@ -74,12 +75,99 @@ void main() {
       expect(reread.board('pagoda', 'u2')['total'], 0);
       expect(reread.board('engine', 'u2')['total'], 0);
     });
+
+    test('a hidden scene drops out of the tallies but its votes stay',
+        () async {
+      final store = BenchmarkVoteStore(dir.path);
+      await store.add('pagoda', _vote('u1', 'a', 'b', 'left'));
+      await store.add('pagoda', _vote('u1', 'a', 'c', 'left'));
+      await store.add('pagoda', _vote('u2', 'b', 'c', 'tie'));
+
+      final board = store.board('pagoda', 'u1', hidden: {'a'});
+      expect(board['total'], 1);
+      expect(board['pairs'], [
+        {'a': 'b', 'b': 'c', 'aw': 0, 'bw': 0, 't': 1},
+      ]);
+      expect(board['hidden'], ['a']);
+      expect(store.board('pagoda', 'u1')['total'], 3);
+
+      expect(await store.clearContestant('pagoda', 'a'), 2);
+      expect(BenchmarkVoteStore(dir.path).board('pagoda', 'u1')['total'], 1);
+    });
+
+    test('bursts of votes all reach the file', () async {
+      final store = BenchmarkVoteStore(dir.path);
+      await Future.wait([
+        for (var i = 0; i < 20; i++)
+          store.add('pagoda', _vote('u$i', 'a', 'b', 'left')),
+      ]);
+      expect(BenchmarkVoteStore(dir.path).board('pagoda', 'u0')['total'], 20);
+    });
+  });
+
+  group('BenchmarkReportStore', () {
+    late Directory dir;
+    setUp(() async => dir = await Directory.systemTemp.createTemp('reports'));
+    tearDown(() async => dir.delete(recursive: true));
+
+    Future<(BenchmarkReport?, BenchmarkReportRejection?)> file(
+            BenchmarkReportStore store, String user, String contestant) =>
+        store.file(
+          userId: user,
+          email: '$user@example.com',
+          kind: 'pagoda',
+          contestant: contestant,
+          model: 'Model $contestant',
+          reason: 'broken',
+          note: '',
+        );
+
+    test('one open report per account and scene', () async {
+      final store = BenchmarkReportStore(dir.path);
+      expect((await file(store, 'u1', 'a')).$2, isNull);
+      expect((await file(store, 'u1', 'a')).$2,
+          BenchmarkReportRejection.duplicate);
+      expect((await file(store, 'u2', 'a')).$2, isNull);
+      expect(store.reportedBy('u1', 'pagoda'), {'a'});
+      expect(store.reportedBy('u1', 'engine'), isEmpty);
+      expect(store.openReportsOn(store.pending.first), 2);
+    });
+
+    test('hiding closes every open report on that scene and persists',
+        () async {
+      final store = BenchmarkReportStore(dir.path);
+      final (first, _) = await file(store, 'u1', 'a');
+      await file(store, 'u2', 'a');
+      await file(store, 'u2', 'b');
+
+      await store.decide(first!.id, BenchmarkReportDecision.hide,
+          note: 'blank canvas');
+      final reread = BenchmarkReportStore(dir.path);
+      expect(reread.hiddenIn('pagoda'), {'a'});
+      expect(reread.pending.map((r) => r.contestant), ['b']);
+      expect(reread.byId(first.id)!.adminNote, 'blank canvas');
+      expect(await reread.decide(first.id, BenchmarkReportDecision.dismiss),
+          isNull, reason: 'already decided');
+
+      expect(await reread.unhide('pagoda', 'a'), isTrue);
+      expect(BenchmarkReportStore(dir.path).hiddenIn('pagoda'), isEmpty);
+    });
+
+    test('dismissing leaves the scene in play', () async {
+      final store = BenchmarkReportStore(dir.path);
+      final (report, _) = await file(store, 'u1', 'a');
+      await store.decide(report!.id, BenchmarkReportDecision.dismiss);
+      expect(store.hiddenIn('pagoda'), isEmpty);
+      expect(store.byId(report.id)!.status, BenchmarkReport.statusDismissed);
+      expect(store.reportedBy('u1', 'pagoda'), isEmpty);
+    });
   });
 
   group('vote endpoints', () {
     late Directory dir;
     late Store store;
     late Handler handler;
+    late Api api;
 
     Future<String> seedUser(String id) async {
       final token = 'test-bearer-token-$id-0123456789';
@@ -134,7 +222,7 @@ void main() {
         publicUrl: 'https://sync.example.com',
         oauthProviders: const {},
       );
-      handler = Api(
+      api = Api(
         store,
         config,
         Mailer(MailConfig.fromEnvironment(const {})),
@@ -145,7 +233,8 @@ void main() {
         await RecipeStore.open(dir.path),
         await AiModelCatalogStore.open(dir.path),
         await AiBenchmarkStore.open(dir.path),
-      ).handler;
+      );
+      handler = api.handler;
     });
 
     tearDown(() async {
@@ -243,6 +332,71 @@ void main() {
           token: token, json: {'left': 'b', 'right': 'a', 'outcome': 'tie'});
       expect(status, 409);
       expect(body['error'], 'pair_vote_limit');
+    });
+
+    test('a report reaches the dashboard and hiding takes the scene out',
+        () async {
+      final erin = await seedUser('erin');
+      final frank = await seedUser('frank');
+      await call('POST', '/api/v1/ai-benchmarks/votes/pagoda',
+          token: frank,
+          json: {'left': 'pagoda_a', 'right': 'pagoda_b', 'outcome': 'left'});
+
+      final (status, body) = await call(
+          'POST', '/api/v1/ai-benchmarks/reports/pagoda',
+          token: erin,
+          json: {
+            'contestant': 'pagoda_a',
+            'model': 'Model A',
+            'reason': 'blank',
+            'note': 'just a grey screen',
+          });
+      expect(status, 200, reason: '$body');
+      final (again, dup) = await call(
+          'POST', '/api/v1/ai-benchmarks/reports/pagoda',
+          token: erin, json: {'contestant': 'pagoda_a', 'reason': 'blank'});
+      expect(again, 409);
+      expect(dup['error'], 'already_reported');
+
+      final (_, mine) =
+          await call('GET', '/api/v1/ai-benchmarks/votes/pagoda', token: erin);
+      expect(mine['reported'], ['pagoda_a']);
+      expect(mine['total'], 1);
+
+      final report = api.benchmarkReports.pending.single;
+      expect(report.email, 'erin@example.com');
+      expect(report.note, 'just a grey screen');
+      await api.benchmarkReports.decide(report.id, BenchmarkReportDecision.hide);
+
+      final (_, after) =
+          await call('GET', '/api/v1/ai-benchmarks/votes/pagoda', token: frank);
+      expect(after['hidden'], ['pagoda_a']);
+      expect(after['total'], 0);
+      final (refused, why) = await call(
+          'POST', '/api/v1/ai-benchmarks/votes/pagoda',
+          token: frank,
+          json: {'left': 'pagoda_b', 'right': 'pagoda_a', 'outcome': 'tie'});
+      expect(refused, 409);
+      expect(why['error'], 'contestant_hidden');
+    });
+
+    test('reports are validated', () async {
+      final token = await seedUser('gina');
+      for (final body in [
+        {'contestant': 'a b', 'reason': 'broken'},
+        {'contestant': 'pagoda_a', 'reason': 'boring'},
+        {'reason': 'broken'},
+      ]) {
+        final (status, _) = await call(
+            'POST', '/api/v1/ai-benchmarks/reports/pagoda',
+            token: token, json: body);
+        expect(status, 400, reason: '$body');
+      }
+      expect(
+          (await call('POST', '/api/v1/ai-benchmarks/reports/pagoda',
+                  json: {'contestant': 'pagoda_a', 'reason': 'broken'}))
+              .$1,
+          401);
     });
   });
 }

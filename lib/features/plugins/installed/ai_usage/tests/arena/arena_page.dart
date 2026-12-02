@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -12,7 +13,11 @@ import '../../leaderboard/vendor_logos.dart';
 import '../ai_benchmark.dart';
 import '../benchmark_webview.dart';
 import '../pagoda_test_page.dart' show pagodaVendorKey, pagodaVendorName;
-import '../ai_benchmark_api.dart' show ArenaVoteLimitException;
+import '../ai_benchmark_api.dart'
+    show
+        ArenaReportDuplicateException,
+        ArenaSceneHiddenException,
+        ArenaVoteLimitException;
 import '../ai_benchmark_scope.dart';
 import 'arena_leaderboard.dart';
 import 'arena_source.dart';
@@ -117,6 +122,22 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
   ArenaOutcome? _voted;
   int _round = 0;
 
+  /// The pair after this one, picked when this one is shown so its scenes
+  /// download while the voter is still judging.
+  (String, String)? _upcoming;
+
+  /// Pairs shown before the current one, oldest first, so the random pick
+  /// doesn't bring one straight back after a skip.
+  final ListQueue<(String, String)> _recent = ListQueue();
+  static const _recentLimit = 6;
+
+  /// Scenes reported from this screen; they leave this voter's rotation
+  /// right away instead of waiting for the next board from the server.
+  final Set<String> _reportedHere = {};
+
+  int _countedVotes = 0;
+  int _myVotes = 0;
+
   Future<ArenaRanking>? _ranking;
   int _rankedVersion = -1;
 
@@ -124,16 +145,27 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
     for (final b in widget.contestants) b.id: b,
   };
 
-  List<String> get _ids => _byId.keys.toList();
+  /// Contestants on the leaderboard: everyone but the scenes the luma team
+  /// took out of the arena.
+  List<String> get _rankedIds => [
+    for (final id in _byId.keys)
+      if (!_board.hidden.contains(id)) id,
+  ];
+
+  /// Contestants this voter can be shown: also leaves out the scenes they
+  /// have reported.
+  List<String> get _showableIds => [
+    for (final id in _rankedIds)
+      if (!_board.reported.contains(id) && !_reportedHere.contains(id)) id,
+  ];
 
   bool _counts(ArenaVote v) =>
-      _byId.containsKey(v.left) && _byId.containsKey(v.right);
+      _byId.containsKey(v.left) &&
+      _byId.containsKey(v.right) &&
+      !_board.hidden.contains(v.left) &&
+      !_board.hidden.contains(v.right);
 
-  int get _countedVotes => _board.all.where(_counts).length;
-
-  int get _myVotes => _board.mine.where(_counts).length;
-
-  int get _needed => arenaVotesNeeded(_byId.length);
+  int get _needed => arenaVotesNeeded(_rankedIds.length);
 
   bool get _unlocked => _countedVotes >= _needed;
 
@@ -153,9 +185,13 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
         : LocalArenaVoteSource();
   }
 
+  /// Swaps in [board] and recounts once, rather than on every build: the
+  /// shared board holds one entry per vote cast by anyone.
   void _setBoard(ArenaBoard board) {
     _board = board;
     _boardVersion++;
+    _countedVotes = board.all.where(_counts).length;
+    _myVotes = board.mine.where(_counts).length;
   }
 
   Future<void> _load({bool first = false}) async {
@@ -168,7 +204,10 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
         _loadError = null;
         if (first && _unlocked) _tab = 1;
       });
-      if (first || _pair == null) _nextPair();
+      final pair = _pair;
+      if (first || pair == null || (_voted == null && !_canShow(pair))) {
+        _nextPair();
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -191,21 +230,55 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
   }
 
   (String, String)? _pick({(String, String)? avoid}) => nextArenaPair(
-    _ids,
+    _showableIds,
     _board.mine,
     _rng,
     avoid: avoid,
+    recent: _recent,
     maxPerPair: _board.maxPerPair,
   );
 
+  static bool _samePair((String, String)? a, (String, String)? b) =>
+      a != null &&
+      b != null &&
+      ((a.$1 == b.$1 && a.$2 == b.$2) || (a.$1 == b.$2 && a.$2 == b.$1));
+
+  /// Whether [pair] may still be shown: both scenes are in this voter's
+  /// rotation and the pair is under the server's per-pair cap.
+  bool _canShow((String, String) pair) {
+    final showable = _showableIds.toSet();
+    if (!showable.contains(pair.$1) || !showable.contains(pair.$2)) {
+      return false;
+    }
+    final cap = _board.maxPerPair;
+    if (cap == null) return true;
+    final judged = _board.mine
+        .where((v) => _samePair((v.left, v.right), pair))
+        .length;
+    return judged < cap;
+  }
+
   void _nextPair() {
-    final pair = _pick(avoid: _pair);
+    final current = _pair;
+    if (current != null) {
+      _recent.addLast(current);
+      while (_recent.length > _recentLimit) {
+        _recent.removeFirst();
+      }
+    }
+    var pair = _upcoming;
+    if (pair == null || _samePair(pair, current) || !_canShow(pair)) {
+      pair = _pick(avoid: current);
+    }
+    final upcoming = pair == null ? null : _pick(avoid: pair);
     setState(() {
       _pair = pair;
+      _upcoming = upcoming;
       _voted = null;
       _round++;
     });
     _prefetch(pair);
+    _prefetch(upcoming);
   }
 
   void _toast(String message, {SnackBarAction? action}) {
@@ -230,7 +303,6 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
       _setBoard(_board.withVote(vote));
       _voted = outcome;
     });
-    _prefetch(_pick(avoid: pair));
     if (!wasUnlocked && _unlocked) {
       _toast(
         t.aiArenaUnlocked,
@@ -254,16 +326,57 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
               _setBoard(before);
               if (_pair == pair) _voted = null;
             });
-            _toast(
-              error is ArenaVoteLimitException
-                  ? t.aiArenaPairLimit
-                  : t.aiArenaVoteFailed('$error'),
-            );
-            if (error is ArenaVoteLimitException && _pair == pair) {
+            _toast(switch (error) {
+              ArenaVoteLimitException() => t.aiArenaPairLimit,
+              ArenaSceneHiddenException() => t.aiArenaSceneHidden,
+              _ => t.aiArenaVoteFailed('$error'),
+            });
+            if (error is ArenaSceneHiddenException) {
+              _upcoming = null;
+              unawaited(_load());
+            } else if (error is ArenaVoteLimitException && _pair == pair) {
               _nextPair();
             }
           },
         );
+  }
+
+  Future<void> _report(String id) async {
+    final t = L.of(context);
+    if (!_source.shared) {
+      _toast(t.aiArenaReportNeedsAccount);
+      return;
+    }
+    final draft = await showDialog<_ReportDraft>(
+      context: context,
+      builder: (_) => const _ReportDialog(),
+    );
+    if (draft == null || !mounted) return;
+    try {
+      await _source.report(
+        widget.kind,
+        contestant: id,
+        model: _byId[id]!.model,
+        reason: draft.reason,
+        note: draft.note,
+      );
+      if (!mounted) return;
+      _toast(t.aiArenaReportSent);
+    } on ArenaReportDuplicateException {
+      if (!mounted) return;
+      _toast(t.aiArenaReportDuplicate);
+    } on ArenaReportUnavailableException {
+      if (mounted) _toast(t.aiArenaReportNeedsAccount);
+      return;
+    } catch (e) {
+      if (mounted) _toast(t.aiArenaReportFailed('$e'));
+      return;
+    }
+    setState(() => _reportedHere.add(id));
+    final pair = _pair;
+    if (pair != null && _voted == null && (pair.$1 == id || pair.$2 == id)) {
+      _nextPair();
+    }
   }
 
   Future<void> _undo() async {
@@ -333,7 +446,7 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
       _rankedVersion = _boardVersion;
       _ranking = compute(
         rankArenaRequest,
-        ArenaRankingRequest(_ids, List.of(_board.all)),
+        ArenaRankingRequest(_rankedIds, List.of(_board.all)),
       );
     }
     return _ranking!;
@@ -455,7 +568,7 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
     final luma = context.luma;
     final pair = _pair;
     if (pair == null) {
-      final needTwo = _byId.length < 2;
+      final needTwo = _showableIds.length < 2;
       return Padding(
         padding: const EdgeInsets.all(24),
         child: LumaEmptyState(
@@ -492,6 +605,7 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
             label: index == 0 ? t.aiArenaModelA : t.aiArenaModelB,
             benchmark: _byId[id]!,
             loadScene: () => _scene(id),
+            onReport: () => _report(id),
             revealed: voted != null,
             won: switch (voted) {
               null => null,
@@ -548,64 +662,88 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
     );
   }
 
+  /// The buttons under the scenes, on a single row. Luma's buttons fill the
+  /// width they are given, so in a [Wrap] each took a row of its own and the
+  /// bar ate a quarter of the screen the scenes needed.
   Widget _voteBar(BuildContext context) {
     final t = L.of(context);
     final luma = context.luma;
+    final phone = context.isPhoneWidth;
+    Widget cell(int flex, Widget child) => Expanded(flex: flex, child: child);
+    const gap = SizedBox(width: 10);
     if (_voted != null) {
-      return Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 12,
-        runSpacing: 8,
+      return Row(
         children: [
-          LumaGhostButton(
-            label: t.aiArenaUndo,
-            icon: Icons.undo_rounded,
-            onTap: _undo,
+          const Spacer(),
+          cell(
+            2,
+            LumaGhostButton(
+              label: t.aiArenaUndo,
+              icon: Icons.undo_rounded,
+              onTap: _undo,
+            ),
           ),
-          LumaPrimaryButton(
-            label: t.aiArenaNextPair,
-            icon: Icons.arrow_forward_rounded,
-            onTap: _nextPair,
+          gap,
+          cell(
+            3,
+            LumaPrimaryButton(
+              label: t.aiArenaNextPair,
+              icon: Icons.arrow_forward_rounded,
+              onTap: _nextPair,
+            ),
           ),
+          const Spacer(),
         ],
       );
     }
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 12,
-          runSpacing: 8,
+        Row(
           children: [
-            LumaPrimaryButton(
-              label: t.aiArenaLeftBetter,
-              icon: context.isPhoneWidth
-                  ? Icons.arrow_upward_rounded
-                  : Icons.arrow_back_rounded,
-              onTap: () => _vote(ArenaOutcome.left),
+            cell(
+              3,
+              LumaPrimaryButton(
+                label: t.aiArenaLeftBetter,
+                icon: phone
+                    ? Icons.arrow_upward_rounded
+                    : Icons.arrow_back_rounded,
+                onTap: () => _vote(ArenaOutcome.left),
+              ),
             ),
-            LumaGhostButton(
-              label: t.aiArenaTie,
-              icon: Icons.drag_handle_rounded,
-              onTap: () => _vote(ArenaOutcome.tie),
+            gap,
+            cell(
+              2,
+              LumaGhostButton(
+                label: t.aiArenaTie,
+                icon: Icons.drag_handle_rounded,
+                onTap: () => _vote(ArenaOutcome.tie),
+              ),
             ),
-            LumaPrimaryButton(
-              label: t.aiArenaRightBetter,
-              icon: context.isPhoneWidth
-                  ? Icons.arrow_downward_rounded
-                  : Icons.arrow_forward_rounded,
-              onTap: () => _vote(ArenaOutcome.right),
+            gap,
+            cell(
+              3,
+              LumaPrimaryButton(
+                label: t.aiArenaRightBetter,
+                icon: phone
+                    ? Icons.arrow_downward_rounded
+                    : Icons.arrow_forward_rounded,
+                onTap: () => _vote(ArenaOutcome.right),
+              ),
             ),
-            LumaGhostButton(
-              label: t.aiArenaSkip,
-              icon: Icons.skip_next_rounded,
-              onTap: _nextPair,
+            gap,
+            cell(
+              2,
+              LumaGhostButton(
+                label: t.aiArenaSkip,
+                icon: Icons.skip_next_rounded,
+                onTap: _nextPair,
+              ),
             ),
           ],
         ),
-        if (!context.isPhoneWidth) ...[
-          const SizedBox(height: 8),
+        if (!phone) ...[
+          const SizedBox(height: 6),
           Text(
             t.aiArenaShortcuts,
             style: TextStyle(color: luma.textMuted, fontSize: 11.5),
@@ -714,6 +852,7 @@ class _ArenaSide extends StatefulWidget {
     required this.label,
     required this.benchmark,
     required this.loadScene,
+    required this.onReport,
     required this.revealed,
     required this.won,
     required this.tie,
@@ -722,6 +861,7 @@ class _ArenaSide extends StatefulWidget {
   final String label;
   final AiBenchmark benchmark;
   final Future<ArenaScene> Function() loadScene;
+  final VoidCallback onReport;
   final bool revealed;
   final bool? won;
   final bool tie;
@@ -755,7 +895,7 @@ class _ArenaSideState extends State<_ArenaSide> {
         children: [
           Container(
             height: 46,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            padding: const EdgeInsets.only(left: 14, right: 6),
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: luma.border)),
             ),
@@ -780,11 +920,13 @@ class _ArenaSideState extends State<_ArenaSide> {
                       ),
                     ),
                   ),
-                  if (won || widget.tie)
+                  if (won || widget.tie) ...[
                     _Badge(
                       label: won ? t.aiArenaWinner : t.aiArenaTie,
                       strong: won,
                     ),
+                    const SizedBox(width: 4),
+                  ],
                 ] else ...[
                   Icon(
                     Icons.visibility_off_rounded,
@@ -792,15 +934,25 @@ class _ArenaSideState extends State<_ArenaSide> {
                     color: luma.textMuted,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    widget.label,
-                    style: TextStyle(
-                      color: luma.textPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                  Expanded(
+                    child: Text(
+                      widget.label,
+                      style: TextStyle(
+                        color: luma.textPrimary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
+                IconButton(
+                  tooltip: t.aiArenaReport,
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 18,
+                  color: luma.textMuted,
+                  icon: const Icon(Icons.outlined_flag_rounded),
+                  onPressed: widget.onReport,
+                ),
               ],
             ),
           ),
@@ -963,6 +1115,100 @@ class _LockedLeaderboard extends StatelessWidget {
           const SizedBox(height: 12),
         ],
       ),
+    );
+  }
+}
+
+/// What the voter filled in on the report dialog.
+@immutable
+class _ReportDraft {
+  const _ReportDraft(this.reason, this.note);
+
+  final ArenaReportReason reason;
+  final String note;
+}
+
+/// Asks why a scene is being reported. Nothing on it names the model, so
+/// reporting before the vote keeps the round blind.
+class _ReportDialog extends StatefulWidget {
+  const _ReportDialog();
+
+  @override
+  State<_ReportDialog> createState() => _ReportDialogState();
+}
+
+class _ReportDialogState extends State<_ReportDialog> {
+  ArenaReportReason? _reason;
+  final _note = TextEditingController();
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = L.of(context);
+    final luma = context.luma;
+    final reason = _reason;
+    String label(ArenaReportReason r) => switch (r) {
+      ArenaReportReason.broken => t.aiArenaReportReasonBroken,
+      ArenaReportReason.blank => t.aiArenaReportReasonBlank,
+      ArenaReportReason.offensive => t.aiArenaReportReasonOffensive,
+      ArenaReportReason.offPrompt => t.aiArenaReportReasonOffPrompt,
+      ArenaReportReason.other => t.aiArenaReportReasonOther,
+    };
+    return AlertDialog(
+      title: Text(t.aiArenaReportTitle),
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              t.aiArenaReportBody,
+              style: TextStyle(color: luma.textSecondary, fontSize: 13),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final r in ArenaReportReason.values)
+                  ChoiceChip(
+                    label: Text(label(r)),
+                    selected: r == reason,
+                    onSelected: (_) => setState(() => _reason = r),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _note,
+              maxLength: 500,
+              minLines: 2,
+              maxLines: 4,
+              decoration: InputDecoration(hintText: t.aiArenaReportNoteHint),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t.commonCancel),
+        ),
+        FilledButton(
+          onPressed: reason == null
+              ? null
+              : () => Navigator.of(
+                  context,
+                ).pop(_ReportDraft(reason, _note.text.trim())),
+          child: Text(t.aiArenaReportSend),
+        ),
+      ],
     );
   }
 }
