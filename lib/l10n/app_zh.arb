@@ -3485,6 +3485,8 @@
   "aiTestCruisePortTitle": "邮轮港口测试",
   "aiTestWeaponSkinTitle": "武器皮肤",
   "aiTestWeaponSkinBlurb": "为统一的 AWP 模型设计的原创皮肤。",
+  "aiTestMotherboardPcbTitle": "主板 PCB 测试",
+  "aiTestMotherboardPcbBlurb": "3D 呈现的 Mini-ITX 主板，附带数据手册和验证其能否工作的检查。",
   "aiTestButterflyKnifeTitle": "蝴蝶刀测试",
   "aiTestOpenScreen": "打开测试页面",
   "aiTestNewOpenScreen": "新 · 打开测试页面",

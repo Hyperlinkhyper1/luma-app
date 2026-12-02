@@ -13647,6 +13647,13 @@ class LEn extends L {
       'An original cosmetic skin designed for the shared AWP model.';
 
   @override
+  String get aiTestMotherboardPcbTitle => 'Motherboard PCB Test';
+
+  @override
+  String get aiTestMotherboardPcbBlurb =>
+      'A Mini-ITX board in 3D, with datasheets and checks that show whether it works.';
+
+  @override
   String get aiTestButterflyKnifeTitle => 'Butterfly Knife Test';
 
   @override

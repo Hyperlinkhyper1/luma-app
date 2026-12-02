@@ -13743,6 +13743,13 @@ class LNl extends L {
       'Een originele skin voor het gedeelde AWP-model.';
 
   @override
+  String get aiTestMotherboardPcbTitle => 'Moederbord-PCB-test';
+
+  @override
+  String get aiTestMotherboardPcbBlurb =>
+      'Een Mini-ITX-bord in 3D, met datasheets en controles die laten zien of het werkt.';
+
+  @override
   String get aiTestButterflyKnifeTitle => 'Vlindermestest';
 
   @override

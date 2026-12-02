@@ -15627,6 +15627,7 @@ window.lumaAskReason = function (form, message) {
       '<select id="bmEffort" class="bn-input">${_bmOptions(_bmEfforts)}'
       '</select></label>'
       '<label class="bm-field bm-wide"><span>Description</span>'
+    'motherboard_pcb': 'Motherboard PCB (.html)',
       '<input id="bmDesc" class="bn-input" maxlength="300" '
       'placeholder="Shown under the model name in the app" autocomplete="off">'
       '</label>'
@@ -15660,6 +15661,7 @@ window.lumaAskReason = function (form, message) {
       'data-kinds="${_htmlEscape(jsonEncode(_bmKindShort))}">'
       '<div class="bn-dlg-head"><div><h2 id="bmCoverageTitle">Benchmark '
       'coverage</h2>'
+    'motherboard_pcb': 'Motherboard PCB',
       '<div id="bmCovCount" class="bn-dlg-sub">Loading tests…</div></div>'
       '<button type="button" class="bn-icon-btn" data-close aria-label="Close">'
       '$_bnCloseIcon</button></div>'
@@ -15959,7 +15961,7 @@ window.lumaAskReason = function (form, message) {
   let idEdited = false;
   let maxBytes = 60 * 1024 * 1024;
   let entries = [];
-  const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin' };
+  const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', motherboard_pcb: 'Motherboard PCB' };
 
   function editing() {
     return entries.find(function (e) { return e.id === entryPick.value; }) || null;
@@ -16959,7 +16961,7 @@ window.lumaAskReason = function (form, message) {
     const selCount = $('bnSelCount');
     const renderSel = $('bnRenderSelected');
     const countLine = $('bnCatalogCount');
-    const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin' };
+    const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', motherboard_pcb: 'Motherboard PCB' };
     let scenes = [];
     let kind = 'all';
     const selected = new Set();

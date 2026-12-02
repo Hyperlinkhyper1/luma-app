@@ -13752,6 +13752,13 @@ class LEs extends L {
       'Un acabado original para el modelo AWP común a todos los participantes.';
 
   @override
+  String get aiTestMotherboardPcbTitle => 'Prueba de PCB de placa base';
+
+  @override
+  String get aiTestMotherboardPcbBlurb =>
+      'Una placa Mini-ITX en 3D, con hojas de datos y comprobaciones que muestran si funciona.';
+
+  @override
   String get aiTestButterflyKnifeTitle => 'Prueba de navaja mariposa';
 
   @override

@@ -13792,6 +13792,13 @@ class LFr extends L {
       'Un habillage original pour le modèle AWP commun à tous les participants.';
 
   @override
+  String get aiTestMotherboardPcbTitle => 'Test de carte mère (PCB)';
+
+  @override
+  String get aiTestMotherboardPcbBlurb =>
+      'Une carte Mini-ITX en 3D, avec fiches techniques et vérifications qui montrent si elle fonctionne.';
+
+  @override
   String get aiTestButterflyKnifeTitle => 'Test du couteau papillon';
 
   @override

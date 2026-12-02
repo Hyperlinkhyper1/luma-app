@@ -3715,6 +3715,8 @@
   "aiTestCruisePortTitle": "Cruisehaventest",
   "aiTestWeaponSkinTitle": "Wapenskin",
   "aiTestWeaponSkinBlurb": "Een originele skin voor het gedeelde AWP-model.",
+  "aiTestMotherboardPcbTitle": "Moederbord-PCB-test",
+  "aiTestMotherboardPcbBlurb": "Een Mini-ITX-bord in 3D, met datasheets en controles die laten zien of het werkt.",
   "aiTestButterflyKnifeTitle": "Vlindermestest",
   "aiTestOpenScreen": "Open het testscherm",
   "aiTestNewOpenScreen": "Nieuw · Open het testscherm",

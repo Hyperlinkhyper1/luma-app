@@ -12904,6 +12904,13 @@ class LZh extends L {
   String get aiTestWeaponSkinBlurb => '为统一的 AWP 模型设计的原创皮肤。';
 
   @override
+  String get aiTestMotherboardPcbTitle => '主板 PCB 测试';
+
+  @override
+  String get aiTestMotherboardPcbBlurb =>
+      '3D 呈现的 Mini-ITX 主板，附带数据手册和验证其能否工作的检查。';
+
+  @override
   String get aiTestButterflyKnifeTitle => '蝴蝶刀测试';
 
   @override

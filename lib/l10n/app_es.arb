@@ -3485,6 +3485,8 @@
   "aiTestCruisePortTitle": "Prueba de puerto de cruceros",
   "aiTestWeaponSkinTitle": "Diseño de arma",
   "aiTestWeaponSkinBlurb": "Un acabado original para el modelo AWP común a todos los participantes.",
+  "aiTestMotherboardPcbTitle": "Prueba de PCB de placa base",
+  "aiTestMotherboardPcbBlurb": "Una placa Mini-ITX en 3D, con hojas de datos y comprobaciones que muestran si funciona.",
   "aiTestButterflyKnifeTitle": "Prueba de navaja mariposa",
   "aiTestOpenScreen": "Abrir la pantalla de prueba",
   "aiTestNewOpenScreen": "Nuevo · Abrir la pantalla de prueba",

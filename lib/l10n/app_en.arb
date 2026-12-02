@@ -8377,6 +8377,8 @@
   "aiTestCruisePortTitle": "Cruise Port Test",
   "aiTestWeaponSkinTitle": "Weapon Skin",
   "aiTestWeaponSkinBlurb": "An original cosmetic skin designed for the shared AWP model.",
+  "aiTestMotherboardPcbTitle": "Motherboard PCB Test",
+  "aiTestMotherboardPcbBlurb": "A Mini-ITX board in 3D, with datasheets and checks that show whether it works.",
   "aiTestButterflyKnifeTitle": "Butterfly Knife Test",
   "aiTestOpenScreen": "Open the test screen",
   "aiTestNewOpenScreen": "New · Open the test screen",

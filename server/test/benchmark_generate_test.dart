@@ -293,6 +293,7 @@ void main() {
         'galaxy',
         'cruise_port',
         'butterfly_knife',
+        'motherboard_pcb',
       ]) {
         expect(benchmarkPromptFor(kind), contains('three@0.160.0'));
         expect(

@@ -119,6 +119,7 @@ class AiBenchmarkStore {
     'website_landing_page',
     'butterfly_knife',
     'weapon_skin',
+    'motherboard_pcb',
   ];
 
   static final RegExp vendorPattern = RegExp(r'^[a-z0-9-]{0,40}$');
@@ -345,6 +346,7 @@ class AiBenchmarkStore {
     'cruise_port',
     'butterfly_knife',
     'weapon_skin',
+    'motherboard_pcb',
   };
 
   static final RegExp _drawsOnCanvas = RegExp(

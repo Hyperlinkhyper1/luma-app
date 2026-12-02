@@ -22278,6 +22278,18 @@ abstract class L {
   /// **'An original cosmetic skin designed for the shared AWP model.'**
   String get aiTestWeaponSkinBlurb;
 
+  /// No description provided for @aiTestMotherboardPcbTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Motherboard PCB Test'**
+  String get aiTestMotherboardPcbTitle;
+
+  /// No description provided for @aiTestMotherboardPcbBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'A Mini-ITX board in 3D, with datasheets and checks that show whether it works.'**
+  String get aiTestMotherboardPcbBlurb;
+
   /// No description provided for @aiTestButterflyKnifeTitle.
   ///
   /// In en, this message translates to:
