@@ -75,6 +75,7 @@ import 'wiki_flags.dart';
 part 'api_ai_chat_stream.dart';
 part 'api_benchmark_generate.dart';
 part 'api_benchmark_votes.dart';
+part 'api_public_benchmarks.dart';
 part 'api_benchmark_repair.dart';
 part 'api_classroom.dart';
 part 'api_cs2_datasets.dart';
@@ -573,6 +574,14 @@ class Api {
   final RateLimiter _arenaVoteLimiter =
       RateLimiter(maxRequests: 40, window: const Duration(minutes: 1));
 
+  /// Website arena votes per IP bucket: the same budget an account gets in
+  /// the app, since an anonymous visitor is keyed on their address.
+  final RateLimiter _publicVoteLimiter =
+      RateLimiter(maxRequests: 40, window: const Duration(minutes: 1));
+
+  /// The website's benchmark roster, see `_publicCatalog`.
+  ({int atMs, List<PublicBenchmark> entries})? _publicCatalogCache;
+
   /// Arena reports per account: plenty for flagging a few broken scenes in
   /// a row, not enough to bury the dashboard's Inbox.
   final RateLimiter _arenaReportLimiter =
@@ -907,6 +916,14 @@ class Api {
           (Request r) => fishingWaters.heartbeat(r))
       ..get('/api/v1/fishing-waters/leaderboards',
           (Request r) => fishingWaters.leaderboards(r))
+      ..get('/api/v1/public/benchmarks', _publicBenchmarkList)
+      ..get('/api/v1/public/benchmarks/preview/<id>', _publicBenchmarkPreview)
+      ..get('/api/v1/public/benchmarks/scene/<id>', _publicBenchmarkScene)
+      ..get('/api/v1/public/benchmarks/votes/<kind>', _publicBenchmarkVotesGet)
+      ..post(
+          '/api/v1/public/benchmarks/votes/<kind>', _publicBenchmarkVoteCast)
+      ..delete('/api/v1/public/benchmarks/votes/<kind>/last',
+          _publicBenchmarkVoteUndo)
       ..get('/admin/login', _adminLoginPage)
       ..post('/admin/login', _adminLoginSubmit)
       ..post('/admin/login/enroll', _adminTotpEnrollSubmit)
@@ -1242,6 +1259,11 @@ class Api {
           // its own /admin/website/preview pages.
           'X-Frame-Options': 'SAMEORIGIN',
         };
+        // The website frames public benchmark scenes; their own CSP
+        // frame-ancestors says from where.
+        if (request.url.path.startsWith('api/v1/public/benchmarks/scene/')) {
+          headers.remove('X-Frame-Options');
+        }
         if (request.method == 'OPTIONS') {
           return Response(204, headers: headers);
         }

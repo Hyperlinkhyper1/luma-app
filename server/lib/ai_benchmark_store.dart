@@ -16,6 +16,17 @@ import 'weapon_skin_scene.dart';
 /// inside the app bundle (`assets/tests/`), where ~6 MB of scenes made every
 /// download bigger for data most installs never open. They now live on the
 /// server and the app fetches them on demand, caching them on disk.
+/// A scene as the website's Benchmarks page lists it (see
+/// [AiBenchmarkStore.publicCatalog]).
+typedef PublicBenchmark = ({
+  String id,
+  String kind,
+  String model,
+  String description,
+  String vendor,
+  bool hasPreview,
+});
+
 class AiBenchmarkEntry {
   const AiBenchmarkEntry({
     required this.id,
@@ -415,6 +426,26 @@ class AiBenchmarkStore {
   /// metadata, whether it has a banner (and when that was written, so the
   /// thumbnail can be cache-busted) and whether a hand-set framing exists.
   /// Like [previewCoverage] it hashes nothing.
+  /// Every servable scene with what the website's Benchmarks page shows:
+  /// roster metadata and whether a preview exists. Like [previewCoverage] it
+  /// hashes nothing, so an anonymous request can't make the server read
+  /// every scene.
+  Future<List<PublicBenchmark>> publicCatalog() async {
+    final roster = await _readRoster();
+    final byId = {for (final item in roster.benchmarks) item.id: item};
+    return [
+      for (final c in await previewCoverage())
+        (
+          id: c.id,
+          kind: byId[c.id]?.kind ?? _kindOf(c.id),
+          model: byId[c.id]?.model ?? _prettyId(c.id),
+          description: byId[c.id]?.description ?? '',
+          vendor: byId[c.id]?.vendor ?? '',
+          hasPreview: c.hasPreview,
+        ),
+    ];
+  }
+
   Future<List<Map<String, dynamic>>> bannerCatalog() async {
     final roster = await _readRoster();
     final byId = {for (final item in roster.benchmarks) item.id: item};
@@ -543,8 +574,8 @@ class AiBenchmarkStore {
     final file = await _sceneFile(id);
     if (file == null) return null;
     final ext = _extOf(id);
-    final operatorFile = file.path == '$_dir/$id.$ext' ||
-        file.path == '$_dir/$id/index.html';
+    final operatorFile =
+        file.path == '$_dir/$id.$ext' || file.path == '$_dir/$id/index.html';
     return (
       bytes: await file.readAsBytes(),
       modified: await file.lastModified(),
