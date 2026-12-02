@@ -46,6 +46,7 @@ import 'power_console.dart';
 import 'admin_databases.dart';
 import 'admin_projects.dart';
 import 'admin_totp.dart';
+import 'arena_bot_guard.dart';
 import 'admin_fish_library.dart';
 import 'fish_library.dart';
 import 'fishing_waters.dart';
@@ -145,6 +146,8 @@ class ServerConfig {
     this.adminTotpRequired = false,
     this.adminTotpSecret,
     this.clientIpHeader,
+    this.turnstileSiteKey,
+    this.turnstileSecret,
   });
 
   final int port;
@@ -195,6 +198,12 @@ class ServerConfig {
   /// X-Luma-Client-IP from Cloudflare's CF-Connecting-IP). Only read when
   /// [trustProxy] is on; unset falls back to the last X-Forwarded-For hop.
   final String? clientIpHeader;
+
+  /// LUMA_TURNSTILE_SITE_KEY / LUMA_TURNSTILE_SECRET: the Cloudflare
+  /// Turnstile widget the website's Benchmarks page shows when a vote looks
+  /// scripted (see `ArenaBotGuard`). Both unset turns the captcha off.
+  final String? turnstileSiteKey;
+  final String? turnstileSecret;
 
   /// The shortest LUMA_ADMIN_KEY [ServerConfig.fromEnvironment] accepts.
   static const minAdminKeyLength = 32;
@@ -395,6 +404,12 @@ class ServerConfig {
       clientIpHeader: (env['LUMA_CLIENT_IP_HEADER'] ?? '').trim().isEmpty
           ? null
           : env['LUMA_CLIENT_IP_HEADER']!.trim().toLowerCase(),
+      turnstileSiteKey: (env['LUMA_TURNSTILE_SITE_KEY'] ?? '').trim().isEmpty
+          ? null
+          : env['LUMA_TURNSTILE_SITE_KEY']!.trim(),
+      turnstileSecret: (env['LUMA_TURNSTILE_SECRET'] ?? '').trim().isEmpty
+          ? null
+          : env['LUMA_TURNSTILE_SECRET']!.trim(),
       mistralApiKey: env['LUMA_MISTRAL_API_KEY'],
       googleApiKey: env['LUMA_GOOGLE_API_KEY'],
       openRouterApiKey: env['LUMA_OPENROUTER_API_KEY'],
@@ -461,8 +476,15 @@ class Api {
       this.benchmarkRepairPrice,
       this.benchmarkRepairCall,
       this.mealChefCall,
-      BenchmarkGithubPublisher? benchmarkGithub})
+      BenchmarkGithubPublisher? benchmarkGithub,
+      CaptchaVerifier? captchaVerifier,
+      ArenaBotGuard? arenaBotGuard})
       : _oauthClient = oauthClient ?? OAuthClient(),
+        _captchaVerifier = captchaVerifier ??
+            (config.turnstileSecret == null
+                ? null
+                : turnstileVerifier(config.turnstileSecret!)),
+        _arenaBotGuard = arenaBotGuard ?? ArenaBotGuard(),
         benchmarkGithub = benchmarkGithub ?? BenchmarkGithubPublisher(),
         previewRenders = previewRenders ??
             PreviewRenderService(
@@ -578,6 +600,11 @@ class Api {
   /// the app, since an anonymous visitor is keyed on their address.
   final RateLimiter _publicVoteLimiter =
       RateLimiter(maxRequests: 40, window: const Duration(minutes: 1));
+
+  /// The website arena's captcha: when a vote looks scripted and a
+  /// Turnstile key is configured, it must carry a solved token.
+  final CaptchaVerifier? _captchaVerifier;
+  final ArenaBotGuard _arenaBotGuard;
 
   /// The website's benchmark roster, see `_publicCatalog`.
   ({int atMs, List<PublicBenchmark> entries})? _publicCatalogCache;

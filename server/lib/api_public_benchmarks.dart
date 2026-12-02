@@ -173,6 +173,8 @@ extension PublicBenchmarksApi on Api {
       return errorResponse(404, 'unknown_contestant', 'No such scene.');
     }
     final voter = _webVoterId(request);
+    final captchaRefusal = await _publicVoteCaptcha(request, voter, body);
+    if (captchaRefusal != null) return captchaRefusal;
     final rejection = await benchmarkVotes.add(
       kind,
       BenchmarkVote(
@@ -191,8 +193,43 @@ extension PublicBenchmarksApi on Api {
         return errorResponse(409, 'kind_vote_limit',
             'You have cast the most votes allowed in this test.');
       case null:
+        _arenaBotGuard.recordVote(voter);
         return _publicVoteBoard(kind, voter);
     }
+  }
+
+  /// The captcha step of a website vote: null to let it through, or the
+  /// `428 captcha_required` answer (with the widget's site key) that makes
+  /// the page show a Turnstile challenge and resend the vote with its token
+  /// in `captcha`. Only votes [ArenaBotGuard] finds suspect are asked, and
+  /// only while a Turnstile key is configured.
+  Future<Response?> _publicVoteCaptcha(
+      Request request, String voter, Map<String, dynamic> body) async {
+    final siteKey = config.turnstileSiteKey;
+    final verify = _captchaVerifier;
+    if (siteKey == null || verify == null) return null;
+    final reason = _arenaBotGuard.suspicion(
+      voter,
+      userAgent: request.headers['user-agent'],
+      origin: request.headers['origin'],
+    );
+    if (reason == null) return null;
+    final token = body['captcha'];
+    if (token is String &&
+        token.isNotEmpty &&
+        token.length <= 4096 &&
+        await verify(token, '')) {
+      _arenaBotGuard.trust(voter);
+      return null;
+    }
+    return errorResponse(
+      428,
+      'captcha_required',
+      token == null
+          ? 'Please confirm you are not a bot.'
+          : 'That check did not go through. Please try again.',
+      extra: {'siteKey': siteKey, 'reason': reason},
+    );
   }
 
   Future<Response> _publicBenchmarkVoteUndo(Request request) async {

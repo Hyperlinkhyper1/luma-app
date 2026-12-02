@@ -5,6 +5,7 @@ import 'package:luma_sync_server/ai_benchmark_store.dart';
 import 'package:luma_sync_server/ai_model_catalog.dart';
 import 'package:luma_sync_server/ai_usage_store.dart';
 import 'package:luma_sync_server/api.dart';
+import 'package:luma_sync_server/arena_bot_guard.dart';
 import 'package:luma_sync_server/chat_store.dart';
 import 'package:luma_sync_server/family_store.dart';
 import 'package:luma_sync_server/mail.dart';
@@ -20,14 +21,13 @@ void main() {
   late Directory dir;
   late Handler handler;
 
-  setUp(() async {
-    dir = await Directory.systemTemp.createTemp('public_benchmarks');
-    final scenes = Directory('${dir.path}/ai_benchmarks')..createSync();
-    File('${scenes.path}/pagoda_alpha_low.html').writeAsStringSync('<p>a</p>');
-    File('${scenes.path}/pagoda_beta_low.html').writeAsStringSync('<p>b</p>');
-    File('${scenes.path}/engine_gamma_low.html').writeAsStringSync('<p>c</p>');
+  Future<Handler> build(
+      {String? siteKey,
+      CaptchaVerifier? verifier,
+      ArenaBotGuard? guard}) async {
     final store = await Store.open(dir.path);
     final config = ServerConfig(
+      turnstileSiteKey: siteKey,
       port: 0,
       dataDir: dir.path,
       allowRegistration: true,
@@ -51,7 +51,7 @@ void main() {
       publicUrl: 'https://sync.example.com',
       oauthProviders: const {},
     );
-    handler = Api(
+    return Api(
       store,
       config,
       Mailer(MailConfig.fromEnvironment(const {})),
@@ -62,7 +62,18 @@ void main() {
       await RecipeStore.open(dir.path),
       await AiModelCatalogStore.open(dir.path),
       await AiBenchmarkStore.open(dir.path),
+      captchaVerifier: verifier,
+      arenaBotGuard: guard,
     ).handler;
+  }
+
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('public_benchmarks');
+    final scenes = Directory('${dir.path}/ai_benchmarks')..createSync();
+    File('${scenes.path}/pagoda_alpha_low.html').writeAsStringSync('<p>a</p>');
+    File('${scenes.path}/pagoda_beta_low.html').writeAsStringSync('<p>b</p>');
+    File('${scenes.path}/engine_gamma_low.html').writeAsStringSync('<p>c</p>');
+    handler = await build();
   });
 
   tearDown(() async {
@@ -70,20 +81,26 @@ void main() {
   });
 
   Future<Response> raw(String method, String path,
-          {Object? json, String ip = '203.0.113.7'}) =>
+          {Object? json,
+          String ip = '203.0.113.7',
+          Map<String, String> headers = const {}}) =>
       Future.value(handler(Request(
         method,
         Uri.parse('http://localhost$path'),
         headers: {
           'x-luma-client-ip': ip,
+          ...headers,
           if (json != null) 'Content-Type': 'application/json',
         },
         body: json == null ? null : jsonEncode(json),
       )));
 
   Future<(int, Map<String, dynamic>)> call(String method, String path,
-      {Object? json, String ip = '203.0.113.7'}) async {
-    final response = await raw(method, path, json: json, ip: ip);
+      {Object? json,
+      String ip = '203.0.113.7',
+      Map<String, String> headers = const {}}) async {
+    final response =
+        await raw(method, path, json: json, ip: ip, headers: headers);
     final body = await response.readAsString();
     return (
       response.statusCode,
@@ -180,5 +197,117 @@ void main() {
         }))
             .$1,
         409);
+  });
+
+  group('captcha', () {
+    const browser = {
+      'user-agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+              '(KHTML, like Gecko) Chrome/140.0 Safari/537.36',
+      'origin': 'https://wiki.luma-app.cc',
+    };
+    final tokens = <String>[];
+    late DateTime now;
+    const vote = {
+      'left': 'pagoda_alpha_low',
+      'right': 'pagoda_beta_low',
+      'outcome': 'left',
+    };
+
+    setUp(() async {
+      tokens.clear();
+      now = DateTime(2026, 12, 2, 12);
+      handler = await build(
+        siteKey: 'site-key',
+        verifier: (token, _) async {
+          tokens.add(token);
+          return token == 'good-token';
+        },
+        guard: ArenaBotGuard(clock: () => now),
+      );
+    });
+
+    Future<(int, Map<String, dynamic>)> cast(
+            {Map<String, String> headers = browser, String? captcha}) =>
+        call('POST', '/api/v1/public/benchmarks/votes/pagoda',
+            json: {...vote, if (captcha != null) 'captcha': captcha},
+            headers: headers);
+
+    test('a browser vote from the website goes straight through', () async {
+      expect((await cast()).$1, 200);
+      expect(tokens, isEmpty);
+    });
+
+    test('a script is asked for a captcha, with the site key', () async {
+      final (status, body) = await cast(headers: {
+        'user-agent': 'python-requests/2.32',
+        'origin': 'https://wiki.luma-app.cc',
+      });
+      expect(status, 428);
+      expect(body['error'], 'captcha_required');
+      expect(body['siteKey'], 'site-key');
+      expect(body['reason'], 'agent');
+    });
+
+    test('a vote from another site is asked for a captcha', () async {
+      final (status, body) =
+          await cast(headers: {...browser, 'origin': 'https://evil.example'});
+      expect(status, 428);
+      expect(body['reason'], 'origin');
+    });
+
+    test('votes faster than a person can judge are asked', () async {
+      expect((await cast()).$1, 200);
+      now = now.add(const Duration(milliseconds: 400));
+      final (status, body) = await cast();
+      expect(status, 428);
+      expect(body['reason'], 'too_fast');
+    });
+
+    test('a wrong token is refused, a solved one counts and trusts', () async {
+      const bot = {'user-agent': 'curl/8.4', 'origin': ''};
+      expect((await cast(headers: bot, captcha: 'forged')).$1, 428);
+      expect((await cast(headers: bot, captcha: 'good-token')).$1, 200);
+      now = now.add(const Duration(seconds: 3));
+      expect(
+          (await call('POST', '/api/v1/public/benchmarks/votes/pagoda',
+                  json: {...vote, 'outcome': 'tie'}, headers: bot))
+              .$1,
+          200,
+          reason: 'trusted after solving');
+      expect(tokens, ['forged', 'good-token']);
+    });
+
+    test('no captcha without a configured key', () async {
+      handler = await build();
+      expect((await cast(headers: {'user-agent': 'curl/8.4'})).$1, 200);
+    });
+  });
+
+  group('ArenaBotGuard', () {
+    test('bursts and expiring trust', () {
+      var now = DateTime(2026, 12, 2, 12);
+      final guard = ArenaBotGuard(clock: () => now);
+      const ua = 'Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0';
+      const origin = 'https://wiki.luma-app.cc';
+      for (var i = 0; i < ArenaBotGuard.perMinute; i++) {
+        expect(guard.suspicion('v', userAgent: ua, origin: origin), isNull);
+        guard.recordVote('v');
+        now = now.add(const Duration(seconds: 2));
+      }
+      expect(guard.suspicion('v', userAgent: ua, origin: origin), 'burst');
+      guard.trust('v');
+      expect(guard.suspicion('v', userAgent: ua, origin: origin), isNull);
+      now = now.add(ArenaBotGuard.trustFor);
+      expect(guard.suspicion('v', userAgent: 'HeadlessChrome', origin: origin),
+          'agent');
+      expect(
+          guard.suspicion('w', userAgent: ua, origin: 'http://localhost:4321'),
+          isNull);
+      expect(
+          guard.suspicion('w',
+              userAgent: 'Mozilla/5.0 HeadlessChrome/140.0', origin: origin),
+          'agent');
+    });
   });
 }
