@@ -6,7 +6,7 @@
   "icon": "menu_book",
   "category": "Productivity",
   "details": "A full copy of wiki.luma-app.cc ships inside the app and opens like the real site: the Minecraft mod guides, the luma module and plugin pages, the devlog, the team pages and the whole Fishing Waters section, including the fish library with its 3D models and the wiki's own search.\n\nNothing is fetched while you read. The copy is served from your own device, every request stays on it, and links that leave the wiki open in your browser. That means the wiki keeps working when its server is down or you have no connection.\n\nThe copy is as fresh as your luma version; the toolbar shows the date it was taken, and one click opens the same page on the live site. Live-only parts, such as the Fishing Waters leaderboards, show the numbers from that date.",
-  "screenshots": [],
+  "screenshots": ["home.jpg", "luma.jpg", "projects.jpg"],
   "i18n": {
     "nl": {
       "name": "Wiki",

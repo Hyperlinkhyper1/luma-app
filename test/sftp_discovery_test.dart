@@ -122,7 +122,7 @@ void main() {
       ),
     );
 
-    expect(find.text('On this network'), findsOneWidget);
+    expect(find.text('Devices nearby'), findsOneWidget);
     expect(find.text('Stephan-PC'), findsOneWidget);
     expect(find.text('192.168.2.10:7420'), findsOneWidget);
 
@@ -148,7 +148,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('On this network'), findsNothing);
+    expect(find.text('Devices nearby'), findsNothing);
   });
 
   testWidgets('quick connect needs the password and keeps the port editable', (

@@ -6,7 +6,7 @@
   "icon": "terminal",
   "category": "Utility",
   "details": "Stop opening Command Prompt for the same handful of commands. Every button on the dashboard runs one command line or one script file (.bat, .cmd or .ps1) with a single click, and its output streams into a console right inside luma.\n\nAdministrator: switch a button to run as administrator and Windows shows its usual permission prompt each time you press it. Output is still captured.\n\nHosts: mark a button as something that keeps running — rojo serve, npm run dev, a game server — and the dashboard watches it. It reads the port from the output (or uses the one you set), shows the address, whether it accepts connections, and every client connected to it. Rojo is recognised automatically and tells you whether Roblox Studio is linked.\n\nScripts that ask for input can open in their own console window instead. Commands are stored on this device only and are never synced.",
-  "screenshots": [],
+  "screenshots": ["commands.jpg"],
   "i18n": {
     "nl": {
       "name": "Commandodashboard",

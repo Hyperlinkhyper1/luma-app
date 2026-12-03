@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import '../../app/home_widgets.dart';
@@ -21,7 +23,12 @@ enum _PriceFilter { all, free, paid }
 /// bundled metadata until their registry entry is published. A plugin only
 /// gets its own nav rail icon once the user downloads it.
 class PluginsPage extends StatefulWidget {
-  const PluginsPage({super.key, required this.onOpenPlugin, this.focusRequest});
+  const PluginsPage({
+    super.key,
+    required this.onOpenPlugin,
+    this.focusRequest,
+    @visibleForTesting this.catalogService,
+  });
 
   /// Called with a plugin id when the user opens an already-installed plugin.
   final ValueChanged<String> onOpenPlugin;
@@ -30,12 +37,15 @@ class PluginsPage extends StatefulWidget {
   /// widget for a plugin that isn't installed yet. Cleared once handled.
   final ValueNotifier<String?>? focusRequest;
 
+  /// Where the catalog is read from; null reads the published one.
+  final PluginCatalogService? catalogService;
+
   @override
   State<PluginsPage> createState() => _PluginsPageState();
 }
 
 class _PluginsPageState extends State<PluginsPage> {
-  final _service = PluginCatalogService();
+  late final _service = widget.catalogService ?? PluginCatalogService();
   late Future<List<PluginCatalogEntry>> _catalog = _service.fetchCatalog();
 
   final _searchController = TextEditingController();
@@ -1115,250 +1125,198 @@ class _PluginDetailViewState extends State<_PluginDetailView> {
 
   @override
   Widget build(BuildContext context) {
+    return FutureBuilder<PluginManifest>(
+      future: _manifest,
+      builder: (context, snap) => LayoutBuilder(
+        builder: (context, viewport) => _buildPage(context, snap, viewport),
+      ),
+    );
+  }
+
+  Widget _buildPage(
+    BuildContext context,
+    AsyncSnapshot<PluginManifest> snap,
+    BoxConstraints viewport,
+  ) {
     final luma = context.luma;
     final entry = widget.entry;
-    final record = widget.record;
-    final installed = record != null;
-    final hasUpdate =
-        installed && AppVersion.compare(entry.version, record.version) > 0;
     final t = L.of(context);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 900),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    final screenshots = snap.data?.screenshots ?? const <String>[];
+    final urls = [
+      for (final s in screenshots)
+        PluginCatalogService.screenshotUrl(entry.id, s),
+    ];
+    final hero = urls.isEmpty ? null : urls.first;
+    final others = urls.length > 1 ? urls.sublist(1) : const <String>[];
+    final viewportHeight = viewport.maxHeight.isFinite
+        ? viewport.maxHeight
+        : MediaQuery.sizeOf(context).height;
+    final heroHeight = viewportHeight * 2 / 3;
+    final sideColumn = others.isNotEmpty && viewport.maxWidth >= 980;
+
+    final details =
+        snap.data?.detailsIn(t.localeName) ?? entry.descriptionIn(t.localeName);
+    final paragraphs = details
+        .split(RegExp(r'\n\s*\n'))
+        .where((p) => p.trim().isNotEmpty)
+        .toList();
+
+    final about = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          t.marketplaceAbout,
+          style: TextStyle(
+            color: luma.textPrimary,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 10),
+        for (final p in paragraphs) ...[
+          Text(
+            p.trim(),
+            style: TextStyle(
+              color: luma.textSecondary,
+              fontSize: 14,
+              height: 1.6,
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (snap.connectionState != ConnectionState.done)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: luma.textMuted,
+              ),
+            ),
+          ),
+        if (others.isNotEmpty && !sideColumn) ...[
+          const SizedBox(height: 20),
+          Text(
+            t.marketplaceScreenshots,
+            style: TextStyle(
+              color: luma.textPrimary,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 200,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: others.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (context, i) => _Screenshot(
+                url: others[i],
+                luma: luma,
+                size: const Size(320, 200),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+
+    final body = sideColumn
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GestureDetector(
-                onTap: widget.onBack,
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+              Expanded(child: about),
+              const SizedBox(width: 32),
+              SizedBox(
+                width: 340,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final url in others) ...[
+                      _Screenshot(
+                        url: url,
+                        luma: luma,
+                        size: const Size(340, 212),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          )
+        : about;
+
+    return SingleChildScrollView(
+      child: Stack(
+        children: [
+          if (hero != null)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: heroHeight,
+              child: _HeroBackdrop(url: hero, luma: luma),
+            ),
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: viewportHeight),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: sideColumn ? 1200 : 900,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Icon(
-                        Icons.arrow_back_rounded,
-                        color: luma.textMuted,
-                        size: 18,
+                      _backLink(luma, t),
+                      SizedBox(
+                        height: hero == null
+                            ? 20
+                            : (heroHeight * 0.32).clamp(20.0, 260.0),
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        t.commonBack,
-                        style: TextStyle(color: luma.textMuted, fontSize: 13),
-                      ),
+                      _header(context),
+                      if (_error != null) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          _error!,
+                          style: TextStyle(color: luma.danger, fontSize: 12),
+                        ),
+                      ],
+                      const SizedBox(height: 28),
+                      body,
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final narrow = constraints.maxWidth < 420;
-                  final openOnly = LumaGhostButton(
-                    label: t.commonOpen,
-                    icon: Icons.open_in_new_rounded,
-                    onTap: widget.onOpen,
-                  );
-                  final openButton = installed && PluginHomeWidgets.supported
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            openOnly,
-                            const SizedBox(height: 8),
-                            LumaGhostButton(
-                              label: L.of(context).pluginAddToHomeScreen,
-                              icon: Icons.add_to_home_screen_rounded,
-                              onTap: _addToHomeScreen,
-                            ),
-                          ],
-                        )
-                      : openOnly;
-                  final installButton = (!installed || hasUpdate || _actionBusy)
-                      ? _PluginActionButton(
-                          entry: entry,
-                          repo: widget.repo,
-                          isUpdate: installed,
-                          onError: (e) {
-                            if (mounted) setState(() => _error = e);
-                          },
-                          onBusyChanged: (b) {
-                            if (mounted) setState(() => _actionBusy = b);
-                          },
-                        )
-                      : null;
-                  final actionButton = installButton == null
-                      ? openButton
-                      : (installed && !_actionBusy
-                            ? Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  installButton,
-                                  const SizedBox(height: 8),
-                                  openButton,
-                                ],
-                              )
-                            : installButton);
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-                  final header = Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      LumaIconBadge(
-                        icon: pluginIconFor(entry.icon),
-                        color: luma.accent,
-                        size: narrow ? 56 : 72,
-                      ),
-                      SizedBox(width: narrow ? 14 : 20),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              entry.nameIn(t.localeName),
-                              style: TextStyle(
-                                color: luma.textPrimary,
-                                fontSize: narrow ? 20 : 24,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                for (final tag in entry.tags)
-                                  _CategoryChip(
-                                    label: pluginTagLabel(t, tag),
-                                    luma: luma,
-                                  ),
-                                if (!entry.free)
-                                  _CategoryChip(
-                                    label: t.pluginTagPaid,
-                                    luma: luma,
-                                  ),
-                                if (entry.requiresAccount)
-                                  _CategoryChip(
-                                    label: t.commonAccountRequired,
-                                    luma: luma,
-                                  ),
-                                _CategoryChip(
-                                  label: hasUpdate
-                                      ? 'v${record.version} → v${entry.version}'
-                                      : 'v${entry.version}',
-                                  luma: luma,
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (!narrow) ...[
-                        const SizedBox(width: 20),
-                        SizedBox(width: 160, child: actionButton),
-                      ],
-                    ],
-                  );
-
-                  if (!narrow) return header;
-
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      header,
-                      const SizedBox(height: 14),
-                      actionButton,
-                    ],
-                  );
-                },
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 10),
-                Text(
-                  _error!,
-                  style: TextStyle(color: luma.danger, fontSize: 12),
-                ),
-              ],
-              const SizedBox(height: 28),
-              FutureBuilder<PluginManifest>(
-                future: _manifest,
-                builder: (context, snap) {
-                  final details =
-                      snap.data?.detailsIn(t.localeName) ??
-                      entry.descriptionIn(t.localeName);
-                  final screenshots =
-                      snap.data?.screenshots ?? const <String>[];
-                  final paragraphs = details
-                      .split(RegExp(r'\n\s*\n'))
-                      .where((p) => p.trim().isNotEmpty)
-                      .toList();
-
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        t.marketplaceAbout,
-                        style: TextStyle(
-                          color: luma.textPrimary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      for (final p in paragraphs) ...[
-                        Text(
-                          p.trim(),
-                          style: TextStyle(
-                            color: luma.textSecondary,
-                            fontSize: 14,
-                            height: 1.6,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      if (snap.connectionState != ConnectionState.done)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: luma.textMuted,
-                            ),
-                          ),
-                        ),
-                      if (screenshots.isNotEmpty) ...[
-                        const SizedBox(height: 20),
-                        Text(
-                          t.marketplaceScreenshots,
-                          style: TextStyle(
-                            color: luma.textPrimary,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        SizedBox(
-                          height: 220,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: screenshots.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(width: 12),
-                            itemBuilder: (context, i) => _Screenshot(
-                              url: PluginCatalogService.screenshotUrl(
-                                entry.id,
-                                screenshots[i],
-                              ),
-                              luma: luma,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  );
-                },
+  Widget _backLink(LumaPalette luma, L t) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: GestureDetector(
+        onTap: widget.onBack,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.arrow_back_rounded, color: luma.textMuted, size: 18),
+              const SizedBox(width: 6),
+              Text(
+                t.commonBack,
+                style: TextStyle(color: luma.textMuted, fontSize: 13),
               ),
             ],
           ),
@@ -1366,17 +1324,210 @@ class _PluginDetailViewState extends State<_PluginDetailView> {
       ),
     );
   }
+
+  Widget _header(BuildContext context) {
+    final luma = context.luma;
+    final entry = widget.entry;
+    final record = widget.record;
+    final installed = record != null;
+    final hasUpdate =
+        installed && AppVersion.compare(entry.version, record.version) > 0;
+    final t = L.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 420;
+        final openOnly = LumaGhostButton(
+          label: t.commonOpen,
+          icon: Icons.open_in_new_rounded,
+          onTap: widget.onOpen,
+        );
+        final openButton = installed && PluginHomeWidgets.supported
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  openOnly,
+                  const SizedBox(height: 8),
+                  LumaGhostButton(
+                    label: L.of(context).pluginAddToHomeScreen,
+                    icon: Icons.add_to_home_screen_rounded,
+                    onTap: _addToHomeScreen,
+                  ),
+                ],
+              )
+            : openOnly;
+        final installButton = (!installed || hasUpdate || _actionBusy)
+            ? _PluginActionButton(
+                entry: entry,
+                repo: widget.repo,
+                isUpdate: installed,
+                onError: (e) {
+                  if (mounted) setState(() => _error = e);
+                },
+                onBusyChanged: (b) {
+                  if (mounted) setState(() => _actionBusy = b);
+                },
+              )
+            : null;
+        final actionButton = installButton == null
+            ? openButton
+            : (installed && !_actionBusy
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        installButton,
+                        const SizedBox(height: 8),
+                        openButton,
+                      ],
+                    )
+                  : installButton);
+
+        final header = Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LumaIconBadge(
+              icon: pluginIconFor(entry.icon),
+              color: luma.accent,
+              size: narrow ? 56 : 72,
+            ),
+            SizedBox(width: narrow ? 14 : 20),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    entry.nameIn(t.localeName),
+                    style: TextStyle(
+                      color: luma.textPrimary,
+                      fontSize: narrow ? 20 : 24,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final tag in entry.tags)
+                        _CategoryChip(
+                          label: pluginTagLabel(t, tag),
+                          luma: luma,
+                        ),
+                      if (!entry.free)
+                        _CategoryChip(
+                          label: t.pluginTagPaid,
+                          luma: luma,
+                        ),
+                      if (entry.requiresAccount)
+                        _CategoryChip(
+                          label: t.commonAccountRequired,
+                          luma: luma,
+                        ),
+                      _CategoryChip(
+                        label: hasUpdate
+                            ? 'v${record.version} → v${entry.version}'
+                            : 'v${entry.version}',
+                        luma: luma,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (!narrow) ...[
+              const SizedBox(width: 20),
+              SizedBox(width: 160, child: actionButton),
+            ],
+          ],
+        );
+
+        if (!narrow) return header;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            header,
+            const SizedBox(height: 14),
+            actionButton,
+          ],
+        );
+      },
+    );
+  }
 }
 
-class _Screenshot extends StatelessWidget {
-  const _Screenshot({required this.url, required this.luma});
+/// The plugin's lead screenshot painted behind the top two thirds of its
+/// detail page, dimmed so the header stays readable and faded into the page
+/// background at the bottom.
+class _HeroBackdrop extends StatelessWidget {
+  const _HeroBackdrop({required this.url, required this.luma});
   final String url;
   final LumaPalette luma;
 
-  static const _size = Size(340, 220);
+  @override
+  Widget build(BuildContext context) {
+    final bg = luma.background;
+    return IgnorePointer(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // A slight blur keeps the screenshot's own text from competing
+          // with the header painted over it.
+          // Clipped, or the blur bleeds a seam below the faded edge.
+          ClipRect(
+            child: ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(sigmaX: 2.5, sigmaY: 2.5),
+              child: Image.network(
+                url,
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                frameBuilder: (context, child, frame, sync) => AnimatedOpacity(
+                  opacity: frame == null ? 0 : 1,
+                  duration: const Duration(milliseconds: 400),
+                  child: child,
+                ),
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: const [0, 0.4, 0.72, 0.94],
+                colors: [
+                  bg.withValues(alpha: 0.3),
+                  bg.withValues(alpha: 0.58),
+                  bg.withValues(alpha: 0.9),
+                  bg,
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Screenshot extends StatelessWidget {
+  const _Screenshot({
+    required this.url,
+    required this.luma,
+    this.size = const Size(340, 220),
+  });
+  final String url;
+  final LumaPalette luma;
+  final Size size;
 
   @override
   Widget build(BuildContext context) {
+    final placeholder = Container(
+      width: size.width,
+      height: size.height,
+      color: luma.surface,
+      alignment: Alignment.center,
+    );
     return GestureDetector(
       onTap: () => showDialog(
         context: context,
@@ -1390,30 +1541,40 @@ class _Screenshot extends StatelessWidget {
       ),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Image.network(
-            url,
-            width: _size.width,
-            height: _size.height,
-            fit: BoxFit.cover,
-            loadingBuilder: (context, child, progress) {
-              if (progress == null) return child;
-              return Container(
-                width: _size.width,
-                height: _size.height,
-                color: luma.background,
-                child: const Center(
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              );
-            },
-            errorBuilder: (context, error, stack) => Container(
-              width: _size.width,
-              height: _size.height,
-              color: luma.background,
-              alignment: Alignment.center,
-              child: Icon(Icons.broken_image_outlined, color: luma.textMuted),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: luma.border),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(11),
+            child: Image.network(
+              url,
+              width: size.width,
+              height: size.height,
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              loadingBuilder: (context, child, progress) {
+                if (progress == null) return child;
+                return Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    placeholder,
+                    const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ],
+                );
+              },
+              errorBuilder: (context, error, stack) => Stack(
+                alignment: Alignment.center,
+                children: [
+                  placeholder,
+                  Icon(Icons.broken_image_outlined, color: luma.textMuted),
+                ],
+              ),
             ),
           ),
         ),

@@ -26,6 +26,7 @@ class _ModelChoice {
     this.mode,
     this.modelId,
     this.auto = false,
+    this.promo,
   });
 
   final String label;
@@ -37,6 +38,9 @@ class _ModelChoice {
   /// Luma Auto: picks a Luma AI mode, picture model or file per message.
   final bool auto;
 
+  /// A limited-time model the server is running right now.
+  final AiPromoModel? promo;
+
   String get usageKey =>
       auto ? kAutoModelUsageKey : modelUsageKeyFor(providerId, mode: mode);
 
@@ -44,6 +48,8 @@ class _ModelChoice {
       settings.aiProviderId == providerId &&
       (auto
           ? settings.aiMode == kAutoAiMode
+          : promo != null
+          ? settings.aiMode == promo!.mode
           : mode == null || settings.aiMode == mode!.name) &&
       (modelId == null ||
           modelId ==
@@ -53,8 +59,9 @@ class _ModelChoice {
 
 List<_ModelChoice> _lumaModelsFor(
   SettingsController settings,
-  Map<String, String> modeVersions,
-) => [
+  Map<String, String> modeVersions, [
+  List<AiPromoModel> promos = const [],
+]) => [
   _ModelChoice('Luma Auto', AiProviderId.google.name, auto: true),
   for (final mode in AiMode.values.where(
     (mode) => mode.availableForPlan(settings.selectedPlanId),
@@ -64,6 +71,8 @@ List<_ModelChoice> _lumaModelsFor(
       AiProviderId.google.name,
       mode: mode,
     ),
+  for (final promo in promos)
+    _ModelChoice(promo.name, AiProviderId.google.name, promo: promo),
   if (LocalModelStore.supported)
     _ModelChoice('Luma Assistant', AiProviderId.local.name),
 ];
@@ -118,7 +127,16 @@ class _AssistantModelSelectorState extends State<AssistantModelSelector> {
       _status = status;
       _modeVersions = status?.modeVersions ?? const {};
     });
+    // A limited model that has ended, or that this plan no longer gets,
+    // drops back to the everyday model instead of failing every message.
+    if (status != null &&
+        isPromoAiMode(settings.aiMode) &&
+        status.promoFor(settings.aiMode) == null) {
+      settings.setAiMode(AiMode.normal.name);
+    }
   }
+
+  List<AiPromoModel> get _promos => _status?.promoModels ?? const [];
 
   /// Where a menu opened from the pill anchors: the pill's own rect,
   /// relative to the overlay.
@@ -227,7 +245,7 @@ class _AssistantModelSelectorState extends State<AssistantModelSelector> {
           provider.defaultModel ??
           provider.displayName;
     }
-    final lumaModels = _lumaModelsFor(settings, _modeVersions);
+    final lumaModels = _lumaModelsFor(settings, _modeVersions, _promos);
     return lumaModels
         .firstWhere(
           (choice) => choice.isActive(settings),
@@ -289,6 +307,16 @@ class _AssistantModelSelectorState extends State<AssistantModelSelector> {
     if (choice.providerId == AiProviderId.local.name) {
       return (t.assistantModelUsageLocal, t.assistantModelBestLocal);
     }
+    if (choice.promo case final promo?) {
+      final local = MaterialLocalizations.of(context);
+      final ends =
+          '${local.formatMediumDate(promo.endsAt)}, '
+          '${local.formatTimeOfDay(TimeOfDay.fromDateTime(promo.endsAt))}';
+      return (
+        t.assistantPromoUsage(_compactTokens(promo.tokensRemaining)),
+        t.assistantPromoBest(ends),
+      );
+    }
     final mode = choice.mode;
     if (mode == null) return (null, null);
     return (
@@ -335,6 +363,8 @@ class _AssistantModelSelectorState extends State<AssistantModelSelector> {
       final selected = choice.isActive(settings);
       final apiModel = choice.modelId != null;
       final count = counts[choice.usageKey] ?? 0;
+      final promo = choice.promo;
+      final usedUp = promo != null && promo.tokensRemaining <= 0;
       final label = Text(
         choice.label,
         maxLines: 1,
@@ -348,6 +378,7 @@ class _AssistantModelSelectorState extends State<AssistantModelSelector> {
       final (hintTitle, hintBody) = _hintFor(choice, t);
       return CompactMenuItem<_ModelChoice>(
         value: choice,
+        enabled: !usedUp,
         rowHeight: apiModel ? 38 : 30,
         child: _ModelHint(
           title: hintTitle,
@@ -372,7 +403,22 @@ class _AssistantModelSelectorState extends State<AssistantModelSelector> {
                     ],
                   ),
                 ),
-                if (!apiModel)
+                if (promo != null) ...[
+                  Icon(
+                    Icons.auto_awesome_rounded,
+                    size: 12,
+                    color: usedUp ? luma.textMuted : luma.accent,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    usedUp
+                        ? t.assistantPromoUsedUp
+                        : t.assistantPromoTokensLeft(
+                            _compactTokens(promo.tokensRemaining),
+                          ),
+                    style: captionStyle,
+                  ),
+                ] else if (!apiModel)
                   Text(
                     count == 0
                         ? t.assistantModelUnused
@@ -404,7 +450,7 @@ class _AssistantModelSelectorState extends State<AssistantModelSelector> {
         CompactMenuLabel<_ModelChoice>(
           child: Text(t.assistantModelsHeader, style: titleStyle),
         ),
-        ..._lumaModelsFor(settings, _modeVersions).map(item),
+        ..._lumaModelsFor(settings, _modeVersions, _promos).map(item),
         const PopupMenuDivider(height: 9),
         CompactMenuItem<_ModelChoice>(
           value: _apiKeyAction,
@@ -438,6 +484,8 @@ class _AssistantModelSelectorState extends State<AssistantModelSelector> {
       settings.setAiProviderId(picked.providerId);
       if (picked.auto) {
         settings.setAiMode(kAutoAiMode);
+      } else if (picked.promo case final promo?) {
+        settings.setAiMode(promo.mode);
       } else if (picked.mode case final mode?) {
         settings.setAiMode(mode.name);
       }
@@ -501,6 +549,18 @@ class _AssistantModelSelectorState extends State<AssistantModelSelector> {
       ),
     );
   }
+}
+
+/// "184k", "1.2M": short enough for the menu row's caption.
+String _compactTokens(int tokens) {
+  String trim(double v) {
+    final text = v.toStringAsFixed(v < 10 ? 1 : 0);
+    return text.endsWith('.0') ? text.substring(0, text.length - 2) : text;
+  }
+
+  if (tokens < 1000) return '$tokens';
+  if (tokens < 1000000) return '${trim(tokens / 1000)}k';
+  return '${trim(tokens / 1000000)}M';
 }
 
 /// A model row's hover card. It opens beside the menu, the way a submenu

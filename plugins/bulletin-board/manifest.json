@@ -6,7 +6,7 @@
   "icon": "dashboard",
   "category": "Productivity",
   "details": "A blank corkboard for anything that doesn't need its own dedicated app: quick notes, half-formed ideas, reference images, or a running checklist.\n\nDrag pins wherever you like — there's no forced grid or list order, so the board can match how you actually think.",
-  "screenshots": ["board.png", "checklist.png"],
+  "screenshots": ["board.jpg"],
   "i18n": {
     "nl": {
       "name": "Prikbord",

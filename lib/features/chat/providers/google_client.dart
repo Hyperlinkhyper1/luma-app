@@ -54,9 +54,12 @@ class GoogleProxyClient extends OpenAiCompatibleClient {
     AiMode mode = AiMode.normal,
     this.effort = AssistantEffort.medium,
     bool authoringFiles = false,
+    String? promoMode,
   }) : super(
          baseUrl: _proxyUrl(serverUrl),
-         defaultModel: mode.name,
+         // A limited model is named by its `promo:<id>`; the server alone
+         // decides whether this account may use it and counts its tokens.
+         defaultModel: promoMode ?? mode.name,
          providerLabel: 'Luma AI',
          // Only the level is sent. The server decides the reasoning
          // setting and output budget for it and charges the usage, so

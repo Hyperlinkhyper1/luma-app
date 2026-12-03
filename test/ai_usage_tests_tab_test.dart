@@ -88,6 +88,7 @@ void main() {
       expect(find.text('No recorded rounds for this map yet.'), findsOneWidget);
       final add = find.text('Add rounds');
       await tester.ensureVisible(add);
+      await tester.pumpAndSettle();
       await tester.tap(add);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField).last, 'A, B, A');
@@ -96,6 +97,7 @@ void main() {
       expect(find.text('Based on 3 recorded rounds'), findsOneWidget);
       final previousField = find.byType(DropdownButtonFormField<int>);
       await tester.ensureVisible(previousField);
+      await tester.pumpAndSettle();
       await tester.tap(previousField);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bombsite A').last);

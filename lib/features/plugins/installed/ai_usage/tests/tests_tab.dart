@@ -7,6 +7,8 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import 'ai_benchmark_repository.dart';
 import 'ai_benchmark_scope.dart';
+import 'arena/arena_source.dart';
+import 'arena/arena_votes.dart';
 import 'cathedral_test_page.dart';
 import 'cruise_ship_test_page.dart';
 import 'decider_test_page.dart';
@@ -52,31 +54,102 @@ class _TestsTabState extends State<TestsTab> {
   static const double _minTileWidth = 200;
   static const double _gap = 18;
 
+  /// Tile artwork only ever comes from a test's best-voted scenes.
+  static const int _artPool = 15;
+
+  /// The scene each tile shows this visit, once picked. Never re-picked, so
+  /// fresh votes or a preview landing mid-visit don't swap the picture.
+  final Map<String, String> _picks = {};
+
+  /// True once this visit's vote fetch finished, successfully or not.
+  bool _votesSettled = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    AiBenchmarkScope.of(context).load();
+    final repo = AiBenchmarkScope.of(context);
+    repo.load();
+    _loadTopVoted(repo, _tileKinds(L.of(context)));
   }
 
-  /// Artwork for a test's tile: one of that test's own scene previews, picked
-  /// at random for this visit, falling back to the test's generic artwork
-  /// while the previews are still downloading (and to the gradient stand-in
-  /// when there is nothing cached at all).
+  static List<String> _tileKinds(L t) => [
+    'pagoda',
+    'engine',
+    'pc',
+    'cathedral',
+    'keyboard',
+    'server_rack',
+    'cruise_ship',
+    for (final test in sceneTestsOf(t)) test.kind,
+  ];
+
+  /// Ranks each test's arena votes and keeps its top [_artPool] for the
+  /// tiles. The shared board when this device has an approved account, this
+  /// device's own votes otherwise.
+  Future<void> _loadTopVoted(
+    AiBenchmarkRepository repo,
+    List<String> kinds,
+  ) async {
+    await repo.readTopVoted();
+    if (mounted) setState(() {});
+    final source = repo.canRefresh
+        ? ServerArenaVoteSource(repo)
+        : LocalArenaVoteSource();
+    final fresh = <String, List<String>>{};
+    await Future.wait([
+      for (final kind in kinds)
+        () async {
+          try {
+            final board = await source.load(kind);
+            fresh[kind] = arenaTopIds(
+              repo.benchmarksOfKind(kind).map((b) => b.id),
+              board.all,
+              hidden: board.hidden,
+              count: _artPool,
+            );
+          } catch (_) {
+            // That test keeps its last known ranking.
+          }
+        }(),
+    ]);
+    await repo.saveTopVoted(fresh);
+    if (mounted) setState(() => _votesSettled = true);
+  }
+
+  /// Artwork for a test's tile: a preview of one of that test's top
+  /// [_artPool] scenes by arena votes, picked at random for this visit,
+  /// falling back to the test's generic artwork while the ranking or the
+  /// previews are still on their way (and to the gradient stand-in when there
+  /// is nothing cached at all). A test nobody has voted on yet draws from its
+  /// whole roster.
   ///
-  /// The pick is taken over the whole roster rather than only the previews
-  /// already on disk, so a preview arriving mid-visit never swaps the picture
-  /// out from under the user.
+  /// The pick is taken over the roster rather than only the previews already
+  /// on disk, so a preview arriving mid-visit never swaps the picture out
+  /// from under the user.
   File? _tileArt(AiBenchmarkRepository repo, String kind) {
     final fallback = repo.fallbackFile(kind);
-    final roster = repo
-        .benchmarksOfKind(kind)
-        .where((b) => b.hasPreview)
-        .toList();
-    if (roster.isEmpty) return fallback;
-    final index = (_seed ^ kind.hashCode).abs() % roster.length;
-    return repo.previewFile(roster[index].id) ?? fallback;
+    var id = _picks[kind];
+    if (id == null) {
+      final withPreview = [
+        for (final b in repo.benchmarksOfKind(kind))
+          if (b.hasPreview) b.id,
+      ];
+      if (withPreview.isEmpty) return fallback;
+      final top = repo.topVoted(kind);
+      if (top == null && !_votesSettled) return fallback;
+      final pool = top == null || top.isEmpty
+          ? withPreview
+          : [
+              for (final t in top)
+                if (withPreview.contains(t)) t,
+            ];
+      if (pool.isEmpty) return fallback;
+      id = pool[(_seed ^ kind.hashCode).abs() % pool.length];
+      _picks[kind] = id;
+    }
+    return repo.previewFile(id) ?? fallback;
   }
 
   @override

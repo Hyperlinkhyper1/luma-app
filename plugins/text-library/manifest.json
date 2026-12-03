@@ -5,6 +5,7 @@
   "description": "Subjects full of texts, notes and summaries — or a cosy Minecraft library where every subject is a bookcase.",
   "icon": "auto_stories",
   "category": "Productivity",
+  "screenshots": ["hall.jpg"],
   "i18n": {
     "nl": {
       "name": "Tekstbibliotheek",

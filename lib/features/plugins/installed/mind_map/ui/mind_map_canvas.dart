@@ -674,6 +674,7 @@ class _MindMapCanvasState extends State<MindMapCanvas> {
           direction: _direction,
           rootColor: context.luma.accent,
           textScaler: MediaQuery.textScalerOf(context),
+          baseStyle: DefaultTextStyle.of(context).style,
           editingId: _editingId,
           draftLabel: _editController.text,
         );
@@ -918,6 +919,9 @@ class _MapModel {
     required MindMapDirection direction,
     required Color rootColor,
     required TextScaler textScaler,
+    // What the cards' labels inherit (font, letter spacing), so each box is
+    // measured with the same text the card then draws.
+    required TextStyle baseStyle,
     required int? editingId,
     required String draftLabel,
   }) {
@@ -977,7 +981,7 @@ class _MapModel {
           label: label,
           isRoot: depth == 0,
           extrasWidth: extras,
-          style: MindMapStyle.labelStyle(isRoot: depth == 0),
+          style: baseStyle.merge(MindMapStyle.labelStyle(isRoot: depth == 0)),
           textScaler: textScaler,
         ),
       ));

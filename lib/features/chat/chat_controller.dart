@@ -243,6 +243,10 @@ class ChatController extends ChangeNotifier {
     final provider = _settings.aiProviderId;
     if (provider == 'openai' || provider == 'anthropic') return true;
     if (provider != 'google') return false;
+    if (chatMode == null && _promoMode != null) {
+      final status = await _syncService?.aiStatus();
+      return status?.promoFor(_promoMode!)?.imageInput ?? false;
+    }
     if (await _keyStore.readKey(provider) != null) return true;
     final status = await _syncService?.aiStatus();
     if (chatMode == null && _autoSelected) {
@@ -263,6 +267,14 @@ class ChatController extends ChangeNotifier {
 
   bool get _autoSelected =>
       isAutoAiMode(_settings.aiProviderId, _settings.aiMode);
+
+  /// The limited model picked in the model menu (`promo:<id>`), if any. It
+  /// only runs through the luma server, which counts its tokens.
+  String? get _promoMode =>
+      _settings.aiProviderId == AiProviderId.google.name &&
+          isPromoAiMode(_settings.aiMode)
+      ? _settings.aiMode
+      : null;
 
   /// Luma Auto's pick for one message, or null when Auto isn't selected.
   /// An explicit + menu mode or file type wins over the route's own; only
@@ -579,7 +591,17 @@ class ChatController extends ChangeNotifier {
           selectedMode.availableForPlan(_settings.selectedPlanId)
           ? selectedMode
           : AiMode.normal;
-      if (apiKey != null) {
+      final promoMode = _promoMode;
+      if (promoMode != null && serverAvailable) {
+        client = GoogleProxyClient(
+          serverUrl: sync.serverUrl!,
+          mode: mode,
+          effort: effort,
+          authoringFiles: authoringFiles,
+          promoMode: promoMode,
+        );
+        apiKey = sync.authToken!;
+      } else if (apiKey != null) {
         client = GoogleClient(
           mode: mode,
           effort: effort,

@@ -29,7 +29,12 @@ class _DeviceHealthPageState extends State<DeviceHealthPage> {
     super.didChangeDependencies();
     if (_started || !DeviceHealthRepository.isSupported) return;
     _started = true;
-    DeviceHealthScope.of(context).refreshAmbient();
+    // refreshAmbient notifies straight away (loading flags), which must not
+    // happen while this frame is still building the scope's dependents.
+    final repository = DeviceHealthScope.of(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) repository.refreshAmbient();
+    });
   }
 
   @override

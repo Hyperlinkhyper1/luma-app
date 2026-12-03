@@ -6,7 +6,7 @@
   "icon": "account_tree",
   "category": "Utility",
   "details": "Point File Tree at a drive or folder and it walks the whole thing, rolling every file up into its parent directory so you can see at a glance what's actually eating your storage.\n\nResults are sorted largest-first with a size bar next to each entry, so the biggest offenders are always at the top — drill into any folder to keep narrowing it down.",
-  "screenshots": ["overview.png", "drilldown.png"],
+  "screenshots": ["tree.jpg"],
   "i18n": {
     "nl": {
       "name": "Bestandsboom",

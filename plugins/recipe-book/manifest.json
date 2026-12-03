@@ -6,6 +6,7 @@
   "icon": "restaurant_menu",
   "category": "Productivity",
   "tags": ["Productivity", "Food", "Social", "Sync"],
+  "screenshots": ["recipes.jpg"],
   "i18n": {
     "nl": {
       "name": "Receptenboek",

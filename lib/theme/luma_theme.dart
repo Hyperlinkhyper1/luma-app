@@ -77,23 +77,25 @@ class LumaPalette extends ThemeExtension<LumaPalette> {
     warning: Color(0xFFFFC15E),
   );
 
-  /// White lavender.
+  /// White lavender. Every text and status token clears 4.5:1 on both
+  /// [surface] and [background], and the background sits a step below white
+  /// so cards read as lifted panels rather than dissolving into the page.
   static const light = LumaPalette(
-    rail: Color(0xFFEDE7FA),
-    background: Color(0xFFF7F5FC),
+    rail: Color(0xFFE9E4F3),
+    background: Color(0xFFF2F0F7),
     surface: Color(0xFFFFFFFF),
-    surfaceHover: Color(0xFFF1ECFB),
-    border: Color(0xFFE5DFF2),
-    accent: Color(0xFF7C5AD9),
-    accentHover: Color(0xFF6B49C8),
-    accentSubtle: Color(0x1F7C5AD9),
+    surfaceHover: Color(0xFFECE8F5),
+    border: Color(0xFFD8D2E5),
+    accent: Color(0xFF6847CC),
+    accentHover: Color(0xFF5636B4),
+    accentSubtle: Color(0x246847CC),
     onAccent: Color(0xFFFFFFFF),
-    textPrimary: Color(0xFF221E2E),
-    textSecondary: Color(0xFF5E5870),
-    textMuted: Color(0xFF918BA1),
-    success: Color(0xFF12A372),
-    danger: Color(0xFFE5484D),
-    warning: Color(0xFFC2760C),
+    textPrimary: Color(0xFF1A1626),
+    textSecondary: Color(0xFF4A4460),
+    textMuted: Color(0xFF6A647E),
+    success: Color(0xFF0A7A55),
+    danger: Color(0xFFC62F3D),
+    warning: Color(0xFF9A5A00),
   );
 
   /// Espresso — a layered cacao ground with a quiet crema highlight.
@@ -229,8 +231,21 @@ class LumaPalette extends ThemeExtension<LumaPalette> {
     final hue = hsl.hue;
     final isDark = brightness == Brightness.dark;
 
-    final accent = hsl.withLightness(isDark ? 0.70 : 0.52).toColor();
-    final accentHover = hsl.withLightness(isDark ? 0.80 : 0.44).toColor();
+    var lightness = isDark ? 0.70 : 0.52;
+    var accent = hsl.withLightness(lightness).toColor();
+    if (!isDark) {
+      // Yellow, lime and cyan are far brighter than violet at the same HSL
+      // lightness, so a fixed 0.52 left them unreadable as text on white.
+      // Walk the lightness down until the accent holds 4.5:1 on the surface.
+      final ground = HSLColor.fromColor(surface).withHue(hue).toColor();
+      while (lightness > 0.2 && contrastRatio(accent, ground) < 4.5) {
+        lightness -= 0.02;
+        accent = hsl.withLightness(lightness).toColor();
+      }
+    }
+    final accentHover = hsl
+        .withLightness(isDark ? 0.80 : (lightness - 0.08).clamp(0.12, 1.0))
+        .toColor();
     final onAccent = accent.computeLuminance() > 0.55
         ? const Color(0xFF1A1526)
         : const Color(0xFFFFFFFF);
@@ -247,12 +262,19 @@ class LumaPalette extends ThemeExtension<LumaPalette> {
       border: tint(border),
       accent: accent,
       accentHover: accentHover,
-      accentSubtle: accent.withValues(alpha: isDark ? 0.22 : 0.14),
+      accentSubtle: accent.withValues(alpha: isDark ? 0.22 : 0.15),
       onAccent: onAccent,
       textPrimary: tint(textPrimary),
       textSecondary: tint(textSecondary),
       textMuted: tint(textMuted),
     );
+  }
+
+  /// WCAG contrast ratio between [a] and [b], from 1 (identical) to 21.
+  static double contrastRatio(Color a, Color b) {
+    final la = a.computeLuminance();
+    final lb = b.computeLuminance();
+    return la > lb ? (la + 0.05) / (lb + 0.05) : (lb + 0.05) / (la + 0.05);
   }
 
   @override
@@ -629,6 +651,7 @@ class LumaTheme {
     LumaDecor decor,
   ) {
     final base = ThemeData(brightness: brightness, useMaterial3: true);
+    final isDark = brightness == Brightness.dark;
 
     final colorScheme = ColorScheme.fromSeed(
       seedColor: p.accent,
@@ -640,8 +663,20 @@ class LumaTheme {
       onSurface: p.textPrimary,
       error: p.danger,
       onError: p.onAccent,
-      outline: p.border,
+      // Material draws unchecked checkboxes, radios and switch rims in
+      // `outline`. On white a hairline-border color left them nearly
+      // invisible, so light mode gets a stroke a control can be seen by.
+      outline: isDark ? p.border : Color.lerp(p.border, p.textMuted, 0.65),
       outlineVariant: p.border,
+      // Light mode's seed-generated surface tones drift away from luma's own,
+      // so chips, menus and switch tracks looked like another app next to a
+      // LumaCard. Pin them to the palette.
+      onSurfaceVariant: isDark ? null : p.textSecondary,
+      surfaceContainerLowest: isDark ? null : p.surface,
+      surfaceContainerLow: isDark ? null : p.surface,
+      surfaceContainer: isDark ? null : p.surface,
+      surfaceContainerHigh: isDark ? null : p.surfaceHover,
+      surfaceContainerHighest: isDark ? null : p.surfaceHover,
     );
 
     // Every non-default style restyles the Material components below. The
@@ -649,7 +684,6 @@ class LumaTheme {
     // and buttons take luma's surface, border and corner radius so a stock
     // AlertDialog doesn't read as a different app.
     final styled = decor.style != LumaThemeStyle.standard;
-    final isDark = brightness == Brightness.dark;
     final fieldBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(styled ? decor.fieldRadius : 12),
       borderSide: BorderSide(color: p.border, width: decor.borderWidth),

@@ -8,6 +8,7 @@
   "tags": ["Games", "BINGO", "Card Games", "Puzzle", "Arcade"],
   "free": true,
   "details": "Choose BINGO to draw numbers and export printable cards in a four-per-page PDF. Enter Card Games for five-card draw Poker, Blackjack, or Klondike Patience at a green casino table. Or play Mine Field, Snake, Memory Match, and Four in a Row against the computer. Every game runs on your device and works offline.",
+  "screenshots": ["blackjack.jpg", "hub.jpg"],
   "i18n": {
     "nl": {
       "name": "Kleine spellen",

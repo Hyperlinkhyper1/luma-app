@@ -5,9 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/features/notes/note_document.dart';
 import 'package:luma/features/notes/note_editor.dart';
 import 'package:luma/features/notes/note_embeds.dart';
+import 'package:luma/features/notes/note_page_setup.dart';
 import 'package:luma/features/notes/notes_page.dart';
 import 'package:luma/features/notes/notes_repository.dart';
 import 'package:luma/l10n/app_localizations.dart';
+import 'package:luma/storage/storage_guard.dart';
 import 'package:luma/theme/luma_theme.dart';
 
 Widget _app(Size size) => MediaQuery(
@@ -23,7 +25,14 @@ Widget _app(Size size) => MediaQuery(
   ),
 );
 
+/// `create` schedules a real storage refresh, which reaches path_provider.
+class _NoScheduleStorageGuard extends StorageGuardService {
+  @override
+  void scheduleRefresh() {}
+}
+
 void main() {
+  setUpAll(() => StorageGuardService.instance = _NoScheduleStorageGuard());
   setUp(() async {
     await NotesRepository.instance.importData(<Object?>[]);
   });
@@ -491,5 +500,139 @@ void main() {
     await tester.pump();
     final plain = controller.document.toPlainText();
     expect(plain, 'a\n${Embed.kObjectReplacementCharacter}\n');
+  });
+
+  testWidgets('a new note asks which paper it goes on', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(const Size(1280, 800)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('New note'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a page size'), findsOneWidget);
+    expect(find.text('21 × 29.7 cm'), findsOneWidget);
+
+    await tester.tap(find.text('A5'));
+    await tester.pump();
+    await tester.tap(find.text('Create note'));
+    await tester.pump();
+    // Saving the new note waits on path_provider, which only answers (with
+    // a missing-plugin error) outside the fake clock.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NoteEditor), findsOneWidget);
+    expect(
+      NotesRepository.instance.notes.single.page?.size,
+      NotePaperSize.a5,
+    );
+    final paper = find.byWidgetPredicate(
+      (w) =>
+          w is DecoratedBox &&
+          w.decoration is BoxDecoration &&
+          (w.decoration as BoxDecoration).boxShadow != null,
+    );
+    expect(tester.getSize(paper).width, closeTo(559.4, 0.5));
+    expect(find.text('Page 1 of 1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('cancelling the page size makes no note', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(const Size(1280, 800)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('New note'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NoteEditor), findsNothing);
+    expect(NotesRepository.instance.notes, isEmpty);
+  });
+
+  testWidgets('the Layout tab changes the paper size and orientation', (
+    tester,
+  ) async {
+    await openNote(tester, 'Layout', 'hello');
+    await tester.tap(find.text('Layout').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('A4 · 21 × 29.7 cm'), findsOneWidget);
+
+    await tester.tap(find.text('Size'));
+    await tester.pump();
+    await tester.tap(find.textContaining('A3'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('A3 · 29.7 × 42 cm'), findsOneWidget);
+    expect(NotesRepository.instance.notes.single.page?.size, NotePaperSize.a3);
+
+    await tester.tap(find.text('Landscape'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('A3 · 42 × 29.7 cm'), findsOneWidget);
+    expect(NotesRepository.instance.notes.single.page?.landscape, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Change case upper-cases the selection and keeps its bold', (
+    tester,
+  ) async {
+    final controller = await openNote(tester, 'Case', 'hello world');
+    controller.formatText(0, 5, Attribute.bold);
+    controller.updateSelection(
+      const TextSelection(baseOffset: 0, extentOffset: 5),
+      ChangeSource.local,
+    );
+    await tester.pump();
+    await tester.tap(find.byTooltip('Change case'));
+    await tester.pump();
+    await tester.tap(find.text('UPPERCASE'));
+    await tester.pump();
+    await tester.pump();
+    expect(controller.document.toPlainText(), 'HELLO world\n');
+    final ops = controller.document.toDelta().toJson();
+    expect(ops.first, {
+      'insert': 'HELLO',
+      'attributes': {'bold': true},
+    });
+    expect(controller.selection, const TextSelection(baseOffset: 0, extentOffset: 5));
+  });
+
+  testWidgets('the navigation pane lists headings and jumps to them', (
+    tester,
+  ) async {
+    final controller = await openNote(tester, 'Nav', 'Intro\nbody\nEnd');
+    await tester.tap(find.text('View'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Navigation'));
+    await tester.tap(find.text('Navigation'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Headings you add show up here.'), findsOneWidget);
+
+    controller.formatText(0, 1, Attribute.h1);
+    controller.formatText(11, 1, Attribute.h2);
+    await tester.pump();
+    expect(find.text('Intro'), findsOneWidget);
+    expect(find.text('End'), findsOneWidget);
+
+    await tester.tap(find.text('End'));
+    await tester.pump();
+    expect(controller.selection, const TextSelection.collapsed(offset: 11));
+
+    await tester.ensureVisible(find.text('Focus'));
+    await tester.tap(find.text('Focus'));
+    await tester.pump();
+    expect(find.text('Home'), findsNothing);
+    await tester.tap(find.text('Exit focus'));
+    await tester.pump();
+    expect(find.text('Home'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

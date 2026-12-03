@@ -5,6 +5,7 @@
   "description": "Track local AI usage, keep a Markdown context library, build reusable specialists for Luma and Codex, and compare models. Nothing leaves your laptop unless you choose a provider.",
   "icon": "query_stats",
   "category": "Productivity",
+  "screenshots": [],
   "i18n": {
     "nl": {
       "name": "AI-tools en gegevens",

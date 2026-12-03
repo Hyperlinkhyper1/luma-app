@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -159,12 +161,14 @@ class _NavRailState extends State<NavRail> {
                   key: ValueKey(item.id),
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Center(
-                    child: _HoldToDragListener(
-                      index: index,
-                      child: _RailButton(
-                        destination: item.destination,
-                        selected: item.selected,
-                        onTap: item.onTap,
+                    child: _HoldWobbleWatcher(
+                      child: _HoldToDragListener(
+                        index: index,
+                        child: _RailButton(
+                          destination: item.destination,
+                          selected: item.selected,
+                          onTap: item.onTap,
+                        ),
                       ),
                     ),
                   ),
@@ -316,6 +320,157 @@ class _HoldToDragListener extends ReorderableDragStartListener {
       debugOwner: this,
       delay: holdDelay,
     );
+  }
+}
+
+/// Watches a held rail icon and, when the pointer moves past the drag
+/// recognizer's slop before [_HoldToDragListener.holdDelay] is up (which
+/// cancels the reorder), shows a hint in the bottom-right corner to hold
+/// still. A press shorter than [minHold] is a click or a scroll, not a
+/// hold, so it never shows the hint.
+class _HoldWobbleWatcher extends StatefulWidget {
+  const _HoldWobbleWatcher({required this.child});
+
+  final Widget child;
+
+  static const minHold = Duration(milliseconds: 200);
+
+  @override
+  State<_HoldWobbleWatcher> createState() => _HoldWobbleWatcherState();
+}
+
+class _HoldWobbleWatcherState extends State<_HoldWobbleWatcher> {
+  int? _pointer;
+  Offset _origin = Offset.zero;
+  PointerDeviceKind _kind = PointerDeviceKind.touch;
+  bool _holding = false;
+  Timer? _holdTimer;
+  Timer? _liftTimer;
+
+  void _down(PointerDownEvent e) {
+    if (_pointer != null) return;
+    _pointer = e.pointer;
+    _origin = e.position;
+    _kind = e.kind;
+    _holding = false;
+    _holdTimer = Timer(_HoldWobbleWatcher.minHold, () => _holding = true);
+    _liftTimer = Timer(_HoldToDragListener.holdDelay, _end);
+  }
+
+  void _move(PointerMoveEvent e) {
+    if (e.pointer != _pointer) return;
+    final slop = computeHitSlop(
+      _kind,
+      MediaQuery.maybeGestureSettingsOf(context),
+    );
+    if ((e.position - _origin).distance <= slop) return;
+    final wasHolding = _holding;
+    _end();
+    if (wasHolding) {
+      _HoldStillHint.show(context, L.of(context).navHoldStillToMove);
+    }
+  }
+
+  void _end() {
+    _pointer = null;
+    _holding = false;
+    _holdTimer?.cancel();
+    _liftTimer?.cancel();
+  }
+
+  @override
+  void dispose() {
+    _end();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      onPointerDown: _down,
+      onPointerMove: _move,
+      onPointerUp: (_) => _end(),
+      onPointerCancel: (_) => _end(),
+      child: widget.child,
+    );
+  }
+}
+
+/// A short-lived message pinned to the bottom-right of the window. Only one
+/// is up at a time; showing it again restarts its timer.
+class _HoldStillHint {
+  static OverlayEntry? _entry;
+  static Timer? _timer;
+
+  static void show(BuildContext context, String message) {
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay == null) return;
+    final luma = context.luma;
+    _timer?.cancel();
+    _entry?.remove();
+    final entry = OverlayEntry(
+      builder: (context) => Positioned(
+        right: 20,
+        bottom: 20,
+        child: IgnorePointer(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            builder: (context, v, child) => Opacity(
+              opacity: v,
+              child: Transform.translate(
+                offset: Offset(0, 8 * (1 - v)),
+                child: child,
+              ),
+            ),
+            child: Material(
+              type: MaterialType.transparency,
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 320),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: luma.surface,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: luma.warning),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x33000000),
+                      blurRadius: 12,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.pan_tool_outlined, size: 18, color: luma.warning),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        message,
+                        style: TextStyle(color: luma.textPrimary, fontSize: 13),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    _entry = entry;
+    overlay.insert(entry);
+    _timer = Timer(const Duration(milliseconds: 2800), () {
+      if (_entry == entry) {
+        entry.remove();
+        _entry = null;
+      }
+    });
   }
 }
 

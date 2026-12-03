@@ -67,7 +67,8 @@ class MindMapNodeCard extends StatelessWidget {
         : selected || editing
             ? luma.accent
             : color.withValues(alpha: _isRoot ? 0.0 : 0.55);
-    final borderWidth = dropTarget || selected || editing ? 2.0 : 1.5;
+    final borderWidth =
+        dropTarget || selected || editing ? MindMapStyle.maxBorderWidth : 1.5;
 
     final showNote = node.note != null && node.note!.trim().isNotEmpty;
     final showLink = node.link != null && node.link!.trim().isNotEmpty;

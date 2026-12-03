@@ -367,4 +367,42 @@ void main() {
       'other.glb': null,
     });
   });
+
+  test('remembers loaded repositories across sessions', () async {
+    final dir = await Directory.systemTemp.createTemp('model_viewer_recent');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/recent.json');
+    ModelViewerRepository open() => ModelViewerRepository(
+      client: MockClient((request) async => _repositoryResponse(request)),
+      secrets: _MemorySecrets(),
+      recentFile: () async => file,
+    );
+
+    final first = open();
+    await first.scan('https://github.com/owner/repo.git');
+    await first.scan('other/models', ref: ' main ');
+    await first.scan('OWNER/repo');
+    await pumpEventQueue();
+    expect(first.recent.value, [
+      (slug: 'OWNER/repo', ref: ''),
+      (slug: 'other/models', ref: 'main'),
+    ]);
+    await first.flushRecent();
+    first.dispose();
+
+    final second = open();
+    await second.loadRecent();
+    expect(second.recent.value.map((r) => r.slug), [
+      'OWNER/repo',
+      'other/models',
+    ]);
+    await second.forgetRecent('owner/REPO');
+    await second.flushRecent();
+    second.dispose();
+
+    final third = open();
+    await third.loadRecent();
+    expect(third.recent.value, [(slug: 'other/models', ref: 'main')]);
+    third.dispose();
+  });
 }

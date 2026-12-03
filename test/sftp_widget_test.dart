@@ -116,22 +116,22 @@ void main() {
       await _pumpPage(tester, 'core');
 
       expect(find.text(_en.sftpUpsellTitle), findsOneWidget);
-      expect(find.text('Site Manager'), findsNothing);
+      expect(find.text('Saved connections'), findsNothing);
     });
 
     testWidgets('Orbit opens on the Site Manager too', (tester) async {
       await _pumpPage(tester, 'orbit');
 
       expect(find.text(_en.sftpUpsellTitle), findsNothing);
-      expect(find.text('Site Manager'), findsOneWidget);
+      expect(find.text('Saved connections'), findsOneWidget);
     });
 
     testWidgets('Nova opens on the Site Manager', (tester) async {
       await _pumpPage(tester, 'nova');
 
       expect(find.text(_en.sftpUpsellTitle), findsNothing);
-      expect(find.text('Site Manager'), findsOneWidget);
-      expect(find.text('No servers yet'), findsOneWidget);
+      expect(find.text('Saved connections'), findsOneWidget);
+      expect(find.text('What would you like to do?'), findsOneWidget);
       expect(
         find.textContaining('Nothing passes through a luma server'),
         findsOneWidget,
@@ -148,7 +148,7 @@ void main() {
       await tester.tap(find.text('My devices'));
       await tester.pump();
 
-      expect(find.text('Site Manager'), findsNothing);
+      expect(find.text('Saved connections'), findsNothing);
       // No shared folder is wired up in this test tree, so the view says what
       // is missing rather than rendering an empty folder.
       expect(find.text('Sign in on both devices first'), findsOneWidget);
@@ -158,15 +158,31 @@ void main() {
       );
     });
 
+    testWidgets('the start screen offers every way in, in plain words', (
+      tester,
+    ) async {
+      await _pumpPage(tester, 'nova');
+
+      expect(find.text(_en.sftpStartServerTitle), findsOneWidget);
+      expect(find.text(_en.sftpStartDeviceTitle), findsOneWidget);
+      expect(find.text(_en.sftpStartShareTitle), findsOneWidget);
+
+      await tester.tap(find.text(_en.sftpStartSyncTitle));
+      await tester.pump();
+
+      expect(find.text('Saved connections'), findsNothing);
+      expect(find.text('Sign in on both devices first'), findsOneWidget);
+    });
+
     testWidgets('and switching back returns to the servers', (tester) async {
       await _pumpPage(tester, 'nova');
 
       await tester.tap(find.text('My devices'));
       await tester.pump();
-      await tester.tap(find.text('Servers'));
+      await tester.tap(find.text('Connect'));
       await tester.pump();
 
-      expect(find.text('Site Manager'), findsOneWidget);
+      expect(find.text('Saved connections'), findsOneWidget);
     });
   });
 

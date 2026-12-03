@@ -1,0 +1,230 @@
+import 'dart:convert';
+
+import 'package:archive/archive.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/features/notes/note_document.dart';
+import 'package:luma/features/notes/note_export.dart';
+import 'package:luma/features/notes/note_page_setup.dart';
+import 'package:luma/features/notes/note_text_case.dart';
+import 'package:luma/features/notes/note_view.dart';
+import 'package:luma/features/notes/notes_repository.dart';
+
+void main() {
+  group('NotePageSetup', () {
+    test('A4 portrait is 210 × 297 mm at 96 px per inch', () {
+      const a4 = NotePageSetup();
+      expect(a4.widthPx, closeTo(793.7, 0.1));
+      expect(a4.heightPx, closeTo(1122.5, 0.1));
+      expect(a4.dimensions, '21 × 29.7 cm');
+      expect(a4.marginsPx.left, 96);
+    });
+
+    test('landscape swaps the sides and US paper reads in inches', () {
+      const letter = NotePageSetup(size: NotePaperSize.letter, landscape: true);
+      expect(letter.widthPx, closeTo(1056, 0.1));
+      expect(letter.heightPx, closeTo(816, 0.1));
+      expect(letter.dimensions, '11 × 8.5 in');
+      expect(letter.widthTwips, 15840);
+    });
+
+    test('A3 is twice A5 and the margins presets differ', () {
+      const a3 = NotePageSetup(size: NotePaperSize.a3);
+      const a5 = NotePageSetup(size: NotePaperSize.a5);
+      expect(
+        a3.widthMm * a3.heightMm,
+        closeTo(4 * a5.widthMm * a5.heightMm, 600),
+      );
+      const wide = NotePageSetup(margins: NoteMargins.wide);
+      expect(wide.marginsPx.left, 192);
+      expect(wide.marginsPx.top, 96);
+    });
+
+    test('round-trips through JSON and falls back on junk', () {
+      const setup = NotePageSetup(
+        size: NotePaperSize.b5,
+        landscape: true,
+        margins: NoteMargins.narrow,
+      );
+      expect(NotePageSetup.fromJson(setup.toJson()), setup);
+      expect(
+        NotePageSetup.fromJson({'size': 'a9', 'margins': 7}),
+        const NotePageSetup(),
+      );
+      expect(NotePageSetup.fromJson(null), const NotePageSetup());
+    });
+
+    test('the last new-note size is a view preference', () {
+      const prefs = NoteViewPrefs(
+        newPage: NotePageSetup(size: NotePaperSize.a3),
+        showRuler: true,
+        showNavigation: true,
+      );
+      final back = NoteViewPrefs.fromJson(
+        jsonDecode(jsonEncode(prefs.toJson())) as Map<String, Object?>,
+      );
+      expect(back, prefs);
+      expect(NoteViewPrefs.fromJson(const {}).newPage, const NotePageSetup());
+    });
+  });
+
+  group('Note page', () {
+    setUp(() => NotesRepository.instance.importData(<Object?>[]));
+
+    test('is saved with the note and kept across older re-exports', () async {
+      final repo = NotesRepository.instance;
+      await repo.importData([
+        Note(
+          id: 'essay',
+          title: 'Essay',
+          content: '',
+          updatedAt: DateTime(2026),
+          page: const NotePageSetup(size: NotePaperSize.a5),
+        ).toJson(),
+      ]);
+      final note = repo.notes.single;
+      expect(repo.notes.single.page?.size, NotePaperSize.a5);
+      expect(note.toJson()['page'], {
+        'size': 'a5',
+        'landscape': false,
+        'margins': 'normal',
+      });
+
+      await repo.update(note.id, title: 'Essay 2');
+      expect(repo.notes.single.page?.size, NotePaperSize.a5);
+
+      final old = repo.notes.single.toJson()..remove('page');
+      await repo.importData([old]);
+      expect(repo.notes.single.page?.size, NotePaperSize.a5);
+
+      await repo.update(
+        note.id,
+        page: const NotePageSetup(size: NotePaperSize.legal, landscape: true),
+      );
+      expect(repo.notes.single.page?.landscape, isTrue);
+    });
+
+    test('a note from before page sizes has none', () {
+      final note = Note.fromJson({
+        'id': '1',
+        'title': '',
+        'content': 'hi',
+        'updatedAt': DateTime(2026).toIso8601String(),
+      });
+      expect(note.page, isNull);
+      expect(note.toJson().containsKey('page'), isFalse);
+    });
+  });
+
+  group('changeNoteCase', () {
+    test('upper, lower and toggle', () {
+      expect(changeNoteCase(['Hello ', 'World'], NoteTextCase.upper), [
+        'HELLO ',
+        'WORLD',
+      ]);
+      expect(changeNoteCase(['Hello World'], NoteTextCase.lower), [
+        'hello world',
+      ]);
+      expect(changeNoteCase(['Hello World'], NoteTextCase.toggle), [
+        'hELLO wORLD',
+      ]);
+    });
+
+    test('capitalize carries word starts across runs', () {
+      expect(
+        changeNoteCase([
+          'the qu',
+          'ick fox don',
+          "'t stop",
+        ], NoteTextCase.capitalize),
+        ['The Qu', 'ick Fox Don', "'t Stop"],
+      );
+    });
+
+    test('sentence case capitalises after . ! ? and new lines', () {
+      expect(
+        changeNoteCase([
+          'HELLO THERE. HOW ARE YOU?\nFINE',
+        ], NoteTextCase.sentence),
+        ['Hello there. How are you?\nFine'],
+      );
+      expect(
+        changeNoteCase(['WORLD'], NoteTextCase.sentence, sentenceStart: false),
+        ['world'],
+      );
+    });
+  });
+
+  group('NoteExport', () {
+    final lines = NoteDocument.parse([
+      {'insert': 'Intro'},
+      {
+        'insert': '\n',
+        'attributes': {'header': 1},
+      },
+      {'insert': 'Some '},
+      {
+        'insert': 'bold',
+        'attributes': {'bold': true},
+      },
+      {'insert': ' 2*3\nitem'},
+      {
+        'insert': '\n',
+        'attributes': {'list': 'bullet'},
+      },
+    ]);
+
+    test('a Word file carries the paper size, orientation and margins', () {
+      final bytes = NoteExport.docx(
+        title: 'My note',
+        lines: lines,
+        page: const NotePageSetup(
+          size: NotePaperSize.a5,
+          landscape: true,
+          margins: NoteMargins.narrow,
+        ),
+      );
+      final archive = ZipDecoder().decodeBytes(bytes);
+      final xml = utf8.decode(
+        archive.findFile('word/document.xml')!.content as List<int>,
+      );
+      expect(
+        xml,
+        contains('<w:pgSz w:w="11906" w:h="8391" w:orient="landscape"/>'),
+      );
+      expect(xml, contains('w:top="720" w:right="720"'));
+      expect(xml, contains('Heading1'));
+      expect(xml, contains('<w:b/>'));
+      expect(xml, contains('2∗3'));
+      expect(xml, contains('<w:numId w:val="1"/>'));
+    });
+
+    test('Markdown and text start with the title', () {
+      final md = utf8.decode(
+        NoteExport.encode(
+          NoteExportFormat.markdown,
+          title: 'My note',
+          lines: lines,
+          page: const NotePageSetup(),
+        ),
+      );
+      expect(md, startsWith('# My note\n\n# Intro\nSome **bold** 2*3\n- item'));
+      final txt = utf8.decode(
+        NoteExport.encode(
+          NoteExportFormat.text,
+          title: '',
+          lines: lines,
+          page: const NotePageSetup(),
+        ),
+      );
+      expect(txt, 'Intro\nSome bold 2*3\n- item');
+    });
+
+    test('file names drop characters file systems refuse', () {
+      expect(
+        NoteExport.fileName('Plan: Q1/Q2 <draft>?', NoteExportFormat.word),
+        'Plan Q1 Q2 draft.docx',
+      );
+      expect(NoteExport.fileName('   ', NoteExportFormat.text), 'note.txt');
+    });
+  });
+}

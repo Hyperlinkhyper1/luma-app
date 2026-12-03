@@ -55,9 +55,22 @@ class _ModelViewerPageState extends State<ModelViewerPage>
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_restored) return;
-    ModelViewerScope.of(context).restoreConnection().then((_) {
+    final repository = ModelViewerScope.of(context);
+    repository.restoreConnection().then((_) {
       if (mounted) setState(() => _restored = true);
     });
+    repository.loadRecent().then((_) {
+      final last = repository.recent.value.firstOrNull;
+      if (!mounted || last == null || _repoInput.text.isNotEmpty) return;
+      _repoInput.text = last.slug;
+      _refInput.text = last.ref;
+    });
+  }
+
+  void _openRecent(RecentRepository entry) {
+    _repoInput.text = entry.slug;
+    _refInput.text = entry.ref;
+    _scan();
   }
 
   @override
@@ -210,17 +223,21 @@ class _ModelViewerPageState extends State<ModelViewerPage>
   }
 
   Widget _repositoryForm(L t) {
-    final url = TextField(
-      controller: _repoInput,
-      enabled: !_busy,
-      onSubmitted: (_) => _scan(),
-      keyboardType: TextInputType.url,
-      textInputAction: TextInputAction.go,
-      decoration: InputDecoration(
-        labelText: t.modelViewerGithubRepository,
-        hintText: 'https://github.com/owner/repository',
-        prefixIcon: const Icon(Icons.link_rounded),
-        border: const OutlineInputBorder(),
+    final url = ValueListenableBuilder<List<RecentRepository>>(
+      valueListenable: ModelViewerScope.of(context).recent,
+      builder: (context, recent, _) => TextField(
+        controller: _repoInput,
+        enabled: !_busy,
+        onSubmitted: (_) => _scan(),
+        keyboardType: TextInputType.url,
+        textInputAction: TextInputAction.go,
+        decoration: InputDecoration(
+          labelText: t.modelViewerGithubRepository,
+          hintText: 'https://github.com/owner/repository',
+          prefixIcon: const Icon(Icons.link_rounded),
+          suffixIcon: _recentMenu(t, recent),
+          border: const OutlineInputBorder(),
+        ),
       ),
     );
     final ref = TextField(
@@ -268,6 +285,66 @@ class _ModelViewerPageState extends State<ModelViewerPage>
     );
   }
 
+  static String _recentLabel(RecentRepository entry) =>
+      entry.ref.isEmpty ? entry.slug : '${entry.slug} @ ${entry.ref}';
+
+  Widget? _recentMenu(L t, List<RecentRepository> recent) {
+    if (recent.isEmpty) return null;
+    return PopupMenuButton<RecentRepository>(
+      enabled: !_busy,
+      tooltip: t.modelViewerRecent,
+      icon: const Icon(Icons.history_rounded),
+      onSelected: _openRecent,
+      itemBuilder: (_) => [
+        for (final entry in recent)
+          PopupMenuItem(value: entry, child: Text(_recentLabel(entry))),
+      ],
+    );
+  }
+
+  Widget _recentList(L t) {
+    final repository = ModelViewerScope.of(context);
+    final luma = context.luma;
+    return ValueListenableBuilder<List<RecentRepository>>(
+      valueListenable: repository.recent,
+      builder: (context, recent, _) {
+        if (recent.isEmpty) return const SizedBox.shrink();
+        return ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+                child: Text(
+                  t.modelViewerRecent,
+                  style: TextStyle(
+                    color: luma.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              for (final entry in recent)
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.history_rounded, size: 18),
+                  title: Text(entry.slug, overflow: TextOverflow.ellipsis),
+                  subtitle: entry.ref.isEmpty ? null : Text(entry.ref),
+                  onTap: _busy ? null : () => _openRecent(entry),
+                  trailing: IconButton(
+                    tooltip: t.modelViewerForgetRecent,
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    onPressed: () => repository.forgetRecent(entry.slug),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _catalogueBody(
     L t,
     ModelCatalogue? catalogue,
@@ -287,6 +364,7 @@ class _ModelViewerPageState extends State<ModelViewerPage>
         icon: Icons.view_in_ar_rounded,
         title: t.modelViewerEmptyTitle,
         subtitle: t.modelViewerEmptyDescription,
+        action: _recentList(t),
       );
     }
     final start = _page * _pageSize;

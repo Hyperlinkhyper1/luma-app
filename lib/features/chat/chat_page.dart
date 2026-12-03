@@ -2354,6 +2354,16 @@ class _ChatComposerState extends State<_ChatComposer> {
       if (status == null) {
         note = t.assistantUsageUnavailable;
         blocked = false;
+      } else if (status.promoFor(settings.aiMode) case final promo?) {
+        final usedPct = (promo.usedFraction * 100).round();
+        limits = [
+          ChatUsageLimit(
+            label: promo.name,
+            detail: '$usedPct%',
+            fraction: promo.usedFraction,
+          ),
+        ];
+        blocked = promo.tokensRemaining <= 0;
       } else {
         final modeUsage = status.usageFor(settings.aiMode);
         limits = [

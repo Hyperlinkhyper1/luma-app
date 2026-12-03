@@ -5529,6 +5529,24 @@ class LZh extends L {
   String get assistantModelBestSmartest => '适合代码、数学、分析和难题。回答前会思考更久。';
 
   @override
+  String assistantPromoTokensLeft(String tokens) {
+    return '剩余 $tokens';
+  }
+
+  @override
+  String assistantPromoUsage(String tokens) {
+    return '限时：剩余 $tokens 个 token';
+  }
+
+  @override
+  String assistantPromoBest(String date) {
+    return '可用至 $date。使用独立的 token，不占用你的 Luma 用量限额。';
+  }
+
+  @override
+  String get assistantPromoUsedUp => '已用完';
+
+  @override
   String get assistantModelBestLocal => '适合私密聊天和离线使用。比云端模型小，可能会弄错事实。';
 
   @override
@@ -12081,6 +12099,46 @@ class LZh extends L {
 
   @override
   String get cs2DatasetSave => '保存回合';
+
+  @override
+  String get cs2DatasetHeatmap => '玩家热力图';
+
+  @override
+  String get cs2DatasetHeatmapHelp => '存活玩家所在的位置，在回合进行中每 5 秒采样一次。';
+
+  @override
+  String get cs2DatasetHeatBoth => '双方';
+
+  @override
+  String get cs2DatasetHeatT => 'T';
+
+  @override
+  String get cs2DatasetHeatCt => 'CT';
+
+  @override
+  String cs2DatasetHeatSamples(String samples, int replays) {
+    String _temp0 = intl.Intl.pluralLogic(
+      replays,
+      locale: localeName,
+      other: '$replays 个录像',
+    );
+    return '$samples 个位置样本，来自 $_temp0';
+  }
+
+  @override
+  String get cs2DatasetHeatNone => '此地图还没有位置数据。导入录像后会添加。';
+
+  @override
+  String get cs2DatasetHeatNoSide => '此阵营还没有位置数据。';
+
+  @override
+  String get cs2DatasetHeatNoRadar => '在此设备上安装 CS2 即可在地图雷达上查看热力图。';
+
+  @override
+  String get cs2DatasetHeatFewer => '少';
+
+  @override
+  String get cs2DatasetHeatMore => '多';
 
   @override
   String get aiUsageSidebarExpand => '展开侧边栏';
@@ -24592,7 +24650,7 @@ class LZh extends L {
 
   @override
   String get sftpHostPairingInstructions =>
-      '在另一台设备上打开 SFTP 插件，添加类型为“luma 设备”的站点，然后输入：';
+      '在另一台设备上打开此插件，点击“添加连接”，选择“另一台 luma 设备”，然后输入：';
 
   @override
   String get sftpHostNoNetwork => '没有网络连接';
@@ -24615,7 +24673,7 @@ class LZh extends L {
   String get sftpHostSetupTitle => '允许其他设备连接到这台设备';
 
   @override
-  String get sftpHostSetupSubtitle => '通过网络共享一个文件夹。另一台设备会在其自己的“服务器”标签页中打开它。';
+  String get sftpHostSetupSubtitle => '通过网络共享一个文件夹。另一台设备会在其自己的“连接”标签页中打开它。';
 
   @override
   String get sftpHostFolderLabel => '要共享的文件夹';
@@ -24911,7 +24969,7 @@ class LZh extends L {
 
   @override
   String get sftpThisDeviceCredentialsHelp =>
-      '在另一台设备上打开 SFTP 插件,点击“新建站点”,选择“luma 设备”,然后输入以下信息。';
+      '在另一台设备上打开此插件，点击“添加连接”，选择“另一台 luma 设备”，然后输入以下信息。';
 
   @override
   String get sftpThisDeviceUserNameNote =>
@@ -24989,7 +25047,7 @@ class LZh extends L {
 
   @override
   String get sftpThisDeviceLifetimeNote =>
-      '本设备仅在此页面打开时可以访问。返回或将 luma 切换到后台,监听即会关闭,所有已连接的设备都会在传输中途断开。如果需要在做其他事情时保持传输,请改用“主机”标签页。两台设备会根据配对密码协商出密钥,并对彼此之间的所有内容加密;luma 的服务器不参与其中,也永远看不到文件夹、密码或文件。';
+      '本设备仅在此页面打开时可以访问。返回或将 luma 切换到后台,监听即会关闭,所有已连接的设备都会在传输中途断开。如果需要在做其他事情时保持传输,请改用“共享”标签页。两台设备会根据配对密码协商出密钥,并对彼此之间的所有内容加密;luma 的服务器不参与其中,也永远看不到文件夹、密码或文件。';
 
   @override
   String get sftpHostKeyChangedTitle => '此服务器的密钥已更改';
@@ -25046,7 +25104,7 @@ class LZh extends L {
 
   @override
   String sftpQuickConnectFound(String address) {
-    return '在此网络中找到，地址为 $address。请输入其“Host”标签页或“此设备”屏幕上显示的端口和配对密码。';
+    return '在此网络的 $address 找到。请输入那台设备“共享”标签页或“本设备”页面上显示的端口和配对密码。';
   }
 
   @override
@@ -25176,7 +25234,7 @@ class LZh extends L {
   }
 
   @override
-  String get sftpTypeDevicePasswordHint => '请输入该设备“Host”标签页上显示的密码。';
+  String get sftpTypeDevicePasswordHint => '输入那台设备“共享”标签页上显示的密码。';
 
   @override
   String sftpSigningInAs(String username, String host) {
@@ -25304,34 +25362,34 @@ class LZh extends L {
   String get sftpShareDeleteWarning => '下次连接时，它们也会从你其他设备的共享文件夹中消失。';
 
   @override
-  String get sftpSiteManager => '站点管理器';
+  String get sftpSiteManager => '已保存的连接';
 
   @override
   String get sftpDisconnect => '断开连接';
 
   @override
-  String get sftpHostThisDevice => '将此设备作为主机';
+  String get sftpHostThisDevice => '共享本设备';
 
   @override
   String get sftpMyDevices => '我的设备';
 
   @override
-  String get sftpServers => '服务器';
+  String get sftpServers => '连接';
 
   @override
-  String get sftpHost => '主机';
+  String get sftpHost => '共享';
 
   @override
   String get sftpSharingFolderNote => '正在共享文件夹——任何拥有配对密码的设备都可以连接。';
 
   @override
-  String get sftpHostIdleNote => '允许其他设备通过你的网络连接到此设备。';
+  String get sftpHostIdleNote => '让另一台设备通过 Wi-Fi 打开本设备上的文件夹。';
 
   @override
   String get sftpDevicesNote => '一个文件夹，通过你的网络在你自己的设备之间镜像同步。';
 
   @override
-  String get sftpServersNote => '连接到你自己的服务器——数据不会经过 luma。';
+  String get sftpServersNote => '打开服务器或你其他设备上的文件。';
 
   @override
   String sftpConnectedTo(String endpoint) {
@@ -25523,11 +25581,11 @@ class LZh extends L {
   String get sftpSiteSnapshotInvalid => '无效的 SFTP 站点快照。';
 
   @override
-  String get sftpNearbyTitle => '本网络上';
+  String get sftpNearbyTitle => '附近的设备';
 
   @override
   String get sftpNearbyEmpty =>
-      '本网络上目前没有正在托管的 luma 设备。在另一台设备上打开“主机”标签页或“本设备”，它就会出现在这里。';
+      '目前没有其他 luma 设备在共享。在另一台设备上打开此插件并进入“共享”，它就会出现在这里。';
 
   @override
   String sftpNearbyOtherVersion(String address) {
@@ -25535,36 +25593,65 @@ class LZh extends L {
   }
 
   @override
-  String get sftpSiteNoServersTitle => '还没有服务器';
+  String get sftpSiteNew => '添加连接';
 
   @override
-  String get sftpSiteNoServersBody =>
-      '站点就是一台已保存的服务器，包括主机名、用户名、密码和端口。luma 从本设备直接连接到它。若要反过来，让其他设备连接到本设备，请打开“本设备”。';
+  String get sftpTitle => '文件传输';
 
   @override
-  String get sftpSiteNew => '新建站点';
+  String get sftpStartTitle => '你想做什么？';
 
   @override
-  String get sftpSiteManagerTitle => '站点管理器';
+  String get sftpStartSubtitle => '选择一项开始，之后随时可以回来使用其他功能。';
 
   @override
-  String get sftpSiteManagerSubtitle => '你的服务器，仅保存在本设备上。';
+  String get sftpStartServerTitle => '打开服务器上的文件';
+
+  @override
+  String get sftpStartServerBody => '你有网站主机、NAS 或树莓派的地址、用户名和密码。';
+
+  @override
+  String get sftpStartDeviceTitle => '打开我另一台设备上的文件';
+
+  @override
+  String get sftpStartDeviceBody => '浏览笔记本、电脑或手机上的文件夹，那台设备也需要打开 luma。';
+
+  @override
+  String get sftpStartShareTitle => '让另一台设备打开本设备上的文件';
+
+  @override
+  String get sftpStartShareBody => '选择一个文件夹，然后在另一台设备上输入本设备显示的信息。';
+
+  @override
+  String get sftpStartSyncTitle => '让一个文件夹在我所有设备上保持一致';
+
+  @override
+  String get sftpStartSyncBody => '放进去的任何内容都会出现在同一网络中你的其他 luma 设备上。';
+
+  @override
+  String get sftpThisDeviceTooltip => '显示另一台设备连接到本设备所需的信息';
+
+  @override
+  String get sftpSiteManagerTitle => '已保存的连接';
+
+  @override
+  String get sftpSiteManagerSubtitle => '你打开文件的位置，仅保存在本设备上。';
 
   @override
   String get sftpPrivacyNote =>
-      '连接直接从本设备到达你的服务器，不经过任何 luma 服务器；已保存的密码在本地加密保存，从不同步。';
+      '文件直接从本设备传到另一端，不经过任何 luma 服务器；已保存的密码在本设备上加密保存，从不同步。';
 
   @override
   String get sftpPasswordSavedTooltip => '密码已保存，并在本设备上加密';
 
   @override
-  String get sftpEditSiteTooltip => '编辑站点';
+  String get sftpEditSiteTooltip => '编辑';
 
   @override
-  String get sftpRemoveSiteTooltip => '移除站点';
+  String get sftpRemoveSiteTooltip => '移除';
 
   @override
-  String get sftpEditSiteTitle => '编辑站点';
+  String get sftpEditSiteTitle => '编辑连接';
 
   @override
   String get sftpChoosePrivateKey => '选择私钥';
@@ -25579,20 +25666,21 @@ class LZh extends L {
   String get sftpErrKeyFileRequired => '请选择用于登录的私钥文件。';
 
   @override
-  String get sftpEndpointQuestion => '另一端是什么';
+  String get sftpEndpointQuestion => '你要连接到什么？';
 
   @override
-  String get sftpTransportSshServer => 'SSH 服务器';
+  String get sftpTransportSshServer => '服务器';
 
   @override
-  String get sftpTransportLumaDevice => 'luma 设备';
+  String get sftpTransportLumaDevice => '另一台 luma 设备';
 
   @override
   String get sftpLumaDeviceHint =>
-      '另一台开启了托管功能的 luma 设备。请在其“主机”标签页中查看地址、端口和配对密码。';
+      '你自己打开了 luma 的笔记本、电脑或手机。在那台设备上进入“共享”（或“本设备”），抄下地址、端口和配对密码。';
 
   @override
-  String get sftpSshServerHint => '任何支持 SSH 的服务器，例如 VPS、NAS 或树莓派。';
+  String get sftpSshServerHint =>
+      '通过 SSH 登录的网站主机、NAS、树莓派或其他电脑。管理它的人会给你地址、用户名和密码。';
 
   @override
   String get sftpSiteNameHintLuma => '我的笔记本';
@@ -25601,7 +25689,7 @@ class LZh extends L {
   String get sftpSiteNameHintServer => '我的 VPS';
 
   @override
-  String get sftpSiteFieldHost => '主机';
+  String get sftpSiteFieldHost => '服务器地址';
 
   @override
   String get sftpSiteHostHint => 'example.com 或 203.0.113.10';
@@ -25637,7 +25725,7 @@ class LZh extends L {
   String get sftpSaveSiteSecretNote => '在本设备上加密保存。取消勾选后，每次连接时 luma 都会询问。';
 
   @override
-  String get sftpOpenFolderOnConnect => '连接时打开此文件夹';
+  String get sftpOpenFolderOnConnect => '从此文件夹开始';
 
   @override
   String get sftpLumaFolderHint => '/photos（可选）';
@@ -25646,7 +25734,7 @@ class LZh extends L {
   String get sftpSftpFolderHint => '/var/www（可选）';
 
   @override
-  String get sftpSaveSite => '保存站点';
+  String get sftpSaveSite => '保存';
 
   @override
   String get sftpNoKeyChosen => '未选择私钥';
@@ -40741,6 +40829,12 @@ class LZh extends L {
   String get modelViewerLoadRepository => '加载模型';
 
   @override
+  String get modelViewerRecent => '最近的仓库';
+
+  @override
+  String get modelViewerForgetRecent => '从最近中移除';
+
+  @override
   String get modelViewerEmptyTitle => '打开 GitHub 仓库';
 
   @override
@@ -42049,4 +42143,138 @@ class LZh extends L {
 
   @override
   String get notesAiActionChecklist => '转成清单';
+
+  @override
+  String get navHoldStillToMove => '请按住不动才能移动：图标浮起之前不要移动指针。';
+
+  @override
+  String get notesEditorTabLayout => '布局';
+
+  @override
+  String get notesPageDialogTitle => '选择页面大小';
+
+  @override
+  String get notesPageDialogHint => '选择此笔记使用的纸张。之后可以在“布局”中更改。';
+
+  @override
+  String get notesPageDialogCreate => '创建笔记';
+
+  @override
+  String get notesPagePortrait => '纵向';
+
+  @override
+  String get notesPageLandscape => '横向';
+
+  @override
+  String get notesEditorPageSize => '纸张大小';
+
+  @override
+  String get notesEditorOrientation => '方向';
+
+  @override
+  String get notesEditorMargins => '页边距';
+
+  @override
+  String get notesMarginsNormal => '常规';
+
+  @override
+  String get notesMarginsNarrow => '窄';
+
+  @override
+  String get notesMarginsModerate => '适中';
+
+  @override
+  String get notesMarginsWide => '宽';
+
+  @override
+  String get notesPaperLetter => 'Letter';
+
+  @override
+  String get notesPaperLegal => 'Legal';
+
+  @override
+  String get notesPaperTabloid => 'Tabloid';
+
+  @override
+  String get notesPaperExecutive => 'Executive';
+
+  @override
+  String notesEditorPageOf(int current, int total) {
+    return '第 $current 页，共 $total 页';
+  }
+
+  @override
+  String get notesEditorCut => '剪切 (Ctrl+X)';
+
+  @override
+  String get notesEditorCopy => '复制 (Ctrl+C)';
+
+  @override
+  String get notesEditorPaste => '粘贴 (Ctrl+V)';
+
+  @override
+  String get notesEditorFormatPainter => '格式刷：复制此格式，然后选择文本以应用';
+
+  @override
+  String get notesEditorGrowFont => '增大字号';
+
+  @override
+  String get notesEditorShrinkFont => '减小字号';
+
+  @override
+  String get notesEditorChangeCase => '更改大小写';
+
+  @override
+  String get notesCaseSentence => '句首字母大写';
+
+  @override
+  String get notesCaseLower => '全部小写';
+
+  @override
+  String get notesCaseUpper => '全部大写';
+
+  @override
+  String get notesCaseCapitalize => '每个单词首字母大写';
+
+  @override
+  String get notesCaseToggle => '切换大小写';
+
+  @override
+  String get notesEditorRuler => '标尺';
+
+  @override
+  String get notesEditorNavigation => '导航';
+
+  @override
+  String get notesEditorNavigationTooltip => '导航窗格：在标题之间跳转';
+
+  @override
+  String get notesEditorNavigationEmpty => '你添加的标题会显示在这里。';
+
+  @override
+  String get notesEditorFocusMode => '专注';
+
+  @override
+  String get notesEditorFocusModeTooltip => '专注模式：隐藏功能区（按 Esc 退出）';
+
+  @override
+  String get notesEditorExitFocus => '退出专注';
+
+  @override
+  String get notesEditorExport => '导出';
+
+  @override
+  String get notesExportWord => 'Word 文档 (.docx)';
+
+  @override
+  String get notesExportMarkdown => 'Markdown (.md)';
+
+  @override
+  String get notesExportText => '纯文本 (.txt)';
+
+  @override
+  String get notesExportSaved => '笔记已导出';
+
+  @override
+  String get notesExportFailed => '无法保存文件。';
 }

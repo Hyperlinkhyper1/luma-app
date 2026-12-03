@@ -2112,11 +2112,23 @@ class AiServerStatus {
     this.aiCheckLimit = 0,
     this.aiCheckExchangePct = 0,
     this.creditBalance = 0,
+    this.promoModels = const [],
   });
 
   /// Purchased extra AI tokens still unspent. Used only once the plan's own
   /// budget is gone.
   final int creditBalance;
+
+  /// Limited-time models the operator handed out that this account can
+  /// pick right now. Empty when none is running.
+  final List<AiPromoModel> promoModels;
+
+  AiPromoModel? promoFor(String mode) {
+    for (final promo in promoModels) {
+      if (promo.mode == mode) return promo;
+    }
+    return null;
+  }
 
   /// AI Detector reviews this plan includes per rolling week, and how many
   /// of them this account has used.
@@ -2195,6 +2207,11 @@ class AiServerStatus {
     final credits = json['credits'] is Map ? json['credits'] as Map : const {};
     return AiServerStatus(
       creditBalance: intOf(credits['balance']),
+      promoModels: [
+        if (json['promoModels'] case final List raw)
+          for (final entry in raw)
+            if (entry is Map) ?AiPromoModel.tryParse(entry),
+      ],
       imageInputModes: {
         if (json['imageInputModes'] is Map)
           for (final entry in (json['imageInputModes'] as Map).entries)
@@ -2248,6 +2265,57 @@ class AiServerStatus {
             if (entry.key is String && entry.value is num)
               entry.key as String: (entry.value as num).toDouble(),
       },
+    );
+  }
+}
+
+/// A limited-time Assistant model ("Luma Shooting Star"). The server owns
+/// every number here: it counts the tokens from the provider's own usage
+/// report, and this is only what it said last.
+class AiPromoModel {
+  const AiPromoModel({
+    required this.id,
+    required this.mode,
+    required this.name,
+    required this.endsAt,
+    required this.tokensPerUser,
+    required this.tokensUsed,
+    required this.tokensRemaining,
+    this.imageInput = false,
+  });
+
+  final String id;
+
+  /// What is sent as the chat's `model`, and stored as the selected mode.
+  final String mode;
+  final String name;
+  final DateTime endsAt;
+  final int tokensPerUser;
+  final int tokensUsed;
+  final int tokensRemaining;
+  final bool imageInput;
+
+  double get usedFraction =>
+      tokensPerUser <= 0 ? 1 : (tokensUsed / tokensPerUser).clamp(0, 1);
+
+  static AiPromoModel? tryParse(Map json) {
+    final id = json['id'];
+    final mode = json['mode'];
+    final name = json['name'];
+    final endsAt = json['endsAtMs'];
+    if (id is! String || mode is! String || name is! String || endsAt is! num) {
+      return null;
+    }
+    int intOf(Object? v) => v is num ? v.toInt() : 0;
+    return AiPromoModel(
+      id: id,
+      mode: mode,
+      name: name,
+      endsAt: DateTime.fromMillisecondsSinceEpoch(endsAt.toInt()),
+      tokensPerUser: intOf(json['tokensPerUser']),
+      tokensUsed: intOf(json['tokensUsed']),
+      tokensRemaining: intOf(json['tokensRemaining']),
+      imageInput: json['imageInput'] == true,
     );
   }
 }

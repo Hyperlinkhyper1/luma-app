@@ -45,6 +45,11 @@ class Cs2DatasetRepository {
   final File _downloadFile;
   var personal = Cs2Dataset.empty();
   Cs2Dataset? downloaded;
+
+  /// Position heatmaps per map: from the user's own replays, and from the
+  /// downloaded copy of the published database.
+  var personalHeatmaps = <String, Cs2Heatmap>{};
+  var downloadedHeatmaps = <String, Cs2Heatmap>{};
   var _replays = <String>{};
 
   bool get online => _sync?.serverReady == true;
@@ -52,9 +57,9 @@ class Cs2DatasetRepository {
   void _load() {
     _readPrivate();
     if (_downloadFile.existsSync()) {
-      downloaded = Cs2Dataset.fromJson(
-        _decode(_downloadFile.readAsStringSync()),
-      );
+      final json = _decode(_downloadFile.readAsStringSync());
+      downloaded = Cs2Dataset.fromJson(json);
+      downloadedHeatmaps = _readHeatmaps(json['heatmaps']);
     }
   }
 
@@ -63,6 +68,23 @@ class Cs2DatasetRepository {
     final json = _decode(_privateFile.readAsStringSync());
     personal = Cs2Dataset.fromJson(json['dataset'] as Map<String, dynamic>);
     _replays = (json['replays'] as List).cast<String>().toSet();
+    personalHeatmaps = _readHeatmaps(json['heatmaps']);
+  }
+
+  static Map<String, Cs2Heatmap> _readHeatmaps(Object? raw) {
+    if (raw is! Map<String, dynamic>) return {};
+    final heatmaps = <String, Cs2Heatmap>{};
+    for (final MapEntry(:key, :value) in raw.entries) {
+      try {
+        if (cs2BombMapId(key) != key) continue;
+        heatmaps[key] = Cs2Heatmap.fromJson(value as Map<String, dynamic>);
+      } on FormatException {
+        // One bad map leaves the others usable.
+      } on TypeError {
+        // Same for a map written by a different version.
+      }
+    }
+    return heatmaps;
   }
 
   /// Returns false if this replay has already been saved on the device.
@@ -72,12 +94,24 @@ class Cs2DatasetRepository {
     if (digest != null && _replays.contains(digest)) return false;
     final updated = Cs2Dataset.fromJson(personal.toJson())..add(input.match);
     final replays = {..._replays, ?digest};
+    final heatmaps = {...personalHeatmaps};
+    if (input.heat case final heat? when heat.samples > 0) {
+      final map = input.match.map;
+      heatmaps[map] = Cs2Heatmap()
+        ..add(heatmaps[map] ?? Cs2Heatmap())
+        ..add(heat);
+    }
     _write(
       _privateFile,
-      jsonEncode({'dataset': updated.toJson(), 'replays': replays.toList()}),
+      jsonEncode({
+        'dataset': updated.toJson(),
+        'replays': replays.toList(),
+        'heatmaps': heatmaps.map((id, heat) => MapEntry(id, heat.toJson())),
+      }),
     );
     personal = updated;
     _replays = replays;
+    personalHeatmaps = heatmaps;
     return true;
   }
 
@@ -104,12 +138,20 @@ class Cs2DatasetRepository {
     return Cs2Prediction(counts, conditioned: data['conditioned'] == true);
   }
 
+  Future<Cs2Heatmap> heatmap(String map) async =>
+      Cs2Heatmap.fromJson(await _get('/heatmap', {'map': map}));
+
   Future<void> download() async {
     final data = await _get('/download');
     final compiled = Cs2Dataset.fromJson(data);
-    final json = jsonEncode(compiled.toJson());
+    final heatmaps = _readHeatmaps(data['heatmaps']);
+    final json = jsonEncode({
+      ...compiled.toJson(),
+      'heatmaps': heatmaps.map((id, heat) => MapEntry(id, heat.toJson())),
+    });
     _write(_downloadFile, json);
     downloaded = compiled;
+    downloadedHeatmaps = heatmaps;
   }
 
   Uint8List downloadedBytes() => _downloadFile.readAsBytesSync();
@@ -174,9 +216,20 @@ class Cs2DatasetRepository {
       await Future<void>.delayed(const Duration(seconds: 2));
       body = await send(const [], const Duration(seconds: 90));
     }
+    Cs2Heatmap? heat;
+    if (body['heat'] case final Map<String, dynamic> raw) {
+      try {
+        heat = Cs2Heatmap.fromJson(raw);
+      } on FormatException {
+        heat = null;
+      } on TypeError {
+        heat = null;
+      }
+    }
     return Cs2MatchInput(
       Cs2Match.fromJson(body),
       digest: body['digest'] as String,
+      heat: heat,
     );
   }
 
@@ -264,10 +317,11 @@ class Cs2DatasetRepository {
 }
 
 class Cs2MatchInput {
-  const Cs2MatchInput(this.match, {this.digest});
+  const Cs2MatchInput(this.match, {this.digest, this.heat});
 
   final Cs2Match match;
   final String? digest;
+  final Cs2Heatmap? heat;
 }
 
 class Cs2DatasetRequestException implements Exception {

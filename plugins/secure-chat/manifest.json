@@ -6,6 +6,7 @@
   "icon": "chat",
   "category": "Social",
   "requiresAccount": true,
+  "screenshots": [],
   "i18n": {
     "nl": {
       "name": "Chat",

@@ -219,7 +219,7 @@ void main() {
 
     await tester.tap(find.text('Ayden'));
     await tester.pumpAndSettle();
-    expect(find.text('Usage'), findsNothing);
+    expect(find.text('Usage'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
     expect(find.text('me@example.com'), findsOneWidget);
 

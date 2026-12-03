@@ -5,6 +5,7 @@
   "description": "Read those little NFC stickers and write your own. Links, Wi-Fi, contact cards - save a set and write a whole batch. Android only.",
   "icon": "nfc",
   "category": "Utility",
+  "screenshots": ["editor.jpg"],
   "i18n": {
     "nl": {
       "name": "NFC-tagbewerker",

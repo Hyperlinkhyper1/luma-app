@@ -320,15 +320,13 @@ class _Stat extends StatelessWidget {
                 ),
               ),
             ),
-            if (footnote != null) ...[
-              const SizedBox(height: 2),
-              Text(
-                footnote!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: luma.textMuted, fontSize: 11),
-              ),
-            ],
+            const SizedBox(height: 2),
+            Text(
+              footnote ?? '',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: luma.textMuted, fontSize: 11),
+            ),
           ],
         ),
       ),

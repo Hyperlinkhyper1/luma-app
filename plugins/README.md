@@ -19,9 +19,28 @@ shipping a new build.
   - `screenshots` — a list of image filenames (e.g. `["overview.png",
     "chart.png"]`). Put the actual image files in
     `<plugin-id>/screenshots/`. The app resolves each one to
-    `plugins/<plugin-id>/screenshots/<filename>` and shows them as a
-    horizontal, tap-to-zoom gallery. Omit the field (or leave it empty) for no
-    gallery.
+    `plugins/<plugin-id>/screenshots/<filename>`. The **first** screenshot is
+    the page's hero: it fills the top two thirds of the detail page behind
+    the header and fades into the background. The rest sit in a column to the
+    right of the write-up (a horizontal strip on narrow windows), each
+    tap-to-zoom. Omit the field (or leave it empty) for neither.
+
+The screenshots are rendered, not hand-captured. `tool/plugin_screenshots/`
+holds the tooling:
+
+- `flutter test integration_test/plugin_screenshots_test.dart -d windows`
+  pumps each plugin's real page over demo data (`shots.dart`) and writes the
+  JPEGs. It runs as a Windows integration test because the plain test runner
+  draws canvas text as boxes. Add `--dart-define=SHOTS=<id>,<id>` to redo only
+  those plugins.
+- `node tool/plugin_screenshots/web_shots.cjs [plugin-id ...]` does the same
+  for plugins whose page is a bundled web scene (`web_scenes.cjs`), in
+  headless Edge.
+- `node tool/plugin_screenshots/update_manifests.cjs` then writes each
+  manifest's `screenshots` list, hero first (see its `hero` map).
+- `flutter test integration_test/plugin_marketplace_preview_test.dart -d windows
+  --dart-define=PLUGINS=<id>,<id>` renders those detail pages from this
+  folder (not GitHub) into the temp folder, to check them before pushing.
 
 If `details` is left out, the detail page falls back to the short
 `description` from `registry.json`.

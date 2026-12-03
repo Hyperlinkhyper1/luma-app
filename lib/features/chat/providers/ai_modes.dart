@@ -64,3 +64,9 @@ AiMode aiModeById(String id) =>
 String formatAiModeWeight(double weight) => weight == weight.roundToDouble()
     ? weight.toStringAsFixed(0)
     : weight.toStringAsFixed(1);
+
+/// A limited-time model from the server ("Luma Shooting Star"), stored in
+/// `SettingsController.aiMode` as `promo:<id>` and sent as the chat's model.
+const kPromoAiModePrefix = 'promo:';
+
+bool isPromoAiMode(String mode) => mode.startsWith(kPromoAiModePrefix);

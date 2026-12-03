@@ -5816,6 +5816,24 @@ class LEs extends L {
       'Ideal para código, matemáticas, análisis y problemas difíciles. Piensa más antes de responder.';
 
   @override
+  String assistantPromoTokensLeft(String tokens) {
+    return 'quedan $tokens';
+  }
+
+  @override
+  String assistantPromoUsage(String tokens) {
+    return 'Por tiempo limitado: quedan $tokens tokens';
+  }
+
+  @override
+  String assistantPromoBest(String date) {
+    return 'Disponible hasta el $date. Usa sus propios tokens, no tu límite de uso de Luma.';
+  }
+
+  @override
+  String get assistantPromoUsedUp => 'Agotado';
+
+  @override
   String get assistantModelBestLocal =>
       'Ideal para chats privados y trabajar sin conexión. Es más pequeño que los modelos en la nube, así que puede equivocarse con los datos.';
 
@@ -12863,6 +12881,50 @@ class LEs extends L {
 
   @override
   String get cs2DatasetSave => 'Guardar rondas';
+
+  @override
+  String get cs2DatasetHeatmap => 'Mapa de calor de jugadores';
+
+  @override
+  String get cs2DatasetHeatmapHelp =>
+      'Dónde estaban los jugadores vivos, muestreado cada 5 segundos de ronda en juego.';
+
+  @override
+  String get cs2DatasetHeatBoth => 'Ambos';
+
+  @override
+  String get cs2DatasetHeatT => 'T';
+
+  @override
+  String get cs2DatasetHeatCt => 'CT';
+
+  @override
+  String cs2DatasetHeatSamples(String samples, int replays) {
+    String _temp0 = intl.Intl.pluralLogic(
+      replays,
+      locale: localeName,
+      other: '$replays repeticiones',
+      one: '1 repetición',
+    );
+    return '$samples posiciones de $_temp0';
+  }
+
+  @override
+  String get cs2DatasetHeatNone =>
+      'Aún no hay posiciones para este mapa. Las repeticiones importadas las añaden.';
+
+  @override
+  String get cs2DatasetHeatNoSide => 'Aún no hay posiciones para este bando.';
+
+  @override
+  String get cs2DatasetHeatNoRadar =>
+      'Instala CS2 en este dispositivo para ver el mapa de calor sobre el radar del mapa.';
+
+  @override
+  String get cs2DatasetHeatFewer => 'Menos';
+
+  @override
+  String get cs2DatasetHeatMore => 'Más';
 
   @override
   String get aiUsageSidebarExpand => 'Expandir la barra lateral';
@@ -26053,7 +26115,7 @@ class LEs extends L {
 
   @override
   String get sftpHostPairingInstructions =>
-      'En el otro dispositivo, abre el plugin SFTP, añade un sitio de tipo \"dispositivo luma\" e introduce:';
+      'En el otro dispositivo, abre este plugin, pulsa Añadir conexión, elige \"Otro dispositivo luma\" e introduce:';
 
   @override
   String get sftpHostNoNetwork => 'Sin conexión de red';
@@ -26078,7 +26140,7 @@ class LEs extends L {
 
   @override
   String get sftpHostSetupSubtitle =>
-      'Comparte una carpeta a través de tu red. El otro dispositivo la abre en su propia pestaña Servidores.';
+      'Comparte una carpeta a través de tu red. El otro dispositivo la abre desde su propia pestaña Conectar.';
 
   @override
   String get sftpHostFolderLabel => 'Carpeta para compartir';
@@ -26405,7 +26467,7 @@ class LEs extends L {
 
   @override
   String get sftpThisDeviceCredentialsHelp =>
-      'En el otro dispositivo, abre el complemento SFTP, pulsa Nuevo sitio, elige \"dispositivo luma\" e introduce estos datos.';
+      'En el otro dispositivo, abre este plugin, pulsa Añadir conexión, elige \"Otro dispositivo luma\" e introduce estos datos.';
 
   @override
   String get sftpThisDeviceUserNameNote =>
@@ -26496,7 +26558,7 @@ class LEs extends L {
 
   @override
   String get sftpThisDeviceLifetimeNote =>
-      'Este dispositivo solo es accesible mientras esta pantalla esté abierta. Si vuelves atrás o envías luma al segundo plano, el receptor se cierra y todos los dispositivos conectados se desconectan en mitad de una transferencia. Usa la pestaña Host cuando una transferencia deba seguir mientras haces otra cosa. Los dos dispositivos acuerdan una clave a partir de la contraseña de emparejamiento y cifran todo entre ellos; los servidores de luma no intervienen y nunca ven la carpeta, la contraseña ni los archivos.';
+      'Este dispositivo solo es accesible mientras esta pantalla esté abierta. Si vuelves atrás o envías luma al segundo plano, el receptor se cierra y todos los dispositivos conectados se desconectan en mitad de una transferencia. Usa la pestaña Compartir cuando una transferencia deba seguir mientras haces otra cosa. Los dos dispositivos acuerdan una clave a partir de la contraseña de emparejamiento y cifran todo entre ellos; los servidores de luma no intervienen y nunca ven la carpeta, la contraseña ni los archivos.';
 
   @override
   String get sftpHostKeyChangedTitle => 'La clave de este servidor ha cambiado';
@@ -26555,7 +26617,7 @@ class LEs extends L {
 
   @override
   String sftpQuickConnectFound(String address) {
-    return 'Encontrado en esta red en $address. Escribe el puerto y la contraseña de emparejamiento que se muestran en la pestaña Host o en la pantalla Este dispositivo.';
+    return 'Encontrado en esta red en $address. Escribe el puerto y la contraseña de emparejamiento que aparecen en la pestaña Compartir o la pantalla Este dispositivo de ese dispositivo.';
   }
 
   @override
@@ -26691,7 +26753,7 @@ class LEs extends L {
 
   @override
   String get sftpTypeDevicePasswordHint =>
-      'Escribe la contraseña que se muestra en la pestaña Host de ese dispositivo.';
+      'Escribe la contraseña que aparece en la pestaña Compartir de ese dispositivo.';
 
   @override
   String sftpSigningInAs(String username, String host) {
@@ -26824,22 +26886,22 @@ class LEs extends L {
       'También desaparecerán de la carpeta compartida en tus otros dispositivos la próxima vez que se conecten.';
 
   @override
-  String get sftpSiteManager => 'Administrador de sitios';
+  String get sftpSiteManager => 'Conexiones guardadas';
 
   @override
   String get sftpDisconnect => 'Desconectar';
 
   @override
-  String get sftpHostThisDevice => 'Alojar este dispositivo';
+  String get sftpHostThisDevice => 'Compartir este dispositivo';
 
   @override
   String get sftpMyDevices => 'Mis dispositivos';
 
   @override
-  String get sftpServers => 'Servidores';
+  String get sftpServers => 'Conectar';
 
   @override
-  String get sftpHost => 'Host';
+  String get sftpHost => 'Compartir';
 
   @override
   String get sftpSharingFolderNote =>
@@ -26847,7 +26909,7 @@ class LEs extends L {
 
   @override
   String get sftpHostIdleNote =>
-      'Permite que otro dispositivo se conecte a este a través de tu red.';
+      'Deja que otro dispositivo abra una carpeta de este a través de tu wifi.';
 
   @override
   String get sftpDevicesNote =>
@@ -26855,7 +26917,7 @@ class LEs extends L {
 
   @override
   String get sftpServersNote =>
-      'Conéctate a tu propio servidor: nada pasa por luma.';
+      'Abre archivos en un servidor o en tus otros dispositivos.';
 
   @override
   String sftpConnectedTo(String endpoint) {
@@ -27058,11 +27120,11 @@ class LEs extends L {
   String get sftpSiteSnapshotInvalid => 'Copia de sitios SFTP no válida.';
 
   @override
-  String get sftpNearbyTitle => 'En esta red';
+  String get sftpNearbyTitle => 'Dispositivos cercanos';
 
   @override
   String get sftpNearbyEmpty =>
-      'Ningún dispositivo luma de esta red está alojando ahora mismo. Abre la pestaña Host o Este dispositivo en el otro y aparecerá aquí.';
+      'Ningún otro dispositivo luma está compartiendo ahora. En el otro dispositivo, abre este plugin y ve a Compartir, y aparecerá aquí.';
 
   @override
   String sftpNearbyOtherVersion(String address) {
@@ -27070,38 +27132,75 @@ class LEs extends L {
   }
 
   @override
-  String get sftpSiteNoServersTitle => 'Todavía no hay servidores';
+  String get sftpSiteNew => 'Añadir conexión';
 
   @override
-  String get sftpSiteNoServersBody =>
-      'Un sitio es un servidor guardado: su nombre de host, usuario, contraseña y puerto. luma se conecta directamente a él desde este dispositivo. Para hacerlo al revés y dejar que otro dispositivo se conecte a este, abre Este dispositivo.';
+  String get sftpTitle => 'Transferencia de archivos';
 
   @override
-  String get sftpSiteNew => 'Nuevo sitio';
+  String get sftpStartTitle => '¿Qué quieres hacer?';
 
   @override
-  String get sftpSiteManagerTitle => 'Administrador de sitios';
+  String get sftpStartSubtitle =>
+      'Elige una para empezar. Siempre puedes volver por las demás.';
+
+  @override
+  String get sftpStartServerTitle => 'Abrir archivos en un servidor';
+
+  @override
+  String get sftpStartServerBody =>
+      'Tienes una dirección, un usuario y una contraseña de un hosting web, un NAS o una Raspberry Pi.';
+
+  @override
+  String get sftpStartDeviceTitle => 'Abrir archivos en mi otro dispositivo';
+
+  @override
+  String get sftpStartDeviceBody =>
+      'Explora una carpeta de tu portátil, PC o teléfono. También necesita luma abierto.';
+
+  @override
+  String get sftpStartShareTitle =>
+      'Dejar que otro dispositivo abra archivos de este';
+
+  @override
+  String get sftpStartShareBody =>
+      'Elige una carpeta y escribe en el otro dispositivo los datos que muestra este.';
+
+  @override
+  String get sftpStartSyncTitle =>
+      'Mantener una carpeta igual en todos mis dispositivos';
+
+  @override
+  String get sftpStartSyncBody =>
+      'Todo lo que pongas en ella aparece en tus otros dispositivos luma de la misma red.';
+
+  @override
+  String get sftpThisDeviceTooltip =>
+      'Mostrar lo que otro dispositivo necesita para conectarse a este';
+
+  @override
+  String get sftpSiteManagerTitle => 'Conexiones guardadas';
 
   @override
   String get sftpSiteManagerSubtitle =>
-      'Tus servidores, guardados solo en este dispositivo.';
+      'Lugares desde los que abres archivos. Guardados solo en este dispositivo.';
 
   @override
   String get sftpPrivacyNote =>
-      'Las conexiones van directamente desde este dispositivo a tu servidor. Nada pasa por un servidor de luma, y las contraseñas guardadas permanecen cifradas aquí: nunca se sincronizan.';
+      'Los archivos van directamente de este dispositivo al otro extremo. Nada pasa por un servidor de luma, y las contraseñas guardadas permanecen cifradas en este dispositivo: nunca se sincronizan.';
 
   @override
   String get sftpPasswordSavedTooltip =>
       'Contraseña guardada, cifrada en este dispositivo';
 
   @override
-  String get sftpEditSiteTooltip => 'Editar sitio';
+  String get sftpEditSiteTooltip => 'Editar';
 
   @override
-  String get sftpRemoveSiteTooltip => 'Quitar sitio';
+  String get sftpRemoveSiteTooltip => 'Quitar';
 
   @override
-  String get sftpEditSiteTitle => 'Editar sitio';
+  String get sftpEditSiteTitle => 'Editar conexión';
 
   @override
   String get sftpChoosePrivateKey => 'Elige una clave privada';
@@ -27118,21 +27217,21 @@ class LEs extends L {
       'Elige el archivo de clave privada con el que iniciar sesión.';
 
   @override
-  String get sftpEndpointQuestion => 'Qué hay al otro lado';
+  String get sftpEndpointQuestion => '¿A qué te conectas?';
 
   @override
-  String get sftpTransportSshServer => 'Servidor SSH';
+  String get sftpTransportSshServer => 'Un servidor';
 
   @override
-  String get sftpTransportLumaDevice => 'Dispositivo luma';
+  String get sftpTransportLumaDevice => 'Otro dispositivo luma';
 
   @override
   String get sftpLumaDeviceHint =>
-      'Otro dispositivo con luma y el alojamiento activado. Lee su dirección, su puerto y su contraseña de emparejamiento en su pestaña Host.';
+      'Tu propio portátil, PC o teléfono con luma abierto. En él, ve a Compartir (o Este dispositivo) y copia la dirección, el puerto y la contraseña de emparejamiento.';
 
   @override
   String get sftpSshServerHint =>
-      'Cualquier servidor que hable SSH: un VPS, un NAS, una Pi.';
+      'Un hosting web, un NAS, una Raspberry Pi u otro ordenador al que entras por SSH. Quien lo gestiona te da la dirección, el usuario y la contraseña.';
 
   @override
   String get sftpSiteNameHintLuma => 'Mi portátil';
@@ -27141,7 +27240,7 @@ class LEs extends L {
   String get sftpSiteNameHintServer => 'Mi VPS';
 
   @override
-  String get sftpSiteFieldHost => 'Host';
+  String get sftpSiteFieldHost => 'Dirección del servidor';
 
   @override
   String get sftpSiteHostHint => 'example.com o 203.0.113.10';
@@ -27183,7 +27282,7 @@ class LEs extends L {
       'Cifrada en este dispositivo. Desmárcalo y luma te lo pedirá cada vez que te conectes.';
 
   @override
-  String get sftpOpenFolderOnConnect => 'Abrir esta carpeta al conectar';
+  String get sftpOpenFolderOnConnect => 'Empezar en esta carpeta';
 
   @override
   String get sftpLumaFolderHint => '/photos (opcional)';
@@ -27192,7 +27291,7 @@ class LEs extends L {
   String get sftpSftpFolderHint => '/var/www (opcional)';
 
   @override
-  String get sftpSaveSite => 'Guardar sitio';
+  String get sftpSaveSite => 'Guardar';
 
   @override
   String get sftpNoKeyChosen => 'No se ha elegido ninguna clave privada';
@@ -43154,6 +43253,12 @@ class LEs extends L {
   String get modelViewerLoadRepository => 'Cargar modelos';
 
   @override
+  String get modelViewerRecent => 'Repositorios recientes';
+
+  @override
+  String get modelViewerForgetRecent => 'Quitar de recientes';
+
+  @override
   String get modelViewerEmptyTitle => 'Abre un repositorio de GitHub';
 
   @override
@@ -44554,4 +44659,144 @@ class LEs extends L {
 
   @override
   String get notesAiActionChecklist => 'Convertir en lista';
+
+  @override
+  String get navHoldStillToMove =>
+      'Mantén quieto para moverlo: no muevas el puntero hasta que el icono se levante.';
+
+  @override
+  String get notesEditorTabLayout => 'Disposición';
+
+  @override
+  String get notesPageDialogTitle => 'Elige un tamaño de página';
+
+  @override
+  String get notesPageDialogHint =>
+      'Elige el papel en el que se compone esta nota. Puedes cambiarlo después en Disposición.';
+
+  @override
+  String get notesPageDialogCreate => 'Crear nota';
+
+  @override
+  String get notesPagePortrait => 'Vertical';
+
+  @override
+  String get notesPageLandscape => 'Horizontal';
+
+  @override
+  String get notesEditorPageSize => 'Tamaño';
+
+  @override
+  String get notesEditorOrientation => 'Orientación';
+
+  @override
+  String get notesEditorMargins => 'Márgenes';
+
+  @override
+  String get notesMarginsNormal => 'Normal';
+
+  @override
+  String get notesMarginsNarrow => 'Estrecho';
+
+  @override
+  String get notesMarginsModerate => 'Moderado';
+
+  @override
+  String get notesMarginsWide => 'Ancho';
+
+  @override
+  String get notesPaperLetter => 'Carta';
+
+  @override
+  String get notesPaperLegal => 'Legal';
+
+  @override
+  String get notesPaperTabloid => 'Tabloide';
+
+  @override
+  String get notesPaperExecutive => 'Ejecutivo';
+
+  @override
+  String notesEditorPageOf(int current, int total) {
+    return 'Página $current de $total';
+  }
+
+  @override
+  String get notesEditorCut => 'Cortar (Ctrl+X)';
+
+  @override
+  String get notesEditorCopy => 'Copiar (Ctrl+C)';
+
+  @override
+  String get notesEditorPaste => 'Pegar (Ctrl+V)';
+
+  @override
+  String get notesEditorFormatPainter =>
+      'Copiar formato: toma este formato y luego selecciona texto para aplicarlo';
+
+  @override
+  String get notesEditorGrowFont => 'Aumentar tamaño de fuente';
+
+  @override
+  String get notesEditorShrinkFont => 'Disminuir tamaño de fuente';
+
+  @override
+  String get notesEditorChangeCase => 'Cambiar mayúsculas y minúsculas';
+
+  @override
+  String get notesCaseSentence => 'Tipo oración.';
+
+  @override
+  String get notesCaseLower => 'minúsculas';
+
+  @override
+  String get notesCaseUpper => 'MAYÚSCULAS';
+
+  @override
+  String get notesCaseCapitalize => 'Poner En Mayúsculas Cada Palabra';
+
+  @override
+  String get notesCaseToggle => 'aLTERNAR mAY/mIN';
+
+  @override
+  String get notesEditorRuler => 'Regla';
+
+  @override
+  String get notesEditorNavigation => 'Navegación';
+
+  @override
+  String get notesEditorNavigationTooltip =>
+      'Panel de navegación: salta entre títulos';
+
+  @override
+  String get notesEditorNavigationEmpty =>
+      'Los títulos que añadas aparecerán aquí.';
+
+  @override
+  String get notesEditorFocusMode => 'Concentración';
+
+  @override
+  String get notesEditorFocusModeTooltip =>
+      'Modo concentración: oculta la cinta (Esc para salir)';
+
+  @override
+  String get notesEditorExitFocus => 'Salir de concentración';
+
+  @override
+  String get notesEditorExport => 'Exportar';
+
+  @override
+  String get notesExportWord => 'Documento de Word (.docx)';
+
+  @override
+  String get notesExportMarkdown => 'Markdown (.md)';
+
+  @override
+  String get notesExportText => 'Texto sin formato (.txt)';
+
+  @override
+  String get notesExportSaved => 'Nota exportada';
+
+  @override
+  String get notesExportFailed => 'No se pudo guardar el archivo.';
 }

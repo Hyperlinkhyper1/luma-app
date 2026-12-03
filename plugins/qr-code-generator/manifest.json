@@ -6,7 +6,7 @@
   "icon": "qr_code_2",
   "category": "Utility",
   "details": "Paste any link and get an instant, scannable QR code — no account, no internet round-trip beyond generating the image itself.\n\nEvery code you make is kept in a local history so you can come back and re-download or re-share it later without retyping the URL.",
-  "screenshots": ["generator.png", "history.png"],
+  "screenshots": ["generator.jpg"],
   "i18n": {
     "nl": {
       "name": "QR-codegenerator",

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'assistant_files.dart';
 import 'dart:typed_data';
 
@@ -56,6 +57,7 @@ import 'mail.dart';
 import 'meal_chef.dart';
 import 'metrics.dart';
 import 'process_metrics.dart';
+import 'promo_models.dart';
 import 'oauth.dart';
 import 'openrouter_attribution.dart';
 import 'rate_limit.dart';
@@ -77,6 +79,7 @@ import 'wiki_flags.dart';
 part 'api_ai_chat_stream.dart';
 part 'api_benchmark_generate.dart';
 part 'api_benchmark_votes.dart';
+part 'api_promo_models.dart';
 part 'api_public_benchmarks.dart';
 part 'api_benchmark_repair.dart';
 part 'api_classroom.dart';
@@ -818,6 +821,7 @@ class Api {
       ..put('/api/v1/steam/cs2/offline', _requireAuth(_cs2OfflinePut))
       ..get('/api/v1/datasets/cs2', _requireAuth(_cs2Catalog))
       ..get('/api/v1/datasets/cs2/prediction', _requireAuth(_cs2Prediction))
+      ..get('/api/v1/datasets/cs2/heatmap', _requireAuth(_cs2Heatmap))
       ..get('/api/v1/datasets/cs2/download', _requireAuth(_cs2Download))
       ..post('/api/v1/datasets/cs2/replay', _requireAuth(_cs2PrivateReplay))
       ..get('/api/v1/sync/<collection>', _requireAuth(_getBlob))
@@ -1041,6 +1045,8 @@ class Api {
       ..get('/admin/messages', _requireAdmin(_adminMessages))
       ..post('/admin/messages/send', _requireAdmin(_adminSendMessage))
       ..post('/admin/messages/delete', _requireAdmin(_adminDeleteMessage))
+      ..get('/admin/promo-models', _requireAdmin(_adminPromoList))
+      ..post('/admin/promo-models/end', _requireAdmin(_adminPromoEnd))
       ..get('/admin/deletion-requests', _requireAdmin(_adminDeletionRequests))
       ..post('/admin/deletion-requests/decide',
           _requireAdmin(_adminDecideDeletionRequest))
@@ -3463,6 +3469,7 @@ class Api {
       // modes; either upstream can serve them now.
       'googleConfigured': config.configuredAiUpstreams.isNotEmpty,
       'modeVersions': aiModeRoutes.versions,
+      'promoModels': _promoStatusJson(user),
       'imageInputModes': {
         for (final mode in modes.keys) mode: _selectorSupportsImages(mode,
           aiModeRoutes.resolve(mode, config.configuredAiUpstreams)),
@@ -3600,6 +3607,9 @@ class Api {
   /// Each selector's "if possible" model, tried before its main one (see
   /// [AiPreferredStore]).
   late final AiPreferredStore aiPreferred = AiPreferredStore(config.dataDir);
+
+  /// Limited-time models handed out from the Messages tab (see [PromoModel]).
+  late final PromoModelStore promoModels = PromoModelStore(config.dataDir);
 
   /// The route a guarded key is served by right now: a selector's main
   /// model, or its "if possible" model when one is set and has a key.
@@ -4203,6 +4213,10 @@ class Api {
       }
     }
     final mode = body['model'] is String ? body['model'] as String : 'normal';
+    // A limited model has its own allowance, metered on its own.
+    if (promoIdOfMode(mode) case final promoId?) {
+      return _promoChat(user, body, promoId);
+    }
     final meteredMode = kAiModeNames.containsKey(mode) ? mode : 'normal';
     if (mode == 'smartest' && user.planId != 'nova') {
       return errorResponse(
@@ -8611,6 +8625,10 @@ class Api {
       return errorResponse(
           400, 'bad_audience', "audience must be 'all' or 'selected'.");
     }
+    final promo = _promoDraftFromForm(fields);
+    if (promo.error != null) {
+      return errorResponse(400, 'bad_promo', promo.error!);
+    }
 
     return store.lock.synchronized(() async {
       final recipients = <String>[];
@@ -8644,24 +8662,33 @@ class Api {
         }
       }
       final id = base64Url.encode(randomBytes(12));
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      final draft = promo.draft;
       final message = AdminMessage(
         id: id,
         title: title,
-        body: body,
+        body: draft == null ? body : '$body\n\n${draft.announcementLine}',
         audience: audience,
-        createdAtMs: DateTime.now().millisecondsSinceEpoch,
+        createdAtMs: nowMs,
         recipientUserIds: recipients,
       );
       store.adminMessagesById[id] = message;
       await store.saveAdminMessages();
+      final created = draft == null
+          ? null
+          : await _createPromo(draft,
+              audience: audience,
+              recipients: recipients,
+              messageId: id,
+              nowMs: nowMs);
       await store.logActivity(
           'admin_message',
-          audience == AdminMessage.audienceAll
-              ? 'A message was sent to all users'
-              : 'A message was sent to ${recipients.length} '
-                  'user${recipients.length == 1 ? '' : 's'}');
+          '${audience == AdminMessage.audienceAll ? 'A message was sent to all users' : 'A message was sent to ${recipients.length} '
+              'user${recipients.length == 1 ? '' : 's'}'}'
+              '${created == null ? '' : ' with ${created.name} (${created.route.model})'}');
       return _adminFormResponse(request, '/admin',
-          json: {'ok': true, 'id': id}, fragment: 'messages');
+          json: {'ok': true, 'id': id, if (created != null) 'promoModelId': created.id},
+          fragment: 'messages');
     });
   }
 
@@ -12499,7 +12526,8 @@ syncToolbar();
         '<div class="msg-users">'
         '${recipientOptions.isEmpty ? '<span class="muted">No accounts yet.</span>' : recipientOptions}'
         '</div></div>'
-        '<div class="msg-footer"><button type="submit" '
+        '${_promoComposeHtml()}'
+        '<div class="msg-footer"><button type="submit" id="msgSend" '
         'class="btn btn-primary msg-send">Send message</button></div>'
         '</form>'
         '</div>'
@@ -12508,13 +12536,24 @@ syncToolbar();
         '<th>Read</th><th></th></tr></thead>'
         '<tbody>${sentMessageRows.isEmpty ? '<tr><td colspan="5" class="muted">Nothing sent yet.</td></tr>' : sentMessageRows}</tbody></table>'
         '</div>'
+        '${_promoTableHtml(fmtDate)}'
         '<script>(function(){'
         'var f=document.getElementById("msgForm");'
         'var p=document.getElementById("msgPicker");'
         'var s=document.getElementById("msgSearch");'
+        'var pt=document.getElementById("promoToggle");'
+        'var pf=document.getElementById("promoFields");'
+        'var sb=document.getElementById("msgSend");'
         'function sync(){var sel=f.audience.value==="selected";'
-        'p.style.display=sel?"block":"none";}'
+        'p.style.display=sel?"block":"none";'
+        'pf.style.display=pt.checked?"block":"none";'
+        'sb.textContent=pt.checked?"Send message and model":"Send message";}'
         'f.addEventListener("change",sync);sync();'
+        'f.addEventListener("submit",function(e){if(!pt.checked)return;'
+        'if(!f.promoModel.value.trim()){e.preventDefault();e.stopImmediatePropagation();'
+        'alert("Enter the model ID for the limited model.");f.promoModel.focus();return;}'
+        'if(!f.querySelector("input[name=promoPlan]:checked")){e.preventDefault();'
+        'e.stopImmediatePropagation();alert("Pick at least one plan for the limited model.");}});'
         's.addEventListener("input",function(){var q=s.value.trim().toLowerCase();'
         'p.querySelectorAll(".msg-user").forEach(function(l){'
         'l.style.display=l.dataset.email.indexOf(q)>=0?"":"none";});});'
@@ -14105,6 +14144,12 @@ h2{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
 .msg-user input{margin-top:3px}
 .msg-user span{min-width:0;overflow-wrap:anywhere}
 .msg-user:hover,.msg-user:has(input:checked){background:#211a33;color:#ece8f7}
+.promo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.promo-duration{display:flex;gap:8px}
+.promo-duration input{flex:1;min-width:0}
+.promo-duration select{width:auto;flex:none}
+select.msg-input{appearance:auto;padding-top:10px;padding-bottom:10px}
+@media(max-width:640px){.promo-grid{grid-template-columns:minmax(0,1fr)}}
 .msg-footer{border-top:1px solid #2b233d;padding-top:18px}
 .msg-footer .msg-send{min-height:42px;padding:10px 18px}
 @media(max-width:640px){.card.msg-compose{padding:18px 16px}.msg-help{margin-bottom:20px}.msg-form{gap:18px}.msg-input{padding:11px 12px}.msg-picker{padding:12px}.msg-limit{font-size:11px}}

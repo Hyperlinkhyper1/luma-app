@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/luma_theme.dart';
+import 'note_page_setup.dart';
 
 /// The paper the notes editor draws its page on.
 enum NotePageColor { theme, white, sepia }
@@ -23,6 +24,9 @@ class NoteViewPrefs {
     this.zoom = 1,
     this.showWordCount = true,
     this.board = NoteBoardView.grid,
+    this.showRuler = false,
+    this.showNavigation = false,
+    this.newPage = const NotePageSetup(),
   });
 
   static const zoomSteps = [0.5, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0];
@@ -32,6 +36,13 @@ class NoteViewPrefs {
   final double zoom;
   final bool showWordCount;
   final NoteBoardView board;
+  final bool showRuler;
+
+  /// The headings pane beside the page.
+  final bool showNavigation;
+
+  /// The page size picked for the last new note, offered first next time.
+  final NotePageSetup newPage;
 
   factory NoteViewPrefs.fromJson(Map<String, Object?> json) {
     T pick<T extends Enum>(List<T> values, Object? raw, T fallback) =>
@@ -45,6 +56,9 @@ class NoteViewPrefs {
           : 1,
       showWordCount: json['wordCount'] != false,
       board: pick(NoteBoardView.values, json['board'], NoteBoardView.grid),
+      showRuler: json['ruler'] == true,
+      showNavigation: json['navigation'] == true,
+      newPage: NotePageSetup.fromJson(json['newPage']),
     );
   }
 
@@ -54,6 +68,9 @@ class NoteViewPrefs {
     'zoom': zoom,
     'wordCount': showWordCount,
     'board': board.name,
+    'ruler': showRuler,
+    'navigation': showNavigation,
+    'newPage': newPage.toJson(),
   };
 
   NoteViewPrefs copyWith({
@@ -62,12 +79,18 @@ class NoteViewPrefs {
     double? zoom,
     bool? showWordCount,
     NoteBoardView? board,
+    bool? showRuler,
+    bool? showNavigation,
+    NotePageSetup? newPage,
   }) => NoteViewPrefs(
     page: page ?? this.page,
     layout: layout ?? this.layout,
     zoom: zoom ?? this.zoom,
     showWordCount: showWordCount ?? this.showWordCount,
     board: board ?? this.board,
+    showRuler: showRuler ?? this.showRuler,
+    showNavigation: showNavigation ?? this.showNavigation,
+    newPage: newPage ?? this.newPage,
   );
 
   /// The next zoom step in [direction] (+1 in, -1 out) from the current one.
@@ -91,10 +114,22 @@ class NoteViewPrefs {
       other.layout == layout &&
       other.zoom == zoom &&
       other.showWordCount == showWordCount &&
-      other.board == board;
+      other.board == board &&
+      other.showRuler == showRuler &&
+      other.showNavigation == showNavigation &&
+      other.newPage == newPage;
 
   @override
-  int get hashCode => Object.hash(page, layout, zoom, showWordCount, board);
+  int get hashCode => Object.hash(
+    page,
+    layout,
+    zoom,
+    showWordCount,
+    board,
+    showRuler,
+    showNavigation,
+    newPage,
+  );
 }
 
 /// The colours text is drawn in on a given paper. On the theme paper these

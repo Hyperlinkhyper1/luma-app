@@ -324,6 +324,29 @@ void main() {
       expect(items.last.summary, isNull);
     });
 
+    test('reads the date-beside-the-link layout', () {
+      // Trimmed from the live page (Dec 2026): two tiles whose <header> date
+      // precedes the title link, one leaving /news, then a list row whose
+      // date follows its title link and a hidden details copy of that link.
+      const page = '''
+<nav><a href="/news"><h3>News</h3></a></nav><main>
+<article class="t"><header><p><a href="/news/announcements">Announcements</a></p><time>Nov 9, 2026</time></header><a href="/claude-fable-and-mythos-5-2"><h2>Introducing Claude Fable 5.2</h2><p>Our most capable models.</p></a></article>
+<article class="t"><header><p><a href="/news/announcements">Announcements</a></p><time>Oct 18, 2026</time></header><a aria-hidden="true" href="/news/public-benefit-fund"><img alt="x"/></a><a href="/news/public-benefit-fund"><h3>Investing in the public benefit</h3><p>A new fund.</p></a></article>
+<ul><li class="r"><div class="s"><div class="title"><a href="/news/joint-statement-pqc"><span><h3>Joint statement on post-quantum cryptography</h3></span></a></div><div class="c"><a href="/news/security">Security</a></div><div class="d"><time>Dec 2, 2026</time></div></div><div class="details"><div>Dec 2, 2026</div><a tabindex="-1" href="/news/joint-statement-pqc"><h3>Joint statement on post-quantum cryptography</h3></a></div></li></ul>
+</main>''';
+      final items = parseAnthropicNews(page, 'Anthropic');
+      String day(int ms) => DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true)
+          .toIso8601String()
+          .substring(0, 10);
+      expect({for (final i in items) i.url: day(i.publishedAtMs)}, {
+        'https://www.anthropic.com/claude-fable-and-mythos-5-2': '2026-11-09',
+        'https://www.anthropic.com/news/public-benefit-fund': '2026-10-18',
+        'https://www.anthropic.com/news/joint-statement-pqc': '2026-12-02',
+      });
+      expect(items.first.summary, 'Our most capable models.');
+      expect(items.last.title, 'Joint statement on post-quantum cryptography');
+    });
+
     test('a page with no dated articles yields nothing', () {
       expect(parseAnthropicNews('<html><a href="/news/x">X</a></html>', 'A'),
           isEmpty);

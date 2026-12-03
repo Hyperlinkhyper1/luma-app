@@ -5,6 +5,7 @@
   "description": "Your GitHub and Minecraft stuff in one dashboard. Commits, stars, downloads, views - no digging through five websites. Keys stay on your device.",
   "icon": "account_circle",
   "category": "Productivity",
+  "screenshots": ["accounts.jpg"],
   "i18n": {
     "nl": {
       "name": "Accountoverzicht",

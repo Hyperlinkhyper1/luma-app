@@ -11,7 +11,7 @@
     "Creative"
   ],
   "details": "Design your own transit network or local city plan in Map Maker. Save each project and reopen it from Saved Maps to continue designing.\n\nCity Planner offers straight and curved streets, avenues, highways, and footpaths. Snap to vertices, road segments, and intersections, edit road vertices, and maintain shared junctions. Housing lots align to streets and avenues with saved driveway connections. Placement checks prevent overlaps with lots and roads. Manage road, building, parcel, and access layers, edit feature properties, and inspect dimensions in metres. Add houses, apartments, shops, offices, schools, hospitals, parks, and trees, with undo and redo for edits.\n\nThe Transit Map designer offers an octilinear schematic canvas with grid snapping, multiple colored routes, transfers and termini, airport markers, and curved waterways.",
-  "screenshots": [],
+  "screenshots": ["map.jpg"],
   "i18n": {
     "nl": {
       "name": "Kaartenmaker",

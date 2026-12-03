@@ -3136,6 +3136,31 @@
   "assistantModelBestNormal": "Best for quick questions, small talk and short answers.",
   "assistantModelBestSmarter": "Best for explanations, rewrites, summaries and everyday writing.",
   "assistantModelBestSmartest": "Best for code, maths, analysis and hard problems. Thinks longer before answering.",
+  "assistantPromoTokensLeft": "{tokens} left",
+  "@assistantPromoTokensLeft": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPromoUsage": "Limited time: {tokens} tokens left",
+  "@assistantPromoUsage": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPromoBest": "Available until {date}. Uses its own tokens, not your Luma usage limit.",
+  "@assistantPromoBest": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPromoUsedUp": "Used up",
   "assistantModelBestLocal": "Best for private chats and working offline. Smaller than the cloud models, so it can get facts wrong.",
   "assistantModelsHeader": "Models",
   "assistantApiKeyHeader": "API key",
@@ -7793,6 +7818,27 @@
   "cs2DatasetRounds": "Round outcomes",
   "cs2DatasetInvalidRounds": "Enter 1 to 500 outcomes using A, B or Other.",
   "cs2DatasetSave": "Save rounds",
+  "cs2DatasetHeatmap": "Player heatmap",
+  "cs2DatasetHeatmapHelp": "Where alive players stood, sampled every 5 seconds of live round time.",
+  "cs2DatasetHeatBoth": "Both",
+  "cs2DatasetHeatT": "T",
+  "cs2DatasetHeatCt": "CT",
+  "cs2DatasetHeatSamples": "{samples} position samples from {replays, plural, one{1 replay} other{{replays} replays}}",
+  "cs2DatasetHeatNone": "No position data for this map yet. Replay imports add it.",
+  "cs2DatasetHeatNoSide": "No positions for this side yet.",
+  "cs2DatasetHeatNoRadar": "Install CS2 on this device to see the heatmap on the map radar.",
+  "cs2DatasetHeatFewer": "Fewer",
+  "cs2DatasetHeatMore": "More",
+  "@cs2DatasetHeatSamples": {
+    "placeholders": {
+      "samples": {
+        "type": "String"
+      },
+      "replays": {
+        "type": "int"
+      }
+    }
+  },
   "@cs2DatasetSample": {
     "placeholders": {
       "count": {
@@ -16277,7 +16323,7 @@
   "sftpHostAccessReadOnlyPassword": "Read only · password only",
   "sftpHostAccessReadWriteApproval": "Read and write · you approve each device",
   "sftpHostAccessReadWritePassword": "Read and write · password only",
-  "sftpHostPairingInstructions": "On the other device, open the SFTP plugin, add a site of type \"luma device\", and enter:",
+  "sftpHostPairingInstructions": "On the other device, open this plugin, press Add connection, pick \"Another luma device\", and enter:",
   "sftpHostNoNetwork": "No network connection",
   "sftpHostOtherAddresses": "Other addresses on this device: {addresses}",
   "@sftpHostOtherAddresses": {
@@ -16291,7 +16337,7 @@
   "sftpHostShow": "Show",
   "sftpHostHide": "Hide",
   "sftpHostSetupTitle": "Let another device connect to this one",
-  "sftpHostSetupSubtitle": "Share one folder over your network. The other device opens it in its own Servers tab.",
+  "sftpHostSetupSubtitle": "Share one folder over your network. The other device opens it from its own Connect tab.",
   "sftpHostFolderLabel": "Folder to share",
   "sftpHostNoFolderChosen": "No folder chosen yet",
   "sftpHostChoose": "Choose",
@@ -16515,7 +16561,7 @@
     }
   },
   "sftpThisDeviceCredentialsTitle": "Credentials for this device",
-  "sftpThisDeviceCredentialsHelp": "On the other device open the SFTP plugin, press New site, pick \"luma device\", and enter these.",
+  "sftpThisDeviceCredentialsHelp": "On the other device, open this plugin, press Add connection, pick \"Another luma device\", and enter these.",
   "sftpThisDeviceUserNameNote": "The user name is just there to tell devices apart. luma pairs on the password alone. This isn't an SSH login, and nothing on this device's account is exposed by it.",
   "sftpThisDeviceNewPassword": "New password",
   "sftpThisDeviceStatusChooseTitle": "Choose a folder to share",
@@ -16540,7 +16586,7 @@
   "sftpThisDeviceAskApprovalSub": "Even with the right password, you approve each one.",
   "sftpThisDeviceRestartNote": "Changing either of these restarts the listener, so anything connected right now is dropped.",
   "sftpThisDeviceEmptyClients": "Nothing is reading this folder yet. Keep this screen open while the other device connects.",
-  "sftpThisDeviceLifetimeNote": "This device is only reachable while this screen is open. Go back, or send luma to the background, and the listener closes and every connected device is dropped mid-transfer. Use the Host tab instead when a transfer needs to keep running while you do something else. The two devices agree on a key from the pairing password and encrypt everything between them; luma's servers are not involved and never see the folder, the password or the files.",
+  "sftpThisDeviceLifetimeNote": "This device is only reachable while this screen is open. Go back, or send luma to the background, and the listener closes and every connected device is dropped mid-transfer. Use the Share tab instead when a transfer needs to keep running while you do something else. The two devices agree on a key from the pairing password and encrypt everything between them; luma's servers are not involved and never see the folder, the password or the files.",
   "sftpHostKeyChangedTitle": "This server's key has changed",
   "sftpHostKeyUnknownTitle": "Unknown server key",
   "sftpHostKeyChangedBody": "A different key was trusted for {host} before. Either the server was rebuilt, or something is impersonating it. Do not continue unless you know the server changed.",
@@ -16584,7 +16630,7 @@
       }
     }
   },
-  "sftpQuickConnectFound": "Found on this network at {address}. Type the port and pairing password shown on its Host tab or This device screen.",
+  "sftpQuickConnectFound": "Found on this network at {address}. Type the port and pairing password shown on that device's Share tab or This device screen.",
   "@sftpQuickConnectFound": {
     "placeholders": {
       "address": {
@@ -16716,7 +16762,7 @@
       }
     }
   },
-  "sftpTypeDevicePasswordHint": "Type the password shown on that device's Host tab.",
+  "sftpTypeDevicePasswordHint": "Type the password shown on that device's Share tab.",
   "sftpSigningInAs": "Signing in as {username} on {host}.",
   "@sftpSigningInAs": {
     "placeholders": {
@@ -16864,16 +16910,16 @@
     }
   },
   "sftpShareDeleteWarning": "They will also disappear from the shared folder on your other devices the next time they connect.",
-  "sftpSiteManager": "Site Manager",
+  "sftpSiteManager": "Saved connections",
   "sftpDisconnect": "Disconnect",
-  "sftpHostThisDevice": "Host this device",
+  "sftpHostThisDevice": "Share this device",
   "sftpMyDevices": "My devices",
-  "sftpServers": "Servers",
-  "sftpHost": "Host",
+  "sftpServers": "Connect",
+  "sftpHost": "Share",
   "sftpSharingFolderNote": "Sharing a folder. Any device with the pairing password can connect.",
-  "sftpHostIdleNote": "Let another device connect to this one over your network.",
+  "sftpHostIdleNote": "Let another device open a folder on this one, over your Wi-Fi.",
   "sftpDevicesNote": "One folder, mirrored across your own devices over your network.",
-  "sftpServersNote": "Connect to your own server. Nothing goes through luma.",
+  "sftpServersNote": "Open files on a server or on your other devices.",
   "sftpConnectedTo": "Connected to {endpoint}",
   "@sftpConnectedTo": {
     "placeholders": {
@@ -17062,8 +17108,8 @@
   },
   "sftpTransferCancelled": "Transfer cancelled",
   "sftpSiteSnapshotInvalid": "Invalid SFTP sites snapshot.",
-  "sftpNearbyTitle": "On this network",
-  "sftpNearbyEmpty": "No luma device on this network is hosting right now. Open the Host tab or This device on the other one and it shows up here.",
+  "sftpNearbyTitle": "Devices nearby",
+  "sftpNearbyEmpty": "No other luma device is sharing right now. On the other device, open this plugin and go to Share, and it shows up here.",
   "sftpNearbyOtherVersion": "{address} · runs a different version of luma. Update both to connect",
   "@sftpNearbyOtherVersion": {
     "placeholders": {
@@ -17072,28 +17118,38 @@
       }
     }
   },
-  "sftpSiteNoServersTitle": "No servers yet",
-  "sftpSiteNoServersBody": "A site is one saved server: its host name, user name, password and port. luma connects straight to it from this device. To go the other way and let a device connect to this one, open This device.",
-  "sftpSiteNew": "New site",
-  "sftpSiteManagerTitle": "Site Manager",
-  "sftpSiteManagerSubtitle": "Your servers, saved on this device only.",
-  "sftpPrivacyNote": "Connections go straight from this device to your server. Nothing passes through a luma server, and saved passwords stay encrypted here. They're never synced.",
+  "sftpSiteNew": "Add connection",
+  "sftpTitle": "File transfer",
+  "sftpStartTitle": "What would you like to do?",
+  "sftpStartSubtitle": "Pick one to get started. You can always come back for the others.",
+  "sftpStartServerTitle": "Open files on a server",
+  "sftpStartServerBody": "You have an address, user name and password for a web host, NAS or Raspberry Pi.",
+  "sftpStartDeviceTitle": "Open files on my other device",
+  "sftpStartDeviceBody": "Browse a folder on your laptop, PC or phone. It needs luma open too.",
+  "sftpStartShareTitle": "Let another device open files on this one",
+  "sftpStartShareBody": "Pick a folder, then type the details this device shows into the other one.",
+  "sftpStartSyncTitle": "Keep a folder the same on all my devices",
+  "sftpStartSyncBody": "Anything you put in it shows up on your other luma devices on the same network.",
+  "sftpThisDeviceTooltip": "Show what another device needs to connect to this one",
+  "sftpSiteManagerTitle": "Saved connections",
+  "sftpSiteManagerSubtitle": "Places you open files from. Saved on this device only.",
+  "sftpPrivacyNote": "Files go straight from this device to the other end. Nothing passes through a luma server, and saved passwords stay encrypted on this device. They're never synced.",
   "sftpPasswordSavedTooltip": "Password saved, encrypted on this device",
-  "sftpEditSiteTooltip": "Edit site",
-  "sftpRemoveSiteTooltip": "Remove site",
-  "sftpEditSiteTitle": "Edit site",
+  "sftpEditSiteTooltip": "Edit",
+  "sftpRemoveSiteTooltip": "Remove",
+  "sftpEditSiteTitle": "Edit connection",
   "sftpChoosePrivateKey": "Choose a private key",
   "sftpErrHostRequired": "A host name or IP address is required.",
   "sftpErrUsernameRequired": "A username is required.",
   "sftpErrKeyFileRequired": "Choose the private key file to sign in with.",
-  "sftpEndpointQuestion": "What is on the other end",
-  "sftpTransportSshServer": "SSH server",
-  "sftpTransportLumaDevice": "luma device",
-  "sftpLumaDeviceHint": "Another device running luma with hosting turned on. Read its address, port and pairing password off its Host tab.",
-  "sftpSshServerHint": "Any server that speaks SSH: a VPS, a NAS, a Pi.",
+  "sftpEndpointQuestion": "What are you connecting to?",
+  "sftpTransportSshServer": "A server",
+  "sftpTransportLumaDevice": "Another luma device",
+  "sftpLumaDeviceHint": "Your own laptop, PC or phone with luma open. On it, go to Share (or This device) and copy the address, port and pairing password from there.",
+  "sftpSshServerHint": "A web host, NAS, Raspberry Pi or other computer you sign in to over SSH. Whoever runs it gives you the address, user name and password.",
   "sftpSiteNameHintLuma": "My laptop",
   "sftpSiteNameHintServer": "My VPS",
-  "sftpSiteFieldHost": "Host",
+  "sftpSiteFieldHost": "Server address",
   "sftpSiteHostHint": "example.com or 203.0.113.10",
   "sftpSignInWith": "Sign in with",
   "sftpSignInSshKey": "SSH key",
@@ -17105,10 +17161,10 @@
   "sftpSaveSitePassword": "Save the password for this site",
   "sftpSaveDeviceSecretNote": "Encrypted on this device, but the other device changes it every time it starts hosting.",
   "sftpSaveSiteSecretNote": "Encrypted on this device. Untick and luma asks every time you connect.",
-  "sftpOpenFolderOnConnect": "Open this folder on connect",
+  "sftpOpenFolderOnConnect": "Start in this folder",
   "sftpLumaFolderHint": "/photos (optional)",
   "sftpSftpFolderHint": "/var/www (optional)",
-  "sftpSaveSite": "Save site",
+  "sftpSaveSite": "Save",
   "sftpNoKeyChosen": "No private key chosen",
   "sftpShareCouldNotAdd": "Could not add {name}: {error}",
   "@sftpShareCouldNotAdd": {
@@ -25940,6 +25996,8 @@
   "modelViewerRef": "Branch, tag or commit",
   "modelViewerDefaultBranch": "Default branch",
   "modelViewerLoadRepository": "Load models",
+  "modelViewerRecent": "Recent repositories",
+  "modelViewerForgetRecent": "Remove from recent",
   "modelViewerEmptyTitle": "Open a GitHub repository",
   "modelViewerEmptyDescription": "Paste a repository URL to browse its GLB, glTF, FBX, OBJ, STL and PLY files. Connect GitHub for private repositories.",
   "modelViewerModelCount": "{count, plural, one{1 model} other{{count} models}}",
@@ -26719,5 +26777,62 @@
   "notesAiActionFormat": "Format & lay out",
   "notesAiActionOutline": "Draft an outline",
   "notesAiActionTable": "Make a table",
-  "notesAiActionChecklist": "Turn into a checklist"
+  "notesAiActionChecklist": "Turn into a checklist",
+  "navHoldStillToMove": "Hold still to move it: keep the pointer steady until the icon lifts.",
+  "@navHoldStillToMove": {
+    "description": "Shown bottom-right when the pointer moved while holding a rail icon to reorder it"
+  },
+  "notesEditorTabLayout": "Layout",
+  "notesPageDialogTitle": "Choose a page size",
+  "notesPageDialogHint": "Pick the paper this note is laid out on. You can change it later under Layout.",
+  "notesPageDialogCreate": "Create note",
+  "notesPagePortrait": "Portrait",
+  "notesPageLandscape": "Landscape",
+  "notesEditorPageSize": "Size",
+  "notesEditorOrientation": "Orientation",
+  "notesEditorMargins": "Margins",
+  "notesMarginsNormal": "Normal",
+  "notesMarginsNarrow": "Narrow",
+  "notesMarginsModerate": "Moderate",
+  "notesMarginsWide": "Wide",
+  "notesPaperLetter": "Letter",
+  "notesPaperLegal": "Legal",
+  "notesPaperTabloid": "Tabloid",
+  "notesPaperExecutive": "Executive",
+  "notesEditorPageOf": "Page {current} of {total}",
+  "@notesEditorPageOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "notesEditorCut": "Cut (Ctrl+X)",
+  "notesEditorCopy": "Copy (Ctrl+C)",
+  "notesEditorPaste": "Paste (Ctrl+V)",
+  "notesEditorFormatPainter": "Format painter: pick up this formatting, then select text to apply it",
+  "notesEditorGrowFont": "Increase font size",
+  "notesEditorShrinkFont": "Decrease font size",
+  "notesEditorChangeCase": "Change case",
+  "notesCaseSentence": "Sentence case.",
+  "notesCaseLower": "lowercase",
+  "notesCaseUpper": "UPPERCASE",
+  "notesCaseCapitalize": "Capitalize Each Word",
+  "notesCaseToggle": "tOGGLE cASE",
+  "notesEditorRuler": "Ruler",
+  "notesEditorNavigation": "Navigation",
+  "notesEditorNavigationTooltip": "Navigation pane: jump between headings",
+  "notesEditorNavigationEmpty": "Headings you add show up here.",
+  "notesEditorFocusMode": "Focus",
+  "notesEditorFocusModeTooltip": "Focus mode: hide the ribbon (Esc to leave)",
+  "notesEditorExitFocus": "Exit focus",
+  "notesEditorExport": "Export",
+  "notesExportWord": "Word document (.docx)",
+  "notesExportMarkdown": "Markdown (.md)",
+  "notesExportText": "Plain text (.txt)",
+  "notesExportSaved": "Note exported",
+  "notesExportFailed": "Couldn't save the file."
 }

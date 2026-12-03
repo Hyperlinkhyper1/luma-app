@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
@@ -265,7 +266,12 @@ class PluginCatalogService {
   /// Resolves a screenshot filename (as listed in a manifest) to the raw
   /// GitHub URL it's served from.
   static String screenshotUrl(String pluginId, String filename) =>
-      '$_rawBase/$pluginId/screenshots/$filename';
+      '$screenshotBase/$pluginId/screenshots/$filename';
+
+  /// Where [screenshotUrl] points. Only a local preview of the marketplace
+  /// (tool/plugin_screenshots) moves it, to show screenshots not yet pushed.
+  @visibleForTesting
+  static String screenshotBase = _rawBase;
 
   Future<Map<String, dynamic>> _getJson(String url) async {
     final http.Response res;

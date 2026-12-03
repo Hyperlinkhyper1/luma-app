@@ -640,4 +640,19 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
   });
+
+  test('arenaTopIds keeps the best-voted contestants for the tile art', () {
+    final order = [for (var i = 0; i < 20; i++) 'm$i'];
+    final top = arenaTopIds(
+      [...order.reversed, 'unvoted'],
+      _tournament(order),
+      hidden: {'m1'},
+      count: 15,
+    );
+    expect(top, hasLength(15));
+    expect(top.first, 'm0');
+    expect(top, isNot(contains('m1')));
+    expect(top, isNot(contains('m19')));
+    expect(arenaTopIds(order, const []), isEmpty);
+  });
 }

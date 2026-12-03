@@ -6,7 +6,7 @@
   "icon": "speed",
   "category": "Utility",
   "details": "Run a full internet speed test without leaving luma. The test measures latency (ping), download speed, and upload speed using Cloudflare's public speed test endpoints, with a live speedometer gauge showing real-time progress.\n\nEvery test result is saved locally so you can track your connection quality over time with a history graph and a list of past results.",
-  "screenshots": ["gauge.png", "history.png"],
+  "screenshots": ["history.jpg"],
   "i18n": {
     "nl": {
       "name": "Wi-Fi-snelheidstest",

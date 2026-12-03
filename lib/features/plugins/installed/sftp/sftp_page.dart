@@ -341,7 +341,7 @@ class _SftpPageState extends State<SftpPage> {
     }
   }
 
-  /// Connects to a device picked from "On this network". A device already
+  /// Connects to a device picked from "Devices nearby". A device already
   /// saved under the same address is reused — its port updated if the host
   /// came back on a different one — so connecting twice never piles up
   /// duplicate sites. The site is only saved once the connection succeeds.
@@ -986,8 +986,8 @@ class _SftpPageState extends State<SftpPage> {
 
   // ---------------------------------------------------------- site manager
 
-  Future<void> _newSite() async {
-    final draft = await showSftpSiteEditor(context);
+  Future<void> _newSite({SftpTransport transport = SftpTransport.ssh}) async {
+    final draft = await showSftpSiteEditor(context, transport: transport);
     if (draft == null) return;
     await _store.upsert(draft.site, secret: draft.secret);
   }
@@ -1089,6 +1089,10 @@ class _SftpPageState extends State<SftpPage> {
                           onEdit: _editSite,
                           onDelete: _deleteSite,
                           onNew: _newSite,
+                          onNewDevice: () => unawaited(
+                            _newSite(transport: SftpTransport.lumaHost),
+                          ),
+                          onOpenDevices: () => setState(() => _mode = 1),
                           onThisDevice: () => unawaited(_openThisDevice()),
                         )
                       : (wide ? _buildWide(session) : _buildNarrow(session))),
@@ -1382,7 +1386,7 @@ class _ConnectionBar extends StatelessWidget {
                       ? t.sftpHostThisDevice
                       : devices
                           ? t.sftpMyDevices
-                          : (site == null ? 'SFTP' : site.displayName),
+                          : (site == null ? t.sftpTitle : site.displayName),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../storage/storage_guard.dart';
 import 'note_document.dart';
+import 'note_page_setup.dart';
 
 class Note {
   Note({
@@ -14,6 +15,7 @@ class Note {
     required this.content,
     required this.updatedAt,
     this.rich,
+    this.page,
   });
 
   final String id;
@@ -27,6 +29,10 @@ class Note {
   /// The formatted body as Quill delta ops, or null for a note that was
   /// never opened in the editor.
   List<Map<String, Object?>>? rich;
+
+  /// The paper the note is laid out on, or null for one made before notes
+  /// had a page size (shown as [NotePageSetup]'s default, A4).
+  NotePageSetup? page;
   DateTime updatedAt;
 
   Map<String, dynamic> toJson() => {
@@ -35,6 +41,7 @@ class Note {
         'content': content,
         'updatedAt': updatedAt.toIso8601String(),
         if (rich != null) 'rich': rich,
+        if (page != null) 'page': page!.toJson(),
       };
 
   /// Reads a stored or synced note. If its plain text was edited somewhere
@@ -49,6 +56,7 @@ class Note {
       content: rich == null ? content : NoteDocument.plainText(rich),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
       rich: rich,
+      page: json['page'] is Map ? NotePageSetup.fromJson(json['page']) : null,
     );
   }
 
@@ -105,12 +113,17 @@ class NotesRepository extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<Note> create({String title = '', String content = ''}) async {
+  Future<Note> create({
+    String title = '',
+    String content = '',
+    NotePageSetup? page,
+  }) async {
     final note = Note(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       title: title,
       content: content,
       updatedAt: DateTime.now(),
+      page: page,
     );
     _notes.insert(0, note);
     notifyListeners();
@@ -127,6 +140,7 @@ class NotesRepository extends ChangeNotifier {
     String? title,
     String? content,
     List<Map<String, Object?>>? rich,
+    NotePageSetup? page,
   }) async {
     final idx = _notes.indexWhere((n) => n.id == id);
     if (idx == -1) return;
@@ -146,6 +160,7 @@ class NotesRepository extends ChangeNotifier {
       content: nextContent,
       updatedAt: DateTime.now(),
       rich: nextRich,
+      page: page ?? current.page,
     );
     _notes.removeAt(idx);
     _notes.insert(0, updated);
@@ -178,18 +193,20 @@ class NotesRepository extends ChangeNotifier {
       _notes.map((n) => n.toJson()).toList();
 
   /// Replaces all notes with a previously exported snapshot. A note that
-  /// arrives without formatting (an older app version re-exported it) keeps
-  /// the formatting this device already had for it.
+  /// arrives without formatting or a page size (an older app version
+  /// re-exported it) keeps what this device already had for it.
   Future<void> importData(Object? data) async {
     if (data is! List) throw const FormatException('Invalid notes snapshot.');
     final local = {for (final n in _notes) n.id: n};
     _notes = data.map((e) {
       final json = e as Map<String, dynamic>;
-      final known = local[json['id']]?.rich;
-      if (json['rich'] == null && known != null) {
-        return Note.fromJson({...json, 'rich': known});
-      }
-      return Note.fromJson(json);
+      final known = local[json['id']];
+      return Note.fromJson({
+        ...json,
+        if (json['rich'] == null && known?.rich != null) 'rich': known!.rich,
+        if (json['page'] == null && known?.page != null)
+          'page': known!.page!.toJson(),
+      });
     }).toList()
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     notifyListeners();

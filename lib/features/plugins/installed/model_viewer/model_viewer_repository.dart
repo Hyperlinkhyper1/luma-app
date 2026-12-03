@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 
 import '../../../../l10n/current_l.dart';
 import '../../../../security/secure_secret_store.dart';
@@ -77,6 +80,8 @@ class ModelCatalogue {
 
 typedef _GitBlob = ({String sha, int size});
 
+typedef RecentRepository = ({String slug, String ref});
+
 class GithubDeviceAuthorization {
   const GithubDeviceAuthorization._(
     this.userCode,
@@ -92,28 +97,42 @@ class GithubDeviceAuthorization {
 }
 
 class ModelViewerRepository {
-  ModelViewerRepository({http.Client? client, SecureSecretStore? secrets})
-    : _client = client ?? http.Client(),
-      _secrets = secrets ?? SecureSecretStore.instance;
+  ModelViewerRepository({
+    http.Client? client,
+    SecureSecretStore? secrets,
+    Future<File?> Function()? recentFile,
+  }) : _client = client ?? http.Client(),
+       _secrets = secrets ?? SecureSecretStore.instance,
+       _recentFile = recentFile ?? _defaultRecentFile;
 
   static const _credentialKey = 'model-viewer.github';
   static const _deviceClientId = String.fromEnvironment(
     'MODEL_VIEWER_GITHUB_CLIENT_ID',
   );
   static const maxFileBytes = 100 * 1024 * 1024;
+  static const maxRecent = 8;
   static const _requestTimeout = Duration(seconds: 30);
   static final _repoPart = RegExp(r'^[A-Za-z0-9_.-]+$');
   static final _sha = RegExp(r'^[a-f0-9]{40}$');
 
   final http.Client _client;
   final SecureSecretStore _secrets;
+  final Future<File?> Function() _recentFile;
   String? _token;
   String? githubLogin;
   Future<void>? _restoring;
+  Future<void>? _recentLoading;
+  Future<void> _recentWrites = Future.value();
+  bool _disposed = false;
+  final recent = ValueNotifier<List<RecentRepository>>(const []);
 
   static bool get deviceSignInAvailable => _deviceClientId.isNotEmpty;
 
-  void dispose() => _client.close();
+  void dispose() {
+    _client.close();
+    _disposed = true;
+    recent.dispose();
+  }
 
   Future<void> restoreConnection() => _restoring ??= _restore();
 
@@ -131,6 +150,83 @@ class ModelViewerRepository {
     } catch (_) {
       // Public repositories are available even if the device keyring is locked.
     }
+  }
+
+  static Future<File?> _defaultRecentFile() async {
+    final dir = await getApplicationSupportDirectory();
+    return File(
+      '${dir.path}${Platform.pathSeparator}luma_model_viewer_recent.json',
+    );
+  }
+
+  Future<void> loadRecent() => _recentLoading ??= _loadRecent();
+
+  Future<void> _loadRecent() async {
+    try {
+      final file = await _recentFile();
+      if (file == null || !await file.exists()) return;
+      final entries = jsonDecode(await file.readAsString()) as List<dynamic>;
+      final loaded = <RecentRepository>[];
+      for (final entry in entries) {
+        if (entry case {'slug': final String slug, 'ref': final String ref}) {
+          try {
+            final parsed = _parseSlug(slug);
+            if (loaded.every((r) => !_sameSlug(r.slug, parsed))) {
+              loaded.add((slug: parsed, ref: ref.trim()));
+            }
+          } on ModelViewerException {
+            continue;
+          }
+        }
+      }
+      _setRecent(loaded);
+    } catch (_) {
+      // A missing or damaged history only means nothing is offered yet.
+    }
+  }
+
+  static bool _sameSlug(String a, String b) =>
+      a.toLowerCase() == b.toLowerCase();
+
+  void _setRecent(Iterable<RecentRepository> entries) {
+    if (_disposed) return;
+    recent.value = List.unmodifiable(entries.take(maxRecent));
+  }
+
+  Future<void> _remember(String slug, String ref) async {
+    await loadRecent();
+    if (_disposed) return;
+    _setRecent([
+      (slug: slug, ref: ref.trim()),
+      ...recent.value.where((r) => !_sameSlug(r.slug, slug)),
+    ]);
+    await _saveRecent();
+  }
+
+  Future<void> forgetRecent(String slug) async {
+    await loadRecent();
+    if (_disposed) return;
+    _setRecent(recent.value.where((r) => !_sameSlug(r.slug, slug)));
+    await _saveRecent();
+  }
+
+  @visibleForTesting
+  Future<void> flushRecent() => _recentWrites;
+
+  Future<void> _saveRecent() {
+    final snapshot = jsonEncode([
+      for (final r in recent.value) {'slug': r.slug, 'ref': r.ref},
+    ]);
+    return _recentWrites = _recentWrites.then((_) async {
+      try {
+        final file = await _recentFile();
+        if (file == null) return;
+        await file.parent.create(recursive: true);
+        await file.writeAsString(snapshot, flush: true);
+      } catch (_) {
+        // Remembering repositories is a convenience; a scan never fails over it.
+      }
+    });
   }
 
   Future<void> connect(String input) async {
@@ -246,7 +342,10 @@ class ModelViewerRepository {
       token: token,
       allowEmpty: ref.trim().isEmpty,
     );
-    if (commit.isEmpty) return ModelCatalogue._(slug, branch, files, read);
+    if (commit.isEmpty) {
+      unawaited(_remember(slug, ref));
+      return ModelCatalogue._(slug, branch, files, read);
+    }
     final treeSha = commit['commit']['tree']['sha'] as String;
     final trees = [...base, 'git', 'trees'];
     final fullTree = await _json(
@@ -291,6 +390,7 @@ class ModelViewerRepository {
     } else {
       addFiles(fullTree['tree'] as List, '');
     }
+    unawaited(_remember(slug, ref));
     return ModelCatalogue._(slug, branch, files, read);
   }
 

@@ -9,6 +9,8 @@ import 'note_ai.dart';
 import 'note_document.dart';
 import 'note_editor.dart';
 import 'note_embeds.dart';
+import 'note_page_dialog.dart';
+import 'note_page_setup.dart';
 import 'note_view.dart';
 import 'notes_repository.dart';
 
@@ -36,6 +38,25 @@ class _NotesPageState extends State<NotesPage> {
   int _openCount = 0;
   SettingsController? _settings;
   NoteBoardView _localBoard = NoteBoardView.grid;
+  NotePageSetup _localNewPage = const NotePageSetup();
+
+  NotePageSetup get _newPage {
+    final settings = _settings;
+    return settings == null
+        ? _localNewPage
+        : NoteViewPrefs.fromJson(settings.noteView).newPage;
+  }
+
+  void _rememberNewPage(NotePageSetup page) {
+    final settings = _settings;
+    if (settings == null) {
+      _localNewPage = page;
+    } else {
+      settings.setNoteView(
+        NoteViewPrefs.fromJson(settings.noteView).copyWith(newPage: page).toJson(),
+      );
+    }
+  }
 
   NoteBoardView get _boardView {
     final settings = _settings;
@@ -83,7 +104,7 @@ class _NotesPageState extends State<NotesPage> {
 
   Future<void> _createFromComposer(String title, String content) async {
     if (title.trim().isEmpty && content.trim().isEmpty) return;
-    await _repo.create(title: title, content: content);
+    await _repo.create(title: title, content: content, page: _newPage);
   }
 
   Future<void> _toggleChecklistLine(Note note, int lineIndex) async {
@@ -96,8 +117,12 @@ class _NotesPageState extends State<NotesPage> {
     _openCount++;
   });
 
+  /// Asks which paper the note goes on, then opens it in the editor.
   Future<void> _newNote() async {
-    final note = await _repo.create();
+    final page = await showNotePageDialog(context, initial: _newPage);
+    if (page == null || !mounted) return;
+    _rememberNewPage(page);
+    final note = await _repo.create(page: page);
     if (mounted) _openNote(note);
   }
 
@@ -123,6 +148,7 @@ class _NotesPageState extends State<NotesPage> {
               note: open,
               onSave: (title, rich) =>
                   _repo.update(open.id, title: title, rich: rich),
+              onPageSetup: (page) => _repo.update(open.id, page: page),
               onClose: () => _closeEditor(open.id),
               onDelete: () {
                 _repo.delete(open.id);

@@ -6,7 +6,7 @@
   "icon": "sports_esports",
   "category": "Games",
   "details": "A clean, fast Minecraft launcher inside luma. Create instances for any release or snapshot, pick a mod loader, and let luma handle downloading the game files, libraries, assets and the right Java runtime automatically.\n\nSign in with an offline (cracked-style) profile with zero setup, or link a Microsoft account for online-mode play. Every instance gets its own mods, resource packs, shader packs, saves and screenshots folder, plus a live log view while the game is running and full control over memory, JVM arguments, resolution and Java path.\n\nMod loader installers and in-app mod/resource pack browsing are on the roadmap — this first release focuses on getting a rock-solid Vanilla launch experience right.",
-  "screenshots": [],
+  "screenshots": ["launcher.jpg"],
   "i18n": {
     "nl": {
       "name": "Minecraft-launcher",

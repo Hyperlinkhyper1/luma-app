@@ -11,6 +11,7 @@ import '../../../../sync/sync_scope.dart';
 import '../../../../sync/sync_service.dart';
 import '../../../converter/file_saver.dart';
 import 'cs2_dataset_repository.dart';
+import 'cs2_heatmap_card.dart';
 
 class Cs2DatasetView extends StatefulWidget {
   const Cs2DatasetView({super.key});
@@ -33,6 +34,9 @@ class _Cs2DatasetViewState extends State<Cs2DatasetView> {
   var _revision = 0;
   Cs2Outcome? _previous;
   Cs2Prediction? _prediction;
+  Cs2Heatmap? _heat;
+  var _heatLoading = false;
+  (Cs2DatasetRepository, String)? _heatFor;
   String? _error;
 
   @override
@@ -116,6 +120,7 @@ class _Cs2DatasetViewState extends State<Cs2DatasetView> {
       _prediction = null;
       _error = null;
     });
+    unawaited(_refreshHeat(repo, map));
     Cs2Prediction? prediction;
     var offline = false;
     String? error;
@@ -146,6 +151,51 @@ class _Cs2DatasetViewState extends State<Cs2DatasetView> {
       _offline = offline;
       _prediction = prediction;
       _error = error;
+    });
+  }
+
+  /// The heatmap does not depend on the previous round, so it reloads only
+  /// when the map or database changes.
+  Future<void> _refreshHeat(Cs2DatasetRepository repo, String map) async {
+    final personal = _personal;
+    if (cs2BombMapId(map) == null) {
+      _heatFor = null;
+      setState(() {
+        _heat = null;
+        _heatLoading = false;
+      });
+      return;
+    }
+    if (personal) {
+      _heatFor = null;
+      setState(() {
+        _heat = repo.personalHeatmaps[map];
+        _heatLoading = false;
+      });
+      return;
+    }
+    if (_heatFor == (repo, map) && (_heat != null || _heatLoading)) return;
+    _heatFor = (repo, map);
+    setState(() {
+      _heat = null;
+      _heatLoading = true;
+    });
+    Cs2Heatmap? heat;
+    if (repo.online) {
+      try {
+        heat = await repo.heatmap(map);
+      } catch (_) {
+        heat = null;
+      }
+    }
+    heat ??= repo.downloadedHeatmaps[map];
+    if (!mounted || _repo != repo || _map != map || _personal != personal) {
+      if (_heatFor == (repo, map)) _heatFor = null;
+      return;
+    }
+    setState(() {
+      _heat = heat;
+      _heatLoading = false;
     });
   }
 
@@ -393,6 +443,15 @@ class _Cs2DatasetViewState extends State<Cs2DatasetView> {
                       ),
                     ),
                   ),
+                  if (cs2BombMapId(_map) != null) ...[
+                    const SizedBox(height: 16),
+                    Cs2HeatmapCard(
+                      map: _map,
+                      heatmap: _heat,
+                      loading: _heatLoading,
+                      prediction: _loading ? null : prediction,
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   if (_personal) ...[
                     Wrap(

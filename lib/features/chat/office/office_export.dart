@@ -12,14 +12,16 @@ import 'office_document.dart';
 /// LibreOffice open without a repair prompt.
 ///
 /// [images] holds the bytes of the Word document's pictures by their
-/// [DocBlock.src]; a picture without bytes keeps only its caption.
+/// [DocBlock.src]; a picture without bytes keeps only its caption. [page]
+/// is the Word document's paper and margins.
 Uint8List exportOfficeDocument(
   OfficeDocument document, {
   Map<String, Uint8List> images = const {},
+  DocxPage page = const DocxPage(),
 }) {
   final media = <String, Uint8List>{};
   final parts = switch (document.kind) {
-    OfficeKind.docx => _docxParts(document, images, media),
+    OfficeKind.docx => _docxParts(document, images, media, page),
     OfficeKind.pptx => _pptxParts(document),
     OfficeKind.xlsx => _xlsxParts(document),
   };
@@ -33,6 +35,34 @@ Uint8List exportOfficeDocument(
     archive.addFile(ArchiveFile(entry.key, entry.value.length, entry.value));
   }
   return Uint8List.fromList(ZipEncoder().encode(archive));
+}
+
+/// A Word document's paper and margins in twentieths of a point. The
+/// default is A4 with 2.5 cm margins.
+class DocxPage {
+  const DocxPage({
+    this.width = 11906,
+    this.height = 16838,
+    this.top = 1417,
+    this.right = 1417,
+    this.bottom = 1417,
+    this.left = 1417,
+  });
+
+  final int width;
+  final int height;
+  final int top;
+  final int right;
+  final int bottom;
+  final int left;
+
+  int get textWidth => math.max(1440, width - left - right);
+
+  String get sectionXml =>
+      '<w:sectPr><w:pgSz w:w="$width" w:h="$height"'
+      '${width > height ? ' w:orient="landscape"' : ''}/>'
+      '<w:pgMar w:top="$top" w:right="$right" w:bottom="$bottom" w:left="$left" '
+      'w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>';
 }
 
 const _xmlHeader = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
@@ -97,6 +127,7 @@ Map<String, String> _docxParts(
   OfficeDocument document,
   Map<String, Uint8List> images,
   Map<String, Uint8List> media,
+  DocxPage page,
 ) {
   final numbered = <int>[];
   final body = StringBuffer();
@@ -128,17 +159,16 @@ Map<String, String> _docxParts(
           relId: relId,
           size: bytes == null ? null : imageSizeOf(bytes),
           id: ++pictureCount,
+          maxWidth: page.textWidth * 635,
         ),
       );
       continue;
     }
-    body.write(_docBlock(block, numbered.isEmpty ? 2 : numbered.last));
+    body.write(
+      _docBlock(block, numbered.isEmpty ? 2 : numbered.last, page.textWidth),
+    );
   }
-  body.write(
-    '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>'
-    '<w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" '
-    'w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>',
-  );
+  body.write(page.sectionXml);
   return {
     '[Content_Types].xml': _contentTypes(
       {
@@ -175,7 +205,11 @@ String _runs(String text, {bool bold = false}) => [
         '<w:t xml:space="preserve">${_esc(run.text)}</w:t></w:r>',
 ].join();
 
-String _docBlock(DocBlock block, int numberedId) => switch (block.type) {
+String _docBlock(
+  DocBlock block,
+  int numberedId,
+  int textWidth,
+) => switch (block.type) {
   DocBlockType.heading =>
     '<w:p><w:pPr><w:pStyle w:val="Heading${block.level.clamp(1, 3)}"/></w:pPr>${_runs(block.text)}</w:p>',
   DocBlockType.paragraph => '<w:p>${_runs(block.text)}</w:p>',
@@ -186,7 +220,7 @@ String _docBlock(DocBlock block, int numberedId) => switch (block.type) {
   DocBlockType.quote =>
     '<w:p><w:pPr><w:pStyle w:val="Quote"/></w:pPr>${_runs(block.text)}</w:p>',
   DocBlockType.pageBreak => '<w:p><w:r><w:br w:type="page"/></w:r></w:p>',
-  DocBlockType.table => _docTable(block.rows),
+  DocBlockType.table => _docTable(block.rows, textWidth),
   DocBlockType.image => _docPicture(block, relId: null, size: null, id: 1),
 };
 
@@ -194,9 +228,7 @@ const _wpNs =
     'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
 const _picNs = 'http://schemas.openxmlformats.org/drawingml/2006/picture';
 
-/// The page's text width (A4 less the margins) and the tallest a picture
-/// may be, in EMU.
-const _pictureMaxWidth = 9072 * 635;
+/// The tallest a picture may be, in EMU.
 const _pictureMaxHeight = 3240000;
 
 /// A picture centred on its own line, kept with the caption under it that
@@ -206,11 +238,12 @@ String _docPicture(
   required String? relId,
   required (int, int)? size,
   required int id,
+  int maxWidth = 9072 * 635,
 }) {
   final buffer = StringBuffer();
   if (relId != null) {
     final (pw, ph) = size ?? (4, 3);
-    var cx = _pictureMaxWidth;
+    var cx = maxWidth;
     var cy = (cx * ph / math.max(1, pw)).round();
     if (cy > _pictureMaxHeight) {
       cy = _pictureMaxHeight;
@@ -244,9 +277,9 @@ String _docPicture(
   return buffer.toString();
 }
 
-String _docTable(List<List<String>> rows) {
+String _docTable(List<List<String>> rows, [int textWidth = 9072]) {
   final columns = rows.fold(1, (m, r) => math.max(m, r.length));
-  final width = 9072 ~/ columns;
+  final width = textWidth ~/ columns;
   const border = 'w:val="single" w:sz="4" w:space="0" w:color="BFC7D5"';
   final buffer = StringBuffer(
     '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/>'

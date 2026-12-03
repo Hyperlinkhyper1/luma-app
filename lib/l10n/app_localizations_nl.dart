@@ -5816,6 +5816,24 @@ class LNl extends L {
       'Ideaal voor code, wiskunde, analyse en lastige problemen. Denkt langer na voordat het antwoordt.';
 
   @override
+  String assistantPromoTokensLeft(String tokens) {
+    return 'nog $tokens';
+  }
+
+  @override
+  String assistantPromoUsage(String tokens) {
+    return 'Tijdelijk: nog $tokens tokens';
+  }
+
+  @override
+  String assistantPromoBest(String date) {
+    return 'Beschikbaar tot $date. Gebruikt eigen tokens, niet je Luma-gebruikslimiet.';
+  }
+
+  @override
+  String get assistantPromoUsedUp => 'Op';
+
+  @override
   String get assistantModelBestLocal =>
       'Ideaal voor privégesprekken en offline werken. Kleiner dan de cloudmodellen, dus het kan zich in feiten vergissen.';
 
@@ -12855,6 +12873,50 @@ class LNl extends L {
 
   @override
   String get cs2DatasetSave => 'Rondes opslaan';
+
+  @override
+  String get cs2DatasetHeatmap => 'Heatmap van spelers';
+
+  @override
+  String get cs2DatasetHeatmapHelp =>
+      'Waar levende spelers stonden, elke 5 seconden van de lopende ronde gemeten.';
+
+  @override
+  String get cs2DatasetHeatBoth => 'Beide';
+
+  @override
+  String get cs2DatasetHeatT => 'T';
+
+  @override
+  String get cs2DatasetHeatCt => 'CT';
+
+  @override
+  String cs2DatasetHeatSamples(String samples, int replays) {
+    String _temp0 = intl.Intl.pluralLogic(
+      replays,
+      locale: localeName,
+      other: '$replays replays',
+      one: '1 replay',
+    );
+    return '$samples posities uit $_temp0';
+  }
+
+  @override
+  String get cs2DatasetHeatNone =>
+      'Nog geen posities voor deze map. Geïmporteerde replays voegen ze toe.';
+
+  @override
+  String get cs2DatasetHeatNoSide => 'Nog geen posities voor deze kant.';
+
+  @override
+  String get cs2DatasetHeatNoRadar =>
+      'Installeer CS2 op dit apparaat om de heatmap op de radar van de map te zien.';
+
+  @override
+  String get cs2DatasetHeatFewer => 'Minder';
+
+  @override
+  String get cs2DatasetHeatMore => 'Meer';
 
   @override
   String get aiUsageSidebarExpand => 'Zijbalk uitklappen';
@@ -25999,7 +26061,7 @@ class LNl extends L {
 
   @override
   String get sftpHostPairingInstructions =>
-      'Open op het andere apparaat de SFTP-plugin, voeg een site van het type \"luma-apparaat\" toe en vul in:';
+      'Open op het andere apparaat deze plug-in, druk op Verbinding toevoegen, kies \"Ander luma-apparaat\" en vul in:';
 
   @override
   String get sftpHostNoNetwork => 'Geen netwerkverbinding';
@@ -26024,7 +26086,7 @@ class LNl extends L {
 
   @override
   String get sftpHostSetupSubtitle =>
-      'Deel één map via je netwerk. Het andere apparaat opent die in zijn eigen tabblad Servers.';
+      'Deel één map via je netwerk. Het andere apparaat opent die via zijn eigen tabblad Verbinden.';
 
   @override
   String get sftpHostFolderLabel => 'Te delen map';
@@ -26348,7 +26410,7 @@ class LNl extends L {
 
   @override
   String get sftpThisDeviceCredentialsHelp =>
-      'Open op het andere apparaat de SFTP-plugin, tik op Nieuwe site, kies \"luma-apparaat\" en vul deze in.';
+      'Open op het andere apparaat deze plug-in, druk op Verbinding toevoegen, kies \"Ander luma-apparaat\" en vul deze gegevens in.';
 
   @override
   String get sftpThisDeviceUserNameNote =>
@@ -26437,7 +26499,7 @@ class LNl extends L {
 
   @override
   String get sftpThisDeviceLifetimeNote =>
-      'Dit apparaat is alleen bereikbaar zolang dit scherm open is. Ga terug, of zet luma op de achtergrond, dan sluit de luisteraar en wordt elk verbonden apparaat midden in een overdracht verbroken. Gebruik in plaats daarvan het tabblad Host wanneer een overdracht moet doorlopen terwijl je iets anders doet. De twee apparaten komen via het koppelwachtwoord tot een sleutel en versleutelen alles tussen hen; de servers van luma spelen geen rol en zien nooit de map, het wachtwoord of de bestanden.';
+      'Dit apparaat is alleen bereikbaar zolang dit scherm open is. Ga terug, of zet luma op de achtergrond, dan sluit de luisteraar en wordt elk verbonden apparaat midden in een overdracht verbroken. Gebruik in plaats daarvan het tabblad Delen wanneer een overdracht moet doorlopen terwijl je iets anders doet. De twee apparaten komen via het koppelwachtwoord tot een sleutel en versleutelen alles tussen hen; de servers van luma spelen geen rol en zien nooit de map, het wachtwoord of de bestanden.';
 
   @override
   String get sftpHostKeyChangedTitle =>
@@ -26497,7 +26559,7 @@ class LNl extends L {
 
   @override
   String sftpQuickConnectFound(String address) {
-    return 'Gevonden op dit netwerk op $address. Typ de poort en het koppelwachtwoord dat op het tabblad Host of het scherm Dit apparaat staat.';
+    return 'Gevonden op dit netwerk op $address. Typ de poort en het koppelwachtwoord die op het tabblad Delen of het scherm Dit apparaat van dat apparaat staan.';
   }
 
   @override
@@ -26633,7 +26695,7 @@ class LNl extends L {
 
   @override
   String get sftpTypeDevicePasswordHint =>
-      'Typ het wachtwoord dat op het tabblad Host van dat apparaat staat.';
+      'Typ het wachtwoord dat op het tabblad Delen van dat apparaat staat.';
 
   @override
   String sftpSigningInAs(String username, String host) {
@@ -26766,22 +26828,22 @@ class LNl extends L {
       'Ze verdwijnen ook uit de gedeelde map op je andere apparaten de volgende keer dat ze verbinding maken.';
 
   @override
-  String get sftpSiteManager => 'Sitebeheer';
+  String get sftpSiteManager => 'Opgeslagen verbindingen';
 
   @override
   String get sftpDisconnect => 'Verbreken';
 
   @override
-  String get sftpHostThisDevice => 'Dit apparaat hosten';
+  String get sftpHostThisDevice => 'Dit apparaat delen';
 
   @override
   String get sftpMyDevices => 'Mijn apparaten';
 
   @override
-  String get sftpServers => 'Servers';
+  String get sftpServers => 'Verbinden';
 
   @override
-  String get sftpHost => 'Host';
+  String get sftpHost => 'Delen';
 
   @override
   String get sftpSharingFolderNote =>
@@ -26789,7 +26851,7 @@ class LNl extends L {
 
   @override
   String get sftpHostIdleNote =>
-      'Laat een ander apparaat via je netwerk verbinding maken met dit apparaat.';
+      'Laat een ander apparaat via je wifi een map op dit apparaat openen.';
 
   @override
   String get sftpDevicesNote =>
@@ -26797,7 +26859,7 @@ class LNl extends L {
 
   @override
   String get sftpServersNote =>
-      'Verbind met je eigen server. Er loopt niets via luma.';
+      'Open bestanden op een server of op je andere apparaten.';
 
   @override
   String sftpConnectedTo(String endpoint) {
@@ -27001,11 +27063,11 @@ class LNl extends L {
       'Ongeldige momentopname van SFTP-sites.';
 
   @override
-  String get sftpNearbyTitle => 'Op dit netwerk';
+  String get sftpNearbyTitle => 'Apparaten in de buurt';
 
   @override
   String get sftpNearbyEmpty =>
-      'Op dit netwerk host op dit moment geen luma-apparaat. Open op het andere apparaat het tabblad Host of Dit apparaat, dan verschijnt het hier.';
+      'Er deelt nu geen ander luma-apparaat. Open deze plug-in op het andere apparaat en ga naar Delen, dan verschijnt het hier.';
 
   @override
   String sftpNearbyOtherVersion(String address) {
@@ -27013,38 +27075,74 @@ class LNl extends L {
   }
 
   @override
-  String get sftpSiteNoServersTitle => 'Nog geen servers';
+  String get sftpSiteNew => 'Verbinding toevoegen';
 
   @override
-  String get sftpSiteNoServersBody =>
-      'Een site is één opgeslagen server: de hostnaam, gebruikersnaam, het wachtwoord en de poort. luma verbindt er rechtstreeks vanaf dit apparaat mee. Wil je de andere kant op, zodat een ander apparaat met dit apparaat verbindt, open dan Dit apparaat.';
+  String get sftpTitle => 'Bestandsoverdracht';
 
   @override
-  String get sftpSiteNew => 'Nieuwe site';
+  String get sftpStartTitle => 'Wat wil je doen?';
 
   @override
-  String get sftpSiteManagerTitle => 'Sitebeheer';
+  String get sftpStartSubtitle =>
+      'Kies er een om te beginnen. Je kunt altijd terugkomen voor de rest.';
+
+  @override
+  String get sftpStartServerTitle => 'Bestanden op een server openen';
+
+  @override
+  String get sftpStartServerBody =>
+      'Je hebt een adres, gebruikersnaam en wachtwoord voor een webhost, NAS of Raspberry Pi.';
+
+  @override
+  String get sftpStartDeviceTitle => 'Bestanden op mijn andere apparaat openen';
+
+  @override
+  String get sftpStartDeviceBody =>
+      'Blader door een map op je laptop, pc of telefoon. Daar moet luma ook open staan.';
+
+  @override
+  String get sftpStartShareTitle =>
+      'Een ander apparaat bestanden hierop laten openen';
+
+  @override
+  String get sftpStartShareBody =>
+      'Kies een map en typ de gegevens die dit apparaat toont over op het andere.';
+
+  @override
+  String get sftpStartSyncTitle => 'Een map gelijk houden op al mijn apparaten';
+
+  @override
+  String get sftpStartSyncBody =>
+      'Alles wat je erin zet verschijnt op je andere luma-apparaten op hetzelfde netwerk.';
+
+  @override
+  String get sftpThisDeviceTooltip =>
+      'Laat zien wat een ander apparaat nodig heeft om hiermee te verbinden';
+
+  @override
+  String get sftpSiteManagerTitle => 'Opgeslagen verbindingen';
 
   @override
   String get sftpSiteManagerSubtitle =>
-      'Je servers, alleen op dit apparaat opgeslagen.';
+      'Plekken waar je bestanden opent. Alleen op dit apparaat bewaard.';
 
   @override
   String get sftpPrivacyNote =>
-      'Verbindingen gaan rechtstreeks van dit apparaat naar je server. Er loopt niets via een luma-server, en opgeslagen wachtwoorden blijven hier versleuteld. Ze worden nooit gesynchroniseerd.';
+      'Bestanden gaan rechtstreeks van dit apparaat naar de andere kant. Er loopt niets via een luma-server, en opgeslagen wachtwoorden blijven versleuteld op dit apparaat. Ze worden nooit gesynchroniseerd.';
 
   @override
   String get sftpPasswordSavedTooltip =>
       'Wachtwoord opgeslagen, versleuteld op dit apparaat';
 
   @override
-  String get sftpEditSiteTooltip => 'Site bewerken';
+  String get sftpEditSiteTooltip => 'Bewerken';
 
   @override
-  String get sftpRemoveSiteTooltip => 'Site verwijderen';
+  String get sftpRemoveSiteTooltip => 'Verwijderen';
 
   @override
-  String get sftpEditSiteTitle => 'Site bewerken';
+  String get sftpEditSiteTitle => 'Verbinding bewerken';
 
   @override
   String get sftpChoosePrivateKey => 'Kies een privésleutel';
@@ -27060,21 +27158,21 @@ class LNl extends L {
       'Kies het privésleutelbestand waarmee je wilt inloggen.';
 
   @override
-  String get sftpEndpointQuestion => 'Wat er aan de andere kant staat';
+  String get sftpEndpointQuestion => 'Waarmee maak je verbinding?';
 
   @override
-  String get sftpTransportSshServer => 'SSH-server';
+  String get sftpTransportSshServer => 'Een server';
 
   @override
-  String get sftpTransportLumaDevice => 'luma-apparaat';
+  String get sftpTransportLumaDevice => 'Ander luma-apparaat';
 
   @override
   String get sftpLumaDeviceHint =>
-      'Een ander apparaat met luma waarop hosten aanstaat. Lees het adres, de poort en het koppelwachtwoord af op het tabblad Host daarvan.';
+      'Je eigen laptop, pc of telefoon met luma open. Ga daar naar Delen (of Dit apparaat) en neem het adres, de poort en het koppelwachtwoord over.';
 
   @override
   String get sftpSshServerHint =>
-      'Elke server die SSH spreekt: een VPS, een NAS, een Pi.';
+      'Een webhost, NAS, Raspberry Pi of andere computer waar je via SSH op inlogt. Wie hem beheert geeft je het adres, de gebruikersnaam en het wachtwoord.';
 
   @override
   String get sftpSiteNameHintLuma => 'Mijn laptop';
@@ -27083,7 +27181,7 @@ class LNl extends L {
   String get sftpSiteNameHintServer => 'Mijn VPS';
 
   @override
-  String get sftpSiteFieldHost => 'Host';
+  String get sftpSiteFieldHost => 'Serveradres';
 
   @override
   String get sftpSiteHostHint => 'example.com of 203.0.113.10';
@@ -27124,7 +27222,7 @@ class LNl extends L {
       'Versleuteld op dit apparaat. Vink uit en luma vraagt het elke keer dat je verbindt.';
 
   @override
-  String get sftpOpenFolderOnConnect => 'Deze map openen bij verbinden';
+  String get sftpOpenFolderOnConnect => 'Beginnen in deze map';
 
   @override
   String get sftpLumaFolderHint => '/photos (optioneel)';
@@ -27133,7 +27231,7 @@ class LNl extends L {
   String get sftpSftpFolderHint => '/var/www (optioneel)';
 
   @override
-  String get sftpSaveSite => 'Site opslaan';
+  String get sftpSaveSite => 'Opslaan';
 
   @override
   String get sftpNoKeyChosen => 'Geen privésleutel gekozen';
@@ -43007,6 +43105,12 @@ class LNl extends L {
   String get modelViewerLoadRepository => 'Modellen laden';
 
   @override
+  String get modelViewerRecent => 'Recente repository\'s';
+
+  @override
+  String get modelViewerForgetRecent => 'Verwijderen uit recent';
+
+  @override
   String get modelViewerEmptyTitle => 'Open een GitHub-repository';
 
   @override
@@ -44404,4 +44508,144 @@ class LNl extends L {
 
   @override
   String get notesAiActionChecklist => 'Omzetten naar checklist';
+
+  @override
+  String get navHoldStillToMove =>
+      'Houd stil om te verplaatsen: beweeg de aanwijzer niet tot het pictogram omhoog komt.';
+
+  @override
+  String get notesEditorTabLayout => 'Indeling';
+
+  @override
+  String get notesPageDialogTitle => 'Kies een paginaformaat';
+
+  @override
+  String get notesPageDialogHint =>
+      'Kies het papier waarop deze notitie staat. Je kunt dit later wijzigen onder Indeling.';
+
+  @override
+  String get notesPageDialogCreate => 'Notitie maken';
+
+  @override
+  String get notesPagePortrait => 'Staand';
+
+  @override
+  String get notesPageLandscape => 'Liggend';
+
+  @override
+  String get notesEditorPageSize => 'Formaat';
+
+  @override
+  String get notesEditorOrientation => 'Afdrukstand';
+
+  @override
+  String get notesEditorMargins => 'Marges';
+
+  @override
+  String get notesMarginsNormal => 'Normaal';
+
+  @override
+  String get notesMarginsNarrow => 'Smal';
+
+  @override
+  String get notesMarginsModerate => 'Gemiddeld';
+
+  @override
+  String get notesMarginsWide => 'Breed';
+
+  @override
+  String get notesPaperLetter => 'Letter';
+
+  @override
+  String get notesPaperLegal => 'Legal';
+
+  @override
+  String get notesPaperTabloid => 'Tabloid';
+
+  @override
+  String get notesPaperExecutive => 'Executive';
+
+  @override
+  String notesEditorPageOf(int current, int total) {
+    return 'Pagina $current van $total';
+  }
+
+  @override
+  String get notesEditorCut => 'Knippen (Ctrl+X)';
+
+  @override
+  String get notesEditorCopy => 'Kopiëren (Ctrl+C)';
+
+  @override
+  String get notesEditorPaste => 'Plakken (Ctrl+V)';
+
+  @override
+  String get notesEditorFormatPainter =>
+      'Opmaak kopiëren: neem deze opmaak over en selecteer daarna tekst om hem toe te passen';
+
+  @override
+  String get notesEditorGrowFont => 'Tekengrootte vergroten';
+
+  @override
+  String get notesEditorShrinkFont => 'Tekengrootte verkleinen';
+
+  @override
+  String get notesEditorChangeCase => 'Hoofdlettergebruik wijzigen';
+
+  @override
+  String get notesCaseSentence => 'Zoals in een zin.';
+
+  @override
+  String get notesCaseLower => 'kleine letters';
+
+  @override
+  String get notesCaseUpper => 'HOOFDLETTERS';
+
+  @override
+  String get notesCaseCapitalize => 'Elk Woord Met Een Hoofdletter';
+
+  @override
+  String get notesCaseToggle => 'hOOFDLETTERS wISSELEN';
+
+  @override
+  String get notesEditorRuler => 'Liniaal';
+
+  @override
+  String get notesEditorNavigation => 'Navigatie';
+
+  @override
+  String get notesEditorNavigationTooltip =>
+      'Navigatiedeelvenster: spring tussen koppen';
+
+  @override
+  String get notesEditorNavigationEmpty =>
+      'Koppen die je toevoegt, verschijnen hier.';
+
+  @override
+  String get notesEditorFocusMode => 'Focus';
+
+  @override
+  String get notesEditorFocusModeTooltip =>
+      'Focusmodus: verberg het lint (Esc om te stoppen)';
+
+  @override
+  String get notesEditorExitFocus => 'Focus verlaten';
+
+  @override
+  String get notesEditorExport => 'Exporteren';
+
+  @override
+  String get notesExportWord => 'Word-document (.docx)';
+
+  @override
+  String get notesExportMarkdown => 'Markdown (.md)';
+
+  @override
+  String get notesExportText => 'Platte tekst (.txt)';
+
+  @override
+  String get notesExportSaved => 'Notitie geëxporteerd';
+
+  @override
+  String get notesExportFailed => 'Kon het bestand niet opslaan.';
 }

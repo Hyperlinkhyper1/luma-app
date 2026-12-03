@@ -1,14 +1,16 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_quill/quill_delta.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../l10n/app_localizations.dart';
 import '../../settings/settings_controller.dart';
@@ -19,11 +21,14 @@ import 'note_ai.dart';
 import 'note_ai_panel.dart';
 import 'note_document.dart';
 import 'note_embeds.dart';
+import 'note_export.dart';
 import 'note_markdown.dart';
+import 'note_page_dialog.dart';
+import 'note_page_setup.dart';
+import 'note_text_case.dart';
 import 'note_view.dart';
 import 'notes_repository.dart';
 
-const double _pageWidth = 816;
 const double _baseFontSize = 16;
 const List<int> _fontSizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72];
 
@@ -126,10 +131,17 @@ class _LinkIntent extends Intent {
   const _LinkIntent();
 }
 
-enum _RibbonTab { home, insert, view }
+enum _RibbonTab { home, insert, layout, view }
 
-/// A note opened as a document: a tabbed ribbon (Home, Insert, View) over a
-/// page, with a word count underneath. Edits save on their own shortly after
+/// A heading in the navigation pane: where it starts, its level and text.
+typedef _Heading = ({int offset, int level, String text});
+
+/// Inline formatting the format painter never copies: a link belongs to the
+/// text it points from.
+const Set<String> _unpaintedKeys = {'link'};
+
+/// A note opened as a document: a tabbed ribbon (Home, Insert, Layout, View)
+/// over a page of the note's paper size, with page and word counts underneath. Edits save on their own shortly after
 /// typing stops, on Ctrl+S, and when the editor closes.
 class NoteEditor extends StatefulWidget {
   const NoteEditor({
@@ -138,6 +150,7 @@ class NoteEditor extends StatefulWidget {
     required this.onSave,
     required this.onClose,
     required this.onDelete,
+    this.onPageSetup,
     this.ai,
   });
 
@@ -145,6 +158,9 @@ class NoteEditor extends StatefulWidget {
   final void Function(String title, List<Map<String, Object?>> rich) onSave;
   final VoidCallback onClose;
   final VoidCallback onDelete;
+
+  /// Saves a new paper size, orientation or margins for the note.
+  final ValueChanged<NotePageSetup>? onPageSetup;
 
   /// Writes text for the AI side panel. Without it the panel's button is
   /// hidden.
@@ -220,6 +236,19 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   List<int> _matches = const [];
   int _matchIndex = -1;
   int? _replacedCount;
+
+  late NotePageSetup _pageSetup = widget.note.page ?? const NotePageSetup();
+  final ValueNotifier<(int, int)> _pages = ValueNotifier((0, 0));
+  int _pageCount = 1;
+  double? _layoutPageHeight;
+  double _layoutPadTop = 0;
+  bool _caretPageScheduled = false;
+  final ValueNotifier<List<_Heading>> _headings = ValueNotifier(const []);
+
+  /// The inline formatting the format painter is carrying, or null when it
+  /// is off.
+  Map<String, Object?>? _painter;
+  bool _focusMode = false;
 
   bool _aiOpen = false;
   NoteAiSession? _aiSession;
@@ -352,6 +381,8 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     _scroll.dispose();
     _saveState.dispose();
     _counts.dispose();
+    _pages.dispose();
+    _headings.dispose();
     _findText.dispose();
     _replaceText.dispose();
     _findFocus.dispose();
@@ -364,6 +395,10 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     if (ModalRoute.of(context)?.isCurrent == false) return false;
     if (_findOpen) {
       _closeFind();
+      return true;
+    }
+    if (_focusMode) {
+      setState(() => _focusMode = false);
       return true;
     }
     if (_aiOpen) {
@@ -409,6 +444,29 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
       RegExp(r'\S+').allMatches(text).length,
       text.replaceAll('\n', '').length,
     );
+    final headings = _readHeadings();
+    if (!listEquals(headings, _headings.value)) _headings.value = headings;
+  }
+
+  List<_Heading> _readHeadings() => [
+    for (final node in _controller.document.root.children)
+      if (node is Line &&
+          node.style.attributes[Attribute.header.key]?.value is int &&
+          node.toPlainText().trim().isNotEmpty)
+        (
+          offset: node.documentOffset,
+          level: node.style.attributes[Attribute.header.key]!.value as int,
+          text: node.toPlainText().trim(),
+        ),
+  ];
+
+  void _jumpTo(int offset) {
+    _controller.updateSelection(
+      TextSelection.collapsed(offset: offset),
+      ChangeSource.local,
+    );
+    _focus.requestFocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(offset));
   }
 
   void _save() {
@@ -506,6 +564,210 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
           .replaceAll(Embed.kObjectReplacementCharacter, '');
     }
     if (_selectedText.value != text) _selectedText.value = text;
+    _scheduleCaretPage();
+  }
+
+  // ---- Pages ----------------------------------------------------------------
+
+  void _setPageSetup(NotePageSetup setup) {
+    if (setup == _pageSetup) return;
+    setState(() => _pageSetup = setup);
+    widget.onPageSetup?.call(setup);
+  }
+
+  void _onPages(int count) {
+    _pageCount = count;
+    _updateCaretPage();
+  }
+
+  void _scheduleCaretPage() {
+    if (_caretPageScheduled) return;
+    _caretPageScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _caretPageScheduled = false;
+      if (mounted) _updateCaretPage();
+    });
+  }
+
+  /// Which page the caret is on, for the status bar's "Page 2 of 5".
+  void _updateCaretPage() {
+    final pageHeight = _layoutPageHeight;
+    if (pageHeight == null || pageHeight <= 0) {
+      _pages.value = (0, 0);
+      return;
+    }
+    var current = 1;
+    final render = _editorKey.currentState?.renderEditor;
+    final sel = _controller.selection;
+    if (render != null && render.attached && render.hasSize && sel.isValid) {
+      final offset = sel.extentOffset.clamp(0, _controller.document.length - 1);
+      final rect = render.getLocalRectForCaret(TextPosition(offset: offset));
+      current = ((rect.top + _layoutPadTop) / pageHeight).floor() + 1;
+    }
+    _pages.value = (current.clamp(1, _pageCount), _pageCount);
+  }
+
+  // ---- Clipboard, format painter, case --------------------------------------
+
+  void _clipboard({required bool copy}) {
+    // ignore: experimental_member_use
+    _controller.clipboardSelection(copy);
+    _focus.requestFocus();
+  }
+
+  Future<void> _paste() async {
+    _focus.requestFocus();
+    // ignore: experimental_member_use
+    await _controller.clipboardPaste();
+  }
+
+  /// Picks up the formatting at the caret, or puts the painter down again.
+  void _togglePainter() {
+    if (_painter != null) {
+      setState(() => _painter = null);
+      _focus.requestFocus();
+      return;
+    }
+    final style = _controller.getSelectionStyle();
+    setState(() {
+      _painter = {
+        for (final a in style.attributes.values)
+          if (a.scope == AttributeScope.inline &&
+              !_unpaintedKeys.contains(a.key))
+            a.key: a.value,
+      };
+    });
+    _focus.requestFocus();
+  }
+
+  /// Once text has been selected with the painter up, it takes the carried
+  /// formatting in place of its own, and the painter goes down.
+  void _onPagePointerUp(PointerUpEvent event) {
+    if (_painter == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final painter = _painter;
+      final sel = _controller.selection;
+      if (!mounted || painter == null || !sel.isValid || sel.isCollapsed) {
+        return;
+      }
+      final keys = <String>{...painter.keys};
+      for (final style in _controller.getAllSelectionStyles()) {
+        for (final a in style.attributes.values) {
+          if (a.scope == AttributeScope.inline &&
+              !_unpaintedKeys.contains(a.key)) {
+            keys.add(a.key);
+          }
+        }
+      }
+      for (final key in keys) {
+        final attribute = Attribute.fromKeyValue(key, painter[key]);
+        if (attribute != null) {
+          _controller.formatText(sel.start, sel.end - sel.start, attribute);
+        }
+      }
+      _controller.updateSelection(sel, ChangeSource.local);
+      setState(() => _painter = null);
+    });
+  }
+
+  /// Re-cases the selection, or the word at the caret, keeping every run's
+  /// formatting.
+  void _changeCase(NoteTextCase mode) {
+    final doc = _controller.document;
+    final plain = doc.toPlainText();
+    final sel = _controller.selection;
+    if (!sel.isValid) return;
+    final last = doc.length - 1;
+    var start = sel.start.clamp(0, last);
+    var end = sel.end.clamp(start, last);
+    final wordChar = RegExp(r"[\p{L}\p{N}'’]", unicode: true);
+    if (start == end) {
+      while (start > 0 && wordChar.hasMatch(plain[start - 1])) {
+        start--;
+      }
+      while (end < last && wordChar.hasMatch(plain[end])) {
+        end++;
+      }
+      if (start == end) return;
+    }
+    var before = start - 1;
+    while (before >= 0 && plain[before] == ' ') {
+      before--;
+    }
+    final sentenceStart = before < 0 || '.!?\n'.contains(plain[before]);
+    final wordStart = start == 0 || !wordChar.hasMatch(plain[start - 1]);
+
+    final pieces = <(String? text, int length, Map<String, dynamic>? attrs)>[];
+    for (final op in doc.toDelta().slice(start, end).toList()) {
+      final data = op.data;
+      if (data is! String) {
+        pieces.add((null, op.length ?? 1, null));
+        continue;
+      }
+      for (final m in RegExp(r'\n|[^\n]+').allMatches(data)) {
+        pieces.add((m.group(0)!, m.group(0)!.length, op.attributes));
+      }
+    }
+    final texts = [for (final p in pieces) p.$1 ?? ''];
+    final changed = changeNoteCase(
+      texts,
+      mode,
+      sentenceStart: sentenceStart,
+      wordStart: wordStart,
+    );
+    final delta = Delta()..retain(start);
+    var length = 0;
+    var edited = false;
+    for (var i = 0; i < pieces.length; i++) {
+      final (text, size, attrs) = pieces[i];
+      if (text == null || text == '\n' || changed[i] == text) {
+        delta.retain(size);
+        length += size;
+        continue;
+      }
+      delta
+        ..delete(size)
+        ..insert(changed[i], attrs);
+      length += changed[i].length;
+      edited = true;
+    }
+    if (edited) {
+      _controller.compose(delta, _controller.selection, ChangeSource.local);
+    }
+    _controller.updateSelection(
+      TextSelection(baseOffset: start, extentOffset: start + length),
+      ChangeSource.local,
+    );
+    _focus.requestFocus();
+  }
+
+  // ---- Export ---------------------------------------------------------------
+
+  Future<void> _export(NoteExportFormat format) async {
+    _save();
+    final t = L.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final bytes = NoteExport.encode(
+      format,
+      title: _title.text,
+      lines: NoteDocument.parse(_currentRich()),
+      page: _pageSetup,
+    );
+    final mobile = !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+    try {
+      final target = await FilePicker.saveFile(
+        dialogTitle: t.notesEditorExport,
+        fileName: NoteExport.fileName(_title.text, format),
+        type: FileType.custom,
+        allowedExtensions: [format.extension],
+        bytes: mobile ? bytes : null,
+      );
+      if (target == null) return;
+      if (!mobile) await File(target).writeAsBytes(bytes, flush: true);
+      messenger?.showSnackBar(SnackBar(content: Text(t.notesExportSaved)));
+    } catch (_) {
+      messenger?.showSnackBar(SnackBar(content: Text(t.notesExportFailed)));
+    }
   }
 
   void _toggleAi() {
@@ -1045,12 +1307,20 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
             _zoomBy(-1),
         const SingleActivator(LogicalKeyboardKey.digit0, control: true): () =>
             _setView(view.copyWith(zoom: 1)),
+        const SingleActivator(LogicalKeyboardKey.escape): () {
+          if (_painter != null) {
+            setState(() => _painter = null);
+          } else if (_focusMode) {
+            setState(() => _focusMode = false);
+          }
+        },
       },
       child: Focus(
         focusNode: _embedFocusParent,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (!_focusMode)
             Container(
               decoration: BoxDecoration(
                 color: luma.surface,
@@ -1075,6 +1345,15 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
                       onInsertText: _insertText,
                       onPicture: _insertPicture,
                       onTable: _insertTable,
+                      pageSetup: _pageSetup,
+                      onPageSetup: _setPageSetup,
+                      painterActive: _painter != null,
+                      onPainter: _togglePainter,
+                      onCut: () => _clipboard(copy: false),
+                      onCopy: () => _clipboard(copy: true),
+                      onPaste: _paste,
+                      onChangeCase: _changeCase,
+                      onFocusMode: () => setState(() => _focusMode = true),
                     ),
                   ),
                   if (_findOpen) ...[
@@ -1085,7 +1364,12 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
               ),
             ),
             Expanded(
-              child: _withAiPanel(luma, _page(luma, view, palette)),
+              child: _withNavigation(
+                luma,
+                t,
+                view,
+                _withAiPanel(luma, _withFocusExit(t, _page(luma, view, palette))),
+              ),
             ),
             _statusBar(luma, t, view),
           ],
@@ -1143,6 +1427,18 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
             active: _aiOpen,
             onTap: _toggleAi,
           ),
+        _IconMenu(
+          icon: Icons.file_download_outlined,
+          tooltip: t.notesEditorExport,
+          items: () => [
+            for (final (format, label) in [
+              (NoteExportFormat.word, t.notesExportWord),
+              (NoteExportFormat.markdown, t.notesExportMarkdown),
+              (NoteExportFormat.text, t.notesExportText),
+            ])
+              _MenuEntry(label: label, onTap: () => _export(format)),
+          ],
+        ),
         _RibbonButton(
           icon: Icons.delete_outline_rounded,
           tooltip: t.commonDelete,
@@ -1159,6 +1455,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
         for (final (tab, label) in [
           (_RibbonTab.home, t.notesEditorTabHome),
           (_RibbonTab.insert, t.notesEditorTabInsert),
+          (_RibbonTab.layout, t.notesEditorTabLayout),
           (_RibbonTab.view, t.notesEditorTabView),
         ])
           _TabLabel(
@@ -1306,8 +1603,71 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     );
   }
 
+  /// The navigation pane beside the page: every heading, the one the caret
+  /// is under marked, a tap away. Hidden on narrow windows.
+  Widget _withNavigation(
+    LumaPalette luma,
+    L t,
+    NoteViewPrefs view,
+    Widget child,
+  ) {
+    if (!view.showNavigation || _focusMode) return child;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 760) return child;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: 240,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: luma.surface,
+                  border: Border(right: BorderSide(color: luma.border)),
+                ),
+                child: _NavigationPane(
+                  headings: _headings,
+                  controller: _controller,
+                  onJump: _jumpTo,
+                  onClose: () =>
+                      _setView(view.copyWith(showNavigation: false)),
+                ),
+              ),
+            ),
+            Expanded(child: child),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _withFocusExit(L t, Widget page) {
+    if (!_focusMode) return page;
+    return Stack(
+      children: [
+        Positioned.fill(child: page),
+        Positioned(
+          top: 10,
+          right: 14,
+          child: Material(
+            color: context.luma.surface,
+            elevation: 2,
+            borderRadius: BorderRadius.circular(8),
+            child: _RibbonButton(
+              icon: Icons.close_fullscreen_rounded,
+              label: t.notesEditorExitFocus,
+              tooltip: t.notesEditorExitFocus,
+              onTap: () => setState(() => _focusMode = false),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _page(LumaPalette luma, NoteViewPrefs view, NotePagePalette palette) {
     final editor = _editorFor(palette);
+    final setup = _pageSetup;
     return LayoutBuilder(
       builder: (context, constraints) {
         final zoom = view.zoom;
@@ -1315,25 +1675,102 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
         final framed = !narrow && view.layout == NoteLayout.print;
         final margin = framed ? 28.0 : 0.0;
         final width = framed
-            ? (constraints.maxWidth - margin * 2).clamp(0.0, _pageWidth * zoom)
+            ? (constraints.maxWidth - margin * 2).clamp(
+                0.0,
+                setup.widthPx * zoom,
+              )
             : constraints.maxWidth;
+        // How big the page is drawn: the zoom, unless the window is too
+        // narrow for the whole sheet, when it shrinks to fit.
+        final scale = framed ? width / setup.widthPx : zoom;
+        final pageHeight = setup.heightPx * scale;
         final padding = narrow
             ? const EdgeInsets.fromLTRB(18, 16, 18, 40)
             : framed
-            ? EdgeInsets.symmetric(
-                horizontal: (width < 700 ? 44 : 72) * zoom,
-                vertical: 56 * zoom,
-              )
+            ? setup.marginsPx * scale
             : const EdgeInsets.fromLTRB(48, 28, 48, 60);
-        final minHeight = (constraints.maxHeight - margin * 2).clamp(
-          0.0,
-          double.infinity,
-        );
+        final hadPages = _layoutPageHeight != null;
+        _layoutPageHeight = framed ? pageHeight : null;
+        _layoutPadTop = padding.top;
+        if (hadPages != framed) _scheduleCaretPage();
         final paperFill = view.page == NotePageColor.theme
             ? const BoxDecoration()
             : BoxDecoration(color: palette.paper);
         final mq = MediaQuery.of(context);
-        return Container(
+        final content = Padding(
+          padding: padding,
+          child: MediaQuery(
+            data: mq.copyWith(
+              textScaler: TextScaler.linear(mq.textScaler.scale(1) * zoom),
+            ),
+            // Superscript and subscript characters are drawn as separate
+            // Text widgets that take their colour from here, not from the
+            // editor's styles.
+            child: DefaultTextStyle.merge(
+              style: TextStyle(color: palette.text),
+              child: editor,
+            ),
+          ),
+        );
+        final Widget sheet;
+        if (framed) {
+          sheet = Stack(
+            children: [
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _focusEnd,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: palette.paper,
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(
+                        color: view.page == NotePageColor.theme
+                            ? luma.border
+                            : palette.border.withValues(alpha: 0.5),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.18),
+                          blurRadius: 18,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: CustomPaint(
+                      painter: _PageBreakPainter(
+                        pageHeight: pageHeight,
+                        line: palette.border,
+                        label: palette.muted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              _PagedSheet(
+                pageHeight: pageHeight,
+                onPages: _onPages,
+                child: content,
+              ),
+            ],
+          );
+        } else {
+          sheet = ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _focusEnd,
+                  ),
+                ),
+                content,
+              ],
+            ),
+          );
+        }
+        final scroller = Container(
           color: framed ? null : paperFill.color,
           child: SingleChildScrollView(
             controller: _scroll,
@@ -1341,67 +1778,38 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
             child: Listener(
               behavior: HitTestBehavior.translucent,
               onPointerSignal: _onPointerSignal,
-              child: Center(
-                child: SizedBox(
-                  width: width,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: minHeight),
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: _focusEnd,
-                            child: DecoratedBox(
-                              decoration: framed
-                                  ? BoxDecoration(
-                                      color: palette.paper,
-                                      borderRadius: BorderRadius.circular(4),
-                                      border: Border.all(
-                                        color: view.page == NotePageColor.theme
-                                            ? luma.border
-                                            : palette.border.withValues(
-                                                alpha: 0.5,
-                                              ),
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(
-                                            alpha: 0.18,
-                                          ),
-                                          blurRadius: 18,
-                                          offset: const Offset(0, 6),
-                                        ),
-                                      ],
-                                    )
-                                  : const BoxDecoration(),
-                            ),
-                          ),
-                        ),
-                        Padding(
-                          padding: padding,
-                          child: MediaQuery(
-                            data: mq.copyWith(
-                              textScaler: TextScaler.linear(
-                                mq.textScaler.scale(1) * zoom,
-                              ),
-                            ),
-                            // Superscript and subscript characters are drawn
-                            // as separate Text widgets that take their colour
-                            // from here, not from the editor's styles.
-                            child: DefaultTextStyle.merge(
-                              style: TextStyle(color: palette.text),
-                              child: editor,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+              onPointerUp: _onPagePointerUp,
+              child: Center(child: SizedBox(width: width, child: sheet)),
+            ),
+          ),
+        );
+        if (!framed || !view.showRuler) return scroller;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              height: 24,
+              decoration: BoxDecoration(
+                color: luma.surface,
+                border: Border(bottom: BorderSide(color: luma.border)),
+              ),
+              alignment: Alignment.center,
+              child: SizedBox(
+                width: width,
+                height: 18,
+                child: CustomPaint(
+                  painter: _RulerPainter(
+                    setup: setup,
+                    scale: scale,
+                    paper: luma.background,
+                    margin: luma.border.withValues(alpha: 0.6),
+                    tick: luma.textMuted,
                   ),
                 ),
               ),
             ),
-          ),
+            Expanded(child: scroller),
+          ],
         );
       },
     );
@@ -1427,6 +1835,18 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     ),
     child: Row(
       children: [
+        ValueListenableBuilder<(int, int)>(
+          valueListenable: _pages,
+          builder: (context, pages, _) => pages.$2 == 0
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(right: 14),
+                  child: Text(
+                    t.notesEditorPageOf(pages.$1, pages.$2),
+                    style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+                  ),
+                ),
+        ),
         Expanded(
           child: view.showWordCount
               ? ValueListenableBuilder<(int, int)>(
@@ -1658,6 +2078,15 @@ class _Ribbon extends StatefulWidget {
     required this.onInsertText,
     required this.onPicture,
     required this.onTable,
+    required this.pageSetup,
+    required this.onPageSetup,
+    required this.painterActive,
+    required this.onPainter,
+    required this.onCut,
+    required this.onCopy,
+    required this.onPaste,
+    required this.onChangeCase,
+    required this.onFocusMode,
   });
 
   final QuillController controller;
@@ -1671,6 +2100,15 @@ class _Ribbon extends StatefulWidget {
   final ValueChanged<String> onInsertText;
   final VoidCallback onPicture;
   final void Function(int rows, int columns) onTable;
+  final NotePageSetup pageSetup;
+  final ValueChanged<NotePageSetup> onPageSetup;
+  final bool painterActive;
+  final VoidCallback onPainter;
+  final VoidCallback onCut;
+  final VoidCallback onCopy;
+  final VoidCallback onPaste;
+  final ValueChanged<NoteTextCase> onChangeCase;
+  final VoidCallback onFocusMode;
 
   @override
   State<_Ribbon> createState() => _RibbonState();
@@ -1707,7 +2145,9 @@ class _RibbonState extends State<_Ribbon> {
     } else if (oldWidget.editorFocus != widget.editorFocus ||
         oldWidget.tab != widget.tab ||
         oldWidget.view != widget.view ||
-        oldWidget.findOpen != widget.findOpen) {
+        oldWidget.findOpen != widget.findOpen ||
+        oldWidget.pageSetup != widget.pageSetup ||
+        oldWidget.painterActive != widget.painterActive) {
       _built = null;
     }
   }
@@ -1775,6 +2215,15 @@ class _RibbonState extends State<_Ribbon> {
     _apply(on ? Attribute.clone(Attribute.list, null) : attribute);
   }
 
+  /// One step up or down the size list from [current], like Word's
+  /// Grow Font and Shrink Font.
+  void _stepSize(int current, int? header, int direction) {
+    final next = direction > 0
+        ? _fontSizes.firstWhere((s) => s > current, orElse: () => _fontSizes.last)
+        : _fontSizes.lastWhere((s) => s < current, orElse: () => _fontSizes.first);
+    _apply(SizeAttribute(next == _baseFontSize && header == null ? null : '$next'));
+  }
+
   void _clearFormatting() {
     final keys = <String>{};
     for (final style in controller.getAllSelectionStyles()) {
@@ -1806,6 +2255,7 @@ class _RibbonState extends State<_Ribbon> {
           children: switch (widget.tab) {
             _RibbonTab.home => _homeTab(context, t),
             _RibbonTab.insert => _insertTab(context, t),
+            _RibbonTab.layout => _layoutTab(context, t),
             _RibbonTab.view => _viewTab(context, t),
           },
         ),
@@ -1854,6 +2304,28 @@ class _RibbonState extends State<_Ribbon> {
           controller.redo();
           editorFocus.requestFocus();
         },
+      ),
+      const _RibbonDivider(),
+      _RibbonButton(
+        icon: Icons.content_paste_rounded,
+        tooltip: t.notesEditorPaste,
+        onTap: widget.onPaste,
+      ),
+      _RibbonButton(
+        icon: Icons.content_cut_rounded,
+        tooltip: t.notesEditorCut,
+        onTap: widget.onCut,
+      ),
+      _RibbonButton(
+        icon: Icons.content_copy_rounded,
+        tooltip: t.notesEditorCopy,
+        onTap: widget.onCopy,
+      ),
+      _RibbonButton(
+        icon: Icons.format_paint_rounded,
+        tooltip: t.notesEditorFormatPainter,
+        active: widget.painterActive,
+        onTap: widget.onPainter,
       ),
       const _RibbonDivider(),
       _RibbonMenu(
@@ -1922,6 +2394,33 @@ class _RibbonState extends State<_Ribbon> {
                 ),
               ),
             ),
+        ],
+      ),
+      const SizedBox(width: 2),
+      _RibbonButton(
+        icon: Icons.text_increase_rounded,
+        tooltip: t.notesEditorGrowFont,
+        enabled: shownSize < _fontSizes.last,
+        onTap: () => _stepSize(shownSize, header, 1),
+      ),
+      _RibbonButton(
+        icon: Icons.text_decrease_rounded,
+        tooltip: t.notesEditorShrinkFont,
+        enabled: shownSize > _fontSizes.first,
+        onTap: () => _stepSize(shownSize, header, -1),
+      ),
+      _IconMenu(
+        icon: Icons.text_fields_rounded,
+        tooltip: t.notesEditorChangeCase,
+        items: () => [
+          for (final (mode, label) in [
+            (NoteTextCase.sentence, t.notesCaseSentence),
+            (NoteTextCase.lower, t.notesCaseLower),
+            (NoteTextCase.upper, t.notesCaseUpper),
+            (NoteTextCase.capitalize, t.notesCaseCapitalize),
+            (NoteTextCase.toggle, t.notesCaseToggle),
+          ])
+            _MenuEntry(label: label, onTap: () => widget.onChangeCase(mode)),
         ],
       ),
       const _RibbonDivider(),
@@ -2173,6 +2672,83 @@ class _RibbonState extends State<_Ribbon> {
     ];
   }
 
+  List<Widget> _layoutTab(BuildContext context, L t) {
+    final setup = widget.pageSetup;
+    final luma = context.luma;
+    return [
+      _IconMenu(
+        icon: Icons.description_outlined,
+        label: t.notesEditorPageSize,
+        tooltip: t.notesEditorPageSize,
+        items: () => [
+          for (final size in NotePaperSize.values)
+            _MenuEntry(
+              label:
+                  '${notePaperName(t, size)}   '
+                  '${setup.copyWith(size: size).dimensions}',
+              selected: setup.size == size,
+              onTap: () => widget.onPageSetup(setup.copyWith(size: size)),
+            ),
+        ],
+      ),
+      _IconMenu(
+        icon: Icons.border_outer_rounded,
+        label: t.notesEditorMargins,
+        tooltip: t.notesEditorMargins,
+        items: () => [
+          for (final margins in NoteMargins.values)
+            _MenuEntry(
+              label:
+                  '${noteMarginsName(t, margins)}   '
+                  '${_marginSummary(margins, setup.size.metric)}',
+              selected: setup.margins == margins,
+              onTap: () =>
+                  widget.onPageSetup(setup.copyWith(margins: margins)),
+            ),
+        ],
+      ),
+      const _RibbonDivider(),
+      _RibbonCaption(t.notesEditorOrientation),
+      _RibbonButton(
+        icon: Icons.crop_portrait_rounded,
+        label: t.notesPagePortrait,
+        tooltip: t.notesPagePortrait,
+        active: !setup.landscape,
+        onTap: () => widget.onPageSetup(setup.copyWith(landscape: false)),
+      ),
+      _RibbonButton(
+        icon: Icons.crop_landscape_rounded,
+        label: t.notesPageLandscape,
+        tooltip: t.notesPageLandscape,
+        active: setup.landscape,
+        onTap: () => widget.onPageSetup(setup.copyWith(landscape: true)),
+      ),
+      const _RibbonDivider(),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Text(
+          '${notePaperName(t, setup.size)} · ${setup.dimensions}',
+          style: TextStyle(color: luma.textMuted, fontSize: 12),
+        ),
+      ),
+    ];
+  }
+
+  /// "2.54 cm" or "1 in" all round, or top and sides when they differ.
+  static String _marginSummary(NoteMargins margins, bool metric) {
+    String measure(double inches) {
+      final value = metric ? inches * 2.54 : inches;
+      final text = value
+          .toStringAsFixed(2)
+          .replaceFirst(RegExp(r'\.?0+$'), '');
+      return '$text ${metric ? 'cm' : 'in'}';
+    }
+
+    return margins.top == margins.left
+        ? measure(margins.top)
+        : '${measure(margins.top)} / ${measure(margins.left)}';
+  }
+
   List<Widget> _viewTab(BuildContext context, L t) {
     final luma = context.luma;
     final view = widget.view;
@@ -2249,6 +2825,29 @@ class _RibbonState extends State<_Ribbon> {
         active: view.showWordCount,
         onTap: () =>
             widget.onView(view.copyWith(showWordCount: !view.showWordCount)),
+      ),
+      _RibbonButton(
+        icon: Icons.straighten_rounded,
+        label: t.notesEditorRuler,
+        tooltip: t.notesEditorRuler,
+        active: view.showRuler,
+        onTap: () => widget.onView(view.copyWith(showRuler: !view.showRuler)),
+      ),
+      _RibbonButton(
+        icon: Icons.toc_rounded,
+        label: t.notesEditorNavigation,
+        tooltip: t.notesEditorNavigationTooltip,
+        active: view.showNavigation,
+        onTap: () => widget.onView(
+          view.copyWith(showNavigation: !view.showNavigation),
+        ),
+      ),
+      const _RibbonDivider(),
+      _RibbonButton(
+        icon: Icons.center_focus_strong_rounded,
+        label: t.notesEditorFocusMode,
+        tooltip: t.notesEditorFocusModeTooltip,
+        onTap: widget.onFocusMode,
       ),
     ];
   }
@@ -2950,3 +3549,295 @@ MenuStyle _menuStyle(LumaPalette luma) => MenuStyle(
     RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
   ),
 );
+
+/// Sizes the page to whole sheets: as many [pageHeight]s as the text needs,
+/// at least one, and reports how many that is.
+class _PagedSheet extends SingleChildRenderObjectWidget {
+  const _PagedSheet({
+    required this.pageHeight,
+    required this.onPages,
+    super.child,
+  });
+
+  final double pageHeight;
+  final ValueChanged<int> onPages;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderPagedSheet(pageHeight, onPages);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderPagedSheet render) {
+    render
+      ..pageHeight = pageHeight
+      ..onPages = onPages;
+  }
+}
+
+class _RenderPagedSheet extends RenderProxyBox {
+  _RenderPagedSheet(this._pageHeight, this.onPages);
+
+  double _pageHeight;
+  ValueChanged<int> onPages;
+  int _reported = 0;
+
+  set pageHeight(double value) {
+    if (value == _pageHeight) return;
+    _pageHeight = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null || _pageHeight <= 0) {
+      size = constraints.smallest;
+      return;
+    }
+    child.layout(
+      constraints.copyWith(minHeight: 0, maxHeight: double.infinity),
+      parentUsesSize: true,
+    );
+    final pages = math.max(1, (child.size.height / _pageHeight - 0.001).ceil());
+    size = constraints.constrain(Size(child.size.width, pages * _pageHeight));
+    if (pages != _reported) {
+      _reported = pages;
+      WidgetsBinding.instance.addPostFrameCallback((_) => onPages(pages));
+    }
+  }
+}
+
+/// Where one sheet ends and the next begins: a dashed rule across the page
+/// with the next page's number at its right end.
+class _PageBreakPainter extends CustomPainter {
+  const _PageBreakPainter({
+    required this.pageHeight,
+    required this.line,
+    required this.label,
+  });
+
+  final double pageHeight;
+  final Color line;
+  final Color label;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (pageHeight <= 0) return;
+    final pages = (size.height / pageHeight).round();
+    final paint = Paint()
+      ..color = line
+      ..strokeWidth = 1;
+    for (var i = 1; i < pages; i++) {
+      final y = (i * pageHeight).roundToDouble() + 0.5;
+      for (var x = 0.0; x < size.width; x += 9) {
+        canvas.drawLine(
+          Offset(x, y),
+          Offset(math.min(x + 5, size.width), y),
+          paint,
+        );
+      }
+      final number = TextPainter(
+        text: TextSpan(
+          text: '${i + 1}',
+          style: TextStyle(color: label, fontSize: 10),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      number.paint(
+        canvas,
+        Offset(size.width - number.width - 8, y + 4),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PageBreakPainter old) =>
+      old.pageHeight != pageHeight || old.line != line || old.label != label;
+}
+
+/// Word's horizontal ruler: the page width with its margins shaded, counted
+/// in centimetres on ISO paper and inches on the rest, from the left margin.
+class _RulerPainter extends CustomPainter {
+  const _RulerPainter({
+    required this.setup,
+    required this.scale,
+    required this.paper,
+    required this.margin,
+    required this.tick,
+  });
+
+  final NotePageSetup setup;
+  final double scale;
+  final Color paper;
+  final Color margin;
+  final Color tick;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final margins = setup.marginsPx * scale;
+    final rect = Offset.zero & size;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, const Radius.circular(2)),
+      Paint()..color = margin,
+    );
+    canvas.drawRect(
+      Rect.fromLTRB(margins.left, 0, size.width - margins.right, size.height),
+      Paint()..color = paper,
+    );
+    final metric = setup.size.metric;
+    final unit =
+        (metric ? NotePageSetup.pixelsPerInch / 2.54 : NotePageSetup.pixelsPerInch) *
+        scale;
+    final steps = metric ? 2 : 8;
+    final step = unit / steps;
+    if (step < 2) return;
+    final paint = Paint()
+      ..color = tick
+      ..strokeWidth = 1;
+    final origin = margins.left;
+    final labelStyle = TextStyle(color: tick, fontSize: 9);
+    void mark(double x, int index) {
+      if (x < 0 || x > size.width) return;
+      final whole = index % steps == 0;
+      final half = !whole && index % (steps ~/ 2) == 0;
+      if (whole && index != 0) {
+        final label = TextPainter(
+          text: TextSpan(text: '${(index ~/ steps).abs()}', style: labelStyle),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        label.paint(
+          canvas,
+          Offset(x - label.width / 2, (size.height - label.height) / 2),
+        );
+        return;
+      }
+      final length = half ? size.height * 0.4 : size.height * 0.2;
+      final top = (size.height - length) / 2;
+      canvas.drawLine(Offset(x, top), Offset(x, top + length), paint);
+    }
+
+    for (var i = 0; origin + i * step <= size.width; i++) {
+      mark(origin + i * step, i);
+    }
+    for (var i = -1; origin + i * step >= 0; i--) {
+      mark(origin + i * step, i);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RulerPainter old) =>
+      old.setup != setup ||
+      old.scale != scale ||
+      old.paper != paper ||
+      old.margin != margin ||
+      old.tick != tick;
+}
+
+/// The View tab's navigation pane: the note's headings as an outline.
+class _NavigationPane extends StatelessWidget {
+  const _NavigationPane({
+    required this.headings,
+    required this.controller,
+    required this.onJump,
+    required this.onClose,
+  });
+
+  final ValueListenable<List<_Heading>> headings;
+  final QuillController controller;
+  final ValueChanged<int> onJump;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 8, 6, 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  t.notesEditorNavigation,
+                  style: TextStyle(
+                    color: luma.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              _RibbonButton(
+                icon: Icons.close_rounded,
+                tooltip: t.commonClose,
+                onTap: onClose,
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ListenableBuilder(
+            listenable: Listenable.merge([headings, controller]),
+            builder: (context, _) {
+              final list = headings.value;
+              if (list.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Text(
+                    t.notesEditorNavigationEmpty,
+                    style: TextStyle(color: luma.textMuted, fontSize: 12.5),
+                  ),
+                );
+              }
+              final caret = controller.selection.isValid
+                  ? controller.selection.start
+                  : -1;
+              final current = list.lastIndexWhere((h) => h.offset <= caret);
+              return ListView.builder(
+                padding: const EdgeInsets.only(bottom: 12),
+                itemCount: list.length,
+                itemBuilder: (context, i) {
+                  final heading = list[i];
+                  final selected = i == current;
+                  return InkWell(
+                    onTap: () => onJump(heading.offset),
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(
+                        14.0 + (heading.level - 1) * 14,
+                        7,
+                        10,
+                        7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: selected ? luma.accentSubtle : null,
+                        border: Border(
+                          left: BorderSide(
+                            width: 3,
+                            color: selected ? luma.accent : Colors.transparent,
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        heading.text,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: selected ? luma.accent : luma.textPrimary,
+                          fontSize: heading.level == 1 ? 13.5 : 12.5,
+                          fontWeight: heading.level == 1
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}

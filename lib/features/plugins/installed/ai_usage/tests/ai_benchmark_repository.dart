@@ -502,6 +502,46 @@ class AiBenchmarkRepository extends ChangeNotifier {
     return file.existsSync() ? file : null;
   }
 
+  /// Each test's best-voted scene ids, best first, as the Tests board last
+  /// worked them out from the arena. Kept on disk so the board can pick its
+  /// artwork straight away on the next visit instead of waiting for votes.
+  Map<String, List<String>> _topVoted = {};
+  Future<void>? _topVotedRead;
+
+  /// Null when this test has never been ranked; empty when it had no votes.
+  List<String>? topVoted(String kind) => _topVoted[kind];
+
+  Future<void> readTopVoted() => _topVotedRead ??= () async {
+    try {
+      final root = await _cacheRoot();
+      final file = File('${root.path}/arena_top.json');
+      if (!await file.exists()) return;
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded is! Map) return;
+      _topVoted = {
+        for (final MapEntry(:key, :value) in decoded.entries)
+          if (key is String && value is List)
+            key: [for (final id in value) ?(id is String ? id : null)],
+        ..._topVoted,
+      };
+    } catch (_) {
+      // A lost cache only means waiting for the votes once more.
+    }
+  }();
+
+  Future<void> saveTopVoted(Map<String, List<String>> fresh) async {
+    if (fresh.isEmpty) return;
+    _topVoted = {..._topVoted, ...fresh};
+    try {
+      final root = await _cacheRoot();
+      await File(
+        '${root.path}/arena_top.json',
+      ).writeAsString(jsonEncode(_topVoted));
+    } catch (_) {
+      // Same: an optimisation only.
+    }
+  }
+
   // ---- Local storage ------------------------------------------------------
 
   Future<Directory> _cacheRoot() async {

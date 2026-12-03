@@ -17,6 +17,11 @@ class MindMapStyle {
   static const double minNodeWidth = 92;
   static const double horizontalPadding = 14;
   static const double verticalPadding = 10;
+
+  /// The thickest border a card draws (selected, editing or a drop target).
+  /// A Container insets its child by its border too, so the measured box
+  /// reserves it on every side or the label wraps onto a clipped line.
+  static const double maxBorderWidth = 2;
   static const double minNodeHeight = 40;
   static const double badgeWidth = 22;
 
@@ -68,10 +73,14 @@ class MindMapStyle {
       ellipsis: '…',
     )..layout(maxWidth: maxLabelWidth);
 
-    final width = (painter.width + horizontalPadding * 2 + extrasWidth)
-        .clamp(minNodeWidth, maxLabelWidth + horizontalPadding * 2 + extrasWidth);
-    final height =
-        (painter.height + verticalPadding * 2).clamp(minNodeHeight, double.infinity);
+    const chrome = maxBorderWidth * 2;
+    final width =
+        (painter.width + horizontalPadding * 2 + chrome + extrasWidth).clamp(
+          minNodeWidth,
+          maxLabelWidth + horizontalPadding * 2 + chrome + extrasWidth,
+        );
+    final height = (painter.height + verticalPadding * 2 + chrome)
+        .clamp(minNodeHeight, double.infinity);
     return Size(width, height);
   }
 

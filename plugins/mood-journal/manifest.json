@@ -5,6 +5,7 @@
   "description": "How was today, really? Jot it down and spot patterns over time.",
   "icon": "mood",
   "category": "Productivity",
+  "screenshots": ["journal.jpg"],
   "i18n": {
     "nl": {
       "name": "Stemmingsdagboek",

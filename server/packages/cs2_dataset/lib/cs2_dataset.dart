@@ -187,3 +187,109 @@ class Cs2Dataset {
         'maps': _maps.map((id, counts) => MapEntry(id, List<int>.of(counts))),
       };
 }
+
+/// World units per heatmap cell. CS2 maps span a few thousand units, so a
+/// map comes out at roughly 60–120 cells a side.
+const cs2HeatCellSize = 64;
+const cs2HeatMaxSamples = 200000;
+const _worldLimit = 65536;
+
+/// Player positions sampled every 5 seconds of live round time, binned into
+/// [cs2HeatCellSize] cells. Each cell counts T and CT samples separately.
+class Cs2Heatmap {
+  Cs2Heatmap({this.replays = 0, this.samples = 0, Map<int, List<int>>? cells})
+      : cells = cells ?? {};
+
+  /// Reads the parser's `heat` list of `[x, y, team]` samples (team 2 = T,
+  /// 3 = CT).
+  factory Cs2Heatmap.fromSamples(Object? raw) {
+    if (raw is! List || raw.length > cs2HeatMaxSamples) {
+      throw const FormatException('Invalid replay positions.');
+    }
+    final heatmap = Cs2Heatmap(replays: 1);
+    for (final sample in raw) {
+      if (sample is! List || sample.length != 3) {
+        throw const FormatException('Invalid replay position.');
+      }
+      final [x, y, team] = sample;
+      if (x is! int ||
+          y is! int ||
+          x.abs() > _worldLimit ||
+          y.abs() > _worldLimit ||
+          (team != 2 && team != 3)) {
+        throw const FormatException('Invalid replay position.');
+      }
+      heatmap._count(_cellOf(x), _cellOf(y), team == 2 ? 0 : 1, 1);
+    }
+    return heatmap;
+  }
+
+  factory Cs2Heatmap.fromJson(Map<String, dynamic> json) {
+    final cell = json['cell'];
+    if (cell != null && cell != cs2HeatCellSize) {
+      throw const FormatException('Unsupported heatmap cell size.');
+    }
+    final heatmap = Cs2Heatmap(
+      replays: json['replays'] as int,
+      samples: json['samples'] as int,
+    );
+    const limit = _worldLimit ~/ cs2HeatCellSize;
+    for (final cell in json['cells'] as List) {
+      final [cx, cy, t, ct] = (cell as List).cast<int>();
+      if (cx.abs() > limit || cy.abs() > limit || t < 0 || ct < 0) {
+        throw const FormatException('Invalid heatmap cell.');
+      }
+      heatmap.cells[_key(cx, cy)] = [t, ct];
+    }
+    return heatmap;
+  }
+
+  int replays;
+  int samples;
+
+  /// Keyed by [_key]; values are `[t, ct]` sample counts.
+  final Map<int, List<int>> cells;
+
+  /// Every non-empty cell as `(cx, cy, t, ct)`. Cell `cx` covers world x
+  /// from `cx * cs2HeatCellSize` up to the next cell.
+  Iterable<(int, int, int, int)> get entries => cells.entries.map((entry) {
+        final (cx, cy) = _unkey(entry.key);
+        return (cx, cy, entry.value[0], entry.value[1]);
+      });
+
+  void add(Cs2Heatmap other) {
+    replays += other.replays;
+    for (final MapEntry(:key, :value) in other.cells.entries) {
+      final (cx, cy) = _unkey(key);
+      _count(cx, cy, 0, value[0]);
+      _count(cx, cy, 1, value[1]);
+    }
+  }
+
+  void _count(int cx, int cy, int side, int amount) {
+    if (amount == 0) return;
+    (cells[_key(cx, cy)] ??= [0, 0])[side] += amount;
+    samples += amount;
+  }
+
+  Map<String, Object> toJson() => {
+        'cell': cs2HeatCellSize,
+        'replays': replays,
+        'samples': samples,
+        'cells': [
+          for (final MapEntry(:key, :value) in cells.entries)
+            [..._unkeyList(key), value[0], value[1]],
+        ],
+      };
+
+  static int _cellOf(int coordinate) => (coordinate / cs2HeatCellSize).floor();
+
+  static const _offset = 1 << 12;
+  static int _key(int cx, int cy) => (cx + _offset) << 13 | (cy + _offset);
+  static (int, int) _unkey(int key) =>
+      ((key >> 13) - _offset, (key & 0x1fff) - _offset);
+  static List<int> _unkeyList(int key) {
+    final (cx, cy) = _unkey(key);
+    return [cx, cy];
+  }
+}

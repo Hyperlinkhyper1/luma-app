@@ -9995,6 +9995,30 @@ abstract class L {
   /// **'Best for code, maths, analysis and hard problems. Thinks longer before answering.'**
   String get assistantModelBestSmartest;
 
+  /// No description provided for @assistantPromoTokensLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{tokens} left'**
+  String assistantPromoTokensLeft(String tokens);
+
+  /// No description provided for @assistantPromoUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Limited time: {tokens} tokens left'**
+  String assistantPromoUsage(String tokens);
+
+  /// No description provided for @assistantPromoBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Available until {date}. Uses its own tokens, not your Luma usage limit.'**
+  String assistantPromoBest(String date);
+
+  /// No description provided for @assistantPromoUsedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Used up'**
+  String get assistantPromoUsedUp;
+
   /// No description provided for @assistantModelBestLocal.
   ///
   /// In en, this message translates to:
@@ -20885,6 +20909,72 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Save rounds'**
   String get cs2DatasetSave;
+
+  /// No description provided for @cs2DatasetHeatmap.
+  ///
+  /// In en, this message translates to:
+  /// **'Player heatmap'**
+  String get cs2DatasetHeatmap;
+
+  /// No description provided for @cs2DatasetHeatmapHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Where alive players stood, sampled every 5 seconds of live round time.'**
+  String get cs2DatasetHeatmapHelp;
+
+  /// No description provided for @cs2DatasetHeatBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Both'**
+  String get cs2DatasetHeatBoth;
+
+  /// No description provided for @cs2DatasetHeatT.
+  ///
+  /// In en, this message translates to:
+  /// **'T'**
+  String get cs2DatasetHeatT;
+
+  /// No description provided for @cs2DatasetHeatCt.
+  ///
+  /// In en, this message translates to:
+  /// **'CT'**
+  String get cs2DatasetHeatCt;
+
+  /// No description provided for @cs2DatasetHeatSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'{samples} position samples from {replays, plural, one{1 replay} other{{replays} replays}}'**
+  String cs2DatasetHeatSamples(String samples, int replays);
+
+  /// No description provided for @cs2DatasetHeatNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No position data for this map yet. Replay imports add it.'**
+  String get cs2DatasetHeatNone;
+
+  /// No description provided for @cs2DatasetHeatNoSide.
+  ///
+  /// In en, this message translates to:
+  /// **'No positions for this side yet.'**
+  String get cs2DatasetHeatNoSide;
+
+  /// No description provided for @cs2DatasetHeatNoRadar.
+  ///
+  /// In en, this message translates to:
+  /// **'Install CS2 on this device to see the heatmap on the map radar.'**
+  String get cs2DatasetHeatNoRadar;
+
+  /// No description provided for @cs2DatasetHeatFewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer'**
+  String get cs2DatasetHeatFewer;
+
+  /// No description provided for @cs2DatasetHeatMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get cs2DatasetHeatMore;
 
   /// No description provided for @aiUsageSidebarExpand.
   ///
@@ -42093,7 +42183,7 @@ abstract class L {
   /// No description provided for @sftpHostPairingInstructions.
   ///
   /// In en, this message translates to:
-  /// **'On the other device, open the SFTP plugin, add a site of type \"luma device\", and enter:'**
+  /// **'On the other device, open this plugin, press Add connection, pick \"Another luma device\", and enter:'**
   String get sftpHostPairingInstructions;
 
   /// No description provided for @sftpHostNoNetwork.
@@ -42135,7 +42225,7 @@ abstract class L {
   /// No description provided for @sftpHostSetupSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Share one folder over your network. The other device opens it in its own Servers tab.'**
+  /// **'Share one folder over your network. The other device opens it from its own Connect tab.'**
   String get sftpHostSetupSubtitle;
 
   /// No description provided for @sftpHostFolderLabel.
@@ -42651,7 +42741,7 @@ abstract class L {
   /// No description provided for @sftpThisDeviceCredentialsHelp.
   ///
   /// In en, this message translates to:
-  /// **'On the other device open the SFTP plugin, press New site, pick \"luma device\", and enter these.'**
+  /// **'On the other device, open this plugin, press Add connection, pick \"Another luma device\", and enter these.'**
   String get sftpThisDeviceCredentialsHelp;
 
   /// No description provided for @sftpThisDeviceUserNameNote.
@@ -42801,7 +42891,7 @@ abstract class L {
   /// No description provided for @sftpThisDeviceLifetimeNote.
   ///
   /// In en, this message translates to:
-  /// **'This device is only reachable while this screen is open. Go back, or send luma to the background, and the listener closes and every connected device is dropped mid-transfer. Use the Host tab instead when a transfer needs to keep running while you do something else. The two devices agree on a key from the pairing password and encrypt everything between them; luma\'s servers are not involved and never see the folder, the password or the files.'**
+  /// **'This device is only reachable while this screen is open. Go back, or send luma to the background, and the listener closes and every connected device is dropped mid-transfer. Use the Share tab instead when a transfer needs to keep running while you do something else. The two devices agree on a key from the pairing password and encrypt everything between them; luma\'s servers are not involved and never see the folder, the password or the files.'**
   String get sftpThisDeviceLifetimeNote;
 
   /// No description provided for @sftpHostKeyChangedTitle.
@@ -42897,7 +42987,7 @@ abstract class L {
   /// No description provided for @sftpQuickConnectFound.
   ///
   /// In en, this message translates to:
-  /// **'Found on this network at {address}. Type the port and pairing password shown on its Host tab or This device screen.'**
+  /// **'Found on this network at {address}. Type the port and pairing password shown on that device\'s Share tab or This device screen.'**
   String sftpQuickConnectFound(String address);
 
   /// No description provided for @sftpPortLabel.
@@ -43083,7 +43173,7 @@ abstract class L {
   /// No description provided for @sftpTypeDevicePasswordHint.
   ///
   /// In en, this message translates to:
-  /// **'Type the password shown on that device\'s Host tab.'**
+  /// **'Type the password shown on that device\'s Share tab.'**
   String get sftpTypeDevicePasswordHint;
 
   /// No description provided for @sftpSigningInAs.
@@ -43245,7 +43335,7 @@ abstract class L {
   /// No description provided for @sftpSiteManager.
   ///
   /// In en, this message translates to:
-  /// **'Site Manager'**
+  /// **'Saved connections'**
   String get sftpSiteManager;
 
   /// No description provided for @sftpDisconnect.
@@ -43257,7 +43347,7 @@ abstract class L {
   /// No description provided for @sftpHostThisDevice.
   ///
   /// In en, this message translates to:
-  /// **'Host this device'**
+  /// **'Share this device'**
   String get sftpHostThisDevice;
 
   /// No description provided for @sftpMyDevices.
@@ -43269,13 +43359,13 @@ abstract class L {
   /// No description provided for @sftpServers.
   ///
   /// In en, this message translates to:
-  /// **'Servers'**
+  /// **'Connect'**
   String get sftpServers;
 
   /// No description provided for @sftpHost.
   ///
   /// In en, this message translates to:
-  /// **'Host'**
+  /// **'Share'**
   String get sftpHost;
 
   /// No description provided for @sftpSharingFolderNote.
@@ -43287,7 +43377,7 @@ abstract class L {
   /// No description provided for @sftpHostIdleNote.
   ///
   /// In en, this message translates to:
-  /// **'Let another device connect to this one over your network.'**
+  /// **'Let another device open a folder on this one, over your Wi-Fi.'**
   String get sftpHostIdleNote;
 
   /// No description provided for @sftpDevicesNote.
@@ -43299,7 +43389,7 @@ abstract class L {
   /// No description provided for @sftpServersNote.
   ///
   /// In en, this message translates to:
-  /// **'Connect to your own server. Nothing goes through luma.'**
+  /// **'Open files on a server or on your other devices.'**
   String get sftpServersNote;
 
   /// No description provided for @sftpConnectedTo.
@@ -43569,13 +43659,13 @@ abstract class L {
   /// No description provided for @sftpNearbyTitle.
   ///
   /// In en, this message translates to:
-  /// **'On this network'**
+  /// **'Devices nearby'**
   String get sftpNearbyTitle;
 
   /// No description provided for @sftpNearbyEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No luma device on this network is hosting right now. Open the Host tab or This device on the other one and it shows up here.'**
+  /// **'No other luma device is sharing right now. On the other device, open this plugin and go to Share, and it shows up here.'**
   String get sftpNearbyEmpty;
 
   /// No description provided for @sftpNearbyOtherVersion.
@@ -43584,40 +43674,100 @@ abstract class L {
   /// **'{address} · runs a different version of luma. Update both to connect'**
   String sftpNearbyOtherVersion(String address);
 
-  /// No description provided for @sftpSiteNoServersTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No servers yet'**
-  String get sftpSiteNoServersTitle;
-
-  /// No description provided for @sftpSiteNoServersBody.
-  ///
-  /// In en, this message translates to:
-  /// **'A site is one saved server: its host name, user name, password and port. luma connects straight to it from this device. To go the other way and let a device connect to this one, open This device.'**
-  String get sftpSiteNoServersBody;
-
   /// No description provided for @sftpSiteNew.
   ///
   /// In en, this message translates to:
-  /// **'New site'**
+  /// **'Add connection'**
   String get sftpSiteNew;
+
+  /// No description provided for @sftpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'File transfer'**
+  String get sftpTitle;
+
+  /// No description provided for @sftpStartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What would you like to do?'**
+  String get sftpStartTitle;
+
+  /// No description provided for @sftpStartSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one to get started. You can always come back for the others.'**
+  String get sftpStartSubtitle;
+
+  /// No description provided for @sftpStartServerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open files on a server'**
+  String get sftpStartServerTitle;
+
+  /// No description provided for @sftpStartServerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have an address, user name and password for a web host, NAS or Raspberry Pi.'**
+  String get sftpStartServerBody;
+
+  /// No description provided for @sftpStartDeviceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open files on my other device'**
+  String get sftpStartDeviceTitle;
+
+  /// No description provided for @sftpStartDeviceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse a folder on your laptop, PC or phone. It needs luma open too.'**
+  String get sftpStartDeviceBody;
+
+  /// No description provided for @sftpStartShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let another device open files on this one'**
+  String get sftpStartShareTitle;
+
+  /// No description provided for @sftpStartShareBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a folder, then type the details this device shows into the other one.'**
+  String get sftpStartShareBody;
+
+  /// No description provided for @sftpStartSyncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep a folder the same on all my devices'**
+  String get sftpStartSyncTitle;
+
+  /// No description provided for @sftpStartSyncBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything you put in it shows up on your other luma devices on the same network.'**
+  String get sftpStartSyncBody;
+
+  /// No description provided for @sftpThisDeviceTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Show what another device needs to connect to this one'**
+  String get sftpThisDeviceTooltip;
 
   /// No description provided for @sftpSiteManagerTitle.
   ///
   /// In en, this message translates to:
-  /// **'Site Manager'**
+  /// **'Saved connections'**
   String get sftpSiteManagerTitle;
 
   /// No description provided for @sftpSiteManagerSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Your servers, saved on this device only.'**
+  /// **'Places you open files from. Saved on this device only.'**
   String get sftpSiteManagerSubtitle;
 
   /// No description provided for @sftpPrivacyNote.
   ///
   /// In en, this message translates to:
-  /// **'Connections go straight from this device to your server. Nothing passes through a luma server, and saved passwords stay encrypted here. They\'re never synced.'**
+  /// **'Files go straight from this device to the other end. Nothing passes through a luma server, and saved passwords stay encrypted on this device. They\'re never synced.'**
   String get sftpPrivacyNote;
 
   /// No description provided for @sftpPasswordSavedTooltip.
@@ -43629,19 +43779,19 @@ abstract class L {
   /// No description provided for @sftpEditSiteTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Edit site'**
+  /// **'Edit'**
   String get sftpEditSiteTooltip;
 
   /// No description provided for @sftpRemoveSiteTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Remove site'**
+  /// **'Remove'**
   String get sftpRemoveSiteTooltip;
 
   /// No description provided for @sftpEditSiteTitle.
   ///
   /// In en, this message translates to:
-  /// **'Edit site'**
+  /// **'Edit connection'**
   String get sftpEditSiteTitle;
 
   /// No description provided for @sftpChoosePrivateKey.
@@ -43671,31 +43821,31 @@ abstract class L {
   /// No description provided for @sftpEndpointQuestion.
   ///
   /// In en, this message translates to:
-  /// **'What is on the other end'**
+  /// **'What are you connecting to?'**
   String get sftpEndpointQuestion;
 
   /// No description provided for @sftpTransportSshServer.
   ///
   /// In en, this message translates to:
-  /// **'SSH server'**
+  /// **'A server'**
   String get sftpTransportSshServer;
 
   /// No description provided for @sftpTransportLumaDevice.
   ///
   /// In en, this message translates to:
-  /// **'luma device'**
+  /// **'Another luma device'**
   String get sftpTransportLumaDevice;
 
   /// No description provided for @sftpLumaDeviceHint.
   ///
   /// In en, this message translates to:
-  /// **'Another device running luma with hosting turned on. Read its address, port and pairing password off its Host tab.'**
+  /// **'Your own laptop, PC or phone with luma open. On it, go to Share (or This device) and copy the address, port and pairing password from there.'**
   String get sftpLumaDeviceHint;
 
   /// No description provided for @sftpSshServerHint.
   ///
   /// In en, this message translates to:
-  /// **'Any server that speaks SSH: a VPS, a NAS, a Pi.'**
+  /// **'A web host, NAS, Raspberry Pi or other computer you sign in to over SSH. Whoever runs it gives you the address, user name and password.'**
   String get sftpSshServerHint;
 
   /// No description provided for @sftpSiteNameHintLuma.
@@ -43713,7 +43863,7 @@ abstract class L {
   /// No description provided for @sftpSiteFieldHost.
   ///
   /// In en, this message translates to:
-  /// **'Host'**
+  /// **'Server address'**
   String get sftpSiteFieldHost;
 
   /// No description provided for @sftpSiteHostHint.
@@ -43785,7 +43935,7 @@ abstract class L {
   /// No description provided for @sftpOpenFolderOnConnect.
   ///
   /// In en, this message translates to:
-  /// **'Open this folder on connect'**
+  /// **'Start in this folder'**
   String get sftpOpenFolderOnConnect;
 
   /// No description provided for @sftpLumaFolderHint.
@@ -43803,7 +43953,7 @@ abstract class L {
   /// No description provided for @sftpSaveSite.
   ///
   /// In en, this message translates to:
-  /// **'Save site'**
+  /// **'Save'**
   String get sftpSaveSite;
 
   /// No description provided for @sftpNoKeyChosen.
@@ -70115,6 +70265,18 @@ abstract class L {
   /// **'Load models'**
   String get modelViewerLoadRepository;
 
+  /// No description provided for @modelViewerRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent repositories'**
+  String get modelViewerRecent;
+
+  /// No description provided for @modelViewerForgetRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from recent'**
+  String get modelViewerForgetRecent;
+
   /// No description provided for @modelViewerEmptyTitle.
   ///
   /// In en, this message translates to:
@@ -72430,6 +72592,270 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Turn into a checklist'**
   String get notesAiActionChecklist;
+
+  /// Shown bottom-right when the pointer moved while holding a rail icon to reorder it
+  ///
+  /// In en, this message translates to:
+  /// **'Hold still to move it: keep the pointer steady until the icon lifts.'**
+  String get navHoldStillToMove;
+
+  /// No description provided for @notesEditorTabLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get notesEditorTabLayout;
+
+  /// No description provided for @notesPageDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a page size'**
+  String get notesPageDialogTitle;
+
+  /// No description provided for @notesPageDialogHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the paper this note is laid out on. You can change it later under Layout.'**
+  String get notesPageDialogHint;
+
+  /// No description provided for @notesPageDialogCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create note'**
+  String get notesPageDialogCreate;
+
+  /// No description provided for @notesPagePortrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait'**
+  String get notesPagePortrait;
+
+  /// No description provided for @notesPageLandscape.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape'**
+  String get notesPageLandscape;
+
+  /// No description provided for @notesEditorPageSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get notesEditorPageSize;
+
+  /// No description provided for @notesEditorOrientation.
+  ///
+  /// In en, this message translates to:
+  /// **'Orientation'**
+  String get notesEditorOrientation;
+
+  /// No description provided for @notesEditorMargins.
+  ///
+  /// In en, this message translates to:
+  /// **'Margins'**
+  String get notesEditorMargins;
+
+  /// No description provided for @notesMarginsNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get notesMarginsNormal;
+
+  /// No description provided for @notesMarginsNarrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrow'**
+  String get notesMarginsNarrow;
+
+  /// No description provided for @notesMarginsModerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate'**
+  String get notesMarginsModerate;
+
+  /// No description provided for @notesMarginsWide.
+  ///
+  /// In en, this message translates to:
+  /// **'Wide'**
+  String get notesMarginsWide;
+
+  /// No description provided for @notesPaperLetter.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter'**
+  String get notesPaperLetter;
+
+  /// No description provided for @notesPaperLegal.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal'**
+  String get notesPaperLegal;
+
+  /// No description provided for @notesPaperTabloid.
+  ///
+  /// In en, this message translates to:
+  /// **'Tabloid'**
+  String get notesPaperTabloid;
+
+  /// No description provided for @notesPaperExecutive.
+  ///
+  /// In en, this message translates to:
+  /// **'Executive'**
+  String get notesPaperExecutive;
+
+  /// No description provided for @notesEditorPageOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {current} of {total}'**
+  String notesEditorPageOf(int current, int total);
+
+  /// No description provided for @notesEditorCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut (Ctrl+X)'**
+  String get notesEditorCut;
+
+  /// No description provided for @notesEditorCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy (Ctrl+C)'**
+  String get notesEditorCopy;
+
+  /// No description provided for @notesEditorPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste (Ctrl+V)'**
+  String get notesEditorPaste;
+
+  /// No description provided for @notesEditorFormatPainter.
+  ///
+  /// In en, this message translates to:
+  /// **'Format painter: pick up this formatting, then select text to apply it'**
+  String get notesEditorFormatPainter;
+
+  /// No description provided for @notesEditorGrowFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase font size'**
+  String get notesEditorGrowFont;
+
+  /// No description provided for @notesEditorShrinkFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease font size'**
+  String get notesEditorShrinkFont;
+
+  /// No description provided for @notesEditorChangeCase.
+  ///
+  /// In en, this message translates to:
+  /// **'Change case'**
+  String get notesEditorChangeCase;
+
+  /// No description provided for @notesCaseSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'Sentence case.'**
+  String get notesCaseSentence;
+
+  /// No description provided for @notesCaseLower.
+  ///
+  /// In en, this message translates to:
+  /// **'lowercase'**
+  String get notesCaseLower;
+
+  /// No description provided for @notesCaseUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'UPPERCASE'**
+  String get notesCaseUpper;
+
+  /// No description provided for @notesCaseCapitalize.
+  ///
+  /// In en, this message translates to:
+  /// **'Capitalize Each Word'**
+  String get notesCaseCapitalize;
+
+  /// No description provided for @notesCaseToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'tOGGLE cASE'**
+  String get notesCaseToggle;
+
+  /// No description provided for @notesEditorRuler.
+  ///
+  /// In en, this message translates to:
+  /// **'Ruler'**
+  String get notesEditorRuler;
+
+  /// No description provided for @notesEditorNavigation.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation'**
+  String get notesEditorNavigation;
+
+  /// No description provided for @notesEditorNavigationTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation pane: jump between headings'**
+  String get notesEditorNavigationTooltip;
+
+  /// No description provided for @notesEditorNavigationEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Headings you add show up here.'**
+  String get notesEditorNavigationEmpty;
+
+  /// No description provided for @notesEditorFocusMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get notesEditorFocusMode;
+
+  /// No description provided for @notesEditorFocusModeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus mode: hide the ribbon (Esc to leave)'**
+  String get notesEditorFocusModeTooltip;
+
+  /// No description provided for @notesEditorExitFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit focus'**
+  String get notesEditorExitFocus;
+
+  /// No description provided for @notesEditorExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get notesEditorExport;
+
+  /// No description provided for @notesExportWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Word document (.docx)'**
+  String get notesExportWord;
+
+  /// No description provided for @notesExportMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Markdown (.md)'**
+  String get notesExportMarkdown;
+
+  /// No description provided for @notesExportText.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain text (.txt)'**
+  String get notesExportText;
+
+  /// No description provided for @notesExportSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Note exported'**
+  String get notesExportSaved;
+
+  /// No description provided for @notesExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the file.'**
+  String get notesExportFailed;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

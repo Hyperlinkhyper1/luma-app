@@ -28,6 +28,16 @@ extension _Cs2DatasetRoutes on Api {
     });
   }
 
+  /// Where players stood on [map], summed over every replay an admin has
+  /// imported. Only binned position counts leave the server.
+  Response _cs2Heatmap(Request request, StoredUser user) {
+    final map = cs2BombMapId(request.url.queryParameters['map'] ?? '');
+    if (map == null) {
+      return errorResponse(400, 'invalid_map', 'Choose a de_ map.');
+    }
+    return jsonResponse(200, _cs2Heatmaps.describe(map));
+  }
+
   Response _cs2Download(Request request, StoredUser user) {
     if (!_canDownloadCs2Dataset(user)) {
       return errorResponse(
@@ -38,7 +48,13 @@ extension _Cs2DatasetRoutes on Api {
       return errorResponse(404, 'dataset_unpublished',
           'The CS2 database has not been published yet.');
     }
-    return jsonResponse(200, dataset.toJson()).change(headers: {
+    return jsonResponse(200, {
+      ...dataset.toJson(),
+      'heatmaps': {
+        for (final MapEntry(:key, :value) in _cs2Heatmaps.samplesByMap.entries)
+          if (value > 0) key: _cs2Heatmaps[key]!.toJson(),
+      },
+    }).change(headers: {
       'Content-Disposition': 'attachment; filename="luma-cs2-database.json"',
       'Cache-Control': 'private, no-store',
     });
@@ -49,8 +65,11 @@ extension _Cs2DatasetRoutes on Api {
 
   Future<Response> _cs2PrivateReplay(Request request, StoredUser user) =>
       _cs2ReplayImporter.import(request, (match, digest, heat) {
-        return jsonResponse(200, {...match.toJson(), 'digest': digest})
-            .change(headers: {'Cache-Control': 'private, no-store'});
+        return jsonResponse(200, {
+          ...match.toJson(),
+          'digest': digest,
+          'heat': heat.toJson(),
+        }).change(headers: {'Cache-Control': 'private, no-store'});
       });
 
   Response _adminCs2Datasets(Request request) =>

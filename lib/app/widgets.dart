@@ -106,11 +106,21 @@ class LumaCard extends StatelessWidget {
               : luma.border,
           width: decor.borderWidth,
         ),
-        boxShadow: decor.cardShadow,
+        boxShadow: decor.cardShadow.isEmpty && !isDark
+            ? _lightLift
+            : decor.cardShadow,
       ),
       child: child,
     );
   }
+
+  /// A white card on a near-white page needs more than a hairline to read
+  /// as a panel; a faint contact shadow plus a soft ambient one does it
+  /// without looking raised.
+  static const _lightLift = [
+    BoxShadow(color: Color(0x0F1A1626), blurRadius: 2, offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x0A1A1626), blurRadius: 14, offset: Offset(0, 4)),
+  ];
 }
 
 /// Filled lavender call-to-action button with hover + loading states.

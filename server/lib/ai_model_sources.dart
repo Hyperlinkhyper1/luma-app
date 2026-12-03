@@ -610,27 +610,58 @@ List<AiNewsItem> parseFeed(String xml, String source) {
 
 /// Reads Anthropic's newsroom listing, which has no RSS.
 ///
-/// Every article on the page is an `<a href="/news/<slug>">` holding a
-/// `<time>` and a title — a heading plus a `<p>` summary on the featured
-/// cards, a bare `<span>` in the list below them. The class names are hashed
-/// CSS modules that change between deploys, so only tag structure is relied
-/// on. A featured article shows up twice (card and list row); the two merge
-/// so its summary survives. Anchors without a date — nav and footer links
-/// into /news — are skipped. Exposed for testing.
+/// The class names are hashed CSS modules that change between deploys, so
+/// only tag structure is relied on. Two layouts are understood:
+///
+/// * the date inside the link: an `<a>` holding a `<time>` and a title (a
+///   heading plus `<p>` summary on cards, a bare `<span>` on list rows);
+/// * the date beside the link (the layout since late 2026): an `<a>` holding
+///   a heading, with its `<time>` just before it (tiles, whose `<header>`
+///   precedes the link) or just after it (list rows). Each such link takes
+///   the nearest date between it and the previous candidate link, else the
+///   first one before the next.
+///
+/// Featured items may link outside /news (a model launch page). An article
+/// that shows up twice (card and list row) merges so its summary survives.
+/// Links with neither a date nor a heading — nav, footer, category links —
+/// are skipped. Exposed for testing.
 List<AiNewsItem> parseAnthropicNews(String html, String source) {
+  final mainAt = html.indexOf(RegExp(r'<main\b', caseSensitive: false));
+  final page = mainAt < 0 ? html : html.substring(mainAt);
+  final headingPattern =
+      RegExp(r'<h[1-6]\b[^>]*>([\s\S]*?)</h[1-6]>', caseSensitive: false);
+  final timePattern =
+      RegExp(r'<time\b[^>]*>([\s\S]*?)</time>', caseSensitive: false);
+  final candidates = [
+    for (final m in RegExp(
+      r'<a\b[^>]*\bhref="((?:https://www\.anthropic\.com)?/[a-z0-9][^"#?]*)"[^>]*>([\s\S]*?)</a>',
+      caseSensitive: false,
+    ).allMatches(page))
+      if (timePattern.hasMatch(m.group(2)!) ||
+          headingPattern.hasMatch(m.group(2)!))
+        m,
+  ];
+  DateTime? dateIn(String chunk, {required bool last}) {
+    final times = timePattern.allMatches(chunk).toList();
+    for (final t in last ? times.reversed : times) {
+      final date = _parseMonthDayYear(_cleanText(t.group(1)!));
+      if (date != null) return date;
+    }
+    return null;
+  }
+
   final byUrl = <String, AiNewsItem>{};
-  final anchors = RegExp(
-    r'<a\b[^>]*\bhref="((?:https://www\.anthropic\.com)?/news/[a-z0-9][^"#?]*)"[^>]*>([\s\S]*?)</a>',
-    caseSensitive: false,
-  ).allMatches(html);
-  for (final anchor in anchors) {
+  for (var k = 0; k < candidates.length; k++) {
+    final anchor = candidates[k];
     final body = anchor.group(2)!;
-    final time = _tagText(body, 'time');
-    final date = time == null ? null : _parseMonthDayYear(time);
+    final prevEnd = k == 0 ? 0 : candidates[k - 1].end;
+    final nextStart =
+        k + 1 < candidates.length ? candidates[k + 1].start : page.length;
+    final date = dateIn(body, last: false) ??
+        dateIn(page.substring(prevEnd, anchor.start), last: true) ??
+        dateIn(page.substring(anchor.end, nextStart), last: false);
     if (date == null) continue;
-    final heading =
-        RegExp(r'<h[1-6]\b[^>]*>([\s\S]*?)</h[1-6]>', caseSensitive: false)
-            .firstMatch(body);
+    final heading = headingPattern.firstMatch(body);
     final title = heading != null
         ? _cleanText(heading.group(1)!)
         // The list row: drop the date/category block, and what's left is the

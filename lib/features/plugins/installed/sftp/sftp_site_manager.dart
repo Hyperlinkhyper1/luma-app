@@ -26,6 +26,8 @@ class SftpSiteManagerView extends StatelessWidget {
     required this.onDelete,
     required this.onNew,
     required this.onThisDevice,
+    this.onNewDevice,
+    this.onOpenDevices,
     this.error,
     this.status,
     this.nearby = const [],
@@ -44,6 +46,14 @@ class SftpSiteManagerView extends StatelessWidget {
   final ValueChanged<SftpSite> onEdit;
   final ValueChanged<SftpSite> onDelete;
   final VoidCallback onNew;
+
+  /// Adds a site already set to "another luma device", for the start screen's
+  /// second choice. Falls back to [onNew] when not given.
+  final VoidCallback? onNewDevice;
+
+  /// Switches to the My devices tab, for the start screen's last choice. The
+  /// choice is left out when not given.
+  final VoidCallback? onOpenDevices;
 
   /// Opens the "This device" screen: the credentials another device needs to
   /// connect *to* this one, live only while that screen is open.
@@ -71,7 +81,6 @@ class SftpSiteManagerView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    final t = L.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Center(
@@ -94,7 +103,9 @@ class SftpSiteManagerView extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
               ],
-              if (discoveryAvailable && onQuickConnect != null) ...[
+              if (discoveryAvailable &&
+                  onQuickConnect != null &&
+                  (nearby.isNotEmpty || sites.isNotEmpty)) ...[
                 _NearbySection(
                   hosts: nearby,
                   connectingId: connectingNearbyId,
@@ -109,21 +120,11 @@ class SftpSiteManagerView extends StatelessWidget {
                   child: Center(child: CircularProgressIndicator()),
                 )
               else if (sites.isEmpty)
-                LumaCard(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 46,
-                    horizontal: 24,
-                  ),
-                  child: LumaEmptyState(
-                    icon: Icons.dns_rounded,
-                    title: t.sftpSiteNoServersTitle,
-                    subtitle: t.sftpSiteNoServersBody,
-                    action: LumaPrimaryButton(
-                      label: t.sftpSiteNew,
-                      icon: Icons.add_rounded,
-                      onTap: onNew,
-                    ),
-                  ),
+                _StartChoices(
+                  onServer: onNew,
+                  onDevice: onNewDevice ?? onNew,
+                  onShare: onThisDevice,
+                  onSync: onOpenDevices,
                 )
               else
                 for (final site in sites) ...[
@@ -147,7 +148,146 @@ class SftpSiteManagerView extends StatelessWidget {
   }
 }
 
-/// "On this network": luma devices that are hosting right now, one tap from
+/// What someone with nothing saved sees: the four things this plugin does,
+/// each in everyday words, instead of an empty list of "sites".
+class _StartChoices extends StatelessWidget {
+  const _StartChoices({
+    required this.onServer,
+    required this.onDevice,
+    required this.onShare,
+    this.onSync,
+  });
+
+  final VoidCallback onServer;
+  final VoidCallback onDevice;
+  final VoidCallback onShare;
+  final VoidCallback? onSync;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final sync = onSync;
+    final choices = [
+      (Icons.dns_rounded, t.sftpStartServerTitle, t.sftpStartServerBody, onServer),
+      (Icons.devices_rounded, t.sftpStartDeviceTitle, t.sftpStartDeviceBody, onDevice),
+      (Icons.wifi_tethering_rounded, t.sftpStartShareTitle, t.sftpStartShareBody, onShare),
+      if (sync != null)
+        (Icons.sync_rounded, t.sftpStartSyncTitle, t.sftpStartSyncBody, sync),
+    ];
+    return LumaCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            t.sftpStartTitle,
+            style: TextStyle(
+              color: luma.textPrimary,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            t.sftpStartSubtitle,
+            style: TextStyle(color: luma.textSecondary, fontSize: 12.5),
+          ),
+          const SizedBox(height: 16),
+          for (final (icon, title, body, onTap) in choices) ...[
+            _ChoiceTile(icon: icon, title: title, body: body, onTap: onTap),
+            const SizedBox(height: 10),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ChoiceTile extends StatefulWidget {
+  const _ChoiceTile({
+    required this.icon,
+    required this.title,
+    required this.body,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+  final VoidCallback onTap;
+
+  @override
+  State<_ChoiceTile> createState() => _ChoiceTileState();
+}
+
+class _ChoiceTileState extends State<_ChoiceTile> {
+  bool _hovering = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return Semantics(
+      button: true,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovering = true),
+        onExit: (_) => setState(() => _hovering = false),
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: _hovering ? luma.surfaceHover : luma.background,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: _hovering ? luma.accent : luma.border,
+              ),
+            ),
+            child: Row(
+              children: [
+                LumaIconBadge(icon: widget.icon, color: luma.accent, size: 38),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.title,
+                        style: TextStyle(
+                          color: luma.textPrimary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        widget.body,
+                        style: TextStyle(
+                          color: luma.textSecondary,
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: _hovering ? luma.accent : luma.textMuted,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Devices nearby": luma devices that are hosting right now, one tap from
 /// connecting. Only the address and port come from the network — the pairing
 /// password is still typed, so being listed grants nothing.
 class _NearbySection extends StatelessWidget {
@@ -356,10 +496,13 @@ class _Header extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final stacked = constraints.maxWidth < _stackBelow;
-        final thisDevice = LumaGhostButton(
-          label: t.sftpThisDeviceTitle,
-          icon: Icons.smartphone_rounded,
-          onTap: onThisDevice,
+        final thisDevice = Tooltip(
+          message: t.sftpThisDeviceTooltip,
+          child: LumaGhostButton(
+            label: t.sftpThisDeviceTitle,
+            icon: Icons.smartphone_rounded,
+            onTap: onThisDevice,
+          ),
         );
         final newSite = LumaPrimaryButton(
           label: t.sftpSiteNew,
@@ -595,25 +738,35 @@ class _SiteCardState extends State<_SiteCard> {
 }
 
 /// Adds or edits a site. Returns null when the user cancels.
+///
+/// [transport] picks what a new site starts as; an existing [site] keeps its
+/// own.
 Future<SiteDraft?> showSftpSiteEditor(
   BuildContext context, {
   SftpSite? site,
   String? existingSecret,
+  SftpTransport transport = SftpTransport.ssh,
 }) {
   return showDialog<SiteDraft>(
     context: context,
     builder: (context) => _SiteEditorDialog(
       site: site,
       existingSecret: existingSecret,
+      transport: transport,
     ),
   );
 }
 
 class _SiteEditorDialog extends StatefulWidget {
-  const _SiteEditorDialog({this.site, this.existingSecret});
+  const _SiteEditorDialog({
+    this.site,
+    this.existingSecret,
+    this.transport = SftpTransport.ssh,
+  });
 
   final SftpSite? site;
   final String? existingSecret;
+  final SftpTransport transport;
 
   @override
   State<_SiteEditorDialog> createState() => _SiteEditorDialogState();
@@ -640,7 +793,7 @@ class _SiteEditorDialogState extends State<_SiteEditorDialog> {
   void initState() {
     super.initState();
     final site = widget.site;
-    _transport = site?.transport ?? SftpTransport.ssh;
+    _transport = site?.transport ?? widget.transport;
     _name = TextEditingController(text: site?.name ?? '');
     _host = TextEditingController(text: site?.host ?? '');
     _port = TextEditingController(
