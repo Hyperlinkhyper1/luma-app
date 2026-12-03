@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 
-test('banner settings and status never start repairs; only Repair once does', async () => {
+test('banner settings and status never start repairs; only Repair does', async () => {
   const source = readFileSync(new URL('../lib/api.dart', import.meta.url), 'utf8');
   const script = source.match(/static const _adminBannersScript = r'''([\s\S]*?)''';/)[1];
   const elements = new Map();
@@ -43,7 +43,7 @@ test('banner settings and status never start repairs; only Repair once does', as
   });
   const settle = () => new Promise(setImmediate);
   await settle();
-  assert.match(element('bannersRows').innerHTML, /Repair once/);
+  assert.match(element('bannersRows').innerHTML, /data-repair-scene="pagoda_demo">Repair</);
   assert.equal(requests.filter(([, method]) => method === 'POST').length, 0);
   await element('bannersRepairSettingsBtn').listeners.click();
   assert.equal(element('bnRepairSettings').open, true);

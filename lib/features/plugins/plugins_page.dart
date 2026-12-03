@@ -5,6 +5,7 @@ import '../../app/update/app_version.dart';
 import '../../app/widgets.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/luma_theme.dart';
+import '../../settings/ai_features.dart';
 import 'plugin_catalog_service.dart';
 import 'plugin_icons.dart';
 import 'plugin_l10n.dart';
@@ -20,10 +21,14 @@ enum _PriceFilter { all, free, paid }
 /// bundled metadata until their registry entry is published. A plugin only
 /// gets its own nav rail icon once the user downloads it.
 class PluginsPage extends StatefulWidget {
-  const PluginsPage({super.key, required this.onOpenPlugin});
+  const PluginsPage({super.key, required this.onOpenPlugin, this.focusRequest});
 
   /// Called with a plugin id when the user opens an already-installed plugin.
   final ValueChanged<String> onOpenPlugin;
+
+  /// A plugin id whose detail page should open, e.g. from a home-screen
+  /// widget for a plugin that isn't installed yet. Cleared once handled.
+  final ValueNotifier<String?>? focusRequest;
 
   @override
   State<PluginsPage> createState() => _PluginsPageState();
@@ -45,9 +50,47 @@ class _PluginsPageState extends State<PluginsPage> {
   PluginCatalogEntry? _detailEntry;
 
   @override
+  void initState() {
+    super.initState();
+    widget.focusRequest?.addListener(_onFocusRequest);
+    _onFocusRequest();
+  }
+
+  @override
+  void didUpdateWidget(PluginsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusRequest != widget.focusRequest) {
+      oldWidget.focusRequest?.removeListener(_onFocusRequest);
+      widget.focusRequest?.addListener(_onFocusRequest);
+      _onFocusRequest();
+    }
+  }
+
+  @override
   void dispose() {
+    widget.focusRequest?.removeListener(_onFocusRequest);
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _onFocusRequest() async {
+    final request = widget.focusRequest;
+    final id = request?.value;
+    if (request == null || id == null) return;
+    final List<PluginCatalogEntry> catalog;
+    try {
+      catalog = await _catalog;
+    } catch (_) {
+      return;
+    }
+    if (!mounted || request.value != id) return;
+    request.value = null;
+    for (final entry in catalog) {
+      if (entry.id == id) {
+        setState(() => _detailEntry = entry);
+        return;
+      }
+    }
   }
 
   List<PluginCatalogEntry> _applyFilters(
@@ -128,7 +171,10 @@ class _PluginsPageState extends State<PluginsPage> {
                 ),
               );
             }
-            final allPlugins = snap.data ?? const [];
+            final allPlugins = [
+              for (final entry in snap.data ?? const <PluginCatalogEntry>[])
+                if (aiFeaturesEnabled(context) || !isAiPlugin(entry.id)) entry,
+            ];
             if (allPlugins.isEmpty) {
               return LumaEmptyState(
                 icon: Icons.extension_rounded,

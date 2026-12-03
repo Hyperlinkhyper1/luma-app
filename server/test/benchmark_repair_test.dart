@@ -886,6 +886,34 @@ const s = "y";
       expect(utf8.decode((await scenes.readScene('pagoda_demo'))!.bytes),
           original);
     });
+    test('one repair runs during a render; a second waits for it', () async {
+      await save();
+      await scenes.saveUpload(
+          kind: 'pagoda',
+          id: 'pagoda_other',
+          model: 'Other model',
+          vendor: 'openai',
+          description: '',
+          bytes: utf8.encode(original));
+      renderer.recordFailure('pagoda_other', 'ReferenceError: x');
+      renderer.status.running = true;
+      hold = Completer<void>();
+      expect(
+          (await request('POST',
+              '/admin/benchmark-banners/repair/pagoda_demo'))['httpStatus'],
+          202);
+      final second =
+          await request('POST', '/admin/benchmark-banners/repair/pagoda_other');
+      expect(second['httpStatus'], 409);
+      expect(second['message'], contains('One repair at a time'));
+      expect(
+          (await request(
+              'POST', '/admin/benchmark-banners/repair-all'))['httpStatus'],
+          409);
+      hold!.complete();
+      await finished();
+      renderer.status.running = false;
+    });
     test(
         'successful explicit repair credits only owner, backs up and preserves metadata',
         () async {

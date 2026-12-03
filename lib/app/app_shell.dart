@@ -80,6 +80,7 @@ import '../pet/pet_summon_button.dart';
 import '../pet/pet_window_lifecycle.dart';
 import '../pet/pet_window_protocol.dart';
 import 'server_account_gate.dart';
+import '../settings/ai_features.dart';
 import '../settings/settings_controller.dart';
 import '../settings/settings_page.dart';
 import '../settings/settings_scope.dart';
@@ -145,6 +146,10 @@ class _AppShellState extends State<AppShell> {
   bool _channelRegistered = false;
   StreamSubscription<String>? _widgetLaunches;
 
+  /// A plugin the Plugins page should open the detail page of: set when a
+  /// home-screen widget for a plugin that isn't installed here is tapped.
+  final _pluginsFocus = ValueNotifier<String?>(null);
+
   @override
   void initState() {
     super.initState();
@@ -159,8 +164,19 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
-  void _openFromHomeWidget(String pluginId) {
-    if (mounted) _selectPlugin(pluginId);
+  Future<void> _openFromHomeWidget(String pluginId) async {
+    if (!mounted) return;
+    final repo = PluginScope.of(context);
+    final installed =
+        kGrantedOnlyPlugins.containsKey(pluginId) ||
+        await repo.isInstalled(pluginId);
+    if (!mounted) return;
+    if (installed) {
+      _selectPlugin(pluginId);
+      return;
+    }
+    _pluginsFocus.value = pluginId;
+    _selectFixed(NavRail.pluginsIndex);
   }
 
   @override
@@ -184,6 +200,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void dispose() {
     unawaited(_widgetLaunches?.cancel());
+    _pluginsFocus.dispose();
     _petRepository?.removeListener(_onPetChanged);
     if (_channelRegistered) {
       unawaited(petMainChannel.setMethodCallHandler(null));
@@ -450,6 +467,7 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _selectFixed(int i) {
+    if (i == kAssistantSectionIndex && !aiFeaturesEnabled(context)) return;
     if (_selectedIndex == i && _selectedPluginId == null) return;
     setState(() {
       _pushHistory();
@@ -459,6 +477,7 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _selectPlugin(String id) {
+    if (isAiPlugin(id) && !aiFeaturesEnabled(context)) return;
     if (_selectedPluginId == id) return;
     setState(() {
       _pushHistory();
@@ -537,7 +556,8 @@ class _AppShellState extends State<AppShell> {
     final settings = SettingsScope.of(context);
     final pluginRepo = PluginScope.of(context);
     final pet = PetScope.of(context);
-    final index = _selectedIndex ?? _startIndex(settings.startScreen);
+    var index = _selectedIndex ?? _startIndex(settings.startScreen);
+    if (settings.noAi && index == kAssistantSectionIndex) index = 0;
     final titles = _titles(t);
 
     final mq = MediaQuery.of(context);
@@ -547,7 +567,10 @@ class _AppShellState extends State<AppShell> {
     return StreamBuilder<List<InstalledPluginRecord>>(
       stream: pluginRepo.watchInstalled(),
       builder: (context, snapshot) {
-        final installed = snapshot.data ?? const <InstalledPluginRecord>[];
+        final installed = visiblePlugins(
+          context,
+          snapshot.data ?? const <InstalledPluginRecord>[],
+        );
         _latestPetTargets = _petTargets(t, installed);
         final petLocaleName = Localizations.localeOf(context).languageCode;
         final localeChanged =
@@ -563,13 +586,7 @@ class _AppShellState extends State<AppShell> {
           );
         }
         if (PluginHomeWidgets.supported && snapshot.hasData) {
-          unawaited(
-            PluginHomeWidgets.instance.sync(
-              installed,
-              background: luma.accent,
-              foreground: luma.onAccent,
-            ),
-          );
+          unawaited(PluginHomeWidgets.instance.sync(installed));
         }
         if (pet.visible &&
             hasCustomTitleBar &&
@@ -657,7 +674,10 @@ class _AppShellState extends State<AppShell> {
                           }
                         },
                       ),
-                      PluginsPage(onOpenPlugin: _selectPlugin),
+                      PluginsPage(
+                        onOpenPlugin: _selectPlugin,
+                        focusRequest: _pluginsFocus,
+                      ),
                       SettingsPage(
                         onEditHome: _editHome,
                         onOpenPlugin: _selectPlugin,
@@ -836,6 +856,7 @@ class _AppShellState extends State<AppShell> {
     final titles = _titles(t);
     return [
       for (var i = 0; i < titles.length; i++)
+        if (i != kAssistantSectionIndex || aiFeaturesEnabled(context))
         PetTarget(
           id: 'section:$i',
           label: titles[i],

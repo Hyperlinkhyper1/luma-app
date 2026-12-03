@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The 1x1 plugin tile. The icon is a bitmap Flutter painted on the current
-     accent (lib/app/home_widgets.dart), so nothing here carries a color. -->
+<!-- The 1x1 plugin tile. The icon is a bitmap Flutter painted into luma's
+     logo (lib/app/home_widgets.dart), so nothing here carries a color. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"

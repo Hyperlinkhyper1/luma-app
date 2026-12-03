@@ -9,6 +9,7 @@ import '../../../../settings/settings_scope.dart';
 import '../sftp/share/send_to_devices.dart';
 import '../../../../theme/luma_theme.dart';
 import 'gallery_album_card.dart';
+import '../../../../settings/ai_features.dart';
 import 'gallery_categories.dart';
 import 'gallery_map_page.dart';
 import 'gallery_media.dart';
@@ -448,8 +449,9 @@ class _GalleryPageState extends State<GalleryPage> {
         final fixed = [for (final c in categories) if (!c.isFolder) c];
         final folders = [for (final c in categories) if (c.isFolder) c];
         final memories = repo.memories();
-        final people = isNova ? repo.peopleClusters() : const <PersonCluster>[];
-        final smartCats = isNova
+        final smart = isNova && aiFeaturesEnabled(context);
+        final people = smart ? repo.peopleClusters() : const <PersonCluster>[];
+        final smartCats = smart
             ? repo.smartGroups().where((g) => g.id != 'people').toList()
             : const <GallerySmartGroup>[];
 
@@ -518,7 +520,7 @@ class _GalleryPageState extends State<GalleryPage> {
                   repository: repo,
                   onTap: () => setState(() => _open = _memoriesId),
                 ),
-                if (isNova) ...[
+                if (smart) ...[
                   GalleryAlbumCard(
                     label: t.galleryPagePeople,
                     icon: Icons.people_alt_rounded,
@@ -548,7 +550,7 @@ class _GalleryPageState extends State<GalleryPage> {
                     repository: repo,
                     onTap: () => setState(() => _open = _categoriesId),
                   ),
-                ] else
+                ] else if (aiFeaturesEnabled(context))
                   GalleryAlbumCard(
                     label: t.galleryPagePeopleAndCategories,
                     icon: Icons.auto_awesome_rounded,
@@ -561,7 +563,7 @@ class _GalleryPageState extends State<GalleryPage> {
                   ),
               ],
             ),
-            if (isNova)
+            if (smart)
               _CardSection(title: null, cards: const [], footer: _SmartPrompt(repo: repo)),
           ],
         );

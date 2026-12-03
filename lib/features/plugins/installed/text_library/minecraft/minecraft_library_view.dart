@@ -8,6 +8,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 import '../../../../../app/window_controls.dart';
 import '../../../../../l10n/app_localizations.dart';
+import '../../../../../settings/ai_features.dart';
 import '../../../../../settings/settings_scope.dart';
 import '../../../../../sync/sync_scope.dart';
 import '../../../../converter/schematic/textures/texture_downloader.dart';
@@ -56,6 +57,7 @@ class _MinecraftLibraryViewState extends State<MinecraftLibraryView>
   bool _foreground = true;
   bool _onScreen = true;
   bool _downloading = false;
+  bool _noAi = false;
   String? _error;
   String? _sceneLanguage;
   int _generation = 0;
@@ -115,6 +117,14 @@ class _MinecraftLibraryViewState extends State<MinecraftLibraryView>
       context.dependOnInheritedWidgetOfExactType<SettingsScope>()?.notifier,
       language: Localizations.localeOf(context).languageCode,
     );
+    final noAi = !aiFeaturesEnabled(context);
+    if (noAi != _noAi) {
+      _noAi = noAi;
+      if (_ready) {
+        _send({'type': 'noAi', 'value': noAi});
+        if (!noAi) unawaited(_classroom.ready());
+      }
+    }
     final enabled = TickerMode.valuesOf(context).enabled;
     if (enabled != _tickerEnabled) {
       _tickerEnabled = enabled;
@@ -209,13 +219,14 @@ class _MinecraftLibraryViewState extends State<MinecraftLibraryView>
           'classStrings': classroomStringsByLanguage(),
           'reducedMotion': MediaQuery.of(context).disableAnimations,
         });
+        _send({'type': 'noAi', 'value': _noAi});
         _sendVisibility();
         _sendLibrary();
         final mail = await loadMail();
         _send({'type': 'mail', 'state': mail?.toJson()});
         final market = await loadMarket();
         _send({'type': 'market', 'state': market?.toJson()});
-        await _classroom.ready();
+        if (!_noAi) await _classroom.ready();
         final saved = await loadSavedSkin();
         if (saved != null) _send(saved.toMessage());
       case 'mail':
@@ -225,7 +236,7 @@ class _MinecraftLibraryViewState extends State<MinecraftLibraryView>
           // The next change saves it again.
         }
       case 'classroom':
-        await _classroom.handle(message);
+        if (!_noAi) await _classroom.handle(message);
       case 'market':
         try {
           await saveMarket(MarketState.fromJson(message['state']));
@@ -292,7 +303,7 @@ class _MinecraftLibraryViewState extends State<MinecraftLibraryView>
         final id = _int(message['id']);
         if (id != null) await repository.deleteText(id);
       case 'reviewBook':
-        await _reviewBook(message);
+        if (!_noAi) await _reviewBook(message);
     }
   }
 

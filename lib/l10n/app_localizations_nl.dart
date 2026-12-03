@@ -1285,6 +1285,13 @@ class LNl extends L {
       'Gebruik Amerikaanse 4.0-cijfers in School, in plaats van Nederlandse 1-tot-10\'tjes.';
 
   @override
+  String get settingsNoAi => 'Geen AI';
+
+  @override
+  String get settingsNoAiSub =>
+      'Verberg alles wat AI gebruikt: de Assistent, AI-plugins en AI-knoppen in andere pagina\'s.';
+
+  @override
   String get settingsAiAssistant => 'AI-assistent';
 
   @override
@@ -1858,6 +1865,48 @@ class LNl extends L {
   String get assistantReplyHint => 'Antwoord aan luma…';
 
   @override
+  String get assistantVoiceStart => 'Spreek je bericht in';
+
+  @override
+  String get assistantVoiceStop => 'Stop en typ wat ik zei';
+
+  @override
+  String get assistantVoiceCancel => 'Opname weggooien';
+
+  @override
+  String assistantVoiceListening(String elapsed) {
+    return 'Aan het luisteren… $elapsed · tik op stop als je klaar bent';
+  }
+
+  @override
+  String get assistantVoiceTranscribing => 'Opschrijven wat je zei…';
+
+  @override
+  String get assistantVoiceNoPermission =>
+      'luma heeft toegang tot je microfoon nodig voor spraakinvoer.';
+
+  @override
+  String get assistantVoiceRecordFailed =>
+      'Opnemen lukte niet: er is geen werkende microfoon gevonden.';
+
+  @override
+  String get assistantVoiceNothingHeard =>
+      'Er was niets te horen. Probeer het nog eens wat dichter bij de microfoon.';
+
+  @override
+  String get assistantVoiceSignIn =>
+      'Log in met een goedgekeurd luma-account om spraakinvoer te gebruiken.';
+
+  @override
+  String get assistantVoiceOffline =>
+      'De luma-server is niet bereikbaar. Controleer je verbinding en probeer het opnieuw.';
+
+  @override
+  String assistantVoiceFailed(int code) {
+    return 'Deze opname kon niet worden uitgeschreven (fout $code).';
+  }
+
+  @override
   String get assistantOutOfMessages => 'Je berichten zijn voorlopig op';
 
   @override
@@ -2239,6 +2288,10 @@ class LNl extends L {
 
   @override
   String get assistantMemoryUse => 'Geheugen gebruiken';
+
+  @override
+  String get assistantMemorySaveUnconfirmed =>
+      'Ik kon niet bevestigen dat dit in het geheugen is opgeslagen.';
 
   @override
   String get assistantMemoryUseHint =>
@@ -9122,6 +9175,15 @@ class LNl extends L {
   String get notesEmptyHint => 'Notities die je toevoegt, verschijnen hier';
 
   @override
+  String get notesViewGrid => 'Rasterweergave';
+
+  @override
+  String get notesViewList => 'Lijstweergave';
+
+  @override
+  String get notesViewCompact => 'Compacte weergave';
+
+  @override
   String get notesListItem => 'Lijstitem';
 
   @override
@@ -9329,6 +9391,70 @@ class LNl extends L {
 
   @override
   String get notesEditorSymbol => 'Symbool';
+
+  @override
+  String get notesEditorPicture => 'Afbeelding';
+
+  @override
+  String get notesEditorPictureTooltip =>
+      'Een PNG- of JPEG-afbeelding invoegen';
+
+  @override
+  String get notesEditorPictureUnreadable =>
+      'Die afbeelding kon niet worden geopend.';
+
+  @override
+  String get notesEditorPictureSmall => 'Klein';
+
+  @override
+  String get notesEditorPictureMedium => 'Middel';
+
+  @override
+  String get notesEditorPictureLarge => 'Groot';
+
+  @override
+  String get notesEditorPictureFullWidth => 'Volle breedte';
+
+  @override
+  String get notesEditorRemovePicture => 'Afbeelding verwijderen';
+
+  @override
+  String get notesEditorTable => 'Tabel';
+
+  @override
+  String get notesEditorInsertTable => 'Tabel invoegen';
+
+  @override
+  String notesEditorTableSize(int rows, int columns) {
+    return 'Tabel van $rows × $columns';
+  }
+
+  @override
+  String get notesEditorTableOptions => 'Tabelopties';
+
+  @override
+  String get notesEditorTableRowAbove => 'Rij erboven invoegen';
+
+  @override
+  String get notesEditorTableRowBelow => 'Rij eronder invoegen';
+
+  @override
+  String get notesEditorTableColumnLeft => 'Kolom links invoegen';
+
+  @override
+  String get notesEditorTableColumnRight => 'Kolom rechts invoegen';
+
+  @override
+  String get notesEditorTableDeleteRow => 'Rij verwijderen';
+
+  @override
+  String get notesEditorTableDeleteColumn => 'Kolom verwijderen';
+
+  @override
+  String get notesEditorTableHeaderRow => 'Kopregel';
+
+  @override
+  String get notesEditorTableDelete => 'Tabel verwijderen';
 
   @override
   String get notesEditorInlineCode => 'Inline code';
@@ -43221,6 +43347,58 @@ class LNl extends L {
       'Als je het project verwijdert, blijven de chats en bestanden bestaan.';
 
   @override
+  String get assistantProjectNotes => 'Projectnotities';
+
+  @override
+  String get assistantProjectNotesEmpty =>
+      'Voeg achtergrond, eisen of iets anders toe dat de assistent moet weten. Elke chat in dit project leest deze notities.';
+
+  @override
+  String get assistantProjectNotesHint =>
+      'Notities gaan mee met elke chat in dit project, ongeacht de geheugeninstelling.';
+
+  @override
+  String get assistantProjectAddNote => 'Notitie toevoegen';
+
+  @override
+  String get assistantProjectNewNote => 'Nieuwe notitie';
+
+  @override
+  String get assistantProjectEditNote => 'Notitie bewerken';
+
+  @override
+  String get assistantProjectDeleteNote => 'Notitie verwijderen';
+
+  @override
+  String get assistantProjectNoteTitle => 'Titel';
+
+  @override
+  String get assistantProjectNoteBody => 'Notitie';
+
+  @override
+  String get assistantProjectNoteBodyHint =>
+      'Context, eisen, links, deadlines…';
+
+  @override
+  String get assistantProjectNoteUntitled => 'Naamloze notitie';
+
+  @override
+  String get assistantProjectHowNotes =>
+      'Notities die je hier toevoegt, worden door elke chat in dit project gelezen.';
+
+  @override
+  String assistantProjectNoteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notities',
+      one: '1 notitie',
+      zero: 'Geen notities',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get assistantProjectNoArtifactsTitle => 'Nog geen artefacten';
 
   @override
@@ -43432,6 +43610,37 @@ class LNl extends L {
 
   @override
   String get assistantPreviewWorking => 'Bezig met het bestand…';
+
+  @override
+  String get assistantPicturePanelTitle => 'Afbeelding';
+
+  @override
+  String assistantPictureEditingWith(String model, String elapsed) {
+    return 'Bewerkt met $model · $elapsed';
+  }
+
+  @override
+  String assistantPictureDrawingWith(String model, String elapsed) {
+    return 'Tekent met $model · $elapsed';
+  }
+
+  @override
+  String get assistantPictureFailedStatus =>
+      'De afbeelding kon niet worden gemaakt';
+
+  @override
+  String assistantPictureVersionOf(int current, int total) {
+    return 'Versie $current van $total';
+  }
+
+  @override
+  String get assistantPictureCompare => 'Vergelijken met eerder';
+
+  @override
+  String get assistantPictureBefore => 'Voor';
+
+  @override
+  String get assistantPictureAfter => 'Na';
 
   @override
   String get assistantPreviewReadingOutline => 'Leest de inhoudsopgave';
@@ -44123,4 +44332,76 @@ class LNl extends L {
   @override
   String get sceneAirlineTycoonStandingHelp =>
       'Maatschappijen beoordelen elke vlucht. Tevreden passagiers en vluchten op tijd verhogen je reputatie en wat ze betalen. Geannuleerde, niet-geplande of late vluchten verlagen die, en onder 25% tekent een maatschappij niet meer tot ze het vergeten is.';
+
+  @override
+  String get notesAiTooltip => 'AI-assistent: tekst en opmaak schrijven';
+
+  @override
+  String get notesAiTitle => 'AI-assistent';
+
+  @override
+  String get notesAiLimitHint =>
+      'Gebruikt het model van je Assistent en telt mee voor je AI-limiet.';
+
+  @override
+  String get notesAiNewChat => 'Nieuwe chat';
+
+  @override
+  String get notesAiEmpty =>
+      'Vraag om nieuwe tekst, een herschrijving, een samenvatting, een tabel of een hele opmaak. De assistent kan deze notitie lezen.';
+
+  @override
+  String get notesAiPromptHint =>
+      'Vraag AI iets te schrijven of aan te passen…';
+
+  @override
+  String notesAiSelection(String text) {
+    return 'Met de selectie: $text';
+  }
+
+  @override
+  String get notesAiWriting => 'Aan het schrijven…';
+
+  @override
+  String get notesAiInsert => 'Invoegen';
+
+  @override
+  String get notesAiReplaceSelection => 'Selectie vervangen';
+
+  @override
+  String get notesAiReplaceNote => 'Notitie vervangen';
+
+  @override
+  String get notesAiInserted => 'Toegevoegd aan de notitie';
+
+  @override
+  String get notesAiUnavailable =>
+      'Log in met een goedgekeurd luma-account of voeg je eigen API-sleutel toe in de instellingen van de Assistent om AI in notities te gebruiken.';
+
+  @override
+  String get notesAiActionContinue => 'Verder schrijven';
+
+  @override
+  String get notesAiActionSummarize => 'Samenvatten';
+
+  @override
+  String get notesAiActionImprove => 'Tekst verbeteren';
+
+  @override
+  String get notesAiActionFix => 'Spelling en grammatica';
+
+  @override
+  String get notesAiActionShorter => 'Korter maken';
+
+  @override
+  String get notesAiActionFormat => 'Opmaken';
+
+  @override
+  String get notesAiActionOutline => 'Opzet maken';
+
+  @override
+  String get notesAiActionTable => 'Tabel maken';
+
+  @override
+  String get notesAiActionChecklist => 'Omzetten naar checklist';
 }

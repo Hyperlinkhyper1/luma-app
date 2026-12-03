@@ -30,19 +30,42 @@ class PagodaTestPage extends StatefulWidget {
   State<PagodaTestPage> createState() => _PagodaTestPageState();
 }
 
-/// Vendor key for a pagoda benchmark [model], covering the shared vendors
-/// plus the local brands (`xiaomi`, `github`, `pickle`, `laguna`, `seed`).
-/// Null only for a name nothing matches — those get the fallback cube.
-///
-/// Matching is case-insensitive: the roster's capitalisation drifts over time
-/// (`MiMo V2.5` vs `Mimo v2.5 Pro`) and a missed match silently shows the
-/// model name as its own vendor.
-///
-/// A [vendor] the roster names (set when a scene is uploaded from the admin
-/// dashboard) wins over the name matching.
+const _modelVendorPrefixes = <String, String>{
+  'solar ': 'upstage',
+  'apodex ': 'apodex',
+  'north mini code': 'cohere',
+  'ling ': 'inclusionai',
+  'ling-': 'inclusionai',
+  'dots3-': 'dots-studio',
+  'nova micro': 'amazon',
+  'amazon ergo': 'amazon',
+  'mercury ': 'inception',
+  'granite ': 'ibm-granite',
+  'beam ': 'reflection',
+  'particle-': 'particle-ai',
+  'nex-n': 'nex-agi',
+  'ernie-': 'baidu',
+  'ernie ': 'baidu',
+  'inkling ': 'thinkingmachines',
+  'daisyrose ': 'radixark',
+  'flint ': 'recursive',
+  'flint-': 'recursive',
+};
+
+/// Resolves the roster's vendor key or infers it from older model names.
 String? pagodaVendorKey(String model, {String vendor = ''}) {
-  if (vendor.isNotEmpty) return vendor;
-  final m = model.toLowerCase();
+  if (vendor.isNotEmpty) {
+    return switch (vendor) {
+      'hy4' => 'tencent',
+      'laguna' => 'poolside',
+      _ => vendor,
+    };
+  }
+  final m = model.trim().toLowerCase();
+  for (final entry in _modelVendorPrefixes.entries) {
+    if (m.startsWith(entry.key)) return entry.value;
+  }
+  if (m == 'beam') return 'reflection';
   if (m.contains('space bunny')) return 'spacebunny';
   if (m.contains('step 5') || m.contains('stepfun')) return 'stepfun';
   if (m.contains('mistral')) return 'mistralai';
@@ -56,7 +79,7 @@ String? pagodaVendorKey(String model, {String vendor = ''}) {
   }
   if (m.contains('muse spark') || m.contains('llama')) return 'meta';
   if (m.contains('grok')) return 'x-ai';
-  if (m.contains('hy4')) return 'hy4';
+  if (m.contains('hy4')) return 'tencent';
   if (m.contains('gemini') || m.contains('gemma')) return 'google';
   if (m.contains('gpt') || m.contains('openai')) return 'openai';
   if (m.contains('glm') || m.contains('zhipu')) return 'z-ai';
@@ -70,14 +93,13 @@ String? pagodaVendorKey(String model, {String vendor = ''}) {
     return 'github';
   }
   if (m.contains('pickle')) return 'pickle';
-  if (m.contains('laguna')) return 'laguna';
+  if (m.contains('laguna')) return 'poolside';
   return null;
 }
 
 /// Display name of the vendor behind [model], for by-vendor lines and
 /// logo tooltips.
 String pagodaVendorName(String model, {String vendor = ''}) {
-  final m = model;
   switch (pagodaVendorKey(model, vendor: vendor)) {
     case 'spacebunny':
       return 'Space Bunny';
@@ -92,7 +114,7 @@ String pagodaVendorName(String model, {String vendor = ''}) {
     case 'openai':
       return 'OpenAI';
     case 'z-ai':
-      return 'Zhipu AI';
+      return 'Z.ai';
     case 'qwen':
       return 'Qwen';
     case 'deepseek':
@@ -109,7 +131,7 @@ String pagodaVendorName(String model, {String vendor = ''}) {
       return 'Google';
     case 'seed':
       return 'ByteDance';
-    case 'hy4':
+    case 'tencent':
       return 'Tencent Hunyuan';
     case 'xiaomi':
       return 'Xiaomi';
@@ -117,100 +139,59 @@ String pagodaVendorName(String model, {String vendor = ''}) {
       return 'GitHub Copilot';
     case 'pickle':
       return 'Big Pickle';
-    case 'laguna':
+    case 'poolside':
       return 'Poolside';
+    case 'upstage':
+      return 'Upstage';
+    case 'apodex':
+      return 'Apodex';
+    case 'cohere':
+      return 'Cohere';
+    case 'inclusionai':
+      return 'inclusionAI';
+    case 'dots-studio':
+      return 'Dots Studio';
+    case 'amazon':
+      return 'Amazon';
+    case 'inception':
+      return 'Inception Labs';
+    case 'ibm-granite':
+      return 'IBM';
+    case 'reflection':
+      return 'Reflection AI';
+    case 'particle-ai':
+      return 'Particle AI';
+    case 'nex-agi':
+      return 'Nex AGI';
+    case 'baidu':
+      return 'Baidu';
+    case 'thinkingmachines':
+      return 'Thinking Machines Lab';
+    case 'radixark':
+      return 'RadixArk';
+    case 'recursive':
+      return 'Recursive';
     case _:
-      return m;
+      return model;
   }
 }
 
-/// A model-name fragment per vendor key that [pagodaBrandStops] matches to
-/// that vendor, so a roster-named vendor gets the same colors as a matched
-/// name without a second copy of the palette.
-const _vendorNameTokens = <String, String>{
-  'spacebunny': 'space bunny',
-  'stepfun': 'stepfun',
-  'mistralai': 'mistral',
-  'nvidia': 'nemotron',
-  'anthropic': 'claude',
-  'meta': 'llama',
-  'x-ai': 'grok',
-  'hy4': 'hy4',
-  'google': 'gemini',
-  'openai': 'openai',
-  'z-ai': 'zhipu',
-  'qwen': 'qwen',
-  'deepseek': 'deepseek',
-  'moonshotai': 'moonshot',
-  'minimax': 'minimax',
-  'seed': 'seed',
-  'xiaomi': 'xiaomi',
-  'github': 'github',
-  'pickle': 'pickle',
-  'laguna': 'laguna',
-};
-
-/// Company brand color(s) behind a model button, keyed off the shared vendor
-/// palette ([vendorColor]) so every model — present or added later — gets
-/// its provider's color. Vendors with no shared entry fall back to a local
-/// constant. Mistral returns three colors (yellow/orange/red blocks).
+/// Company colors behind a model button.
 List<Color> pagodaBrandStops(String model, {String vendor = ''}) {
-  if (vendor.isNotEmpty) {
-    final token = _vendorNameTokens[vendor];
-    return token == null ? [vendorColor(vendor)] : pagodaBrandStops(token);
-  }
-  final m = model.toLowerCase();
-  if (m.contains('space bunny')) {
-    return const [Color(0xFF7C5CFF), Color(0xFF2DD4BF)];
-  }
-  if (m.contains('step 5') || m.contains('stepfun')) {
-    return [vendorColor('stepfun')];
-  }
-  if (m.contains('mistral')) {
-    return const [Color(0xFFFFD800), Color(0xFFFF8205), Color(0xFFE10500)];
-  }
-  if (m.contains('nemotron')) return [vendorColor('nvidia')];
-  if (m.contains('haiku') ||
-      m.contains('sonnet') ||
-      m.contains('opus') ||
-      m.contains('claude') ||
-      m.contains('fable')) {
-    return [vendorColor('anthropic')];
-  }
-  if (m.contains('muse spark') || m.contains('llama')) {
-    return [vendorColor('meta')];
-  }
-  if (m.contains('grok')) return [vendorColor('x-ai')];
-  if (m.contains('gemini') || m.contains('gemma')) {
-    return [vendorColor('google')];
-  }
-  if (m.contains('gpt') || m.contains('openai')) {
-    return [vendorColor('openai')];
-  }
-  if (m.contains('glm') || m.contains('zhipu')) return [vendorColor('z-ai')];
-  if (m.contains('qwen')) return [vendorColor('qwen')];
-  if (m.contains('deepseek')) {
-    return [vendorColor('deepseek')];
-  }
-  if (m.contains('kimi') || m.contains('moonshot')) {
-    return [vendorColor('moonshotai')];
-  }
-  if (m.contains('minimax')) {
-    return [vendorColor('minimax')];
-  }
-  if (m.contains('seed')) {
-    return const [Color(0xFF00C8C8)];
-  }
-  if (m.contains('hy4')) return [vendorColor('tencent')];
-  if (m.contains('mimo') || m.contains('xiaomi')) {
-    return const [Color(0xFFFF6900)];
-  }
-  if (m.contains('mai code') || m.contains('copilot') || m.contains('github')) {
-    return const [Color(0xFF6E40C9)];
-  }
-  if (m.contains('pickle')) return const [Color(0xFF6DBE45)];
-  if (m.contains('laguna')) return const [Color(0xFF6C63FF)];
-  return const [kVendorColorFallback];
+  final key = pagodaVendorKey(model, vendor: vendor);
+  return switch (key) {
+    'spacebunny' => const [Color(0xFF7C5CFF), Color(0xFF2DD4BF)],
+    'mistralai' => const [
+      Color(0xFFFFD800),
+      Color(0xFFFF8205),
+      Color(0xFFE10500),
+    ],
+    'seed' => const [Color(0xFF00C8C8)],
+    'xiaomi' => const [Color(0xFFFF6900)],
+    'github' => const [Color(0xFF6E40C9)],
+    'pickle' => const [Color(0xFF6DBE45)],
+    _ => [vendorColor(key ?? '')],
+  };
 }
 
 class _PagodaTestPageState extends State<PagodaTestPage> {
@@ -649,9 +630,6 @@ class _ModelButtonState extends State<ModelButton> {
 
   String _badgeLabel() => pagodaVendorName(widget.model, vendor: widget.vendor);
 
-  /// Company logo mark for the full-left of the button — the hand-drawn
-  /// [VendorLogo], never an initial in a circle. Unknown models get the
-  /// fallback voxel cube.
   Widget _logoBadge() {
     return VendorLogo(
       vendor: _vendorKey() ?? '',

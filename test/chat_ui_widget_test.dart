@@ -199,7 +199,8 @@ void main() {
           .first,
     );
     expect(send.right, greaterThan(1160));
-    expect(send.height, closeTo(box.height, 0.5));
+    expect(send.height, closeTo(send.width, 0.5));
+    expect(send.bottom, closeTo(box.bottom, 0.5));
     expect(box.height, greaterThan(input.height));
     expect(input.center.dy, closeTo(box.center.dy, 0.5));
     expect(picker.top, greaterThan(input.bottom));
@@ -226,15 +227,32 @@ void main() {
       ),
     );
 
-    await tester.enterText(find.byType(TextField), 'hello');
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'helloxworld');
+    final controller = tester.widget<TextField>(field).controller!;
+    controller.selection = const TextSelection(baseOffset: 5, extentOffset: 6);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    expect(controller.text, 'hello\nworld');
+    expect(controller.selection, const TextSelection.collapsed(offset: 6));
     expect(sent, isEmpty);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    for (final modifier in [
+      LogicalKeyboardKey.controlLeft,
+      LogicalKeyboardKey.altLeft,
+      LogicalKeyboardKey.metaLeft,
+    ]) {
+      await tester.sendKeyDownEvent(modifier);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(modifier);
+      expect(sent, isEmpty);
+      expect(controller.text, 'hello\nworld');
+    }
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.numpadEnter);
     await tester.pump();
-    expect(sent, ['hello']);
+    expect(sent, ['hello\nworld']);
     expect(
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       isEmpty,
@@ -244,7 +262,7 @@ void main() {
   });
 
   testWidgets(
-    'desktop text-input send action submits and clears the composer',
+    'desktop text-input actions leave sending to the keyboard shortcut',
     (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       final sent = <String>[];
@@ -262,14 +280,14 @@ void main() {
       await tester.enterText(find.byType(TextField), 'from keyboard');
       expect(
         tester.widget<TextField>(find.byType(TextField)).textInputAction,
-        TextInputAction.send,
+        TextInputAction.newline,
       );
       await tester.testTextInput.receiveAction(TextInputAction.send);
       await tester.pump();
-      expect(sent, ['from keyboard']);
+      expect(sent, isEmpty);
       expect(
         tester.widget<TextField>(find.byType(TextField)).controller!.text,
-        isEmpty,
+        'from keyboard',
       );
       debugDefaultTargetPlatformOverride = null;
     },

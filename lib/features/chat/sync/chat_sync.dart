@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../sync/sync_collections.dart';
 import '../data/chat_database.dart';
+import '../data/chat_repository.dart' show ChatProjectNote;
 import 'artifact_screening.dart';
 
 /// Sync collection id for conversations, messages and projects.
@@ -45,6 +46,11 @@ final _syncIdPattern = RegExp(r'^[0-9a-f]{32}$');
 bool _validId(Object? id) => id is String && _syncIdPattern.hasMatch(id);
 
 String _clip(String s, int max) => s.length <= max ? s : s.substring(0, max);
+
+/// A project's synced notes, validated and re-encoded for the notes column.
+String _notes(List raw) => ChatProjectNote.encodeList([
+  for (final item in raw.take(200)) ?ChatProjectNote.fromJson(item),
+]);
 
 /// Syncs the Assistant's history. Snapshots are merged record by record
 /// rather than replaced, so two devices that both chatted while apart end up
@@ -121,6 +127,10 @@ class ChatHistorySync {
               'name': r.name,
               'description': r.description,
               'memory': r.memory,
+              'notes': [
+                for (final note in ChatProjectNote.decodeList(r.notes))
+                  note.toJson(),
+              ],
               'createdAt': _ms(r.createdAt),
               'modifiedAt': _ms(r.modifiedAt ?? r.createdAt),
             },
@@ -259,6 +269,9 @@ class ChatHistorySync {
         name: Value(trimmed),
         description: Value(_clip('${item['description'] ?? ''}', 20000)),
         memory: Value(_clip('${item['memory'] ?? ''}', 50000)),
+        notes: item['notes'] is List
+            ? Value(_notes(item['notes'] as List))
+            : const Value.absent(),
         modifiedAt: Value(modifiedAt),
       );
       final existing = local[id];

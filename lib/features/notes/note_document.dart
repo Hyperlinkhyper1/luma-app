@@ -8,9 +8,181 @@
 /// rest only live in the delta, so a plain-text edit made elsewhere is folded
 /// back in line by line with [NoteDocument.reconcile] instead of throwing the
 /// formatting away.
+///
+/// Pictures and tables are embeds, and each one sits on a line of its own.
+/// In plain text that line reads `[image]` or `[table: a | b; c | d]`, so
+/// the line-for-line correspondence holds and the Assistant can still read a
+/// table's cells.
 library;
 
+import 'dart:convert';
+
 typedef DeltaOps = List<Map<String, Object?>>;
+
+/// A picture or table on its own line. [type] is the delta embed key
+/// (`image` or `note-table`); [data] is its validated payload string.
+class NoteEmbed {
+  const NoteEmbed(this.type, this.data, [this.attributes = const {}]);
+
+  static const imageType = 'image';
+  static const tableType = 'note-table';
+
+  /// Pictures are stored inside the note as data URIs so they sync with it.
+  /// Remote addresses are refused: loading one would tell a third party when
+  /// the note was opened.
+  static final _imageUri = RegExp(
+    r'^data:image/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=\s]+$',
+  );
+  static final _width = RegExp(r'^(\d{1,3})%$');
+
+  final String type;
+  final String data;
+
+  /// Attributes on the embed itself, currently only an image's `width`.
+  final Map<String, Object?> attributes;
+
+  bool get isImage => type == imageType;
+  bool get isTable => type == tableType;
+
+  /// The image width as a percentage of the page, 100 when unset.
+  int get widthPercent => widthOf(attributes['width']);
+
+  static int widthOf(Object? value) {
+    final match = value is String ? _width.firstMatch(value) : null;
+    final percent = match == null ? 100 : int.parse(match.group(1)!);
+    return percent >= 10 && percent <= 100 ? percent : 100;
+  }
+
+  NoteTable? get table => isTable ? NoteTable.tryParse(data) : null;
+
+  /// The embed's one line of plain text.
+  String get plain => isImage ? '[image]' : '[table: ${table?.plain ?? ''}]';
+
+  Map<String, Object?> get insert => {type: data};
+
+  /// A delta `insert` map plus its op attributes, cleaned, or null when the
+  /// embed is not one the editor can show.
+  static NoteEmbed? tryParse(Object? insert, Object? attributes) {
+    if (insert is! Map || insert.length != 1) return null;
+    final type = insert.keys.first;
+    final value = insert.values.first;
+    if (value is! String) return null;
+    if (type == imageType) {
+      if (value.length > 16 * 1024 * 1024 || !_imageUri.hasMatch(value)) {
+        return null;
+      }
+      final percent = widthOf(attributes is Map ? attributes['width'] : null);
+      return NoteEmbed(imageType, value, {
+        if (percent < 100) 'width': '$percent%',
+      });
+    }
+    if (type == tableType) {
+      final table = NoteTable.tryParse(value);
+      return table == null ? null : NoteEmbed(tableType, table.encode());
+    }
+    return null;
+  }
+}
+
+/// The cells of a table embed. Every row has the same number of columns.
+class NoteTable {
+  NoteTable(List<List<String>> rows, {this.header = true})
+    : rows = _square(rows);
+
+  factory NoteTable.empty(int rowCount, int columnCount) => NoteTable([
+    for (var r = 0; r < rowCount; r++) List.filled(columnCount, ''),
+  ]);
+
+  static const maxRows = 100;
+  static const maxColumns = 20;
+
+  final List<List<String>> rows;
+
+  /// Whether the first row is drawn as a header.
+  final bool header;
+
+  int get rowCount => rows.length;
+  int get columnCount => rows.first.length;
+
+  static final _breaks = RegExp(r'[\r\n]+');
+
+  static List<List<String>> _square(List<List<String>> rows) {
+    final kept = rows.take(maxRows).toList();
+    if (kept.isEmpty) {
+      return [
+        [''],
+      ];
+    }
+    var width = 1;
+    for (final row in kept) {
+      if (row.length > width) width = row.length;
+    }
+    if (width > maxColumns) width = maxColumns;
+    return [
+      for (final row in kept)
+        [
+          for (var c = 0; c < width; c++)
+            c < row.length ? row[c].replaceAll(_breaks, ' ') : '',
+        ],
+    ];
+  }
+
+  static NoteTable? tryParse(String json) {
+    try {
+      final decoded = jsonDecode(json);
+      if (decoded is! Map) return null;
+      final rows = decoded['rows'];
+      if (rows is! List || rows.isEmpty) return null;
+      final cells = <List<String>>[];
+      for (final row in rows) {
+        if (row is! List) return null;
+        cells.add([
+          for (final cell in row) cell is String ? cell : '${cell ?? ''}',
+        ]);
+      }
+      return NoteTable(cells, header: decoded['header'] != false);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  String encode() => jsonEncode({'rows': rows, 'header': header});
+
+  NoteTable withCell(int row, int column, String text) => NoteTable([
+    for (var r = 0; r < rows.length; r++)
+      r == row ? ([...rows[r]]..[column] = text) : rows[r],
+  ], header: header);
+
+  NoteTable withHeader(bool value) => NoteTable(rows, header: value);
+
+  NoteTable insertRow(int at) => rows.length >= maxRows
+      ? this
+      : NoteTable([
+          ...rows.sublist(0, at),
+          List.filled(columnCount, ''),
+          ...rows.sublist(at),
+        ], header: header);
+
+  NoteTable insertColumn(int at) => columnCount >= maxColumns
+      ? this
+      : NoteTable([
+          for (final row in rows)
+            [...row.sublist(0, at), '', ...row.sublist(at)],
+        ], header: header);
+
+  NoteTable removeRow(int at) => rows.length <= 1
+      ? this
+      : NoteTable([...rows]..removeAt(at), header: header);
+
+  NoteTable removeColumn(int at) => columnCount <= 1
+      ? this
+      : NoteTable([
+          for (final row in rows) [...row]..removeAt(at),
+        ], header: header);
+
+  /// Rows as `a | b`, joined with `; `.
+  String get plain => rows.map((row) => row.join(' | ')).join('; ');
+}
 
 /// A run of text inside a line with its inline formatting (bold, colour…).
 class NoteSpan {
@@ -23,10 +195,18 @@ class NoteSpan {
 /// One line of a note: its text runs plus the block formatting Quill keeps on
 /// the line's newline (heading, list, alignment, indent, quote, code block).
 class NoteLine {
-  const NoteLine(this.spans, [this.attributes = const {}]);
+  const NoteLine(this.spans, [this.attributes = const {}]) : embed = null;
+
+  /// A line holding only a picture or table. Its block formatting is limited
+  /// to alignment.
+  const NoteLine.embed(NoteEmbed this.embed, [this.attributes = const {}])
+    : spans = const [];
 
   final List<NoteSpan> spans;
   final Map<String, Object?> attributes;
+  final NoteEmbed? embed;
+
+  bool get isEmbed => embed != null;
 
   String get text => spans.map((s) => s.text).join();
   String? get list => attributes['list'] as String?;
@@ -74,27 +254,59 @@ abstract final class NoteDocument {
     'blockquote',
   };
 
-  /// Splits delta ops into lines. Embeds are dropped (notes have none) and
-  /// attribute values the editor could not render are discarded.
+  /// Splits delta ops into lines. Pictures and tables are moved onto lines of
+  /// their own, other embeds are dropped, and attribute values the editor
+  /// could not render are discarded.
   static List<NoteLine> parse(List<Object?> ops) {
     final lines = <NoteLine>[];
     var spans = <NoteSpan>[];
+    NoteEmbed? embed;
+    void flushText() {
+      if (spans.isEmpty) return;
+      lines.add(NoteLine(_merge(spans)));
+      spans = <NoteSpan>[];
+    }
+
+    void flushEmbed([Map<String, Object?> attrs = const {}]) {
+      final pending = embed;
+      if (pending == null) return;
+      lines.add(NoteLine.embed(pending, _pick(attrs, const {'align'})));
+      embed = null;
+    }
+
     for (final raw in ops) {
       if (raw is! Map) continue;
       final insert = raw['insert'];
+      if (insert is Map) {
+        final parsed = NoteEmbed.tryParse(insert, raw['attributes']);
+        if (parsed == null) continue;
+        flushText();
+        flushEmbed();
+        embed = parsed;
+        continue;
+      }
       if (insert is! String) continue;
       final attrs = _clean(raw['attributes']);
       final inline = _pick(attrs, _inlineKeys);
       final parts = insert.split('\n');
       for (var i = 0; i < parts.length; i++) {
-        if (parts[i].isNotEmpty) spans.add(NoteSpan(parts[i], inline));
+        if (parts[i].isNotEmpty) {
+          flushEmbed();
+          spans.add(NoteSpan(parts[i], inline));
+        }
         if (i < parts.length - 1) {
-          lines.add(NoteLine(_merge(spans), _pick(attrs, _blockKeys)));
-          spans = <NoteSpan>[];
+          final block = _pick(attrs, _blockKeys);
+          if (embed != null) {
+            flushEmbed(block);
+          } else {
+            lines.add(NoteLine(_merge(spans), block));
+            spans = <NoteSpan>[];
+          }
         }
       }
     }
-    if (spans.isNotEmpty) lines.add(NoteLine(_merge(spans)));
+    flushEmbed();
+    flushText();
     if (lines.isEmpty) lines.add(const NoteLine([]));
     return lines;
   }
@@ -104,7 +316,9 @@ abstract final class NoteDocument {
     final ops = <Map<String, Object?>>[];
     void push(String text, Map<String, Object?> attrs) {
       if (text.isEmpty) return;
-      if (ops.isNotEmpty && _sameAttrs(ops.last['attributes'], attrs)) {
+      if (ops.isNotEmpty &&
+          ops.last['insert'] is String &&
+          _sameAttrs(ops.last['attributes'], attrs)) {
         ops.last['insert'] = '${ops.last['insert']}$text';
         return;
       }
@@ -115,6 +329,14 @@ abstract final class NoteDocument {
     }
 
     for (final line in lines) {
+      final embed = line.embed;
+      if (embed != null) {
+        ops.add({
+          'insert': embed.insert,
+          if (embed.attributes.isNotEmpty)
+            'attributes': Map<String, Object?>.of(embed.attributes),
+        });
+      }
       for (final span in line.spans) {
         push(span.text, span.attributes);
       }
@@ -126,9 +348,10 @@ abstract final class NoteDocument {
   /// [ops] cleaned up into a document the editor can always load.
   static DeltaOps normalize(List<Object?> ops) => toOps(parse(ops));
 
-  /// The same op sequence with embeds removed and unrenderable attribute
-  /// values dropped, without re-splitting lines. Used for pasted fragments,
-  /// which need not end in a newline.
+  /// The same op sequence with unknown embeds removed and unrenderable
+  /// attribute values dropped, without re-splitting lines. Used for pasted
+  /// fragments, which need not end in a newline. Pictures and tables copied
+  /// inside the editor survive; remote images in pasted HTML do not.
   static DeltaOps cleanFragment(List<Object?> ops) => [
     for (final raw in ops)
       if (raw is Map && raw['insert'] is String && raw['insert'] != '')
@@ -136,14 +359,29 @@ abstract final class NoteDocument {
           'insert': raw['insert'],
           if (_clean(raw['attributes']) case final a when a.isNotEmpty)
             'attributes': a,
+        }
+      else if (_embedOf(raw) case final embed?)
+        {
+          'insert': embed.insert,
+          if (embed.attributes.isNotEmpty)
+            'attributes': Map<String, Object?>.of(embed.attributes),
         },
   ];
+
+  static NoteEmbed? _embedOf(Object? op) =>
+      op is Map ? NoteEmbed.tryParse(op['insert'], op['attributes']) : null;
 
   /// One plain-text line per document line, with list markers.
   static List<String> plainLines(List<NoteLine> lines) {
     final out = <String>[];
     final counters = <int, int>{};
     for (final line in lines) {
+      final embed = line.embed;
+      if (embed != null) {
+        counters.clear();
+        out.add(embed.plain);
+        continue;
+      }
       final text = line.text;
       if (line.list == 'ordered') {
         final level = line.indent;
@@ -209,7 +447,7 @@ abstract final class NoteDocument {
         result.add(
           _lineFromPlain(
             next[ni + k],
-            old: k < paired ? old[oi + k] : null,
+            old: k < paired && !old[oi + k].isEmbed ? old[oi + k] : null,
             nearOrdered: nearOrdered,
           ),
         );

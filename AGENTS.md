@@ -16,6 +16,8 @@ lib/
     widgets.dart             Shared UI primitives (cards, pills, StreamData…)
     home_widgets.dart        Android 1x1 home-screen widget per plugin: paints each plugin's icon on
                              the accent and syncs it to the native provider (PluginWidgets.kt)
+                             Each phone-usable plugin also has its own launcher widget, generated
+                             by tool/plugin_widgets/ (45 of them, plus the "pick a plugin" one)
   account/                   Account + plan UI (plan.dart holds kPlans: storage, sync and family limits)
     stats_section.dart       Account's Stats tab: lifetime money totals + the travel map card
     travel/                  World travel map (bundled outline in assets/world/, picked countries in SettingsController)
@@ -130,6 +132,17 @@ update itself: refresh it with `node tool/wiki_mirror/mirror.mjs` while the
 wiki is up, and commit the new zip. `test/wiki_site_test.dart` checks that the
 zip still holds the whole site.
 
+**Voice typing.** With nothing typed, the Assistant's send button is a mic
+(`features/chat/voice/`, the `record` package, 16 kHz mono WAV). The clip goes
+to `POST /api/v1/ai/transcribe` (`server/lib/api_transcribe.dart`). The admin
+Assistant tab's Transcription card picks the mode: **auto** (the `whisper`
+compose service, `server/whisper/`, running openai/whisper-large-v3-turbo on
+the CPU, with OpenRouter's model taking over when it is busy, loading, or the
+host is past the CPU or memory limit), **provider** (always OpenRouter), or
+**server** (always local; recordings queue instead of falling back). The
+worker's network is internal-only: its image downloads and converts the model
+at build time. `server/test/transcribe_*_test.dart` cover the routing.
+
 **Platform-specific code** uses the suffix convention: `feature_io.dart` (Windows/Android/native), `feature_stub.dart` (unsupported platforms), `feature_web.dart` (web). The main `feature.dart` file exports the right one via conditional imports.
 
 ## Build, Test, and Development Commands
@@ -186,6 +199,7 @@ Adding a new plugin requires four steps (see `PLUGIN_GUIDE.md` for full detail):
 2. Implement code under `lib/features/plugins/installed/<id>/` — follow the pattern of existing plugins (DB → repository → scope → page).
 3. Register the scope in `main.dart` (initialise DB/repository, nest the scope).
 4. Add the plugin ID → widget mapping in `app_shell.dart` → `_pluginPageFor()`.
+5. If it does something on a phone, add its id to `PLUGINS` in `tool/plugin_widgets/generate.mjs`, then run `node tool/plugin_widgets/generate.mjs` and `flutter test tool/plugin_widgets/render_previews_test.dart` so it gets its own home-screen widget. `test/home_widgets_test.dart` pins the count.
 
 ## CI / Release
 

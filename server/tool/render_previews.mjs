@@ -384,10 +384,24 @@ const LOADING_SCREEN =
 
 async function sceneScreen(page) {
   return page.evaluate((errorSrc, loadingSrc) => {
-    const text = document.body?.innerText ?? '';
-    const error = text.match(new RegExp(errorSrc, 'i'));
+    const errorPattern = new RegExp(errorSrc, 'i');
+    const loadingPattern = new RegExp(loadingSrc, 'i');
+    const body = document.body;
+    const text = body?.innerText ?? '';
+    if (!errorPattern.test(text) && !loadingPattern.test(text)) return { loading: null };
+
+    // innerText still includes splash screens faded out with opacity: 0.
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    const visible = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.textContent.trim() && node.parentElement.checkVisibility({
+        checkOpacity: true, checkVisibilityCSS: true,
+      })) visible.push(node.textContent);
+    }
+    const visibleText = visible.join('\n');
+    const error = visibleText.match(errorPattern);
     if (error) return { error: error[0] };
-    const loading = text.match(new RegExp(loadingSrc, 'i'));
+    const loading = visibleText.match(loadingPattern);
     return { loading: loading ? loading[0] : null };
   }, ERROR_SCREEN.source, LOADING_SCREEN.source);
 }

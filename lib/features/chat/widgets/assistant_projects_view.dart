@@ -73,10 +73,7 @@ class AssistantProjectsView extends StatelessWidget {
           for (final p in projects)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: _ProjectTile(
-                project: p,
-                onTap: () => onOpenProject(p.id),
-              ),
+              child: _ProjectTile(project: p, onTap: () => onOpenProject(p.id)),
             ),
         ],
       );
@@ -112,6 +109,11 @@ class AssistantProjectsView extends StatelessWidget {
               final side = Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  _ProjectNotesCard(
+                    project: project,
+                    onOpen: (note) => _editNote(context, project, note),
+                  ),
+                  const SizedBox(height: 16),
                   _ProjectMemoryCard(
                     project: project,
                     onEdit: () => _edit(context, project),
@@ -257,6 +259,36 @@ class AssistantProjectsView extends StatelessWidget {
     name.dispose();
     description.dispose();
     memory.dispose();
+  }
+
+  Future<void> _editNote(
+    BuildContext context,
+    ChatProjectRecord project, [
+    ChatProjectNote? note,
+  ]) async {
+    final result = await showDialog<_NoteEdit>(
+      context: context,
+      builder: (context) => _ProjectNoteDialog(note: note),
+    );
+    if (result == null) return;
+    if (result.delete) {
+      if (note != null) {
+        await repository.deleteProjectNote(project.id, note.id);
+      }
+      return;
+    }
+    if (result.title.trim().isEmpty && result.body.trim().isEmpty) {
+      if (note != null) {
+        await repository.deleteProjectNote(project.id, note.id);
+      }
+      return;
+    }
+    await repository.saveProjectNote(
+      project.id,
+      noteId: note?.id,
+      title: result.title,
+      body: result.body,
+    );
   }
 
   Future<void> _delete(BuildContext context, ChatProjectRecord project) async {
@@ -501,6 +533,13 @@ class _ProjectHeader extends StatelessWidget {
                             ? l.assistantProjectMemorySaved
                             : l.assistantProjectMemoryNone,
                         highlighted: hasMemory,
+                      ),
+                      _StatPill(
+                        icon: Icons.sticky_note_2_outlined,
+                        label: l.assistantProjectNoteCount(
+                          project.notes.length,
+                        ),
+                        highlighted: project.notes.isNotEmpty,
                       ),
                       if (lastActive != null)
                         _StatPill(
@@ -911,6 +950,215 @@ class _EmptyChats extends StatelessWidget {
   }
 }
 
+class _ProjectNotesCard extends StatelessWidget {
+  const _ProjectNotesCard({required this.project, required this.onOpen});
+  final ChatProjectRecord project;
+  final ValueChanged<ChatProjectNote?> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final l = L.of(context);
+    final notes = project.notes;
+    final date = DateFormat.MMMd(l.localeName);
+    return LumaCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SectionTitle(
+            icon: Icons.sticky_note_2_outlined,
+            title: l.assistantProjectNotes,
+            trailing: notes.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: l.assistantProjectAddNote,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => onOpen(null),
+                    icon: const Icon(Icons.add_rounded, size: 20),
+                  ),
+          ),
+          const SizedBox(height: 10),
+          if (notes.isEmpty) ...[
+            Text(
+              l.assistantProjectNotesEmpty,
+              style: TextStyle(color: luma.textSecondary, height: 1.4),
+            ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: () => onOpen(null),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: Text(l.assistantProjectAddNote),
+              ),
+            ),
+          ] else
+            for (final note in notes)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Material(
+                  color: luma.background.withValues(alpha: 0.5),
+                  clipBehavior: Clip.antiAlias,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(color: luma.border),
+                  ),
+                  child: InkWell(
+                    hoverColor: luma.surfaceHover,
+                    onTap: () => onOpen(note),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  note.title.isEmpty
+                                      ? l.assistantProjectNoteUntitled
+                                      : note.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    color: luma.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                date.format(note.updatedAt),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: luma.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (note.body.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              note.body,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: luma.textSecondary,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          const SizedBox(height: 4),
+          Text(
+            l.assistantProjectNotesHint,
+            style: TextStyle(fontSize: 12, color: luma.textMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NoteEdit {
+  const _NoteEdit({this.title = '', this.body = '', this.delete = false});
+  final String title;
+  final String body;
+  final bool delete;
+}
+
+class _ProjectNoteDialog extends StatefulWidget {
+  const _ProjectNoteDialog({this.note});
+  final ChatProjectNote? note;
+
+  @override
+  State<_ProjectNoteDialog> createState() => _ProjectNoteDialogState();
+}
+
+class _ProjectNoteDialogState extends State<_ProjectNoteDialog> {
+  late final _title = TextEditingController(text: widget.note?.title);
+  late final _body = TextEditingController(text: widget.note?.body);
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _body.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final existing = widget.note != null;
+    return AlertDialog(
+      title: Text(
+        existing ? l.assistantProjectEditNote : l.assistantProjectNewNote,
+      ),
+      content: SizedBox(
+        width: lumaDialogWidth(context, 560),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.only(top: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: _title,
+                autofocus: !existing,
+                maxLength: ChatProjectNote.maxTitleLength,
+                decoration: InputDecoration(
+                  labelText: l.assistantProjectNoteTitle,
+                  counterText: '',
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _body,
+                minLines: 8,
+                maxLines: 16,
+                maxLength: ChatProjectNote.maxBodyLength,
+                keyboardType: TextInputType.multiline,
+                decoration: InputDecoration(
+                  labelText: l.assistantProjectNoteBody,
+                  hintText: l.assistantProjectNoteBodyHint,
+                  alignLabelWithHint: true,
+                  counterText: '',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        if (existing)
+          TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: context.luma.danger),
+            onPressed: () =>
+                Navigator.pop(context, const _NoteEdit(delete: true)),
+            icon: const Icon(Icons.delete_outline_rounded, size: 18),
+            label: Text(l.assistantProjectDeleteNote),
+          ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.commonCancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(
+            context,
+            _NoteEdit(title: _title.text, body: _body.text),
+          ),
+          child: Text(l.commonSave),
+        ),
+      ],
+    );
+  }
+}
+
 class _ProjectMemoryCard extends StatelessWidget {
   const _ProjectMemoryCard({required this.project, required this.onEdit});
   final ChatProjectRecord project;
@@ -1008,6 +1256,7 @@ class _ProjectHowCard extends StatelessWidget {
             title: l.assistantProjectHowTitle,
           ),
           row(Icons.folder_outlined, l.assistantProjectHowChats),
+          row(Icons.sticky_note_2_outlined, l.assistantProjectHowNotes),
           row(Icons.lock_outline_rounded, l.assistantProjectHowMemory),
           row(Icons.restore_rounded, l.assistantProjectHowDelete),
         ],

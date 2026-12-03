@@ -151,6 +151,7 @@ class BottomNav extends StatelessWidget {
                     onSelect(4);
                   },
                 ),
+                if (!SettingsScope.of(context).noAi)
                 _MoreRow(
                   icon: Icons.smart_toy_rounded,
                   label: t.navAssistant,

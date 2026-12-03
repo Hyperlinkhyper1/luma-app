@@ -2189,6 +2189,18 @@ abstract class L {
   /// **'Use American 4.0 grades in School instead of Dutch 1-to-10s.'**
   String get settingsAmericanGpaSub;
 
+  /// No description provided for @settingsNoAi.
+  ///
+  /// In en, this message translates to:
+  /// **'No AI'**
+  String get settingsNoAi;
+
+  /// No description provided for @settingsNoAiSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide every feature that uses AI: the Assistant, AI plugins and AI buttons inside other pages.'**
+  String get settingsNoAiSub;
+
   /// No description provided for @settingsAiAssistant.
   ///
   /// In en, this message translates to:
@@ -3239,6 +3251,72 @@ abstract class L {
   /// **'Reply to luma…'**
   String get assistantReplyHint;
 
+  /// No description provided for @assistantVoiceStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak your message'**
+  String get assistantVoiceStart;
+
+  /// No description provided for @assistantVoiceStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop and type what I said'**
+  String get assistantVoiceStop;
+
+  /// No description provided for @assistantVoiceCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard recording'**
+  String get assistantVoiceCancel;
+
+  /// No description provided for @assistantVoiceListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening… {elapsed} · tap stop when you\'re done'**
+  String assistantVoiceListening(String elapsed);
+
+  /// No description provided for @assistantVoiceTranscribing.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing down what you said…'**
+  String get assistantVoiceTranscribing;
+
+  /// No description provided for @assistantVoiceNoPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'luma needs microphone access for voice typing.'**
+  String get assistantVoiceNoPermission;
+
+  /// No description provided for @assistantVoiceRecordFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t record: no working microphone was found.'**
+  String get assistantVoiceRecordFailed;
+
+  /// No description provided for @assistantVoiceNothingHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn\'t catch anything. Try again a little closer to the mic.'**
+  String get assistantVoiceNothingHeard;
+
+  /// No description provided for @assistantVoiceSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to an approved luma account to use voice typing.'**
+  String get assistantVoiceSignIn;
+
+  /// No description provided for @assistantVoiceOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach the luma server. Check your connection and try again.'**
+  String get assistantVoiceOffline;
+
+  /// No description provided for @assistantVoiceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t transcribe that recording (error {code}).'**
+  String assistantVoiceFailed(int code);
+
   /// No description provided for @assistantOutOfMessages.
   ///
   /// In en, this message translates to:
@@ -3922,6 +4000,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Use memory'**
   String get assistantMemoryUse;
+
+  /// No description provided for @assistantMemorySaveUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'I couldn’t confirm that this was saved to memory.'**
+  String get assistantMemorySaveUnconfirmed;
 
   /// No description provided for @assistantMemoryUseHint.
   ///
@@ -14960,6 +15044,24 @@ abstract class L {
   /// **'Notes you add appear here'**
   String get notesEmptyHint;
 
+  /// No description provided for @notesViewGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid view'**
+  String get notesViewGrid;
+
+  /// No description provided for @notesViewList.
+  ///
+  /// In en, this message translates to:
+  /// **'List view'**
+  String get notesViewList;
+
+  /// No description provided for @notesViewCompact.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact view'**
+  String get notesViewCompact;
+
   /// No description provided for @notesListItem.
   ///
   /// In en, this message translates to:
@@ -15319,6 +15421,126 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Symbol'**
   String get notesEditorSymbol;
+
+  /// No description provided for @notesEditorPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get notesEditorPicture;
+
+  /// No description provided for @notesEditorPictureTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert a PNG or JPEG picture'**
+  String get notesEditorPictureTooltip;
+
+  /// No description provided for @notesEditorPictureUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'That picture couldn\'t be opened.'**
+  String get notesEditorPictureUnreadable;
+
+  /// No description provided for @notesEditorPictureSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get notesEditorPictureSmall;
+
+  /// No description provided for @notesEditorPictureMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get notesEditorPictureMedium;
+
+  /// No description provided for @notesEditorPictureLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get notesEditorPictureLarge;
+
+  /// No description provided for @notesEditorPictureFullWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Full width'**
+  String get notesEditorPictureFullWidth;
+
+  /// No description provided for @notesEditorRemovePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove picture'**
+  String get notesEditorRemovePicture;
+
+  /// No description provided for @notesEditorTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get notesEditorTable;
+
+  /// No description provided for @notesEditorInsertTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert table'**
+  String get notesEditorInsertTable;
+
+  /// No description provided for @notesEditorTableSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{rows} × {columns} table'**
+  String notesEditorTableSize(int rows, int columns);
+
+  /// No description provided for @notesEditorTableOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Table options'**
+  String get notesEditorTableOptions;
+
+  /// No description provided for @notesEditorTableRowAbove.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert row above'**
+  String get notesEditorTableRowAbove;
+
+  /// No description provided for @notesEditorTableRowBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert row below'**
+  String get notesEditorTableRowBelow;
+
+  /// No description provided for @notesEditorTableColumnLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert column left'**
+  String get notesEditorTableColumnLeft;
+
+  /// No description provided for @notesEditorTableColumnRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert column right'**
+  String get notesEditorTableColumnRight;
+
+  /// No description provided for @notesEditorTableDeleteRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete row'**
+  String get notesEditorTableDeleteRow;
+
+  /// No description provided for @notesEditorTableDeleteColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete column'**
+  String get notesEditorTableDeleteColumn;
+
+  /// No description provided for @notesEditorTableHeaderRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Header row'**
+  String get notesEditorTableHeaderRow;
+
+  /// No description provided for @notesEditorTableDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete table'**
+  String get notesEditorTableDelete;
 
   /// No description provided for @notesEditorInlineCode.
   ///
@@ -70445,6 +70667,84 @@ abstract class L {
   /// **'Deleting the project keeps its chats and files.'**
   String get assistantProjectHowDelete;
 
+  /// No description provided for @assistantProjectNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Project notes'**
+  String get assistantProjectNotes;
+
+  /// No description provided for @assistantProjectNotesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add background, requirements or anything else the assistant should know. Every chat in this project reads these notes.'**
+  String get assistantProjectNotesEmpty;
+
+  /// No description provided for @assistantProjectNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes are sent with every chat in this project, whatever the memory setting.'**
+  String get assistantProjectNotesHint;
+
+  /// No description provided for @assistantProjectAddNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add note'**
+  String get assistantProjectAddNote;
+
+  /// No description provided for @assistantProjectNewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'New note'**
+  String get assistantProjectNewNote;
+
+  /// No description provided for @assistantProjectEditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit note'**
+  String get assistantProjectEditNote;
+
+  /// No description provided for @assistantProjectDeleteNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete note'**
+  String get assistantProjectDeleteNote;
+
+  /// No description provided for @assistantProjectNoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get assistantProjectNoteTitle;
+
+  /// No description provided for @assistantProjectNoteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get assistantProjectNoteBody;
+
+  /// No description provided for @assistantProjectNoteBodyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Context, requirements, links, deadlines…'**
+  String get assistantProjectNoteBodyHint;
+
+  /// No description provided for @assistantProjectNoteUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled note'**
+  String get assistantProjectNoteUntitled;
+
+  /// No description provided for @assistantProjectHowNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes you add here are read by every chat in this project.'**
+  String get assistantProjectHowNotes;
+
+  /// No description provided for @assistantProjectNoteCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No notes} =1{1 note} other{{count} notes}}'**
+  String assistantProjectNoteCount(int count);
+
   /// No description provided for @assistantProjectNoArtifactsTitle.
   ///
   /// In en, this message translates to:
@@ -70828,6 +71128,54 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Working on the file…'**
   String get assistantPreviewWorking;
+
+  /// No description provided for @assistantPicturePanelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get assistantPicturePanelTitle;
+
+  /// No description provided for @assistantPictureEditingWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Editing with {model} · {elapsed}'**
+  String assistantPictureEditingWith(String model, String elapsed);
+
+  /// No description provided for @assistantPictureDrawingWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing with {model} · {elapsed}'**
+  String assistantPictureDrawingWith(String model, String elapsed);
+
+  /// No description provided for @assistantPictureFailedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture couldn\'t be drawn'**
+  String get assistantPictureFailedStatus;
+
+  /// No description provided for @assistantPictureVersionOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {current} of {total}'**
+  String assistantPictureVersionOf(int current, int total);
+
+  /// No description provided for @assistantPictureCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare with before'**
+  String get assistantPictureCompare;
+
+  /// No description provided for @assistantPictureBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get assistantPictureBefore;
+
+  /// No description provided for @assistantPictureAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get assistantPictureAfter;
 
   /// No description provided for @assistantPreviewReadingOutline.
   ///
@@ -71950,6 +72298,138 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Airlines rate every flight. Happy, on-time flights raise their standing and what they pay. Cancelled, unplanned or late flights lower it, and below 25% an airline stops signing until it forgets.'**
   String get sceneAirlineTycoonStandingHelp;
+
+  /// No description provided for @notesAiTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'AI assistant: write and lay out text'**
+  String get notesAiTooltip;
+
+  /// No description provided for @notesAiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI assistant'**
+  String get notesAiTitle;
+
+  /// No description provided for @notesAiLimitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses your Assistant model and counts toward your AI limit.'**
+  String get notesAiLimitHint;
+
+  /// No description provided for @notesAiNewChat.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get notesAiNewChat;
+
+  /// No description provided for @notesAiEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for new text, a rewrite, a summary, a table or a whole layout. The assistant can read this note.'**
+  String get notesAiEmpty;
+
+  /// No description provided for @notesAiPromptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask AI to write or change something…'**
+  String get notesAiPromptHint;
+
+  /// No description provided for @notesAiSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Using the selection: {text}'**
+  String notesAiSelection(String text);
+
+  /// No description provided for @notesAiWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing…'**
+  String get notesAiWriting;
+
+  /// No description provided for @notesAiInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert'**
+  String get notesAiInsert;
+
+  /// No description provided for @notesAiReplaceSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace selection'**
+  String get notesAiReplaceSelection;
+
+  /// No description provided for @notesAiReplaceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace note'**
+  String get notesAiReplaceNote;
+
+  /// No description provided for @notesAiInserted.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to the note'**
+  String get notesAiInserted;
+
+  /// No description provided for @notesAiUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'To use AI in notes, sign in to an approved luma account or add your own API key in the Assistant\'s settings.'**
+  String get notesAiUnavailable;
+
+  /// No description provided for @notesAiActionContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue writing'**
+  String get notesAiActionContinue;
+
+  /// No description provided for @notesAiActionSummarize.
+  ///
+  /// In en, this message translates to:
+  /// **'Summarize'**
+  String get notesAiActionSummarize;
+
+  /// No description provided for @notesAiActionImprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Improve writing'**
+  String get notesAiActionImprove;
+
+  /// No description provided for @notesAiActionFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix spelling & grammar'**
+  String get notesAiActionFix;
+
+  /// No description provided for @notesAiActionShorter.
+  ///
+  /// In en, this message translates to:
+  /// **'Make shorter'**
+  String get notesAiActionShorter;
+
+  /// No description provided for @notesAiActionFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Format & lay out'**
+  String get notesAiActionFormat;
+
+  /// No description provided for @notesAiActionOutline.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft an outline'**
+  String get notesAiActionOutline;
+
+  /// No description provided for @notesAiActionTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a table'**
+  String get notesAiActionTable;
+
+  /// No description provided for @notesAiActionChecklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn into a checklist'**
+  String get notesAiActionChecklist;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

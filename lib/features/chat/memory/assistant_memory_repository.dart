@@ -503,11 +503,13 @@ class AssistantMemoryRepository extends ChangeNotifier {
       }
       if (canRemember) {
         out.writeln(
-          'Use the remember tool when the user shares lasting facts, including '
-          'follow-ups that add to an existing memory. Save distinct details '
-          'as separate facts in the same page. To reformat an existing list, '
-          'reuse its lead-in and include every detail in the group. Wait for '
-          'a successful tool result before saying what was saved and where. '
+          'Call the remember tool in the same turn when the user asks you to '
+          'remember something or shares lasting facts, including short answers '
+          'to questions you asked as part of getting to know them. Save those '
+          'answers before asking the next question. Save distinct details as '
+          'separate facts in the same page. To reformat an existing list, reuse '
+          'its lead-in and include every detail in the group. Confirm a save '
+          'only after the tool succeeds for those facts in this turn. '
           'Never save secrets.',
         );
       }

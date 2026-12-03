@@ -310,6 +310,38 @@ void main() {
       },
     );
 
+    testWidgets('No AI hides the Assistant category and the AI usage rows', (
+      tester,
+    ) async {
+      final settings = await _pump(
+        tester,
+        plan: 'nova',
+        size: const Size(1400, 1000),
+      );
+      await _selectCategory(tester, 'assistant');
+      await _selectCategory(tester, 'general');
+      await _tapControl(tester, 'settings-no-ai');
+      expect(settings.noAi, isTrue);
+      expect(find.byKey(const ValueKey('settings-nav-assistant')), findsNothing);
+      expect(
+        find.byType(AiSettingsSection, skipOffstage: false),
+        findsNothing,
+      );
+      expect(settings.exportData()['noAi'], isTrue);
+
+      await _selectCategory(tester, 'usage');
+      expect(find.text('Assistant memory'), findsNothing);
+
+      await _selectCategory(tester, 'general');
+      await _tapControl(tester, 'settings-no-ai');
+      expect(settings.noAi, isFalse);
+      expect(
+        find.byKey(const ValueKey('settings-nav-assistant')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('category selection survives preference and theme rebuilds', (
       tester,
     ) async {

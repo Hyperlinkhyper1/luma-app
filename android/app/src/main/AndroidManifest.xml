@@ -27,6 +27,11 @@
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
 
+    <!-- Voice typing in the Assistant: the mic button records what the user
+         says so the luma server can write it into the message box. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
     <!-- Read loyalty/membership NFC tags in the Card Wallet plugin, and
          read/write/format/lock tags in the NFC Tag Editor plugin. Marked
          not-required so the app still installs on devices without NFC. -->
@@ -114,6 +119,503 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/plugin_widget_info" />
         </receiver>
+        <!-- BEGIN dedicated plugin widgets (tool/plugin_widgets/generate.mjs) -->
+        <receiver
+            android:name=".AccountOverviewPluginWidget"
+            android:label="@string/plugin_widget_name_account_overview"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_account_overview" />
+        </receiver>
+        <receiver
+            android:name=".AiDetectorPluginWidget"
+            android:label="@string/plugin_widget_name_ai_detector"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_ai_detector" />
+        </receiver>
+        <receiver
+            android:name=".AiUsagePluginWidget"
+            android:label="@string/plugin_widget_name_ai_usage"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_ai_usage" />
+        </receiver>
+        <receiver
+            android:name=".AirlineTycoonPluginWidget"
+            android:label="@string/plugin_widget_name_airline_tycoon"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_airline_tycoon" />
+        </receiver>
+        <receiver
+            android:name=".BulletinBoardPluginWidget"
+            android:label="@string/plugin_widget_name_bulletin_board"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_bulletin_board" />
+        </receiver>
+        <receiver
+            android:name=".CalculatorPluginWidget"
+            android:label="@string/plugin_widget_name_calculator"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_calculator" />
+        </receiver>
+        <receiver
+            android:name=".CalendarPluginWidget"
+            android:label="@string/plugin_widget_name_calendar"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_calendar" />
+        </receiver>
+        <receiver
+            android:name=".CardWalletPluginWidget"
+            android:label="@string/plugin_widget_name_card_wallet"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_card_wallet" />
+        </receiver>
+        <receiver
+            android:name=".CityPlannerPluginWidget"
+            android:label="@string/plugin_widget_name_city_planner"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_city_planner" />
+        </receiver>
+        <receiver
+            android:name=".CloudFilesPluginWidget"
+            android:label="@string/plugin_widget_name_cloud_files"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_cloud_files" />
+        </receiver>
+        <receiver
+            android:name=".DataManagementPluginWidget"
+            android:label="@string/plugin_widget_name_data_management"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_data_management" />
+        </receiver>
+        <receiver
+            android:name=".ErrandManagerPluginWidget"
+            android:label="@string/plugin_widget_name_errand_manager"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_errand_manager" />
+        </receiver>
+        <receiver
+            android:name=".FileTreePluginWidget"
+            android:label="@string/plugin_widget_name_file_tree"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_file_tree" />
+        </receiver>
+        <receiver
+            android:name=".FileViewerPluginWidget"
+            android:label="@string/plugin_widget_name_file_viewer"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_file_viewer" />
+        </receiver>
+        <receiver
+            android:name=".FreeSketchPluginWidget"
+            android:label="@string/plugin_widget_name_free_sketch"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_free_sketch" />
+        </receiver>
+        <receiver
+            android:name=".GalleryPluginWidget"
+            android:label="@string/plugin_widget_name_gallery"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_gallery" />
+        </receiver>
+        <receiver
+            android:name=".GameToolsPluginWidget"
+            android:label="@string/plugin_widget_name_game_tools"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_game_tools" />
+        </receiver>
+        <receiver
+            android:name=".GroceriesListPluginWidget"
+            android:label="@string/plugin_widget_name_groceries_list"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_groceries_list" />
+        </receiver>
+        <receiver
+            android:name=".MachineLearningPluginWidget"
+            android:label="@string/plugin_widget_name_machine_learning"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_machine_learning" />
+        </receiver>
+        <receiver
+            android:name=".MapMakerPluginWidget"
+            android:label="@string/plugin_widget_name_map_maker"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_map_maker" />
+        </receiver>
+        <receiver
+            android:name=".MindMapPluginWidget"
+            android:label="@string/plugin_widget_name_mind_map"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_mind_map" />
+        </receiver>
+        <receiver
+            android:name=".MinecraftLauncherPluginWidget"
+            android:label="@string/plugin_widget_name_minecraft_launcher"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_minecraft_launcher" />
+        </receiver>
+        <receiver
+            android:name=".ModelViewerPluginWidget"
+            android:label="@string/plugin_widget_name_model_viewer"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_model_viewer" />
+        </receiver>
+        <receiver
+            android:name=".MonitorSimulationPluginWidget"
+            android:label="@string/plugin_widget_name_monitor_simulation"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_monitor_simulation" />
+        </receiver>
+        <receiver
+            android:name=".MoodJournalPluginWidget"
+            android:label="@string/plugin_widget_name_mood_journal"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_mood_journal" />
+        </receiver>
+        <receiver
+            android:name=".NfcTagEditorPluginWidget"
+            android:label="@string/plugin_widget_name_nfc_tag_editor"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_nfc_tag_editor" />
+        </receiver>
+        <receiver
+            android:name=".PriceTrackerPluginWidget"
+            android:label="@string/plugin_widget_name_price_tracker"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_price_tracker" />
+        </receiver>
+        <receiver
+            android:name=".QrCodeGeneratorPluginWidget"
+            android:label="@string/plugin_widget_name_qr_code_generator"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_qr_code_generator" />
+        </receiver>
+        <receiver
+            android:name=".RecipeBookPluginWidget"
+            android:label="@string/plugin_widget_name_recipe_book"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_recipe_book" />
+        </receiver>
+        <receiver
+            android:name=".SchoolPluginWidget"
+            android:label="@string/plugin_widget_name_school"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_school" />
+        </receiver>
+        <receiver
+            android:name=".SecureChatPluginWidget"
+            android:label="@string/plugin_widget_name_secure_chat"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_secure_chat" />
+        </receiver>
+        <receiver
+            android:name=".ServerTycoonPluginWidget"
+            android:label="@string/plugin_widget_name_server_tycoon"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_server_tycoon" />
+        </receiver>
+        <receiver
+            android:name=".SftpPluginWidget"
+            android:label="@string/plugin_widget_name_sftp"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_sftp" />
+        </receiver>
+        <receiver
+            android:name=".SmallGamesPluginWidget"
+            android:label="@string/plugin_widget_name_small_games"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_small_games" />
+        </receiver>
+        <receiver
+            android:name=".SmartHomePluginWidget"
+            android:label="@string/plugin_widget_name_smart_home"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_smart_home" />
+        </receiver>
+        <receiver
+            android:name=".SpaceColonyPluginWidget"
+            android:label="@string/plugin_widget_name_space_colony"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_space_colony" />
+        </receiver>
+        <receiver
+            android:name=".SubwayBuilderPluginWidget"
+            android:label="@string/plugin_widget_name_subway_builder"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_subway_builder" />
+        </receiver>
+        <receiver
+            android:name=".TeamClipboardPluginWidget"
+            android:label="@string/plugin_widget_name_team_clipboard"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_team_clipboard" />
+        </receiver>
+        <receiver
+            android:name=".TextLibraryPluginWidget"
+            android:label="@string/plugin_widget_name_text_library"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_text_library" />
+        </receiver>
+        <receiver
+            android:name=".TransportTrackerPluginWidget"
+            android:label="@string/plugin_widget_name_transport_tracker"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_transport_tracker" />
+        </receiver>
+        <receiver
+            android:name=".WhiteboardPluginWidget"
+            android:label="@string/plugin_widget_name_whiteboard"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_whiteboard" />
+        </receiver>
+        <receiver
+            android:name=".WifiSpeedTestPluginWidget"
+            android:label="@string/plugin_widget_name_wifi_speed_test"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_wifi_speed_test" />
+        </receiver>
+        <receiver
+            android:name=".WikiPluginWidget"
+            android:label="@string/plugin_widget_name_wiki"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_wiki" />
+        </receiver>
+        <receiver
+            android:name=".WorthCounterPluginWidget"
+            android:label="@string/plugin_widget_name_worth_counter"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_worth_counter" />
+        </receiver>
+        <receiver
+            android:name=".YoutubeDownloaderPluginWidget"
+            android:label="@string/plugin_widget_name_youtube_downloader"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_youtube_downloader" />
+        </receiver>
+        <!-- END dedicated plugin widgets -->
         <activity
             android:name=".PluginWidgetConfigActivity"
             android:exported="true"

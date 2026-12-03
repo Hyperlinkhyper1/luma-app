@@ -327,6 +327,25 @@ void main() {
         expect(workbench.hasFile, isTrue);
       },
     );
+
+    test('the panel only shows a file inside the chat it belongs to', () async {
+      final chat = await repo.createConversation();
+      final other = await repo.createConversation();
+      final created = await workbench.execute(
+        chat,
+        AssistantWorkbench.createTool,
+        {'type': 'docx', 'name': 'x'},
+      );
+      expect(workbench.conversationId, chat);
+      expect(workbench.showsIn(chat), isTrue);
+      expect(workbench.showsIn(other), isFalse);
+      expect(workbench.showsIn(null), isFalse);
+
+      workbench.close();
+      await workbench.openPath(created['path'] as String);
+      expect(workbench.conversationId, chat);
+      expect(workbench.showsIn(other), isFalse);
+    });
   });
 
   test(
@@ -376,7 +395,10 @@ void main() {
       );
 
       expect(client.toolNames, containsAll(AssistantWorkbench.toolNames));
-      expect(client.lastSystemPrompt, contains('check the resulting outline'));
+      expect(
+        client.lastSystemPrompt,
+        contains('re-read the file before finishing'),
+      );
       expect(client.lastSystemPrompt, contains('Markdown headings'));
       expect(client.lastSystemPrompt, isNot(contains('Excel workbook\n-')));
       expect(client.activeDuringEdits, [true]);

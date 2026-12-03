@@ -100,6 +100,7 @@ dependencies:
   flutter_secure_storage: ^10.3.2
   llm_llamacpp: ^0.7.0
   flutter_quill: ^11.6.0
+  record: ^7.2.0
 
 dev_dependencies:
   flutter_test:

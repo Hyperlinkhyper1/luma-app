@@ -14,8 +14,8 @@ const Map<String, Color> kVendorColors = {
   'google': Color(0xFF3B82F6),
   // xAI's Grok mark is monochrome; use its white-on-dark brand treatment.
   'x-ai': Color(0xFFF5F5F5),
-  'tencent': Color(0xFF00A4FF),
-  'z-ai': Color(0xFFD946EF),
+  'tencent': Color(0xFF0055E9),
+  'z-ai': Color(0xFF1F63EC),
   'qwen': Color(0xFF8B5CF6),
   'deepseek': Color(0xFF6366F1),
   'meta': Color(0xFF14B8A6),
@@ -25,13 +25,31 @@ const Map<String, Color> kVendorColors = {
   'nvidia': Color(0xFF84CC16),
   'minimax': Color(0xFFF43F5E),
   'spacebunny': Color(0xFF7C5CFF),
+  'poolside': Color(0xFF4137FF),
+  'upstage': Color(0xFF805DFA),
+  'apodex': Color(0xFF437DC4),
+  'cohere': Color(0xFFD18EE2),
+  'inclusionai': Color(0xFFE94E8A),
+  'dots-studio': Color(0xFFFF2442),
+  'amazon': Color(0xFFFF6200),
+  'inception': Color(0xFF17C4C4),
+  'ibm-granite': Color(0xFF0F62FE),
+  'reflection': Color(0xFFCDD4C8),
+  'particle-ai': Color(0xFF00D8CF),
+  'nex-agi': Color(0xFFD4D4D8),
+  'baidu': Color(0xFF2932E1),
+  'thinkingmachines': Color(0xFF9CC355),
+  'radixark': Color(0xFFD55816),
+  'recursive': Color(0xFF766BA7),
+  'stepfun': Color(0xFF00A9FF),
 };
 
 /// Fallback for a vendor key the map doesn't know about — should only ever
 /// come up if the server's own allowlist and this one drift apart.
 const Color kVendorColorFallback = Color(0xFF9CA3AF);
 
-Color vendorColor(String vendor) => kVendorColors[vendor] ?? kVendorColorFallback;
+Color vendorColor(String vendor) =>
+    kVendorColors[vendor] ?? kVendorColorFallback;
 
 /// One or two letters standing in for a vendor's logo, since no official
 /// brand marks are bundled here (see the "Correct Brand Logos" rule — better

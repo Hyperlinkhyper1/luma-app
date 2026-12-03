@@ -4,14 +4,22 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 
+import '../stock_images.dart' show imageSizeOf;
 import 'office_document.dart';
 
 /// Serialises an [OfficeDocument] as a real .docx, .pptx or .xlsx file:
 /// a zip of the smallest set of Open XML parts Word, PowerPoint, Excel and
 /// LibreOffice open without a repair prompt.
-Uint8List exportOfficeDocument(OfficeDocument document) {
+///
+/// [images] holds the bytes of the Word document's pictures by their
+/// [DocBlock.src]; a picture without bytes keeps only its caption.
+Uint8List exportOfficeDocument(
+  OfficeDocument document, {
+  Map<String, Uint8List> images = const {},
+}) {
+  final media = <String, Uint8List>{};
   final parts = switch (document.kind) {
-    OfficeKind.docx => _docxParts(document),
+    OfficeKind.docx => _docxParts(document, images, media),
     OfficeKind.pptx => _pptxParts(document),
     OfficeKind.xlsx => _xlsxParts(document),
   };
@@ -20,6 +28,9 @@ Uint8List exportOfficeDocument(OfficeDocument document) {
   for (final entry in parts.entries) {
     final bytes = utf8.encode(entry.value);
     archive.addFile(ArchiveFile(entry.key, bytes.length, bytes));
+  }
+  for (final entry in media.entries) {
+    archive.addFile(ArchiveFile(entry.key, entry.value.length, entry.value));
   }
   return Uint8List.fromList(ZipEncoder().encode(archive));
 }
@@ -39,10 +50,14 @@ String _esc(String value) => value
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 
-String _contentTypes(Map<String, String> overrides) =>
+String _contentTypes(
+  Map<String, String> overrides, {
+  Map<String, String> defaults = const {},
+}) =>
     '$_xmlHeader<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
     '<Default Extension="xml" ContentType="application/xml"/>'
+    '${defaults.entries.map((e) => '<Default Extension="${e.key}" ContentType="${e.value}"/>').join()}'
     '${overrides.entries.map((e) => '<Override PartName="/${e.key}" ContentType="${e.value}"/>').join()}'
     '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'
     '</Types>';
@@ -78,9 +93,15 @@ String _coreProps(String title) {
 
 const _wNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 
-Map<String, String> _docxParts(OfficeDocument document) {
+Map<String, String> _docxParts(
+  OfficeDocument document,
+  Map<String, Uint8List> images,
+  Map<String, Uint8List> media,
+) {
   final numbered = <int>[];
   final body = StringBuffer();
+  final pictureRels = <(String, String, String)>[];
+  var pictureCount = 0;
   var numberedListOpen = false;
   for (final block in document.blocks) {
     if (block.type == DocBlockType.numbered) {
@@ -88,6 +109,28 @@ Map<String, String> _docxParts(OfficeDocument document) {
       numberedListOpen = true;
     } else if (block.type != DocBlockType.bullet) {
       numberedListOpen = false;
+    }
+    if (block.type == DocBlockType.image) {
+      final bytes = images[block.src];
+      String? relId;
+      if (bytes != null) {
+        final target = 'media/${block.src}';
+        relId = pictureRels.where((r) => r.$3 == target).firstOrNull?.$1;
+        if (relId == null) {
+          relId = 'rId${pictureRels.length + 3}';
+          pictureRels.add((relId, '$_officeRel/image', target));
+          media['word/$target'] = bytes;
+        }
+      }
+      body.write(
+        _docPicture(
+          block,
+          relId: relId,
+          size: bytes == null ? null : imageSizeOf(bytes),
+          id: ++pictureCount,
+        ),
+      );
+      continue;
     }
     body.write(_docBlock(block, numbered.isEmpty ? 2 : numbered.last));
   }
@@ -97,21 +140,30 @@ Map<String, String> _docxParts(OfficeDocument document) {
     'w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>',
   );
   return {
-    '[Content_Types].xml': _contentTypes({
-      'word/document.xml':
-          'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml',
-      'word/styles.xml':
-          'application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml',
-      'word/numbering.xml':
-          'application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml',
-    }),
+    '[Content_Types].xml': _contentTypes(
+      {
+        'word/document.xml':
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml',
+        'word/styles.xml':
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml',
+        'word/numbering.xml':
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml',
+      },
+      defaults: {
+        if (media.keys.any((k) => k.endsWith('.jpg'))) 'jpg': 'image/jpeg',
+        if (media.keys.any((k) => k.endsWith('.png'))) 'png': 'image/png',
+      },
+    ),
     '_rels/.rels': _rootRels('word/document.xml'),
     'word/_rels/document.xml.rels': _rels([
       ('rId1', '$_officeRel/styles', 'styles.xml'),
       ('rId2', '$_officeRel/numbering', 'numbering.xml'),
+      ...pictureRels,
     ]),
     'word/document.xml':
-        '$_xmlHeader<w:document xmlns:w="$_wNs" xmlns:r="$_officeRel"><w:body>$body</w:body></w:document>',
+        '$_xmlHeader<w:document xmlns:w="$_wNs" xmlns:r="$_officeRel" '
+        'xmlns:wp="$_wpNs" xmlns:a="$_drawingNs" xmlns:pic="$_picNs">'
+        '<w:body>$body</w:body></w:document>',
     'word/styles.xml': _docxStyles,
     'word/numbering.xml': _docxNumbering(numbered),
   };
@@ -135,7 +187,62 @@ String _docBlock(DocBlock block, int numberedId) => switch (block.type) {
     '<w:p><w:pPr><w:pStyle w:val="Quote"/></w:pPr>${_runs(block.text)}</w:p>',
   DocBlockType.pageBreak => '<w:p><w:r><w:br w:type="page"/></w:r></w:p>',
   DocBlockType.table => _docTable(block.rows),
+  DocBlockType.image => _docPicture(block, relId: null, size: null, id: 1),
 };
+
+const _wpNs =
+    'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
+const _picNs = 'http://schemas.openxmlformats.org/drawingml/2006/picture';
+
+/// The page's text width (A4 less the margins) and the tallest a picture
+/// may be, in EMU.
+const _pictureMaxWidth = 9072 * 635;
+const _pictureMaxHeight = 3240000;
+
+/// A picture centred on its own line, kept with the caption under it that
+/// carries its credit. Without [relId] only the caption is written.
+String _docPicture(
+  DocBlock block, {
+  required String? relId,
+  required (int, int)? size,
+  required int id,
+}) {
+  final buffer = StringBuffer();
+  if (relId != null) {
+    final (pw, ph) = size ?? (4, 3);
+    var cx = _pictureMaxWidth;
+    var cy = (cx * ph / math.max(1, pw)).round();
+    if (cy > _pictureMaxHeight) {
+      cy = _pictureMaxHeight;
+      cx = (cy * pw / math.max(1, ph)).round();
+    }
+    final descr = _esc(block.text.isEmpty ? block.src : block.text);
+    buffer.write(
+      '<w:p><w:pPr><w:keepNext/><w:spacing w:after="60"/><w:jc w:val="center"/></w:pPr>'
+      '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">'
+      '<wp:extent cx="$cx" cy="$cy"/><wp:effectExtent l="0" t="0" r="0" b="0"/>'
+      '<wp:docPr id="$id" name="Picture $id" descr="$descr"/>'
+      '<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>'
+      '<a:graphic><a:graphicData uri="$_picNs"><pic:pic>'
+      '<pic:nvPicPr><pic:cNvPr id="$id" name="${_esc(block.src)}" descr="$descr"/><pic:cNvPicPr/></pic:nvPicPr>'
+      '<pic:blipFill><a:blip r:embed="$relId"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
+      '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="$cx" cy="$cy"/></a:xfrm>'
+      '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>'
+      '</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>',
+    );
+  }
+  if (block.text.isNotEmpty || block.credit.isNotEmpty) {
+    final credit = block.credit.isEmpty
+        ? ''
+        : '<w:r><w:rPr><w:i w:val="0"/><w:color w:val="7A8494"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr>'
+              '<w:t xml:space="preserve">${block.text.isEmpty ? '' : ' · '}${_esc(block.credit)}</w:t></w:r>';
+    buffer.write(
+      '<w:p><w:pPr><w:pStyle w:val="Caption"/></w:pPr>'
+      '${block.text.isEmpty ? '' : _runs(block.text)}$credit</w:p>',
+    );
+  }
+  return buffer.toString();
+}
 
 String _docTable(List<List<String>> rows) {
   final columns = rows.fold(1, (m, r) => math.max(m, r.length));
@@ -183,6 +290,9 @@ const _docxStyles =
     '<w:pPr><w:spacing w:after="60"/><w:ind w:left="720"/><w:contextualSpacing/></w:pPr></w:style>'
     '<w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/>'
     '<w:pPr><w:ind w:left="567" w:right="567"/></w:pPr><w:rPr><w:i/><w:color w:val="555F6D"/></w:rPr></w:style>'
+    '<w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>'
+    '<w:pPr><w:spacing w:after="240"/><w:jc w:val="center"/></w:pPr>'
+    '<w:rPr><w:i/><w:color w:val="555F6D"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr></w:style>'
     '</w:styles>';
 
 String _docxNumbering(List<int> numberedIds) {

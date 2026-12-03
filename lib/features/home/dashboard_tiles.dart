@@ -9,6 +9,7 @@ import '../../theme/luma_theme.dart';
 import '../../finance/finance_scope.dart';
 import '../../finance/logic/finance_logic.dart';
 import '../../finance/logic/money.dart';
+import '../../settings/ai_features.dart';
 import '../../settings/settings_scope.dart';
 import '../notes/notes_repository.dart';
 import '../plugins/plugin_l10n.dart';
@@ -29,6 +30,18 @@ import 'home_classic_tiles.dart';
 
 String? _configString(Map<String, dynamic> config, String key) =>
     config[key] is String ? config[key] as String : null;
+
+const _shortcutDestinations = {1, 2, 3, 4, 6, 7};
+
+/// Whether [tile] is an AI feature: the AI Usage tile, a shortcut to the
+/// Assistant (an unknown destination falls back to it), or a plugin tile
+/// for an AI plugin. Hidden from Home while "No AI" is on.
+bool isAiDashboardTile(HomeTile tile) => switch (tile.kind) {
+  'ai_usage' => true,
+  'shortcut' => !_shortcutDestinations.contains(tile.config['destination']),
+  'plugin' => isAiPlugin(_configString(tile.config, 'pluginId') ?? ''),
+  _ => false,
+};
 
 int _configMinutes(Map<String, dynamic> config) {
   final value = config['minutes'];
@@ -120,7 +133,7 @@ Future<HomeTile?> configureDashboardTile(
   final t = L.of(context);
   if (tile.kind == 'shortcut') {
     final destination = await _pick(context, t.homeChooseShortcut, {
-      '5': t.homeAskAssistant,
+      if (aiFeaturesEnabled(context)) '5': t.homeAskAssistant,
       '2': t.navFinance,
       '1': t.navFileConverter,
       '4': t.navNotes,
@@ -139,8 +152,9 @@ Future<HomeTile?> configureDashboardTile(
     if (id == null) return null;
     config['noteId'] = id;
   } else if (tile.kind == 'plugin') {
-    final plugins = await PluginScope.of(context).watchInstalled().first;
+    final installed = await PluginScope.of(context).watchInstalled().first;
     if (!context.mounted) return null;
+    final plugins = visiblePlugins(context, installed);
     final id = await _pick(context, t.homeChoosePlugin, {
       for (final p in plugins)
         p.pluginId: pluginDisplayName(t, p.pluginId, p.name),
@@ -369,7 +383,7 @@ class DashboardTileContent extends StatelessWidget {
             1: L.of(context).homeQuickConvertFiles,
             2: L.of(context).homeQuickFinances,
             3: L.of(context).homeShortcutPasswords,
-            5: L.of(context).navAssistant,
+            if (aiFeaturesEnabled(context)) 5: L.of(context).navAssistant,
             NavRail.settingsIndex: L.of(context).navSettings,
           }.entries)
             ActionChip(

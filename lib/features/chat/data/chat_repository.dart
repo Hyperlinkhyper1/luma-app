@@ -31,11 +31,75 @@ class ChatProjectRecord {
     required this.name,
     required this.description,
     required this.memory,
+    this.notes = const [],
   });
   final int id;
   final String name;
   final String description;
   final String memory;
+  final List<ChatProjectNote> notes;
+}
+
+/// A note the user keeps on a project; every chat in the project gets it as
+/// context.
+class ChatProjectNote {
+  const ChatProjectNote({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String title;
+  final String body;
+  final DateTime updatedAt;
+
+  static const maxTitleLength = 200;
+  static const maxBodyLength = 20000;
+
+  Map<String, Object> toJson() => {
+    'id': id,
+    'title': title,
+    'body': body,
+    'updatedAt': updatedAt.millisecondsSinceEpoch,
+  };
+
+  static ChatProjectNote? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['id'];
+    if (id is! String || id.isEmpty) return null;
+    final title = '${raw['title'] ?? ''}'.trim();
+    final body = '${raw['body'] ?? ''}'.trim();
+    if (title.isEmpty && body.isEmpty) return null;
+    final updated = raw['updatedAt'];
+    return ChatProjectNote(
+      id: id,
+      title: title.length > maxTitleLength
+          ? title.substring(0, maxTitleLength)
+          : title,
+      body: body.length > maxBodyLength
+          ? body.substring(0, maxBodyLength)
+          : body,
+      updatedAt: DateTime.fromMillisecondsSinceEpoch(
+        updated is int ? updated : 0,
+      ),
+    );
+  }
+
+  static List<ChatProjectNote> decodeList(String? json) {
+    if (json == null || json.trim().isEmpty) return const [];
+    try {
+      final raw = jsonDecode(json);
+      if (raw is! List) return const [];
+      return [for (final item in raw) ?ChatProjectNote.fromJson(item)];
+    } on FormatException {
+      return const [];
+    }
+  }
+
+  static String encodeList(List<ChatProjectNote> notes) =>
+      jsonEncode([for (final note in notes) note.toJson()]);
 }
 
 class ChatArtifactRecord {
@@ -114,6 +178,7 @@ class ChatRepository {
     name: row.name,
     description: row.description,
     memory: row.memory,
+    notes: ChatProjectNote.decodeList(row.notes),
   );
 
   Future<ChatProjectRecord?> loadProject(int id) async {
@@ -152,6 +217,56 @@ class ChatRepository {
       modifiedAt: Value(DateTime.now()),
     ),
   );
+
+  /// Adds a note to project [projectId], or replaces the note with [noteId].
+  /// Returns the note's id.
+  Future<String> saveProjectNote(
+    int projectId, {
+    String? noteId,
+    required String title,
+    required String body,
+  }) => _db.transaction(() async {
+    final project = await loadProject(projectId);
+    if (project == null) throw StateError('Project no longer exists.');
+    final note = ChatProjectNote(
+      id: noteId ?? newChatSyncId(),
+      title: _clipText(title.trim(), ChatProjectNote.maxTitleLength),
+      body: _clipText(body.trim(), ChatProjectNote.maxBodyLength),
+      updatedAt: DateTime.now(),
+    );
+    final notes = [...project.notes];
+    final index = notes.indexWhere((n) => n.id == note.id);
+    if (index < 0) {
+      notes.insert(0, note);
+    } else {
+      notes[index] = note;
+    }
+    await _writeNotes(projectId, notes);
+    return note.id;
+  });
+
+  Future<void> deleteProjectNote(int projectId, String noteId) =>
+      _db.transaction(() async {
+        final project = await loadProject(projectId);
+        if (project == null) return;
+        await _writeNotes(projectId, [
+          for (final n in project.notes)
+            if (n.id != noteId) n,
+        ]);
+      });
+
+  Future<void> _writeNotes(int projectId, List<ChatProjectNote> notes) =>
+      (_db.update(
+        _db.chatProjects,
+      )..where((t) => t.id.equals(projectId))).write(
+        ChatProjectsCompanion(
+          notes: Value(ChatProjectNote.encodeList(notes)),
+          modifiedAt: Value(DateTime.now()),
+        ),
+      );
+
+  static String _clipText(String s, int max) =>
+      s.length <= max ? s : s.substring(0, max);
 
   Future<void> rememberProjectFact(int id, String fact) =>
       rememberProjectFacts(id, [fact]);

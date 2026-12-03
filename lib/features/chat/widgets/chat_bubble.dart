@@ -22,6 +22,7 @@ import 'chat_markdown.dart';
 import 'chat_activity_timeline.dart';
 import 'compose_mode_menu.dart';
 import 'assistant_artifacts_view.dart';
+import 'assistant_file_panel.dart' show openAssistantFile;
 
 /// Renders a user's prompt in a right-aligned bubble, an assistant's reply
 /// as unboxed prose, or an error as a quiet inline notice.
@@ -486,7 +487,13 @@ class _ChatPicture extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        picture,
+        MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: () => openAssistantFile(context, path),
+            child: picture,
+          ),
+        ),
         const SizedBox(height: 6),
         OutlinedButton.icon(
           onPressed: () => _download(context),

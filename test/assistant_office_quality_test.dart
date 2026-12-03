@@ -77,6 +77,47 @@ class _LazyClient extends AiClient {
   }
 }
 
+/// Writes a poem on the first turn, then on every later turn edits block 1
+/// straight from the contents the system prompt carries, without reading.
+class _FollowUpClient extends AiClient {
+  final prompts = <String>[];
+  int? fileId;
+
+  @override
+  Future<AiChatResult> chat({
+    required String apiKey,
+    required List<AiTurn> history,
+    required String systemPrompt,
+    required List<AiToolDefinition> tools,
+    required AiToolExecutor executeTool,
+    required AiToolMetadata metadataFor,
+    AiTextProgress? onText,
+    AiTextProgress? onCommentary,
+  }) async {
+    prompts.add(systemPrompt);
+    if (fileId == null) {
+      final created = await executeTool(AssistantWorkbench.createTool, {
+        'type': 'docx',
+        'name': 'poem',
+      });
+      fileId = created['file_id'] as int;
+      await executeTool(AssistantWorkbench.editTool, {
+        'file_id': fileId,
+        'action': 'append',
+        'content': '# Poem\n\nOne line. Two lines.',
+      });
+      return const AiChatResult(text: 'Written.');
+    }
+    await executeTool(AssistantWorkbench.editTool, {
+      'file_id': fileId,
+      'action': 'replace',
+      'index': 1,
+      'content': 'One line.\n\nTwo lines.',
+    });
+    return const AiChatResult(text: 'Each sentence has its own line now.');
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -418,6 +459,20 @@ void main() {
         isNull,
       );
     });
+
+    test('an edit of an existing file of the requested type counts', () {
+      expect(
+        ChatController.unfinishedFileNudge(
+          artifactType: 'docx',
+          generated: const [],
+          edited: const [
+            {'file_id': 4, 'name': 'poem.docx'},
+          ],
+          partCountOf: (_) => 2,
+        ),
+        isNull,
+      );
+    });
   });
 
   group('controller', () {
@@ -485,6 +540,42 @@ void main() {
       expect(reply.content, contains('Done.'));
       expect(reply.content, contains('stopped before the file was finished'));
     });
+
+    test(
+      'a follow-up with the file chip still on edits the file in place',
+      () async {
+        final client = _FollowUpClient();
+        final controller = await controllerFor(client);
+        final chat = await repo.createConversation();
+
+        await controller.sendMessage(chat, 'A poem', artifactType: 'docx');
+        await controller.sendMessage(
+          chat,
+          'Put each sentence on its own line',
+          artifactType: 'docx',
+        );
+
+        expect(client.prompts.length, 2);
+        final followUp = client.prompts.last;
+        expect(followUp, contains('"poem.docx" (file_id ${client.fileId})'));
+        expect(followUp, contains('One line. Two lines.'));
+        expect(followUp, contains('edit the current file in place'));
+        expect(followUp, isNot(contains('start it with create_office_file')));
+
+        final artifacts = (await repo.watchArtifacts().first)
+            .where((a) => a.conversationId == chat)
+            .toList();
+        expect(artifacts.length, 1);
+        final document = workbench.session!.document;
+        expect(document.readPart(1), 'One line.');
+        expect(document.readPart(2), 'Two lines.');
+        final reply = (await repo.loadMessages(chat)).last;
+        expect(reply.role, 'assistant');
+        expect(reply.content, 'Each sentence has its own line now.');
+        final links = jsonDecode(reply.metadataJson!)['artifacts'] as List;
+        expect(links.single['name'], 'poem.docx');
+      },
+    );
 
     test('the on-device model declines Office files up front', () async {
       final client = _LazyClient(fillsWhenNudged: true);

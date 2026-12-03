@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -101,6 +102,7 @@ class BenchmarkWebview extends StatefulWidget {
     this.useWorkshopAwp = false,
     this.onLoaded,
     this.onMessage,
+    this.onKey,
     this.onError,
   }) : assert(
          (path != null ? 1 : 0) +
@@ -115,6 +117,13 @@ class BenchmarkWebview extends StatefulWidget {
   final bool useWorkshopAwp;
   final VoidCallback? onLoaded;
   final ValueChanged<dynamic>? onMessage;
+
+  /// Called with the `KeyboardEvent.key` of each arrow or Enter press made
+  /// inside the page. Clicking a scene hands WebView2 the keyboard, so a
+  /// caller with its own shortcuts would otherwise stop hearing them.
+  /// Windows only. The bridge signs each press with a token the scene never
+  /// sees, so a scene cannot post fake ones.
+  final ValueChanged<String>? onKey;
   final ValueChanged<String>? onError;
 
   static bool get supported =>
@@ -168,6 +177,53 @@ class _BenchmarkWebviewState extends State<BenchmarkWebview> {
   });
 })();
 ''';
+
+  static const _forwardedKeys = {
+    'ArrowLeft',
+    'ArrowRight',
+    'ArrowDown',
+    'Enter',
+  };
+
+  final String _keyToken = List.generate(
+    4,
+    (_) => Random.secure().nextInt(1 << 32).toRadixString(36),
+  ).join();
+
+  String get _keyBridge =>
+      '''
+(() => {
+  const webview = window.chrome && window.chrome.webview;
+  if (!webview) return;
+  const post = webview.postMessage.bind(webview);
+  const keys = ${jsonEncode(_forwardedKeys.toList())};
+  const token = ${jsonEncode(_keyToken)};
+  window.addEventListener('keydown', e => {
+    if (!e.isTrusted || e.repeat || e.ctrlKey || e.altKey || e.metaKey ||
+        e.shiftKey || !keys.includes(e.key)) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || t.tagName === 'TEXTAREA' ||
+        t.tagName === 'SELECT' || (t.tagName === 'INPUT' &&
+        !['range', 'checkbox', 'radio', 'button']
+          .includes((t.type || '').toLowerCase())))) return;
+    post({lumaKey: e.key, token});
+  }, true);
+})();
+''';
+
+  void _onWindowsMessage(dynamic message) {
+    if (!mounted) return;
+    if (message is Map && message.containsKey('lumaKey')) {
+      final key = message['lumaKey'];
+      if (message['token'] == _keyToken &&
+          key is String &&
+          _forwardedKeys.contains(key)) {
+        widget.onKey?.call(key);
+      }
+      return;
+    }
+    widget.onMessage?.call(message);
+  }
 
   @override
   void initState() {
@@ -283,13 +339,19 @@ class _BenchmarkWebviewState extends State<BenchmarkWebview> {
             : null,
         html: html,
         onLoaded: _loaded,
-        onController: widget.onMessage == null
+        onController: widget.onMessage == null && widget.onKey == null
             ? null
-            : (controller) {
+            : (controller) async {
                 unawaited(_messages?.cancel());
-                _messages = controller.webMessage.listen((message) {
-                  if (mounted) widget.onMessage?.call(message);
-                });
+                _messages = controller.webMessage.listen(
+                  _onWindowsMessage,
+                  onError: (Object _) {},
+                );
+                if (widget.onKey != null) {
+                  await controller.addScriptToExecuteOnDocumentCreated(
+                    _keyBridge,
+                  );
+                }
               },
       );
     }

@@ -40,6 +40,8 @@
 	<string>Luma reads NFC tags so you can add and present tap-only cards in your Card Wallet.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Luma uses the camera to scan a card's barcode or QR code into your Card Wallet.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Luma records your voice when you tap the microphone in the Assistant, so it can type your message for you.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Luma reads your photo library to show it in the Gallery plugin. Nothing is uploaded.</string>
 	<key>NSBonjourServices</key>

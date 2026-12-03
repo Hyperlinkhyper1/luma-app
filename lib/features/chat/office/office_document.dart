@@ -28,7 +28,17 @@ enum DocBlockType {
   quote,
   table,
   pageBreak,
+  image,
 }
+
+/// The file name of a picture inside a document's images folder: letters,
+/// digits, `-` and `_`, then `.jpg` or `.png`. Nothing else is accepted, so
+/// a name from the model can never point outside that folder.
+final docImageName = RegExp(r'^[A-Za-z0-9_-]{1,80}\.(jpg|png)$');
+
+final _docImageLine = RegExp(
+  r'^!\[([^\]]*)\]\(image:([^\s)"]+)(?:\s+"([^"]*)")?\)$',
+);
 
 /// One block of a Word document. [text] keeps inline `**bold**` and
 /// `*italic*` markers; the exporter and the preview both turn them into runs.
@@ -38,32 +48,56 @@ class DocBlock {
     this.text = '',
     this.level = 0,
     this.rows = const [],
+    this.src = '',
+    this.credit = '',
   });
   final DocBlockType type;
+
+  /// For a picture: its caption.
   final String text;
 
   /// Heading level (1–3) for headings, nesting depth (0–2) for list items.
   final int level;
   final List<List<String>> rows;
 
+  /// For a picture: its file name in the document's images folder.
+  final String src;
+
+  /// For a picture: who made it and under which licence.
+  final String credit;
+
   Map<String, dynamic> toJson() => {
     't': type.name,
     if (text.isNotEmpty) 'x': text,
     if (level != 0) 'l': level,
     if (rows.isNotEmpty) 'r': rows,
+    if (src.isNotEmpty) 's': src,
+    if (credit.isNotEmpty) 'c': credit,
   };
 
-  factory DocBlock.fromJson(Map<String, dynamic> json) => DocBlock(
-    DocBlockType.values.asNameMap()[json['t']] ?? DocBlockType.paragraph,
-    text: json['x'] as String? ?? '',
-    level: (json['l'] as num?)?.toInt() ?? 0,
-    rows: [
-      for (final row in json['r'] as List? ?? const [])
-        [for (final cell in row as List) cell.toString()],
-    ],
-  );
+  factory DocBlock.fromJson(Map<String, dynamic> json) {
+    final type =
+        DocBlockType.values.asNameMap()[json['t']] ?? DocBlockType.paragraph;
+    final src = json['s'] as String? ?? '';
+    return DocBlock(
+      type == DocBlockType.image && !docImageName.hasMatch(src)
+          ? DocBlockType.paragraph
+          : type,
+      text: json['x'] as String? ?? '',
+      level: (json['l'] as num?)?.toInt() ?? 0,
+      rows: [
+        for (final row in json['r'] as List? ?? const [])
+          [for (final cell in row as List) cell.toString()],
+      ],
+      src: type == DocBlockType.image ? src : '',
+      credit: json['c'] as String? ?? '',
+    );
+  }
 
   String toMarkdown() => switch (type) {
+    DocBlockType.image =>
+      '![${text.replaceAll(']', '')}](image:$src'
+          '${credit.isEmpty ? '' : ' "${credit.replaceAll('"', "'")}"'})',
     DocBlockType.heading => '${'#' * level.clamp(1, 3)} $text',
     DocBlockType.paragraph => text,
     DocBlockType.bullet => '${'  ' * level}- $text',
@@ -602,8 +636,9 @@ List<String> _tableCells(String line) {
 }
 
 /// Parses Markdown into Word blocks: `#` headings, `-`/`1.` lists (indent
-/// two spaces per level), `>` quotes, pipe tables, `---` page breaks and
-/// paragraphs separated by blank lines.
+/// two spaces per level), `>` quotes, pipe tables, `---` page breaks,
+/// `![caption](image:name.jpg "credit")` pictures already in the document
+/// and paragraphs separated by blank lines.
 List<DocBlock> parseDocMarkdown(String source) {
   final blocks = <DocBlock>[];
   final paragraph = <String>[];
@@ -635,6 +670,19 @@ List<DocBlock> parseDocMarkdown(String source) {
     if (table != null) flush();
     if (line.isEmpty) {
       flush();
+      continue;
+    }
+    final picture = _docImageLine.firstMatch(line);
+    if (picture != null && docImageName.hasMatch(picture.group(2)!)) {
+      flush();
+      blocks.add(
+        DocBlock(
+          DocBlockType.image,
+          text: picture.group(1)!.trim(),
+          src: picture.group(2)!,
+          credit: picture.group(3)?.trim() ?? '',
+        ),
+      );
       continue;
     }
     final heading = RegExp(r'^(#{1,6})\s+(.*)$').firstMatch(line);

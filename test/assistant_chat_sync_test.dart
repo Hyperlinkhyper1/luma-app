@@ -148,6 +148,35 @@ void main() {
       expect(bChat.projectId, bProject.id);
     });
 
+    test(
+      'project notes sync and an older copy without notes keeps them',
+      () async {
+        final project = await a.repo.createProject('School');
+        await a.repo.saveProjectNote(
+          project,
+          title: 'Rubric',
+          body: 'Max 800 words',
+        );
+        await b.history.import(await a.exportHistory());
+        final bProject = (await b.repo.watchProjects().first).single;
+        expect(bProject.notes.single.title, 'Rubric');
+        expect(bProject.notes.single.body, 'Max 800 words');
+
+        final older = await a.exportHistory() as Map;
+        for (final p in older['projects'] as List) {
+          (p as Map).remove('notes');
+          p['modifiedAt'] = DateTime.now()
+              .add(const Duration(minutes: 1))
+              .millisecondsSinceEpoch;
+        }
+        await b.history.import(older);
+        expect(
+          (await b.repo.watchProjects().first).single.notes.single.body,
+          'Max 800 words',
+        );
+      },
+    );
+
     test('empty conversations and image bytes are left out', () async {
       await a.repo.createConversation(title: 'Empty');
       final c = await a.repo.createConversation(title: 'Pic');

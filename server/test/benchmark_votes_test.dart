@@ -407,6 +407,17 @@ void main() {
           json: {'left': 'pagoda_b', 'right': 'pagoda_a', 'outcome': 'tie'});
       expect(refused, 409);
       expect(why['error'], 'contestant_hidden');
+
+      final unhide = await handler(Request(
+        'POST',
+        Uri.parse('http://localhost/admin/benchmark-reports/unhide'),
+        headers: {...formHeaders, 'cookie': cookie, 'accept': 'application/json'},
+        body: Uri(queryParameters: {'kind': 'pagoda', 'contestant': 'pagoda_a'})
+            .query,
+      ));
+      expect(unhide.statusCode, 200);
+      expect(jsonDecode(await unhide.readAsString()), {'ok': true});
+      expect(api.benchmarkReports.hidden['pagoda'], isNull);
     });
 
     test('reports are validated', () async {

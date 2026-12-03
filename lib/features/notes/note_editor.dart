@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -12,7 +14,12 @@ import '../../l10n/app_localizations.dart';
 import '../../settings/settings_controller.dart';
 import '../../settings/settings_scope.dart';
 import '../../theme/luma_theme.dart';
+import '../chat/clipboard_files.dart';
+import 'note_ai.dart';
+import 'note_ai_panel.dart';
 import 'note_document.dart';
+import 'note_embeds.dart';
+import 'note_markdown.dart';
 import 'note_view.dart';
 import 'notes_repository.dart';
 
@@ -131,12 +138,17 @@ class NoteEditor extends StatefulWidget {
     required this.onSave,
     required this.onClose,
     required this.onDelete,
+    this.ai,
   });
 
   final Note note;
   final void Function(String title, List<Map<String, Object?>> rich) onSave;
   final VoidCallback onClose;
   final VoidCallback onDelete;
+
+  /// Writes text for the AI side panel. Without it the panel's button is
+  /// hidden.
+  final NoteAiService? ai;
 
   @override
   State<NoteEditor> createState() => _NoteEditorState();
@@ -156,13 +168,17 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     ),
     selection: const TextSelection.collapsed(offset: 0),
     config: QuillControllerConfig(
-      // Pasted HTML can carry images and size or colour values the editor
-      // cannot render; both would break the page, so they are dropped.
+      // Pasted HTML can carry remote images and size or colour values the
+      // editor cannot render; both would break the page, so they are
+      // dropped. Pictures copied inside the editor are kept.
       // ignore: experimental_member_use
       clipboardConfig: QuillClipboardConfig(
         // ignore: experimental_member_use
         onRichTextPaste: (delta, isExternal) async =>
             Delta.fromJson(NoteDocument.cleanFragment(delta.toJson())),
+        // ignore: experimental_member_use
+        onClipboardPaste: _pastePictures,
+        onImagePaste: NoteImages.prepare,
       ),
     ),
   );
@@ -174,6 +190,17 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   );
   final ValueNotifier<(int, int)> _counts = ValueNotifier((0, 0));
   late final StreamSubscription<DocChange> _changes;
+
+  /// Table cells focus under this node, not under the editor's [_focus].
+  final FocusNode _embedFocusParent = FocusNode(
+    debugLabel: 'note embeds',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+  final Set<VoidCallback> _flushers = {};
+  final Map<String, String> _pendingTables = {};
+  NoteEmbedHost? _embedHost;
+  bool _isolating = false;
   Timer? _saveTimer;
   bool _dirty = false;
   bool _closed = false;
@@ -193,6 +220,10 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   List<int> _matches = const [];
   int _matchIndex = -1;
   int? _replacedCount;
+
+  bool _aiOpen = false;
+  NoteAiSession? _aiSession;
+  final ValueNotifier<String> _selectedText = ValueNotifier('');
 
   /// Built once per page palette/locale and handed back unchanged on every
   /// rebuild. A new QuillEditor makes flutter_quill re-merge its styles,
@@ -223,13 +254,15 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _changes = _controller.document.changes.listen((_) {
+    _changes = _controller.document.changes.listen((change) {
       _markDirty();
       if (_findOpen && !_bulkEdit) _refreshMatches();
+      if (change.source == ChangeSource.local) _keepEmbedsOnOwnLine();
     });
     _title.addListener(() {
       if (_title.text != _savedTitle) _markDirty();
     });
+    _controller.addListener(_readSelection);
     _updateCounts();
     if (widget.note.title.isNotEmpty || widget.note.content.isNotEmpty) {
       _controller.moveCursorToEnd();
@@ -253,6 +286,14 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     final inputs = (palette, placeholder, luma);
     if (_editor != null && _editorInputs == inputs) return _editor!;
     _editorInputs = inputs;
+    final host = _embedHost = NoteEmbedHost(
+      palette: palette,
+      focusParent: _embedFocusParent,
+      flushers: _flushers,
+      onLeave: _leaveEmbed,
+      onWrite: () => _dirty = true,
+      onDisposedPending: (from, to) => _pendingTables[from] = to,
+    );
     return _editor = QuillEditor(
       controller: _controller,
       focusNode: _focus,
@@ -261,6 +302,10 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
         editorKey: _editorKey,
         scrollable: false,
         placeholder: placeholder,
+        embedBuilders: [
+          NoteImageEmbedBuilder(host),
+          NoteTableEmbedBuilder(host),
+        ],
         customStyles: _editorStyles(context, palette),
         showCodeBlockLineNumbers: false,
         customShortcuts: const {
@@ -290,6 +335,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _saveTimer?.cancel();
+    if (_pendingTables.isNotEmpty) _dirty = true;
     if (_dirty && !_closed) {
       final title = _title.text;
       final rich = _currentRich();
@@ -297,6 +343,9 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
       WidgetsBinding.instance.addPostFrameCallback((_) => onSave(title, rich));
     }
     _changes.cancel();
+    _controller.removeListener(_readSelection);
+    _aiSession?.dispose();
+    _selectedText.dispose();
     _controller.dispose();
     _title.dispose();
     _focus.dispose();
@@ -306,6 +355,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     _findText.dispose();
     _replaceText.dispose();
     _findFocus.dispose();
+    _embedFocusParent.dispose();
     super.dispose();
   }
 
@@ -316,12 +366,31 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
       _closeFind();
       return true;
     }
+    if (_aiOpen) {
+      setState(() => _aiOpen = false);
+      return true;
+    }
     _close();
     return true;
   }
 
-  List<Map<String, Object?>> _currentRich() =>
-      NoteDocument.normalize(_controller.document.toDelta().toJson());
+  /// The document as delta ops, with the edits of any table that was torn
+  /// down before it could write them (see [NoteEmbedHost.onDisposedPending]).
+  List<Map<String, Object?>> _currentRich() {
+    final ops = _controller.document.toDelta().toJson();
+    if (_pendingTables.isEmpty) return NoteDocument.normalize(ops);
+    return NoteDocument.normalize([
+      for (final op in ops)
+        if (op['insert'] case {NoteEmbed.tableType: final String data}
+            when _pendingTables.containsKey(data))
+          {
+            ...op,
+            'insert': {NoteEmbed.tableType: _pendingTables[data]},
+          }
+        else
+          op,
+    ]);
+  }
 
   void _markDirty() {
     _dirty = true;
@@ -332,7 +401,10 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   }
 
   void _updateCounts() {
-    final text = _controller.document.toPlainText();
+    final text = _controller.document.toPlainText().replaceAll(
+      Embed.kObjectReplacementCharacter,
+      '',
+    );
     _counts.value = (
       RegExp(r'\S+').allMatches(text).length,
       text.replaceAll('\n', '').length,
@@ -341,6 +413,9 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
 
   void _save() {
     _saveTimer?.cancel();
+    for (final flush in _flushers.toList()) {
+      flush();
+    }
     if (!_dirty) return;
     _dirty = false;
     _savedTitle = _title.text;
@@ -382,6 +457,356 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
       TextSelection.collapsed(offset: start + text.length),
     );
     _focus.requestFocus();
+  }
+
+  /// Puts a picture or table at the caret on a line of its own: the line the
+  /// caret is in is split around it, and a selection is replaced. The caret
+  /// ends up on the line after it.
+  void _insertEmbed(
+    Map<String, Object?> insert, [
+    Map<String, Object?>? attributes,
+  ]) {
+    final doc = _controller.document;
+    final sel = _controller.selection;
+    final last = doc.length - 1;
+    final start = sel.isValid ? sel.start.clamp(0, last) : last;
+    final end = sel.isValid ? sel.end.clamp(start, last) : start;
+    final plain = doc.toPlainText();
+    final delta = Delta()..retain(start);
+    if (end > start) delta.delete(end - start);
+    var caret = start;
+    if (start > 0 && plain[start - 1] != '\n') {
+      final line = doc.queryChild(start).node;
+      delta.insert('\n', line?.style.toJson());
+      caret++;
+    }
+    delta
+      ..insert(insert, attributes)
+      ..insert('\n');
+    caret += 2;
+    _controller.compose(delta, _controller.selection, ChangeSource.local);
+    _controller.updateSelection(
+      TextSelection.collapsed(offset: caret),
+      ChangeSource.local,
+    );
+    _dirty = true;
+  }
+
+  // ---- AI panel -------------------------------------------------------------
+
+  void _readSelection() {
+    final sel = _controller.selection;
+    final doc = _controller.document;
+    var text = '';
+    if (sel.isValid && !sel.isCollapsed) {
+      final start = sel.start.clamp(0, doc.length - 1);
+      final end = sel.end.clamp(start, doc.length - 1);
+      text = doc
+          .getPlainText(start, end - start)
+          .replaceAll(Embed.kObjectReplacementCharacter, '');
+    }
+    if (_selectedText.value != text) _selectedText.value = text;
+  }
+
+  void _toggleAi() {
+    final ai = widget.ai;
+    if (ai == null) return;
+    setState(() {
+      _aiSession ??= NoteAiSession(ai, noteId: widget.note.id);
+      _aiOpen = !_aiOpen;
+    });
+  }
+
+  NoteAiContext _aiContext() => NoteAiContext(
+    title: _title.text,
+    markdown: NoteMarkdown.fromLines(NoteDocument.parse(_currentRich())),
+    selection: _selectedText.value,
+  );
+
+  static int _opsLength(DeltaOps ops) => ops.fold(
+    0,
+    (sum, op) => sum + (op['insert'] is String ? (op['insert'] as String).length : 1),
+  );
+
+  static void _insertOps(Delta delta, DeltaOps ops) {
+    for (final op in ops) {
+      delta.insert(op['insert'], op['attributes'] as Map<String, dynamic>?);
+    }
+  }
+
+  /// Puts the AI panel's [lines] into the note: at the caret (replacing a
+  /// selection), or in place of the whole body. One line of plain text goes
+  /// in inline; anything with layout goes in as lines of its own.
+  void _applyAi(List<NoteLine> lines, NoteAiApply mode) {
+    if (lines.isEmpty) return;
+    for (final flush in _flushers.toList()) {
+      flush();
+    }
+    final doc = _controller.document;
+    final ops = NoteDocument.toOps(lines);
+    if (mode == NoteAiApply.replaceNote) {
+      final delta = Delta();
+      _insertOps(delta, ops);
+      delta.delete(doc.length);
+      _controller.compose(delta, _controller.selection, ChangeSource.local);
+      _controller.updateSelection(
+        TextSelection.collapsed(offset: _opsLength(ops) - 1),
+        ChangeSource.local,
+      );
+    } else {
+      final sel = _controller.selection;
+      final last = doc.length - 1;
+      final start = sel.isValid ? sel.start.clamp(0, last) : last;
+      final end = sel.isValid ? sel.end.clamp(start, last) : start;
+      final plain = doc.toPlainText();
+      final delta = Delta()..retain(start);
+      if (end > start) delta.delete(end - start);
+      var inserted = 0;
+      final first = lines.first;
+      if (lines.length == 1 && !first.isEmbed && first.attributes.isEmpty) {
+        for (final span in first.spans) {
+          delta.insert(
+            span.text,
+            span.attributes.isEmpty ? null : span.attributes,
+          );
+          inserted += span.text.length;
+        }
+      } else {
+        final atLineStart = start == 0 || plain[start - 1] == '\n';
+        if (!atLineStart) {
+          final line = doc.queryChild(start).node;
+          delta.insert('\n', line?.style.toJson());
+          inserted++;
+        }
+        if (plain[end] == '\n') {
+          // Nothing follows the caret on its line: the inserted text ends on
+          // that line's own newline, which takes the last line's formatting,
+          // instead of leaving a stray blank line after it.
+          final oldStyle =
+              doc.queryChild(end).node?.style.toJson() ??
+              const <String, dynamic>{};
+          final tail = ops.last;
+          final tailText = tail['insert'] as String;
+          final tailAttrs = tail['attributes'] as Map<String, dynamic>?;
+          _insertOps(delta, ops.sublist(0, ops.length - 1));
+          if (tailText.length > 1) {
+            delta.insert(tailText.substring(0, tailText.length - 1), tailAttrs);
+          }
+          final attrs = <String, dynamic>{
+            for (final key in oldStyle.keys) key: null,
+            ...?tailAttrs,
+          };
+          if (attrs.isNotEmpty) delta.retain(1, attrs);
+          inserted += _opsLength(ops) - 1;
+        } else {
+          _insertOps(delta, ops);
+          inserted += _opsLength(ops);
+        }
+      }
+      _controller.compose(delta, _controller.selection, ChangeSource.local);
+      _controller.updateSelection(
+        TextSelection.collapsed(offset: start + inserted),
+        ChangeSource.local,
+      );
+    }
+    _dirty = true;
+  }
+
+  Widget _withAiPanel(LumaPalette luma, Widget page) {
+    final session = _aiSession;
+    final open = _aiOpen && session != null && widget.ai != null;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 720;
+        final panelWidth = !open
+            ? 0.0
+            : narrow
+            ? constraints.maxWidth
+            : constraints.maxWidth >= 1100
+            ? 380.0
+            : 340.0;
+        return Stack(
+          children: [
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              right: narrow ? 0 : panelWidth,
+              child: Offstage(offstage: open && narrow, child: page),
+            ),
+            if (open)
+              Positioned(
+                top: 0,
+                bottom: 0,
+                right: 0,
+                width: panelWidth,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(left: BorderSide(color: luma.border)),
+                  ),
+                  child: TextFieldTapRegion(
+                    child: NoteAiPanel(
+                      session: session,
+                      noteContext: _aiContext,
+                      selection: _selectedText,
+                      onApply: (lines, mode) {
+                        _applyAi(lines, mode);
+                        if (narrow) {
+                          setState(() => _aiOpen = false);
+                        } else {
+                          _focus.requestFocus();
+                        }
+                      },
+                      onClose: () => setState(() => _aiOpen = false),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _insertPicture() async {
+    final picked = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: NoteImages.extensions,
+      withData: true,
+    );
+    final file = picked?.files.firstOrNull;
+    if (file == null || !mounted) return;
+    Uint8List? bytes = file.bytes;
+    if (bytes == null && file.path != null) {
+      try {
+        bytes = await File(file.path!).readAsBytes();
+      } on FileSystemException {
+        bytes = null;
+      }
+    }
+    final uri = bytes == null ? null : await NoteImages.prepare(bytes);
+    if (!mounted) return;
+    if (uri == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L.of(context).notesEditorPictureUnreadable)),
+      );
+      return;
+    }
+    _insertEmbed({NoteEmbed.imageType: uri});
+    _focus.requestFocus();
+  }
+
+  void _insertTable(int rows, int columns) {
+    final data = NoteTable.empty(rows, columns).encode();
+    _embedHost?.autofocus = data;
+    _insertEmbed({NoteEmbed.tableType: data});
+  }
+
+  /// Ctrl+V on Windows, where flutter_quill cannot read a copied picture:
+  /// a screenshot, an image copied from a browser, or PNG/JPEG files copied
+  /// in Explorer become pictures. Anything with text on the clipboard is
+  /// left to the normal paste, since Word and browsers put a picture of
+  /// copied text there too.
+  Future<bool> _pastePictures() async {
+    if (kIsWeb || !Platform.isWindows) return false;
+    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+    if (text != null && text.isNotEmpty) return false;
+    final files = await ClipboardFiles.read();
+    final pictures = [
+      for (final file in files)
+        if (NoteImages.extensions.any(
+          (ext) => file.path.toLowerCase().endsWith('.$ext'),
+        ))
+          file,
+    ];
+    if (pictures.isEmpty) return false;
+    var inserted = false;
+    for (final file in pictures) {
+      try {
+        final uri = await NoteImages.prepare(await file.readAsBytes());
+        if (uri != null && mounted) {
+          _insertEmbed({NoteEmbed.imageType: uri});
+          inserted = true;
+        }
+      } on FileSystemException {
+        continue;
+      } finally {
+        if (file.path.contains('luma-paste-')) {
+          unawaited(file.delete().then((_) {}, onError: (_) {}));
+        }
+      }
+    }
+    return inserted;
+  }
+
+  /// Leaves a table: the caret goes to the start of the line after the
+  /// embed at [offset] (a new line when the table is last), or stays where
+  /// it is when [offset] is null.
+  void _leaveEmbed(int? offset) {
+    if (offset != null) {
+      final length = _controller.document.length;
+      if (offset + 2 >= length) {
+        _controller.compose(
+          Delta()
+            ..retain(offset + 1)
+            ..insert('\n'),
+          _controller.selection,
+          ChangeSource.local,
+        );
+      }
+      _controller.updateSelection(
+        TextSelection.collapsed(offset: offset + 2),
+        ChangeSource.local,
+      );
+    }
+    _focus.requestFocus();
+  }
+
+  /// Keeps every picture and table alone on its line. Typing right after
+  /// one, joining the next line onto it with Backspace, or a paste can put
+  /// text beside it; the line is split again around the embed.
+  void _keepEmbedsOnOwnLine() {
+    if (_isolating) return;
+    final sel = _controller.selection;
+    if (!sel.isValid) return;
+    final line = _controller.document.queryChild(sel.baseOffset).node;
+    if (line is! Line || !line.hasEmbed || line.childCount < 2) return;
+    final splits = <(int, bool)>[];
+    var pos = line.documentOffset;
+    var index = 0;
+    for (final child in line.children) {
+      if (child is Embed) {
+        if (index > 0) splits.add((pos, true));
+        if (index < line.childCount - 1) splits.add((pos + 1, false));
+      }
+      pos += child.length;
+      index++;
+    }
+    if (splits.isEmpty) return;
+    final style = line.style.toJson();
+    final align = line.style.attributes[Attribute.align.key]?.value;
+    final delta = Delta();
+    var at = 0;
+    var shift = 0;
+    for (final (offset, before) in splits) {
+      delta.retain(offset - at);
+      delta.insert(
+        '\n',
+        before ? style : (align == null ? null : {Attribute.align.key: align}),
+      );
+      at = offset;
+      if (offset <= sel.baseOffset) shift++;
+    }
+    _isolating = true;
+    try {
+      _controller.compose(delta, _controller.selection, ChangeSource.local);
+      _controller.updateSelection(
+        TextSelection.collapsed(offset: sel.baseOffset + shift),
+        ChangeSource.local,
+      );
+    } finally {
+      _isolating = false;
+    }
   }
 
   /// The run of text the link at [offset] covers, if the caret is in one.
@@ -621,43 +1046,50 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
         const SingleActivator(LogicalKeyboardKey.digit0, control: true): () =>
             _setView(view.copyWith(zoom: 1)),
       },
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              color: luma.surface,
-              border: Border(bottom: BorderSide(color: luma.border)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _header(luma, t),
-                Divider(height: 1, thickness: 1, color: luma.border),
-                _tabs(luma, t),
-                TextFieldTapRegion(
-                  child: _Ribbon(
-                    controller: _controller,
-                    editorFocus: _focus,
-                    tab: _tab,
-                    view: view,
-                    findOpen: _findOpen,
-                    onView: _setView,
-                    onFind: _openFind,
-                    onLink: _editLink,
-                    onInsertText: _insertText,
-                  ),
-                ),
-                if (_findOpen) ...[
+      child: Focus(
+        focusNode: _embedFocusParent,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                color: luma.surface,
+                border: Border(bottom: BorderSide(color: luma.border)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _header(luma, t),
                   Divider(height: 1, thickness: 1, color: luma.border),
-                  TextFieldTapRegion(child: _findBar(luma, t)),
+                  _tabs(luma, t),
+                  TextFieldTapRegion(
+                    child: _Ribbon(
+                      controller: _controller,
+                      editorFocus: _focus,
+                      tab: _tab,
+                      view: view,
+                      findOpen: _findOpen,
+                      onView: _setView,
+                      onFind: _openFind,
+                      onLink: _editLink,
+                      onInsertText: _insertText,
+                      onPicture: _insertPicture,
+                      onTable: _insertTable,
+                    ),
+                  ),
+                  if (_findOpen) ...[
+                    Divider(height: 1, thickness: 1, color: luma.border),
+                    TextFieldTapRegion(child: _findBar(luma, t)),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          Expanded(child: _page(luma, view, palette)),
-          _statusBar(luma, t, view),
-        ],
+            Expanded(
+              child: _withAiPanel(luma, _page(luma, view, palette)),
+            ),
+            _statusBar(luma, t, view),
+          ],
+        ),
       ),
     );
   }
@@ -704,6 +1136,13 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
           }, style: TextStyle(color: luma.textMuted, fontSize: 12)),
         ),
         const SizedBox(width: 8),
+        if (widget.ai != null)
+          _RibbonButton(
+            icon: Icons.auto_awesome_rounded,
+            tooltip: t.notesAiTooltip,
+            active: _aiOpen,
+            onTap: _toggleAi,
+          ),
         _RibbonButton(
           icon: Icons.delete_outline_rounded,
           tooltip: t.commonDelete,
@@ -1217,6 +1656,8 @@ class _Ribbon extends StatefulWidget {
     required this.onFind,
     required this.onLink,
     required this.onInsertText,
+    required this.onPicture,
+    required this.onTable,
   });
 
   final QuillController controller;
@@ -1228,6 +1669,8 @@ class _Ribbon extends StatefulWidget {
   final VoidCallback onFind;
   final VoidCallback onLink;
   final ValueChanged<String> onInsertText;
+  final VoidCallback onPicture;
+  final void Function(int rows, int columns) onTable;
 
   @override
   State<_Ribbon> createState() => _RibbonState();
@@ -1340,7 +1783,10 @@ class _RibbonState extends State<_Ribbon> {
     keys.addAll(controller.getSelectionStyle().attributes.keys);
     for (final key in keys) {
       final attribute = Attribute.fromKeyValue(key, null);
-      if (attribute != null) controller.formatSelection(attribute);
+      // Ignore-scope attributes (a picture's width) have no format rule.
+      if (attribute != null && attribute.scope != AttributeScope.ignore) {
+        controller.formatSelection(attribute);
+      }
     }
     widget.editorFocus.requestFocus();
   }
@@ -1653,6 +2099,14 @@ class _RibbonState extends State<_Ribbon> {
     }
 
     return [
+      _RibbonButton(
+        icon: Icons.image_outlined,
+        label: t.notesEditorPicture,
+        tooltip: t.notesEditorPictureTooltip,
+        onTap: widget.onPicture,
+      ),
+      _TableMenu(label: t.notesEditorTable, onPick: widget.onTable),
+      const _RibbonDivider(),
       _RibbonButton(
         icon: Icons.link_rounded,
         label: t.notesEditorLink,
@@ -2152,6 +2606,54 @@ class _SymbolMenuState extends State<_SymbolMenu> {
         waitDuration: const Duration(milliseconds: 400),
         child: _RibbonButtonFace(
           icon: Icons.emoji_symbols_rounded,
+          label: widget.label,
+          active: false,
+          enabled: true,
+          trailing: Icon(
+            Icons.arrow_drop_down_rounded,
+            size: 18,
+            color: luma.textSecondary,
+          ),
+          onTap: () => menu.isOpen ? menu.close() : menu.open(),
+        ),
+      ),
+    );
+  }
+}
+
+/// The Insert tab's table button, opening a grid to sweep out the size.
+class _TableMenu extends StatefulWidget {
+  const _TableMenu({required this.label, required this.onPick});
+
+  final String label;
+  final void Function(int rows, int columns) onPick;
+
+  @override
+  State<_TableMenu> createState() => _TableMenuState();
+}
+
+class _TableMenuState extends State<_TableMenu> {
+  final MenuController _menu = MenuController();
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return MenuAnchor(
+      controller: _menu,
+      style: _menuStyle(luma),
+      menuChildren: [
+        NoteTableSizePicker(
+          onPick: (rows, columns) {
+            _menu.close();
+            widget.onPick(rows, columns);
+          },
+        ),
+      ],
+      builder: (context, menu, _) => Tooltip(
+        message: L.of(context).notesEditorInsertTable,
+        waitDuration: const Duration(milliseconds: 400),
+        child: _RibbonButtonFace(
+          icon: Icons.table_chart_outlined,
           label: widget.label,
           active: false,
           enabled: true,

@@ -9,6 +9,10 @@ enum NotePageColor { theme, white, sepia }
 /// full width of the editor.
 enum NoteLayout { print, web }
 
+/// How the notes board lays out its cards: a masonry of full cards, one wide
+/// card per row, or a dense masonry of small cards.
+enum NoteBoardView { grid, list, compact }
+
 /// The notes editor's View tab: how the page looks, not what is on it. Kept
 /// as a device preference in `SettingsController.noteView`.
 @immutable
@@ -18,6 +22,7 @@ class NoteViewPrefs {
     this.layout = NoteLayout.print,
     this.zoom = 1,
     this.showWordCount = true,
+    this.board = NoteBoardView.grid,
   });
 
   static const zoomSteps = [0.5, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0];
@@ -26,6 +31,7 @@ class NoteViewPrefs {
   final NoteLayout layout;
   final double zoom;
   final bool showWordCount;
+  final NoteBoardView board;
 
   factory NoteViewPrefs.fromJson(Map<String, Object?> json) {
     T pick<T extends Enum>(List<T> values, Object? raw, T fallback) =>
@@ -38,6 +44,7 @@ class NoteViewPrefs {
           ? zoom.toDouble().clamp(zoomSteps.first, zoomSteps.last)
           : 1,
       showWordCount: json['wordCount'] != false,
+      board: pick(NoteBoardView.values, json['board'], NoteBoardView.grid),
     );
   }
 
@@ -46,6 +53,7 @@ class NoteViewPrefs {
     'layout': layout.name,
     'zoom': zoom,
     'wordCount': showWordCount,
+    'board': board.name,
   };
 
   NoteViewPrefs copyWith({
@@ -53,11 +61,13 @@ class NoteViewPrefs {
     NoteLayout? layout,
     double? zoom,
     bool? showWordCount,
+    NoteBoardView? board,
   }) => NoteViewPrefs(
     page: page ?? this.page,
     layout: layout ?? this.layout,
     zoom: zoom ?? this.zoom,
     showWordCount: showWordCount ?? this.showWordCount,
+    board: board ?? this.board,
   );
 
   /// The next zoom step in [direction] (+1 in, -1 out) from the current one.
@@ -80,10 +90,11 @@ class NoteViewPrefs {
       other.page == page &&
       other.layout == layout &&
       other.zoom == zoom &&
-      other.showWordCount == showWordCount;
+      other.showWordCount == showWordCount &&
+      other.board == board;
 
   @override
-  int get hashCode => Object.hash(page, layout, zoom, showWordCount);
+  int get hashCode => Object.hash(page, layout, zoom, showWordCount, board);
 }
 
 /// The colours text is drawn in on a given paper. On the theme paper these

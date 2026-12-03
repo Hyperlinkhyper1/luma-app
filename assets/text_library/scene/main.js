@@ -109,6 +109,12 @@
         // The classroom's door, the reader's country, the lesson kept, and
         // the teacher's answers.
         case 'classroom': classroom.receive(m); break;
+        // Settings → General → No AI: no way down to the tutor, no review desk.
+        case 'noAi':
+          S.noAi = !!m.value;
+          classroom.setDisabled(S.noAi);
+          if (S.built) { buildReviewDesk(); rebuildA11y(); }
+          break;
         case 'assets':
           onAssets(m).catch(error => {
             console.error('Library assets failed', error);
@@ -2669,7 +2675,7 @@
     disposeGroup(review.mesh);
     Object.assign(review, {mesh: null, seat: null, floor: 0});
     const at = S.built?.reviewDesk;
-    if (!at || !atlas) return;
+    if (!at || !atlas || S.noAi) return;
     const [ox, oy, oz] = at.origin;
     const mb = new W.MeshBuilder();
     Goods.reviewDesk({mb, grid: S.built.grid, atlas});

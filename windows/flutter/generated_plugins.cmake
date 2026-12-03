@@ -10,6 +10,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   flutter_secure_storage_windows
   hotkey_manager_windows
   nsd_windows
+  record_windows
   screen_retriever_windows
   url_launcher_windows
   webview_windows

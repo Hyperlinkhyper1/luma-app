@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../app/widgets.dart';
 import '../../../../account/plan.dart';
+import '../../../../settings/ai_features.dart';
 import '../../../../settings/settings_scope.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../theme/luma_theme.dart';
@@ -124,8 +125,10 @@ class _RecipePlannerViewState extends State<RecipePlannerView> {
         return ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
-            _MealChefBanner(controller: _controller),
-            const SizedBox(height: 10),
+            if (aiFeaturesEnabled(context)) ...[
+              _MealChefBanner(controller: _controller),
+              const SizedBox(height: 10),
+            ],
             _weekNav(t, luma, weekEnd, showsToday),
             const SizedBox(height: 10),
             _weekStartRow(t, luma),

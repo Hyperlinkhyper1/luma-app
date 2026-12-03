@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
@@ -11,6 +12,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'assistant_file_policy.dart';
 import 'data/chat_repository.dart';
 import 'providers/ai_client.dart';
+import 'stock_images.dart';
 
 export 'assistant_file_policy.dart';
 
@@ -31,8 +33,7 @@ class AssistantAttachment {
   /// controller turns it into an editable copy plus a text attachment
   /// before the message is saved, so these bytes never reach history.
   bool get isOffice =>
-      base64Data != null &&
-      officeUploadMimeTypes.containsValue(mimeType);
+      base64Data != null && officeUploadMimeTypes.containsValue(mimeType);
 
   /// Office files are imported rather than read as text, so they may be
   /// larger than other attachments.
@@ -188,9 +189,12 @@ class AssistantArtifactStore {
   AssistantArtifactStore(
     this.repository, {
     Future<Directory> Function()? directory,
-  }) : _directory = directory ?? _defaultDirectory;
+    StockImageSource? stockImages,
+  }) : _directory = directory ?? _defaultDirectory,
+       _stockImages = stockImages ?? OpenverseStockImages();
   final ChatRepository repository;
   final Future<Directory> Function() _directory;
+  final StockImageSource _stockImages;
 
   static Future<Directory> _defaultDirectory() async => Directory(
     p.join(
@@ -243,7 +247,7 @@ class AssistantArtifactStore {
   static final schema = AiToolDefinition(
     name: toolName,
     description:
-        'Create a downloadable file in the user\'s Artifacts library. Provide the complete content. PDF content is plain text; SVG must be a valid SVG document. Do not claim a file exists until this tool succeeds.',
+        'Create a downloadable file in the user\'s Artifacts library. Provide the complete content. PDF content is plain text; only when the user asks for pictures, photos or stock images, a line ![caption](stock:2-4 English search words) places a free-licence stock photo there, credited under it (at most $maxStockImagesPerCall). SVG must be a valid SVG document. Do not claim a file exists until this tool succeeds.',
     parameters: {
       'type': 'object',
       'properties': {
@@ -309,21 +313,35 @@ class AssistantArtifactStore {
       p.join(directory.path, '${DateTime.now().microsecondsSinceEpoch}_$name'),
     );
     Uint8List bytes;
+    final pictures = <Map<String, String>>[];
+    final missing = <String>[];
     if (type == 'pdf') {
-      final document = PdfDocument();
-      try {
-        PdfTextElement(
-          text: content,
-          font: PdfStandardFont(PdfFontFamily.helvetica, 11),
-        ).draw(
-          page: document.pages.add(),
-          bounds: const Rect.fromLTWH(0, 0, 500, 720),
-          format: PdfLayoutFormat(layoutType: PdfLayoutType.paginate),
-        );
-        bytes = Uint8List.fromList(await document.save());
-      } finally {
-        document.dispose();
+      final segments = splitStockLines(content);
+      final parts = <Object>[];
+      final avoid = <String>{};
+      for (final segment in segments) {
+        switch (segment) {
+          case StockText(:final text):
+            parts.add(text);
+          case StockRequest(:final caption, :final query):
+            try {
+              final image = await _stockImages.find(query, avoid: avoid);
+              avoid.add(image.id);
+              parts.add((image: image, caption: caption));
+              pictures.add({
+                'caption': caption,
+                'credit': image.credit,
+                if (image.landingUrl.isNotEmpty) 'source': image.landingUrl,
+              });
+            } on FormatException catch (e) {
+              missing.add(
+                'The picture "${caption.isEmpty ? query : caption}" was left '
+                'out: ${e.message}',
+              );
+            }
+        }
       }
+      bytes = await _pdfBytes(parts);
     } else {
       bytes = Uint8List.fromList(utf8.encode(content));
     }
@@ -350,10 +368,100 @@ class AssistantArtifactStore {
         'name': name,
         'path': file.path,
         'mimeType': mime,
+        if (pictures.isNotEmpty) 'pictures': pictures,
+        if (missing.isNotEmpty) 'warnings': missing,
       };
     } catch (_) {
       await file.delete();
       rethrow;
     }
   }
+
+  /// Lays out [parts] on A4 pages: each String as flowing text, each stock
+  /// photo centred at the text width (no taller than [_pictureMaxHeight])
+  /// with its caption and credit under it, moved to a new page when it does
+  /// not fit on this one.
+  static Future<Uint8List> _pdfBytes(List<Object> parts) async {
+    const pictureGap = 10.0;
+    final document = PdfDocument();
+    try {
+      final body = PdfStandardFont(PdfFontFamily.helvetica, 11);
+      final small = PdfStandardFont(
+        PdfFontFamily.helvetica,
+        9,
+        style: PdfFontStyle.italic,
+      );
+      var page = document.pages.add();
+      final size = page.getClientSize();
+      final next = Rect.fromLTWH(0, 0, size.width, size.height);
+      var y = 0.0;
+      for (final part in parts) {
+        if (part is String) {
+          final text = part.replaceFirst(RegExp(r'^\n+'), '').trimRight();
+          if (text.isEmpty) continue;
+          if (size.height - y < 24) {
+            page = document.pages.add();
+            y = 0;
+          }
+          final result = PdfTextElement(text: text, font: body).draw(
+            page: page,
+            bounds: Rect.fromLTWH(0, y, size.width, size.height - y),
+            format: PdfLayoutFormat(
+              layoutType: PdfLayoutType.paginate,
+              paginateBounds: next,
+            ),
+          );
+          if (result != null) {
+            page = result.page;
+            y = result.bounds.bottom + pictureGap;
+          }
+          continue;
+        }
+        final (:image, :caption) = part as ({StockImage image, String caption});
+        var w = size.width;
+        var h = w * image.height / math.max(1, image.width);
+        if (h > _pictureMaxHeight) {
+          h = _pictureMaxHeight;
+          w = h * image.width / math.max(1, image.height);
+        }
+        final label = [
+          if (caption.isNotEmpty) caption,
+          image.credit,
+        ].join(' · ');
+        const labelHeight = 28.0;
+        if (y > 0 && y + h + labelHeight + 4 > size.height) {
+          page = document.pages.add();
+          y = 0;
+        }
+        page.graphics.drawImage(
+          PdfBitmap(image.bytes),
+          Rect.fromLTWH((size.width - w) / 2, y, w, h),
+        );
+        y += h + 4;
+        final result =
+            PdfTextElement(
+              text: label,
+              font: small,
+              brush: PdfSolidBrush(PdfColor(85, 95, 109)),
+              format: PdfStringFormat(alignment: PdfTextAlignment.center),
+            ).draw(
+              page: page,
+              bounds: Rect.fromLTWH(0, y, size.width, size.height - y),
+              format: PdfLayoutFormat(
+                layoutType: PdfLayoutType.paginate,
+                paginateBounds: next,
+              ),
+            );
+        if (result != null) {
+          page = result.page;
+          y = result.bounds.bottom + pictureGap * 1.6;
+        }
+      }
+      return Uint8List.fromList(await document.save());
+    } finally {
+      document.dispose();
+    }
+  }
+
+  static const _pictureMaxHeight = 340.0;
 }

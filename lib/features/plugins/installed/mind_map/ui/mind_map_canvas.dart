@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
+import '../../../../../settings/ai_features.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/mind_map_database.dart';
 import '../io/mind_map_export.dart';
@@ -615,6 +616,7 @@ class _MindMapCanvasState extends State<MindMapCanvas> {
           value: _NodeAction.details,
           child: _MenuRow(icon: Icons.notes_rounded, label: t.mindMapMenuDetails),
         ),
+        if (aiFeaturesEnabled(context))
         PopupMenuItem(
           value: _NodeAction.ai,
           child: _MenuRow(icon: Icons.auto_awesome_rounded, label: t.mindMapMenuExpandAi),

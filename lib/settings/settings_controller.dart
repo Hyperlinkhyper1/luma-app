@@ -99,6 +99,7 @@ class SettingsController extends ChangeNotifier {
     required List<String> navOrder,
     required List<String> visitedCountries,
     required bool useAmericanGpaScale,
+    bool noAi = false,
     required bool includeCs2InInvestments,
     bool trackBackendAiUsage = false,
     Map<String, Object?> noteView = const {},
@@ -128,6 +129,7 @@ class SettingsController extends ChangeNotifier {
        _navOrder = navOrder,
        _visitedCountries = visitedCountries,
        _useAmericanGpaScale = useAmericanGpaScale,
+       _noAi = noAi,
        _includeCs2InInvestments = includeCs2InInvestments,
        _trackBackendAiUsage = trackBackendAiUsage,
        _noteView = noteView,
@@ -187,6 +189,7 @@ class SettingsController extends ChangeNotifier {
   List<String> _navOrder;
   List<String> _visitedCountries;
   bool _useAmericanGpaScale;
+  bool _noAi;
   bool _includeCs2InInvestments;
   bool _trackBackendAiUsage;
   bool get trackBackendAiUsage => _trackBackendAiUsage;
@@ -247,6 +250,10 @@ class SettingsController extends ChangeNotifier {
   /// When true, the School plugin's GPA calculator uses the US 4.0 scale
   /// instead of the Dutch 1-10 grading scale, which is the default.
   bool get useAmericanGpaScale => _useAmericanGpaScale;
+
+  /// When true, every AI-powered feature is hidden: the Assistant, the AI
+  /// plugins, and the AI buttons inside other pages (see ai_features.dart).
+  bool get noAi => _noAi;
   bool get includeCs2InInvestments => _includeCs2InInvestments;
 
   /// Number of days a redeemed plan code grants before reverting to Core.
@@ -601,6 +608,12 @@ class SettingsController extends ChangeNotifier {
     _changed();
   }
 
+  void setNoAi(bool value) {
+    if (value == _noAi) return;
+    _noAi = value;
+    _changed();
+  }
+
   void setIncludeCs2InInvestments(bool value) {
     if (value == _includeCs2InInvestments) return;
     _includeCs2InInvestments = value;
@@ -640,6 +653,7 @@ class SettingsController extends ChangeNotifier {
     _navOrder = const [];
     _visitedCountries = const [];
     _useAmericanGpaScale = false;
+    _noAi = false;
     _includeCs2InInvestments = true;
     _trackBackendAiUsage = false;
     _noteView = const {};
@@ -671,6 +685,7 @@ class SettingsController extends ChangeNotifier {
     'navOrder': _navOrder,
     'visitedCountries': _visitedCountries,
     'useAmericanGpaScale': _useAmericanGpaScale,
+    'noAi': _noAi,
     'includeCs2InInvestments': _includeCs2InInvestments,
     'trackBackendAiUsage': _trackBackendAiUsage,
   };
@@ -700,6 +715,7 @@ class SettingsController extends ChangeNotifier {
     _navOrder = _parseNavOrder(data['navOrder']);
     _visitedCountries = _parseStringList(data['visitedCountries']);
     _useAmericanGpaScale = data['useAmericanGpaScale'] == true;
+    _noAi = data['noAi'] == true;
     _includeCs2InInvestments = data['includeCs2InInvestments'] != false;
     _trackBackendAiUsage = data['trackBackendAiUsage'] == true;
     notifyListeners();
@@ -750,6 +766,7 @@ class SettingsController extends ChangeNotifier {
           'navOrder': _navOrder,
           'visitedCountries': _visitedCountries,
           'useAmericanGpaScale': _useAmericanGpaScale,
+          'noAi': _noAi,
           'includeCs2InInvestments': _includeCs2InInvestments,
         }),
       );
@@ -817,6 +834,7 @@ class SettingsController extends ChangeNotifier {
       navOrder: _parseNavOrder(data['navOrder']),
       visitedCountries: _parseStringList(data['visitedCountries']),
       useAmericanGpaScale: data['useAmericanGpaScale'] == true,
+      noAi: data['noAi'] == true,
       includeCs2InInvestments: data['includeCs2InInvestments'] != false,
       trackBackendAiUsage: data['trackBackendAiUsage'] == true,
       noteView: data['noteView'] is Map

@@ -3,16 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-/// Official vendor artwork, bundled under `assets/images/vendors/` (sourced
-/// from Wikimedia Commons / the vendors' own brand pages — all trademarks
-/// belong to their respective owners).
+/// Vendor artwork bundled under `assets/images/vendors/`, sourced from
+/// vendor brand pages, Wikimedia Commons, and OpenRouter's brand icons.
 ///
 /// Each logo sits on a plain white tile: several marks are pure black and
 /// Google's own guidelines ask for a white or black field, so one shared
 /// tile keeps every vendor legible in both app themes.
 ///
-/// Vendors with no obtainable artwork (`pickle`, unknown keys)
-/// fall back to the hand-drawn marks at the bottom of this file.
+/// Vendors without bundled artwork use the painted marks below.
 class VendorLogo extends StatelessWidget {
   const VendorLogo({
     super.key,
@@ -40,6 +38,24 @@ class VendorLogo extends StatelessWidget {
     'minimax': 'assets/images/vendors/minimax.svg',
     'xiaomi': 'assets/images/vendors/xiaomi.svg',
     'github': 'assets/images/vendors/github.svg',
+    'tencent': 'assets/images/vendors/tencent.svg',
+    'poolside': 'assets/images/vendors/poolside.svg',
+    'upstage': 'assets/images/vendors/upstage.svg',
+    'apodex': 'assets/images/vendors/apodex.svg',
+    'cohere': 'assets/images/vendors/cohere.svg',
+    'inclusionai': 'assets/images/vendors/inclusionai.svg',
+    'dots-studio': 'assets/images/vendors/dots-studio.svg',
+    'amazon': 'assets/images/vendors/amazon.svg',
+    'inception': 'assets/images/vendors/inception.svg',
+    'ibm-granite': 'assets/images/vendors/ibm-granite.svg',
+    'reflection': 'assets/images/vendors/reflection.svg',
+    'particle-ai': 'assets/images/vendors/particle-ai.svg',
+    'nex-agi': 'assets/images/vendors/nex-agi.svg',
+    'baidu': 'assets/images/vendors/baidu.svg',
+    'thinkingmachines': 'assets/images/vendors/thinkingmachines.png',
+    'radixark': 'assets/images/vendors/radixark.svg',
+    'recursive': 'assets/images/vendors/recursive.svg',
+    'stepfun': 'assets/images/vendors/stepfun.svg',
   };
 
   @override
@@ -112,12 +128,8 @@ class _VendorMarkPainter extends CustomPainter {
         _github(canvas);
       case 'pickle':
         _pickle(canvas);
-      case 'laguna':
-        _laguna(canvas);
       case 'seed':
         _seed(canvas);
-      case 'hy4':
-        _hunyuan(canvas);
       case 'spacebunny':
         _spaceBunny(canvas);
       default:
@@ -265,14 +277,6 @@ void _spaceBunny(Canvas c) {
   }
 }
 
-/// Tencent Hunyuan's blue interlocking-loop emblem.
-void _hunyuan(Canvas c) {
-  const blue = Color(0xFF00A4FF);
-  c.drawOval(const Rect.fromLTWH(6.5, 10, 14, 12), _stroke(blue, 3.3));
-  c.drawOval(const Rect.fromLTWH(11.5, 10, 14, 12),
-      _stroke(const Color(0xFF55C7FF), 3.3));
-}
-
 /// Meta's infinity loop, as two stroked rings.
 void _meta(Canvas c) {
   const color = Color(0xFF14B8A6);
@@ -407,24 +411,6 @@ void _pickle(Canvas c) {
   c.drawCircle(const Offset(15.2, 13), 0.9, speck);
   c.drawCircle(const Offset(16.8, 16.5), 0.9, speck);
   c.drawCircle(const Offset(14.8, 20), 0.9, speck);
-}
-
-/// Poolside's umbrella mark in its blue brand color.
-void _laguna(Canvas c) {
-  c.drawRRect(_rr(6, 6, 20, 20, 6), _fill(const Color(0xFF6C63FF)));
-  c.drawPath(
-    Path()
-      ..moveTo(9, 16)
-      ..cubicTo(9.5, 11.5, 13, 9, 16, 9)
-      ..cubicTo(19, 9, 22.5, 11.5, 23, 16)
-      ..lineTo(9, 16)
-      ..moveTo(16, 16)
-      ..lineTo(16, 22)
-      ..cubicTo(16, 24, 19, 24, 19, 22),
-    _stroke(Colors.white, 1.8),
-  );
-  c.drawLine(const Offset(16, 16), const Offset(16, 22),
-      _stroke(Colors.white, 1.8));
 }
 
 /// Fallback: a plain voxel cube outline.

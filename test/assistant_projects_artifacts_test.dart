@@ -12,6 +12,7 @@ import 'package:luma/features/chat/assistant_compose_mode.dart';
 import 'package:luma/features/chat/assistant_files.dart';
 import 'package:luma/features/chat/chat_controller.dart';
 import 'package:luma/features/chat/chat_turn_activity.dart';
+import 'package:luma/features/chat/chat_usage.dart';
 import 'package:luma/features/chat/data/chat_database.dart';
 import 'package:luma/features/chat/data/chat_repository.dart';
 import 'package:luma/features/chat/memory/assistant_memory_repository.dart';
@@ -49,6 +50,8 @@ class _ServerSync extends ChangeNotifier implements SyncService {
 }
 
 class _Tools implements AiToolRegistry {
+  AiToolExecutor? handler;
+
   @override
   List<AiToolDefinition> get schemas => [
     const AiToolDefinition(name: 'remember', description: '', parameters: {}),
@@ -64,7 +67,7 @@ class _Tools implements AiToolRegistry {
   Future<Map<String, dynamic>> execute(
     String name,
     Map<String, dynamic> input,
-  ) async => {'status': 'ok'};
+  ) async => await handler?.call(name, input) ?? {'status': 'ok'};
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -75,6 +78,7 @@ class _Client extends AiClient {
   List<AiToolDefinition> schemas = [];
   int calls = 0;
   Future<void> Function(AiToolExecutor)? action;
+  String Function()? reply;
   @override
   Future<AiChatResult> chat({
     required String apiKey,
@@ -91,7 +95,9 @@ class _Client extends AiClient {
     turns = history;
     schemas = tools;
     await action?.call(executeTool);
-    return const AiChatResult(text: 'Done');
+    final text = reply?.call() ?? 'Done';
+    onText?.call(text);
+    return AiChatResult(text: text);
   }
 }
 
@@ -134,6 +140,7 @@ void main() {
   late _Client client;
   late ChatController controller;
   late AssistantArtifactStore artifacts;
+  late _Tools tools;
   setUp(() async {
     db = ChatDatabase(NativeDatabase.memory());
     repo = ChatRepository(db);
@@ -147,11 +154,12 @@ void main() {
     settings = await SettingsController.load();
     settings.setAiProviderId('openai');
     client = _Client();
+    tools = _Tools();
     artifacts = AssistantArtifactStore(repo, directory: () async => directory);
     controller = ChatController(
       repository: repo,
       keyStore: _Keys(),
-      tools: _Tools(),
+      tools: tools,
       settings: settings,
       memory: memory,
       clientOverride: client,
@@ -188,6 +196,92 @@ void main() {
       expect((await repo.watchConversations(query: '%').first).single.id, chat);
     },
   );
+
+  test(
+    'a prose-only memory confirmation retries the save and records the badge',
+    () async {
+      final chat = await repo.createConversation();
+      await repo.addMessage(chat, 'assistant', 'What do you study?');
+      const fact = 'Finishing secondary school and applying for an IT degree';
+      const claimed = 'Saved to "Profile" (global): $fact.';
+      const followUp = 'How do you spend your free time?';
+      client.reply = () => '$claimed\n\n$followUp';
+      tools.handler = (name, input) async {
+        final entry = await memory.remember(
+          section: MemorySection.you,
+          title: input['title'] as String,
+          fact: input['fact'] as String,
+        );
+        return {'status': 'saved', 'scope': 'global', 'title': entry.title};
+      };
+      client.action = (execute) async {
+        if (client.calls == 1) return;
+        expect(client.schemas.map((tool) => tool.name), ['remember']);
+        await execute('remember', {'title': 'Profile', 'fact': fact});
+      };
+
+      await controller.sendMessage(chat, '1. Final year, applying for IT');
+
+      expect(client.calls, 2);
+      expect(memory.entries.single.body, fact);
+      final restored = AssistantMemoryRepository(
+        supportDirectoryProvider: () async => directory,
+      );
+      addTearDown(restored.dispose);
+      await restored.ready;
+      expect(restored.entries.single.body, fact);
+      final reply = (await repo.loadMessages(chat)).last;
+      expect(reply.content, contains(followUp));
+      final save = ChatTurnActivity.fromMetadata(
+        reply.metadataJson,
+      ).whereType<ChatToolActivity>().single;
+      expect(save.state, ChatToolState.completed);
+      expect(save.memoryScope, 'global');
+      expect(save.memoryTitle, 'Profile');
+    },
+  );
+
+  test(
+    'a repeated unverified memory claim is removed from the reply',
+    () async {
+      final chat = await repo.createConversation();
+      client.reply = () => 'I saved that to memory.\n\nWhat else do you enjoy?';
+
+      await controller.sendMessage(chat, 'Remember that I like coding.');
+
+      expect(client.calls, 2);
+      expect(memory.entries, isEmpty);
+      final reply = (await repo.loadMessages(chat)).last;
+      expect(reply.content, isNot(contains('I saved that to memory')));
+      expect(reply.content, contains('I couldn’t confirm'));
+      expect(reply.content, contains('What else do you enjoy?'));
+      expect(ChatTurnActivity.fromMetadata(reply.metadataJson), isEmpty);
+    },
+  );
+
+  test('memory recovery respects the disabled setting', () async {
+    final chat = await repo.createConversation();
+    await memory.setMemoryEnabled(false);
+    client.reply = () => 'Saved to your memory.';
+
+    await controller.sendMessage(chat, 'Remember that I like coding.');
+
+    expect(client.calls, 1);
+    expect(memory.entries, isEmpty);
+    final reply = (await repo.loadMessages(chat)).last;
+    expect(reply.content, contains('I couldn’t confirm'));
+  });
+
+  test('a note confirmation does not trigger a memory retry', () async {
+    final chat = await repo.createConversation();
+    const confirmation = 'Saved to "Notes": Pack an umbrella.';
+    client.reply = () => confirmation;
+
+    await controller.sendMessage(chat, 'Add a note to pack an umbrella.');
+
+    expect(client.calls, 1);
+    expect((await repo.loadMessages(chat)).last.content, confirmation);
+  });
 
   test(
     'project turns use global memory plus only their own memory and scope writes',
@@ -237,6 +331,72 @@ void main() {
       expect(client.prompt, isNot(contains('A private fact')));
     },
   );
+
+  test(
+    'project notes are saved, edited, deleted and sent only with that project’s chats',
+    () async {
+      final a = await repo.createProject('A');
+      final b = await repo.createProject('B');
+      final first = await repo.saveProjectNote(
+        a,
+        title: 'Brief',
+        body: 'Deadline is Friday',
+      );
+      await repo.saveProjectNote(a, title: '', body: 'Use metric units');
+      await repo.saveProjectNote(b, title: 'Other', body: 'B only note');
+      var notes = (await repo.loadProject(a))!.notes;
+      expect(notes.map((n) => n.body), [
+        'Use metric units',
+        'Deadline is Friday',
+      ]);
+
+      await repo.saveProjectNote(
+        a,
+        noteId: first,
+        title: 'Brief',
+        body: 'Deadline moved to Monday',
+      );
+      notes = (await repo.loadProject(a))!.notes;
+      expect(notes, hasLength(2));
+      expect(
+        notes.firstWhere((n) => n.id == first).body,
+        'Deadline moved to Monday',
+      );
+
+      final chat = await repo.createConversation(projectId: a);
+      await memory.setMemoryEnabled(false);
+      await controller.sendMessage(chat, 'Hello');
+      expect(client.prompt, contains('### Brief\nDeadline moved to Monday'));
+      expect(client.prompt, contains('### Untitled note\nUse metric units'));
+      expect(client.prompt, isNot(contains('B only note')));
+
+      final main = await repo.createConversation();
+      await controller.sendMessage(main, 'Hello');
+      expect(client.prompt, isNot(contains('Deadline moved to Monday')));
+
+      await repo.deleteProjectNote(a, first);
+      expect(
+        (await repo.loadProject(a))!.notes.single.body,
+        'Use metric units',
+      );
+    },
+  );
+
+  test('project notes prompt stays within its budget', () {
+    final notes = [
+      for (var i = 0; i < 5; i++)
+        ChatProjectNote(
+          id: '$i',
+          title: 'Note $i',
+          body: 'x' * 10000,
+          updatedAt: DateTime(2026),
+        ),
+    ];
+    final prompt = projectNotesPrompt(notes);
+    expect(prompt.length, lessThan(kProjectNotesPromptBudget + 300));
+    expect(prompt, contains('### Note 0'));
+    expect(prompt, isNot(contains('### Note 3')));
+  });
 
   test('project deletion retains chats and artifacts', () async {
     final project = await repo.createProject('Keep chats');
@@ -459,13 +619,20 @@ void main() {
           mode: AssistantComposeMode.picture,
         );
         expect(bodies[1]['images'], [
-          {'mimeType': 'image/png', 'data': base64Encode([1])},
+          {
+            'mimeType': 'image/png',
+            'data': base64Encode([1]),
+          },
         ]);
         expect(bodies[1]['prompt'], contains('Edit that picture'));
         expect(bodies[1]['prompt'], contains('- A red fox'));
         expect(bodies[1]['prompt'], endsWith('New request: Give it a hat'));
         final messages = await repo.loadMessages(chat);
         expect(messages[2].content, 'Give it a hat');
+        final studio = imageController.workbench.picture!;
+        expect(studio.drawing, isNull);
+        expect(studio.versions, hasLength(2));
+        expect(studio.selectedPath, chatImagePathOf(messages[3].metadataJson));
 
         settings.setPictureTier('pro');
         await imageController.sendMessage(

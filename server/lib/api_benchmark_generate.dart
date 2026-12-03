@@ -2271,8 +2271,9 @@ const _bgScript = r'''
   }
   function entryVendor() {
     const id = modelId.value.trim();
-    const v = key === 'google' ? 'google' : key === 'mistral' ? 'mistralai'
+    const author = key === 'google' ? 'google' : key === 'mistral' ? 'mistralai'
       : id.includes('/') ? id.slice(0, id.indexOf('/')) : '';
+    const v = author === 'tencent' ? 'hy4' : author === 'poolside' ? 'laguna' : author;
     return [...vendor.options].some((o) => o.value === v) ? v : '';
   }
   function autofill() {

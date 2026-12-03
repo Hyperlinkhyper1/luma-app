@@ -2106,6 +2106,7 @@ class AiServerStatus {
     this.pictureProWeeklyPct,
     this.pictureImageInput = false,
     this.pictureProImageInput = false,
+    this.transcribeEnabled = false,
     this.imageInputModes = const {},
     this.aiCheckUsed = 0,
     this.aiCheckLimit = 0,
@@ -2176,6 +2177,10 @@ class AiServerStatus {
   final bool pictureProImageInput;
   final double? pictureProWeeklyPct;
 
+  /// Whether the operator has voice typing switched on (the Assistant
+  /// tab's Transcription card), so the composer may offer its mic.
+  final bool transcribeEnabled;
+
   AiModeUsage usageFor(String mode) =>
       modes[mode] ??
       AiModeUsage(fiveHourPct: fiveHourPct, weeklyPct: weeklyPct);
@@ -2195,6 +2200,9 @@ class AiServerStatus {
           for (final entry in (json['imageInputModes'] as Map).entries)
             entry.key.toString(): entry.value == true,
       },
+      transcribeEnabled:
+          json['transcribe'] is Map &&
+          (json['transcribe'] as Map)['enabled'] == true,
       pictureConfigured: picture['configured'] == true,
       pictureImageInput: picture['imageInput'] == true,
       pictureProImageInput: picture['proImageInput'] == true,

@@ -15,9 +15,10 @@ import '../l10n/current_l.dart';
 /// straight onto that plugin.
 ///
 /// The widget itself is native (`PluginWidgetProvider.kt`) and cannot draw
-/// Flutter icons, so this side paints every installed plugin's icon on the
-/// current accent into a PNG and hands the set over. Native code keeps the
-/// images and redraws placed widgets whenever the set or the accent changes.
+/// Flutter icons, so this side paints every installed plugin's icon into
+/// luma's logo, the plugin's glyph standing where the moon is, and hands the
+/// PNGs over. Native code keeps the images and redraws placed widgets
+/// whenever the set changes.
 /// Taps come back through [launches] (or [takeLaunchPlugin] on a cold start).
 class PluginHomeWidgets {
   PluginHomeWidgets._() {
@@ -80,21 +81,14 @@ class PluginHomeWidgets {
     }
   }
 
-  /// Redraws every plugin's widget icon on [background] with an [foreground]
-  /// glyph. Cheap to call on every build: nothing happens unless the plugin
-  /// list or the colors changed since the last call.
-  Future<void> sync(
-    List<InstalledPluginRecord> plugins, {
-    required Color background,
-    required Color foreground,
-  }) async {
+  /// Redraws every plugin's widget icon. Cheap to call on every build:
+  /// nothing happens unless the plugin list changed since the last call.
+  Future<void> sync(List<InstalledPluginRecord> plugins) async {
     if (!supported) return;
     final t = currentL;
     String nameOf(InstalledPluginRecord p) =>
         pluginDisplayName(t, p.pluginId, p.name);
     final signature = [
-      background.toARGB32(),
-      foreground.toARGB32(),
       for (final p in plugins) '${p.pluginId}|${nameOf(p)}|${p.icon}',
     ].join(';');
     if (signature == _lastSignature) return;
@@ -105,11 +99,7 @@ class PluginHomeWidgets {
         entries.add({
           'id': p.pluginId,
           'name': nameOf(p),
-          'png': await renderIcon(
-            pluginIconFor(p.icon),
-            background: background,
-            foreground: foreground,
-          ),
+          'png': await renderIcon(pluginIconFor(p.icon)),
         });
       }
       if (signature != _lastSignature) return;
@@ -119,24 +109,53 @@ class PluginHomeWidgets {
     }
   }
 
-  /// [icon] centred on a rounded square of [background], as PNG bytes.
+  /// The logo's night sky, behind everything.
+  static const logoBackground = Color(0xFF37304A);
+
+  /// The logo's moon, and the colour each plugin's glyph takes in its place.
+  static const logoMoon = Color(0xFFE9E1FD);
+
+  static const _logoStar = Color(0xFFF1E9F8);
+
+  /// The logo's stars (assets/images/icon.png), on a 200-unit square.
+  static const _logoStars = [
+    Offset(14.3, 14.5),
+    Offset(101.5, 15.0),
+    Offset(183.8, 27.4),
+    Offset(31.1, 44.8),
+    Offset(137.2, 46.2),
+    Offset(23.8, 91.8),
+    Offset(166.8, 98.2),
+    Offset(171.8, 146.9),
+    Offset(28.6, 158.1),
+    Offset(124.1, 173.0),
+    Offset(89.2, 183.8),
+    Offset(155.3, 193.3),
+  ];
+
+  /// luma's logo with [icon] in place of the moon, as PNG bytes.
   @visibleForTesting
   static Future<Uint8List> renderIcon(
     IconData icon, {
-    required Color background,
-    required Color foreground,
     int size = _iconPixels,
   }) async {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     final extent = size.toDouble();
+    final unit = extent / 200;
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(0, 0, extent, extent),
-        Radius.circular(extent * 0.28),
+        Radius.circular(extent * 0.2),
       ),
-      Paint()..color = background,
+      Paint()..color = logoBackground,
     );
+    final star = Paint()
+      ..color = _logoStar
+      ..isAntiAlias = true;
+    for (final p in _logoStars) {
+      canvas.drawCircle(p * unit, 2.6 * unit, star);
+    }
     final glyph = TextPainter(
       textDirection: TextDirection.ltr,
       text: TextSpan(
@@ -144,8 +163,8 @@ class PluginHomeWidgets {
         style: TextStyle(
           fontFamily: icon.fontFamily,
           package: icon.fontPackage,
-          fontSize: extent * 0.56,
-          color: foreground,
+          fontSize: extent * 0.6,
+          color: logoMoon,
           height: 1,
         ),
       ),

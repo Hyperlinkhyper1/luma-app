@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
+import '../../../../../settings/ai_features.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../logic/active_launch_registry.dart';
@@ -666,6 +667,7 @@ class _AnalyzeWithAiButtonState extends State<_AnalyzeWithAiButton> {
 
   @override
   Widget build(BuildContext context) {
+    if (!aiFeaturesEnabled(context)) return const SizedBox.shrink();
     final t = L.of(context);
     return LumaGhostButton(
       label: _loading ? t.mcLauncherAnalyzing : t.mcLauncherAnalyzeWithAi,

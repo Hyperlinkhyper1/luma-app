@@ -189,6 +189,42 @@ test('isolated renderer service produces a real PNG through its HTTP contract',
     assert.equal(png.subarray(1, 4).toString(), 'PNG');
   });
 
+test('PCB capture continues after an opacity transition hides the loader',
+  { skip: !process.env.LUMA_TEST_CHROMIUM, timeout: 60000 }, async (t) => {
+    const original = process.env.LUMA_CHROMIUM_BIN;
+    process.env.LUMA_CHROMIUM_BIN = process.env.LUMA_TEST_CHROMIUM;
+    t.after(() => {
+      if (original === undefined) delete process.env.LUMA_CHROMIUM_BIN;
+      else process.env.LUMA_CHROMIUM_BIN = original;
+    });
+    const scene = Buffer.from(`<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { margin: 0 }
+  #loader { position: fixed; inset: 0; background: black; color: white; transition: opacity .1s }
+  #loader.ready { opacity: 0; pointer-events: none }
+</style>
+<div id="loader"><span>Generating PCB…</span></div>
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+const renderer = new THREE.WebGLRenderer();
+renderer.setSize(innerWidth, innerHeight);
+document.body.append(renderer.domElement);
+const scene = new THREE.Scene();
+const board = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 0.12),
+  new THREE.MeshBasicMaterial({ color: 0x199874 }));
+board.rotation.set(0.35, 0.25, 0.25);
+scene.add(board);
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 100);
+camera.position.z = 5;
+renderer.render(scene, camera);
+document.getElementById('loader').classList.add('ready');
+</script>`);
+    const { png } = await renderWithProcess({ id: 'motherboard_pcb_faded_loader',
+      kind: 'motherboard_pcb', scene }, AbortSignal.timeout(45000));
+    assert.equal(png.subarray(1, 4).toString(), 'PNG');
+  });
+
 test('luau runs report output, failures and reject malformed requests', async (t) => {
   const runs = [];
   const server = createRendererServer({

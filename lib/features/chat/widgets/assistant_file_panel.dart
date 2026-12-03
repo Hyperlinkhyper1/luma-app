@@ -11,6 +11,7 @@ import '../../../theme/luma_theme.dart';
 import '../office/assistant_workbench.dart';
 import '../office/office_document.dart';
 import '../office/office_export.dart' show sheetHasHeaderRow;
+import 'assistant_picture_panel.dart';
 import 'chat_markdown.dart';
 
 /// Below this width the chat has no room for a side panel, so files open
@@ -86,7 +87,7 @@ Future<void> openAssistantFileExternally(
   }
 }
 
-Future<void> _showInFolder(String path) async {
+Future<void> showAssistantFileInFolder(String path) async {
   if (Platform.isWindows) {
     await Process.start('explorer.exe', [
       '/select,',
@@ -102,21 +103,31 @@ double assistantFilePanelWidth(double available) =>
     (available * 0.42).clamp(380.0, 860.0);
 
 /// The side panel slot in the wide chat layout: nothing until a file is
-/// open, then [AssistantFilePanel] at [assistantFilePanelWidth].
+/// open, then [AssistantFilePanel] at [assistantFilePanelWidth]. Inside a
+/// chat the panel only shows a file that belongs to [conversationId]; with
+/// [anyConversation] (the Artifacts and Projects libraries) it shows
+/// whatever is open.
 class AssistantFilePanelSlot extends StatelessWidget {
   const AssistantFilePanelSlot({
     super.key,
     required this.workbench,
     required this.availableWidth,
+    required this.conversationId,
+    this.anyConversation = false,
   });
   final AssistantWorkbench workbench;
   final double availableWidth;
+  final int? conversationId;
+  final bool anyConversation;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: workbench,
     builder: (context, _) {
-      if (!workbench.hasFile || availableWidth < assistantFilePanelBreakpoint) {
+      final visible = anyConversation
+          ? workbench.hasFile
+          : workbench.showsIn(conversationId);
+      if (!visible || availableWidth < assistantFilePanelBreakpoint) {
         return const SizedBox.shrink();
       }
       return SizedBox(
@@ -152,6 +163,18 @@ class AssistantFilePanel extends StatelessWidget {
     builder: (context, _) {
       final file = workbench.file;
       final luma = context.luma;
+      final picture = workbench.picture;
+      if (picture != null) {
+        return ColoredBox(
+          color: luma.background,
+          child: AssistantPicturePanel(
+            key: ValueKey('picture ${picture.conversationId}'),
+            workbench: workbench,
+            studio: picture,
+            onClose: onClose,
+          ),
+        );
+      }
       return ColoredBox(
         color: luma.background,
         child: file == null
@@ -232,7 +255,7 @@ class _PanelHeader extends StatelessWidget {
                     child: Row(
                       children: [
                         if (saveError == null && workbench.modelActive) ...[
-                          _PulseDot(color: luma.accent),
+                          AssistantPulseDot(color: luma.accent),
                           const SizedBox(width: 6),
                         ],
                         Flexible(
@@ -272,7 +295,7 @@ class _PanelHeader extends StatelessWidget {
                 size: 18,
                 color: luma.textSecondary,
               ),
-              onPressed: () => _showInFolder(file.path),
+              onPressed: () => showAssistantFileInFolder(file.path),
             ),
           IconButton(
             tooltip: t.assistantPreviewClose,
@@ -330,14 +353,14 @@ class _PanelHeader extends StatelessWidget {
   }
 }
 
-class _PulseDot extends StatefulWidget {
-  const _PulseDot({required this.color});
+class AssistantPulseDot extends StatefulWidget {
+  const AssistantPulseDot({super.key, required this.color});
   final Color color;
   @override
-  State<_PulseDot> createState() => _PulseDotState();
+  State<AssistantPulseDot> createState() => AssistantPulseDotState();
 }
 
-class _PulseDotState extends State<_PulseDot>
+class AssistantPulseDotState extends State<AssistantPulseDot>
     with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(
     vsync: this,
@@ -384,6 +407,7 @@ class _PanelBody extends StatelessWidget {
       return switch (document.kind) {
         OfficeKind.docx => _WordView(
           document: document,
+          imagesDir: AssistantWorkbench.imagesDir(session.file.path),
           focus: workbench.focus,
           revision: workbench.revision,
         ),
@@ -475,28 +499,44 @@ class _Paper extends StatelessWidget {
   const _Paper({required this.child});
   final Widget child;
 
+  static const _maxWidth = 780.0;
+  static const _sideMargin = 16.0;
+
+  /// A4's height over its width, so a sheet is a whole page even when the
+  /// text on it is short.
+  static const _a4Ratio = 297 / 210;
+
   @override
-  Widget build(BuildContext context) => Center(
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 780),
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 18, 16, 18),
-        padding: const EdgeInsets.fromLTRB(44, 48, 44, 56),
-        decoration: BoxDecoration(
-          color: _paper,
-          borderRadius: BorderRadius.circular(2),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x33000000),
-              blurRadius: 14,
-              offset: Offset(0, 4),
-            ),
-          ],
-        ),
-        child: DefaultTextStyle.merge(
-          style: const TextStyle(color: _ink, fontSize: 14, height: 1.45),
-          child: child,
-        ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = math.min(
+        _maxWidth,
+        math.max(0.0, constraints.maxWidth - 2 * _sideMargin),
+      );
+      return Center(child: _sheet(width));
+    },
+  );
+
+  Widget _sheet(double width) => SizedBox(
+    width: width + 2 * _sideMargin,
+    child: Container(
+      margin: const EdgeInsets.fromLTRB(_sideMargin, 18, _sideMargin, 18),
+      padding: const EdgeInsets.fromLTRB(44, 48, 44, 56),
+      constraints: BoxConstraints(minHeight: width * _a4Ratio),
+      decoration: BoxDecoration(
+        color: _paper,
+        borderRadius: BorderRadius.circular(2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: _ink, fontSize: 14, height: 1.45),
+        child: child,
       ),
     ),
   );
@@ -618,13 +658,78 @@ mixin _FollowsFocus<T extends StatefulWidget> on State<T> {
   }
 }
 
+/// A picture in a Word document, centred, with its caption and credit under
+/// it the way the exported file prints them.
+class _DocPicture extends StatelessWidget {
+  const _DocPicture({
+    required this.file,
+    required this.caption,
+    required this.credit,
+  });
+  final File file;
+  final String caption;
+  final String credit;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = Text.rich(
+      TextSpan(
+        children: [
+          if (caption.isNotEmpty)
+            _inlineSpan(
+              caption,
+              const TextStyle(
+                color: _inkSoft,
+                fontSize: 12,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          if (credit.isNotEmpty)
+            TextSpan(
+              text: caption.isEmpty ? credit : ' · $credit',
+              style: const TextStyle(color: Color(0xff7a8494), fontSize: 11),
+            ),
+        ],
+      ),
+      textAlign: TextAlign.center,
+    );
+    return Column(
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 340),
+          child: Image.file(
+            file,
+            fit: BoxFit.contain,
+            semanticLabel: caption.isEmpty ? null : caption,
+            errorBuilder: (context, error, stack) => Container(
+              height: 140,
+              color: _tableHead,
+              alignment: Alignment.center,
+              child: const Icon(
+                Icons.image_not_supported_outlined,
+                color: _inkSoft,
+              ),
+            ),
+          ),
+        ),
+        if (caption.isNotEmpty || credit.isNotEmpty)
+          Padding(padding: const EdgeInsets.only(top: 6), child: label),
+      ],
+    );
+  }
+}
+
 class _WordView extends StatefulWidget {
   const _WordView({
     required this.document,
+    required this.imagesDir,
     required this.focus,
     required this.revision,
   });
   final OfficeDocument document;
+
+  /// Where the document's pictures are, by [DocBlock.src].
+  final String imagesDir;
   final OfficeFocus? focus;
   final int revision;
 
@@ -640,8 +745,14 @@ class _WordViewState extends State<_WordView> with _FollowsFocus {
     final focus = widget.focus;
     final counters = <int>[0, 0, 0];
     var previous = DocBlockType.paragraph;
-    final children = <Widget>[];
+    final pages = <List<Widget>>[[]];
     for (final (i, block) in document.blocks.indexed) {
+      if (block.type == DocBlockType.pageBreak) {
+        previous = block.type;
+        pages.add([SizedBox(key: keyFor(i))]);
+        continue;
+      }
+      final children = pages.last;
       if (block.type == DocBlockType.numbered) {
         if (previous != DocBlockType.numbered &&
             previous != DocBlockType.bullet) {
@@ -674,30 +785,37 @@ class _WordViewState extends State<_WordView> with _FollowsFocus {
       );
     }
     return SingleChildScrollView(
-      child: _Paper(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (document.title.isNotEmpty && document.blocks.isEmpty)
-              Text(
-                document.title,
-                style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                  color: _heading,
-                ),
+      child: Column(
+        children: [
+          for (final (p, children) in pages.indexed)
+            _Paper(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (p == 0 &&
+                      document.title.isNotEmpty &&
+                      document.blocks.isEmpty)
+                    Text(
+                      document.title,
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        color: _heading,
+                      ),
+                    ),
+                  if (p == 0 && document.blocks.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 18),
+                      child: Text(
+                        L.of(context).assistantPreviewEmptyDocument,
+                        style: const TextStyle(color: _inkSoft),
+                      ),
+                    ),
+                  ...children,
+                ],
               ),
-            if (document.blocks.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 18),
-                child: Text(
-                  L.of(context).assistantPreviewEmptyDocument,
-                  style: const TextStyle(color: _inkSoft),
-                ),
-              ),
-            ...children,
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -762,6 +880,14 @@ class _WordViewState extends State<_WordView> with _FollowsFocus {
         return const Padding(
           padding: EdgeInsets.symmetric(vertical: 6),
           child: Divider(color: _rule, thickness: 1, height: 1),
+        );
+      case DocBlockType.image:
+        return _DocPicture(
+          file: File(
+            '${widget.imagesDir}${Platform.pathSeparator}${block.src}',
+          ),
+          caption: block.text,
+          credit: block.credit,
         );
       case DocBlockType.table:
         final columns = block.rows.fold(1, (m, r) => math.max(m, r.length));

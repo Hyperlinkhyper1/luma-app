@@ -1275,6 +1275,13 @@ class LEn extends L {
       'Use American 4.0 grades in School instead of Dutch 1-to-10s.';
 
   @override
+  String get settingsNoAi => 'No AI';
+
+  @override
+  String get settingsNoAiSub =>
+      'Hide every feature that uses AI: the Assistant, AI plugins and AI buttons inside other pages.';
+
+  @override
   String get settingsAiAssistant => 'AI Assistant';
 
   @override
@@ -1847,6 +1854,48 @@ class LEn extends L {
   String get assistantReplyHint => 'Reply to luma…';
 
   @override
+  String get assistantVoiceStart => 'Speak your message';
+
+  @override
+  String get assistantVoiceStop => 'Stop and type what I said';
+
+  @override
+  String get assistantVoiceCancel => 'Discard recording';
+
+  @override
+  String assistantVoiceListening(String elapsed) {
+    return 'Listening… $elapsed · tap stop when you\'re done';
+  }
+
+  @override
+  String get assistantVoiceTranscribing => 'Writing down what you said…';
+
+  @override
+  String get assistantVoiceNoPermission =>
+      'luma needs microphone access for voice typing.';
+
+  @override
+  String get assistantVoiceRecordFailed =>
+      'Couldn\'t record: no working microphone was found.';
+
+  @override
+  String get assistantVoiceNothingHeard =>
+      'Didn\'t catch anything. Try again a little closer to the mic.';
+
+  @override
+  String get assistantVoiceSignIn =>
+      'Sign in to an approved luma account to use voice typing.';
+
+  @override
+  String get assistantVoiceOffline =>
+      'Couldn\'t reach the luma server. Check your connection and try again.';
+
+  @override
+  String assistantVoiceFailed(int code) {
+    return 'Couldn\'t transcribe that recording (error $code).';
+  }
+
+  @override
   String get assistantOutOfMessages => 'You\'re out of messages for now';
 
   @override
@@ -2225,6 +2274,10 @@ class LEn extends L {
 
   @override
   String get assistantMemoryUse => 'Use memory';
+
+  @override
+  String get assistantMemorySaveUnconfirmed =>
+      'I couldn’t confirm that this was saved to memory.';
 
   @override
   String get assistantMemoryUseHint =>
@@ -9061,6 +9114,15 @@ class LEn extends L {
   String get notesEmptyHint => 'Notes you add appear here';
 
   @override
+  String get notesViewGrid => 'Grid view';
+
+  @override
+  String get notesViewList => 'List view';
+
+  @override
+  String get notesViewCompact => 'Compact view';
+
+  @override
   String get notesListItem => 'List item';
 
   @override
@@ -9267,6 +9329,69 @@ class LEn extends L {
 
   @override
   String get notesEditorSymbol => 'Symbol';
+
+  @override
+  String get notesEditorPicture => 'Picture';
+
+  @override
+  String get notesEditorPictureTooltip => 'Insert a PNG or JPEG picture';
+
+  @override
+  String get notesEditorPictureUnreadable =>
+      'That picture couldn\'t be opened.';
+
+  @override
+  String get notesEditorPictureSmall => 'Small';
+
+  @override
+  String get notesEditorPictureMedium => 'Medium';
+
+  @override
+  String get notesEditorPictureLarge => 'Large';
+
+  @override
+  String get notesEditorPictureFullWidth => 'Full width';
+
+  @override
+  String get notesEditorRemovePicture => 'Remove picture';
+
+  @override
+  String get notesEditorTable => 'Table';
+
+  @override
+  String get notesEditorInsertTable => 'Insert table';
+
+  @override
+  String notesEditorTableSize(int rows, int columns) {
+    return '$rows × $columns table';
+  }
+
+  @override
+  String get notesEditorTableOptions => 'Table options';
+
+  @override
+  String get notesEditorTableRowAbove => 'Insert row above';
+
+  @override
+  String get notesEditorTableRowBelow => 'Insert row below';
+
+  @override
+  String get notesEditorTableColumnLeft => 'Insert column left';
+
+  @override
+  String get notesEditorTableColumnRight => 'Insert column right';
+
+  @override
+  String get notesEditorTableDeleteRow => 'Delete row';
+
+  @override
+  String get notesEditorTableDeleteColumn => 'Delete column';
+
+  @override
+  String get notesEditorTableHeaderRow => 'Header row';
+
+  @override
+  String get notesEditorTableDelete => 'Delete table';
 
   @override
   String get notesEditorInlineCode => 'Inline code';
@@ -42915,6 +43040,58 @@ class LEn extends L {
       'Deleting the project keeps its chats and files.';
 
   @override
+  String get assistantProjectNotes => 'Project notes';
+
+  @override
+  String get assistantProjectNotesEmpty =>
+      'Add background, requirements or anything else the assistant should know. Every chat in this project reads these notes.';
+
+  @override
+  String get assistantProjectNotesHint =>
+      'Notes are sent with every chat in this project, whatever the memory setting.';
+
+  @override
+  String get assistantProjectAddNote => 'Add note';
+
+  @override
+  String get assistantProjectNewNote => 'New note';
+
+  @override
+  String get assistantProjectEditNote => 'Edit note';
+
+  @override
+  String get assistantProjectDeleteNote => 'Delete note';
+
+  @override
+  String get assistantProjectNoteTitle => 'Title';
+
+  @override
+  String get assistantProjectNoteBody => 'Note';
+
+  @override
+  String get assistantProjectNoteBodyHint =>
+      'Context, requirements, links, deadlines…';
+
+  @override
+  String get assistantProjectNoteUntitled => 'Untitled note';
+
+  @override
+  String get assistantProjectHowNotes =>
+      'Notes you add here are read by every chat in this project.';
+
+  @override
+  String assistantProjectNoteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes',
+      one: '1 note',
+      zero: 'No notes',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get assistantProjectNoArtifactsTitle => 'No artifacts yet';
 
   @override
@@ -43125,6 +43302,36 @@ class LEn extends L {
 
   @override
   String get assistantPreviewWorking => 'Working on the file…';
+
+  @override
+  String get assistantPicturePanelTitle => 'Picture';
+
+  @override
+  String assistantPictureEditingWith(String model, String elapsed) {
+    return 'Editing with $model · $elapsed';
+  }
+
+  @override
+  String assistantPictureDrawingWith(String model, String elapsed) {
+    return 'Drawing with $model · $elapsed';
+  }
+
+  @override
+  String get assistantPictureFailedStatus => 'The picture couldn\'t be drawn';
+
+  @override
+  String assistantPictureVersionOf(int current, int total) {
+    return 'Version $current of $total';
+  }
+
+  @override
+  String get assistantPictureCompare => 'Compare with before';
+
+  @override
+  String get assistantPictureBefore => 'Before';
+
+  @override
+  String get assistantPictureAfter => 'After';
 
   @override
   String get assistantPreviewReadingOutline => 'Reading the outline';
@@ -43810,4 +44017,75 @@ class LEn extends L {
   @override
   String get sceneAirlineTycoonStandingHelp =>
       'Airlines rate every flight. Happy, on-time flights raise their standing and what they pay. Cancelled, unplanned or late flights lower it, and below 25% an airline stops signing until it forgets.';
+
+  @override
+  String get notesAiTooltip => 'AI assistant: write and lay out text';
+
+  @override
+  String get notesAiTitle => 'AI assistant';
+
+  @override
+  String get notesAiLimitHint =>
+      'Uses your Assistant model and counts toward your AI limit.';
+
+  @override
+  String get notesAiNewChat => 'New chat';
+
+  @override
+  String get notesAiEmpty =>
+      'Ask for new text, a rewrite, a summary, a table or a whole layout. The assistant can read this note.';
+
+  @override
+  String get notesAiPromptHint => 'Ask AI to write or change something…';
+
+  @override
+  String notesAiSelection(String text) {
+    return 'Using the selection: $text';
+  }
+
+  @override
+  String get notesAiWriting => 'Writing…';
+
+  @override
+  String get notesAiInsert => 'Insert';
+
+  @override
+  String get notesAiReplaceSelection => 'Replace selection';
+
+  @override
+  String get notesAiReplaceNote => 'Replace note';
+
+  @override
+  String get notesAiInserted => 'Added to the note';
+
+  @override
+  String get notesAiUnavailable =>
+      'To use AI in notes, sign in to an approved luma account or add your own API key in the Assistant\'s settings.';
+
+  @override
+  String get notesAiActionContinue => 'Continue writing';
+
+  @override
+  String get notesAiActionSummarize => 'Summarize';
+
+  @override
+  String get notesAiActionImprove => 'Improve writing';
+
+  @override
+  String get notesAiActionFix => 'Fix spelling & grammar';
+
+  @override
+  String get notesAiActionShorter => 'Make shorter';
+
+  @override
+  String get notesAiActionFormat => 'Format & lay out';
+
+  @override
+  String get notesAiActionOutline => 'Draft an outline';
+
+  @override
+  String get notesAiActionTable => 'Make a table';
+
+  @override
+  String get notesAiActionChecklist => 'Turn into a checklist';
 }

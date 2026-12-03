@@ -682,6 +682,8 @@
   "settingsLockPasswordsSub": "Ask for an 8-digit PIN before showing your saved logins.",
   "settingsAmericanGpa": "American grades",
   "settingsAmericanGpaSub": "Use American 4.0 grades in School instead of Dutch 1-to-10s.",
+  "settingsNoAi": "No AI",
+  "settingsNoAiSub": "Hide every feature that uses AI: the Assistant, AI plugins and AI buttons inside other pages.",
   "settingsAiAssistant": "AI Assistant",
   "settingsAiAssistantSub": "Choose your provider, manage keys, and make the Assistant yours.",
   "settingsAbout": "About",
@@ -990,6 +992,19 @@
   },
   "assistantHowCanIHelp": "How can I help you today?",
   "assistantReplyHint": "Reply to luma…",
+  "assistantVoiceStart": "Speak your message",
+  "assistantVoiceStop": "Stop and type what I said",
+  "assistantVoiceCancel": "Discard recording",
+  "assistantVoiceListening": "Listening… {elapsed} · tap stop when you're done",
+  "@assistantVoiceListening": {"placeholders":{"elapsed":{"type":"String"}}},
+  "assistantVoiceTranscribing": "Writing down what you said…",
+  "assistantVoiceNoPermission": "luma needs microphone access for voice typing.",
+  "assistantVoiceRecordFailed": "Couldn't record: no working microphone was found.",
+  "assistantVoiceNothingHeard": "Didn't catch anything. Try again a little closer to the mic.",
+  "assistantVoiceSignIn": "Sign in to an approved luma account to use voice typing.",
+  "assistantVoiceOffline": "Couldn't reach the luma server. Check your connection and try again.",
+  "assistantVoiceFailed": "Couldn't transcribe that recording (error {code}).",
+  "@assistantVoiceFailed": {"placeholders":{"code":{"type":"int"}}},
   "assistantOutOfMessages": "You're out of messages for now",
   "assistantCopy": "Copy",
   "assistantCopied": "Copied",
@@ -1166,6 +1181,7 @@
   "assistantSettingsPreview": "Preview",
   "assistantSettingsPreviewText": "Here's how replies will look. **Bold**, *italic* and `code` all follow your choice.",
   "assistantMemoryUse": "Use memory",
+  "assistantMemorySaveUnconfirmed": "I couldn’t confirm that this was saved to memory.",
   "assistantMemoryUseHint": "Let the assistant remember things about you across chats, and bring them up when they help.",
   "assistantMemorySyncNote": "Synced to your account on every plan · {size} of server storage",
   "@assistantMemorySyncNote": {
@@ -5398,6 +5414,9 @@
   "notesTakeANote": "Take a note…",
   "notesNewListTooltip": "New list",
   "notesEmptyHint": "Notes you add appear here",
+  "notesViewGrid": "Grid view",
+  "notesViewList": "List view",
+  "notesViewCompact": "Compact view",
   "notesListItem": "List item",
   "notesEditorTextStyle": "Text style",
   "notesEditorNormalText": "Normal text",
@@ -5496,6 +5515,36 @@
   "notesEditorRemoveLink": "Remove link",
   "notesEditorDateTime": "Date & time",
   "notesEditorSymbol": "Symbol",
+  "notesEditorPicture": "Picture",
+  "notesEditorPictureTooltip": "Insert a PNG or JPEG picture",
+  "notesEditorPictureUnreadable": "That picture couldn't be opened.",
+  "notesEditorPictureSmall": "Small",
+  "notesEditorPictureMedium": "Medium",
+  "notesEditorPictureLarge": "Large",
+  "notesEditorPictureFullWidth": "Full width",
+  "notesEditorRemovePicture": "Remove picture",
+  "notesEditorTable": "Table",
+  "notesEditorInsertTable": "Insert table",
+  "notesEditorTableSize": "{rows} × {columns} table",
+  "@notesEditorTableSize": {
+    "placeholders": {
+      "rows": {
+        "type": "int"
+      },
+      "columns": {
+        "type": "int"
+      }
+    }
+  },
+  "notesEditorTableOptions": "Table options",
+  "notesEditorTableRowAbove": "Insert row above",
+  "notesEditorTableRowBelow": "Insert row below",
+  "notesEditorTableColumnLeft": "Insert column left",
+  "notesEditorTableColumnRight": "Insert column right",
+  "notesEditorTableDeleteRow": "Delete row",
+  "notesEditorTableDeleteColumn": "Delete column",
+  "notesEditorTableHeaderRow": "Header row",
+  "notesEditorTableDelete": "Delete table",
   "notesEditorInlineCode": "Inline code",
   "notesEditorPageColor": "Page colour",
   "notesEditorPageTheme": "Theme",
@@ -26018,6 +26067,26 @@
   "assistantProjectHowChats": "Every chat started here is filed under this project.",
   "assistantProjectHowMemory": "Project memory is only shared with this project’s chats.",
   "assistantProjectHowDelete": "Deleting the project keeps its chats and files.",
+  "assistantProjectNotes": "Project notes",
+  "assistantProjectNotesEmpty": "Add background, requirements or anything else the assistant should know. Every chat in this project reads these notes.",
+  "assistantProjectNotesHint": "Notes are sent with every chat in this project, whatever the memory setting.",
+  "assistantProjectAddNote": "Add note",
+  "assistantProjectNewNote": "New note",
+  "assistantProjectEditNote": "Edit note",
+  "assistantProjectDeleteNote": "Delete note",
+  "assistantProjectNoteTitle": "Title",
+  "assistantProjectNoteBody": "Note",
+  "assistantProjectNoteBodyHint": "Context, requirements, links, deadlines…",
+  "assistantProjectNoteUntitled": "Untitled note",
+  "assistantProjectHowNotes": "Notes you add here are read by every chat in this project.",
+  "assistantProjectNoteCount": "{count, plural, =0{No notes} =1{1 note} other{{count} notes}}",
+  "@assistantProjectNoteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "assistantProjectNoArtifactsTitle": "No artifacts yet",
   "assistantProjectNoArtifactsBody": "Pictures and files the assistant makes in this project’s chats show up here.",
   "assistantUploadFiles": "Upload files",
@@ -26096,6 +26165,44 @@
   "assistantPreviewShowInFolder": "Show in folder",
   "assistantPreviewClose": "Close preview",
   "assistantPreviewWorking": "Working on the file…",
+  "assistantPicturePanelTitle": "Picture",
+  "assistantPictureEditingWith": "Editing with {model} · {elapsed}",
+  "@assistantPictureEditingWith": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      },
+      "elapsed": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPictureDrawingWith": "Drawing with {model} · {elapsed}",
+  "@assistantPictureDrawingWith": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      },
+      "elapsed": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPictureFailedStatus": "The picture couldn't be drawn",
+  "assistantPictureVersionOf": "Version {current} of {total}",
+  "@assistantPictureVersionOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantPictureCompare": "Compare with before",
+  "assistantPictureBefore": "Before",
+  "assistantPictureAfter": "After",
   "assistantPreviewReadingOutline": "Reading the outline",
   "assistantPreviewReading": "Reading {part}",
   "@assistantPreviewReading": {
@@ -26583,5 +26690,34 @@
       }
     }
   },
-  "sceneAirlineTycoonStandingHelp": "Airlines rate every flight. Happy, on-time flights raise their standing and what they pay. Cancelled, unplanned or late flights lower it, and below 25% an airline stops signing until it forgets."
+  "sceneAirlineTycoonStandingHelp": "Airlines rate every flight. Happy, on-time flights raise their standing and what they pay. Cancelled, unplanned or late flights lower it, and below 25% an airline stops signing until it forgets.",
+  "notesAiTooltip": "AI assistant: write and lay out text",
+  "notesAiTitle": "AI assistant",
+  "notesAiLimitHint": "Uses your Assistant model and counts toward your AI limit.",
+  "notesAiNewChat": "New chat",
+  "notesAiEmpty": "Ask for new text, a rewrite, a summary, a table or a whole layout. The assistant can read this note.",
+  "notesAiPromptHint": "Ask AI to write or change something…",
+  "notesAiSelection": "Using the selection: {text}",
+  "@notesAiSelection": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "notesAiWriting": "Writing…",
+  "notesAiInsert": "Insert",
+  "notesAiReplaceSelection": "Replace selection",
+  "notesAiReplaceNote": "Replace note",
+  "notesAiInserted": "Added to the note",
+  "notesAiUnavailable": "To use AI in notes, sign in to an approved luma account or add your own API key in the Assistant's settings.",
+  "notesAiActionContinue": "Continue writing",
+  "notesAiActionSummarize": "Summarize",
+  "notesAiActionImprove": "Improve writing",
+  "notesAiActionFix": "Fix spelling & grammar",
+  "notesAiActionShorter": "Make shorter",
+  "notesAiActionFormat": "Format & lay out",
+  "notesAiActionOutline": "Draft an outline",
+  "notesAiActionTable": "Make a table",
+  "notesAiActionChecklist": "Turn into a checklist"
 }

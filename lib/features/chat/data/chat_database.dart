@@ -40,6 +40,9 @@ class ChatProjects extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   TextColumn get syncId => text().nullable().clientDefault(newChatSyncId)();
   DateTimeColumn get modifiedAt => dateTime().nullable()();
+
+  /// JSON list of the project's notes; see `ChatProjectNote`.
+  TextColumn get notes => text().withDefault(const Constant('[]'))();
 }
 
 class ChatArtifacts extends Table {
@@ -100,7 +103,7 @@ class ChatDatabase extends _$ChatDatabase {
       );
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   static const _syncedTables = [
     'chat_conversations',
@@ -152,6 +155,9 @@ class ChatDatabase extends _$ChatDatabase {
           );
         }
         await _indexSyncIds();
+      }
+      if (from >= 3 && from < 5) {
+        await m.addColumn(chatProjects, chatProjects.notes);
       }
     },
   );

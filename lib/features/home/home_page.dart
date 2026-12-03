@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/luma_theme.dart';
 import '../../l10n/app_localizations.dart';
+import '../../settings/ai_features.dart';
 import 'dashboard_tiles.dart';
 import 'home_editor.dart';
 import 'home_layout.dart';
@@ -95,6 +96,7 @@ class _HomePageState extends State<HomePage> {
                 child: ListView(
                   children: [
                     for (final item in dashboardTileDefinitions)
+                      if (aiFeaturesEnabled(context) || item.kind != 'ai_usage')
                       ListTile(
                         leading: Icon(item.icon, color: context.luma.accent),
                         title: Text(item.localizedTitle(context)),
@@ -137,7 +139,15 @@ class _HomePageState extends State<HomePage> {
       listenable: repo,
       builder: (context, _) {
         final editing = _draft != null;
-        final layout = _draft ?? repo.layout;
+        var layout = _draft ?? repo.layout;
+        if (!editing && !aiFeaturesEnabled(context)) {
+          layout = layout.copyWith(
+            tiles: [
+              for (final tile in layout.tiles)
+                if (!isAiDashboardTile(tile)) tile,
+            ],
+          );
+        }
         final palette = context.luma;
         return Column(
           children: [

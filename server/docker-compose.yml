@@ -14,6 +14,7 @@ services:
       LUMA_WIKI_DIR: /wiki
       LUMA_SEARXNG_URL: http://searxng:8080
       LUMA_RENDERER_URL: http://renderer:8081
+      LUMA_WHISPER_URL: http://whisper:8090
       LUMA_HOST_PROC: /host/proc
     volumes:
       - /opt/luma-sync-data:/data
@@ -55,6 +56,7 @@ services:
     networks:
       - internal
       - renderer
+      - whisper
     depends_on:
       - searxng
       - renderer
@@ -111,6 +113,34 @@ services:
     networks:
       - renderer
 
+  # The Assistant's voice typing: openai/whisper-large-v3-turbo on the CPU.
+  # The image downloads and converts the model while it builds (a few GB of
+  # build-time downloads, ~1 GB of RAM once running). luma-sync sends a
+  # recording to OpenRouter instead whenever this worker is busy, still
+  # loading, or the machine is short on CPU or memory (the Assistant tab's
+  # Transcription card). Its network is internal-only: nothing in here can
+  # reach the internet, and only luma-sync can reach it.
+  whisper:
+    build:
+      context: .
+      dockerfile: whisper/Dockerfile
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=256m,mode=1777
+    pids_limit: 128
+    mem_limit: ${LUMA_WHISPER_MEMORY:-3g}
+    cpus: ${LUMA_WHISPER_CPUS:-4}
+    environment:
+      WHISPER_THREADS: ${LUMA_WHISPER_THREADS:-4}
+    networks:
+      - whisper
+
   searxng:
     image: docker.io/searxng/searxng:latest
     restart: unless-stopped
@@ -155,4 +185,6 @@ volumes:
 networks:
   internal:
   renderer:
+    internal: true
+  whisper:
     internal: true

@@ -190,6 +190,8 @@
     let saved = {lesson: {}, session: null};
     let screen = null;
     let built = null, grid = null;
+    // Settings → General → No AI: the hatch down to the tutor stays shut.
+    let disabled = false;
 
     let seq = 0;
     const pending = new Map();
@@ -417,7 +419,7 @@
         const d = boxHit(ray, ...box);
         if (d != null && d < reach) out.push({kind: 'classroom', box, t: d, ...hit});
       };
-      if (floor === 0) consider(built.hatch.down, {what: 'down', tip: [t('classDown')]});
+      if (floor === 0 && !disabled) consider(built.hatch.down, {what: 'down', tip: [t('classDown')]});
       if (floor !== built.floor) return out;
       consider(built.hatch.up, {what: 'up', tip: [t('classUp')]});
       const d = built.door;
@@ -810,6 +812,7 @@
 
     const classroom = {
       receive, build, step, pick, open, close, useDoor,
+      setDisabled(value) { disabled = !!value; },
       setLanguages(map) {
         languages = map && typeof map === 'object' ? map : {};
         if (screen) refresh();
@@ -824,7 +827,7 @@
       // For the page's list of things to do, when it reads to a screen reader.
       actions(floor) {
         if (!built) return [];
-        if (floor === 0) return [{what: 'down', label: t('classDown')}];
+        if (floor === 0) return disabled ? [] : [{what: 'down', label: t('classDown')}];
         if (floor !== built.floor) return [];
         return [
           {what: 'up', label: t('classUp')},

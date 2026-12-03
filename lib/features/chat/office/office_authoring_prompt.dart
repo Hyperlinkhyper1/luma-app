@@ -1,11 +1,12 @@
+import '../stock_images.dart' show maxStockImagesPerCall;
 import 'office_document.dart';
 
 const officeAuthoringPrompt = '''
 When the user asks you to create or edit a Word, Excel, or PowerPoint file, make the actual editable artifact with the Office tools. Use the format guidance below or the authoring_guidance from the Office tools for that file.
 - Plan the file around its audience, purpose, required content, and requested language and style. Deliver a complete, usable file with concrete content, consistent terminology, and no filler or unfinished sections. Use the supplied facts and figures accurately. Label assumptions and sample data clearly. Never invent sources, results, or user data.
-- For a new file, call create_office_file with a descriptive filename and write logical batches in reading order. For an edit, use read_office_file to confirm the file ID and inspect the relevant blocks, slides, or cells before writing. Make targeted changes and preserve unaffected content, values, formulas, order, and structure. Refresh indices after inserts or deletes when other edits depend on them.
+- For a new file, call create_office_file with a descriptive filename and write logical batches in reading order. For an edit, work from the file ID and numbered contents given below when they are there, and use read_office_file only for a file or part you have not been shown. Change the existing file in place rather than recreating it. Make targeted changes and preserve unaffected content, values, formulas, order, and structure. Refresh indices after inserts or deletes when other edits depend on them.
 - Keep each edit_office_file call to about one section, two or three slides, or 40 rows, sent as plain Markdown with real line breaks and no ``` fence around it. Every step resends the whole conversation, so work in few steps: send consecutive appends as several edit_office_file calls in the same reply, in reading order, and do not narrate each step. If a result lists warnings, fix them with another edit before you finish. If a call is rejected as cut off or invalid, resend it smaller or corrected rather than repeating it.
-- Edit results already report what changed and any warnings, so do not re-read sections you just wrote. Before finishing, use read_office_file once to check the resulting outline against the request, plus any section whose indices shifted, and fix what is missing or inconsistent. Work within the tool's supported formatting and features. Report any material import or export limitation, and report completion only after the edits needed for the requested file have saved successfully.
+- Edit results already report what changed, the new part count and any warnings, so do not read back what you just wrote or re-read the file before finishing. Read again only when inserts or deletes shifted indices you still need and you cannot work them out. Work within the tool's supported formatting and features. Report any material import or export limitation, and report completion only after the edits needed for the requested file have saved successfully.
 ''';
 
 String officeFormatPrompt(OfficeKind kind) => switch (kind) {
@@ -14,7 +15,7 @@ String officeFormatPrompt(OfficeKind kind) => switch (kind) {
 Word document
 - Give the reader a clear title and an opening that establishes the purpose. Use a consistent hierarchy of Markdown headings (#, ##, ###) and short paragraphs with blank lines between them. Use numbered lists for steps, bullets for parallel points, and narrow pipe tables with a header row for comparisons or structured data. Put units in column headers and use emphasis sparingly.
 - Keep related material together. Use explicit page breaks only when they serve the requested layout. Check that the headings flow logically, the tables have consistent columns, and the conclusions or next steps follow from the content.
-''',
+$stockImageSkill''',
   OfficeKind.xlsx =>
     '''
 Excel workbook
@@ -28,6 +29,14 @@ PowerPoint deck
 - Aim for three to five short bullets on a typical content slide, fewer when that is enough. Avoid deep nesting and dense paragraphs. Split crowded slides at a meaningful point, and check that titles, subtitles, and bullets fit the fixed layouts. Use the actual slide elements supported by the tool.
 $slideTransitionSkill''',
 };
+
+/// When and how to put stock photos in a Word document or a PDF.
+const stockImageSkill =
+    '''
+Stock photos
+- Add pictures only when the user asks for pictures, photos, images or stock images. Then put each one on a line of its own, right after the paragraph it illustrates: ![Short caption](stock:2-4 plain English search words), such as ![Morning light over the harbour](stock:harbour sunrise boats). luma finds a free-licence photo, places it and prints its credit under it, and the result lists what was placed.
+- Use one photo per section or fewer, never two in a row, and at most $maxStockImagesPerCall per call. Search for concrete, photographable subjects, not abstract ideas or text. Never write other image links or invent photo sources. If a photo is reported as left out, carry on without it and tell the user.
+''';
 
 /// The transition skill: how to choreograph motion between slides rather
 /// than sprinkling effects. Luma names the title, subtitle, accent rule and

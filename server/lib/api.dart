@@ -69,6 +69,7 @@ import 'team_board.dart';
 import 'site_icon.dart';
 import 'team_discord.dart';
 import 'team_library.dart';
+import 'transcribe.dart';
 import 'util.dart';
 import 'web_search.dart';
 import 'wiki_flags.dart';
@@ -88,6 +89,7 @@ part 'api_school_tests.dart';
 part 'api_team_board.dart';
 part 'api_team_discord.dart';
 part 'api_team_library.dart';
+part 'api_transcribe.dart';
 
 /// How a newly registered account becomes usable.
 enum ApprovalMode {
@@ -476,6 +478,7 @@ class Api {
       this.benchmarkRepairPrice,
       this.benchmarkRepairCall,
       this.mealChefCall,
+      this.whisperUrl,
       BenchmarkGithubPublisher? benchmarkGithub,
       CaptchaVerifier? captchaVerifier,
       ArenaBotGuard? arenaBotGuard})
@@ -587,6 +590,10 @@ class Api {
   /// Stands in for the upstream call in the meal chef tests.
   final Future<(int, String)> Function(AiModeRoute, Map<String, dynamic>)?
       mealChefCall;
+
+  /// The local Whisper worker for voice typing. Null reads
+  /// `LUMA_WHISPER_URL`; tests point it at a fake worker.
+  final String? whisperUrl;
   final Set<String> _mealChefPending = {};
   final SubwayRelay _subwayRelay = SubwayRelay();
   final SubwayTicketStore _subwayTickets = SubwayTicketStore();
@@ -798,6 +805,7 @@ class Api {
       ..post('/api/v1/ai/detect', _requireAuth(_aiDetect))
       ..post('/api/v1/ai/book-review', _requireAuth(_aiBookReview))
       ..post('/api/v1/ai/meal-chef', _requireAuth(_aiMealChef))
+      ..post('/api/v1/ai/transcribe', _requireAuth(_aiTranscribe))
       ..get('/api/v1/classroom', _requireAuth(_classroomState))
       ..post('/api/v1/classroom/country', _requireAuth(_classroomSetCountry))
       ..post('/api/v1/classroom/question', _requireAuth(_classroomQuestion))
@@ -1052,6 +1060,11 @@ class Api {
       ..post('/admin/ai-detector', _requireAdmin(_adminAiDetectorSave))
       ..post('/admin/ai-book-review', _requireAdmin(_adminAiBookReviewSave))
       ..post('/admin/ai-classroom', _requireAdmin(_adminAiClassroomSave))
+      ..post('/admin/ai-transcribe', _requireAdmin(_adminAiTranscribeSave))
+      ..get('/admin/ai-transcribe/status',
+          _requireAdmin(_adminAiTranscribeStatus))
+      ..get('/admin/ai-transcribe/models',
+          _requireAdmin(_adminAiTranscribeModels))
       ..get('/admin/school-tests', _requireAdmin(_adminSchoolTestsState))
       ..get('/admin/school-tests/runs/<id>',
           _requireAdmin(_adminSchoolTestsRunDetail))
@@ -1363,7 +1376,8 @@ class Api {
             (path.endsWith('/chat') ||
                 path == 'api/v1/ai/detect' ||
                 path == 'api/v1/ai/book-review' ||
-                path == 'api/v1/ai/meal-chef')) ||
+                path == 'api/v1/ai/meal-chef' ||
+                path == 'api/v1/ai/transcribe')) ||
         path == 'api/v1/classroom/question' ||
         path == 'api/v1/classroom/review') {
       return ('ai', _aiChatLimiter);
@@ -3480,6 +3494,7 @@ class Api {
             },
         ],
       },
+      'transcribe': {'enabled': transcribeConfig.config.enabled},
       'picture': {
         'imageInput': _selectorSupportsImages(kAiImageSelector,
             aiImageConfig.resolve(config.configuredAiUpstreams), picture: true),
@@ -3853,6 +3868,20 @@ class Api {
       ClassroomConfigStore(config.dataDir);
   late final ClassroomCountryStore classroomCountries =
       ClassroomCountryStore(config.dataDir);
+
+  /// The Assistant's voice typing: its Assistant-tab settings, how many
+  /// recordings the local Whisper worker is on, and the card's counters
+  /// (see `api_transcribe.dart`).
+  late final TranscribeConfigStore transcribeConfig =
+      TranscribeConfigStore(config.dataDir);
+  final TranscribeStats transcribeStats = TranscribeStats();
+  int _transcribeInFlight = 0;
+
+  /// Server mode's line for the local worker: each recording waits for the
+  /// one before it.
+  int _transcribeQueued = 0;
+  Future<void> _transcribeQueueTail = Future.value();
+  ({DateTime at, List<Map<String, Object?>> models})? _transcribeModelsCache;
 
   /// The Tests tab's school test: the operator's cases and every run (see
   /// `api_school_tests.dart`).
@@ -8671,7 +8700,8 @@ class Api {
   /// authenticates with the `X-Admin-Key` header instead and expects JSON.
   Response _adminFormResponse(Request request, String path,
       {Map<String, dynamic>? json, String? fragment}) {
-    if (request.headers['x-admin-key'] != null) {
+    if (request.headers['x-admin-key'] != null ||
+        (request.headers['accept'] ?? '').contains('application/json')) {
       return jsonResponse(200, json ?? {'ok': true});
     }
     return Response.found(fragment != null ? '$path#$fragment' : path);
@@ -12328,7 +12358,8 @@ syncToolbar();
       final model = r.model.isEmpty ? r.contestant : r.model;
       final others = benchmarkReports.openReportsOn(r) - 1;
       final votes = benchmarkVotes.votesFor(r.kind, r.contestant);
-      return '<div class="inbox-item">'
+      return '<div class="inbox-item" data-report-kind="${_htmlEscape(r.kind)}" '
+          'data-report-contestant="${_htmlEscape(r.contestant)}">'
           '<div class="inbox-head">'
           '<span class="inbox-from">${_htmlEscape(model)}</span>'
           '<span class="badge warn">${_htmlEscape(reportReasonLabels[r.reason] ?? r.reason)}</span>'
@@ -12341,7 +12372,7 @@ syncToolbar();
           '</div>'
           '${r.note.isEmpty ? '' : '<div class="inbox-reason">${_htmlEscape(r.note)}</div>'}'
           '<form method="post" action="/admin/benchmark-reports/decide" '
-          'class="inbox-actions">'
+          'class="inbox-actions" data-instant-report>'
           '<input type="hidden" name="id" value="${_htmlEscape(r.id)}">'
           '${reportSceneLink(r.contestant)}'
           '<input type="text" name="note" maxlength="500" '
@@ -12367,7 +12398,7 @@ syncToolbar();
           '<tr><td>${_htmlEscape(e.key)}</td>'
               '<td><code>${_htmlEscape(id)}</code></td>'
               '<td>${reportSceneLink(id)}</td>'
-              '<td><form method="post" action="/admin/benchmark-reports/unhide" style="margin:0">'
+              '<td><form method="post" action="/admin/benchmark-reports/unhide" style="margin:0" data-instant-report>'
               '<input type="hidden" name="kind" value="${_htmlEscape(e.key)}">'
               '<input type="hidden" name="contestant" value="${_htmlEscape(id)}">'
               '<button type="submit" class="btn btn-ghost btn-sm">Unhide</button>'
@@ -12586,12 +12617,12 @@ syncToolbar();
         'votes. Dismissing leaves the scene in play.</div>'
         '${reportCards.isEmpty ? '<div class="empty">No reports waiting. New ones show up here.</div>' : '<div class="inbox-list">$reportCards</div>'}'
         '</div>'
-        '<div class="card table-card">'
+        '<div class="card table-card" id="benchmark-hidden">'
         '<h2>Hidden from the arena</h2>'
         '<table><thead><tr><th>Test</th><th>Scene</th><th></th><th></th></tr></thead>'
         '<tbody>${hiddenReportRows.isEmpty ? '<tr><td colspan="4" class="muted">Nothing hidden.</td></tr>' : hiddenReportRows}</tbody></table>'
         '</div>'
-        '<div class="card table-card">'
+        '<div class="card table-card" id="benchmark-decided">'
         '<h2>Decided reports</h2>'
         '<table><thead><tr><th>Decided</th><th>Scene</th><th>Outcome</th>'
         '<th>Reason</th><th>Reporter</th><th>Your note</th></tr></thead>'
@@ -12895,6 +12926,7 @@ syncToolbar();
         '<script>$_adminBannersScript</script>'
         '<script>$_adminBenchmarkUploadScript</script>'
         '<script>$_adminBenchmarkPullScript</script>'
+        '<script>$_adminBenchmarkReportsScript</script>'
         '<script>$_adminBenchmarkCoverageScript</script>'
         '<script>$_bgScript</script>'
         '<script>$_adminSchoolTestsScript</script>'
@@ -13070,6 +13102,7 @@ syncToolbar();
       ('ai-sec-detector', 'scan', 'AI Detector'),
       ('ai-sec-bookreview', 'book', 'Book reviewer'),
       ('ai-sec-classroom', 'cap', 'Classroom tutor'),
+      ('ai-sec-transcribe', 'mic', 'Transcription'),
       ('ai-sec-picture', 'image', 'Pictures'),
       ('ai-sec-picture_pro', 'image', 'Pro pictures'),
     ];
@@ -13194,6 +13227,7 @@ syncToolbar();
         '${_adminAiDetectorCard(configured)}'
         '${_adminAiBookReviewCard(configured)}'
         '${_adminAiClassroomCard(configured)}'
+        '${_adminAiTranscribeCard()}'
         '${_adminAiImageCard(configured, kAiImageSelector)}'
         '${_adminAiImageCard(configured, kAiImageProSelector)}'
         '</div>';
@@ -13852,6 +13886,8 @@ syncToolbar();
     'book': 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z'
         'M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5',
     'cap': 'M22 10 12 5 2 10l10 5 10-5zM6 12v5c3 2 9 2 12 0v-5',
+    'mic': 'M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z'
+        'M19 10v2a7 7 0 0 1-14 0v-2M12 19v3',
     'image': 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 '
         '1 1-1zM3 16l5-5 4 4 3-3 6 6M15.5 9.5h.01',
     'cart': 'M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6'
@@ -15791,7 +15827,7 @@ window.lumaAskReason = function (form, message) {
     'x-ai': 'xAI',
     'deepseek': 'DeepSeek',
     'qwen': 'Qwen',
-    'z-ai': 'Zhipu AI',
+    'z-ai': 'Z.ai',
     'moonshotai': 'Moonshot AI',
     'minimax': 'MiniMax',
     'mistralai': 'Mistral AI',
@@ -15804,6 +15840,21 @@ window.lumaAskReason = function (form, message) {
     'laguna': 'Poolside',
     'pickle': 'Big Pickle',
     'spacebunny': 'Space Bunny',
+    'upstage': 'Upstage',
+    'apodex': 'Apodex',
+    'cohere': 'Cohere',
+    'inclusionai': 'inclusionAI',
+    'dots-studio': 'Dots Studio',
+    'amazon': 'Amazon',
+    'inception': 'Inception Labs',
+    'ibm-granite': 'IBM',
+    'reflection': 'Reflection AI',
+    'particle-ai': 'Particle AI',
+    'nex-agi': 'Nex AGI',
+    'baidu': 'Baidu',
+    'thinkingmachines': 'Thinking Machines Lab',
+    'radixark': 'RadixArk',
+    'recursive': 'Recursive',
   };
 
   static const _bmKinds = <String, String>{
@@ -16208,6 +16259,110 @@ window.lumaAskReason = function (form, message) {
 .bm-cov td.bm-cov-total.is-full{color:#7ee08a}
 .bm-cov thead th.bm-cov-total{text-align:right;padding-right:22px}
 @media (max-width:700px){.bm-cov tbody th,.bm-cov thead th.bm-cov-model{padding-left:14px;max-width:170px}.bm-cov-vendor,.bm-cov-legend{display:none}}
+''';
+
+  /// The Inbox tab's benchmark report buttons and the Unhide buttons: post
+  /// in the background so a decision takes effect without reloading the
+  /// dashboard. The decided card goes at once; the hidden and decided tables
+  /// and the Inbox count are then swapped in from a fresh render of /admin.
+  static const _adminBenchmarkReportsScript = r'''
+(function () {
+  const emptyHtml =
+    '<div class="empty">No reports waiting. New ones show up here.</div>';
+
+  function affectedItems(form, decision) {
+    const item = form.closest('.inbox-item');
+    if (item) {
+      if (decision === 'dismiss') return [item];
+      const kind = item.dataset.reportKind;
+      const contestant = item.dataset.reportContestant;
+      return Array.from(document.querySelectorAll(
+        '#benchmark-reports .inbox-item')).filter(function (el) {
+        return el.dataset.reportKind === kind &&
+          el.dataset.reportContestant === contestant;
+      });
+    }
+    const row = form.closest('tr');
+    return row ? [row] : [];
+  }
+
+  function syncEmptyState() {
+    const list = document.querySelector('#benchmark-reports .inbox-list');
+    if (!list) return;
+    const left = Array.from(list.querySelectorAll('.inbox-item'))
+      .some(function (el) { return !el.hidden; });
+    let empty = list.parentNode.querySelector(':scope > .empty');
+    if (!left && !empty) {
+      list.insertAdjacentHTML('afterend', emptyHtml);
+    } else if (left && empty) {
+      empty.remove();
+    }
+    list.hidden = !left;
+  }
+
+  function refreshTables() {
+    fetch('/admin', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
+      .then(function (html) {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        ['benchmark-hidden', 'benchmark-decided'].forEach(function (id) {
+          const fresh = doc.getElementById(id);
+          const live = document.getElementById(id);
+          if (fresh && live) live.replaceWith(document.importNode(fresh, true));
+        });
+        const tab = document.querySelector('.tab-btn[data-tab="inbox"]');
+        const freshTab = doc.querySelector('.tab-btn[data-tab="inbox"]');
+        if (tab && freshTab) {
+          const count = tab.querySelector('.tab-count');
+          const freshCount = freshTab.querySelector('.tab-count');
+          if (count && freshCount) count.textContent = freshCount.textContent;
+          else if (count) count.remove();
+          else if (freshCount) tab.appendChild(document.importNode(freshCount, true));
+        }
+      })
+      .catch(function () {});
+  }
+
+  document.addEventListener('submit', function (e) {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement) ||
+        !form.hasAttribute('data-instant-report')) return;
+    e.preventDefault();
+    const submitter = e.submitter;
+    const body = new URLSearchParams(new FormData(form));
+    if (submitter && submitter.name) body.set(submitter.name, submitter.value);
+    const items = affectedItems(form, body.get('decision'));
+    const buttons = form.querySelectorAll('button');
+    buttons.forEach(function (b) { b.disabled = true; });
+    items.forEach(function (el) { el.hidden = true; });
+    if (form.closest('.inbox-item')) syncEmptyState();
+
+    fetch(form.action, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: body.toString(),
+    }).then(function (r) {
+      const isJson = (r.headers.get('content-type') || '').includes('json');
+      if (!isJson) throw new Error('Signed out? Reload the dashboard and try again.');
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) {
+          throw new Error((j && j.message) || ('Request failed (' + r.status + ')'));
+        }
+        items.forEach(function (el) { el.remove(); });
+        refreshTables();
+      });
+    }).catch(function (err) {
+      buttons.forEach(function (b) { b.disabled = false; });
+      items.forEach(function (el) { el.hidden = false; });
+      if (form.closest('.inbox-item')) syncEmptyState();
+      alert(err && err.message ? err.message : 'That did not go through.');
+    });
+  });
+})();
 ''';
 
   /// The scenes card's "Pull from GitHub" button and the line under it
@@ -17019,10 +17174,11 @@ window.lumaAskReason = function (form, message) {
     const list = data.failures || [];
     problemsBox.hidden = list.length === 0;
     if (!list.length) { problemList.innerHTML = ''; problemList.dataset.sig = ''; return; }
-    const busy = !!data.running || repairActive(data);
+    const repairing = repairActive(data);
+    const busy = !!data.running || repairing;
     // Polls come every 2s during a job; redrawing unchanged rows would drop
     // a text selection in the error the owner is copying.
-    const sig = JSON.stringify([busy, list]);
+    const sig = JSON.stringify([busy, repairing, list]);
     if (sig === problemList.dataset.sig) return;
     problemList.dataset.sig = sig;
     problemsCount.textContent = list.length + (list.length === 1 ? ' benchmark' : ' benchmarks');
@@ -17047,7 +17203,7 @@ window.lumaAskReason = function (form, message) {
         + (f.mode ? ' · during a “' + esc(f.mode) + '” render' : '') + '</div>'
         + '<div class="bn-problem-actions">'
         + '<button type="button" class="btn btn-ghost btn-sm" data-problem-render="' + esc(f.id) + '"' + (busy ? ' disabled' : '') + '>Re-render</button>'
-        + (f.repairable ? '<button type="button" class="btn btn-ghost btn-sm" data-problem-repair="' + esc(f.id) + '"' + (busy ? ' disabled' : '') + '>Repair</button>' : '')
+        + (f.repairable ? '<button type="button" class="btn btn-ghost btn-sm" data-problem-repair="' + esc(f.id) + '"' + (repairing ? ' disabled title="One repair at a time"' : '') + '>Repair</button>' : '')
         + '<button type="button" class="btn btn-ghost btn-sm" data-problem-copy="' + esc(f.id) + '">Copy error</button>'
         + '</div></div></details>';
     }).join('');
@@ -17148,7 +17304,7 @@ window.lumaAskReason = function (form, message) {
       const repair = repairs.find((r) => r.id === i.id);
       const repairControl = i.state === 'failed' && !i.id.startsWith('cathedral_')
         ? '<button type="button" class="btn btn-ghost btn-sm" data-repair-scene="' + esc(i.id) + '"'
-          + (running || repairing ? ' disabled' : '') + '>Repair</button>' : '';
+          + (repairing ? ' disabled title="One repair at a time"' : '') + '>Repair</button>' : '';
       const repairDetail = repair ? '<div style="margin-top:6px">' + esc(repair.detail)
         + (repair.costUsd != null ? ' · $' + Number(repair.costUsd).toFixed(4) : '') + '</div>' : '';
       const img = i.state === 'ok'
@@ -17601,6 +17757,11 @@ window.lumaAskReason = function (form, message) {
       });
     }
 
+    // A scene that answers but never draws a three.js camera is a 2D page
+    // (canvas, SVG, DOM): its banner is a shot of the page as it is, so
+    // there is nothing to frame. Keep asking quietly in case it is a 3D
+    // scene still sitting behind a start screen.
+    let noCameraAnswers = 0;
     function ping() {
       clearTimeout(pingTimer);
       ask('ping').then((r) => {
@@ -17610,9 +17771,15 @@ window.lumaAskReason = function (form, message) {
           stageMsg.hidden = true;
           drawModes();
           setStatus('Your camera — move it, then save.');
-        } else {
-          pingTimer = setTimeout(ping, 800);
+          return;
         }
+        if (r.noCamera && ++noCameraAnswers === 6) {
+          stageMsg.hidden = true;
+          setStatus('<span class="badge">no 3D camera</span> This scene has not drawn a '
+            + 'three.js camera. If it is a 2D page there is nothing to frame — its banner '
+            + 'is a shot of the page as it is. If it has a start screen, click through it.');
+        }
+        pingTimer = setTimeout(ping, noCameraAnswers >= 6 ? 1500 : 800);
       });
     }
 
@@ -17622,6 +17789,7 @@ window.lumaAskReason = function (form, message) {
       saved = null;
       mode = 'live';
       ready = false;
+      noCameraAnswers = 0;
       title.textContent = 'Frame ' + s.model;
       sub.textContent = s.id;
       stageMsg.hidden = false;

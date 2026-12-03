@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/features/chat/account/assistant_agents_view.dart';
@@ -117,7 +118,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Memory map'), findsOneWidget);
     expect(find.text('1 memory · 2 facts'), findsOneWidget);
-    expect(find.byType(CustomPaint), findsWidgets);
+    final graph = find.descendant(
+      of: find.byType(AssistantMemoryMapView),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is CustomPaint && widget.size == Size.infinite,
+      ),
+    );
+    late Offset graphOffset;
+    late double graphScale;
+    late Offset root;
+    expect(
+      graph,
+      paints
+        ..something((method, args) {
+          if (method != #translate) return false;
+          graphOffset = Offset(args[0] as double, args[1] as double);
+          return true;
+        })
+        ..something((method, args) {
+          if (method != #scale) return false;
+          graphScale = args[0] as double;
+          return true;
+        })
+        ..something((method, args) {
+          if (method != #drawCircle) return false;
+          root = args[0] as Offset;
+          return true;
+        }),
+    );
+    final rootPosition =
+        tester.getTopLeft(graph) + graphOffset + root * graphScale;
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    final selectionRing = paints
+      ..something(
+        (method, args) =>
+            method == #drawCircle &&
+            (args[2] as Paint).style == PaintingStyle.stroke,
+      );
+    expect(graph, isNot(selectionRing));
+    await mouse.addPointer(location: tester.getTopLeft(graph));
+    await mouse.moveTo(rootPosition);
+    await tester.pump();
+    expect(graph, isNot(selectionRing));
+    await mouse.removePointer();
+
+    await tester.tapAt(rootPosition);
+    await tester.pump();
+    expect(graph, selectionRing);
+    await tester.tapAt(rootPosition);
+    await tester.pump();
+    expect(graph, isNot(selectionRing));
+
     final legendChip = find.descendant(
       of: find.byType(AssistantMemoryMapView),
       matching: find.text('Hardware'),

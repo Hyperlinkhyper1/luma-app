@@ -4,6 +4,7 @@ import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/features/notes/note_document.dart';
 import 'package:luma/features/notes/note_editor.dart';
+import 'package:luma/features/notes/note_embeds.dart';
 import 'package:luma/features/notes/notes_page.dart';
 import 'package:luma/features/notes/notes_repository.dart';
 import 'package:luma/l10n/app_localizations.dart';
@@ -76,6 +77,57 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(NoteEditor), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the board switches between grid, list and compact tiles', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(
+      () => NotesRepository.instance.importData([
+        for (var i = 0; i < 8; i++)
+          Note(
+            id: '$i',
+            title: 'Note $i',
+            content: List.filled(10, 'line $i').join('\n'),
+            updatedAt: DateTime(2026, 1, i + 1),
+          ).toJson(),
+      ]),
+    );
+    await tester.pumpWidget(_app(const Size(1280, 800)));
+    await tester.pumpAndSettle();
+
+    double widthOf(String title) => tester
+        .getSize(
+          find
+              .ancestor(
+                of: find.text(title),
+                matching: find.byType(AnimatedContainer),
+              )
+              .first,
+        )
+        .width;
+
+    final gridWidth = widthOf('Note 0');
+    expect(gridWidth, 240);
+
+    await tester.tap(find.byKey(const ValueKey('notes-view-list')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(widthOf('Note 0'), greaterThan(gridWidth));
+    expect(find.text('line 0'), findsNWidgets(6));
+
+    await tester.tap(find.byKey(const ValueKey('notes-view-compact')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(widthOf('Note 0'), lessThan(gridWidth));
+    expect(find.text('line 0'), findsNWidgets(4));
+
+    await tester.tap(find.byKey(const ValueKey('notes-view-grid')));
+    await tester.pumpAndSettle();
+    expect(widthOf('Note 0'), gridWidth);
   });
 
   testWidgets('opening a note shows the document editor with real checkboxes', (
@@ -316,5 +368,128 @@ void main() {
     expect(normalizeNoteLink('javascript:alert(1)'), isNull);
     expect(normalizeNoteLink('file:///C:/x'), isNull);
     expect(normalizeNoteLink('   '), isNull);
+  });
+
+  testWidgets('Insert > Table adds a table that is typed into in place', (
+    tester,
+  ) async {
+    await openNote(tester, 'Tables', 'intro');
+    await tester.tap(find.text('Insert'));
+    await tester.pump();
+    await tester.tap(find.text('Table'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('note-table-size-2-3')));
+    await tester.pumpAndSettle();
+
+    final cells = find.descendant(
+      of: find.byType(NoteTableBlock),
+      matching: find.byType(TextField),
+    );
+    expect(cells, findsNWidgets(6));
+    FocusNode node(int i) => tester.widget<TextField>(cells.at(i)).focusNode!;
+    expect(node(0).hasFocus, isTrue);
+    expect(
+      tester.widget<QuillEditor>(find.byType(QuillEditor)).focusNode.hasFocus,
+      isFalse,
+    );
+
+    await tester.enterText(cells.at(0), 'Name');
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(node(1).hasFocus, isTrue);
+    await tester.enterText(cells.at(1), 'Age');
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Back to notes'));
+    await tester.pumpAndSettle();
+    final note = NotesRepository.instance.notes.single;
+    final lines = NoteDocument.parse(note.rich!);
+    expect(lines.first.text, 'intro');
+    final table = lines.firstWhere((l) => l.isEmbed).embed!.table!;
+    expect(table.rows, [
+      ['Name', 'Age', ''],
+      ['', '', ''],
+    ]);
+    expect(note.content.split('\n')[1], '[table: Name | Age | ;  |  | ]');
+    expect(find.text('Name'), findsOneWidget);
+  });
+
+  testWidgets('a picture shows on the page and its menu resizes it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const pixel =
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    final rich = NoteDocument.normalize([
+      {'insert': 'Photo\n'},
+      {
+        'insert': {'image': pixel},
+      },
+      {'insert': '\n'},
+    ]);
+    await tester.runAsync(
+      () => NotesRepository.instance.importData([
+        Note(
+          id: 'p',
+          title: 'Trip',
+          content: NoteDocument.plainText(rich),
+          updatedAt: DateTime(2026, 1, 1),
+          rich: rich,
+        ).toJson(),
+      ]),
+    );
+    await tester.pumpWidget(_app(const Size(1280, 800)));
+    await tester.pumpAndSettle();
+    expect(find.byType(NoteEmbedPreview), findsOneWidget);
+
+    await tester.tap(find.text('Trip'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final picture = find.descendant(
+      of: find.byType(QuillEditor),
+      matching: find.byType(Image),
+    );
+    expect(picture, findsOneWidget);
+    await tester.runAsync(
+      () => precacheImage(
+        tester.widget<Image>(picture).image,
+        tester.element(picture),
+      ),
+    );
+    await tester.pump();
+    expect(tester.getSize(picture).height, greaterThan(0));
+
+    await tester.tap(picture);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Medium'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Back to notes'));
+    await tester.pumpAndSettle();
+
+    final note = NotesRepository.instance.notes.single;
+    expect(note.content, 'Photo\n[image]');
+    final embed = NoteDocument.parse(note.rich!)[1].embed!;
+    expect(embed.data, pixel);
+    expect(embed.widthPercent, 50);
+  });
+
+  testWidgets('typing beside a picture moves the text to its own line', (
+    tester,
+  ) async {
+    const pixel =
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    final controller = await openNote(tester, 'Beside', 'a');
+    controller.updateSelection(
+      const TextSelection.collapsed(offset: 1),
+      ChangeSource.local,
+    );
+    controller.replaceText(1, 0, BlockEmbed.image(pixel), null);
+    await tester.pump();
+    await tester.pump();
+    final plain = controller.document.toPlainText();
+    expect(plain, 'a\n${Embed.kObjectReplacementCharacter}\n');
   });
 }

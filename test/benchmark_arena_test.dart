@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/app/widgets.dart';
 import 'package:luma/features/plugins/installed/ai_usage/tests/ai_benchmark.dart';
 import 'package:luma/features/plugins/installed/ai_usage/tests/ai_benchmark_repository.dart';
 import 'package:luma/features/plugins/installed/ai_usage/tests/arena/arena_leaderboard.dart';
@@ -508,6 +509,64 @@ void main() {
           tester.getCenter(find.text(label)).dy.round(),
       };
       expect(rows, hasLength(1));
+      expect(tester.takeException(), isNull);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('a sideways phone puts the buttons in a column on the right', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      tester.view.physicalSize = const Size(860, 400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LumaTheme.dark,
+          localizationsDelegates: L.localizationsDelegates,
+          supportedLocales: L.supportedLocales,
+          home: BenchmarkArenaPage(
+            kind: 'pagoda',
+            title: 'Pagoda',
+            contestants: contestants,
+            loadScene: (_) => Completer<ArenaScene>().future,
+            source: _FakeSharedSource([]),
+            random: Random(4),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      final labels = ['Left is better', 'Right is better', 'Tie', 'Skip'];
+      final centers = [
+        for (final l in labels)
+          tester.getCenter(
+            find.ancestor(
+              of: find.text(l),
+              matching: find.byWidgetPredicate(
+                (w) => w is LumaPrimaryButton || w is LumaGhostButton,
+              ),
+            ),
+          ),
+      ];
+      expect({for (final c in centers) c.dx.round()}, hasLength(1));
+      for (var i = 1; i < centers.length; i++) {
+        expect(centers[i].dy, greaterThan(centers[i - 1].dy));
+      }
+
+      final scenes = [
+        for (final element in find.byType(FutureBuilder<ArenaScene>).evaluate())
+          tester.getRect(find.byWidget(element.widget)),
+      ];
+      expect(scenes, hasLength(2));
+      expect(scenes[0].top, scenes[1].top);
+      expect(scenes[0].size, scenes[1].size);
+      expect(centers.first.dx, greaterThan(scenes[1].right));
+
+      await tester.tap(find.text('Left is better'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Next pair'), findsOneWidget);
       expect(tester.takeException(), isNull);
       debugDefaultTargetPlatformOverride = null;
     });

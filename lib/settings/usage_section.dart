@@ -85,6 +85,7 @@ class _UsageSectionState extends State<UsageSection> {
     final sync = SyncScope.of(context);
     final memory = AssistantMemoryScope.maybeOf(context);
     final plan = planById(settings.selectedPlanId);
+    final ai = !settings.noAi;
     return FutureBuilder<AiServerStatus?>(
       future: _status,
       builder: (context, snap) {
@@ -133,7 +134,7 @@ class _UsageSectionState extends State<UsageSection> {
               ],
             ),
             const SizedBox(height: 26),
-            if (status != null)
+            if (ai && status != null)
               Text(
                 headline,
                 style: TextStyle(
@@ -146,7 +147,9 @@ class _UsageSectionState extends State<UsageSection> {
             const SizedBox(height: 14),
             Divider(height: 1, color: luma.border),
             const SizedBox(height: 10),
-            if (loading)
+            if (!ai)
+              const SizedBox.shrink()
+            else if (loading)
               const _Loading()
             else if (status == null || shared == null)
               _Note(
@@ -225,15 +228,16 @@ class _UsageSectionState extends State<UsageSection> {
                                 .round(),
                     ),
                   ),
-                _ValueRow(
+                if (ai)
+                  _ValueRow(
                   label: t.assistantUsageMemoryStorage,
                   caption: t.assistantUsageMemoryStorageCaption,
                   value: formatStorageBytes(memory?.approximateBytes ?? 0),
                 ),
               ],
             ),
-            if (status != null) _Credits(balance: status.creditBalance),
-            if (widget.onOpenPlugin case final open?)
+            if (ai && status != null) _Credits(balance: status.creditBalance),
+            if (widget.onOpenPlugin case final open? when ai)
               StreamBuilder<List<InstalledPluginRecord>>(
                 stream: PluginScope.of(context).watchInstalled(),
                 builder: (context, installed) {

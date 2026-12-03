@@ -64,16 +64,19 @@ class ArenaVoteAction extends StatelessWidget {
       child: LumaGhostButton(
         label: t.aiArenaVoteAction,
         icon: Icons.how_to_vote_rounded,
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => BenchmarkArenaPage(
-              kind: kind,
-              title: title,
-              contestants: contestants,
-              loadScene: loadScene,
+        // On a phone the arena turns the screen sideways, so it goes over
+        // the shell's bottom bar instead of sharing the short side with it.
+        onTap: () =>
+            Navigator.of(context, rootNavigator: context.isPhoneForm).push(
+              MaterialPageRoute<void>(
+                builder: (_) => BenchmarkArenaPage(
+                  kind: kind,
+                  title: title,
+                  contestants: contestants,
+                  loadScene: loadScene,
+                ),
+              ),
             ),
-          ),
-        ),
       ),
     );
   }
@@ -170,13 +173,51 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
 
   bool get _unlocked => _countedVotes >= _needed;
 
+  /// Whether this page locked a phone to landscape, so [dispose] knows to
+  /// hand the orientation and system bars back.
+  bool _rotated = false;
+
+  bool get _mobile {
+    final platform = Theme.of(context).platform;
+    return platform == TargetPlatform.android || platform == TargetPlatform.iOS;
+  }
+
+  /// A phone held sideways: two big scenes next to each other and the vote
+  /// buttons stacked in a column on the right.
+  bool _landscapePhone(BuildContext context) =>
+      _mobile &&
+      context.isPhoneForm &&
+      MediaQuery.orientationOf(context) == Orientation.landscape;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
+    HardwareKeyboard.instance.addHandler(_onHardwareKey);
+    if (_mobile && context.isPhoneForm) {
+      _rotated = true;
+      SystemChrome.setPreferredOrientations(const [
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]);
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    }
     _source = widget.source ?? _defaultSource();
     _load(first: true);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onHardwareKey);
+    if (_rotated) {
+      SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+      SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.manual,
+        overlays: SystemUiOverlay.values,
+      );
+    }
+    super.dispose();
   }
 
   ArenaVoteSource _defaultSource() {
@@ -462,12 +503,46 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
     final luma = context.luma;
     final t = L.of(context);
     final hasMine = _board.mine.isNotEmpty;
+    final landscape = _landscapePhone(context);
+    final tabs = LumaSegmentedTabs(
+      tabs: [t.aiArenaTabVote, t.aiArenaTabLeaderboard],
+      selectedIndex: _tab,
+      onSelect: _selectTab,
+    );
+    final progress = _ProgressPill(
+      done: _countedVotes,
+      needed: _needed,
+      unlocked: _unlocked,
+      mine: _source.shared ? _myVotes : null,
+    );
+    final showHeader = _loaded && _loadError == null;
     return Scaffold(
       backgroundColor: luma.background,
       appBar: AppBar(
         backgroundColor: luma.background,
         elevation: 0,
-        title: Text(t.aiArenaTitle(widget.title)),
+        toolbarHeight: landscape ? 50 : null,
+        titleSpacing: landscape ? 0 : null,
+        // Sideways the screen is short, so the tabs and the vote count move
+        // up into the bar instead of taking a row of their own.
+        title: landscape && showHeader
+            ? Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      t.aiArenaTitle(widget.title),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 16),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  tabs,
+                  const SizedBox(width: 16),
+                  Flexible(child: progress),
+                ],
+              )
+            : Text(t.aiArenaTitle(widget.title)),
         actions: [
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert_rounded),
@@ -513,31 +588,25 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 16,
-                    runSpacing: 8,
-                    children: [
-                      LumaSegmentedTabs(
-                        tabs: [t.aiArenaTabVote, t.aiArenaTabLeaderboard],
-                        selectedIndex: _tab,
-                        onSelect: _selectTab,
-                      ),
-                      _ProgressPill(
-                        done: _countedVotes,
-                        needed: _needed,
-                        unlocked: _unlocked,
-                        mine: _source.shared ? _myVotes : null,
-                      ),
-                    ],
+                if (!landscape)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 16,
+                      runSpacing: 8,
+                      children: [tabs, progress],
+                    ),
                   ),
-                ),
                 if (!_source.shared)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                    padding: EdgeInsets.fromLTRB(
+                      landscape ? 12 : 20,
+                      0,
+                      landscape ? 12 : 20,
+                      landscape ? 6 : 12,
+                    ),
                     child: Row(
                       children: [
                         Icon(
@@ -600,7 +669,8 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
         ),
       );
     }
-    final phone = context.isPhoneWidth;
+    final landscape = _landscapePhone(context);
+    final phone = context.isPhoneWidth && !landscape;
     final voted = _voted;
     final labels = [t.aiArenaModelA, t.aiArenaModelB];
     final sides = [
@@ -611,6 +681,7 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
             label: labels[index],
             benchmark: _byId[id]!,
             loadScene: () => _scene(id),
+            onKey: _onSceneKey,
             onReport: _reporting || _reportedHere.contains(id)
                 ? null
                 : () => _report(
@@ -625,47 +696,173 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
               ArenaOutcome.right => index == 1,
             },
             tie: voted == ArenaOutcome.tie,
+            compact: landscape,
           ),
         ),
     ];
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
-            _vote(ArenaOutcome.left),
-        const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
-            _vote(ArenaOutcome.right),
-        const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
-            _vote(ArenaOutcome.tie),
-        const SingleActivator(LogicalKeyboardKey.enter): () {
-          if (_voted != null) _nextPair();
-        },
-      },
-      child: Focus(
-        autofocus: true,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+    final Widget body = landscape
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                sides[0],
+                const SizedBox(width: 10),
+                sides[1],
+                const SizedBox(width: 10),
+                SizedBox(width: 156, child: _voteColumn(context)),
+              ],
+            ),
+          )
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  t.aiArenaBlindHint,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: luma.textSecondary, fontSize: 13),
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: Flex(
+                    direction: phone ? Axis.vertical : Axis.horizontal,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      sides[0],
+                      const SizedBox.square(dimension: 14),
+                      sides[1],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _voteBar(context),
+              ],
+            ),
+          );
+    return body;
+  }
+
+  /// The vote shortcuts. Heard through [HardwareKeyboard] rather than a
+  /// focused [CallbackShortcuts], which went deaf whenever Flutter focus
+  /// moved elsewhere (the tabs, the menu, a closed dialog); presses made
+  /// while a scene holds the keyboard arrive through [_onSceneKey].
+  bool _onHardwareKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+    final keyboard = HardwareKeyboard.instance;
+    if (keyboard.isShiftPressed ||
+        keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isMetaPressed) {
+      return false;
+    }
+    final key = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowLeft => 'ArrowLeft',
+      LogicalKeyboardKey.arrowRight => 'ArrowRight',
+      LogicalKeyboardKey.arrowDown => 'ArrowDown',
+      LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter => 'Enter',
+      _ => null,
+    };
+    if (key == null) return false;
+    final focused = FocusManager.instance.primaryFocus?.context;
+    if (focused != null &&
+        focused.findAncestorWidgetOfExactType<EditableText>() != null) {
+      return false;
+    }
+    return _shortcut(key);
+  }
+
+  void _onSceneKey(String key) => _shortcut(key);
+
+  bool _shortcut(String key) {
+    if (!mounted || !_loaded || _loadError != null || _tab != 0) return false;
+    if (_pair == null || !BenchmarkWebview.supported) return false;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+    if (!TickerMode.valuesOf(context).enabled) return false;
+    switch (key) {
+      case 'ArrowLeft':
+        _vote(ArenaOutcome.left);
+      case 'ArrowRight':
+        _vote(ArenaOutcome.right);
+      case 'ArrowDown':
+        _vote(ArenaOutcome.tie);
+      case 'Enter':
+        if (_voted == null) return false;
+        _nextPair();
+      default:
+        return false;
+    }
+    return true;
+  }
+
+  /// The vote buttons for a phone held sideways: stacked on top of each
+  /// other beside the scenes, centred in the height the scenes take. The
+  /// blind hint sits above them, since there's no room over the scenes.
+  Widget _voteColumn(BuildContext context) {
+    final t = L.of(context);
+    final luma = context.luma;
+    const gap = SizedBox(height: 8);
+    final buttons = _voted != null
+        ? [
+            LumaPrimaryButton(
+              label: t.aiArenaNextPair,
+              icon: Icons.arrow_forward_rounded,
+              expand: true,
+              onTap: _nextPair,
+            ),
+            gap,
+            LumaGhostButton(
+              label: t.aiArenaUndo,
+              icon: Icons.undo_rounded,
+              expand: true,
+              onTap: _undo,
+            ),
+          ]
+        : [
+            LumaPrimaryButton(
+              label: t.aiArenaLeftBetter,
+              icon: Icons.arrow_back_rounded,
+              expand: true,
+              onTap: () => _vote(ArenaOutcome.left),
+            ),
+            gap,
+            LumaPrimaryButton(
+              label: t.aiArenaRightBetter,
+              icon: Icons.arrow_forward_rounded,
+              expand: true,
+              onTap: () => _vote(ArenaOutcome.right),
+            ),
+            gap,
+            LumaGhostButton(
+              label: t.aiArenaTie,
+              icon: Icons.drag_handle_rounded,
+              expand: true,
+              onTap: () => _vote(ArenaOutcome.tie),
+            ),
+            gap,
+            LumaGhostButton(
+              label: t.aiArenaSkip,
+              icon: Icons.skip_next_rounded,
+              expand: true,
+              onTap: _nextPair,
+            ),
+          ];
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
                 t.aiArenaBlindHint,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: luma.textSecondary, fontSize: 13),
+                style: TextStyle(color: luma.textSecondary, fontSize: 11.5),
               ),
               const SizedBox(height: 12),
-              Expanded(
-                child: Flex(
-                  direction: phone ? Axis.vertical : Axis.horizontal,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    sides[0],
-                    const SizedBox.square(dimension: 14),
-                    sides[1],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              _voteBar(context),
+              ...buttons,
             ],
           ),
         ),
@@ -848,13 +1045,17 @@ class _ProgressPill extends StatelessWidget {
           Icon(Icons.leaderboard_rounded, size: 16, color: luma.accent),
           const SizedBox(width: 6),
         ],
-        Text(
-          label,
-          style: TextStyle(
-            color: luma.textSecondary,
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            fontFeatures: const [FontFeature.tabularFigures()],
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: luma.textSecondary,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ),
       ],
@@ -871,18 +1072,27 @@ class _ArenaSide extends StatefulWidget {
     required this.benchmark,
     required this.loadScene,
     required this.onReport,
+    this.onKey,
     required this.revealed,
     required this.won,
     required this.tie,
+    this.compact = false,
   });
 
   final String label;
   final AiBenchmark benchmark;
   final Future<ArenaScene> Function() loadScene;
   final VoidCallback? onReport;
+
+  /// An arrow or Enter pressed while this scene had the keyboard.
+  final ValueChanged<String>? onKey;
   final bool revealed;
   final bool? won;
   final bool tie;
+
+  /// A phone held sideways: a slimmer header and an icon-only report
+  /// button, so the scene keeps as much of the short side as it can.
+  final bool compact;
 
   @override
   State<_ArenaSide> createState() => _ArenaSideState();
@@ -920,8 +1130,8 @@ class _ArenaSideState extends State<_ArenaSide> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            height: 46,
-            padding: const EdgeInsets.only(left: 14, right: 6),
+            height: widget.compact ? 38 : 46,
+            padding: EdgeInsets.only(left: widget.compact ? 10 : 14, right: 6),
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: luma.border)),
             ),
@@ -971,11 +1181,20 @@ class _ArenaSideState extends State<_ArenaSide> {
                     ),
                   ),
                 ],
-                TextButton.icon(
-                  icon: const Icon(Icons.outlined_flag_rounded, size: 18),
-                  label: Text(t.aiArenaReport),
-                  onPressed: widget.onReport,
-                ),
+                if (widget.compact)
+                  IconButton(
+                    icon: const Icon(Icons.outlined_flag_rounded, size: 18),
+                    tooltip: t.aiArenaReport,
+                    visualDensity: VisualDensity.compact,
+                    color: luma.accent,
+                    onPressed: widget.onReport,
+                  )
+                else
+                  TextButton.icon(
+                    icon: const Icon(Icons.outlined_flag_rounded, size: 18),
+                    label: Text(t.aiArenaReport),
+                    onPressed: widget.onReport,
+                  ),
               ],
             ),
           ),
@@ -1020,6 +1239,7 @@ class _ArenaSideState extends State<_ArenaSide> {
                         path: scene.path,
                         assetPath: scene.assetPath,
                         useWorkshopAwp: scene.useWorkshopAwp,
+                        onKey: widget.onKey,
                         onLoaded: () {
                           if (mounted) setState(() => _loading = false);
                         },

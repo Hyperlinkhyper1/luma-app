@@ -1208,6 +1208,12 @@ class LZh extends L {
   String get settingsAmericanGpaSub => '在“学校”插件中使用美国 4.0 GPA 制度，而不是荷兰 1-10 分制。';
 
   @override
+  String get settingsNoAi => '不使用 AI';
+
+  @override
+  String get settingsNoAiSub => '隐藏所有使用 AI 的功能：助手、AI 插件以及其他页面中的 AI 按钮。';
+
+  @override
   String get settingsAiAssistant => 'AI 助手';
 
   @override
@@ -1771,6 +1777,43 @@ class LZh extends L {
   String get assistantReplyHint => '回复 luma…';
 
   @override
+  String get assistantVoiceStart => '语音输入消息';
+
+  @override
+  String get assistantVoiceStop => '停止并输入我说的话';
+
+  @override
+  String get assistantVoiceCancel => '丢弃录音';
+
+  @override
+  String assistantVoiceListening(String elapsed) {
+    return '正在聆听… $elapsed · 说完后点击停止';
+  }
+
+  @override
+  String get assistantVoiceTranscribing => '正在记下你说的话…';
+
+  @override
+  String get assistantVoiceNoPermission => '语音输入需要麦克风权限。';
+
+  @override
+  String get assistantVoiceRecordFailed => '无法录音：未找到可用的麦克风。';
+
+  @override
+  String get assistantVoiceNothingHeard => '没有听到声音。请靠近麦克风再试一次。';
+
+  @override
+  String get assistantVoiceSignIn => '请登录已获批准的 luma 账户以使用语音输入。';
+
+  @override
+  String get assistantVoiceOffline => '无法连接 luma 服务器。请检查网络后重试。';
+
+  @override
+  String assistantVoiceFailed(int code) {
+    return '无法转写这段录音（错误 $code）。';
+  }
+
+  @override
   String get assistantOutOfMessages => '你的消息次数暂时用完了';
 
   @override
@@ -2136,6 +2179,9 @@ class LZh extends L {
 
   @override
   String get assistantMemoryUse => '使用记忆';
+
+  @override
+  String get assistantMemorySaveUnconfirmed => '我无法确认这条信息是否已存入记忆。';
 
   @override
   String get assistantMemoryUseHint => '让助手在不同对话之间记住关于你的信息，并在有帮助时使用。';
@@ -8568,6 +8614,15 @@ class LZh extends L {
   String get notesEmptyHint => '你添加的笔记会显示在这里';
 
   @override
+  String get notesViewGrid => '网格视图';
+
+  @override
+  String get notesViewList => '列表视图';
+
+  @override
+  String get notesViewCompact => '紧凑视图';
+
+  @override
   String get notesListItem => '列表项';
 
   @override
@@ -8771,6 +8826,68 @@ class LZh extends L {
 
   @override
   String get notesEditorSymbol => '符号';
+
+  @override
+  String get notesEditorPicture => '图片';
+
+  @override
+  String get notesEditorPictureTooltip => '插入 PNG 或 JPEG 图片';
+
+  @override
+  String get notesEditorPictureUnreadable => '无法打开该图片。';
+
+  @override
+  String get notesEditorPictureSmall => '小';
+
+  @override
+  String get notesEditorPictureMedium => '中';
+
+  @override
+  String get notesEditorPictureLarge => '大';
+
+  @override
+  String get notesEditorPictureFullWidth => '全宽';
+
+  @override
+  String get notesEditorRemovePicture => '删除图片';
+
+  @override
+  String get notesEditorTable => '表格';
+
+  @override
+  String get notesEditorInsertTable => '插入表格';
+
+  @override
+  String notesEditorTableSize(int rows, int columns) {
+    return '$rows × $columns 表格';
+  }
+
+  @override
+  String get notesEditorTableOptions => '表格选项';
+
+  @override
+  String get notesEditorTableRowAbove => '在上方插入行';
+
+  @override
+  String get notesEditorTableRowBelow => '在下方插入行';
+
+  @override
+  String get notesEditorTableColumnLeft => '在左侧插入列';
+
+  @override
+  String get notesEditorTableColumnRight => '在右侧插入列';
+
+  @override
+  String get notesEditorTableDeleteRow => '删除行';
+
+  @override
+  String get notesEditorTableDeleteColumn => '删除列';
+
+  @override
+  String get notesEditorTableHeaderRow => '标题行';
+
+  @override
+  String get notesEditorTableDelete => '删除表格';
 
   @override
   String get notesEditorInlineCode => '行内代码';
@@ -40927,6 +41044,53 @@ class LZh extends L {
   String get assistantProjectHowDelete => '删除项目后，其聊天和文件仍会保留。';
 
   @override
+  String get assistantProjectNotes => '项目笔记';
+
+  @override
+  String get assistantProjectNotesEmpty =>
+      '添加背景、需求或助手应该知道的任何内容。此项目中的每个聊天都会读取这些笔记。';
+
+  @override
+  String get assistantProjectNotesHint => '无论记忆设置如何，笔记都会随此项目中的每个聊天一起发送。';
+
+  @override
+  String get assistantProjectAddNote => '添加笔记';
+
+  @override
+  String get assistantProjectNewNote => '新建笔记';
+
+  @override
+  String get assistantProjectEditNote => '编辑笔记';
+
+  @override
+  String get assistantProjectDeleteNote => '删除笔记';
+
+  @override
+  String get assistantProjectNoteTitle => '标题';
+
+  @override
+  String get assistantProjectNoteBody => '笔记';
+
+  @override
+  String get assistantProjectNoteBodyHint => '背景、需求、链接、截止日期…';
+
+  @override
+  String get assistantProjectNoteUntitled => '未命名笔记';
+
+  @override
+  String get assistantProjectHowNotes => '你在这里添加的笔记会被此项目中的每个聊天读取。';
+
+  @override
+  String assistantProjectNoteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 条笔记',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get assistantProjectNoArtifactsTitle => '暂无产出文件';
 
   @override
@@ -41126,6 +41290,36 @@ class LZh extends L {
 
   @override
   String get assistantPreviewWorking => '正在处理文件…';
+
+  @override
+  String get assistantPicturePanelTitle => '图片';
+
+  @override
+  String assistantPictureEditingWith(String model, String elapsed) {
+    return '正在用 $model 编辑 · $elapsed';
+  }
+
+  @override
+  String assistantPictureDrawingWith(String model, String elapsed) {
+    return '正在用 $model 绘制 · $elapsed';
+  }
+
+  @override
+  String get assistantPictureFailedStatus => '无法生成图片';
+
+  @override
+  String assistantPictureVersionOf(int current, int total) {
+    return '第 $current 版，共 $total 版';
+  }
+
+  @override
+  String get assistantPictureCompare => '与之前对比';
+
+  @override
+  String get assistantPictureBefore => '之前';
+
+  @override
+  String get assistantPictureAfter => '之后';
 
   @override
   String get assistantPreviewReadingOutline => '正在阅读大纲';
@@ -41786,4 +41980,73 @@ class LZh extends L {
   @override
   String get sceneAirlineTycoonStandingHelp =>
       '航空公司会为每个航班打分。准时且乘客满意的航班会提高信誉和报酬。取消、未安排或延误的航班会降低信誉，低于 25% 时航空公司将停止签约，直到淡忘为止。';
+
+  @override
+  String get notesAiTooltip => 'AI 助手：撰写文字和排版';
+
+  @override
+  String get notesAiTitle => 'AI 助手';
+
+  @override
+  String get notesAiLimitHint => '使用你的助手模型，并计入你的 AI 额度。';
+
+  @override
+  String get notesAiNewChat => '新对话';
+
+  @override
+  String get notesAiEmpty => '可以让它写新内容、改写、总结、做表格或排版整篇笔记。助手可以读取这篇笔记。';
+
+  @override
+  String get notesAiPromptHint => '让 AI 撰写或修改内容…';
+
+  @override
+  String notesAiSelection(String text) {
+    return '使用所选内容：$text';
+  }
+
+  @override
+  String get notesAiWriting => '正在撰写…';
+
+  @override
+  String get notesAiInsert => '插入';
+
+  @override
+  String get notesAiReplaceSelection => '替换所选内容';
+
+  @override
+  String get notesAiReplaceNote => '替换整篇笔记';
+
+  @override
+  String get notesAiInserted => '已添加到笔记';
+
+  @override
+  String get notesAiUnavailable =>
+      '要在笔记中使用 AI，请登录已获批准的 luma 账户，或在助手设置中添加你自己的 API 密钥。';
+
+  @override
+  String get notesAiActionContinue => '继续写';
+
+  @override
+  String get notesAiActionSummarize => '总结';
+
+  @override
+  String get notesAiActionImprove => '润色文字';
+
+  @override
+  String get notesAiActionFix => '修正拼写和语法';
+
+  @override
+  String get notesAiActionShorter => '缩短';
+
+  @override
+  String get notesAiActionFormat => '格式与排版';
+
+  @override
+  String get notesAiActionOutline => '拟一个提纲';
+
+  @override
+  String get notesAiActionTable => '做成表格';
+
+  @override
+  String get notesAiActionChecklist => '转成清单';
 }

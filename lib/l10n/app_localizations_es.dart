@@ -1285,6 +1285,13 @@ class LEs extends L {
       'Usa el sistema GPA estadounidense de 4.0 en el plugin de Escuela en lugar de la escala holandesa de 1-10.';
 
   @override
+  String get settingsNoAi => 'Sin IA';
+
+  @override
+  String get settingsNoAiSub =>
+      'Oculta todas las funciones que usan IA: el Asistente, los plugins de IA y los botones de IA de otras páginas.';
+
+  @override
   String get settingsAiAssistant => 'Asistente IA';
 
   @override
@@ -1858,6 +1865,48 @@ class LEs extends L {
   String get assistantReplyHint => 'Responder a luma…';
 
   @override
+  String get assistantVoiceStart => 'Dicta tu mensaje';
+
+  @override
+  String get assistantVoiceStop => 'Detener y escribir lo que dije';
+
+  @override
+  String get assistantVoiceCancel => 'Descartar grabación';
+
+  @override
+  String assistantVoiceListening(String elapsed) {
+    return 'Escuchando… $elapsed · pulsa detener cuando termines';
+  }
+
+  @override
+  String get assistantVoiceTranscribing => 'Escribiendo lo que dijiste…';
+
+  @override
+  String get assistantVoiceNoPermission =>
+      'luma necesita acceso al micrófono para el dictado por voz.';
+
+  @override
+  String get assistantVoiceRecordFailed =>
+      'No se pudo grabar: no se encontró ningún micrófono que funcione.';
+
+  @override
+  String get assistantVoiceNothingHeard =>
+      'No se oyó nada. Inténtalo de nuevo un poco más cerca del micrófono.';
+
+  @override
+  String get assistantVoiceSignIn =>
+      'Inicia sesión con una cuenta de luma aprobada para usar el dictado por voz.';
+
+  @override
+  String get assistantVoiceOffline =>
+      'No se pudo conectar con el servidor de luma. Revisa tu conexión e inténtalo de nuevo.';
+
+  @override
+  String assistantVoiceFailed(int code) {
+    return 'No se pudo transcribir esta grabación (error $code).';
+  }
+
+  @override
   String get assistantOutOfMessages => 'Te has quedado sin mensajes por ahora';
 
   @override
@@ -2241,6 +2290,10 @@ class LEs extends L {
 
   @override
   String get assistantMemoryUse => 'Usar la memoria';
+
+  @override
+  String get assistantMemorySaveUnconfirmed =>
+      'No pude confirmar que esto se guardara en la memoria.';
 
   @override
   String get assistantMemoryUseHint =>
@@ -9121,6 +9174,15 @@ class LEs extends L {
   String get notesEmptyHint => 'Las notas que añadas aparecerán aquí';
 
   @override
+  String get notesViewGrid => 'Vista de cuadrícula';
+
+  @override
+  String get notesViewList => 'Vista de lista';
+
+  @override
+  String get notesViewCompact => 'Vista compacta';
+
+  @override
   String get notesListItem => 'Elemento de lista';
 
   @override
@@ -9328,6 +9390,68 @@ class LEs extends L {
 
   @override
   String get notesEditorSymbol => 'Símbolo';
+
+  @override
+  String get notesEditorPicture => 'Imagen';
+
+  @override
+  String get notesEditorPictureTooltip => 'Insertar una imagen PNG o JPEG';
+
+  @override
+  String get notesEditorPictureUnreadable => 'No se pudo abrir esa imagen.';
+
+  @override
+  String get notesEditorPictureSmall => 'Pequeña';
+
+  @override
+  String get notesEditorPictureMedium => 'Mediana';
+
+  @override
+  String get notesEditorPictureLarge => 'Grande';
+
+  @override
+  String get notesEditorPictureFullWidth => 'Ancho completo';
+
+  @override
+  String get notesEditorRemovePicture => 'Quitar imagen';
+
+  @override
+  String get notesEditorTable => 'Tabla';
+
+  @override
+  String get notesEditorInsertTable => 'Insertar tabla';
+
+  @override
+  String notesEditorTableSize(int rows, int columns) {
+    return 'Tabla de $rows × $columns';
+  }
+
+  @override
+  String get notesEditorTableOptions => 'Opciones de tabla';
+
+  @override
+  String get notesEditorTableRowAbove => 'Insertar fila arriba';
+
+  @override
+  String get notesEditorTableRowBelow => 'Insertar fila abajo';
+
+  @override
+  String get notesEditorTableColumnLeft => 'Insertar columna a la izquierda';
+
+  @override
+  String get notesEditorTableColumnRight => 'Insertar columna a la derecha';
+
+  @override
+  String get notesEditorTableDeleteRow => 'Eliminar fila';
+
+  @override
+  String get notesEditorTableDeleteColumn => 'Eliminar columna';
+
+  @override
+  String get notesEditorTableHeaderRow => 'Fila de encabezado';
+
+  @override
+  String get notesEditorTableDelete => 'Eliminar tabla';
 
   @override
   String get notesEditorInlineCode => 'Código en línea';
@@ -43372,6 +43496,58 @@ class LEs extends L {
       'Eliminar el proyecto conserva sus chats y archivos.';
 
   @override
+  String get assistantProjectNotes => 'Notas del proyecto';
+
+  @override
+  String get assistantProjectNotesEmpty =>
+      'Añade contexto, requisitos o cualquier cosa que el asistente deba saber. Todos los chats de este proyecto leen estas notas.';
+
+  @override
+  String get assistantProjectNotesHint =>
+      'Las notas se envían con cada chat de este proyecto, sea cual sea el ajuste de memoria.';
+
+  @override
+  String get assistantProjectAddNote => 'Añadir nota';
+
+  @override
+  String get assistantProjectNewNote => 'Nueva nota';
+
+  @override
+  String get assistantProjectEditNote => 'Editar nota';
+
+  @override
+  String get assistantProjectDeleteNote => 'Eliminar nota';
+
+  @override
+  String get assistantProjectNoteTitle => 'Título';
+
+  @override
+  String get assistantProjectNoteBody => 'Nota';
+
+  @override
+  String get assistantProjectNoteBodyHint =>
+      'Contexto, requisitos, enlaces, plazos…';
+
+  @override
+  String get assistantProjectNoteUntitled => 'Nota sin título';
+
+  @override
+  String get assistantProjectHowNotes =>
+      'Todos los chats de este proyecto leen las notas que añadas aquí.';
+
+  @override
+  String assistantProjectNoteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notas',
+      one: '1 nota',
+      zero: 'Sin notas',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get assistantProjectNoArtifactsTitle => 'Aún no hay artefactos';
 
   @override
@@ -43584,6 +43760,36 @@ class LEs extends L {
 
   @override
   String get assistantPreviewWorking => 'Trabajando en el archivo…';
+
+  @override
+  String get assistantPicturePanelTitle => 'Imagen';
+
+  @override
+  String assistantPictureEditingWith(String model, String elapsed) {
+    return 'Editando con $model · $elapsed';
+  }
+
+  @override
+  String assistantPictureDrawingWith(String model, String elapsed) {
+    return 'Dibujando con $model · $elapsed';
+  }
+
+  @override
+  String get assistantPictureFailedStatus => 'No se pudo crear la imagen';
+
+  @override
+  String assistantPictureVersionOf(int current, int total) {
+    return 'Versión $current de $total';
+  }
+
+  @override
+  String get assistantPictureCompare => 'Comparar con el antes';
+
+  @override
+  String get assistantPictureBefore => 'Antes';
+
+  @override
+  String get assistantPictureAfter => 'Después';
 
   @override
   String get assistantPreviewReadingOutline => 'Leyendo el esquema';
@@ -44277,4 +44483,75 @@ class LEs extends L {
   @override
   String get sceneAirlineTycoonStandingHelp =>
       'Las aerolíneas valoran cada vuelo. Los vuelos puntuales y con pasajeros contentos suben su reputación y lo que pagan. Los vuelos cancelados, sin planificar o con retraso la bajan, y por debajo del 25% la aerolínea deja de firmar hasta que lo olvide.';
+
+  @override
+  String get notesAiTooltip => 'Asistente de IA: escribir y maquetar texto';
+
+  @override
+  String get notesAiTitle => 'Asistente de IA';
+
+  @override
+  String get notesAiLimitHint =>
+      'Usa el modelo de tu Asistente y cuenta para tu límite de IA.';
+
+  @override
+  String get notesAiNewChat => 'Nuevo chat';
+
+  @override
+  String get notesAiEmpty =>
+      'Pide texto nuevo, una reescritura, un resumen, una tabla o toda una maquetación. El asistente puede leer esta nota.';
+
+  @override
+  String get notesAiPromptHint => 'Pide a la IA que escriba o cambie algo…';
+
+  @override
+  String notesAiSelection(String text) {
+    return 'Con la selección: $text';
+  }
+
+  @override
+  String get notesAiWriting => 'Escribiendo…';
+
+  @override
+  String get notesAiInsert => 'Insertar';
+
+  @override
+  String get notesAiReplaceSelection => 'Reemplazar selección';
+
+  @override
+  String get notesAiReplaceNote => 'Reemplazar nota';
+
+  @override
+  String get notesAiInserted => 'Añadido a la nota';
+
+  @override
+  String get notesAiUnavailable =>
+      'Para usar la IA en las notas, inicia sesión con una cuenta de luma aprobada o añade tu propia clave de API en los ajustes del Asistente.';
+
+  @override
+  String get notesAiActionContinue => 'Seguir escribiendo';
+
+  @override
+  String get notesAiActionSummarize => 'Resumir';
+
+  @override
+  String get notesAiActionImprove => 'Mejorar redacción';
+
+  @override
+  String get notesAiActionFix => 'Corregir ortografía';
+
+  @override
+  String get notesAiActionShorter => 'Acortar';
+
+  @override
+  String get notesAiActionFormat => 'Dar formato';
+
+  @override
+  String get notesAiActionOutline => 'Crear un esquema';
+
+  @override
+  String get notesAiActionTable => 'Hacer una tabla';
+
+  @override
+  String get notesAiActionChecklist => 'Convertir en lista';
 }

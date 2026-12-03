@@ -1,13 +1,16 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../assistant_files.dart';
+import '../chat_usage.dart' show chatImagePathOf;
 import '../data/chat_repository.dart';
 import '../providers/ai_client.dart';
+import '../stock_images.dart';
 import 'office_authoring_prompt.dart';
 import 'office_document.dart';
 import 'office_export.dart';
@@ -20,10 +23,14 @@ class AssistantPreviewFile {
     required this.path,
     required this.name,
     this.artifactId,
+    this.conversationId,
   });
   final String path;
   final String name;
   final int? artifactId;
+
+  /// The chat the file belongs to; null when no chat owns it.
+  final int? conversationId;
 
   String get extension => p.extension(name).replaceFirst('.', '').toLowerCase();
   OfficeKind? get officeKind => officeKindOf(name);
@@ -41,6 +48,71 @@ class OfficeSession {
   String? saveError;
 }
 
+/// A picture the Assistant is drawing right now.
+class PictureDrawing {
+  const PictureDrawing({
+    required this.job,
+    required this.prompt,
+    required this.editing,
+    required this.pro,
+    required this.startedAt,
+    this.reference,
+  });
+  final int job;
+  final String prompt;
+
+  /// True when the picture model gets an earlier picture or an uploaded
+  /// one to change, rather than drawing from the prompt alone.
+  final bool editing;
+  final bool pro;
+  final DateTime startedAt;
+
+  /// The picture the user attached to change, when there is one. Without
+  /// it the newest version of the chat is what is being changed.
+  final Uint8List? reference;
+}
+
+/// The chat's pictures as the preview panel shows them: every version so
+/// far, the one picked, and the one being drawn.
+class PictureStudio {
+  PictureStudio({
+    required this.conversationId,
+    required this.versions,
+    required this.selected,
+    this.drawing,
+  });
+
+  final int conversationId;
+
+  /// Paths of the chat's pictures on this device, oldest first.
+  final List<String> versions;
+  int selected;
+  PictureDrawing? drawing;
+
+  /// Why the last picture could not be drawn.
+  String? error;
+
+  /// The picture each version was made from, when that was an upload
+  /// rather than the version before it.
+  final Map<String, Uint8List> references = {};
+
+  /// Set to the newest version's path when it just arrived, so the panel
+  /// reveals it over what was there before, once.
+  String? justDrawn;
+
+  String? get selectedPath =>
+      selected >= 0 && selected < versions.length ? versions[selected] : null;
+
+  /// What the picture at [index] was made from: the upload it changed, or
+  /// the version before it.
+  ImageProvider? beforeOf(int index) {
+    if (index < 0 || index >= versions.length) return null;
+    final reference = references[versions[index]];
+    if (reference != null) return MemoryImage(reference);
+    return index == 0 ? null : FileImage(File(versions[index - 1]));
+  }
+}
+
 /// Builds Word, PowerPoint and Excel files a few blocks at a time through
 /// three Assistant tools, and holds what the preview panel shows: the open
 /// file, the document behind it and where the model is reading or writing.
@@ -48,11 +120,16 @@ class OfficeSession {
 /// Each edit is written straight to disk, with a `.luma.json` sidecar that
 /// keeps the editable structure so a later turn can read and change the file.
 class AssistantWorkbench extends ChangeNotifier {
-  AssistantWorkbench(this.repository, {Future<Directory> Function()? directory})
-    : _directory = directory ?? _defaultDirectory;
+  AssistantWorkbench(
+    this.repository, {
+    Future<Directory> Function()? directory,
+    StockImageSource? stockImages,
+  }) : _directory = directory ?? _defaultDirectory,
+       _stockImages = stockImages ?? OpenverseStockImages();
 
   final ChatRepository repository;
   final Future<Directory> Function() _directory;
+  final StockImageSource _stockImages;
 
   static Future<Directory> _defaultDirectory() async => Directory(
     p.join(
@@ -68,6 +145,10 @@ class AssistantWorkbench extends ChangeNotifier {
 
   static String sidecarPath(String path) => '$path.luma.json';
 
+  /// The folder beside a Word document that keeps its pictures, named by
+  /// [DocBlock.src].
+  static String imagesDir(String path) => '$path.images';
+
   final Map<int, OfficeSession> _sessions = {};
 
   AssistantPreviewFile? _file;
@@ -76,8 +157,28 @@ class AssistantWorkbench extends ChangeNotifier {
   bool _modelActive = false;
   int _revision = 0;
 
+  PictureStudio? _picture;
+  int _pictureJob = 0;
+
   AssistantPreviewFile? get file => _file;
-  bool get hasFile => _file != null;
+
+  /// True while the panel has something to show: a file, or the chat's
+  /// pictures.
+  bool get hasFile => _file != null || _picture != null;
+
+  /// The chat whose file or pictures the panel holds; null when what is
+  /// open belongs to no chat.
+  int? get conversationId => _picture?.conversationId ?? _file?.conversationId;
+
+  /// True when the panel has something to show inside [conversationId]:
+  /// another chat's file stays open but out of sight until its chat is
+  /// back.
+  bool showsIn(int? conversationId) =>
+      hasFile &&
+      (this.conversationId == null || this.conversationId == conversationId);
+
+  /// The chat's pictures, when the panel shows them instead of a file.
+  PictureStudio? get picture => _picture;
 
   /// The editable document behind [file], when it is an Office file luma
   /// built.
@@ -120,6 +221,7 @@ class AssistantWorkbench extends ChangeNotifier {
 
   Future<void> open(AssistantPreviewFile file) async {
     _file = file;
+    _picture = null;
     _focus = null;
     _session = file.officeKind == null ? null : await _loadSession(file);
     _revision++;
@@ -127,6 +229,7 @@ class AssistantWorkbench extends ChangeNotifier {
   }
 
   /// Opens the file at [path], looking up its artifact record for the name.
+  /// A picture the chat drew opens among the chat's other versions.
   Future<void> openPath(String path) async {
     ChatArtifactRecord? record;
     try {
@@ -135,11 +238,37 @@ class AssistantWorkbench extends ChangeNotifier {
     } catch (_) {
       record = null;
     }
+    final conversationId = record?.conversationId;
+    if (conversationId != null && _isPicture(path)) {
+      final versions = await _pictureVersions(conversationId);
+      final index = versions.indexOf(path);
+      if (index >= 0) {
+        final keep = _picture?.conversationId == conversationId
+            ? _picture
+            : null;
+        _file = null;
+        _session = null;
+        _focus = null;
+        _picture =
+            PictureStudio(
+                conversationId: conversationId,
+                versions: versions,
+                selected: index,
+                drawing: keep?.drawing,
+              )
+              ..references.addAll(keep?.references ?? const {})
+              ..error = keep?.error;
+        _revision++;
+        notifyListeners();
+        return;
+      }
+    }
     await open(
       AssistantPreviewFile(
         path: path,
         name: record?.name ?? _displayName(path),
         artifactId: record?.id,
+        conversationId: conversationId,
       ),
     );
   }
@@ -148,8 +277,111 @@ class AssistantWorkbench extends ChangeNotifier {
     _file = null;
     _session = null;
     _focus = null;
+    _picture = null;
     notifyListeners();
   }
+
+  static bool _isPicture(String path) => const {
+    '.png',
+    '.jpg',
+    '.jpeg',
+    '.webp',
+  }.contains(p.extension(path).toLowerCase());
+
+  /// The pictures [conversationId]'s replies drew that are on this device,
+  /// oldest first.
+  Future<List<String>> _pictureVersions(int conversationId) async {
+    try {
+      final messages = await repository.loadMessages(conversationId);
+      return [
+        for (final message in messages)
+          if (message.role == 'assistant')
+            if (chatImagePathOf(message.metadataJson) case final path?)
+              if (File(path).existsSync()) path,
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Opens the panel on [conversationId]'s pictures while a new one is
+  /// drawn from [prompt]. Returns the job that [finishPicture] or
+  /// [failPicture] closes.
+  Future<int> startPicture({
+    required int conversationId,
+    required String prompt,
+    required bool editing,
+    bool pro = false,
+    Uint8List? reference,
+  }) async {
+    final job = ++_pictureJob;
+    final versions = await _pictureVersions(conversationId);
+    final keep = _picture?.conversationId == conversationId ? _picture : null;
+    _file = null;
+    _session = null;
+    _focus = null;
+    _picture = PictureStudio(
+      conversationId: conversationId,
+      versions: versions,
+      selected: versions.length - 1,
+      drawing: PictureDrawing(
+        job: job,
+        prompt: prompt,
+        editing: editing,
+        pro: pro,
+        startedAt: DateTime.now(),
+        reference: reference,
+      ),
+    )..references.addAll(keep?.references ?? const {});
+    _revision++;
+    notifyListeners();
+    return job;
+  }
+
+  /// Shows the picture [job] drew at [path] as the newest version. Nothing
+  /// changes when the panel was closed or moved on in the meantime.
+  void finishPicture(int job, String path) {
+    final studio = _picture;
+    final drawing = studio?.drawing;
+    if (studio == null || drawing?.job != job) return;
+    studio.versions.add(path);
+    if (drawing!.reference case final reference?) {
+      studio.references[path] = reference;
+    }
+    studio
+      ..selected = studio.versions.length - 1
+      ..drawing = null
+      ..error = null
+      ..justDrawn = path;
+    _revision++;
+    notifyListeners();
+  }
+
+  /// Ends [job] without a picture, showing [message] in the panel.
+  void failPicture(int job, String message) {
+    final studio = _picture;
+    if (studio == null || studio.drawing?.job != job) return;
+    studio
+      ..drawing = null
+      ..error = message;
+    _revision++;
+    notifyListeners();
+  }
+
+  void selectPictureVersion(int index) {
+    final studio = _picture;
+    if (studio == null || index < 0 || index >= studio.versions.length) {
+      return;
+    }
+    studio
+      ..selected = index
+      ..justDrawn = null;
+    _revision++;
+    notifyListeners();
+  }
+
+  /// Marks the newest picture's reveal as played.
+  void pictureRevealed() => _picture?.justDrawn = null;
 
   static String _displayName(String path) =>
       p.basename(path).replaceFirst(RegExp(r'^\d{10,}_'), '');
@@ -201,11 +433,15 @@ class AssistantWorkbench extends ChangeNotifier {
     const AiToolDefinition(
       name: editTool,
       description:
-          'Change a new or existing Office file. Read the affected parts of an existing '
-          'file first. Keep each call to about one section, two or three slides or 40 rows. '
+          'Change a new or existing Office file. Use the indices from the file contents '
+          'shown in the prompt, or read_office_file for a file you have not seen. Keep each call to about one section, two or three slides or 40 rows. '
           'Word: content is Markdown blocks '
           '(# headings, paragraphs, - or 1. lists indented two spaces per level, > quotes, '
-          '| pipe | tables |, --- page break, **bold**, *italic*). PowerPoint: content is '
+          '| pipe | tables |, --- page break, **bold**, *italic*). Only when the user asks for '
+          'pictures, photos or stock images, a line ![caption](stock:2-4 English search words) '
+          'places a free-licence stock photo there, credited under it; keep the '
+          '![caption](image:…) lines read_office_file shows to keep existing pictures. '
+          'PowerPoint: content is '
           'slides separated by --- lines, each with "# Title", an optional "## Subtitle" and '
           '- bullets; the first slide without bullets is the cover. An optional first line such as '
           '<!-- transition: morph 1.2s --> sets the transition into that slide. Actions append, insert '
@@ -250,7 +486,7 @@ class AssistantWorkbench extends ChangeNotifier {
     const AiToolDefinition(
       name: readTool,
       description:
-          'Look inside an Office file before changing it. Without file_id: lists the Office '
+          'Look inside an Office file whose contents you have not been shown. Without file_id: lists the Office '
           'files in this chat. With file_id only: a numbered outline. With index (and '
           'optionally end_index): those blocks, slides or sheets in full, in the Markdown '
           'edit_office_file accepts. For a sheet, range (e.g. A1:D20) limits the cells returned.',
@@ -296,6 +532,94 @@ class AssistantWorkbench extends ChangeNotifier {
   /// How many blocks, slides or sheets the file with [fileId] holds, or
   /// null when it is not an Office file this workbench has open.
   int? partCountOf(int fileId) => _sessions[fileId]?.document.partCount;
+
+  /// The open Office file with [fileId] in the shape a `created` result
+  /// has, so a reply can link a file it edited; null when it is not open.
+  Map<String, dynamic>? describeFile(int fileId) {
+    final session = _sessions[fileId];
+    if (session == null) return null;
+    return {
+      'file_id': fileId,
+      'id': fileId,
+      'name': session.file.name,
+      'path': session.file.path,
+      'mimeType': officeMimeTypes[session.document.kind],
+    };
+  }
+
+  /// The Office files [conversationId] holds, newest first, except that
+  /// the one a follow-up most likely means comes first: the file open in
+  /// the panel when it is one of them, or the newest of kind [prefer].
+  Future<List<ChatArtifactRecord>> officeFilesOf(
+    int conversationId, {
+    OfficeKind? prefer,
+  }) async {
+    final List<ChatArtifactRecord> artifacts;
+    try {
+      artifacts = await repository.watchArtifacts().first;
+    } catch (_) {
+      return const [];
+    }
+    final files = [
+      for (final a in artifacts)
+        if (a.conversationId == conversationId && officeKindOf(a.name) != null)
+          a,
+    ];
+    bool preferred(ChatArtifactRecord a) =>
+        prefer == null || officeKindOf(a.name) == prefer;
+    var current = files.indexWhere(
+      (a) => a.id == _file?.artifactId && preferred(a),
+    );
+    if (current < 0) current = files.indexWhere(preferred);
+    if (current > 0) files.insert(0, files.removeAt(current));
+    return files;
+  }
+
+  /// Names [files] for the model and, unless [withContents] is false, gives
+  /// the first one's numbered contents, so a follow-up such as "add a line
+  /// break after every sentence" goes straight to edit_office_file instead
+  /// of spending steps on read_office_file, each of which resends the whole
+  /// conversation. Null when there are no files.
+  Future<String?> officeFilesPrompt(
+    List<ChatArtifactRecord> files, {
+    bool withContents = true,
+    int limit = 12000,
+  }) async {
+    if (files.isEmpty) return null;
+    final current = files.first;
+    OfficeSession? session;
+    if (withContents) {
+      try {
+        session = await _sessionFor(current.id);
+      } on FormatException {
+        session = null;
+      }
+    }
+    final lines = [
+      'Office files in this chat:',
+      for (final file in files)
+        '- "${file.name}" (file_id ${file.id})'
+            '${file == current ? ', the current file' : ''}',
+    ];
+    if (session == null) return lines.join('\n');
+    final document = session.document;
+    return [
+      ...lines,
+      '',
+      'Contents of "${current.name}" (file_id ${current.id}) at the start of '
+          'this turn, numbered with the indices edit_office_file uses:',
+      if (document.partCount == 0)
+        '(empty)'
+      else
+        officeContentsForPrompt(document, limit: limit),
+      '',
+      'To change this file, edit it in place with edit_office_file using '
+          'these indices; you do not need to read it first. Call '
+          'read_office_file only for parts cut off above or for another file. '
+          'Call create_office_file only when the user asks for a new, '
+          'separate file.',
+    ].join('\n');
+  }
 
   /// A whole number from a model's argument, which may arrive as 3, 3.0 or
   /// "3" depending on the provider.
@@ -398,10 +722,16 @@ class AssistantWorkbench extends ChangeNotifier {
       await File(sidecarPath(path)).delete();
       rethrow;
     }
-    final file = AssistantPreviewFile(path: path, name: name, artifactId: id);
+    final file = AssistantPreviewFile(
+      path: path,
+      name: name,
+      artifactId: id,
+      conversationId: conversationId,
+    );
     final session = OfficeSession(file: file, document: document);
     _sessions[id] = session;
     _file = file;
+    _picture = null;
     _session = session;
     _focus = null;
     _revision++;
@@ -471,6 +801,7 @@ class AssistantWorkbench extends ChangeNotifier {
         path: record.path,
         name: record.name,
         artifactId: id,
+        conversationId: record.conversationId,
       ),
     );
     if (session == null) {
@@ -484,6 +815,7 @@ class AssistantWorkbench extends ChangeNotifier {
   /// Puts [session] in the panel with [focus] highlighted.
   void _show(OfficeSession session, OfficeFocus? focus) {
     _file = session.file;
+    _picture = null;
     _session = session;
     _focus = focus;
     _revision++;
@@ -495,6 +827,8 @@ class AssistantWorkbench extends ChangeNotifier {
     final document = session.document;
     final action = input['action']?.toString() ?? '';
     final OfficeFocus focus;
+    final pictures = <Map<String, String>>[];
+    final missing = <String>[];
     if (document.kind == OfficeKind.xlsx) {
       final sheet =
           input['sheet']?.toString() ??
@@ -516,12 +850,22 @@ class AssistantWorkbench extends ChangeNotifier {
         );
       }
     } else {
-      final content = normalizeOfficeContent(
-        input['content']?.toString() ?? '',
-      );
+      var content = normalizeOfficeContent(input['content']?.toString() ?? '');
       if (content.length > 60000) {
         throw const FormatException(
           'Send at most 60,000 characters per edit; split it up.',
+        );
+      }
+      if (document.kind == OfficeKind.docx) {
+        final placed = await _placeStockImages(session, content);
+        content = placed.content;
+        pictures.addAll(placed.pictures);
+        missing.addAll(placed.missing);
+        await _checkPictureNames(session, content);
+      } else if (splitStockLines(content).any((s) => s is StockRequest)) {
+        throw const FormatException(
+          'Stock photos go in Word documents and PDFs; slides cannot hold '
+          'pictures yet. Leave the picture out of the deck.',
         );
       }
       focus = document.edit(
@@ -532,13 +876,14 @@ class AssistantWorkbench extends ChangeNotifier {
     }
     await _save(session);
     _show(session, focus);
-    final warnings = officeQualityWarnings(document, focus);
+    final warnings = [...missing, ...officeQualityWarnings(document, focus)];
     return {
       'status': session.saveError == null ? 'saved' : 'saved_in_luma_only',
       if (session.saveError != null) 'message': session.saveError,
       'file_id': session.file.artifactId,
       'parts': document.partCount,
       'changed': _describe(document.kind, focus),
+      if (pictures.isNotEmpty) 'pictures': pictures,
       if (warnings.isNotEmpty) ...{
         'warnings': warnings,
         'next_step':
@@ -645,15 +990,109 @@ class AssistantWorkbench extends ChangeNotifier {
     };
   }
 
+  /// Swaps each `![caption](stock:words)` line in [content] for a picture
+  /// found by [_stockImages] and saved in the document's images folder. A
+  /// photo that cannot be found is left out and named in `missing`, so the
+  /// text of the edit is still saved.
+  Future<
+    ({String content, List<Map<String, String>> pictures, List<String> missing})
+  >
+  _placeStockImages(OfficeSession session, String content) async {
+    final segments = splitStockLines(content);
+    final pictures = <Map<String, String>>[];
+    final missing = <String>[];
+    if (!segments.any((s) => s is StockRequest)) {
+      return (content: content, pictures: pictures, missing: missing);
+    }
+    final folder = Directory(imagesDir(session.file.path));
+    await folder.create(recursive: true);
+    final avoid = {
+      for (final block in session.document.blocks)
+        if (block.type == DocBlockType.image)
+          p.basenameWithoutExtension(block.src),
+    };
+    final out = StringBuffer();
+    for (final segment in segments) {
+      if (segment is StockText) {
+        out.write(segment.text);
+        continue;
+      }
+      final request = segment as StockRequest;
+      final StockImage image;
+      try {
+        image = await _stockImages.find(request.query, avoid: avoid);
+      } on FormatException catch (e) {
+        missing.add(
+          'The picture "${request.caption.isEmpty ? request.query : request.caption}" '
+          'was left out: ${e.message}',
+        );
+        continue;
+      }
+      final stem = image.id.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+      final name =
+          '${stem.isEmpty ? 'photo' : stem.substring(0, stem.length.clamp(0, 76))}.${image.extension}';
+      avoid.add(p.basenameWithoutExtension(name));
+      await File(
+        p.join(folder.path, name),
+      ).writeAsBytes(image.bytes, flush: true);
+      final caption = request.caption.replaceAll(']', '');
+      out.write('![$caption](image:$name "${image.credit}")');
+      pictures.add({
+        'image': name,
+        'caption': caption,
+        'credit': image.credit,
+        if (image.landingUrl.isNotEmpty) 'source': image.landingUrl,
+      });
+    }
+    return (content: out.toString(), pictures: pictures, missing: missing);
+  }
+
+  static final _pictureRef = RegExp(
+    r'^\s*!\[[^\]]*\]\(image:([^\s)"]+)',
+    multiLine: true,
+  );
+
+  /// Refuses `image:` names the document's images folder does not hold, so
+  /// a model cannot make up a picture or point outside the folder.
+  Future<void> _checkPictureNames(OfficeSession session, String content) async {
+    for (final match in _pictureRef.allMatches(content)) {
+      final name = match.group(1)!;
+      if (!docImageName.hasMatch(name) ||
+          !await File(p.join(imagesDir(session.file.path), name)).exists()) {
+        throw FormatException(
+          '"image:$name" is not a picture in this document. Keep the image '
+          'lines read_office_file showed, or add a new photo with '
+          '![caption](stock:search words).',
+        );
+      }
+    }
+  }
+
+  /// The bytes of the Word document's pictures, by name.
+  Future<Map<String, Uint8List>> _picturesOf(OfficeSession session) async {
+    final images = <String, Uint8List>{};
+    if (session.document.kind != OfficeKind.docx) return images;
+    for (final block in session.document.blocks) {
+      if (block.type != DocBlockType.image || images.containsKey(block.src)) {
+        continue;
+      }
+      final file = File(p.join(imagesDir(session.file.path), block.src));
+      if (await file.exists()) images[block.src] = await file.readAsBytes();
+    }
+    return images;
+  }
+
   Future<void> _save(OfficeSession session) async {
     final path = session.file.path;
     await File(
       sidecarPath(path),
     ).writeAsString(jsonEncode(session.document.toJson()), flush: true);
+    final images = await _picturesOf(session);
     try {
-      await File(
-        path,
-      ).writeAsBytes(exportOfficeDocument(session.document), flush: true);
+      await File(path).writeAsBytes(
+        exportOfficeDocument(session.document, images: images),
+        flush: true,
+      );
       session.saveError = null;
     } on FileSystemException {
       session.saveError =

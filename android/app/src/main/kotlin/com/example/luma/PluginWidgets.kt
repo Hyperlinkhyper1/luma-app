@@ -28,7 +28,7 @@ import java.io.File
 
 /**
  * What the 1x1 plugin widgets draw. Flutter renders each installed plugin's
- * icon on the current accent (lib/app/home_widgets.dart) and syncs it here;
+ * icon into luma's logo (lib/app/home_widgets.dart) and syncs it here;
  * widgets read it back without the Flutter engine running.
  */
 internal object PluginWidgetStore {
@@ -65,7 +65,10 @@ internal object PluginWidgetStore {
     private fun names(context: Context) =
         JSONObject(prefs(context).getString(KEY_NAMES, "{}") ?: "{}")
 
-    fun name(context: Context, id: String): String = names(context).optString(id, id)
+    fun name(context: Context, id: String): String =
+        names(context).optString(id).ifEmpty { null }
+            ?: DedicatedPluginWidgets.label(context, id)
+            ?: id
 
     fun icon(context: Context, id: String): Bitmap? {
         val file = iconFile(context, id)
@@ -129,11 +132,25 @@ internal object PluginWidgetStore {
     }
 }
 
-/** A 1x1 home-screen tile that opens luma straight onto one plugin. */
-class PluginWidgetProvider : AppWidgetProvider() {
+/**
+ * A 1x1 home-screen tile that opens luma straight onto one plugin.
+ *
+ * This class itself is the "luma plugin" widget, which asks which plugin to
+ * open. The generated subclasses in DedicatedPluginWidgets.kt each pass a
+ * [fixedPluginId]: those are listed in the launcher under the plugin's own
+ * name and open that plugin with no picker.
+ */
+open class PluginWidgetProvider(
+    private val fixedPluginId: String? = null,
+) : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, widgetIds: IntArray) {
-        widgetIds.forEach { manager.updateAppWidget(it, views(context, it)) }
+        widgetIds.forEach {
+            if (fixedPluginId != null && PluginWidgetStore.pluginFor(context, it) != fixedPluginId) {
+                PluginWidgetStore.bind(context, it, fixedPluginId)
+            }
+            manager.updateAppWidget(it, views(context, it))
+        }
     }
 
     override fun onDeleted(context: Context, widgetIds: IntArray) {
@@ -167,10 +184,16 @@ class PluginWidgetProvider : AppWidgetProvider() {
                 .updateAppWidget(widgetId, views(context, widgetId))
         }
 
+        private val allProviders: List<Class<out PluginWidgetProvider>>
+            get() = listOf(PluginWidgetProvider::class.java) +
+                DedicatedPluginWidgets.providers.values
+
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, PluginWidgetProvider::class.java))
-            ids.forEach { manager.updateAppWidget(it, views(context, it)) }
+            for (provider in allProviders) {
+                manager.getAppWidgetIds(ComponentName(context, provider))
+                    .forEach { manager.updateAppWidget(it, views(context, it)) }
+            }
         }
 
         fun canPin(context: Context): Boolean =
@@ -178,15 +201,19 @@ class PluginWidgetProvider : AppWidgetProvider() {
                 AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported
 
         /** Asks the launcher to place a widget for [pluginId]; the launcher
-         *  shows its own confirmation and calls back with the new id. */
+         *  shows its own confirmation and calls back with the new id. Uses
+         *  the plugin's own widget when it has one, so the placed tile
+         *  carries the plugin's name in the launcher too. */
         fun requestPin(context: Context, pluginId: String): Boolean {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
             val manager = AppWidgetManager.getInstance(context)
             if (!manager.isRequestPinAppWidgetSupported) return false
+            val dedicated = DedicatedPluginWidgets.providers[pluginId]
+            val provider = dedicated ?: PluginWidgetProvider::class.java
             val callback = PendingIntent.getBroadcast(
                 context,
                 pluginId.hashCode(),
-                Intent(context, PluginWidgetProvider::class.java)
+                Intent(context, provider)
                     .setAction(ACTION_PINNED)
                     .putExtra(EXTRA_PLUGIN_ID, pluginId),
                 PendingIntent.FLAG_UPDATE_CURRENT or
@@ -199,9 +226,9 @@ class PluginWidgetProvider : AppWidgetProvider() {
                     pluginViews(context, pluginId, null),
                 )
             }
-            PluginWidgetStore.setPendingPin(context, pluginId)
+            if (dedicated == null) PluginWidgetStore.setPendingPin(context, pluginId)
             return manager.requestPinAppWidget(
-                ComponentName(context, PluginWidgetProvider::class.java),
+                ComponentName(context, provider),
                 extras,
                 callback,
             )
@@ -239,7 +266,10 @@ class PluginWidgetProvider : AppWidgetProvider() {
             if (icon != null) {
                 views.setImageViewBitmap(R.id.plugin_widget_icon, icon)
             } else {
-                views.setImageViewResource(R.id.plugin_widget_icon, R.mipmap.launcher_icon)
+                views.setImageViewResource(
+                    R.id.plugin_widget_icon,
+                    DedicatedPluginWidgets.preview(pluginId) ?: R.mipmap.launcher_icon,
+                )
             }
             views.setContentDescription(R.id.plugin_widget_icon, PluginWidgetStore.name(context, pluginId))
             if (widgetId != null) {

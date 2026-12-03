@@ -43,7 +43,9 @@ class WindowsWebview extends StatefulWidget {
   /// ('message', ...)`). Both are plain `webview_windows` APIs; this widget
   /// otherwise stays a dumb page-loader, so opting into a bridge is the
   /// caller's choice.
-  final void Function(WebviewController controller)? onController;
+  /// Awaited before the page loads, so a script added here with
+  /// `addScriptToExecuteOnDocumentCreated` runs ahead of the page's own.
+  final FutureOr<void> Function(WebviewController controller)? onController;
 
   static bool _envConfigured = false;
 
@@ -115,7 +117,7 @@ class _WindowsWebviewState extends State<WindowsWebview>
     await WindowsWebview.initializeController(_controller);
     await _controller.setBackgroundColor(Colors.transparent);
     await _controller.setPopupWindowPolicy(WebviewPopupWindowPolicy.deny);
-    widget.onController?.call(_controller);
+    await widget.onController?.call(_controller);
     _controller.loadingState
         .firstWhere((s) => s == LoadingState.navigationCompleted)
         .then((_) => _loaded(), onError: (_) => _loaded());

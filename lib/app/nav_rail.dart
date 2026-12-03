@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -7,6 +7,7 @@ import '../features/plugins/plugin_icons.dart';
 import '../features/plugins/plugin_l10n.dart';
 import '../features/plugins/plugin_repository.dart';
 import '../l10n/app_localizations.dart';
+import '../settings/ai_features.dart';
 import '../settings/settings_scope.dart';
 import '../theme/luma_theme.dart';
 
@@ -102,14 +103,15 @@ class _NavRailState extends State<NavRail> {
     final destinations = NavRail._destinations(t);
 
     final effectiveOrder =
-        _reconcileOrder(settings.navOrder, destinations.length);
+        _reconcileOrder(
+      settings.navOrder,
+      destinations.length,
+      hideAssistant: settings.noAi,
+    );
     final items = [
       for (final id in effectiveOrder)
         _itemForId(id, destinations, widget.installedPlugins),
     ];
-
-    final isTouch = defaultTargetPlatform == TargetPlatform.android ||
-        defaultTargetPlatform == TargetPlatform.iOS;
 
     return Container(
       width: decor.style == LumaDecor.coffee.style
@@ -140,10 +142,12 @@ class _NavRailState extends State<NavRail> {
                 return AnimatedBuilder(
                   animation: animation,
                   builder: (context, child) {
-                    return Material(
-                      color: Colors.transparent,
-                      elevation: 6 * animation.value,
-                      child: child,
+                    return Transform.scale(
+                      scale: 1 + 0.08 * animation.value,
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: child,
+                      ),
                     );
                   },
                   child: child,
@@ -151,24 +155,19 @@ class _NavRailState extends State<NavRail> {
               },
               itemBuilder: (context, index) {
                 final item = items[index];
-                final button = _RailButton(
-                  destination: item.destination,
-                  selected: item.selected,
-                  onTap: item.onTap,
-                );
-                final dragListener = isTouch
-                    ? ReorderableDelayedDragStartListener(
-                        index: index,
-                        child: button,
-                      )
-                    : ReorderableDragStartListener(
-                        index: index,
-                        child: button,
-                      );
                 return Padding(
                   key: ValueKey(item.id),
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Center(child: dragListener),
+                  child: Center(
+                    child: _HoldToDragListener(
+                      index: index,
+                      child: _RailButton(
+                        destination: item.destination,
+                        selected: item.selected,
+                        onTap: item.onTap,
+                      ),
+                    ),
+                  ),
                 );
               },
             ),
@@ -201,8 +200,15 @@ class _NavRailState extends State<NavRail> {
   /// Reconciles the persisted [saved] order with the currently available
   /// items: drops IDs for uninstalled plugins / out-of-range fixed indices
   /// and appends any new items at the end in their default order.
-  List<String> _reconcileOrder(List<String> saved, int fixedCount) {
-    final fixedIds = [for (var i = 0; i < fixedCount; i++) 'fixed:$i'];
+  List<String> _reconcileOrder(
+    List<String> saved,
+    int fixedCount, {
+    bool hideAssistant = false,
+  }) {
+    final fixedIds = [
+      for (var i = 0; i < fixedCount; i++)
+        if (!hideAssistant || i != kAssistantSectionIndex) 'fixed:$i',
+    ];
     final pluginIds = [
       for (final p in widget.installedPlugins) 'plugin:${p.pluginId}',
     ];
@@ -292,6 +298,23 @@ class _PlanBadge extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Starts a reorder only after the pointer has been held still on an icon
+/// for [holdDelay], on mouse as well as touch, so a click that wobbles a
+/// little never moves an icon by accident.
+class _HoldToDragListener extends ReorderableDragStartListener {
+  const _HoldToDragListener({required super.index, required super.child});
+
+  static const holdDelay = Duration(milliseconds: 500);
+
+  @override
+  MultiDragGestureRecognizer createRecognizer() {
+    return DelayedMultiDragGestureRecognizer(
+      debugOwner: this,
+      delay: holdDelay,
     );
   }
 }

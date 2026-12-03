@@ -42,11 +42,17 @@ class _ModelBannerState extends State<ModelBanner> {
     final luma = context.luma;
     final t = L.of(context);
     final repo = AiBenchmarkScope.of(context);
+    final vendorKey =
+        pagodaVendorKey(
+          widget.benchmark.model,
+          vendor: widget.benchmark.vendor,
+        ) ??
+        '';
     final vendor = pagodaVendorName(
       widget.benchmark.model,
       vendor: widget.benchmark.vendor,
     );
-    final brand = widget.benchmark.model.contains('Mistral')
+    final brand = vendorKey == 'mistralai'
         ? const Color(0xFFFF8205)
         : pagodaBrandStops(
             widget.benchmark.model,
@@ -60,25 +66,24 @@ class _ModelBannerState extends State<ModelBanner> {
     /// made): the vendor's colour wash with its logo, plus the test's own
     /// mark underneath — so a missing thumbnail reads as intentional rather
     /// than broken, and still tells the provider apart at a glance.
-    Widget placeholder(Color brand, String vendorKey, String vendorName) =>
-        Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [brand.withValues(alpha: 0.30), luma.surface],
-            ),
-          ),
-          alignment: Alignment.center,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              VendorLogo(vendor: vendorKey, vendorName: vendorName, size: 44),
-              const SizedBox(height: 8),
-              Icon(widget.fallbackIcon, size: 20, color: luma.textMuted),
-            ],
-          ),
-        );
+    Widget placeholder() => Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [brand.withValues(alpha: 0.30), luma.surface],
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          VendorLogo(vendor: vendorKey, vendorName: vendor, size: 44),
+          const SizedBox(height: 8),
+          Icon(widget.fallbackIcon, size: 20, color: luma.textMuted),
+        ],
+      ),
+    );
 
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
@@ -103,15 +108,7 @@ class _ModelBannerState extends State<ModelBanner> {
                 child: AspectRatio(
                   aspectRatio: 16 / 10,
                   child: preview == null
-                      ? placeholder(
-                          brand,
-                          pagodaVendorKey(
-                                widget.benchmark.model,
-                                vendor: widget.benchmark.vendor,
-                              ) ??
-                              '',
-                          vendor,
-                        )
+                      ? placeholder()
                       : Image.file(
                           preview,
                           // Previews are 1120px wide; the card shows about half
@@ -122,15 +119,7 @@ class _ModelBannerState extends State<ModelBanner> {
                           gaplessPlayback: true,
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) =>
-                              placeholder(
-                                brand,
-                                pagodaVendorKey(
-                                      widget.benchmark.model,
-                                      vendor: widget.benchmark.vendor,
-                                    ) ??
-                                    '',
-                                vendor,
-                              ),
+                              placeholder(),
                         ),
                 ),
               ),
@@ -138,16 +127,7 @@ class _ModelBannerState extends State<ModelBanner> {
                 padding: const EdgeInsets.all(12),
                 child: Row(
                   children: [
-                    VendorLogo(
-                      vendor:
-                          pagodaVendorKey(
-                            widget.benchmark.model,
-                            vendor: widget.benchmark.vendor,
-                          ) ??
-                          '',
-                      vendorName: vendor,
-                      size: 30,
-                    ),
+                    VendorLogo(vendor: vendorKey, vendorName: vendor, size: 30),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(

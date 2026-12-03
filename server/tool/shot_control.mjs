@@ -640,7 +640,7 @@ export function installShotControl(options = {}) {
       let reply;
       try {
         if (m.lumaShot === 'ping') {
-          reply = { ok: !!mainView() };
+          reply = mainView() ? { ok: true } : { ok: false, noCamera: true };
         } else if (m.lumaShot === 'capture') {
           const view = mainView();
           reply = view

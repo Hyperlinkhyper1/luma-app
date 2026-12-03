@@ -44,6 +44,8 @@ import 'data/chat_repository.dart';
 import 'widgets/assistant_effort_menu.dart';
 import 'widgets/assistant_icons.dart';
 import 'widgets/assistant_model_selector.dart';
+import 'voice/transcribe_api.dart';
+import 'voice/voice_input.dart';
 import 'widgets/chat_input_bar.dart';
 import 'widgets/chat_markdown.dart';
 import 'widgets/chat_message_list.dart';
@@ -730,7 +732,7 @@ class _ChatLayoutState extends State<_ChatLayout> {
             _view == 'chat' &&
             activeId != null &&
             widget.chatUnavailable == null &&
-            !widget.controller.workbench.hasFile;
+            !widget.controller.workbench.showsIn(activeId);
 
         final main = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -807,6 +809,8 @@ class _ChatLayoutState extends State<_ChatLayout> {
                     AssistantFilePanelSlot(
                       workbench: widget.controller.workbench,
                       availableWidth: constraints.maxWidth,
+                      conversationId: activeId,
+                      anyConversation: _view != 'chat',
                     ),
                     if (showDetails)
                       AssistantSidebarTransition(
@@ -2234,12 +2238,59 @@ class _ChatComposerState extends State<_ChatComposer> {
   Stream<List<ChatMessageRecord>>? _messages;
   StreamSubscription<List<InstalledPluginRecord>>? _installedSub;
 
+  /// Voice typing: offered once the server says the operator switched it
+  /// on, and only while this device may talk to the server at all.
+  bool _voiceEnabled = false;
+  bool? _voiceCheckedReady;
+  MicVoiceRecorder? _recorder;
+  VoiceInput? _voiceInput;
+
   @override
   void initState() {
     super.initState();
     widget.controller.addListener(_onControllerChanged);
     widget.settings.addListener(_refreshUsage);
     LocalModelStore.instance.addListener(_refreshUsage);
+    widget.syncService.addListener(_onSyncChanged);
+    _onSyncChanged();
+  }
+
+  void _onSyncChanged() {
+    final ready = widget.syncService.serverReady;
+    if (ready == _voiceCheckedReady) return;
+    _voiceCheckedReady = ready;
+    unawaited(_refreshVoice());
+  }
+
+  Future<void> _refreshVoice() async {
+    final sync = widget.syncService;
+    final enabled =
+        sync.serverReady && ((await sync.aiStatus())?.transcribeEnabled ?? false);
+    if (!mounted || enabled == _voiceEnabled) return;
+    setState(() => _voiceEnabled = enabled);
+  }
+
+  VoiceInput? get _voice {
+    if (!_voiceEnabled) return null;
+    return _voiceInput ??= VoiceInput(
+      recorder: _recorder ??= MicVoiceRecorder(),
+      transcribe: _transcribe,
+    );
+  }
+
+  Future<String> _transcribe(VoiceClip clip) async {
+    final sync = widget.syncService;
+    final url = sync.serverUrl;
+    if (!sync.serverReady || url == null) {
+      throw VoiceInputException(L.of(context).assistantVoiceSignIn);
+    }
+    final api = TranscribeApi(url, token: sync.authToken);
+    try {
+      return await api.transcribe(clip);
+    } finally {
+      api.close();
+      sync.notifyAiUsageChanged();
+    }
   }
 
   @override
@@ -2268,7 +2319,9 @@ class _ChatComposerState extends State<_ChatComposer> {
     widget.controller.removeListener(_onControllerChanged);
     widget.settings.removeListener(_refreshUsage);
     LocalModelStore.instance.removeListener(_refreshUsage);
+    widget.syncService.removeListener(_onSyncChanged);
     _installedSub?.cancel();
+    _recorder?.dispose();
     super.dispose();
   }
 
@@ -2363,6 +2416,7 @@ class _ChatComposerState extends State<_ChatComposer> {
     final filesAllowed = assistantFilesAllowed(settings.selectedPlanId);
     final artifactType = widget.artifactType;
     return ChatInputBar(
+      voiceInput: _voice,
       onStartTyping: widget.controller.warmUpLocalModel,
       onPaste: widget.controller.isSending ? null : widget.onPaste,
       sending: widget.controller.isSending,

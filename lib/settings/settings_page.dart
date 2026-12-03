@@ -69,6 +69,15 @@ class _SettingsPageState extends State<SettingsPage> {
     final settings = SettingsScope.of(context);
     final luma = context.luma;
     final t = L.of(context);
+    final categories = [
+      for (final category in _SettingsCategory.values)
+        if (!(settings.noAi && category == _SettingsCategory.assistant))
+          category,
+    ];
+    if (!categories.contains(_selected)) {
+      _selected = _SettingsCategory.general;
+      _visited.add(_selected);
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -77,6 +86,7 @@ class _SettingsPageState extends State<SettingsPage> {
           child: Stack(
             children: [
               for (final category in _visited)
+                if (categories.contains(category))
                 Positioned.fill(
                   key: ValueKey('settings-panel-${category.name}'),
                   child: Offstage(
@@ -142,7 +152,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           color: luma.textSecondary,
                         ),
                         items: [
-                          for (final category in _SettingsCategory.values)
+                          for (final category in categories)
                             DropdownMenuItem(
                               value: category,
                               child: Row(
@@ -189,8 +199,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            for (final category
-                                in _SettingsCategory.values) ...[
+                            for (final category in categories) ...[
                               if (category == _SettingsCategory.about)
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
@@ -320,6 +329,15 @@ class _SettingsPageState extends State<SettingsPage> {
                 subtitle: t.settingsAmericanGpaSub,
                 value: settings.useAmericanGpaScale,
                 onChanged: settings.setUseAmericanGpaScale,
+              ),
+              Divider(color: luma.border, height: 36),
+              _ToggleRow(
+                controlKey: const ValueKey('settings-no-ai'),
+                icon: Icons.block_rounded,
+                title: t.settingsNoAi,
+                subtitle: t.settingsNoAiSub,
+                value: settings.noAi,
+                onChanged: settings.setNoAi,
               ),
             ],
           ),

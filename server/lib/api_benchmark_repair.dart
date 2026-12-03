@@ -200,12 +200,19 @@ extension BenchmarkRepairApi on Api {
     if (!AiBenchmarkStore.idPattern.hasMatch(id)) {
       return errorResponse(400, 'bad_id', 'Invalid scene id.');
     }
+    // One repair runs alongside renders and "Add benchmark" runs, so a
+    // failed scene can be fixed while new ones are being written. Its
+    // re-render queues behind the running job. A second repair still waits.
     if (benchmarkRepairStarting ||
         benchmarkRepairAll.running ||
-        previewRenders.status.running ||
         benchmarkRepairJobs.values.any((j) => j.state == 'running')) {
+      return errorResponse(409, 'busy',
+          'One repair at a time. Wait for the current repair to finish.');
+    }
+    if (_benchmarkGenJobs
+        .any((j) => j.status == 'running' && j.sceneId == id)) {
       return errorResponse(
-          409, 'busy', 'Wait for the current render or repair to finish.');
+          409, 'busy', '$id is being rewritten by an Add benchmark run.');
     }
     benchmarkRepairStarting = true;
     try {

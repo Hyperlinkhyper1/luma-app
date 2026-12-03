@@ -2,14 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../settings/settings_controller.dart';
+import '../../settings/settings_scope.dart';
 import '../../theme/luma_theme.dart';
+import 'note_ai.dart';
 import 'note_document.dart';
 import 'note_editor.dart';
+import 'note_embeds.dart';
+import 'note_view.dart';
 import 'notes_repository.dart';
 
 final _checklistRegex = RegExp(r'^\[( |x|X)\] (.*)$');
 
 const double _cardWidth = 240;
+const double _compactCardWidth = 180;
+const double _listMaxWidth = 760;
 const double _gap = 16;
 const double _cardRadius = 8;
 
@@ -27,11 +34,39 @@ class _NotesPageState extends State<NotesPage> {
   late final NotesRepository _repo = NotesRepository();
   String? _openId;
   int _openCount = 0;
+  SettingsController? _settings;
+  NoteBoardView _localBoard = NoteBoardView.grid;
+
+  NoteBoardView get _boardView {
+    final settings = _settings;
+    return settings == null
+        ? _localBoard
+        : NoteViewPrefs.fromJson(settings.noteView).board;
+  }
+
+  void _setBoardView(NoteBoardView view) {
+    final settings = _settings;
+    if (settings == null) {
+      setState(() => _localBoard = view);
+    } else {
+      settings.setNoteView(
+        NoteViewPrefs.fromJson(settings.noteView).copyWith(board: view).toJson(),
+      );
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     _repo.addListener(_onRepoChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _settings = context
+        .dependOnInheritedWidgetOfExactType<SettingsScope>()
+        ?.notifier;
   }
 
   @override
@@ -93,12 +128,20 @@ class _NotesPageState extends State<NotesPage> {
                 _repo.delete(open.id);
                 setState(() => _openId = null);
               },
+              ai: NoteAiService.maybeFrom(context),
             ),
     );
   }
 
   Widget _board() {
     final notes = _repo.notes;
+    final view = _boardView;
+    final compact = view == NoteBoardView.compact;
+    final maxLines = switch (view) {
+      NoteBoardView.grid => _NoteCard.maxPreviewLines,
+      NoteBoardView.list => _NoteCard.listPreviewLines,
+      NoteBoardView.compact => _NoteCard.compactPreviewLines,
+    };
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -108,16 +151,20 @@ class _NotesPageState extends State<NotesPage> {
 
         final int columns;
         final double cardWidth;
-        final double gap = narrow ? 10 : _gap;
-        if (narrow) {
-          columns = available >= 300 ? 2 : 1;
+        final double gap = narrow || compact ? 10 : _gap;
+        if (view == NoteBoardView.list) {
+          columns = 1;
+          cardWidth = available.clamp(0, _listMaxWidth).toDouble();
+        } else if (narrow) {
+          final minWidth = compact ? 140 : 300;
+          columns = compact
+              ? ((available + gap) / (minWidth + gap)).floor().clamp(1, 100)
+              : (available >= minWidth ? 2 : 1);
           cardWidth = (available - gap * (columns - 1)) / columns;
         } else {
-          columns = ((available + gap) / (_cardWidth + gap)).floor().clamp(
-            1,
-            100,
-          );
-          cardWidth = _cardWidth;
+          final tile = compact ? _compactCardWidth : _cardWidth;
+          columns = ((available + gap) / (tile + gap)).floor().clamp(1, 100);
+          cardWidth = tile;
         }
 
         return CustomScrollView(
@@ -141,7 +188,24 @@ class _NotesPageState extends State<NotesPage> {
                 hasScrollBody: false,
                 child: _EmptyState(),
               )
-            else
+            else ...[
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(sidePad, 0, sidePad, 12),
+                sliver: SliverToBoxAdapter(
+                  child: Center(
+                    child: SizedBox(
+                      width: columns * cardWidth + (columns - 1) * gap,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: _BoardViewSwitch(
+                          value: view,
+                          onChanged: _setBoardView,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(sidePad, 0, sidePad, 32),
                 sliver: SliverToBoxAdapter(
@@ -150,10 +214,14 @@ class _NotesPageState extends State<NotesPage> {
                       columns: columns,
                       cardWidth: cardWidth,
                       gap: gap,
+                      maxLines: maxLines,
+                      compact: compact,
                       notes: notes,
                       itemBuilder: (note) => _NoteCard(
                         key: ValueKey(note.id),
                         note: note,
+                        maxLines: maxLines,
+                        compact: compact,
                         onTap: () => _openNote(note),
                         onDelete: () => _repo.delete(note.id),
                         onToggleLine: (i) => _toggleChecklistLine(note, i),
@@ -162,6 +230,7 @@ class _NotesPageState extends State<NotesPage> {
                   ),
                 ),
               ),
+            ],
           ],
         );
       },
@@ -198,6 +267,8 @@ class _MasonryGrid extends StatelessWidget {
     required this.columns,
     required this.cardWidth,
     required this.gap,
+    required this.maxLines,
+    required this.compact,
     required this.notes,
     required this.itemBuilder,
   });
@@ -205,11 +276,13 @@ class _MasonryGrid extends StatelessWidget {
   final int columns;
   final double cardWidth;
   final double gap;
+  final int maxLines;
+  final bool compact;
   final List<Note> notes;
   final Widget Function(Note note) itemBuilder;
 
-  static double _estimateHeight(Note note, double width) {
-    final charsPerLine = (width / 8.5).clamp(10, 80);
+  double _estimateHeight(Note note) {
+    final charsPerLine = (cardWidth / (compact ? 7.5 : 8.5)).clamp(10, 120);
     double lines = 0;
     if (note.title.trim().isNotEmpty) {
       lines += (note.title.length / charsPerLine).ceil() * 1.3;
@@ -218,10 +291,10 @@ class _MasonryGrid extends StatelessWidget {
     var counted = 0.0;
     for (final l in contentLines) {
       counted += (l.length / charsPerLine).ceil().clamp(1, 100);
-      if (counted >= _NoteCard.maxPreviewLines) break;
+      if (counted >= maxLines) break;
     }
-    lines += counted.clamp(0, _NoteCard.maxPreviewLines.toDouble());
-    return 72 + lines * 22;
+    lines += counted.clamp(0, maxLines.toDouble());
+    return compact ? 52 + lines * 19 : 72 + lines * 22;
   }
 
   @override
@@ -234,7 +307,7 @@ class _MasonryGrid extends StatelessWidget {
         if (heights[c] < heights[target] - 1) target = c;
       }
       buckets[target].add(note);
-      heights[target] += _estimateHeight(note, cardWidth) + gap;
+      heights[target] += _estimateHeight(note) + gap;
     }
 
     return Row(
@@ -438,11 +511,17 @@ class _NoteCard extends StatefulWidget {
     required this.onTap,
     required this.onDelete,
     required this.onToggleLine,
+    this.maxLines = maxPreviewLines,
+    this.compact = false,
   });
 
   static const int maxPreviewLines = 14;
+  static const int listPreviewLines = 6;
+  static const int compactPreviewLines = 4;
 
   final Note note;
+  final int maxLines;
+  final bool compact;
   final VoidCallback onTap;
   final VoidCallback onDelete;
   final ValueChanged<int> onToggleLine;
@@ -462,16 +541,20 @@ class _NoteCardState extends State<_NoteCard> {
     final hasTitle = note.title.trim().isNotEmpty;
     final content = note.content.trimRight();
     final lines = NoteDocument.linesOf(rich: note.rich, content: note.content);
-    while (lines.length > 1 && lines.last.text.trim().isEmpty) {
+    while (lines.length > 1 &&
+        !lines.last.isEmbed &&
+        lines.last.text.trim().isEmpty) {
       lines.removeLast();
     }
 
     // A short note with no title reads as a big sticky line, like the
     // one-liners on a real board.
+    final compact = widget.compact;
     final bigText =
         !hasTitle &&
-        content.length <= 40 &&
+        content.length <= (compact ? 24 : 40) &&
         lines.length == 1 &&
+        !lines.single.isEmbed &&
         lines.single.attributes.isEmpty &&
         !_checklistRegex.hasMatch(content);
 
@@ -503,27 +586,33 @@ class _NoteCardState extends State<_NoteCard> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                padding: compact
+                    ? const EdgeInsets.fromLTRB(12, 10, 12, 0)
+                    : const EdgeInsets.fromLTRB(16, 14, 16, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (hasTitle) ...[
                       Text(
                         note.title,
+                        maxLines: compact ? 2 : null,
+                        overflow: compact ? TextOverflow.ellipsis : null,
                         style: TextStyle(
                           color: luma.textPrimary,
-                          fontSize: 16,
+                          fontSize: compact ? 14 : 16,
                           fontWeight: FontWeight.w600,
                           height: 1.35,
                         ),
                       ),
-                      if (content.isNotEmpty) const SizedBox(height: 8),
+                      if (content.isNotEmpty)
+                        SizedBox(height: compact ? 4 : 8),
                     ],
                     if (content.isNotEmpty)
                       _NotePreview(
                         lines: lines,
                         big: bigText,
-                        maxLines: _NoteCard.maxPreviewLines,
+                        small: compact,
+                        maxLines: widget.maxLines,
                         onToggleLine: widget.onToggleLine,
                       ),
                     if (!hasTitle && content.isEmpty)
@@ -531,14 +620,14 @@ class _NoteCardState extends State<_NoteCard> {
                         t.commonUntitled,
                         style: TextStyle(
                           color: luma.textMuted,
-                          fontSize: 14.5,
+                          fontSize: compact ? 13 : 14.5,
                         ),
                       ),
                   ],
                 ),
               ),
               SizedBox(
-                height: 40,
+                height: compact ? 34 : 40,
                 child: AnimatedOpacity(
                   duration: const Duration(milliseconds: 140),
                   opacity: _hovering ? 1 : 0,
@@ -576,12 +665,14 @@ class _NotePreview extends StatelessWidget {
     required this.onToggleLine,
     this.maxLines,
     this.big = false,
+    this.small = false,
   });
 
   final List<NoteLine> lines;
   final ValueChanged<int> onToggleLine;
   final int? maxLines;
   final bool big;
+  final bool small;
 
   static const _headingSizes = {1: 19.0, 2: 17.0, 3: 15.5};
 
@@ -627,10 +718,14 @@ class _NotePreview extends StatelessWidget {
     int index,
     int? number,
   ) {
+    final embed = line.embed;
+    if (embed != null) return NoteEmbedPreview(embed: embed, align: line.align);
     final checked = line.isChecked;
     final base = TextStyle(
       color: checked ? luma.textMuted : luma.textPrimary,
-      fontSize: big ? 22 : (_headingSizes[line.header] ?? 14.5),
+      fontSize:
+          (big ? 22 : (_headingSizes[line.header] ?? 14.5)) *
+          (small ? 0.85 : 1),
       fontWeight: line.header > 0 ? FontWeight.w700 : FontWeight.w400,
       fontStyle: line.isQuote ? FontStyle.italic : null,
       fontFamily: line.isCode ? 'Consolas' : null,
@@ -763,6 +858,70 @@ class _EmptyState extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Grid / list / compact toggle above the board's cards.
+class _BoardViewSwitch extends StatelessWidget {
+  const _BoardViewSwitch({required this.value, required this.onChanged});
+
+  final NoteBoardView value;
+  final ValueChanged<NoteBoardView> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final options = [
+      (NoteBoardView.grid, Icons.grid_view_rounded, t.notesViewGrid),
+      (NoteBoardView.list, Icons.view_agenda_outlined, t.notesViewList),
+      (NoteBoardView.compact, Icons.apps_rounded, t.notesViewCompact),
+    ];
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: luma.surface,
+        borderRadius: BorderRadius.circular(_cardRadius),
+        border: Border.all(color: luma.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (view, icon, label) in options)
+            Tooltip(
+              message: label,
+              child: Semantics(
+                button: true,
+                selected: view == value,
+                label: label,
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    key: ValueKey('notes-view-${view.name}'),
+                    onTap: () => onChanged(view),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 120),
+                      width: 32,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: view == value
+                            ? luma.accent.withValues(alpha: 0.16)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(_cardRadius - 2),
+                      ),
+                      child: Icon(
+                        icon,
+                        size: 17,
+                        color: view == value ? luma.accent : luma.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

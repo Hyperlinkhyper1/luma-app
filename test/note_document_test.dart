@@ -1,5 +1,10 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:luma/features/notes/note_document.dart';
+import 'package:luma/features/notes/note_embeds.dart';
 import 'package:luma/features/notes/notes_repository.dart';
 
 void main() {
@@ -183,5 +188,191 @@ void main() {
     expect(lines[0].header, 1);
     expect(lines[2].list, 'unchecked');
     expect(lines[1].spans.single.attributes, {'bold': true});
+  });
+
+  group('pictures and tables', () {
+    const pixel =
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    final table = NoteTable([
+      ['Name', 'Age'],
+      ['Bob', '32'],
+    ]).encode();
+    final ops = <Map<String, Object?>>[
+      {'insert': 'Before\n'},
+      {
+        'insert': {'image': pixel},
+        'attributes': {'width': '50%'},
+      },
+      {
+        'insert': '\n',
+        'attributes': {'align': 'center'},
+      },
+      {
+        'insert': {'note-table': table},
+      },
+      {'insert': '\nAfter\n'},
+    ];
+
+    test('each embed is one plain line the rest of the app can read', () {
+      expect(
+        NoteDocument.plainText(ops),
+        'Before\n[image]\n[table: Name | Age; Bob | 32]\nAfter',
+      );
+    });
+
+    test('normalising keeps the embeds, their width and alignment', () {
+      final lines = NoteDocument.parse(NoteDocument.normalize(ops));
+      expect(lines.map((l) => l.isEmbed), [false, true, true, false]);
+      expect(lines[1].embed!.data, pixel);
+      expect(lines[1].embed!.widthPercent, 50);
+      expect(lines[1].align, 'center');
+      expect(lines[2].embed!.table!.rows[1], ['Bob', '32']);
+      expect(
+        NoteDocument.normalize(NoteDocument.normalize(ops)),
+        NoteDocument.normalize(ops),
+      );
+    });
+
+    test('an embed beside text is moved onto its own line', () {
+      final lines = NoteDocument.parse([
+        {'insert': 'ab'},
+        {
+          'insert': {'image': pixel},
+        },
+        {'insert': 'cd\n'},
+      ]);
+      expect(lines.map((l) => l.isEmbed ? '<img>' : l.text), [
+        'ab',
+        '<img>',
+        'cd',
+      ]);
+    });
+
+    test('remote pictures, unknown embeds and bad tables are dropped', () {
+      final lines = NoteDocument.parse([
+        {
+          'insert': {'image': 'https://tracker.example/pixel.png'},
+        },
+        {'insert': '\n'},
+        {
+          'insert': {'video': 'https://example.com/v.mp4'},
+        },
+        {'insert': '\n'},
+        {
+          'insert': {'note-table': 'not json'},
+        },
+        {'insert': 'text\n'},
+      ]);
+      expect(lines.any((l) => l.isEmbed), isFalse);
+      expect(NoteDocument.plainText(NoteDocument.toOps(lines)), '\n\ntext');
+    });
+
+    test('a plain edit elsewhere keeps the embeds', () {
+      final rich = NoteDocument.normalize(ops);
+      final next = NoteDocument.reconcile(
+        rich,
+        'Before!\n[image]\n[table: Name | Age; Bob | 32]\nAfter\nmore',
+      );
+      final lines = NoteDocument.parse(next);
+      expect(lines.map((l) => l.isEmbed), [false, true, true, false, false]);
+      expect(lines.first.text, 'Before!');
+      expect(lines.last.text, 'more');
+    });
+
+    test('rewriting an embed line in plain text makes it text', () {
+      final rich = NoteDocument.normalize(ops);
+      final next = NoteDocument.reconcile(
+        rich,
+        'Before\n[image]\nName is Bob\nAfter',
+      );
+      final lines = NoteDocument.parse(next);
+      expect(lines[2].isEmbed, isFalse);
+      expect(lines[2].text, 'Name is Bob');
+      expect(lines[1].isEmbed, isTrue);
+    });
+
+    test('pasted fragments keep pictures but not remote ones', () {
+      final cleaned = NoteDocument.cleanFragment([
+        {'insert': 'x'},
+        {
+          'insert': {'image': pixel},
+        },
+        {
+          'insert': {'image': 'http://example.com/a.png'},
+        },
+      ]);
+      expect(cleaned, [
+        {'insert': 'x'},
+        {
+          'insert': {'image': pixel},
+        },
+      ]);
+    });
+
+    test('tables stay rectangular as rows and columns change', () {
+      var t = NoteTable.empty(2, 2);
+      t = t.withCell(0, 1, 'b').insertColumn(1).insertRow(2);
+      expect(t.rows, [
+        ['', '', 'b'],
+        ['', '', ''],
+        ['', '', ''],
+      ]);
+      t = t.removeColumn(0).removeRow(0);
+      expect(t.rowCount, 2);
+      expect(t.columnCount, 2);
+      expect(t.removeRow(0).removeRow(0).rowCount, 1);
+      final ragged = NoteTable([
+        ['a'],
+        ['b', 'c\nd'],
+      ]);
+      expect(ragged.rows, [
+        ['a', ''],
+        ['b', 'c d'],
+      ]);
+      expect(
+        NoteTable.tryParse(ragged.withHeader(false).encode())!.header,
+        isFalse,
+      );
+    });
+  });
+
+  group('picture encoding', () {
+    test('a small PNG is stored byte for byte', () {
+      final png = img.encodePng(img.Image(width: 20, height: 10));
+      final uri = NoteImages.encodeForNote(png)!;
+      expect(uri, startsWith('data:image/png;base64,'));
+      expect(base64Decode(uri.split(',').last), png);
+      expect(NoteImages.bytesOf(uri), png);
+    });
+
+    test('a large photo is scaled down to fit', () {
+      final photo = img.Image(width: 3200, height: 1800);
+      for (final p in photo) {
+        p
+          ..r = p.x % 256
+          ..g = p.y % 256
+          ..b = (p.x * p.y) % 256;
+      }
+      final uri = NoteImages.encodeForNote(img.encodeJpg(photo))!;
+      expect(uri, startsWith('data:image/jpeg;base64,'));
+      final bytes = base64Decode(uri.split(',').last);
+      expect(bytes.length, lessThanOrEqualTo(NoteImages.maxBytes));
+      final decoded = img.decodeImage(bytes)!;
+      expect(decoded.width, NoteImages.maxEdge);
+      expect(decoded.height, 900);
+    });
+
+    test('anything that is not a PNG or JPEG is refused', () {
+      expect(
+        NoteImages.encodeForNote(Uint8List.fromList(utf8.encode('hi'))),
+        isNull,
+      );
+      expect(
+        NoteImages.encodeForNote(
+          Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 0, 0, 0, 0, 0]),
+        ),
+        isNull,
+      );
+    });
   });
 }

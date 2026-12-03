@@ -68,7 +68,7 @@ const _palette = [
 /// cluster per memory page, and thin links between facts on different pages
 /// that mention the same thing. Laid out live by [MemoryForceSimulation];
 /// drag the background to pan, scroll or pinch to zoom, drag a dot to pull
-/// its cluster around, hover or tap one to light up its neighbours.
+/// its cluster around, or tap one to select it or open its memory page.
 class AssistantMemoryMapView extends StatefulWidget {
   const AssistantMemoryMapView({super.key, required this.repo});
 
@@ -90,7 +90,6 @@ class _AssistantMemoryMapViewState extends State<AssistantMemoryMapView>
   bool _autoFit = true;
   bool _showAllLabels = false;
 
-  int? _hovered;
   int? _selected;
   int? _dragging;
   Offset _lastFocal = Offset.zero;
@@ -136,7 +135,6 @@ class _AssistantMemoryMapViewState extends State<AssistantMemoryMapView>
     } else {
       sim.replace(graph);
     }
-    _hovered = null;
     _selected = null;
     _dragging = null;
     _clearLabels();
@@ -462,36 +460,23 @@ class _AssistantMemoryMapViewState extends State<AssistantMemoryMapView>
                   );
                 }
               },
-              child: MouseRegion(
-                cursor: _hovered != null
-                    ? SystemMouseCursors.click
-                    : SystemMouseCursors.basic,
-                onHover: (e) {
-                  final hit = _hit(e.localPosition);
-                  if (hit != _hovered) setState(() => _hovered = hit);
-                },
-                onExit: (_) {
-                  if (_hovered != null) setState(() => _hovered = null);
-                },
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapUp: (d) => _onTap(d.localPosition),
-                  onScaleStart: _onScaleStart,
-                  onScaleUpdate: _onScaleUpdate,
-                  onScaleEnd: _onScaleEnd,
-                  child: CustomPaint(
-                    size: Size.infinite,
-                    painter: _GraphPainter(
-                      graph: graph,
-                      scale: _scale,
-                      offset: _offset,
-                      colorOf: colorOf,
-                      focus: _hovered ?? _selected,
-                      selected: _selected,
-                      showAllLabels: _showAllLabels,
-                      labelFor: _label,
-                      ringColor: luma.textPrimary,
-                    ),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (d) => _onTap(d.localPosition),
+                onScaleStart: _onScaleStart,
+                onScaleUpdate: _onScaleUpdate,
+                onScaleEnd: _onScaleEnd,
+                child: CustomPaint(
+                  size: Size.infinite,
+                  painter: _GraphPainter(
+                    graph: graph,
+                    scale: _scale,
+                    offset: _offset,
+                    colorOf: colorOf,
+                    selected: _selected,
+                    showAllLabels: _showAllLabels,
+                    labelFor: _label,
+                    ringColor: luma.textPrimary,
                   ),
                 ),
               ),
@@ -575,7 +560,6 @@ class _GraphPainter extends CustomPainter {
     required this.scale,
     required this.offset,
     required this.colorOf,
-    required this.focus,
     required this.selected,
     required this.showAllLabels,
     required this.labelFor,
@@ -586,7 +570,6 @@ class _GraphPainter extends CustomPainter {
   final double scale;
   final Offset offset;
   final Color Function(MemoryGraphNode node) colorOf;
-  final int? focus;
   final int? selected;
   final bool showAllLabels;
   final TextPainter Function(MemoryGraphNode node, {required bool expanded})
@@ -596,7 +579,10 @@ class _GraphPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final nodes = graph.nodes;
-    final lit = focus == null ? null : {focus!, ...graph.neighbors[focus!]};
+    final selected = this.selected;
+    final lit = selected == null
+        ? null
+        : {selected, ...graph.neighbors[selected]};
 
     canvas.save();
     canvas.translate(offset.dx, offset.dy);
@@ -608,7 +594,7 @@ class _GraphPainter extends CustomPainter {
     for (final e in graph.edges) {
       final s = nodes[e.source];
       final t = nodes[e.target];
-      final touches = lit != null && (e.source == focus || e.target == focus);
+      final touches = e.source == selected || e.target == selected;
       final double alpha;
       if (lit == null) {
         alpha = e.weak ? 0.22 : 0.42;
@@ -634,7 +620,7 @@ class _GraphPainter extends CustomPainter {
       }
       dot.color = color.withValues(alpha: dim ? 0.2 : 1);
       canvas.drawCircle(centre, r, dot);
-      if (i == focus || i == selected) {
+      if (i == selected) {
         canvas.drawCircle(
           centre,
           r + 3 / scale,
@@ -647,35 +633,35 @@ class _GraphPainter extends CustomPainter {
     }
     canvas.restore();
 
-    // Labels go down in priority order — the focused node, then the root,
+    // Labels go down in priority order — the selected node, then the root,
     // hubs and pages before facts — and one that would land on a label
     // already drawn is skipped rather than printed over it.
     final order = List.generate(nodes.length, (i) => i)
       ..sort((a, b) {
-        if (a == focus) return -1;
-        if (b == focus) return 1;
+        if (a == selected) return -1;
+        if (b == selected) return 1;
         return nodes[a].kind.index.compareTo(nodes[b].kind.index);
       });
     final drawn = <Rect>[];
     for (final i in order) {
       final n = nodes[i];
-      final inFocus = lit?.contains(i) ?? false;
+      final isLit = lit?.contains(i) ?? false;
       final show = switch (n.kind) {
         MemoryMapKind.root || MemoryMapKind.section => true,
-        MemoryMapKind.entry => scale >= 0.35 || inFocus,
-        MemoryMapKind.group => showAllLabels || scale >= 1.1 || inFocus,
-        MemoryMapKind.fact => showAllLabels || scale >= 1.6 || inFocus,
+        MemoryMapKind.entry => scale >= 0.35 || isLit,
+        MemoryMapKind.group => showAllLabels || scale >= 1.1 || isLit,
+        MemoryMapKind.fact => showAllLabels || scale >= 1.6 || isLit,
       };
       if (!show) continue;
-      if (lit != null && !inFocus && n.kind != MemoryMapKind.root) continue;
-      final painter = labelFor(n, expanded: i == focus);
+      if (lit != null && !isLit && n.kind != MemoryMapKind.root) continue;
+      final painter = labelFor(n, expanded: i == selected);
       final r = _AssistantMemoryMapViewState.radiusOf(n);
       final screen = Offset(n.x, n.y) * scale + offset;
       final at = screen + Offset(-painter.width / 2, r * scale + 4);
       if (at.dx > size.width || at.dy > size.height) continue;
       if (at.dx + painter.width < 0 || at.dy + painter.height < 0) continue;
       final box = (at & painter.size).inflate(2);
-      if (i != focus && drawn.any(box.overlaps)) continue;
+      if (i != selected && drawn.any(box.overlaps)) continue;
       drawn.add(box);
       painter.paint(canvas, at);
     }
