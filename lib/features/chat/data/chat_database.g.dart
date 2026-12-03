@@ -100,6 +100,15 @@ class $ChatProjectsTable extends ChatProjects
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<Uint8List> icon = GeneratedColumn<Uint8List>(
+    'icon',
+    aliasedName,
+    true,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -110,6 +119,7 @@ class $ChatProjectsTable extends ChatProjects
     syncId,
     modifiedAt,
     notes,
+    icon,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -173,6 +183,12 @@ class $ChatProjectsTable extends ChatProjects
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
     return context;
   }
 
@@ -214,6 +230,10 @@ class $ChatProjectsTable extends ChatProjects
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       )!,
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}icon'],
+      ),
     );
   }
 
@@ -234,6 +254,10 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
 
   /// JSON list of the project's notes; see `ChatProjectNote`.
   final String notes;
+
+  /// The project's own PNG icon, at most `kMaxIconPngBytes`; null shows the
+  /// name's first letter.
+  final Uint8List? icon;
   const ChatProject({
     required this.id,
     required this.name,
@@ -243,6 +267,7 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
     this.syncId,
     this.modifiedAt,
     required this.notes,
+    this.icon,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -259,6 +284,9 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
       map['modified_at'] = Variable<DateTime>(modifiedAt);
     }
     map['notes'] = Variable<String>(notes);
+    if (!nullToAbsent || icon != null) {
+      map['icon'] = Variable<Uint8List>(icon);
+    }
     return map;
   }
 
@@ -276,6 +304,7 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
           ? const Value.absent()
           : Value(modifiedAt),
       notes: Value(notes),
+      icon: icon == null && nullToAbsent ? const Value.absent() : Value(icon),
     );
   }
 
@@ -293,6 +322,7 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
       syncId: serializer.fromJson<String?>(json['syncId']),
       modifiedAt: serializer.fromJson<DateTime?>(json['modifiedAt']),
       notes: serializer.fromJson<String>(json['notes']),
+      icon: serializer.fromJson<Uint8List?>(json['icon']),
     );
   }
   @override
@@ -307,6 +337,7 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
       'syncId': serializer.toJson<String?>(syncId),
       'modifiedAt': serializer.toJson<DateTime?>(modifiedAt),
       'notes': serializer.toJson<String>(notes),
+      'icon': serializer.toJson<Uint8List?>(icon),
     };
   }
 
@@ -319,6 +350,7 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
     Value<String?> syncId = const Value.absent(),
     Value<DateTime?> modifiedAt = const Value.absent(),
     String? notes,
+    Value<Uint8List?> icon = const Value.absent(),
   }) => ChatProject(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -328,6 +360,7 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
     syncId: syncId.present ? syncId.value : this.syncId,
     modifiedAt: modifiedAt.present ? modifiedAt.value : this.modifiedAt,
     notes: notes ?? this.notes,
+    icon: icon.present ? icon.value : this.icon,
   );
   ChatProject copyWithCompanion(ChatProjectsCompanion data) {
     return ChatProject(
@@ -343,6 +376,7 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
           ? data.modifiedAt.value
           : this.modifiedAt,
       notes: data.notes.present ? data.notes.value : this.notes,
+      icon: data.icon.present ? data.icon.value : this.icon,
     );
   }
 
@@ -356,7 +390,8 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
           ..write('createdAt: $createdAt, ')
           ..write('syncId: $syncId, ')
           ..write('modifiedAt: $modifiedAt, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('icon: $icon')
           ..write(')'))
         .toString();
   }
@@ -371,6 +406,7 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
     syncId,
     modifiedAt,
     notes,
+    $driftBlobEquality.hash(icon),
   );
   @override
   bool operator ==(Object other) =>
@@ -383,7 +419,8 @@ class ChatProject extends DataClass implements Insertable<ChatProject> {
           other.createdAt == this.createdAt &&
           other.syncId == this.syncId &&
           other.modifiedAt == this.modifiedAt &&
-          other.notes == this.notes);
+          other.notes == this.notes &&
+          $driftBlobEquality.equals(other.icon, this.icon));
 }
 
 class ChatProjectsCompanion extends UpdateCompanion<ChatProject> {
@@ -395,6 +432,7 @@ class ChatProjectsCompanion extends UpdateCompanion<ChatProject> {
   final Value<String?> syncId;
   final Value<DateTime?> modifiedAt;
   final Value<String> notes;
+  final Value<Uint8List?> icon;
   const ChatProjectsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -404,6 +442,7 @@ class ChatProjectsCompanion extends UpdateCompanion<ChatProject> {
     this.syncId = const Value.absent(),
     this.modifiedAt = const Value.absent(),
     this.notes = const Value.absent(),
+    this.icon = const Value.absent(),
   });
   ChatProjectsCompanion.insert({
     this.id = const Value.absent(),
@@ -414,6 +453,7 @@ class ChatProjectsCompanion extends UpdateCompanion<ChatProject> {
     this.syncId = const Value.absent(),
     this.modifiedAt = const Value.absent(),
     this.notes = const Value.absent(),
+    this.icon = const Value.absent(),
   }) : name = Value(name);
   static Insertable<ChatProject> custom({
     Expression<int>? id,
@@ -424,6 +464,7 @@ class ChatProjectsCompanion extends UpdateCompanion<ChatProject> {
     Expression<String>? syncId,
     Expression<DateTime>? modifiedAt,
     Expression<String>? notes,
+    Expression<Uint8List>? icon,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -434,6 +475,7 @@ class ChatProjectsCompanion extends UpdateCompanion<ChatProject> {
       if (syncId != null) 'sync_id': syncId,
       if (modifiedAt != null) 'modified_at': modifiedAt,
       if (notes != null) 'notes': notes,
+      if (icon != null) 'icon': icon,
     });
   }
 
@@ -446,6 +488,7 @@ class ChatProjectsCompanion extends UpdateCompanion<ChatProject> {
     Value<String?>? syncId,
     Value<DateTime?>? modifiedAt,
     Value<String>? notes,
+    Value<Uint8List?>? icon,
   }) {
     return ChatProjectsCompanion(
       id: id ?? this.id,
@@ -456,6 +499,7 @@ class ChatProjectsCompanion extends UpdateCompanion<ChatProject> {
       syncId: syncId ?? this.syncId,
       modifiedAt: modifiedAt ?? this.modifiedAt,
       notes: notes ?? this.notes,
+      icon: icon ?? this.icon,
     );
   }
 
@@ -486,6 +530,9 @@ class ChatProjectsCompanion extends UpdateCompanion<ChatProject> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (icon.present) {
+      map['icon'] = Variable<Uint8List>(icon.value);
+    }
     return map;
   }
 
@@ -499,7 +546,8 @@ class ChatProjectsCompanion extends UpdateCompanion<ChatProject> {
           ..write('createdAt: $createdAt, ')
           ..write('syncId: $syncId, ')
           ..write('modifiedAt: $modifiedAt, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('icon: $icon')
           ..write(')'))
         .toString();
   }
@@ -2183,6 +2231,7 @@ typedef $$ChatProjectsTableCreateCompanionBuilder =
       Value<String?> syncId,
       Value<DateTime?> modifiedAt,
       Value<String> notes,
+      Value<Uint8List?> icon,
     });
 typedef $$ChatProjectsTableUpdateCompanionBuilder =
     ChatProjectsCompanion Function({
@@ -2194,6 +2243,7 @@ typedef $$ChatProjectsTableUpdateCompanionBuilder =
       Value<String?> syncId,
       Value<DateTime?> modifiedAt,
       Value<String> notes,
+      Value<Uint8List?> icon,
     });
 
 final class $$ChatProjectsTableReferences
@@ -2271,6 +2321,11 @@ class $$ChatProjectsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<Uint8List> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> chatConversationsRefs(
     Expression<bool> Function($$ChatConversationsTableFilterComposer f) f,
   ) {
@@ -2345,6 +2400,11 @@ class $$ChatProjectsTableOrderingComposer
     column: $table.notes,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<Uint8List> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ChatProjectsTableAnnotationComposer
@@ -2383,6 +2443,9 @@ class $$ChatProjectsTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
 
   Expression<T> chatConversationsRefs<T extends Object>(
     Expression<T> Function($$ChatConversationsTableAnnotationComposer a) f,
@@ -2447,6 +2510,7 @@ class $$ChatProjectsTableTableManager
                 Value<String?> syncId = const Value.absent(),
                 Value<DateTime?> modifiedAt = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<Uint8List?> icon = const Value.absent(),
               }) => ChatProjectsCompanion(
                 id: id,
                 name: name,
@@ -2456,6 +2520,7 @@ class $$ChatProjectsTableTableManager
                 syncId: syncId,
                 modifiedAt: modifiedAt,
                 notes: notes,
+                icon: icon,
               ),
           createCompanionCallback:
               ({
@@ -2467,6 +2532,7 @@ class $$ChatProjectsTableTableManager
                 Value<String?> syncId = const Value.absent(),
                 Value<DateTime?> modifiedAt = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<Uint8List?> icon = const Value.absent(),
               }) => ChatProjectsCompanion.insert(
                 id: id,
                 name: name,
@@ -2476,6 +2542,7 @@ class $$ChatProjectsTableTableManager
                 syncId: syncId,
                 modifiedAt: modifiedAt,
                 notes: notes,
+                icon: icon,
               ),
           withReferenceMapper: (p0) => p0
               .map(

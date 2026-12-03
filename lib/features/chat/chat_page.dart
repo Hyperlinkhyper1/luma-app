@@ -1111,11 +1111,14 @@ class _SidebarState extends State<AssistantSidebar> {
       onTap: () => widget.onOpenProject(p.id),
       child: Row(
         children: [
-          AssistantIcon(
-            AssistantGlyph.projects,
-            size: 17,
-            color: selected ? luma.textPrimary : luma.textSecondary,
-          ),
+          if (p.icon != null)
+            ProjectAvatar(name: p.name, icon: p.icon, size: 18, radius: 5)
+          else
+            AssistantIcon(
+              AssistantGlyph.projects,
+              size: 17,
+              color: selected ? luma.textPrimary : luma.textSecondary,
+            ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -1328,7 +1331,12 @@ class _AccountFooterState extends State<_AccountFooter> {
     final luma = context.luma;
     final email = widget.syncService.email;
     final name = _displayName(context, widget.syncService) ?? 'luma';
-    final plan = planById(SettingsScope.of(context).selectedPlanId);
+    final settings = SettingsScope.of(context);
+    final plan = planById(settings.selectedPlanId);
+    final avatarPath = settings.avatarPath;
+    final avatar = avatarPath != null && File(avatarPath).existsSync()
+        ? avatarPath
+        : null;
     return Padding(
       padding: const EdgeInsets.all(6),
       child: MouseRegion(
@@ -1356,15 +1364,28 @@ class _AccountFooterState extends State<_AccountFooter> {
                   decoration: BoxDecoration(
                     color: luma.accentSubtle,
                     shape: BoxShape.circle,
+                    image: avatar == null
+                        ? null
+                        : DecorationImage(
+                            image: ResizeImage(
+                              FileImage(File(avatar)),
+                              width:
+                                  (30 * MediaQuery.devicePixelRatioOf(context))
+                                      .ceil(),
+                            ),
+                            fit: BoxFit.cover,
+                          ),
                   ),
-                  child: Text(
-                    name.characters.first.toUpperCase(),
-                    style: TextStyle(
-                      color: luma.accent,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  child: avatar != null
+                      ? null
+                      : Text(
+                          name.characters.first.toUpperCase(),
+                          style: TextStyle(
+                            color: luma.accent,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -2265,7 +2286,8 @@ class _ChatComposerState extends State<_ChatComposer> {
   Future<void> _refreshVoice() async {
     final sync = widget.syncService;
     final enabled =
-        sync.serverReady && ((await sync.aiStatus())?.transcribeEnabled ?? false);
+        sync.serverReady &&
+        ((await sync.aiStatus())?.transcribeEnabled ?? false);
     if (!mounted || enabled == _voiceEnabled) return;
     setState(() => _voiceEnabled = enabled);
   }

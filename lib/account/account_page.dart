@@ -1,9 +1,12 @@
 import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
+import '../app/png_icon_picker.dart';
 import '../app/widgets.dart';
 import '../family/family_scope.dart';
 import '../l10n/app_localizations.dart';
@@ -105,10 +108,7 @@ class _AccountPageState extends State<AccountPage> {
                   children: [
                     SizedBox(
                       width: 248,
-                      child: _SideNav(
-                        selected: _section,
-                        onSelect: _select,
-                      ),
+                      child: _SideNav(selected: _section, onSelect: _select),
                     ),
                     const SizedBox(width: 28),
                     Expanded(
@@ -142,13 +142,13 @@ String _sectionLabel(BuildContext context, _AccountSection section) {
 }
 
 IconData _sectionIcon(_AccountSection section) => switch (section) {
-      _AccountSection.profile => Icons.person_rounded,
-      _AccountSection.sync => Icons.cloud_sync_rounded,
-      _AccountSection.storage => Icons.storage_rounded,
-      _AccountSection.plan => Icons.workspace_premium_rounded,
-      _AccountSection.family => Icons.diversity_3_rounded,
-      _AccountSection.stats => Icons.insights_rounded,
-    };
+  _AccountSection.profile => Icons.person_rounded,
+  _AccountSection.sync => Icons.cloud_sync_rounded,
+  _AccountSection.storage => Icons.storage_rounded,
+  _AccountSection.plan => Icons.workspace_premium_rounded,
+  _AccountSection.family => Icons.diversity_3_rounded,
+  _AccountSection.stats => Icons.insights_rounded,
+};
 
 // ---- Page chrome ------------------------------------------------------------
 
@@ -215,9 +215,9 @@ class _NavDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-        child: Divider(color: context.luma.border, height: 1),
-      );
+    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+    child: Divider(color: context.luma.border, height: 1),
+  );
 }
 
 class _SideNavItem extends StatefulWidget {
@@ -295,8 +295,9 @@ class _SideNavItemState extends State<_SideNavItem> {
                           TextStyle(
                             color: selected ? luma.accent : luma.textPrimary,
                             fontSize: 14,
-                            fontWeight:
-                                selected ? FontWeight.w600 : FontWeight.w500,
+                            fontWeight: selected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
                           ),
                         ),
                       ),
@@ -392,47 +393,41 @@ class _SectionBody extends StatelessWidget {
     final t = L.of(context);
     final (title, subtitle, children) = switch (section) {
       _AccountSection.profile => (
-          t.accountTabProfile,
-          t.accountProfileSubtitle,
-          <Widget>[
-            const _IdentityCard(),
-            const SizedBox(height: 16),
-            const LoyaltyCard(),
-            const SizedBox(height: 16),
-            _AccountDetailsCard(
-              onManage: () => onSelect(_AccountSection.sync),
-            ),
-          ],
-        ),
+        t.accountTabProfile,
+        t.accountProfileSubtitle,
+        <Widget>[
+          const _IdentityCard(),
+          const SizedBox(height: 16),
+          const LoyaltyCard(),
+          const SizedBox(height: 16),
+          _AccountDetailsCard(onManage: () => onSelect(_AccountSection.sync)),
+        ],
+      ),
       _AccountSection.sync => (
-          t.accountNavSync,
-          t.accountSyncSubtitle,
-          const <Widget>[
-            SyncSection(),
-            SizedBox(height: 16),
-            DevicesSection(),
-          ],
-        ),
+        t.accountNavSync,
+        t.accountSyncSubtitle,
+        const <Widget>[SyncSection(), SizedBox(height: 16), DevicesSection()],
+      ),
       _AccountSection.storage => (
-          t.accountStorageTitle,
-          t.accountStorageSubtitle,
-          const <Widget>[LocalStorageCard()],
-        ),
+        t.accountStorageTitle,
+        t.accountStorageSubtitle,
+        const <Widget>[LocalStorageCard()],
+      ),
       _AccountSection.plan => (
-          t.accountPlanTitle,
-          t.accountPlanSubtitle,
-          const <Widget>[_PlanSummary()],
-        ),
+        t.accountPlanTitle,
+        t.accountPlanSubtitle,
+        const <Widget>[_PlanSummary()],
+      ),
       _AccountSection.family => (
-          t.familyTitle,
-          t.accountFamilySubtitle,
-          const <Widget>[_FamilySummary()],
-        ),
+        t.familyTitle,
+        t.accountFamilySubtitle,
+        const <Widget>[_FamilySummary()],
+      ),
       _AccountSection.stats => (
-          t.accountTabStats,
-          t.accountStatsSubtitle,
-          const <Widget>[StatsSection()],
-        ),
+        t.accountTabStats,
+        t.accountStatsSubtitle,
+        const <Widget>[StatsSection()],
+      ),
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -470,7 +465,7 @@ class _IdentityCard extends StatelessWidget {
             spacing: 18,
             leading: _Avatar(
               path: hasImage ? path : null,
-              onTap: () => _pickAvatar(settings),
+              onTap: () => _pickAvatar(context, settings),
             ),
             content: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -519,7 +514,7 @@ class _IdentityCard extends StatelessWidget {
                 label: hasImage ? t.accountChangePhoto : t.accountChoosePhoto,
                 icon: Icons.image_rounded,
                 expand: expand,
-                onTap: () => _pickAvatar(settings),
+                onTap: () => _pickAvatar(context, settings),
               );
               if (!hasImage) return change;
               final remove = TextButton(
@@ -547,10 +542,43 @@ class _IdentityCard extends StatelessWidget {
     );
   }
 
-  Future<void> _pickAvatar(SettingsController settings) async {
-    final result = await FilePicker.pickFiles(type: FileType.image);
-    final path = result?.files.single.path;
-    if (path != null) settings.setAvatarPath(path);
+  Future<void> _pickAvatar(
+    BuildContext context,
+    SettingsController settings,
+  ) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final failed = L.of(context).iconPngUnreadable;
+    final png = await pickPngIcon(context);
+    if (png == null) return;
+    try {
+      settings.setAvatarPath(await _storeAvatar(png));
+    } on FileSystemException {
+      messenger?.showSnackBar(SnackBar(content: Text(failed)));
+    }
+  }
+
+  /// Copies the picked photo into luma's own folder, so moving or deleting
+  /// the original doesn't take the profile picture with it. Each photo gets a
+  /// fresh name so the image cache never shows the previous one.
+  static Future<String> _storeAvatar(Uint8List png) async {
+    final dir = Directory(
+      p.join((await getApplicationSupportDirectory()).path, 'profile'),
+    );
+    await dir.create(recursive: true);
+    final file = File(
+      p.join(dir.path, 'avatar_${DateTime.now().millisecondsSinceEpoch}.png'),
+    );
+    await file.writeAsBytes(png, flush: true);
+    await for (final old in dir.list()) {
+      if (old is File && old.path != file.path) {
+        try {
+          await old.delete();
+        } on FileSystemException {
+          continue;
+        }
+      }
+    }
+    return file.path;
   }
 }
 
@@ -590,8 +618,9 @@ class _Avatar extends StatelessWidget {
                   ),
                   child: CircleAvatar(
                     backgroundColor: luma.accentSubtle,
-                    backgroundImage:
-                        image != null ? FileImage(File(image)) : null,
+                    backgroundImage: image != null
+                        ? FileImage(File(image))
+                        : null,
                     child: image != null
                         ? null
                         : Icon(
@@ -722,9 +751,7 @@ class _AccountDetailsCard extends StatelessWidget {
         final fields = <_DetailField>[
           _DetailField(
             label: t.commonEmail,
-            value: email == null || email.isEmpty
-                ? '—'
-                : email,
+            value: email == null || email.isEmpty ? '—' : email,
           ),
           _DetailField(
             label: t.commonStatus,
@@ -733,18 +760,14 @@ class _AccountDetailsCard extends StatelessWidget {
           ),
           _DetailField(
             label: t.accountPlanTitle,
-            value: '${plan.name} · ${plan.priceLabelFor(
-              loyal: loyaltyStatusOf(settings).discountUnlocked,
-            )}',
+            value:
+                '${plan.name} · ${plan.priceLabelFor(loyal: loyaltyStatusOf(settings).discountUnlocked)}',
           ),
           _DetailField(
             label: t.familyTitle,
             value: group == null
                 ? t.accountNoFamilyYet
-                : '${group.name} · ${t.familySlotsUsed(
-                    group.slotsUsed.toString(),
-                    group.slotLimit?.toString() ?? '∞',
-                  )}',
+                : '${group.name} · ${t.familySlotsUsed(group.slotsUsed.toString(), group.slotLimit?.toString() ?? '∞')}',
           ),
           _DetailField(
             label: t.accountFieldLastSynced,
@@ -804,11 +827,7 @@ class _AccountDetailsCard extends StatelessWidget {
 }
 
 class _DetailField extends StatelessWidget {
-  const _DetailField({
-    required this.label,
-    required this.value,
-    this.dotColor,
-  });
+  const _DetailField({required this.label, required this.value, this.dotColor});
 
   final String label;
   final String value;
@@ -917,10 +936,7 @@ class _LocalStorageCardState extends State<LocalStorageCard> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _StorageHeader(
-                            used: used,
-                            expanded: _expanded,
-                          ),
+                          _StorageHeader(used: used, expanded: _expanded),
                           if (_expanded) ...[
                             const SizedBox(height: 16),
                             Divider(color: luma.border, height: 1),
@@ -945,10 +961,7 @@ class _LocalStorageCardState extends State<LocalStorageCard> {
 }
 
 class _StorageHeader extends StatelessWidget {
-  const _StorageHeader({
-    required this.used,
-    required this.expanded,
-  });
+  const _StorageHeader({required this.used, required this.expanded});
 
   final int used;
   final bool expanded;
@@ -977,11 +990,7 @@ class _StorageHeader extends StatelessWidget {
     final chevron = AnimatedRotation(
       turns: expanded ? 0.5 : 0,
       duration: const Duration(milliseconds: 150),
-      child: Icon(
-        Icons.expand_more_rounded,
-        size: 20,
-        color: luma.textMuted,
-      ),
+      child: Icon(Icons.expand_more_rounded, size: 20, color: luma.textMuted),
     );
 
     return LayoutBuilder(
@@ -990,7 +999,12 @@ class _StorageHeader extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(children: [Expanded(child: title), chevron]),
+              Row(
+                children: [
+                  Expanded(child: title),
+                  chevron,
+                ],
+              ),
               const SizedBox(height: 4),
               Align(alignment: Alignment.centerRight, child: summary),
             ],
@@ -1266,8 +1280,8 @@ class _FamilySummary extends StatelessWidget {
       builder: (context, _) {
         final family = familyRepo.family;
         void openFamily() => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const FamilyPage()));
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const FamilyPage()));
         final badge = LumaIconBadge(
           icon: Icons.diversity_3_rounded,
           color: luma.accent,

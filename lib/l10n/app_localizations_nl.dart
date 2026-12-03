@@ -4454,7 +4454,7 @@ class LNl extends L {
 
   @override
   String get accountProfilePictureNote =>
-      'Alleen op dit apparaat. Niemand anders ziet het.';
+      'PNG, maximaal 350 KB. Alleen op dit apparaat. Niemand anders ziet het.';
 
   @override
   String get accountChangePhoto => 'Foto wijzigen';
@@ -44648,4 +44648,24 @@ class LNl extends L {
 
   @override
   String get notesExportFailed => 'Kon het bestand niet opslaan.';
+
+  @override
+  String get iconPngUpload => 'PNG uploaden';
+
+  @override
+  String get iconPngHint => 'PNG, maximaal 350 KB.';
+
+  @override
+  String get iconPngNotPng => 'Dat bestand is geen PNG.';
+
+  @override
+  String iconPngTooLarge(int kb) {
+    return 'Die PNG is $kb KB. Pictogrammen mogen maximaal 350 KB zijn.';
+  }
+
+  @override
+  String get iconPngUnreadable => 'Kon dat bestand niet lezen.';
+
+  @override
+  String get assistantProjectIconChange => 'Pictogram wijzigen';
 }

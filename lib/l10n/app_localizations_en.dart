@@ -4427,7 +4427,7 @@ class LEn extends L {
 
   @override
   String get accountProfilePictureNote =>
-      'Only on this device. Nobody else sees it.';
+      'PNG, up to 350 KB. Only on this device. Nobody else sees it.';
 
   @override
   String get accountChangePhoto => 'Change photo';
@@ -44330,4 +44330,24 @@ class LEn extends L {
 
   @override
   String get notesExportFailed => 'Couldn\'t save the file.';
+
+  @override
+  String get iconPngUpload => 'Upload PNG';
+
+  @override
+  String get iconPngHint => 'PNG, up to 350 KB.';
+
+  @override
+  String get iconPngNotPng => 'That file isn\'t a PNG.';
+
+  @override
+  String iconPngTooLarge(int kb) {
+    return 'That PNG is $kb KB. Icons can be up to 350 KB.';
+  }
+
+  @override
+  String get iconPngUnreadable => 'Couldn\'t read that file.';
+
+  @override
+  String get assistantProjectIconChange => 'Change icon';
 }

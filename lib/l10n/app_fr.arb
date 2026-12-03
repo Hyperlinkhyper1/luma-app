@@ -1088,7 +1088,7 @@
   "accountPlanSubtitle": "Votre choix et ce qu'il comprend.",
   "accountFamilySubtitle": "Partagez votre agenda avec vos proches.",
   "accountProfilePicture": "Photo de profil",
-  "accountProfilePictureNote": "Uniquement sur cet appareil — personne d'autre ne la voit.",
+  "accountProfilePictureNote": "PNG, jusqu'à 350 Ko. Uniquement sur cet appareil — personne d'autre ne la voit.",
   "accountChangePhoto": "Changer la photo",
   "accountChoosePhoto": "Choisir une photo",
   "accountLocalStorage": "Stockage local",
@@ -12601,5 +12601,11 @@
   "notesExportMarkdown": "Markdown (.md)",
   "notesExportText": "Texte brut (.txt)",
   "notesExportSaved": "Note exportée",
-  "notesExportFailed": "Impossible d'enregistrer le fichier."
+  "notesExportFailed": "Impossible d'enregistrer le fichier.",
+  "iconPngUpload": "Importer un PNG",
+  "iconPngHint": "PNG, jusqu'à 350 Ko.",
+  "iconPngNotPng": "Ce fichier n'est pas un PNG.",
+  "iconPngTooLarge": "Ce PNG fait {kb} Ko. Les icônes peuvent aller jusqu'à 350 Ko.",
+  "iconPngUnreadable": "Impossible de lire ce fichier.",
+  "assistantProjectIconChange": "Changer l'icône"
 }

@@ -4244,7 +4244,7 @@ class LZh extends L {
   String get accountProfilePicture => '头像';
 
   @override
-  String get accountProfilePictureNote => '仅保存在此设备上，其他人看不到。';
+  String get accountProfilePictureNote => 'PNG，最大 350 KB。仅保存在此设备上，其他人看不到。';
 
   @override
   String get accountChangePhoto => '更换照片';
@@ -42277,4 +42277,24 @@ class LZh extends L {
 
   @override
   String get notesExportFailed => '无法保存文件。';
+
+  @override
+  String get iconPngUpload => '上传 PNG';
+
+  @override
+  String get iconPngHint => 'PNG，最大 350 KB。';
+
+  @override
+  String get iconPngNotPng => '该文件不是 PNG。';
+
+  @override
+  String iconPngTooLarge(int kb) {
+    return '该 PNG 为 $kb KB，图标最大 350 KB。';
+  }
+
+  @override
+  String get iconPngUnreadable => '无法读取该文件。';
+
+  @override
+  String get assistantProjectIconChange => '更换图标';
 }

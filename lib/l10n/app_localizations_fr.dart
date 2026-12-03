@@ -4470,7 +4470,7 @@ class LFr extends L {
 
   @override
   String get accountProfilePictureNote =>
-      'Uniquement sur cet appareil — personne d\'autre ne la voit.';
+      'PNG, jusqu\'à 350 Ko. Uniquement sur cet appareil — personne d\'autre ne la voit.';
 
   @override
   String get accountChangePhoto => 'Changer la photo';
@@ -44884,4 +44884,24 @@ class LFr extends L {
 
   @override
   String get notesExportFailed => 'Impossible d\'enregistrer le fichier.';
+
+  @override
+  String get iconPngUpload => 'Importer un PNG';
+
+  @override
+  String get iconPngHint => 'PNG, jusqu\'à 350 Ko.';
+
+  @override
+  String get iconPngNotPng => 'Ce fichier n\'est pas un PNG.';
+
+  @override
+  String iconPngTooLarge(int kb) {
+    return 'Ce PNG fait $kb Ko. Les icônes peuvent aller jusqu\'à 350 Ko.';
+  }
+
+  @override
+  String get iconPngUnreadable => 'Impossible de lire ce fichier.';
+
+  @override
+  String get assistantProjectIconChange => 'Changer l\'icône';
 }

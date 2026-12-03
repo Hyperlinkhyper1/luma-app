@@ -4455,7 +4455,7 @@ class LEs extends L {
 
   @override
   String get accountProfilePictureNote =>
-      'Solo en este dispositivo — nadie más lo ve.';
+      'PNG, hasta 350 KB. Solo en este dispositivo — nadie más lo ve.';
 
   @override
   String get accountChangePhoto => 'Cambiar foto';
@@ -44799,4 +44799,24 @@ class LEs extends L {
 
   @override
   String get notesExportFailed => 'No se pudo guardar el archivo.';
+
+  @override
+  String get iconPngUpload => 'Subir PNG';
+
+  @override
+  String get iconPngHint => 'PNG, hasta 350 KB.';
+
+  @override
+  String get iconPngNotPng => 'Ese archivo no es un PNG.';
+
+  @override
+  String iconPngTooLarge(int kb) {
+    return 'Ese PNG pesa $kb KB. Los iconos pueden tener hasta 350 KB.';
+  }
+
+  @override
+  String get iconPngUnreadable => 'No se pudo leer ese archivo.';
+
+  @override
+  String get assistantProjectIconChange => 'Cambiar icono';
 }

@@ -177,6 +177,71 @@ void main() {
       },
     );
 
+    test(
+      'a project icon syncs, survives an older copy and can be removed',
+      () async {
+        final png = Uint8List.fromList([
+          0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, //
+        ]);
+        final project = await a.repo.createProject('School');
+        await a.repo.setProjectIcon(project, png);
+        await b.history.import(await a.exportHistory());
+        expect((await b.repo.watchProjects().first).single.icon, png);
+
+        var minutesAhead = 0;
+        Map newer(Map snapshot, String name, void Function(Map) edit) {
+          minutesAhead++;
+          for (final p in snapshot['projects'] as List) {
+            edit(p as Map);
+            p['name'] = name;
+            p['modifiedAt'] = DateTime.now()
+                .add(Duration(minutes: minutesAhead))
+                .millisecondsSinceEpoch;
+          }
+          return snapshot;
+        }
+
+        await b.history.import(
+          newer(await a.exportHistory() as Map, 'Older client', (p) {
+            p.remove('icon');
+          }),
+        );
+        var bProject = (await b.repo.watchProjects().first).single;
+        expect(bProject.name, 'Older client');
+        expect(bProject.icon, png);
+
+        await b.history.import(
+          newer(await a.exportHistory() as Map, 'Broken icon', (p) {
+            p['icon'] = base64Encode(utf8.encode('not a png'));
+          }),
+        );
+        bProject = (await b.repo.watchProjects().first).single;
+        expect(bProject.name, 'Broken icon');
+        expect(bProject.icon, png);
+
+        await b.history.import(
+          newer(await a.exportHistory() as Map, 'Removed', (p) {
+            p['icon'] = null;
+          }),
+        );
+        bProject = (await b.repo.watchProjects().first).single;
+        expect(bProject.name, 'Removed');
+        expect(bProject.icon, isNull);
+      },
+    );
+
+    test('project icons must be a PNG of at most 350 KB', () async {
+      final project = await a.repo.createProject('School');
+      final tooBig = Uint8List(350 * 1024 + 1)
+        ..setAll(0, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+      expect(() => a.repo.setProjectIcon(project, tooBig), throwsArgumentError);
+      expect(
+        () => a.repo.setProjectIcon(project, Uint8List.fromList([0xFF, 0xD8])),
+        throwsArgumentError,
+      );
+      expect((await a.repo.watchProjects().first).single.icon, isNull);
+    });
+
     test('empty conversations and image bytes are left out', () async {
       await a.repo.createConversation(title: 'Empty');
       final c = await a.repo.createConversation(title: 'Pic');

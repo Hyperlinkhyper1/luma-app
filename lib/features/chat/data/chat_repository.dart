@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:path/path.dart' as p;
 
+import '../../../app/png_icon.dart';
 import '../../../l10n/current_l.dart';
 import 'chat_database.dart';
 
@@ -32,12 +33,16 @@ class ChatProjectRecord {
     required this.description,
     required this.memory,
     this.notes = const [],
+    this.icon,
   });
   final int id;
   final String name;
   final String description;
   final String memory;
   final List<ChatProjectNote> notes;
+
+  /// The project's PNG icon, or null to show the name's first letter.
+  final Uint8List? icon;
 }
 
 /// A note the user keeps on a project; every chat in the project gets it as
@@ -179,6 +184,7 @@ class ChatRepository {
     description: row.description,
     memory: row.memory,
     notes: ChatProjectNote.decodeList(row.notes),
+    icon: row.icon,
   );
 
   Future<ChatProjectRecord?> loadProject(int id) async {
@@ -217,6 +223,20 @@ class ChatRepository {
       modifiedAt: Value(DateTime.now()),
     ),
   );
+
+  /// Sets project [id]'s icon to [png], or back to its first letter when null.
+  /// Anything but a PNG of at most [kMaxIconPngBytes] is refused.
+  Future<void> setProjectIcon(int id, Uint8List? png) {
+    if (png != null && checkPngIcon(png) != null) {
+      throw ArgumentError('Project icons must be a PNG of at most 350 KB.');
+    }
+    return (_db.update(_db.chatProjects)..where((t) => t.id.equals(id))).write(
+      ChatProjectsCompanion(
+        icon: Value(png),
+        modifiedAt: Value(DateTime.now()),
+      ),
+    );
+  }
 
   /// Adds a note to project [projectId], or replaces the note with [noteId].
   /// Returns the note's id.

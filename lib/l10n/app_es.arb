@@ -1088,7 +1088,7 @@
   "accountPlanSubtitle": "Lo que elegiste y lo que incluye.",
   "accountFamilySubtitle": "Comparte tu calendario con los tuyos.",
   "accountProfilePicture": "Foto de perfil",
-  "accountProfilePictureNote": "Solo en este dispositivo — nadie más lo ve.",
+  "accountProfilePictureNote": "PNG, hasta 350 KB. Solo en este dispositivo — nadie más lo ve.",
   "accountChangePhoto": "Cambiar foto",
   "accountChoosePhoto": "Elegir foto",
   "accountLocalStorage": "Almacenamiento local",
@@ -12601,5 +12601,11 @@
   "notesExportMarkdown": "Markdown (.md)",
   "notesExportText": "Texto sin formato (.txt)",
   "notesExportSaved": "Nota exportada",
-  "notesExportFailed": "No se pudo guardar el archivo."
+  "notesExportFailed": "No se pudo guardar el archivo.",
+  "iconPngUpload": "Subir PNG",
+  "iconPngHint": "PNG, hasta 350 KB.",
+  "iconPngNotPng": "Ese archivo no es un PNG.",
+  "iconPngTooLarge": "Ese PNG pesa {kb} KB. Los iconos pueden tener hasta 350 KB.",
+  "iconPngUnreadable": "No se pudo leer ese archivo.",
+  "assistantProjectIconChange": "Cambiar icono"
 }

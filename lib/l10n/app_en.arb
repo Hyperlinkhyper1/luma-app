@@ -2224,7 +2224,7 @@
   "accountPlanSubtitle": "What you picked and what is in it.",
   "accountFamilySubtitle": "Share your calendar with your people.",
   "accountProfilePicture": "Profile picture",
-  "accountProfilePictureNote": "Only on this device. Nobody else sees it.",
+  "accountProfilePictureNote": "PNG, up to 350 KB. Only on this device. Nobody else sees it.",
   "accountChangePhoto": "Change photo",
   "accountChoosePhoto": "Choose photo",
   "accountLocalStorage": "Local storage",
@@ -26834,5 +26834,18 @@
   "notesExportMarkdown": "Markdown (.md)",
   "notesExportText": "Plain text (.txt)",
   "notesExportSaved": "Note exported",
-  "notesExportFailed": "Couldn't save the file."
+  "notesExportFailed": "Couldn't save the file.",
+  "iconPngUpload": "Upload PNG",
+  "iconPngHint": "PNG, up to 350 KB.",
+  "iconPngNotPng": "That file isn't a PNG.",
+  "iconPngTooLarge": "That PNG is {kb} KB. Icons can be up to 350 KB.",
+  "@iconPngTooLarge": {
+    "placeholders": {
+      "kb": {
+        "type": "int"
+      }
+    }
+  },
+  "iconPngUnreadable": "Couldn't read that file.",
+  "assistantProjectIconChange": "Change icon"
 }

@@ -7826,7 +7826,7 @@ abstract class L {
   /// No description provided for @accountProfilePictureNote.
   ///
   /// In en, this message translates to:
-  /// **'Only on this device. Nobody else sees it.'**
+  /// **'PNG, up to 350 KB. Only on this device. Nobody else sees it.'**
   String get accountProfilePictureNote;
 
   /// No description provided for @accountChangePhoto.
@@ -72856,6 +72856,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Couldn\'t save the file.'**
   String get notesExportFailed;
+
+  /// No description provided for @iconPngUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload PNG'**
+  String get iconPngUpload;
+
+  /// No description provided for @iconPngHint.
+  ///
+  /// In en, this message translates to:
+  /// **'PNG, up to 350 KB.'**
+  String get iconPngHint;
+
+  /// No description provided for @iconPngNotPng.
+  ///
+  /// In en, this message translates to:
+  /// **'That file isn\'t a PNG.'**
+  String get iconPngNotPng;
+
+  /// No description provided for @iconPngTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'That PNG is {kb} KB. Icons can be up to 350 KB.'**
+  String iconPngTooLarge(int kb);
+
+  /// No description provided for @iconPngUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read that file.'**
+  String get iconPngUnreadable;
+
+  /// No description provided for @assistantProjectIconChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change icon'**
+  String get assistantProjectIconChange;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

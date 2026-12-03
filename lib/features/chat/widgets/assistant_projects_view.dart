@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../app/png_icon_picker.dart';
 import '../../../app/widgets.dart';
 import '../../../theme/luma_theme.dart';
 import '../data/chat_repository.dart';
@@ -99,6 +101,7 @@ class AssistantProjectsView extends StatelessWidget {
                 onBack: () => onOpenProject(null),
                 onNewChat: () => onNewChat(project.id),
                 onEdit: () => _edit(context, project),
+                onChangeIcon: () => _pickIcon(context, project),
               );
               final chatSection = _ProjectChats(
                 repository: repository,
@@ -175,67 +178,98 @@ class AssistantProjectsView extends StatelessWidget {
     final description = TextEditingController(text: project?.description);
     final memory = TextEditingController(text: project?.memory);
     final form = GlobalKey<FormState>();
+    var icon = project?.icon;
+    var iconChanged = false;
+    String? iconError;
     final saved = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(project == null ? 'New project' : 'Edit project'),
-        content: SizedBox(
-          width: lumaDialogWidth(context, 480),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.only(top: 6),
-            child: Form(
-              key: form,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextFormField(
-                    controller: name,
-                    autofocus: true,
-                    maxLength: 200,
-                    decoration: const InputDecoration(
-                      labelText: 'Project name',
-                      counterText: '',
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(project == null ? 'New project' : 'Edit project'),
+          content: SizedBox(
+            width: lumaDialogWidth(context, 480),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(top: 6),
+              child: Form(
+                key: form,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _ProjectIconField(
+                      name: name,
+                      icon: icon,
+                      error: iconError,
+                      onPick: () async {
+                        setDialogState(() => iconError = null);
+                        final picked = await pickPngIcon(
+                          context,
+                          onRefused: (message) =>
+                              setDialogState(() => iconError = message),
+                        );
+                        if (picked == null) return;
+                        setDialogState(() {
+                          icon = picked;
+                          iconChanged = true;
+                        });
+                      },
+                      onRemove: () => setDialogState(() {
+                        icon = null;
+                        iconChanged = true;
+                        iconError = null;
+                      }),
                     ),
-                    validator: (value) => value?.trim().isEmpty == true
-                        ? 'Enter a project name'
-                        : null,
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: description,
-                    minLines: 2,
-                    maxLines: 4,
-                    decoration: const InputDecoration(labelText: 'Description'),
-                  ),
-                  if (project != null) ...[
+                    const SizedBox(height: 18),
+                    TextFormField(
+                      controller: name,
+                      autofocus: true,
+                      maxLength: 200,
+                      decoration: const InputDecoration(
+                        labelText: 'Project name',
+                        counterText: '',
+                      ),
+                      validator: (value) => value?.trim().isEmpty == true
+                          ? 'Enter a project name'
+                          : null,
+                    ),
                     const SizedBox(height: 14),
                     TextField(
-                      controller: memory,
-                      minLines: 5,
-                      maxLines: 10,
+                      controller: description,
+                      minLines: 2,
+                      maxLines: 4,
                       decoration: const InputDecoration(
-                        labelText: 'Project memory',
-                        helperText: 'Facts and context for this project only',
+                        labelText: 'Description',
                       ),
                     ),
+                    if (project != null) ...[
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: memory,
+                        minLines: 5,
+                        maxLines: 10,
+                        decoration: const InputDecoration(
+                          labelText: 'Project memory',
+                          helperText: 'Facts and context for this project only',
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(L.of(context).commonCancel),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (form.currentState!.validate()) Navigator.pop(context, true);
+              },
+              child: Text(L.of(context).commonSave),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(L.of(context).commonCancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (form.currentState!.validate()) Navigator.pop(context, true);
-            },
-            child: Text(L.of(context).commonSave),
-          ),
-        ],
       ),
     );
     if (saved == true) {
@@ -244,6 +278,7 @@ class AssistantProjectsView extends StatelessWidget {
           name.text,
           description: description.text,
         );
+        if (icon != null) await repository.setProjectIcon(id, icon);
         onOpenProject(id);
       } else {
         await repository.updateProject(
@@ -252,6 +287,7 @@ class AssistantProjectsView extends StatelessWidget {
           description: description.text,
           memory: memory.text,
         );
+        if (iconChanged) await repository.setProjectIcon(project.id, icon);
       }
     }
     // Dialog fields finish their exit animation before their controllers are released.
@@ -259,6 +295,14 @@ class AssistantProjectsView extends StatelessWidget {
     name.dispose();
     description.dispose();
     memory.dispose();
+  }
+
+  Future<void> _pickIcon(
+    BuildContext context,
+    ChatProjectRecord project,
+  ) async {
+    final png = await pickPngIcon(context);
+    if (png != null) await repository.setProjectIcon(project.id, png);
   }
 
   Future<void> _editNote(
@@ -320,6 +364,140 @@ class AssistantProjectsView extends StatelessWidget {
   }
 }
 
+/// A project's icon: its uploaded PNG, or the first letter of its name.
+class ProjectAvatar extends StatelessWidget {
+  const ProjectAvatar({
+    super.key,
+    required this.name,
+    required this.icon,
+    required this.size,
+    required this.radius,
+  });
+  final String name;
+  final Uint8List? icon;
+  final double size;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final png = icon;
+    final trimmed = name.trim();
+    final initial = trimmed.isEmpty
+        ? '?'
+        : trimmed.characters.first.toUpperCase();
+    final shape = BorderRadius.circular(radius);
+    final pixels = (size * MediaQuery.devicePixelRatioOf(context)).ceil();
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: luma.accentSubtle,
+        borderRadius: shape,
+        border: Border.all(color: luma.accent.withValues(alpha: 0.35)),
+      ),
+      child: png == null
+          ? Text(
+              initial,
+              style: TextStyle(
+                fontSize: size * 0.44,
+                fontWeight: FontWeight.w700,
+                color: luma.accent,
+              ),
+            )
+          : ClipRRect(
+              borderRadius: shape,
+              child: Image.memory(
+                png,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                cacheWidth: pixels,
+                gaplessPlayback: true,
+                filterQuality: FilterQuality.medium,
+                errorBuilder: (context, _, _) => Text(
+                  initial,
+                  style: TextStyle(
+                    fontSize: size * 0.44,
+                    fontWeight: FontWeight.w700,
+                    color: luma.accent,
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+}
+
+/// The icon picker at the top of the project dialog: a live preview plus
+/// upload and remove buttons.
+class _ProjectIconField extends StatelessWidget {
+  const _ProjectIconField({
+    required this.name,
+    required this.icon,
+    required this.error,
+    required this.onPick,
+    required this.onRemove,
+  });
+  final TextEditingController name;
+  final Uint8List? icon;
+  final String? error;
+  final VoidCallback onPick;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final l = L.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ListenableBuilder(
+          listenable: name,
+          builder: (context, _) =>
+              ProjectAvatar(name: name.text, icon: icon, size: 56, radius: 16),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: onPick,
+                    icon: const Icon(Icons.upload_rounded, size: 18),
+                    label: Text(l.iconPngUpload),
+                  ),
+                  if (icon != null)
+                    TextButton(
+                      onPressed: onRemove,
+                      style: TextButton.styleFrom(
+                        foregroundColor: luma.textMuted,
+                      ),
+                      child: Text(l.commonRemove),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                error ?? l.iconPngHint,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: error == null ? luma.textMuted : luma.danger,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _ProjectTile extends StatelessWidget {
   const _ProjectTile({required this.project, required this.onTap});
   final ChatProjectRecord project;
@@ -328,8 +506,6 @@ class _ProjectTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    final name = project.name.trim();
-    final initial = name.isEmpty ? '?' : name.characters.first.toUpperCase();
     final description = project.description.trim();
     final radius = BorderRadius.circular(16);
     return Material(
@@ -349,25 +525,11 @@ class _ProjectTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: luma.accentSubtle,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: luma.accent.withValues(alpha: 0.35),
-                  ),
-                ),
-                child: Text(
-                  initial,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: luma.accent,
-                  ),
-                ),
+              ProjectAvatar(
+                name: project.name,
+                icon: project.icon,
+                size: 40,
+                radius: 12,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -415,20 +577,20 @@ class _ProjectHeader extends StatelessWidget {
     required this.onBack,
     required this.onNewChat,
     required this.onEdit,
+    required this.onChangeIcon,
   });
   final ChatProjectRecord project;
   final List<ChatConversationRecord> chats;
   final VoidCallback onBack;
   final VoidCallback onNewChat;
   final VoidCallback onEdit;
+  final VoidCallback onChangeIcon;
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
     final l = L.of(context);
     final description = project.description.trim();
-    final name = project.name.trim();
-    final initial = name.isEmpty ? '?' : name.characters.first.toUpperCase();
     final hasMemory = project.memory.trim().isNotEmpty;
     final lastActive = chats.isEmpty ? null : chats.first.updatedAt;
     final phone = context.isPhoneWidth;
@@ -461,23 +623,19 @@ class _ProjectHeader extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: phone ? 52 : 64,
-                    height: phone ? 52 : 64,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: luma.accentSubtle,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: luma.accent.withValues(alpha: 0.35),
-                      ),
-                    ),
-                    child: Text(
-                      initial,
-                      style: TextStyle(
-                        fontSize: phone ? 23 : 28,
-                        fontWeight: FontWeight.w700,
-                        color: luma.accent,
+                  Tooltip(
+                    message: l.assistantProjectIconChange,
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        onTap: onChangeIcon,
+                        borderRadius: BorderRadius.circular(18),
+                        child: ProjectAvatar(
+                          name: project.name,
+                          icon: project.icon,
+                          size: phone ? 52 : 64,
+                          radius: 18,
+                        ),
                       ),
                     ),
                   ),

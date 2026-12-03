@@ -1318,7 +1318,7 @@
   "accountPlanSubtitle": "Wat je hebt gekozen en wat erin zit.",
   "accountFamilySubtitle": "Deel je agenda met je mensen.",
   "accountProfilePicture": "Profielfoto",
-  "accountProfilePictureNote": "Alleen op dit apparaat. Niemand anders ziet het.",
+  "accountProfilePictureNote": "PNG, maximaal 350 KB. Alleen op dit apparaat. Niemand anders ziet het.",
   "accountChangePhoto": "Foto wijzigen",
   "accountChoosePhoto": "Foto kiezen",
   "accountLocalStorage": "Lokale opslag",
@@ -12601,5 +12601,11 @@
   "notesExportMarkdown": "Markdown (.md)",
   "notesExportText": "Platte tekst (.txt)",
   "notesExportSaved": "Notitie geëxporteerd",
-  "notesExportFailed": "Kon het bestand niet opslaan."
+  "notesExportFailed": "Kon het bestand niet opslaan.",
+  "iconPngUpload": "PNG uploaden",
+  "iconPngHint": "PNG, maximaal 350 KB.",
+  "iconPngNotPng": "Dat bestand is geen PNG.",
+  "iconPngTooLarge": "Die PNG is {kb} KB. Pictogrammen mogen maximaal 350 KB zijn.",
+  "iconPngUnreadable": "Kon dat bestand niet lezen.",
+  "assistantProjectIconChange": "Pictogram wijzigen"
 }

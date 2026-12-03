@@ -1088,7 +1088,7 @@
   "accountPlanSubtitle": "你选择的套餐及其包含的内容。",
   "accountFamilySubtitle": "与家人分享你的日历。",
   "accountProfilePicture": "头像",
-  "accountProfilePictureNote": "仅保存在此设备上，其他人看不到。",
+  "accountProfilePictureNote": "PNG，最大 350 KB。仅保存在此设备上，其他人看不到。",
   "accountChangePhoto": "更换照片",
   "accountChoosePhoto": "选择照片",
   "accountLocalStorage": "本地存储",
@@ -12601,5 +12601,11 @@
   "notesExportMarkdown": "Markdown (.md)",
   "notesExportText": "纯文本 (.txt)",
   "notesExportSaved": "笔记已导出",
-  "notesExportFailed": "无法保存文件。"
+  "notesExportFailed": "无法保存文件。",
+  "iconPngUpload": "上传 PNG",
+  "iconPngHint": "PNG，最大 350 KB。",
+  "iconPngNotPng": "该文件不是 PNG。",
+  "iconPngTooLarge": "该 PNG 为 {kb} KB，图标最大 350 KB。",
+  "iconPngUnreadable": "无法读取该文件。",
+  "assistantProjectIconChange": "更换图标"
 }

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart' show IconData, Icons;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../../app/png_icon.dart';
 import '../../../sync/sync_collections.dart';
 import '../data/chat_database.dart';
 import '../data/chat_repository.dart' show ChatProjectNote;
@@ -51,6 +52,24 @@ String _clip(String s, int max) => s.length <= max ? s : s.substring(0, max);
 String _notes(List raw) => ChatProjectNote.encodeList([
   for (final item in raw.take(200)) ?ChatProjectNote.fromJson(item),
 ]);
+
+/// A project's synced icon. A snapshot without the key (from an older
+/// client) leaves the local icon alone; an explicit null clears it; anything
+/// that isn't a valid PNG icon is ignored.
+Value<Uint8List?> _icon(Map item) {
+  if (!item.containsKey('icon')) return const Value.absent();
+  final raw = item['icon'];
+  if (raw == null) return const Value(null);
+  if (raw is! String || raw.length > kMaxIconPngBytes * 4 ~/ 3 + 4) {
+    return const Value.absent();
+  }
+  try {
+    final bytes = base64Decode(raw);
+    return checkPngIcon(bytes) == null ? Value(bytes) : const Value.absent();
+  } on FormatException {
+    return const Value.absent();
+  }
+}
 
 /// Syncs the Assistant's history. Snapshots are merged record by record
 /// rather than replaced, so two devices that both chatted while apart end up
@@ -131,6 +150,7 @@ class ChatHistorySync {
                 for (final note in ChatProjectNote.decodeList(r.notes))
                   note.toJson(),
               ],
+              'icon': r.icon == null ? null : base64Encode(r.icon!),
               'createdAt': _ms(r.createdAt),
               'modifiedAt': _ms(r.modifiedAt ?? r.createdAt),
             },
@@ -272,6 +292,7 @@ class ChatHistorySync {
         notes: item['notes'] is List
             ? Value(_notes(item['notes'] as List))
             : const Value.absent(),
+        icon: _icon(item),
         modifiedAt: Value(modifiedAt),
       );
       final existing = local[id];

@@ -43,6 +43,10 @@ class ChatProjects extends Table {
 
   /// JSON list of the project's notes; see `ChatProjectNote`.
   TextColumn get notes => text().withDefault(const Constant('[]'))();
+
+  /// The project's own PNG icon, at most `kMaxIconPngBytes`; null shows the
+  /// name's first letter.
+  BlobColumn get icon => blob().nullable()();
 }
 
 class ChatArtifacts extends Table {
@@ -103,7 +107,7 @@ class ChatDatabase extends _$ChatDatabase {
       );
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   static const _syncedTables = [
     'chat_conversations',
@@ -158,6 +162,9 @@ class ChatDatabase extends _$ChatDatabase {
       }
       if (from >= 3 && from < 5) {
         await m.addColumn(chatProjects, chatProjects.notes);
+      }
+      if (from >= 3 && from < 6) {
+        await m.addColumn(chatProjects, chatProjects.icon);
       }
     },
   );
