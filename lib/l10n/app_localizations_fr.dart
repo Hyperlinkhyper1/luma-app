@@ -12965,6 +12965,84 @@ class LFr extends L {
   String get cs2DatasetHeatMore => 'Plus';
 
   @override
+  String get cs2DatasetStatRounds => 'Manches enregistrées';
+
+  @override
+  String get cs2DatasetStatLikely => 'Le plus probable';
+
+  @override
+  String get cs2DatasetStatRepeat => 'Même site à nouveau';
+
+  @override
+  String get cs2DatasetStatRepeatHint =>
+      'Après une manche A ou B, à quelle fréquence les T y retournent';
+
+  @override
+  String get cs2DatasetStatReplays => 'Replays analysés';
+
+  @override
+  String cs2DatasetStatPositions(String samples) {
+    return '$samples positions';
+  }
+
+  @override
+  String get cs2DatasetMatrix => 'Manche après manche';
+
+  @override
+  String get cs2DatasetMatrixHelp =>
+      'Les lignes montrent la manche précédente des T, les colonnes la suivante. Touchez une ligne pour l’utiliser.';
+
+  @override
+  String get cs2DatasetMatrixLast => 'Manche précédente';
+
+  @override
+  String get cs2DatasetMatrixNext => 'Manche suivante';
+
+  @override
+  String get cs2DatasetOtherShort => 'Autre';
+
+  @override
+  String get cs2DatasetCoverage => 'Manches par carte';
+
+  @override
+  String get cs2DatasetCoverageHelp => 'Choisissez une carte pour l’afficher.';
+
+  @override
+  String get cs2DatasetCoverageNone =>
+      'Aucune manche enregistrée pour l’instant.';
+
+  @override
+  String get cs2DatasetLayerHeat => 'Chaleur';
+
+  @override
+  String get cs2DatasetLayerPaths => 'Lignes de déplacement';
+
+  @override
+  String get cs2DatasetPathsHelp =>
+      'Les lignes suivent les déplacements des joueurs, relevés chaque seconde.';
+
+  @override
+  String get cs2DatasetPathsNone =>
+      'Les lignes de déplacement apparaissent pour les replays importés à partir de maintenant.';
+
+  @override
+  String cs2DatasetPathsMoves(String moves) {
+    return '$moves pas de déplacement';
+  }
+
+  @override
+  String get cs2DatasetPathsShared => 'Les deux camps';
+
+  @override
+  String get cs2DatasetSideSplit => 'Positions par camp';
+
+  @override
+  String get cs2DatasetPresence => 'Temps près des sites';
+
+  @override
+  String get cs2DatasetPresenceElsewhere => 'Ailleurs';
+
+  @override
   String get aiUsageSidebarExpand => 'Développer la barre latérale';
 
   @override

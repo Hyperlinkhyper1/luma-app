@@ -218,7 +218,8 @@ class Cs2ReplayImporter {
       if (digest is! String || !_digestPattern.hasMatch(digest)) {
         throw const FormatException('Invalid replay digest.');
       }
-      final heat = Cs2Heatmap.fromSamples(decoded['heat'] ?? const []);
+      final heat = Cs2Heatmap.fromSamples(
+          decoded['heat'] ?? const [], decoded['moves']);
       await _discard(upload.folder);
       return await accept(match, digest, heat);
     } on FormatException {

@@ -12927,6 +12927,83 @@ class LEs extends L {
   String get cs2DatasetHeatMore => 'Más';
 
   @override
+  String get cs2DatasetStatRounds => 'Rondas registradas';
+
+  @override
+  String get cs2DatasetStatLikely => 'Lo más probable';
+
+  @override
+  String get cs2DatasetStatRepeat => 'Mismo sitio otra vez';
+
+  @override
+  String get cs2DatasetStatRepeatHint =>
+      'Tras una ronda en A o B, cuántas veces T volvió allí';
+
+  @override
+  String get cs2DatasetStatReplays => 'Repeticiones analizadas';
+
+  @override
+  String cs2DatasetStatPositions(String samples) {
+    return '$samples posiciones';
+  }
+
+  @override
+  String get cs2DatasetMatrix => 'Ronda tras ronda';
+
+  @override
+  String get cs2DatasetMatrixHelp =>
+      'Las filas son lo que hizo T la ronda anterior y las columnas lo que hizo después. Toca una fila para usarla.';
+
+  @override
+  String get cs2DatasetMatrixLast => 'Ronda anterior';
+
+  @override
+  String get cs2DatasetMatrixNext => 'Ronda siguiente';
+
+  @override
+  String get cs2DatasetOtherShort => 'Otro';
+
+  @override
+  String get cs2DatasetCoverage => 'Rondas por mapa';
+
+  @override
+  String get cs2DatasetCoverageHelp => 'Elige un mapa para cambiar a él.';
+
+  @override
+  String get cs2DatasetCoverageNone => 'Aún no hay rondas registradas.';
+
+  @override
+  String get cs2DatasetLayerHeat => 'Calor';
+
+  @override
+  String get cs2DatasetLayerPaths => 'Líneas de movimiento';
+
+  @override
+  String get cs2DatasetPathsHelp =>
+      'Las líneas siguen por dónde caminaron los jugadores, medido cada segundo.';
+
+  @override
+  String get cs2DatasetPathsNone =>
+      'Las líneas de movimiento aparecen en las repeticiones que importes a partir de ahora.';
+
+  @override
+  String cs2DatasetPathsMoves(String moves) {
+    return '$moves pasos de movimiento';
+  }
+
+  @override
+  String get cs2DatasetPathsShared => 'Ambos bandos';
+
+  @override
+  String get cs2DatasetSideSplit => 'Posiciones por bando';
+
+  @override
+  String get cs2DatasetPresence => 'Tiempo cerca de los sitios';
+
+  @override
+  String get cs2DatasetPresenceElsewhere => 'En otra parte';
+
+  @override
   String get aiUsageSidebarExpand => 'Expandir la barra lateral';
 
   @override

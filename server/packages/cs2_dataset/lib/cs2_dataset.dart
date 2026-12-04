@@ -192,17 +192,30 @@ class Cs2Dataset {
 /// map comes out at roughly 60–120 cells a side.
 const cs2HeatCellSize = 64;
 const cs2HeatMaxSamples = 200000;
+const cs2PathMaxMoves = 200000;
+
+/// A move longer than this many cells in one second is a respawn or a
+/// teleport, not a walk, and is left out of the paths.
+const cs2PathMaxCellStep = 10;
 const _worldLimit = 65536;
 
 /// Player positions sampled every 5 seconds of live round time, binned into
 /// [cs2HeatCellSize] cells. Each cell counts T and CT samples separately.
+///
+/// [paths] joins the cells a player walked between in one second, so the
+/// map can draw where people actually go and not just where they stand.
 class Cs2Heatmap {
-  Cs2Heatmap({this.replays = 0, this.samples = 0, Map<int, List<int>>? cells})
-      : cells = cells ?? {};
+  Cs2Heatmap({
+    this.replays = 0,
+    this.samples = 0,
+    Map<int, List<int>>? cells,
+    Map<int, List<int>>? paths,
+  })  : cells = cells ?? {},
+        paths = paths ?? {};
 
   /// Reads the parser's `heat` list of `[x, y, team]` samples (team 2 = T,
-  /// 3 = CT).
-  factory Cs2Heatmap.fromSamples(Object? raw) {
+  /// 3 = CT) and its `moves` list of `[x1, y1, x2, y2, team]` steps.
+  factory Cs2Heatmap.fromSamples(Object? raw, [Object? moves]) {
     if (raw is! List || raw.length > cs2HeatMaxSamples) {
       throw const FormatException('Invalid replay positions.');
     }
@@ -212,17 +225,42 @@ class Cs2Heatmap {
         throw const FormatException('Invalid replay position.');
       }
       final [x, y, team] = sample;
-      if (x is! int ||
-          y is! int ||
-          x.abs() > _worldLimit ||
-          y.abs() > _worldLimit ||
-          (team != 2 && team != 3)) {
+      if (!_inWorld(x) || !_inWorld(y) || (team != 2 && team != 3)) {
         throw const FormatException('Invalid replay position.');
       }
-      heatmap._count(_cellOf(x), _cellOf(y), team == 2 ? 0 : 1, 1);
+      heatmap._count(
+          _cellOf(x as int), _cellOf(y as int), team == 2 ? 0 : 1, 1);
+    }
+    if (moves == null) return heatmap;
+    if (moves is! List || moves.length > cs2PathMaxMoves) {
+      throw const FormatException('Invalid replay moves.');
+    }
+    for (final move in moves) {
+      if (move is! List || move.length != 5) {
+        throw const FormatException('Invalid replay move.');
+      }
+      final [x1, y1, x2, y2, team] = move;
+      if (!_inWorld(x1) ||
+          !_inWorld(y1) ||
+          !_inWorld(x2) ||
+          !_inWorld(y2) ||
+          (team != 2 && team != 3)) {
+        throw const FormatException('Invalid replay move.');
+      }
+      heatmap._step(
+        _cellOf(x1 as int),
+        _cellOf(y1 as int),
+        _cellOf(x2 as int),
+        _cellOf(y2 as int),
+        team == 2 ? 0 : 1,
+        1,
+      );
     }
     return heatmap;
   }
+
+  static bool _inWorld(Object? value) =>
+      value is int && value.abs() <= _worldLimit;
 
   factory Cs2Heatmap.fromJson(Map<String, dynamic> json) {
     final cell = json['cell'];
@@ -241,6 +279,14 @@ class Cs2Heatmap {
       }
       heatmap.cells[_key(cx, cy)] = [t, ct];
     }
+    for (final path in json['paths'] as List? ?? const []) {
+      final [ax, ay, bx, by, t, ct] = (path as List).cast<int>();
+      if ([ax, ay, bx, by].any((c) => c.abs() > limit) || t < 0 || ct < 0) {
+        throw const FormatException('Invalid heatmap path.');
+      }
+      heatmap._step(ax, ay, bx, by, 0, t);
+      heatmap._step(ax, ay, bx, by, 1, ct);
+    }
     return heatmap;
   }
 
@@ -250,12 +296,29 @@ class Cs2Heatmap {
   /// Keyed by [_key]; values are `[t, ct]` sample counts.
   final Map<int, List<int>> cells;
 
+  /// Keyed by [_pairKey], one entry per pair of cells whichever way the
+  /// players walked; values are `[t, ct]` move counts.
+  final Map<int, List<int>> paths;
+
   /// Every non-empty cell as `(cx, cy, t, ct)`. Cell `cx` covers world x
   /// from `cx * cs2HeatCellSize` up to the next cell.
   Iterable<(int, int, int, int)> get entries => cells.entries.map((entry) {
         final (cx, cy) = _unkey(entry.key);
         return (cx, cy, entry.value[0], entry.value[1]);
       });
+
+  /// Every walked pair of cells as `(ax, ay, bx, by, t, ct)`.
+  Iterable<(int, int, int, int, int, int)> get pathEntries =>
+      paths.entries.map((entry) {
+        final (a, b) = _unpair(entry.key);
+        final (ax, ay) = _unkey(a);
+        final (bx, by) = _unkey(b);
+        return (ax, ay, bx, by, entry.value[0], entry.value[1]);
+      });
+
+  /// Total one-second moves recorded in [paths].
+  int get moves =>
+      paths.values.fold(0, (sum, counts) => sum + counts[0] + counts[1]);
 
   void add(Cs2Heatmap other) {
     replays += other.replays;
@@ -264,12 +327,26 @@ class Cs2Heatmap {
       _count(cx, cy, 0, value[0]);
       _count(cx, cy, 1, value[1]);
     }
+    for (final MapEntry(:key, :value) in other.paths.entries) {
+      final counts = paths[key] ??= [0, 0];
+      counts[0] += value[0];
+      counts[1] += value[1];
+    }
   }
 
   void _count(int cx, int cy, int side, int amount) {
     if (amount == 0) return;
     (cells[_key(cx, cy)] ??= [0, 0])[side] += amount;
     samples += amount;
+  }
+
+  void _step(int ax, int ay, int bx, int by, int side, int amount) {
+    if (amount == 0 || (ax == bx && ay == by)) return;
+    if ((ax - bx).abs() > cs2PathMaxCellStep ||
+        (ay - by).abs() > cs2PathMaxCellStep) {
+      return;
+    }
+    (paths[_pairKey(_key(ax, ay), _key(bx, by))] ??= [0, 0])[side] += amount;
   }
 
   Map<String, Object> toJson() => {
@@ -280,6 +357,11 @@ class Cs2Heatmap {
           for (final MapEntry(:key, :value) in cells.entries)
             [..._unkeyList(key), value[0], value[1]],
         ],
+        if (paths.isNotEmpty)
+          'paths': [
+            for (final (ax, ay, bx, by, t, ct) in pathEntries)
+              [ax, ay, bx, by, t, ct],
+          ],
       };
 
   static int _cellOf(int coordinate) => (coordinate / cs2HeatCellSize).floor();
@@ -292,4 +374,11 @@ class Cs2Heatmap {
     final (cx, cy) = _unkey(key);
     return [cx, cy];
   }
+
+  /// Cell keys fit in 26 bits, so two of them fit in 52 — still exact as a
+  /// JavaScript number. Arithmetic, not shifts, keeps it that way on the web.
+  static const _pairBase = 1 << 26;
+  static int _pairKey(int a, int b) =>
+      a < b ? a * _pairBase + b : b * _pairBase + a;
+  static (int, int) _unpair(int key) => (key ~/ _pairBase, key % _pairBase);
 }

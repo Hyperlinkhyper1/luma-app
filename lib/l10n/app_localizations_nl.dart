@@ -12919,6 +12919,83 @@ class LNl extends L {
   String get cs2DatasetHeatMore => 'Meer';
 
   @override
+  String get cs2DatasetStatRounds => 'Opgenomen rondes';
+
+  @override
+  String get cs2DatasetStatLikely => 'Meest waarschijnlijk';
+
+  @override
+  String get cs2DatasetStatRepeat => 'Zelfde site opnieuw';
+
+  @override
+  String get cs2DatasetStatRepeatHint =>
+      'Hoe vaak T na een A- of B-ronde terugging';
+
+  @override
+  String get cs2DatasetStatReplays => 'Geanalyseerde replays';
+
+  @override
+  String cs2DatasetStatPositions(String samples) {
+    return '$samples posities';
+  }
+
+  @override
+  String get cs2DatasetMatrix => 'Ronde na ronde';
+
+  @override
+  String get cs2DatasetMatrixHelp =>
+      'Rijen zijn wat T vorige ronde deed, kolommen wat ze daarna deden. Tik op een rij om die te gebruiken.';
+
+  @override
+  String get cs2DatasetMatrixLast => 'Vorige ronde';
+
+  @override
+  String get cs2DatasetMatrixNext => 'Volgende ronde';
+
+  @override
+  String get cs2DatasetOtherShort => 'Anders';
+
+  @override
+  String get cs2DatasetCoverage => 'Rondes per map';
+
+  @override
+  String get cs2DatasetCoverageHelp => 'Kies een map om ernaar te wisselen.';
+
+  @override
+  String get cs2DatasetCoverageNone => 'Nog geen rondes opgenomen.';
+
+  @override
+  String get cs2DatasetLayerHeat => 'Hitte';
+
+  @override
+  String get cs2DatasetLayerPaths => 'Looplijnen';
+
+  @override
+  String get cs2DatasetPathsHelp =>
+      'Lijnen volgen waar spelers liepen, elke seconde gemeten.';
+
+  @override
+  String get cs2DatasetPathsNone =>
+      'Looplijnen verschijnen voor replays die je vanaf nu importeert.';
+
+  @override
+  String cs2DatasetPathsMoves(String moves) {
+    return '$moves loopstappen';
+  }
+
+  @override
+  String get cs2DatasetPathsShared => 'Beide kanten';
+
+  @override
+  String get cs2DatasetSideSplit => 'Posities per kant';
+
+  @override
+  String get cs2DatasetPresence => 'Tijd bij de bombsites';
+
+  @override
+  String get cs2DatasetPresenceElsewhere => 'Elders';
+
+  @override
   String get aiUsageSidebarExpand => 'Zijbalk uitklappen';
 
   @override

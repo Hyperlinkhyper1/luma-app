@@ -87,7 +87,7 @@ jobs:
           }
 
       - name: Build Windows release
-        run: flutter build windows --release --no-pub --no-tree-shake-icons --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$env:MODEL_VIEWER_GITHUB_CLIENT_ID"
+        run: flutter build windows --release --no-tree-shake-icons --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$env:MODEL_VIEWER_GITHUB_CLIENT_ID"
 
       - name: Set up Minecraft version engine Java
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
@@ -264,7 +264,7 @@ jobs:
           objdump -p "$out/lib/libonnxruntime.so" | grep -q 'SONAME *libonnxruntime\.so\.1$'
 
       - name: Build Linux release
-        run: flutter build linux --release --no-pub --no-tree-shake-icons --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$MODEL_VIEWER_GITHUB_CLIENT_ID"
+        run: flutter build linux --release --no-tree-shake-icons --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$MODEL_VIEWER_GITHUB_CLIENT_ID"
 
       # A bundled library the loader can't find only shows up when someone
       # starts the app; catch it here instead. ldd on the executable walks
@@ -397,6 +397,10 @@ jobs:
       # waits 100ms, nowhere near long enough to clear a rate-limit window.
       # Same class of flake as the apt mirror (Linux job) and SPM downloads
       # (iOS job) above — wrap it in the same backoff-retry pattern.
+      # No --no-pub on any release build: with it, flutter skips regenerating
+      # the plugin registrants in release mode and keeps the debug ones from
+      # `flutter pub get`, which still register dev-only plugins
+      # (integration_test) that Gradle leaves out of a release build.
       - name: Build APKs
         shell: bash
         run: |
@@ -413,7 +417,7 @@ jobs:
             return 1
           }
 
-          retry flutter build apk --release --no-pub --split-per-abi --no-tree-shake-icons --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$MODEL_VIEWER_GITHUB_CLIENT_ID"
+          retry flutter build apk --release --split-per-abi --no-tree-shake-icons --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$MODEL_VIEWER_GITHUB_CLIENT_ID"
 
       # Fail loudly if the APKs somehow got a debug signature anyway — a
       # debug-signed release is worse than no release, because phones with
@@ -571,7 +575,7 @@ jobs:
             return 1
           }
 
-          retry flutter build ios --release --no-pub --no-codesign --no-tree-shake-icons --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$MODEL_VIEWER_GITHUB_CLIENT_ID"
+          retry flutter build ios --release --no-codesign --no-tree-shake-icons --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$MODEL_VIEWER_GITHUB_CLIENT_ID"
 
       # An .ipa is just a zip of Payload/<App>.app, so this doesn't require
       # Xcode's archive/export step (which needs a signing identity).

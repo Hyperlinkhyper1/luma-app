@@ -29,7 +29,10 @@ const execFileAsync = promisify(execFile);
 // mirroring the server's data-directory overlay. --scene-dir <dir> holds
 // pages the server prepared for this run and wins over both.
 //
-// Cathedral GLBs are shown with model-viewer and its fitted default camera.
+// Cathedral banners are shot from inside the nave, never the outside: the
+// viewer probes the GLB with rays for an enclosed ground-floor space, stands
+// at one end of it and looks down its length. A model with no interior it
+// can find gets no banner at all rather than an exterior shot.
 // Pagoda banners are all shot the same way however the scene was written:
 // fast-forwarded to its brightest time of day, frozen there, and framed as
 // the whole garden from an elevated three-quarter angle (see
@@ -775,28 +778,115 @@ function readManifest(dirs) {
 }
 
 function cathedralViewerHtml(base64Glb) {
+  const three = 'https://cdn.jsdelivr.net/npm/three@0.160.0';
   return `<!doctype html>
 <html><head><meta charset="utf-8">
-<style>
-  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#11101a}
-  model-viewer{display:block;width:100%;height:100%;--poster-color:transparent}
-</style>
-<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"
-  onerror="window.__lumaModelViewerScriptError='Could not load the model-viewer library from jsDelivr.'"></script>
+<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#11101a}canvas{display:block}</style>
 </head><body>
-<model-viewer id="model" camera-controls auto-rotate interaction-prompt="none"
-  camera-orbit="35deg 70deg auto" shadow-intensity="1" environment-image="neutral"
-  exposure="1" touch-action="pan-y"></model-viewer>
-<script>
-  window.__lumaGlbError = null;
-  const model=document.getElementById('model');
-  model.addEventListener('error', event => {
-    const detail=event.detail || {};
-    window.__lumaGlbError=detail.type || detail.message || 'model-viewer rejected the GLB';
-  });
-  const binary=atob('${base64Glb}'),bytes=new Uint8Array(binary.length);
-  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-  model.src=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));
+<script type="module">
+  window.__lumaCathedral = null;
+  const fail = (error) => { window.__lumaCathedral = { error: String(error) }; };
+  let THREE, GLTFLoader, RoomEnvironment;
+  try {
+    THREE = await import('${three}/build/three.module.js');
+    ({ GLTFLoader } = await import('${three}/examples/jsm/loaders/GLTFLoader.js'));
+    ({ RoomEnvironment } = await import('${three}/examples/jsm/environments/RoomEnvironment.js'));
+  } catch (e) {
+    THREE = null;
+    fail('Could not load three.js: ' + (e && e.message || e));
+  }
+  if (THREE) {
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(1);
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    document.body.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x11101a);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.add(new THREE.HemisphereLight(0xfff4e0, 0x2a2630, 0.6));
+
+    const binary = atob('${base64Glb}'), bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    new GLTFLoader().parse(bytes.buffer, '', (gltf) => {
+      try { frameInterior(gltf.scene); } catch (e) { fail(e && e.message || e); }
+    }, (e) => fail('GLB load failed: ' + (e && e.message || e)));
+
+    function frameInterior(root) {
+      scene.add(root);
+      root.updateMatrixWorld(true);
+      const meshes = [];
+      root.traverse((o) => {
+        if (!o.isMesh) return;
+        meshes.push(o);
+        for (const m of [].concat(o.material)) if (m) m.side = THREE.DoubleSide;
+      });
+      const box = new THREE.Box3().setFromObject(root);
+      if (meshes.length === 0 || box.isEmpty()) return fail('the GLB has no geometry');
+      const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+      const longX = size.x >= size.z;
+      const length = longX ? size.x : size.z, width = longX ? size.z : size.x, height = size.y;
+      const axis = longX ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+      const across = longX ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+      const up = new THREE.Vector3(0, 1, 0);
+      const ray = new THREE.Raycaster();
+      const hit = (origin, dir) => {
+        ray.set(origin, dir);
+        ray.far = Infinity;
+        const h = ray.intersectObjects(meshes, false)[0];
+        if (!h) return { dist: Infinity, front: false };
+        const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : dir.clone().negate();
+        return { dist: h.distance, front: n.dot(dir) < 0 };
+      };
+      const eps = Math.max(height, length) * 0.002;
+      const minRoom = height * 0.12;
+      let best = null;
+      for (let t = -0.42; t <= 0.4201; t += 0.06) {
+        for (const s of [0, -0.18, 0.18]) {
+          const base = centre.clone().addScaledVector(axis, t * length).addScaledVector(across, s * width);
+          let y = box.min.y + eps, room = null;
+          for (let i = 0; i < 8 && y < box.max.y; i++) {
+            const h = hit(new THREE.Vector3(base.x, y, base.z), up);
+            if (!Number.isFinite(h.dist)) break;
+            if (h.dist >= minRoom) { room = { floor: y, gap: h.dist, roofFront: h.front }; break; }
+            y += h.dist + eps;
+          }
+          if (!room) continue;
+          const eye = new THREE.Vector3(base.x, room.floor + room.gap * 0.3, base.z);
+          const left = hit(eye, across.clone().negate()), right = hit(eye, across);
+          if (!Number.isFinite(left.dist) || !Number.isFinite(right.dist)) continue;
+          for (const sign of [1, -1]) {
+            const dir = axis.clone().multiplyScalar(sign);
+            const fwd = hit(eye, dir), back = hit(eye, dir.clone().negate());
+            if (!Number.isFinite(fwd.dist) || !Number.isFinite(back.dist)) continue;
+            const fronts = [room.roofFront, left.front, right.front, fwd.front, back.front].filter(Boolean).length;
+            if (fronts < 2 || fwd.dist < length * 0.15) continue;
+            const score = fwd.dist / length + 0.5 * room.gap / height + 0.1 * fronts - 0.2 * Math.abs(s);
+            if (!best || score > best.score) best = { score, eye, dir, fwd: fwd.dist, room };
+          }
+        }
+      }
+      if (!best) return fail('no enclosed interior found to shoot from inside');
+      const maxDim = Math.max(size.x, size.y, size.z);
+      const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, maxDim * 0.0005, maxDim * 10);
+      camera.position.copy(best.eye);
+      const target = best.eye.clone().addScaledVector(best.dir, best.fwd * 0.8);
+      target.y = best.room.floor + best.room.gap * 0.42;
+      camera.lookAt(target);
+      let frames = 0;
+      const tick = () => {
+        renderer.render(scene, camera);
+        if (++frames === 4) {
+          const r = (v) => v.toArray().map((n) => +n.toFixed(2)).join(',');
+          window.__lumaCathedral = { loaded: true, eye: r(best.eye), target: r(target) };
+        } else requestAnimationFrame(tick);
+      };
+      tick();
+    }
+  }
 </script></body></html>`;
 }
 
@@ -1024,17 +1114,16 @@ async function main() {
         await isolatePage(page, cathedralViewerHtml(glb.toString('base64')));
         await page.goto(sceneUrl, { waitUntil: 'domcontentloaded', timeout: 120000 });
         const modelLoad = await page.waitForFunction(
-          `(() => {
-            const m = document.querySelector('#model');
-            if (window.__lumaModelViewerScriptError) return { error: window.__lumaModelViewerScriptError };
-            if (window.__lumaGlbError) return { error: 'GLB load failed: ' + window.__lumaGlbError };
-            return m && m.loaded ? { loaded: true } : false;
-          })()`,
+          '(() => window.__lumaCathedral)()',
           { timeout: 120000, polling: 250 },
         );
         const loadResult = await modelLoad.jsonValue();
-        if (loadResult.error) throw new Error(loadResult.error);
-        await sleep(4000);
+        if (loadResult.error) {
+          if (/no enclosed interior|no geometry/.test(loadResult.error)) throw new BadSceneError(loadResult.error);
+          throw new Error(loadResult.error);
+        }
+        note(`interior camera ${loadResult.eye} -> ${loadResult.target}`);
+        await sleep(1000);
       } else {
         await isolatePage(page, source.toString('utf8'));
         await page.goto(sceneUrl, { waitUntil: 'domcontentloaded', timeout: 120000 });

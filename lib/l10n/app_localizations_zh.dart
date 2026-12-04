@@ -12141,6 +12141,79 @@ class LZh extends L {
   String get cs2DatasetHeatMore => '多';
 
   @override
+  String get cs2DatasetStatRounds => '已记录回合';
+
+  @override
+  String get cs2DatasetStatLikely => '最可能的下一回合';
+
+  @override
+  String get cs2DatasetStatRepeat => '再次同一包点';
+
+  @override
+  String get cs2DatasetStatRepeatHint => 'A 或 B 回合后，T 再回到同一包点的频率';
+
+  @override
+  String get cs2DatasetStatReplays => '已分析的回放';
+
+  @override
+  String cs2DatasetStatPositions(String samples) {
+    return '$samples 个位置';
+  }
+
+  @override
+  String get cs2DatasetMatrix => '回合衔接';
+
+  @override
+  String get cs2DatasetMatrixHelp => '行是 T 上一回合的选择，列是下一回合的选择。点按一行即可使用。';
+
+  @override
+  String get cs2DatasetMatrixLast => '上一回合';
+
+  @override
+  String get cs2DatasetMatrixNext => '下一回合';
+
+  @override
+  String get cs2DatasetOtherShort => '其他';
+
+  @override
+  String get cs2DatasetCoverage => '各地图回合数';
+
+  @override
+  String get cs2DatasetCoverageHelp => '选择一张地图即可切换。';
+
+  @override
+  String get cs2DatasetCoverageNone => '尚未记录任何回合。';
+
+  @override
+  String get cs2DatasetLayerHeat => '热度';
+
+  @override
+  String get cs2DatasetLayerPaths => '移动路线';
+
+  @override
+  String get cs2DatasetPathsHelp => '路线显示玩家的移动轨迹，每秒采样一次。';
+
+  @override
+  String get cs2DatasetPathsNone => '从现在起导入的回放会显示移动路线。';
+
+  @override
+  String cs2DatasetPathsMoves(String moves) {
+    return '$moves 个移动步';
+  }
+
+  @override
+  String get cs2DatasetPathsShared => '双方';
+
+  @override
+  String get cs2DatasetSideSplit => '各阵营位置';
+
+  @override
+  String get cs2DatasetPresence => '在包点附近的时间';
+
+  @override
+  String get cs2DatasetPresenceElsewhere => '其他位置';
+
+  @override
   String get aiUsageSidebarExpand => '展开侧边栏';
 
   @override

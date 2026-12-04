@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/app/widgets.dart';
 import 'package:luma/features/plugins/installed/ai_usage/tests/ai_benchmark.dart';
@@ -463,25 +464,29 @@ void main() {
         ),
     ];
 
-    Future<_FakeSharedSource> pumpArena(WidgetTester tester) async {
+    Future<_FakeSharedSource> pumpArena(
+      WidgetTester tester, {
+      Widget Function(Widget arena)? wrap,
+    }) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       tester.view.physicalSize = const Size(1600, 1000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final source = _FakeSharedSource([]);
+      final arena = BenchmarkArenaPage(
+        kind: 'pagoda',
+        title: 'Pagoda',
+        contestants: contestants,
+        loadScene: (_) => Completer<ArenaScene>().future,
+        source: source,
+        random: Random(4),
+      );
       await tester.pumpWidget(
         MaterialApp(
           theme: LumaTheme.dark,
           localizationsDelegates: L.localizationsDelegates,
           supportedLocales: L.supportedLocales,
-          home: BenchmarkArenaPage(
-            kind: 'pagoda',
-            title: 'Pagoda',
-            contestants: contestants,
-            loadScene: (_) => Completer<ArenaScene>().future,
-            source: source,
-            random: Random(4),
-          ),
+          home: wrap?.call(arena) ?? arena,
         ),
       );
       await tester.pump();
@@ -585,6 +590,68 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Next pair'), findsOneWidget);
       expect(rects(), before);
+      expect(tester.takeException(), isNull);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('Enter before voting does not open the menu', (tester) async {
+      await pumpArena(tester);
+      Focus.of(tester.element(find.byIcon(Icons.more_vert_rounded)))
+          .requestFocus();
+      await tester.pump();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Undo last vote'), findsNothing);
+      expect(find.text('Next pair'), findsNothing);
+
+      await tester.tap(find.text('Left is better'));
+      await tester.pump(const Duration(milliseconds: 400));
+      final voted = shownPair(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Undo last vote'), findsNothing);
+      expect(shownPair(tester), isNot(voted));
+      expect(tester.takeException(), isNull);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('vote keys never reach a button outside the arena', (
+      tester,
+    ) async {
+      final outside = FocusNode();
+      addTearDown(outside.dispose);
+      var presses = 0;
+      await pumpArena(
+        tester,
+        wrap: (arena) => Row(
+          children: [
+            TextButton(
+              focusNode: outside,
+              onPressed: () => presses++,
+              child: const Text('outside'),
+            ),
+            Expanded(child: arena),
+          ],
+        ),
+      );
+      outside.requestFocus();
+      await tester.pump();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(presses, 0);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Next pair'), findsOneWidget);
+      expect(outside.hasFocus, isFalse);
+      final before = shownPair(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(presses, 0);
+      expect(shownPair(tester), isNot(before));
       expect(tester.takeException(), isNull);
       debugDefaultTargetPlatformOverride = null;
     });

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:cs2_dataset/cs2_dataset.dart';
 import 'package:file_picker/file_picker.dart';
@@ -9,9 +10,46 @@ import '../../../../app/widgets.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../sync/sync_scope.dart';
 import '../../../../sync/sync_service.dart';
+import '../../../../theme/luma_theme.dart';
 import '../../../converter/file_saver.dart';
 import 'cs2_dataset_repository.dart';
 import 'cs2_heatmap_card.dart';
+
+/// A map's overall odds plus the odds after each outcome, so every
+/// "previous round" choice and the round-to-round table come from one load.
+class Cs2MapOdds {
+  const Cs2MapOdds(this.overall, this.after);
+
+  final Cs2Prediction overall;
+
+  /// Indexed by [Cs2Outcome.index]. A row with `conditioned: false` has no
+  /// transitions of its own.
+  final List<Cs2Prediction> after;
+
+  Cs2Prediction select(Cs2Outcome? previous) {
+    if (previous == null) return overall;
+    final row = after[previous.index];
+    return row.conditioned ? row : overall;
+  }
+
+  /// Of the rounds that followed an A or B round, the share where T went
+  /// back to that same site. Null with no such rounds yet.
+  double? get repeatRate {
+    var same = 0, total = 0;
+    for (final site in [Cs2Outcome.a, Cs2Outcome.b]) {
+      final row = after[site.index];
+      if (!row.conditioned) continue;
+      same += row.counts[site.index];
+      total += row.sampleSize;
+    }
+    return total == 0 ? null : same / total;
+  }
+
+  static Cs2MapOdds fromDataset(Cs2Dataset dataset, String map) => Cs2MapOdds(
+    dataset.predict(map),
+    [for (final outcome in Cs2Outcome.values) dataset.predict(map, outcome)],
+  );
+}
 
 class Cs2DatasetView extends StatefulWidget {
   const Cs2DatasetView({super.key});
@@ -33,11 +71,13 @@ class _Cs2DatasetViewState extends State<Cs2DatasetView> {
   var _map = 'de_mirage';
   var _revision = 0;
   Cs2Outcome? _previous;
-  Cs2Prediction? _prediction;
+  Cs2MapOdds? _odds;
   Cs2Heatmap? _heat;
   var _heatLoading = false;
   (Cs2DatasetRepository, String)? _heatFor;
   String? _error;
+
+  Cs2Prediction? get _prediction => _odds?.select(_previous);
 
   @override
   void didChangeDependencies() {
@@ -74,7 +114,7 @@ class _Cs2DatasetViewState extends State<Cs2DatasetView> {
       _repo = null;
       _loading = true;
       _busy = false;
-      _prediction = null;
+      _odds = null;
       _publishedMaps = {};
       _canDownload = false;
       _error = null;
@@ -112,25 +152,29 @@ class _Cs2DatasetViewState extends State<Cs2DatasetView> {
     if (repo == null) return;
     final revision = ++_revision;
     final map = _map;
-    final previous = _previous;
     final l = L.of(context);
     setState(() {
       _loading = true;
       _offline = false;
-      _prediction = null;
+      _odds = null;
       _error = null;
     });
     unawaited(_refreshHeat(repo, map));
-    Cs2Prediction? prediction;
+    Cs2MapOdds? odds;
     var offline = false;
     String? error;
     if (cs2BombMapId(map) != null) {
       if (_personal) {
-        prediction = repo.personal.predict(map, previous);
+        odds = Cs2MapOdds.fromDataset(repo.personal, map);
       } else {
         if (repo.online) {
           try {
-            prediction = await repo.prediction(map, previous);
+            final results = await Future.wait([
+              repo.prediction(map, null),
+              for (final outcome in Cs2Outcome.values)
+                repo.prediction(map, outcome),
+            ]);
+            odds = Cs2MapOdds(results.first, results.sublist(1));
           } catch (_) {
             error = l.cs2DatasetLoadFailed;
           }
@@ -138,8 +182,8 @@ class _Cs2DatasetViewState extends State<Cs2DatasetView> {
           error = l.cs2DatasetSignIn;
         }
         final downloaded = repo.downloaded;
-        if (prediction == null && downloaded != null) {
-          prediction = downloaded.predict(map, previous);
+        if (odds == null && downloaded != null) {
+          odds = Cs2MapOdds.fromDataset(downloaded, map);
           offline = true;
           error = null;
         }
@@ -149,7 +193,7 @@ class _Cs2DatasetViewState extends State<Cs2DatasetView> {
     setState(() {
       _loading = false;
       _offline = offline;
-      _prediction = prediction;
+      _odds = odds;
       _error = error;
     });
   }
@@ -293,216 +337,509 @@ class _Cs2DatasetViewState extends State<Cs2DatasetView> {
     _map,
   }.toList()..sort((a, b) => cs2MapName(a).compareTo(cs2MapName(b))));
 
+  /// Rounds per map in the database being shown, busiest first.
+  List<(String, int)> get _coverage {
+    final repo = _repo;
+    if (repo == null) return const [];
+    final Map<String, int> rounds;
+    if (_personal) {
+      rounds = {
+        for (final map in repo.personal.maps)
+          map: repo.personal.predict(map).sampleSize,
+      };
+    } else if (_publishedMaps.isNotEmpty) {
+      rounds = _publishedMaps;
+    } else if (repo.downloaded case final downloaded?) {
+      rounds = {
+        for (final map in downloaded.maps)
+          map: downloaded.predict(map).sampleSize,
+      };
+    } else {
+      rounds = const {};
+    }
+    return [
+      for (final MapEntry(:key, :value) in rounds.entries)
+        if (value > 0) (key, value),
+    ]..sort((a, b) => b.$2.compareTo(a.$2));
+  }
+
+  void _selectMap(String map) {
+    if (map == _map) return;
+    setState(() {
+      _map = map;
+      _previous = null;
+    });
+    _refresh();
+  }
+
+  void _selectSource(bool personal) {
+    if (personal == _personal) return;
+    setState(() => _personal = personal);
+    _refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final theme = Theme.of(context);
+    final luma = context.luma;
     final inset = context.isPhoneWidth ? 16.0 : 28.0;
-    final canEdit = _repo != null && !_busy;
-    final prediction = _prediction;
+    final hasSites = cs2BombMapId(_map) != null;
+
     return Scaffold(
-      appBar: AppBar(title: Text('CS2 · ${l.aiUsageSectionDatasets}')),
+      backgroundColor: luma.background,
+      appBar: AppBar(
+        backgroundColor: luma.background,
+        surfaceTintColor: Colors.transparent,
+        title: Text('CS2 · ${l.aiUsageSectionDatasets}'),
+      ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(inset, 12, inset, 28),
+        padding: EdgeInsets.fromLTRB(inset, 8, inset, 32),
         children: [
           Align(
             alignment: AlignmentDirectional.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l.cs2DatasetSubtitle,
-                    style: theme.textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(l.cs2DatasetDescription),
-                  const SizedBox(height: 20),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+              constraints: const BoxConstraints(maxWidth: 1120),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final wide = constraints.maxWidth >= 860;
+                  Widget pair(Widget a, Widget b) => wide
+                      ? IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: a),
+                              const SizedBox(width: 16),
+                              Expanded(child: b),
+                            ],
+                          ),
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [a, const SizedBox(height: 16), b],
+                        );
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      ChoiceChip(
-                        label: Text(l.cs2DatasetPublished),
-                        selected: !_personal,
-                        onSelected: (selected) {
-                          if (!selected) return;
-                          setState(() => _personal = false);
-                          _refresh();
-                        },
-                      ),
-                      ChoiceChip(
-                        label: Text(l.cs2DatasetPrivate),
-                        selected: _personal,
-                        onSelected: (selected) {
-                          if (!selected) return;
-                          setState(() => _personal = true);
-                          _refresh();
-                        },
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    key: ValueKey(_map),
-                    initialValue: _map,
-                    isExpanded: true,
-                    menuMaxHeight: 420,
-                    decoration: InputDecoration(labelText: l.cs2DatasetMap),
-                    items: [
-                      for (final map in _maps)
-                        DropdownMenuItem(
-                          value: map,
-                          child: Text(
-                            cs2MapName(map),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: (value) {
-                      if (value == null) return;
-                      setState(() {
-                        _map = value;
-                        _previous = null;
-                      });
-                      _refresh();
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<int>(
-                    key: ValueKey(_previous),
-                    initialValue: _previous?.index ?? -1,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: l.cs2DatasetPrevious,
-                    ),
-                    items: [
-                      DropdownMenuItem(value: -1, child: Text(l.cs2DatasetAny)),
-                      for (final outcome in Cs2Outcome.values)
-                        DropdownMenuItem(
-                          value: outcome.index,
-                          child: Text(_outcomeLabel(l, outcome)),
-                        ),
-                    ],
-                    onChanged: cs2BombMapId(_map) == null
-                        ? null
-                        : (value) {
-                            setState(
-                              () => _previous = value == null || value < 0
-                                  ? null
-                                  : Cs2Outcome.values[value],
-                            );
-                            _refresh();
-                          },
-                  ),
-                  const SizedBox(height: 20),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            l.cs2DatasetNext,
-                            style: theme.textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 10),
-                          if (_loading)
-                            const LinearProgressIndicator()
-                          else if (_error case final error?) ...[
-                            Text(error),
-                            if (_repo?.online == true || _repo == null)
-                              Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: TextButton(
-                                  onPressed: _load,
-                                  child: Text(l.cs2DatasetRetry),
-                                ),
-                              ),
-                          ] else if (cs2BombMapId(_map) == null)
-                            Text(l.cs2DatasetNoSites)
-                          else if (prediction == null ||
-                              prediction.sampleSize == 0)
-                            Text(l.cs2DatasetNoRounds)
-                          else ...[
-                            if (_offline) Text(l.cs2DatasetOffline),
-                            if (_previous != null && !prediction.conditioned)
-                              Text(l.cs2DatasetFallback),
-                            Text(l.cs2DatasetSample(prediction.sampleSize)),
-                            const SizedBox(height: 8),
-                            for (final outcome in prediction.ranking)
-                              _ProbabilityRow(
-                                label: _outcomeLabel(l, outcome),
-                                chance:
-                                    prediction.counts[outcome.index] /
-                                    prediction.sampleSize,
-                              ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (cs2BombMapId(_map) != null) ...[
-                    const SizedBox(height: 16),
-                    Cs2HeatmapCard(
-                      map: _map,
-                      heatmap: _heat,
-                      loading: _heatLoading,
-                      prediction: _loading ? null : prediction,
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  if (_personal) ...[
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        FilledButton.icon(
-                          onPressed: canEdit ? _addManually : null,
-                          icon: const Icon(Icons.add),
-                          label: Text(l.cs2DatasetManual),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: canEdit && _repo!.online ? _upload : null,
-                          icon: const Icon(Icons.upload_file_outlined),
-                          label: Text(l.cs2DatasetUpload),
+                      _header(context, wide),
+                      const SizedBox(height: 20),
+                      _filters(context, wide),
+                      const SizedBox(height: 16),
+                      _stats(context, wide),
+                      const SizedBox(height: 16),
+                      pair(_predictionCard(context), _matrixCard(context)),
+                      if (hasSites) ...[
+                        const SizedBox(height: 16),
+                        Cs2HeatmapCard(
+                          map: _map,
+                          heatmap: _heat,
+                          loading: _heatLoading,
+                          prediction: _loading ? null : _prediction,
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(l.cs2DatasetReplayPrivacy),
-                    if (_repo?.online == false) Text(l.cs2DatasetReplaySignIn),
-                  ] else ...[
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        if (_canDownload && _publishedMaps.isNotEmpty)
-                          FilledButton.icon(
-                            onPressed: canEdit ? _download : null,
-                            icon: const Icon(Icons.download),
-                            label: Text(l.cs2DatasetDownload),
-                          ),
-                        if (_repo?.downloaded != null)
-                          OutlinedButton.icon(
-                            onPressed: canEdit ? _export : null,
-                            icon: const Icon(Icons.save_alt),
-                            label: Text(l.cs2DatasetExport),
-                          ),
-                      ],
-                    ),
-                    if (!_canDownload && _publishedMaps.isNotEmpty)
-                      Text(l.cs2DatasetPaidDownload),
-                  ],
-                  if (_busy) ...[
-                    const SizedBox(height: 12),
-                    const LinearProgressIndicator(),
-                  ],
-                ],
+                      const SizedBox(height: 16),
+                      pair(_coverageCard(context), _dataCard(context)),
+                    ],
+                  );
+                },
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _header(BuildContext context, bool wide) {
+    final l = L.of(context);
+    final luma = context.luma;
+    final title = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        LumaIconBadge(
+          icon: Icons.sports_esports_outlined,
+          color: luma.accent,
+          size: 46,
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l.cs2DatasetSubtitle,
+                style: TextStyle(
+                  color: luma.textPrimary,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                l.cs2DatasetDescription,
+                style: TextStyle(color: luma.textSecondary, fontSize: 13.5),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final source = LumaSegmentedTabs(
+      tabs: [l.cs2DatasetPublished, l.cs2DatasetPrivate],
+      selectedIndex: _personal ? 1 : 0,
+      onSelect: (index) => _selectSource(index == 1),
+    );
+    if (!wide) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [title, const SizedBox(height: 16), source],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: title),
+        const SizedBox(width: 24),
+        source,
+      ],
+    );
+  }
+
+  Widget _filters(BuildContext context, bool wide) {
+    final l = L.of(context);
+    final map = DropdownButtonFormField<String>(
+      key: ValueKey(_map),
+      initialValue: _map,
+      isExpanded: true,
+      menuMaxHeight: 420,
+      decoration: InputDecoration(
+        labelText: l.cs2DatasetMap,
+        prefixIcon: const Icon(Icons.map_outlined, size: 20),
+      ),
+      items: [
+        for (final map in _maps)
+          DropdownMenuItem(
+            value: map,
+            child: Text(cs2MapName(map), overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: (value) {
+        if (value != null) _selectMap(value);
+      },
+    );
+    final previous = DropdownButtonFormField<int>(
+      key: ValueKey(_previous),
+      initialValue: _previous?.index ?? -1,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: l.cs2DatasetPrevious,
+        prefixIcon: const Icon(Icons.history, size: 20),
+      ),
+      items: [
+        DropdownMenuItem(value: -1, child: Text(l.cs2DatasetAny)),
+        for (final outcome in Cs2Outcome.values)
+          DropdownMenuItem(
+            value: outcome.index,
+            child: Text(_outcomeLabel(l, outcome)),
+          ),
+      ],
+      onChanged: cs2BombMapId(_map) == null
+          ? null
+          : (value) => setState(
+              () => _previous = value == null || value < 0
+                  ? null
+                  : Cs2Outcome.values[value],
+            ),
+    );
+    return LumaCard(
+      child: wide
+          ? Row(
+              children: [
+                Expanded(child: map),
+                const SizedBox(width: 16),
+                Expanded(child: previous),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [map, const SizedBox(height: 12), previous],
+            ),
+    );
+  }
+
+  Widget _stats(BuildContext context, bool wide) {
+    final l = L.of(context);
+    final luma = context.luma;
+    final number = MaterialLocalizations.of(context).formatDecimal;
+    final odds = _odds;
+    final overall = odds?.overall;
+    final hasRounds = overall != null && overall.sampleSize > 0;
+    final top = hasRounds ? _prediction!.ranking.first : null;
+    final repeat = odds?.repeatRate;
+    final heat = _heat;
+    String percent(double value) => '${(value * 100).round()}%';
+    final tiles = [
+      _StatTile(
+        icon: Icons.flag_outlined,
+        color: luma.accent,
+        label: l.cs2DatasetStatRounds,
+        value: hasRounds ? number(overall.sampleSize) : '—',
+        caption: cs2MapName(_map),
+      ),
+      _StatTile(
+        icon: Icons.trending_up,
+        color: luma.success,
+        label: l.cs2DatasetStatLikely,
+        value: top == null ? '—' : _outcomeShort(l, top),
+        caption: top == null
+            ? ''
+            : percent(_prediction!.counts[top.index] / _prediction!.sampleSize),
+      ),
+      _StatTile(
+        icon: Icons.repeat,
+        color: luma.warning,
+        label: l.cs2DatasetStatRepeat,
+        value: repeat == null ? '—' : percent(repeat),
+        caption: l.cs2DatasetStatRepeatHint,
+      ),
+      _StatTile(
+        icon: Icons.movie_outlined,
+        color: cs2CtColor,
+        label: l.cs2DatasetStatReplays,
+        value: heat == null || heat.replays == 0 ? '—' : number(heat.replays),
+        caption: heat == null || heat.samples == 0
+            ? ''
+            : l.cs2DatasetStatPositions(number(heat.samples)),
+      ),
+    ];
+    if (wide) {
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < tiles.length; i++) ...[
+              if (i > 0) const SizedBox(width: 12),
+              Expanded(child: tiles[i]),
+            ],
+          ],
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var row = 0; row < tiles.length; row += 2) ...[
+          if (row > 0) const SizedBox(height: 12),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: tiles[row]),
+                const SizedBox(width: 12),
+                Expanded(child: tiles[row + 1]),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _predictionCard(BuildContext context) {
+    final l = L.of(context);
+    final luma = context.luma;
+    final prediction = _prediction;
+    final note = TextStyle(color: luma.textSecondary, fontSize: 12.5);
+    return LumaCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SectionTitle(icon: Icons.insights, title: l.cs2DatasetNext),
+          const SizedBox(height: 14),
+          if (_loading)
+            LinearProgressIndicator(
+              color: luma.accent,
+              backgroundColor: luma.border,
+            )
+          else if (_error case final error?) ...[
+            Text(error, style: TextStyle(color: luma.textSecondary)),
+            if (_repo?.online == true || _repo == null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: _load,
+                  child: Text(l.cs2DatasetRetry),
+                ),
+              ),
+          ] else if (cs2BombMapId(_map) == null)
+            Text(l.cs2DatasetNoSites, style: note)
+          else if (prediction == null || prediction.sampleSize == 0)
+            Text(l.cs2DatasetNoRounds, style: note)
+          else ...[
+            if (_offline)
+              _Note(icon: Icons.cloud_off, text: l.cs2DatasetOffline),
+            if (_previous != null && !prediction.conditioned)
+              _Note(icon: Icons.info_outline, text: l.cs2DatasetFallback),
+            Text(l.cs2DatasetSample(prediction.sampleSize), style: note),
+            const SizedBox(height: 6),
+            for (final outcome in prediction.ranking)
+              _ProbabilityRow(
+                label: _outcomeLabel(l, outcome),
+                color: _outcomeColor(luma, outcome),
+                chance:
+                    prediction.counts[outcome.index] / prediction.sampleSize,
+                count: prediction.counts[outcome.index],
+                leading: outcome == prediction.ranking.first,
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _matrixCard(BuildContext context) {
+    final l = L.of(context);
+    final luma = context.luma;
+    final odds = _loading ? null : _odds;
+    final ready = odds != null && odds.overall.sampleSize > 0;
+    return LumaCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SectionTitle(
+            icon: Icons.grid_view_rounded,
+            title: l.cs2DatasetMatrix,
+            subtitle: l.cs2DatasetMatrixHelp,
+          ),
+          const SizedBox(height: 14),
+          if (!ready)
+            Text(
+              _loading ? '' : l.cs2DatasetCoverageNone,
+              style: TextStyle(color: luma.textSecondary, fontSize: 12.5),
+            )
+          else
+            _TransitionTable(
+              odds: odds,
+              highlight: _previous,
+              labels: [
+                for (final outcome in Cs2Outcome.values)
+                  _outcomeShort(l, outcome),
+              ],
+              colors: [
+                for (final outcome in Cs2Outcome.values)
+                  _outcomeColor(luma, outcome),
+              ],
+              onRow: (outcome) => setState(
+                () => _previous = _previous == outcome ? null : outcome,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _coverageCard(BuildContext context) {
+    final l = L.of(context);
+    final luma = context.luma;
+    final coverage = _coverage.take(8).toList();
+    final peak = coverage.isEmpty ? 1 : coverage.first.$2;
+    final number = MaterialLocalizations.of(context).formatDecimal;
+    return LumaCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SectionTitle(
+            icon: Icons.leaderboard_outlined,
+            title: l.cs2DatasetCoverage,
+            subtitle: coverage.isEmpty ? null : l.cs2DatasetCoverageHelp,
+          ),
+          const SizedBox(height: 12),
+          if (coverage.isEmpty)
+            Text(
+              l.cs2DatasetCoverageNone,
+              style: TextStyle(color: luma.textSecondary, fontSize: 12.5),
+            )
+          else
+            for (final (map, rounds) in coverage)
+              _CoverageRow(
+                name: cs2MapName(map),
+                rounds: number(rounds),
+                share: rounds / peak,
+                selected: map == _map,
+                onTap: () => _selectMap(map),
+              ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dataCard(BuildContext context) {
+    final l = L.of(context);
+    final luma = context.luma;
+    final canEdit = _repo != null && !_busy;
+    final note = TextStyle(color: luma.textSecondary, fontSize: 12.5);
+    return LumaCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SectionTitle(
+            icon: _personal ? Icons.lock_outline : Icons.public,
+            title: _personal ? l.cs2DatasetPrivate : l.cs2DatasetPublished,
+          ),
+          const SizedBox(height: 14),
+          if (_personal) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: canEdit ? _addManually : null,
+                  icon: const Icon(Icons.add),
+                  label: Text(l.cs2DatasetManual),
+                ),
+                OutlinedButton.icon(
+                  onPressed: canEdit && _repo!.online ? _upload : null,
+                  icon: const Icon(Icons.upload_file_outlined),
+                  label: Text(l.cs2DatasetUpload),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _Note(icon: Icons.shield_outlined, text: l.cs2DatasetReplayPrivacy),
+            if (_repo?.online == false)
+              _Note(icon: Icons.login, text: l.cs2DatasetReplaySignIn),
+          ] else ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (_canDownload && _publishedMaps.isNotEmpty)
+                  FilledButton.icon(
+                    onPressed: canEdit ? _download : null,
+                    icon: const Icon(Icons.download),
+                    label: Text(l.cs2DatasetDownload),
+                  ),
+                if (_repo?.downloaded != null)
+                  OutlinedButton.icon(
+                    onPressed: canEdit ? _export : null,
+                    icon: const Icon(Icons.save_alt),
+                    label: Text(l.cs2DatasetExport),
+                  ),
+              ],
+            ),
+            if (!_canDownload && _publishedMaps.isNotEmpty)
+              _Note(
+                icon: Icons.workspace_premium_outlined,
+                text: l.cs2DatasetPaidDownload,
+              ),
+            if (_repo?.online == false) Text(l.cs2DatasetSignIn, style: note),
+          ],
+          if (_busy) ...[
+            const SizedBox(height: 12),
+            LinearProgressIndicator(
+              color: luma.accent,
+              backgroundColor: luma.border,
+            ),
+          ],
         ],
       ),
     );
@@ -515,29 +852,473 @@ String _outcomeLabel(L l, Cs2Outcome outcome) => switch (outcome) {
   Cs2Outcome.other => l.cs2DatasetOther,
 };
 
-class _ProbabilityRow extends StatelessWidget {
-  const _ProbabilityRow({required this.label, required this.chance});
+String _outcomeShort(L l, Cs2Outcome outcome) => switch (outcome) {
+  Cs2Outcome.a => 'A',
+  Cs2Outcome.b => 'B',
+  Cs2Outcome.other => l.cs2DatasetOtherShort,
+};
 
-  final String label;
-  final double chance;
+Color _outcomeColor(LumaPalette luma, Cs2Outcome outcome) => switch (outcome) {
+  Cs2Outcome.a => luma.accent,
+  Cs2Outcome.b => luma.warning,
+  Cs2Outcome.other => luma.textMuted,
+};
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.icon, required this.title, this.subtitle});
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
+    final luma = context.luma;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        LumaIconBadge(icon: icon, color: luma.accent, size: 34),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  color: luma.textPrimary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (subtitle case final subtitle?) ...[
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(color: luma.textSecondary, fontSize: 12.5),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Note extends StatelessWidget {
+  const _Note({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 15, color: luma.textMuted),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(color: luma.textSecondary, fontSize: 12.5),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  const _StatTile({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.value,
+    required this.caption,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String value;
+  final String caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return LumaCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              LumaIconBadge(icon: icon, color: color, size: 30),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: luma.textSecondary, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: luma.textPrimary,
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          if (caption.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              caption,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ProbabilityRow extends StatelessWidget {
+  const _ProbabilityRow({
+    required this.label,
+    required this.color,
+    required this.chance,
+    required this.count,
+    required this.leading,
+  });
+
+  final String label;
+  final Color color;
+  final double chance;
+  final int count;
+  final bool leading;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
     final percent = '${(chance * 100).toStringAsFixed(1)}%';
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Expanded(child: Text(label)),
-              Text(percent),
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: luma.textPrimary,
+                    fontWeight: leading ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ),
+              Text(
+                MaterialLocalizations.of(context).formatDecimal(count),
+                style: TextStyle(color: luma.textMuted, fontSize: 12),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 56,
+                child: Text(
+                  percent,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    color: luma.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 4),
-          LinearProgressIndicator(value: chance),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: chance,
+              minHeight: 8,
+              color: color,
+              backgroundColor: luma.border,
+            ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// Last round down the side, next round across the top: each cell is how
+/// often T went from one to the other. Tapping a row picks it as the
+/// previous round.
+class _TransitionTable extends StatelessWidget {
+  const _TransitionTable({
+    required this.odds,
+    required this.highlight,
+    required this.labels,
+    required this.colors,
+    required this.onRow,
+  });
+
+  final Cs2MapOdds odds;
+  final Cs2Outcome? highlight;
+  final List<String> labels;
+  final List<Color> colors;
+  final ValueChanged<Cs2Outcome> onRow;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final luma = context.luma;
+    final head = TextStyle(
+      color: luma.textMuted,
+      fontSize: 11.5,
+      fontWeight: FontWeight.w600,
+    );
+    Widget headCell(String text, {Color? dot}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (dot != null) ...[
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Flexible(
+            child: Text(text, style: head, overflow: TextOverflow.ellipsis),
+          ),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '${l.cs2DatasetMatrixLast} ↓',
+                style: head,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            for (final (i, label) in labels.indexed)
+              Expanded(child: headCell(label, dot: colors[i])),
+          ],
+        ),
+        for (final outcome in Cs2Outcome.values)
+          _row(context, outcome, headCell),
+        const SizedBox(height: 8),
+        Text(
+          '${l.cs2DatasetMatrixNext} →',
+          textAlign: TextAlign.end,
+          style: head,
+        ),
+      ],
+    );
+  }
+
+  Widget _row(
+    BuildContext context,
+    Cs2Outcome outcome,
+    Widget Function(String, {Color? dot}) headCell,
+  ) {
+    final luma = context.luma;
+    final row = odds.after[outcome.index];
+    final selected = highlight == outcome;
+    final peak = row.conditioned ? row.counts.reduce(math.max) : 0;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: InkWell(
+        onTap: () => onRow(outcome),
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected ? luma.accent : Colors.transparent,
+            ),
+          ),
+          padding: const EdgeInsets.all(3),
+          child: Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: headCell(
+                    labels[outcome.index],
+                    dot: colors[outcome.index],
+                  ),
+                ),
+              ),
+              for (final next in Cs2Outcome.values)
+                Expanded(
+                  child: _cell(
+                    context,
+                    row.conditioned ? row.counts[next.index] : null,
+                    row.sampleSize,
+                    colors[next.index],
+                    strongest:
+                        row.conditioned &&
+                        peak > 0 &&
+                        row.counts[next.index] == peak,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _cell(
+    BuildContext context,
+    int? count,
+    int total,
+    Color color, {
+    required bool strongest,
+  }) {
+    final luma = context.luma;
+    final share = count == null || total == 0 ? null : count / total;
+    return Container(
+      height: 48,
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      decoration: BoxDecoration(
+        color: share == null
+            ? luma.background.withValues(alpha: 0.5)
+            : Color.lerp(luma.background, color, 0.12 + 0.55 * share),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: strongest ? color : luma.border,
+          width: strongest ? 1.5 : 1,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: share == null
+          ? Text('—', style: TextStyle(color: luma.textMuted))
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${(share * 100).round()}%',
+                  style: TextStyle(
+                    color: luma.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                Text(
+                  '$count',
+                  style: TextStyle(color: luma.textSecondary, fontSize: 10.5),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+class _CoverageRow extends StatelessWidget {
+  const _CoverageRow({
+    required this.name,
+    required this.rounds,
+    required this.share,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String name;
+  final String rounds;
+  final double share;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? luma.accentSubtle : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 110,
+              child: Text(
+                name,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: selected ? luma.accent : luma.textPrimary,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: share.clamp(0.0, 1.0),
+                  minHeight: 8,
+                  color: selected
+                      ? luma.accent
+                      : luma.accent.withValues(alpha: 0.55),
+                  backgroundColor: luma.border,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            SizedBox(
+              width: 52,
+              child: Text(
+                rounds,
+                textAlign: TextAlign.end,
+                style: TextStyle(
+                  color: luma.textSecondary,
+                  fontSize: 12.5,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

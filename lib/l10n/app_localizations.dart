@@ -20976,6 +20976,144 @@ abstract class L {
   /// **'More'**
   String get cs2DatasetHeatMore;
 
+  /// No description provided for @cs2DatasetStatRounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounds recorded'**
+  String get cs2DatasetStatRounds;
+
+  /// No description provided for @cs2DatasetStatLikely.
+  ///
+  /// In en, this message translates to:
+  /// **'Most likely next'**
+  String get cs2DatasetStatLikely;
+
+  /// No description provided for @cs2DatasetStatRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Same site again'**
+  String get cs2DatasetStatRepeat;
+
+  /// No description provided for @cs2DatasetStatRepeatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'After an A or B round, how often T went back there'**
+  String get cs2DatasetStatRepeatHint;
+
+  /// No description provided for @cs2DatasetStatReplays.
+  ///
+  /// In en, this message translates to:
+  /// **'Replays analysed'**
+  String get cs2DatasetStatReplays;
+
+  /// No description provided for @cs2DatasetStatPositions.
+  ///
+  /// In en, this message translates to:
+  /// **'{samples} positions'**
+  String cs2DatasetStatPositions(String samples);
+
+  /// No description provided for @cs2DatasetMatrix.
+  ///
+  /// In en, this message translates to:
+  /// **'Round to round'**
+  String get cs2DatasetMatrix;
+
+  /// No description provided for @cs2DatasetMatrixHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Rows are what T did last round, columns what they did next. Tap a row to use it.'**
+  String get cs2DatasetMatrixHelp;
+
+  /// No description provided for @cs2DatasetMatrixLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last round'**
+  String get cs2DatasetMatrixLast;
+
+  /// No description provided for @cs2DatasetMatrixNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next round'**
+  String get cs2DatasetMatrixNext;
+
+  /// No description provided for @cs2DatasetOtherShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get cs2DatasetOtherShort;
+
+  /// No description provided for @cs2DatasetCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounds per map'**
+  String get cs2DatasetCoverage;
+
+  /// No description provided for @cs2DatasetCoverageHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a map to switch to it.'**
+  String get cs2DatasetCoverageHelp;
+
+  /// No description provided for @cs2DatasetCoverageNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No rounds recorded yet.'**
+  String get cs2DatasetCoverageNone;
+
+  /// No description provided for @cs2DatasetLayerHeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Heat'**
+  String get cs2DatasetLayerHeat;
+
+  /// No description provided for @cs2DatasetLayerPaths.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement lines'**
+  String get cs2DatasetLayerPaths;
+
+  /// No description provided for @cs2DatasetPathsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines follow where players walked, sampled every second.'**
+  String get cs2DatasetPathsHelp;
+
+  /// No description provided for @cs2DatasetPathsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement lines show up for replays imported from now on.'**
+  String get cs2DatasetPathsNone;
+
+  /// No description provided for @cs2DatasetPathsMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'{moves} movement steps'**
+  String cs2DatasetPathsMoves(String moves);
+
+  /// No description provided for @cs2DatasetPathsShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Both sides'**
+  String get cs2DatasetPathsShared;
+
+  /// No description provided for @cs2DatasetSideSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Positions by side'**
+  String get cs2DatasetSideSplit;
+
+  /// No description provided for @cs2DatasetPresence.
+  ///
+  /// In en, this message translates to:
+  /// **'Time near the bombsites'**
+  String get cs2DatasetPresence;
+
+  /// No description provided for @cs2DatasetPresenceElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Elsewhere'**
+  String get cs2DatasetPresenceElsewhere;
+
   /// No description provided for @aiUsageSidebarExpand.
   ///
   /// In en, this message translates to:

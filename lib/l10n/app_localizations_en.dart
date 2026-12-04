@@ -12835,6 +12835,83 @@ class LEn extends L {
   String get cs2DatasetHeatMore => 'More';
 
   @override
+  String get cs2DatasetStatRounds => 'Rounds recorded';
+
+  @override
+  String get cs2DatasetStatLikely => 'Most likely next';
+
+  @override
+  String get cs2DatasetStatRepeat => 'Same site again';
+
+  @override
+  String get cs2DatasetStatRepeatHint =>
+      'After an A or B round, how often T went back there';
+
+  @override
+  String get cs2DatasetStatReplays => 'Replays analysed';
+
+  @override
+  String cs2DatasetStatPositions(String samples) {
+    return '$samples positions';
+  }
+
+  @override
+  String get cs2DatasetMatrix => 'Round to round';
+
+  @override
+  String get cs2DatasetMatrixHelp =>
+      'Rows are what T did last round, columns what they did next. Tap a row to use it.';
+
+  @override
+  String get cs2DatasetMatrixLast => 'Last round';
+
+  @override
+  String get cs2DatasetMatrixNext => 'Next round';
+
+  @override
+  String get cs2DatasetOtherShort => 'Other';
+
+  @override
+  String get cs2DatasetCoverage => 'Rounds per map';
+
+  @override
+  String get cs2DatasetCoverageHelp => 'Pick a map to switch to it.';
+
+  @override
+  String get cs2DatasetCoverageNone => 'No rounds recorded yet.';
+
+  @override
+  String get cs2DatasetLayerHeat => 'Heat';
+
+  @override
+  String get cs2DatasetLayerPaths => 'Movement lines';
+
+  @override
+  String get cs2DatasetPathsHelp =>
+      'Lines follow where players walked, sampled every second.';
+
+  @override
+  String get cs2DatasetPathsNone =>
+      'Movement lines show up for replays imported from now on.';
+
+  @override
+  String cs2DatasetPathsMoves(String moves) {
+    return '$moves movement steps';
+  }
+
+  @override
+  String get cs2DatasetPathsShared => 'Both sides';
+
+  @override
+  String get cs2DatasetSideSplit => 'Positions by side';
+
+  @override
+  String get cs2DatasetPresence => 'Time near the bombsites';
+
+  @override
+  String get cs2DatasetPresenceElsewhere => 'Elsewhere';
+
+  @override
   String get aiUsageSidebarExpand => 'Expand sidebar';
 
   @override

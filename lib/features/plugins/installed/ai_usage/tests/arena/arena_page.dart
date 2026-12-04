@@ -132,6 +132,7 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
   /// Pairs shown before the current one, oldest first, so the random pick
   /// doesn't bring one straight back after a skip.
   final ListQueue<(String, String)> _recent = ListQueue();
+  final _keysFocus = FocusNode(debugLabel: 'arena keys', skipTraversal: true);
   static const _recentLimit = 6;
 
   /// Scenes reported from this screen; they leave this voter's rotation
@@ -210,6 +211,7 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onHardwareKey);
+    _keysFocus.dispose();
     if (_rotated) {
       SystemChrome.setPreferredOrientations(DeviceOrientation.values);
       SystemChrome.setEnabledSystemUIMode(
@@ -516,7 +518,7 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
       mine: _source.shared ? _myVotes : null,
     );
     final showHeader = _loaded && _loadError == null;
-    return Scaffold(
+    final page = Scaffold(
       backgroundColor: luma.background,
       appBar: AppBar(
         backgroundColor: luma.background,
@@ -635,6 +637,11 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
               ],
             ),
     );
+    return Focus(
+      focusNode: _keysFocus,
+      onKeyEvent: _swallowShortcutKey,
+      child: page,
+    );
   }
 
   Widget _voteView(BuildContext context) {
@@ -748,14 +755,40 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
   /// focused [CallbackShortcuts], which went deaf whenever Flutter focus
   /// moved elsewhere (the tabs, the menu, a closed dialog); presses made
   /// while a scene holds the keyboard arrive through [_onSceneKey].
+  ///
+  /// Every [HardwareKeyboard] handler runs, whatever the others return, and
+  /// before the focused widget hears the key; so this only acts on it, and
+  /// [_swallowShortcutKey] keeps it from that widget. Focus is first pulled
+  /// into the page: left anywhere else, the arrows walked it through the
+  /// shell's rail and tab strip, and the next Enter pressed whatever it
+  /// landed on, closing the arena.
   bool _onHardwareKey(KeyEvent event) {
-    if (event is! KeyDownEvent) return false;
+    if (event is KeyUpEvent) return false;
+    final key = _shortcutKey(event);
+    if (key == null || !_shortcutsLive) return false;
+    if (!_keysFocus.hasFocus) {
+      _keysFocus.requestFocus();
+      FocusManager.instance.applyFocusChangesIfNeeded();
+    }
+    return event is KeyDownEvent && _shortcut(key);
+  }
+
+  /// Keeps the vote keys from the focused widget: without it Enter before a
+  /// vote opened the ⋮ menu, or pressed whichever button was clicked last.
+  KeyEventResult _swallowShortcutKey(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    return _shortcutKey(event) != null && _shortcutsLive
+        ? KeyEventResult.handled
+        : KeyEventResult.ignored;
+  }
+
+  String? _shortcutKey(KeyEvent event) {
     final keyboard = HardwareKeyboard.instance;
     if (keyboard.isShiftPressed ||
         keyboard.isControlPressed ||
         keyboard.isAltPressed ||
         keyboard.isMetaPressed) {
-      return false;
+      return null;
     }
     final key = switch (event.logicalKey) {
       LogicalKeyboardKey.arrowLeft => 'ArrowLeft',
@@ -764,22 +797,26 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
       LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter => 'Enter',
       _ => null,
     };
-    if (key == null) return false;
+    if (key == null) return null;
     final focused = FocusManager.instance.primaryFocus?.context;
     if (focused != null &&
         focused.findAncestorWidgetOfExactType<EditableText>() != null) {
-      return false;
+      return null;
     }
-    return _shortcut(key);
+    return key;
+  }
+
+  bool get _shortcutsLive {
+    if (!mounted || !_loaded || _loadError != null || _tab != 0) return false;
+    if (_pair == null || !BenchmarkWebview.supported) return false;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+    return TickerMode.valuesOf(context).enabled;
   }
 
   void _onSceneKey(String key) => _shortcut(key);
 
   bool _shortcut(String key) {
-    if (!mounted || !_loaded || _loadError != null || _tab != 0) return false;
-    if (_pair == null || !BenchmarkWebview.supported) return false;
-    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
-    if (!TickerMode.valuesOf(context).enabled) return false;
+    if (!_shortcutsLive) return false;
     switch (key) {
       case 'ArrowLeft':
         _vote(ArenaOutcome.left);
@@ -788,8 +825,7 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
       case 'ArrowDown':
         _vote(ArenaOutcome.tie);
       case 'Enter':
-        if (_voted == null) return false;
-        _nextPair();
+        if (_voted != null) _nextPair();
       default:
         return false;
     }

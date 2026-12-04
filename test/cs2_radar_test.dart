@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/features/plugins/installed/ai_usage/cs2_heatmap_card.dart';
 import 'package:luma/features/plugins/installed/ai_usage/cs2_radar.dart';
 import 'package:luma/l10n/app_localizations.dart';
+import 'package:luma/theme/luma_theme.dart';
 
 /// A minimal Source 2 texture: header, one DATA block, then the top mip.
 Uint8List _vtex(int width, int height, int format, List<int> pixels) {
@@ -180,6 +181,7 @@ void main() {
   Widget host(Widget child) => MaterialApp(
     localizationsDelegates: L.localizationsDelegates,
     supportedLocales: L.supportedLocales,
+    theme: LumaTheme.dark,
     home: Scaffold(body: SingleChildScrollView(child: child)),
   );
 
@@ -207,9 +209,51 @@ void main() {
     expect(find.text('3 position samples from 1 replay'), findsOneWidget);
     expect(find.textContaining('Install CS2'), findsNothing);
 
+    await tester.ensureVisible(find.text('CT'));
     await tester.tap(find.text('CT'));
     await decoded(tester, '1 position samples from 1 replay');
     expect(find.text('1 position samples from 1 replay'), findsOneWidget);
+  });
+
+  testWidgets('starts on the smooth heatmap and turns movement lines on', (
+    tester,
+  ) async {
+    final heat = Cs2Heatmap.fromSamples(
+      [
+        [0, 0, 2],
+        [640, 0, 3],
+      ],
+      [
+        [0, 0, 200, 0, 2],
+        [200, 0, 400, 0, 2],
+        [640, 0, 500, 0, 3],
+      ],
+    );
+    await tester.pumpWidget(
+      host(
+        Cs2HeatmapCard(
+          map: 'de_test',
+          heatmap: heat,
+          loading: false,
+          loadRadar: (_) async => null,
+        ),
+      ),
+    );
+    await decoded(tester, '2 position samples from 1 replay');
+    expect(find.text('3 movement steps'), findsOneWidget);
+    expect(find.textContaining('every second'), findsOneWidget);
+
+    expect(find.text('Both sides'), findsNothing);
+
+    await tester.ensureVisible(find.text('Movement lines'));
+    await tester.tap(find.text('Movement lines'));
+    await tester.pump();
+    expect(find.text('Both sides'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('T').first);
+    await tester.tap(find.text('T').first);
+    await decoded(tester, '1 position samples from 1 replay');
+    expect(find.text('2 movement steps'), findsOneWidget);
   });
 
   testWidgets('says when there is no position data or radar', (tester) async {

@@ -83,7 +83,7 @@ void main() {
       await tester.tap(find.widgetWithText(OutlinedButton, 'CS2'));
       await tester.pumpAndSettle();
       expect(find.byType(Cs2DatasetView), findsOneWidget);
-      await tester.tap(find.widgetWithText(ChoiceChip, 'My private database'));
+      await tester.tap(find.text('My private database'));
       await tester.pumpAndSettle();
       expect(find.text('No recorded rounds for this map yet.'), findsOneWidget);
       final add = find.text('Add rounds');
@@ -110,7 +110,7 @@ void main() {
       expect(find.widgetWithText(OutlinedButton, 'CS2'), findsOneWidget);
       await tester.tap(find.widgetWithText(OutlinedButton, 'CS2'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ChoiceChip, 'My private database'));
+      await tester.tap(find.text('My private database'));
       await tester.pumpAndSettle();
       expect(find.text('Based on 3 recorded rounds'), findsOneWidget);
     },

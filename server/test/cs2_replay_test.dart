@@ -28,6 +28,7 @@ void main(List<String> args) {
     'blocks': ['ab'],
     'digest': '%DIGEST%',
     'heat': [[100, 200, 2], [110, 210, 2], [-500, 900, 3], [5000, 5000, 3]],
+    'moves': [[100, 200, 300, 200, 2]],
   }));
 }
 ''';
@@ -258,6 +259,27 @@ void main() {
         (-1, -1): [0, 1],
       });
       expect(heat.samples, 4);
+    });
+
+    test('joins moves into undirected cell paths per side', () {
+      final heat = Cs2Heatmap.fromSamples(const [], [
+        [10, 10, 100, 10, 2],
+        [100, 10, 10, 10, 3],
+        [10, 10, 20, 20, 2],
+        [10, 10, 5000, 10, 2],
+      ]);
+      expect(heat.pathEntries.toList(), [(0, 0, 1, 0, 1, 1)]);
+      expect(heat.moves, 2);
+
+      final copy = Cs2Heatmap.fromJson(heat.toJson())..add(heat);
+      expect(copy.pathEntries.toList(), [(0, 0, 1, 0, 2, 2)]);
+      expect(Cs2Heatmap.fromSamples(const []).toJson().containsKey('paths'),
+          isFalse);
+      expect(
+          () => Cs2Heatmap.fromSamples(const [], [
+                [1, 2, 3, 4, 1]
+              ]),
+          throwsFormatException);
     });
 
     test('rejects malformed samples', () {

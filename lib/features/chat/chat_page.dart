@@ -1124,7 +1124,7 @@ class _SidebarState extends State<AssistantSidebar> {
             child: Text(
               p.name,
               maxLines: 1,
-              overflow: TextOverflow.fade,
+              overflow: TextOverflow.ellipsis,
               softWrap: false,
               style: TextStyle(
                 color: selected ? luma.textPrimary : luma.textSecondary,
@@ -1273,7 +1273,7 @@ class _ConversationTileState extends State<_ConversationTile> {
             child: Text(
               widget.conversation.title,
               maxLines: 1,
-              overflow: TextOverflow.fade,
+              overflow: TextOverflow.ellipsis,
               softWrap: false,
               style: TextStyle(
                 color: widget.selected ? luma.textPrimary : luma.textSecondary,

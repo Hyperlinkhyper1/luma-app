@@ -24,6 +24,7 @@ type result struct {
 	Blocks []string `json:"blocks"`
 	Digest string   `json:"digest"`
 	Heat   [][3]int `json:"heat"`
+	Moves  [][5]int `json:"moves"`
 }
 
 // Every alive player's position, sampled once per heatInterval of live
@@ -34,6 +35,22 @@ const (
 	heatTeamT      = 2
 	heatTeamCT     = 3
 )
+
+// Each alive player's step since the previous moveInterval, as
+// [x1, y1, x2, y2, team], so the app can draw the routes people walk.
+// Steps shorter than moveMinStep are standing still; longer than
+// moveMaxStep are a respawn or a teleport.
+const (
+	moveInterval = time.Second
+	moveMaxMoves = 200000
+	moveMinStep  = 16
+	moveMaxStep  = 600
+)
+
+type trailPoint struct {
+	x, y float64
+	team int
+}
 
 func main() {
 	if len(os.Args) != 2 {
@@ -89,6 +106,8 @@ func parse(reader io.Reader) (result, error) {
 	var plant byte
 	var live bool
 	var nextSample time.Duration
+	var nextMove time.Duration
+	trail := map[int]trailPoint{}
 
 	finishBlock := func() {
 		if block.Len() > 0 {
@@ -109,10 +128,61 @@ func parse(reader io.Reader) (result, error) {
 		live = false
 		attempt = 0
 		plant = 0
+		clear(trail)
 	})
 	parser.RegisterEventHandler(func(events.RoundFreezetimeEnd) {
 		live = true
 		nextSample = parser.CurrentTime()
+		nextMove = nextSample
+		clear(trail)
+	})
+	parser.RegisterEventHandler(func(events.FrameDone) {
+		if !live || !active || len(data.Moves) >= moveMaxMoves {
+			return
+		}
+		now := parser.CurrentTime()
+		if now < nextMove {
+			return
+		}
+		nextMove = now + moveInterval
+		game := parser.GameState()
+		if game.IsWarmupPeriod() || !game.IsMatchStarted() {
+			return
+		}
+		for _, player := range game.Participants().Playing() {
+			if player == nil {
+				continue
+			}
+			if !player.IsAlive() {
+				delete(trail, player.UserID)
+				continue
+			}
+			team := teamOf(player.Team)
+			position := player.Position()
+			if team == 0 || math.IsNaN(position.X) || math.IsNaN(position.Y) ||
+				math.Abs(position.X) > 65536 || math.Abs(position.Y) > 65536 {
+				delete(trail, player.UserID)
+				continue
+			}
+			point := trailPoint{position.X, position.Y, team}
+			previous, ok := trail[player.UserID]
+			if ok && previous.team == team {
+				step := math.Hypot(point.x-previous.x, point.y-previous.y)
+				if step < moveMinStep {
+					continue
+				}
+				if step <= moveMaxStep {
+					data.Moves = append(data.Moves, [5]int{
+						int(math.Round(previous.x)), int(math.Round(previous.y)),
+						int(math.Round(point.x)), int(math.Round(point.y)), team,
+					})
+					if len(data.Moves) >= moveMaxMoves {
+						return
+					}
+				}
+			}
+			trail[player.UserID] = point
+		}
 	})
 	parser.RegisterEventHandler(func(events.FrameDone) {
 		if !live || !active || len(data.Heat) >= heatMaxSamples {
@@ -131,13 +201,8 @@ func parse(reader io.Reader) (result, error) {
 			if player == nil || !player.IsAlive() {
 				continue
 			}
-			var team int
-			switch player.Team {
-			case common.TeamTerrorists:
-				team = heatTeamT
-			case common.TeamCounterTerrorists:
-				team = heatTeamCT
-			default:
+			team := teamOf(player.Team)
+			if team == 0 {
 				continue
 			}
 			position := player.Position()
@@ -196,10 +261,24 @@ func parse(reader io.Reader) (result, error) {
 	if data.Heat == nil {
 		data.Heat = [][3]int{}
 	}
+	if data.Moves == nil {
+		data.Moves = [][5]int{}
+	}
 	if rounds == 0 || rounds > 500 || data.Map == "" {
 		return result{}, errors.New("no supported rounds")
 	}
 	return data, nil
+}
+
+func teamOf(team common.Team) int {
+	switch team {
+	case common.TeamTerrorists:
+		return heatTeamT
+	case common.TeamCounterTerrorists:
+		return heatTeamCT
+	default:
+		return 0
+	}
 }
 
 func site(value events.Bombsite) byte {

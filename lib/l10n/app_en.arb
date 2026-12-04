@@ -7829,6 +7829,43 @@
   "cs2DatasetHeatNoRadar": "Install CS2 on this device to see the heatmap on the map radar.",
   "cs2DatasetHeatFewer": "Fewer",
   "cs2DatasetHeatMore": "More",
+  "cs2DatasetStatRounds": "Rounds recorded",
+  "cs2DatasetStatLikely": "Most likely next",
+  "cs2DatasetStatRepeat": "Same site again",
+  "cs2DatasetStatRepeatHint": "After an A or B round, how often T went back there",
+  "cs2DatasetStatReplays": "Replays analysed",
+  "cs2DatasetStatPositions": "{samples} positions",
+  "@cs2DatasetStatPositions": {
+    "placeholders": {
+      "samples": {
+        "type": "String"
+      }
+    }
+  },
+  "cs2DatasetMatrix": "Round to round",
+  "cs2DatasetMatrixHelp": "Rows are what T did last round, columns what they did next. Tap a row to use it.",
+  "cs2DatasetMatrixLast": "Last round",
+  "cs2DatasetMatrixNext": "Next round",
+  "cs2DatasetOtherShort": "Other",
+  "cs2DatasetCoverage": "Rounds per map",
+  "cs2DatasetCoverageHelp": "Pick a map to switch to it.",
+  "cs2DatasetCoverageNone": "No rounds recorded yet.",
+  "cs2DatasetLayerHeat": "Heat",
+  "cs2DatasetLayerPaths": "Movement lines",
+  "cs2DatasetPathsHelp": "Lines follow where players walked, sampled every second.",
+  "cs2DatasetPathsNone": "Movement lines show up for replays imported from now on.",
+  "cs2DatasetPathsMoves": "{moves} movement steps",
+  "@cs2DatasetPathsMoves": {
+    "placeholders": {
+      "moves": {
+        "type": "String"
+      }
+    }
+  },
+  "cs2DatasetPathsShared": "Both sides",
+  "cs2DatasetSideSplit": "Positions by side",
+  "cs2DatasetPresence": "Time near the bombsites",
+  "cs2DatasetPresenceElsewhere": "Elsewhere",
   "@cs2DatasetHeatSamples": {
     "placeholders": {
       "samples": {
