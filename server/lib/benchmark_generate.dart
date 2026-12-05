@@ -982,6 +982,9 @@ const kAzureDeploymentTokensPerMinute = {
   'kimi-k2.5': 20000,
   'deepseek-v3.2-speciale': 20000,
   'cohere-command-a': 20000,
+  'phi-4-reasoning': 20000,
+  'phi-4-mini-reasoning': 20000,
+  'phi-4-mini-instruct': 20000,
 };
 
 /// The output cap a run of [deployment] on Azure may ask for: [requested],
