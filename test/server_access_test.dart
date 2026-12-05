@@ -176,7 +176,18 @@ void main() {
     tearDown(() async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, null);
-      await dir.delete(recursive: true);
+      // A save started by dispose() or by the sync that follows approval can
+      // still hold luma_sync.json open, and Windows refuses to delete an open
+      // file. Give it time, then leave the temp dir rather than fail the test.
+      for (var attempt = 0; ; attempt++) {
+        try {
+          await dir.delete(recursive: true);
+          return;
+        } on FileSystemException {
+          if (attempt >= 30) return;
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+      }
     });
 
     Future<(SyncService, List<String>, String?)> start(
