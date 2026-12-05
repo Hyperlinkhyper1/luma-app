@@ -189,6 +189,70 @@ void main() {
       expect(AiUpstream.parse('openrouter'), AiUpstream.openrouter);
     });
 
+    test('Azure AI Foundry is benchmark-only too', () {
+      expect(AiUpstream.parse('azure'), isNull);
+      expect(AiUpstream.parseAny('azure'), AiUpstream.azure);
+      expect(AiUpstream.modeUpstreams, isNot(contains(AiUpstream.azure)));
+      expect(benchmarkModelIsFree(AiUpstream.azure, 'gpt-5-mini'), isNull);
+    });
+
+    test('an Azure endpoint becomes the resource\'s OpenAI v1 base', () {
+      const base = 'https://luma-res.services.ai.azure.com/openai/v1';
+      expect(azureFoundryBaseUrl('https://luma-res.services.ai.azure.com'),
+          base);
+      expect(
+          azureFoundryBaseUrl(
+              ' https://Luma-Res.services.ai.azure.com/api/projects/p1/ '),
+          base);
+      expect(
+          azureFoundryBaseUrl('https://x.openai.azure.com/openai/deployments/'
+              'gpt-4o/chat/completions?api-version=2024-10-21'),
+          'https://x.openai.azure.com/openai/v1');
+      expect(azureFoundryBaseUrl('http://x.openai.azure.com'), isNull);
+      expect(azureFoundryBaseUrl(''), isNull);
+      expect(azureFoundryBaseUrl(null), isNull);
+    });
+
+    test('Azure deployments keep chat models and the listed extras', () {
+      final list = azureFoundryDeploymentsFrom({
+        'data': [
+          {'id': 'gpt5mini', 'model': 'gpt-5-mini', 'status': 'succeeded'},
+          {'id': 'DeepSeek-V3.1', 'model': 'DeepSeek-V3.1'},
+          {'id': 'embed', 'model': 'text-embedding-3-large'},
+          {'id': 'busy', 'model': 'gpt-4.1', 'status': 'creating'},
+          {'id': 'bad id!', 'model': 'gpt-4o'},
+        ],
+      }, extra: [
+        'grok-4',
+        'gpt5mini'
+      ]);
+      expect(list, [
+        ('DeepSeek-V3.1', 'DeepSeek-V3.1'),
+        ('gpt5mini', 'gpt-5-mini'),
+        ('grok-4', null),
+      ]);
+      expect(azureFoundryDeploymentsFrom(null, extra: ['a']), [('a', null)]);
+    });
+
+    test('Kimi-K2.6 on Azure stays inside its per-minute quota', () {
+      expect(azureRateCappedMaxTokens('Kimi-K2.6', 64000, 3000), 18500);
+      expect(azureRateCappedMaxTokens('kimi-k2.6', 8000, 3000), 8000);
+      expect(azureRateCappedMaxTokens('Kimi-K2.6', 64000, 90000), 1000);
+      expect(azureRateCappedMaxTokens('gpt-4.1-mini', 64000, 3000), isNull);
+    });
+
+    test('Azure deployments name their company', () {
+      const known = {'openai', 'deepseek', 'x-ai', 'microsoft'};
+      expect(benchmarkVendorFor(AiUpstream.azure, 'gpt-5-mini', known),
+          'openai');
+      expect(benchmarkVendorFor(AiUpstream.azure, 'DeepSeek-R1', known),
+          'deepseek');
+      expect(benchmarkVendorFor(AiUpstream.azure, 'grok-4', known), 'x-ai');
+      expect(benchmarkVendorFor(AiUpstream.azure, 'Phi-4', known),
+          'microsoft');
+      expect(benchmarkVendorFor(AiUpstream.azure, 'my-deploy', known), '');
+    });
+
     test('OpenAI model list keeps only chat models', () {
       final ids = benchmarkUpstreamModelIds(AiUpstream.openai, {
         'object': 'list',
@@ -228,6 +292,35 @@ void main() {
       expect(free(AiUpstream.google, 'gemini-3-pro-preview'), isFalse);
       expect(free(AiUpstream.google, 'gemini-pro-latest'), isFalse);
       expect(free(AiUpstream.google, 'gemini-2.5-flash-image'), isFalse);
+      // Free tier per Google's pricing page.
+      for (final id in [
+        'gemini-4-hydrogen',
+        'gemini-3.8-flash',
+        'gemini-3.6-flash',
+        'gemini-3.5-flash-lite',
+        'gemini-3.1-flash-lite',
+        'gemini-3-flash-preview',
+        'gemini-3.8-flash-tts',
+      ]) {
+        expect(free(AiUpstream.google, id), isTrue, reason: id);
+      }
+      // Paid only, including the codenamed ones a pattern can't spot.
+      for (final id in [
+        'gemini-4-carbon',
+        'gemini-4-neon',
+        'gemini-4-argon',
+        'gemini-3.1-pro-preview',
+        'gemini-3.1-pro-preview-customtools',
+        'gemini-nano-banana-2.1',
+        'gemini-3.1-flash-image',
+        'gemini-3.1-flash-lite-image',
+        'gemini-omni-1.2-flash',
+        'lyria-3.5',
+        'genie-4',
+        'gemini-5-something-new',
+      ]) {
+        expect(free(AiUpstream.google, id), isFalse, reason: id);
+      }
 
       expect(free(AiUpstream.mistral, 'mistral-small-latest'), isTrue);
       expect(free(AiUpstream.mistral, 'ministral-8b-latest'), isTrue);
@@ -238,16 +331,16 @@ void main() {
       expect(free(AiUpstream.openai, 'gpt-5-mini'), isTrue);
       expect(free(AiUpstream.openai, 'gpt-4.1-nano-2025-04-14'), isTrue);
       expect(free(AiUpstream.openai, 'o4-mini'), isTrue);
+      expect(free(AiUpstream.openai, 'gpt-5.6-terra'), isTrue);
+      expect(free(AiUpstream.openai, 'gpt-5.4-mini-2026-03-17'), isTrue);
       expect(free(AiUpstream.openai, 'gpt-5.1'), isFalse);
+      expect(free(AiUpstream.openai, 'gpt-5.1-mini'), isFalse);
+      expect(free(AiUpstream.openai, 'gpt-6.1-sol'), isFalse);
       expect(free(AiUpstream.openai, 'o3'), isFalse);
 
-      expect(free(AiUpstream.ollama, 'gpt-oss:20b'), isTrue);
-      expect(free(AiUpstream.ollama, 'gpt-oss:120b'), isTrue);
-      expect(free(AiUpstream.ollama, 'gemma3:27b'), isTrue);
-      expect(free(AiUpstream.ollama, 'qwen3-coder:480b-cloud'), isFalse);
-      expect(free(AiUpstream.ollama, 'deepseek-v3.1:671b'), isFalse);
-      expect(free(AiUpstream.ollama, 'kimi-k2:1t'), isFalse);
-      expect(free(AiUpstream.ollama, 'glm-4.6'), isFalse);
+      // Ollama lists every model: no free/paid split.
+      expect(free(AiUpstream.ollama, 'gpt-oss:20b'), isNull);
+      expect(free(AiUpstream.ollama, 'deepseek-v3.1:671b'), isNull);
     });
 
     test('Ollama model list reads both reply shapes', () {

@@ -3192,6 +3192,130 @@ class LEn extends L {
   String get assistantActivityTool => 'Tool';
 
   @override
+  String get assistantToolSearchedWeb => 'searched the web';
+
+  @override
+  String get assistantToolSearchedNotes => 'searched notes';
+
+  @override
+  String assistantToolReadFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: 'a file',
+    );
+    return 'read $_temp0';
+  }
+
+  @override
+  String assistantToolWroteNotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes',
+      one: 'a note',
+    );
+    return 'wrote $_temp0';
+  }
+
+  @override
+  String assistantToolCreatedFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: 'a file',
+    );
+    return 'created $_temp0';
+  }
+
+  @override
+  String assistantToolEditedFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: 'a file',
+    );
+    return 'edited $_temp0';
+  }
+
+  @override
+  String assistantToolConvertedFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: 'a file',
+    );
+    return 'converted $_temp0';
+  }
+
+  @override
+  String assistantToolSavedMemories(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count memories',
+      one: 'a memory',
+    );
+    return 'saved $_temp0';
+  }
+
+  @override
+  String assistantToolInstalledPlugins(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count plugins',
+      one: 'a plugin',
+    );
+    return 'installed $_temp0';
+  }
+
+  @override
+  String assistantToolMadeQrCodes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count QR codes',
+      one: 'a QR code',
+    );
+    return 'made $_temp0';
+  }
+
+  @override
+  String assistantToolUsedTools(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tools',
+      one: 'a tool',
+    );
+    return 'used $_temp0';
+  }
+
+  @override
+  String get assistantToolListSeparator => ', ';
+
+  @override
+  String assistantToolElapsedSeconds(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String assistantToolElapsedMinutes(int minutes, int seconds) {
+    return '${minutes}m ${seconds}s';
+  }
+
+  @override
+  String get assistantToolShowSteps => 'Show steps';
+
+  @override
+  String get assistantToolHideSteps => 'Hide steps';
+
+  @override
   String get assistantPictureDrawing => 'Drawing your picture…';
 
   @override
@@ -19386,6 +19510,39 @@ class LEn extends L {
   }
 
   @override
+  String groceriesListCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lists',
+      one: '1 list',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groceriesStoreCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stores',
+      one: '1 store',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groceriesUnitPrice(String price) {
+    return '$price each';
+  }
+
+  @override
+  String get groceriesEmptyListHint => 'Nothing on it yet';
+
+  @override
+  String get groceriesOpenList => 'Open list';
+
+  @override
   String groceriesDeleteListTitle(String name) {
     return 'Delete \"$name\"?';
   }
@@ -31025,7 +31182,11 @@ class LEn extends L {
   String get financePotsAnyTime => 'Any time';
 
   @override
-  String get financePotsWithdrawNote => 'Taken out of pot';
+  String get financePotsWithdrawReason => 'Reason (required)';
+
+  @override
+  String get financePotsWithdrawReasonRequired =>
+      'Enter a reason for the withdrawal.';
 
   @override
   String financePotsMovedToNote(String name) {
@@ -32637,6 +32798,29 @@ class LEn extends L {
 
   @override
   String get syncSettingsUpgradePlan => 'Upgrade plan';
+
+  @override
+  String get syncSettingsWhatSyncsShort =>
+      'Off by default, and encrypted with your password before it leaves this device.';
+
+  @override
+  String get syncSettingsAlwaysSynced => 'Always synced';
+
+  @override
+  String syncSettingsEnabledCount(int count, int total) {
+    return '$count of $total on';
+  }
+
+  @override
+  String syncSettingsSlotsUsed(int count, int limit) {
+    return '$count of $limit slots used';
+  }
+
+  @override
+  String get syncSettingsNoMatches => 'No features match.';
+
+  @override
+  String get syncSettingsAccountOptions => 'Account options';
 
   @override
   String get syncSettingsStorage => 'Storage';
@@ -44797,6 +44981,44 @@ class LEn extends L {
 
   @override
   String get iconPngUnreadable => 'Couldn\'t read that file.';
+
+  @override
+  String get iconCompressTitle => 'Shrink this picture';
+
+  @override
+  String iconCompressBody(int kb) {
+    return 'It\'s $kb KB and icons can be up to 350 KB. luma picked settings that fit; change anything you like, then use it. The picture never leaves this device.';
+  }
+
+  @override
+  String get iconCompressWorking => 'Finding settings that fit…';
+
+  @override
+  String get iconCompressSize => 'Size';
+
+  @override
+  String iconCompressPixels(int px) {
+    return '$px px';
+  }
+
+  @override
+  String get iconCompressSquare => 'Crop to a square';
+
+  @override
+  String iconCompressResult(int kb) {
+    return '$kb KB of 350 KB';
+  }
+
+  @override
+  String get iconCompressOver =>
+      'Still too big. Try a smaller size or fewer colors.';
+
+  @override
+  String get iconCompressUse => 'Use this picture';
+
+  @override
+  String get iconCompressFromConverter =>
+      'Uses the file converter\'s image downscaler.';
 
   @override
   String get assistantProjectIconChange => 'Change icon';

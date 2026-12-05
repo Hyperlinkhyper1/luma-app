@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'ai_mode_routing.dart';
 import 'ai_usage_store.dart';
@@ -564,6 +565,11 @@ String benchmarkVendorFor(
     AiUpstream.mistral => 'mistralai',
     AiUpstream.openai => 'openai',
     AiUpstream.ollama => _ollamaVendorOf(modelId),
+    AiUpstream.azure => isOpenAiModelName(modelId)
+        ? 'openai'
+        : modelId.toLowerCase().startsWith('grok')
+            ? 'x-ai'
+            : _ollamaVendorOf(modelId),
     AiUpstream.openrouter =>
       modelId.contains('/') ? modelId.substring(0, modelId.indexOf('/')) : '',
   };
@@ -933,6 +939,61 @@ List<String> benchmarkUpstreamModelIds(AiUpstream upstream, Object? decoded) {
   return ids.toList()..sort();
 }
 
+/// The chat-capable deployments in an Azure resource's
+/// `/openai/deployments` reply, as deployment name → the model behind it
+/// (null when Azure didn't say). [extra] are deployment names the operator
+/// listed in the environment, kept even when Azure lists nothing. Failed or
+/// still-provisioning deployments, and embeddings, speech and image models,
+/// can't answer a chat completion and are left out.
+List<(String, String?)> azureFoundryDeploymentsFrom(Object? decoded,
+    {List<String> extra = const []}) {
+  final out = <String, String?>{};
+  final data = decoded is Map ? decoded['data'] ?? decoded['value'] : null;
+  if (data is List) {
+    for (final d in data) {
+      if (d is! Map) continue;
+      final id = d['id'] ?? d['name'];
+      if (id is! String || !isValidAiModelId(id)) continue;
+      final status = d['status'] ?? d['provisioningState'];
+      if (status is String &&
+          !const ['succeeded', 'Succeeded'].contains(status)) {
+        continue;
+      }
+      final model = d['model'] is Map ? d['model']['name'] : d['model'];
+      final name = model is String && model.isNotEmpty ? model : null;
+      final probe = (name ?? id).toLowerCase();
+      if (RegExp(r'embed|whisper|tts|dall-e|image|sora|transcribe|realtime')
+          .hasMatch(probe)) {
+        continue;
+      }
+      out[id] = name;
+    }
+  }
+  for (final id in extra) {
+    out.putIfAbsent(id, () => null);
+  }
+  return [for (final e in out.entries) (e.key, e.value)]
+    ..sort((a, b) => a.$1.compareTo(b.$1));
+}
+
+/// Azure deployments with a small tokens-per-minute quota, by deployment
+/// name in lower case. Azure counts a request's prompt plus its whole
+/// `max_tokens` against that quota up front and refuses one that doesn't
+/// fit, so a run on these is capped to fit within one minute's allowance.
+const kAzureDeploymentTokensPerMinute = {'kimi-k2.6': 20000};
+
+/// The output cap a run of [deployment] on Azure may ask for: [requested],
+/// lowered so the prompt (estimated at three characters a token) plus the
+/// cap stays under the deployment's per-minute quota. Null when the
+/// deployment has no such limit here.
+int? azureRateCappedMaxTokens(
+    String deployment, int requested, int promptChars) {
+  final tpm = kAzureDeploymentTokensPerMinute[deployment.toLowerCase()];
+  if (tpm == null) return null;
+  final room = tpm - (promptChars / 3).ceil() - 500;
+  return min(requested, max(1000, room));
+}
+
 bool _isOpenAiChatModel(String id) {
   if (!RegExp(r'^(gpt-|o\d|chatgpt-)').hasMatch(id)) return false;
   const notChat = [
@@ -946,44 +1007,70 @@ bool _isOpenAiChatModel(String id) {
 /// Whether a run of [modelId] on [upstream]'s key costs nothing, for the
 /// Add benchmark dialog, which lists only free models on these keys until
 /// "Show paid models" is on. Null means the key has no free/paid split in
-/// the dialog (OpenRouter shows its own prices).
+/// the dialog: OpenRouter shows its own prices, Ollama Cloud lists every
+/// model (its free plan covers starter models it doesn't name), and Azure
+/// lists only what the operator deployed, which the subscription's credit
+/// pays for when Microsoft sells the model itself.
 ///
-/// None of these providers says so in its model list, so each rule follows
-/// the provider's published free offer:
-/// - Google AI Studio: the free tier covers Flash, Flash-Lite and Gemma;
-///   Pro models (and image/video output) have no free quota.
+/// None of these providers marks free models in its model list, so each
+/// rule follows the provider's published free offer:
+/// - Google AI Studio: the models its pricing page gives a free tier
+///   (ai.google.dev/gemini-api/docs/pricing, December 2026). An allowlist,
+///   because paid models now carry codenames (gemini-4-carbon, -neon,
+///   -argon) no pattern can tell apart; an unknown new model counts as paid.
 /// - Mistral: the free Experiment plan leaves out the frontier models, the
 ///   Large and Medium lines.
-/// - OpenAI: no free tier; the mini/nano models are the ones the daily
-///   complimentary tokens for shared traffic cover comfortably (2.5M+ a
-///   day, against 250k for the full-size models).
-/// - Ollama Cloud: the free plan covers "a set of starter models" it
-///   doesn't name, so models up to 120B parameters count as starter ones.
+/// - OpenAI: no free tier; these are the models in the bigger daily pool of
+///   complimentary tokens for traffic shared with OpenAI (2.5M a day on
+///   usage tiers 1-2), help.openai.com/en/articles/10306912.
 bool? benchmarkModelIsFree(AiUpstream upstream, String modelId) {
   final id = modelId.toLowerCase();
   switch (upstream) {
     case AiUpstream.openrouter:
+    case AiUpstream.ollama:
+    case AiUpstream.azure:
       return null;
     case AiUpstream.google:
-      return !RegExp(r'(^|[-_])(pro|ultra)([-_]|$)|imagen|veo|image')
-          .hasMatch(id);
+      if (id.startsWith('gemma')) return true;
+      if (RegExp(r'image|omni|banana|lyria|genie|veo|imagen').hasMatch(id)) {
+        return false;
+      }
+      return _googleFreeTier.contains(id) ||
+          RegExp(r'^gemini-[\d.]+-flash(-lite)?(-preview)?(-\d\d-\d{4})?$')
+              .hasMatch(id) ||
+          id == 'gemini-flash-latest' ||
+          id == 'gemini-flash-lite-latest';
     case AiUpstream.mistral:
       return !RegExp(r'(^|-)(large|medium)(-|$)').hasMatch(id);
     case AiUpstream.openai:
-      return RegExp(r'(^|-)(mini|nano)(-|$)').hasMatch(id);
-    case AiUpstream.ollama:
-      final size = _ollamaBillions(id);
-      return size != null && size <= 120;
+      final base = id.replaceFirst(RegExp(r'-\d{4}-\d{2}-\d{2}$'), '');
+      return _openAiComplimentary.contains(base);
   }
 }
 
-/// The parameter count in an Ollama tag, in billions: `gpt-oss:120b` → 120,
-/// `kimi-k2:1t` → 1000, `qwen3-coder:480b-cloud` → 480. Null when the tag
-/// doesn't say.
-double? _ollamaBillions(String id) {
-  final m = RegExp(r'[:\-_](\d+(?:\.\d+)?)([bt])(?![a-z0-9.])').allMatches(id);
-  if (m.isEmpty) return null;
-  final last = m.last;
-  final n = double.parse(last.group(1)!);
-  return last.group(2) == 't' ? n * 1000 : n;
-}
+/// The Gemini API models with a free tier that the plain flash pattern in
+/// [benchmarkModelIsFree] doesn't already cover.
+const _googleFreeTier = {
+  'gemini-4-hydrogen',
+  'gemini-3.8-flash-tts',
+  'gemini-3.8-flash-lite-tts',
+  'gemini-3.1-flash-tts-preview',
+  'gemini-2.5-flash-preview-tts',
+  'gemini-decision-1',
+  'gemini-robotics-er-2-preview',
+};
+
+/// OpenAI's bigger complimentary-token pool, by model without its date.
+const _openAiComplimentary = {
+  'gpt-5.6-terra',
+  'gpt-5.6-luna',
+  'gpt-5.4-mini',
+  'gpt-5.4-nano',
+  'gpt-5-mini',
+  'gpt-5-nano',
+  'gpt-4.1-mini',
+  'gpt-4.1-nano',
+  'gpt-4o-mini',
+  'o4-mini',
+  'o1-mini',
+};

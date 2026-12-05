@@ -129,6 +129,9 @@ class BenchmarkVoteStore {
         });
         await atomicWriteString(_path, snapshot);
       }
+    } catch (_) {
+      _dirty = true;
+      rethrow;
     } finally {
       _writing = null;
     }
@@ -186,7 +189,7 @@ class BenchmarkVoteStore {
     final before = list.length;
     list.removeWhere((v) => v.left == contestant || v.right == contestant);
     final removed = before - list.length;
-    if (removed > 0) await _save();
+    if (removed > 0 || _dirty) await _save();
     return removed;
   }
 

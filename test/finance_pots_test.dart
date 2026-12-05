@@ -147,24 +147,48 @@ void main() {
     Future<Balances> balances() async =>
         computeBalances(await db.select(db.financeTransactions).get());
 
-    test('withdraw returns money to the main balance', () async {
-      final pot = await repo.createPot(
-        name: 'Holiday',
-        colorValue: 0,
-        iconCodepoint: 0,
-      );
-      await repo.addTransaction(
-        kind: TxnKind.income,
-        amountCents: 50000,
-        date: DateTime.now(),
-      );
-      await repo.allocateToPot(pot, 20000);
-      await repo.withdrawFromPot(pot, 5000);
-      final b = await balances();
-      expect(b.balanceForPot(pot), 15000);
-      expect(b.mainCents, 35000);
-      expect(b.totalCents, 50000);
-    });
+    test(
+      'withdraw returns money to the main balance and records the reason',
+      () async {
+        final pot = await repo.createPot(
+          name: 'Holiday',
+          colorValue: 0,
+          iconCodepoint: 0,
+        );
+        await repo.addTransaction(
+          kind: TxnKind.income,
+          amountCents: 50000,
+          date: DateTime.now(),
+        );
+        await repo.allocateToPot(pot, 20000);
+        await repo.withdrawFromPot(pot, 5000, reason: '  Train tickets  ');
+        final txns = await db.select(db.financeTransactions).get();
+        final withdrawal = txns.singleWhere((t) => t.amountCents < 0);
+        expect(withdrawal.note, 'Train tickets');
+        final b = computeBalances(txns);
+        expect(b.balanceForPot(pot), 15000);
+        expect(b.mainCents, 35000);
+        expect(b.totalCents, 50000);
+      },
+    );
+
+    test(
+      'withdraw rejects a blank reason before recording a transaction',
+      () async {
+        final pot = await repo.createPot(
+          name: 'Holiday',
+          colorValue: 0,
+          iconCodepoint: 0,
+        );
+        await repo.allocateToPot(pot, 20000);
+
+        expect(
+          () => repo.withdrawFromPot(pot, 5000, reason: ' \t '),
+          throwsArgumentError,
+        );
+        expect((await balances()).balanceForPot(pot), 20000);
+      },
+    );
 
     test('transfer moves money between pots, main untouched', () async {
       final a = await repo.createPot(name: 'A', colorValue: 0, iconCodepoint: 0);

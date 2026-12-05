@@ -67,6 +67,9 @@ AiModel? catalogModelFor(AiModelCatalogStore catalog, AiModeRoute route) {
     AiUpstream.mistral => 'mistralai/',
     AiUpstream.openai => 'openai/',
     AiUpstream.ollama => null,
+    // Azure bills its OpenAI models at OpenAI's list prices. Other
+    // deployments carry names OpenRouter doesn't use, so they stay unpriced.
+    AiUpstream.azure => isOpenAiModelName(id) ? 'openai/' : null,
   };
   if (vendorPrefix == null) return null;
   final exact = catalog.routingModelById('$vendorPrefix$id');

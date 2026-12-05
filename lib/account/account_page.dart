@@ -19,7 +19,7 @@ import '../storage/storage_guard_scope.dart';
 import '../sync/sync_scope.dart';
 import '../sync/sync_service.dart';
 import '../theme/luma_theme.dart';
-import 'family_page.dart';
+import 'ai_credits_section.dart';
 import 'loyalty.dart';
 import 'loyalty_card.dart';
 import 'plan.dart';
@@ -34,7 +34,9 @@ enum _AccountSection { profile, sync, storage, plan, family, stats }
 /// picked section's cards on the right. Pinned in the nav rail directly
 /// below Settings.
 class AccountPage extends StatefulWidget {
-  const AccountPage({super.key});
+  const AccountPage({super.key, required this.onOpenFamily});
+
+  final VoidCallback onOpenFamily;
 
   @override
   State<AccountPage> createState() => _AccountPageState();
@@ -59,6 +61,7 @@ class _AccountPageState extends State<AccountPage> {
           key: ValueKey(_section),
           section: _section,
           onSelect: _select,
+          onOpenFamily: widget.onOpenFamily,
         );
         final body = AnimatedSwitcher(
           duration: const Duration(milliseconds: 200),
@@ -383,10 +386,12 @@ class _SectionBody extends StatelessWidget {
     super.key,
     required this.section,
     required this.onSelect,
+    required this.onOpenFamily,
   });
 
   final _AccountSection section;
   final ValueChanged<_AccountSection> onSelect;
+  final VoidCallback onOpenFamily;
 
   @override
   Widget build(BuildContext context) {
@@ -416,12 +421,16 @@ class _SectionBody extends StatelessWidget {
       _AccountSection.plan => (
         t.accountPlanTitle,
         t.accountPlanSubtitle,
-        const <Widget>[_PlanSummary()],
+        const <Widget>[
+          _PlanSummary(),
+          SizedBox(height: 16),
+          AiCreditsSection(),
+        ],
       ),
       _AccountSection.family => (
         t.familyTitle,
         t.accountFamilySubtitle,
-        const <Widget>[_FamilySummary()],
+        <Widget>[_FamilySummary(onOpenFamily: onOpenFamily)],
       ),
       _AccountSection.stats => (
         t.accountTabStats,
@@ -1268,7 +1277,9 @@ class _FeatureLine extends StatelessWidget {
 // ---- Family -----------------------------------------------------------------
 
 class _FamilySummary extends StatelessWidget {
-  const _FamilySummary();
+  const _FamilySummary({required this.onOpenFamily});
+
+  final VoidCallback onOpenFamily;
 
   @override
   Widget build(BuildContext context) {
@@ -1279,9 +1290,6 @@ class _FamilySummary extends StatelessWidget {
       listenable: familyRepo,
       builder: (context, _) {
         final family = familyRepo.family;
-        void openFamily() => Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const FamilyPage()));
         final badge = LumaIconBadge(
           icon: Icons.diversity_3_rounded,
           color: luma.accent,
@@ -1314,7 +1322,7 @@ class _FamilySummary extends StatelessWidget {
                 label: t.accountCreateFamily,
                 icon: Icons.add_rounded,
                 expand: expand,
-                onTap: openFamily,
+                onTap: onOpenFamily,
               ),
             ),
           );
@@ -1352,7 +1360,7 @@ class _FamilySummary extends StatelessWidget {
                   label: t.accountManageFamily,
                   icon: Icons.arrow_forward_rounded,
                   expand: expand,
-                  onTap: openFamily,
+                  onTap: onOpenFamily,
                 ),
               ),
               if (limit != null && limit > 0) ...[

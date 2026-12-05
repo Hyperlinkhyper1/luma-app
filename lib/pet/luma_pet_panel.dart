@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../app/account_avatar.dart';
 import '../app/window_controls.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/luma_theme.dart';
@@ -446,11 +447,14 @@ class _LumaPetPanelState extends State<LumaPetPanel> {
             padding: const EdgeInsets.symmetric(horizontal: 10),
             child: Row(
               children: [
-                Icon(
-                  target.icon,
-                  size: 19,
-                  color: selected ? luma.accent : luma.textSecondary,
-                ),
+                if (target.showsAvatar)
+                  AccountAvatar(path: target.avatarPath, size: 19)
+                else
+                  Icon(
+                    target.icon,
+                    size: 19,
+                    color: selected ? luma.accent : luma.textSecondary,
+                  ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(

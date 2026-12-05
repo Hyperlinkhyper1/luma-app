@@ -8,10 +8,10 @@ import 'util.dart';
 /// model.
 ///
 /// [servesModes] is false for the upstreams only the admin's Add benchmark
-/// dialog uses (OpenAI, Ollama Cloud). They never serve the Luma AI modes,
-/// pictures, tests or anything else: [parse] and [modeUpstreams] leave them
-/// out, so no admin form can route a feature to them. Benchmark code uses
-/// [parseAny] and [values].
+/// dialog uses (OpenAI, Ollama Cloud, Azure AI Foundry). They never serve the
+/// Luma AI modes, pictures, tests or anything else: [parse] and
+/// [modeUpstreams] leave them out, so no admin form can route a feature to
+/// them. Benchmark code uses [parseAny] and [values].
 enum AiUpstream {
   google('Google AI Studio',
       'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'),
@@ -20,7 +20,12 @@ enum AiUpstream {
   openai('OpenAI', 'https://api.openai.com/v1/chat/completions',
       servesModes: false),
   ollama('Ollama Cloud', 'https://ollama.com/v1/chat/completions',
-      servesModes: false);
+      servesModes: false),
+
+  /// Every Azure resource has a host of its own, so [endpoint] is empty and
+  /// `ServerConfig.aiUpstreamEndpoint` builds the URL from the resource the
+  /// operator set. Its models are that resource's deployments.
+  azure('Azure AI Foundry', '', servesModes: false);
 
   const AiUpstream(this.label, this.endpoint, {this.servesModes = true});
 
@@ -61,6 +66,23 @@ const kAiReasoningEfforts = ['', 'none', 'low', 'medium', 'high'];
 final _modelPattern = RegExp(r'^[A-Za-z0-9._:/@+-]{1,200}$');
 
 bool isValidAiModelId(String raw) => _modelPattern.hasMatch(raw);
+
+/// Whether [id] is named like one of OpenAI's own models (`gpt-5-mini`,
+/// `o4-mini`), as Azure deployments usually are.
+bool isOpenAiModelName(String id) =>
+    RegExp(r'^(gpt-|o\d|chatgpt-)', caseSensitive: false).hasMatch(id);
+
+/// An Azure AI Foundry resource's OpenAI v1 base, `https://<host>/openai/v1`,
+/// from whatever address of it the operator pasted: the bare resource, its
+/// Foundry project endpoint (`.../api/projects/<name>`) or an older
+/// `.../openai/deployments/...` URL all live on the same host. Null for
+/// anything that isn't an https URL.
+String? azureFoundryBaseUrl(String? raw) {
+  final uri = Uri.tryParse((raw ?? '').trim());
+  if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return null;
+  final port = uri.hasPort ? ':${uri.port}' : '';
+  return 'https://${uri.host.toLowerCase()}$port/openai/v1';
+}
 
 /// Which upstream and model one mode is served by.
 class AiModeRoute {

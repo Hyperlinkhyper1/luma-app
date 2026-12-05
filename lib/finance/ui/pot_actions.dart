@@ -99,6 +99,7 @@ class _PotMoneyForm extends StatefulWidget {
 
 class _PotMoneyFormState extends State<_PotMoneyForm> {
   final _amount = TextEditingController();
+  final _reason = TextEditingController();
   late final List<Pot> _targets = [
     for (final p in widget.pots)
       if (p.id != widget.pot.id) p,
@@ -109,10 +110,12 @@ class _PotMoneyFormState extends State<_PotMoneyForm> {
 
   int get _balance => widget.balances[widget.pot.id] ?? 0;
   bool get _takesOut => widget.mode != PotMoneyMode.add;
+  bool get _requiresReason => widget.mode == PotMoneyMode.withdraw;
 
   @override
   void dispose() {
     _amount.dispose();
+    _reason.dispose();
     super.dispose();
   }
 
@@ -122,6 +125,7 @@ class _PotMoneyFormState extends State<_PotMoneyForm> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final t = L.of(context);
     final cents = parseToCents(_amount.text);
     if (cents == null || cents <= 0) {
@@ -136,12 +140,20 @@ class _PotMoneyFormState extends State<_PotMoneyForm> {
       );
       return;
     }
-    setState(() => _saving = true);
+    final reason = _reason.text.trim();
+    if (_requiresReason && reason.isEmpty) {
+      setState(() => _error = t.financePotsWithdrawReasonRequired);
+      return;
+    }
+    setState(() {
+      _error = null;
+      _saving = true;
+    });
     switch (widget.mode) {
       case PotMoneyMode.add:
         await widget.repo.allocateToPot(widget.pot.id, cents);
       case PotMoneyMode.withdraw:
-        await widget.repo.withdrawFromPot(widget.pot.id, cents);
+        await widget.repo.withdrawFromPot(widget.pot.id, cents, reason: reason);
       case PotMoneyMode.transfer:
         final target = _targets.firstWhere((p) => p.id == _targetId);
         await widget.repo.transferBetweenPots(
@@ -254,6 +266,13 @@ class _PotMoneyFormState extends State<_PotMoneyForm> {
                     onPressed: () => _fill(cents),
                   ),
               ],
+            ),
+          ],
+          if (_requiresReason) ...[
+            const SizedBox(height: 12),
+            FinanceField(
+              label: t.financePotsWithdrawReason,
+              controller: _reason,
             ),
           ],
           if (_error != null) ...[

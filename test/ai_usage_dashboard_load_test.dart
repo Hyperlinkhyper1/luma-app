@@ -65,6 +65,8 @@ void main() {
 
     expect(snapshot.summary.turnCount, 120000);
     expect(snapshot.summary.totalTokens, 120000 * 110);
+    expect(snapshot.summary.inputTokens, 120000 * 100);
+    expect(snapshot.summary.outputTokens, 120000 * 10);
     expect(snapshot.summary.cacheReadTokens, 120000 * 1000);
     expect(snapshot.modelTotals.map((m) => m.model).toSet(), {
       'claude-opus-5-5',

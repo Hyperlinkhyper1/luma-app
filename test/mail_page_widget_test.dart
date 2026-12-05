@@ -10,6 +10,7 @@ import 'package:luma/features/plugins/installed/mail/mail_models.dart';
 import 'package:luma/features/plugins/installed/mail/mail_repository.dart';
 import 'package:luma/features/plugins/installed/mail/mail_scope.dart';
 import 'package:luma/features/plugins/installed/mail/mail_transport.dart';
+import 'package:luma/features/plugins/installed/mail/microsoft_mail_auth.dart';
 import 'package:luma/features/plugins/installed/mail/ui/mail_page.dart';
 import 'package:luma/l10n/app_localizations.dart';
 import 'package:luma/storage/storage_guard.dart';
@@ -265,6 +266,13 @@ void main() {
   testWidgets(
     "Outlook signs in through Microsoft, Gmail with an app password",
     (tester) async {
+      repo.dispose();
+      repo = MailRepository(
+        db,
+        credentials: _NoCredentials(),
+        transports: (settings, password) => _Transport(password),
+        microsoft: MicrosoftMailAuth(clientId: ''),
+      );
       await pumpPage(tester);
       expect(find.byKey(const ValueKey("mail-password")), findsOneWidget);
 

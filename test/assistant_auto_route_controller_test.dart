@@ -231,7 +231,11 @@ void main() {
       ).map((entry) => entry.toJson()),
       [
         {'commentary': 'I’ll create the PDF.'},
-        {'tool': AssistantArtifactStore.toolName, 'state': 'completed'},
+        {
+          'tool': AssistantArtifactStore.toolName,
+          'state': 'completed',
+          'detail': 'week.pdf',
+        },
       ],
     );
   });

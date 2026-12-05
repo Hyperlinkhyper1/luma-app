@@ -262,16 +262,28 @@ class BenchmarkReportStore {
       });
 
   /// Closes report [id] with [decision]. Hiding the scene closes every
-  /// other open report on it as well. Returns the report, or null when
-  /// there is no open report with that id.
+  /// other open report on it as well. A clear can be retried on a closed
+  /// report while its scene is still hidden. The callback runs under the
+  /// report lock so the scene cannot be unhidden while votes are cleared.
   Future<BenchmarkReport?> decide(
     String id,
     BenchmarkReportDecision decision, {
     String? note,
+    Future<void> Function(BenchmarkReport)? clearVotes,
   }) =>
       _lock.synchronized(() async {
         final report = byId(id);
-        if (report == null || !report.isPending) return null;
+        if (report == null) return null;
+        if (!report.isPending) {
+          if (decision != BenchmarkReportDecision.hideAndClear ||
+              report.status != BenchmarkReport.statusHidden ||
+              !(_hidden[report.kind]?.contains(report.contestant) ?? false)) {
+            return null;
+          }
+          await _save();
+          await clearVotes?.call(report);
+          return report;
+        }
         final now = DateTime.now().millisecondsSinceEpoch;
         void close(BenchmarkReport r, String status) {
           r.status = status;
@@ -293,6 +305,9 @@ class BenchmarkReportStore {
         }
         _trimDecided();
         await _save();
+        if (decision == BenchmarkReportDecision.hideAndClear) {
+          await clearVotes?.call(report);
+        }
         return report;
       });
 

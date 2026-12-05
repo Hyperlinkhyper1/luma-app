@@ -246,6 +246,8 @@ class _PetWindowAppState extends State<_PetWindowApp> with WindowListener {
           .whereType<String>()
           .toList(growable: false),
       open: () => petMainChannel.invokeMethod<void>(petMethodOpenTarget, id),
+      showsAvatar: json['showsAvatar'] == true,
+      avatarPath: json['avatarPath'] as String?,
     );
   }
 

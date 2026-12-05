@@ -327,6 +327,50 @@ Future<List<String>> benchmarkUpstreamModels(
   }
 }
 
+(DateTime, List<(String, String?)>)? _azureDeploymentCache;
+
+/// The deployments on the server's Azure AI Foundry resource, as deployment
+/// name → model, for the Add benchmark dialog. A run's `model` is the
+/// deployment name. Azure lists them through the classic data-plane route;
+/// where that answers nothing, the names in LUMA_AZURE_FOUNDRY_DEPLOYMENTS
+/// are listed, and any other one can still be typed into the dialog.
+Future<List<(String, String?)>> azureFoundryDeployments(
+    ServerConfig config) async {
+  final base = config.azureFoundryEndpoint;
+  final key = config.aiUpstreamKey(AiUpstream.azure);
+  final extra = config.azureFoundryDeployments;
+  if (base == null || key == null || key.isEmpty) return const [];
+  final cached = _azureDeploymentCache;
+  if (cached != null &&
+      DateTime.now().difference(cached.$1) < const Duration(minutes: 15)) {
+    return cached.$2;
+  }
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+  try {
+    final origin = base.substring(0, base.length - '/openai/v1'.length);
+    final req = await client.getUrl(
+        Uri.parse('$origin/openai/deployments?api-version=2022-12-01'));
+    final auth = config.aiUpstreamAuthHeader(AiUpstream.azure);
+    req.headers.set(auth.key, auth.value);
+    final res = await req.close().timeout(const Duration(seconds: 8));
+    final body = await res
+        .transform(utf8.decoder)
+        .join()
+        .timeout(const Duration(seconds: 8));
+    final list = azureFoundryDeploymentsFrom(
+        res.statusCode == HttpStatus.ok ? jsonDecode(body) : null,
+        extra: extra);
+    if (res.statusCode == HttpStatus.ok) {
+      _azureDeploymentCache = (DateTime.now(), list);
+    }
+    return list;
+  } catch (_) {
+    return cached?.$2 ?? azureFoundryDeploymentsFrom(null, extra: extra);
+  } finally {
+    client.close(force: true);
+  }
+}
+
 extension BenchmarkGenerateApi on Api {
   static const _maxRunning = 3;
   static const _keepJobs = 20;
@@ -705,6 +749,13 @@ extension BenchmarkGenerateApi on Api {
             : benchmarkSceneId(k, entryName, effort, taken);
         taken.add(sceneId);
         final runPrompt = multi ? benchmarkPromptFor(k) : prompt;
+        final fullPrompt = benchmarkPromptWithLot(k, runPrompt, sceneId);
+        // A small-quota Azure deployment always gets a cap that fits its
+        // per-minute allowance, whatever the dialog asked for.
+        final rateCap = upstream == AiUpstream.azure
+            ? azureRateCappedMaxTokens(model, maxTokens, fullPrompt.length)
+            : null;
+        final jobAuto = auto && rateCap == null;
         jobs.add(BenchmarkGenJob(
           id: (idBase + jobs.length).toRadixString(36),
           kind: k,
@@ -714,16 +765,16 @@ extension BenchmarkGenerateApi on Api {
           vendor: vendor,
           route: AiModeRoute(upstream, model,
               reasoningEffort: effort.isEmpty ? null : effort),
-          prompt: benchmarkPromptWithLot(k, runPrompt, sceneId),
-          maxTokens: maxTokens,
-          autoCompact: auto,
+          prompt: fullPrompt,
+          maxTokens: rateCap ?? maxTokens,
+          autoCompact: jobAuto,
           startedAtMs: DateTime.now().millisecondsSinceEpoch,
           batchId: existingBatch.isEmpty ? null : existingBatch,
           provider: provider == null ? null : providerTag,
           providerName: provider?['name'] as String?,
           providerInput: provider?['input'] as double?,
           providerOutput: provider?['output'] as double?,
-        )..outputCapSent = !auto);
+        )..outputCapSent = !jobAuto);
       }
     }
     if (jobs.isEmpty) {
@@ -1129,9 +1180,16 @@ extension BenchmarkGenerateApi on Api {
       ],
       if (stream) 'stream': true,
       if (stream) 'stream_options': {'include_usage': true},
-      // OpenAI's reasoning models refuse `max_tokens` outright.
-      if (withMaxTokens)
-        route.upstream == AiUpstream.openai
+      // OpenAI's reasoning models refuse `max_tokens` outright, on Azure too.
+      // A small-quota Azure deployment always gets its cap: without one,
+      // Azure reserves the model's whole output maximum and refuses.
+      if (withMaxTokens ||
+          route.upstream == AiUpstream.azure &&
+              kAzureDeploymentTokensPerMinute
+                  .containsKey(route.model.toLowerCase()))
+        route.upstream == AiUpstream.openai ||
+                route.upstream == AiUpstream.azure &&
+                    isOpenAiModelName(route.model)
             ? 'max_completion_tokens'
             : 'max_tokens': job.maxTokens,
       if (effort != null && route.upstream == AiUpstream.openrouter)
@@ -1360,10 +1418,11 @@ extension BenchmarkGenerateApi on Api {
     job.outputCapSent = withMaxTokens;
     final deadline =
         DateTime.fromMillisecondsSinceEpoch(job.startedAtMs).add(_totalTimeout);
-    final req = await client.postUrl(Uri.parse(route.upstream.endpoint));
+    final req = await client
+        .postUrl(Uri.parse(config.aiUpstreamEndpoint(route.upstream)));
+    final auth = config.aiUpstreamAuthHeader(route.upstream);
     req.headers
-      ..set(HttpHeaders.authorizationHeader,
-          'Bearer ${config.aiUpstreamKey(route.upstream)}')
+      ..set(auth.key, auth.value)
       ..set(HttpHeaders.acceptHeader, 'text/event-stream');
     if (route.upstream == AiUpstream.openrouter) {
       openRouterAttributionHeaders().forEach(req.headers.set);
@@ -1424,8 +1483,16 @@ extension BenchmarkGenerateApi on Api {
     final short = flat.length > 500 ? '${flat.substring(0, 500)}…' : flat;
     final refused =
         status == HttpStatus.unauthorized || status == HttpStatus.forbidden;
-    return 'HTTP $status${short.isEmpty ? '' : ': $short'}'
-        '${refused ? ' — ${job.route.upstream.label} refused the server\'s key' : ''}';
+    final regionBlocked = refused &&
+        RegExp(r'\b(region|country|countries|location|geo\w*)\b',
+                caseSensitive: false)
+            .hasMatch(flat);
+    final hint = regionBlocked
+        ? ' — the model\'s provider blocks the server\'s region; the key is fine'
+        : refused
+            ? ' — ${job.route.upstream.label} refused the server\'s key'
+            : '';
+    return 'HTTP $status${short.isEmpty ? '' : ': $short'}$hint';
   }
 
   /// Pulls the page out of the reply and adds it to the roster exactly like
@@ -1843,8 +1910,8 @@ const _bgScript = r'''
   const skipTested = $('bgSkipTested');
   // On these keys only free models are listed until "Show paid models" is
   // on; the server sets m.free (benchmarkModelIsFree). OpenRouter lists
-  // its own prices instead.
-  const FREE_SPLIT = new Set(['google', 'mistral', 'openai', 'ollama']);
+  // its own prices, and Ollama lists every model.
+  const FREE_SPLIT = new Set(['google', 'mistral', 'openai']);
   const showPaid = $('bgShowPaid'), paidWrap = $('bgPaidWrap');
   // OpenRouter's providers for the model in provFor; provTag is the one
   // picked, '' for letting OpenRouter route.
@@ -2282,6 +2349,7 @@ const _bgScript = r'''
       modelsBox.innerHTML = '<div class="bg-empty">' + (q ? 'No ' + (hidden ? 'free ' : '') + 'model matches “' + esc(q) + '”. '
           + (hidden ? 'Turn on “Show paid models”, or type' : 'Type') + ' its ID below instead.'
         : hidden ? 'No free models on this key. Turn on “Show paid models” to see the other ' + hidden + '.'
+        : key === 'azure' ? 'Azure listed no deployments. Deploy a model in the Foundry portal, then type its deployment name below.'
         : 'No models listed for this key. Refresh model data on the Maintenance tab, or type an ID below.') + '</div>';
       return;
     }
@@ -2370,10 +2438,20 @@ const _bgScript = r'''
     const f = OLLAMA_FAMILIES.find(([p]) => id.toLowerCase().startsWith(p));
     return f ? f[1] : '';
   }
+  // Azure deployments: the picked list entry's name carries the model
+  // behind the deployment, "name (model)"; a typed one only its own name.
+  function azureVendor(id) {
+    const m = allModels.find((x) => x.upstream === 'azure' && x.id === id);
+    const inner = m && m.name ? (m.name.match(/\(([^)]+)\)$/) || [])[1] || id : id;
+    if (/^(gpt-|o\d|chatgpt-)/i.test(inner)) return 'openai';
+    if (/^grok/i.test(inner)) return 'x-ai';
+    return ollamaVendor(inner);
+  }
   function entryVendor() {
     const id = modelId.value.trim();
     const author = key === 'google' ? 'google' : key === 'mistral' ? 'mistralai'
       : key === 'openai' ? 'openai' : key === 'ollama' ? ollamaVendor(id)
+      : key === 'azure' ? azureVendor(id)
       : id.includes('/') ? id.slice(0, id.indexOf('/')) : '';
     const v = author === 'tencent' ? 'hy4' : author === 'poolside' ? 'laguna' : author;
     return [...vendor.options].some((o) => o.value === v) ? v : '';

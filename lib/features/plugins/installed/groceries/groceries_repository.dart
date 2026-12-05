@@ -14,6 +14,7 @@ class GroceryListRecord {
     required this.updatedAt,
     required this.itemCount,
     required this.total,
+    this.markets = const [],
   });
 
   final int id;
@@ -22,6 +23,10 @@ class GroceryListRecord {
   final DateTime updatedAt;
   final int itemCount;
   final double total;
+
+  /// Slugs of the supermarkets that have at least one item on this list,
+  /// sorted, so the overview can badge each card with its stores.
+  final List<String> markets;
 }
 
 /// One product on a list. Name/brand/image/price are snapshotted at add
@@ -58,6 +63,11 @@ class GroceryListItemRecord {
   double get lineTotal => (price ?? 0) * quantity;
 }
 
+List<String> _splitMarkets(String? joined) {
+  if (joined == null || joined.isEmpty) return const [];
+  return joined.split(',').where((m) => m.isNotEmpty).toList()..sort();
+}
+
 class GroceriesRepository {
   GroceriesRepository(this._db);
 
@@ -69,7 +79,8 @@ class GroceriesRepository {
     final query = _db.customSelect(
       'SELECT gl.id AS id, gl.name AS name, gl.created_at AS created_at, '
       'gl.updated_at AS updated_at, COUNT(gli.id) AS item_count, '
-      'COALESCE(SUM(gli.price * gli.quantity), 0) AS total '
+      'COALESCE(SUM(gli.price * gli.quantity), 0) AS total, '
+      'GROUP_CONCAT(DISTINCT gli.market) AS markets '
       'FROM grocery_lists gl '
       'LEFT JOIN grocery_list_items gli ON gli.list_id = gl.id '
       'GROUP BY gl.id '
@@ -85,6 +96,7 @@ class GroceriesRepository {
                     updatedAt: row.read<DateTime>('updated_at'),
                     itemCount: row.read<int>('item_count'),
                     total: row.read<double>('total'),
+                    markets: _splitMarkets(row.readNullable<String>('markets')),
                   ))
               .toList(growable: false),
         );

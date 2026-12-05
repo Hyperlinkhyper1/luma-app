@@ -122,22 +122,27 @@ read-only Contents access.
 
 Outlook.com and Microsoft 365 no longer accept passwords from mail apps, so
 the Mail plugin signs Outlook accounts in with Microsoft's device-code flow
-and logs in to IMAP/SMTP with XOAUTH2. It needs a Microsoft Entra app
-registration of its own:
+and logs in to IMAP/SMTP with XOAUTH2. That needs a Microsoft Entra app
+registration, and luma has one: **luma Mail**, client ID
+`1b8aa315-4c53-4e75-8ae4-d84c5330b779`, built in as the default in
+`microsoft_mail_auth.dart`. A client ID is public, not a secret; it only
+names the app on Microsoft's consent screen.
 
-1. In the Entra admin center (or Azure portal), **App registrations → New
-   registration**. Supported account types: *Accounts in any organizational
-   directory and personal Microsoft accounts*. No redirect URI.
-2. **Authentication → Allow public client flows: Yes.**
-3. **API permissions → Add a permission → Microsoft Graph → Delegated**:
-   `IMAP.AccessAsUser.All`, `SMTP.Send`, `offline_access`, `openid`,
-   `profile` and `email`. (luma asks for these at sign-in anyway, so this
-   only makes the consent screen list them up front.)
-4. Copy the **Application (client) ID** into the `MAIL_MICROSOFT_CLIENT_ID`
-   Actions variable, or pass `--dart-define=MAIL_MICROSOFT_CLIENT_ID=<id>` to
-   a local build. It is a public client ID, not a secret. When it is unset
-   the plugin falls back to `MICROSOFT_CLIENT_ID`, and with neither the
-   Outlook button explains that Microsoft sign-in is not set up.
+The registration lives in the Azure directory of the Luma_inbox Microsoft
+account (App registrations → All applications). It allows any work/school
+tenant plus personal Microsoft accounts, has public client flows switched on,
+and asks for its mail scopes at sign-in, so no API permissions are
+pre-configured. Microsoft does not let users in work/school tenants consent to
+an unverified multi-tenant app, so Microsoft 365 accounts may need their
+admin's approval until the publisher is verified; personal Outlook.com
+accounts are not affected.
+
+To point a build at a different registration (a fork, a test app), set the
+`MAIL_MICROSOFT_CLIENT_ID` Actions variable or pass
+`--dart-define=MAIL_MICROSOFT_CLIENT_ID=<id>`; an empty value falls back to
+the built-in ID. A replacement registration needs the same settings: any
+organizational directory plus personal accounts, no redirect URI, and
+**Authentication → Allow public client flows: Yes**.
 
 Gmail needs nothing here: it signs in with an app password (2-Step
 Verification on, then myaccount.google.com/apppasswords).

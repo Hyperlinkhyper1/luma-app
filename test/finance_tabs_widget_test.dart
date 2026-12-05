@@ -191,7 +191,18 @@ void main() {
       await settle(tester);
       expect(find.textContaining('Take money out of'), findsOneWidget);
       expect(find.text('In this pot: €400.00'), findsOneWidget);
-      expect(find.text('All (€400.00)'), findsOneWidget);
+      expect(find.text('Reason (required)'), findsOneWidget);
+      await tester.tap(find.text('All (€400.00)'));
+      final submitWithdrawal = find.descendant(
+        of: find.byType(Dialog),
+        matching: find.text('Withdraw'),
+      );
+      await tester.ensureVisible(submitWithdrawal);
+      await tester.tap(submitWithdrawal);
+      await settle(tester);
+      expect(find.text('Enter a reason for the withdrawal.'), findsOneWidget);
+      expect(find.text('In this pot: €400.00'), findsOneWidget);
+      await tester.ensureVisible(find.text('Cancel'));
       await tester.tap(find.text('Cancel'));
       await settle(tester);
 

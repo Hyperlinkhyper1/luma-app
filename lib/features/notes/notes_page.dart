@@ -20,7 +20,9 @@ const double _cardWidth = 240;
 const double _compactCardWidth = 180;
 const double _listMaxWidth = 760;
 const double _gap = 16;
-const double _cardRadius = 8;
+const int _maxGridColumns = 6;
+const double _boardMaxWidth =
+    _maxGridColumns * _cardWidth + (_maxGridColumns - 1) * _gap;
 
 /// Notes laid out like a sticky-note board: a "take a note" composer on top
 /// and a masonry grid of cards below. Opening a card swaps the board for a
@@ -53,7 +55,9 @@ class _NotesPageState extends State<NotesPage> {
       _localNewPage = page;
     } else {
       settings.setNoteView(
-        NoteViewPrefs.fromJson(settings.noteView).copyWith(newPage: page).toJson(),
+        NoteViewPrefs.fromJson(
+          settings.noteView,
+        ).copyWith(newPage: page).toJson(),
       );
     }
   }
@@ -71,7 +75,9 @@ class _NotesPageState extends State<NotesPage> {
       setState(() => _localBoard = view);
     } else {
       settings.setNoteView(
-        NoteViewPrefs.fromJson(settings.noteView).copyWith(board: view).toJson(),
+        NoteViewPrefs.fromJson(
+          settings.noteView,
+        ).copyWith(board: view).toJson(),
       );
     }
   }
@@ -170,40 +176,137 @@ class _NotesPageState extends State<NotesPage> {
     };
     return LayoutBuilder(
       builder: (context, constraints) {
+        final luma = context.luma;
+        final t = L.of(context);
         final width = constraints.maxWidth;
         final narrow = width < 600;
-        final sidePad = narrow ? 12.0 : 24.0;
-        final available = width - sidePad * 2;
+        final sidePad = narrow ? 16.0 : 24.0;
+        final available = (width - sidePad * 2)
+            .clamp(0, _boardMaxWidth)
+            .toDouble();
+        final gridColumns = ((available + _gap) / (_cardWidth + _gap))
+            .floor()
+            .clamp(1, _maxGridColumns);
+        final boardWidth = narrow
+            ? available
+            : gridColumns * _cardWidth + (gridColumns - 1) * _gap;
 
         final int columns;
         final double cardWidth;
-        final double gap = narrow || compact ? 10 : _gap;
+        final double gap = narrow ? 12 : _gap;
         if (view == NoteBoardView.list) {
           columns = 1;
-          cardWidth = available.clamp(0, _listMaxWidth).toDouble();
+          cardWidth = boardWidth.clamp(0, _listMaxWidth).toDouble();
         } else if (narrow) {
-          final minWidth = compact ? 140 : 300;
-          columns = compact
-              ? ((available + gap) / (minWidth + gap)).floor().clamp(1, 100)
-              : (available >= minWidth ? 2 : 1);
-          cardWidth = (available - gap * (columns - 1)) / columns;
+          final minWidth = compact ? 136 : 166;
+          columns = ((boardWidth + gap) / (minWidth + gap)).floor().clamp(1, 3);
+          cardWidth = (boardWidth - gap * (columns - 1)) / columns;
         } else {
-          final tile = compact ? _compactCardWidth : _cardWidth;
-          columns = ((available + gap) / (tile + gap)).floor().clamp(1, 100);
-          cardWidth = tile;
+          cardWidth = compact ? _compactCardWidth : _cardWidth;
+          columns = ((boardWidth + gap) / (cardWidth + gap)).floor();
         }
+
+        final composer = _Composer(onCreate: _createFromComposer);
+        final viewSwitch = _BoardViewSwitch(
+          value: view,
+          onChanged: _setBoardView,
+        );
+        final newNoteIcon = const Icon(Icons.note_add_outlined, size: 19);
 
         return CustomScrollView(
           slivers: [
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(sidePad, 24, sidePad, 28),
+              padding: EdgeInsets.fromLTRB(
+                sidePad,
+                narrow ? 20 : 32,
+                sidePad,
+                20,
+              ),
               sliver: SliverToBoxAdapter(
                 child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 600),
-                    child: _Composer(
-                      onCreate: _createFromComposer,
-                      onOpenEditor: _newNote,
+                  child: SizedBox(
+                    width: boardWidth,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Semantics(
+                                header: true,
+                                child: Text(
+                                  t.navNotes,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall
+                                      ?.copyWith(
+                                        color: luma.textPrimary,
+                                        fontSize: narrow ? 24 : 30,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Tooltip(
+                              message: t.notesNewNoteTooltip,
+                              child: width < 360
+                                  ? IconButton.filled(
+                                      onPressed: _newNote,
+                                      icon: newNoteIcon,
+                                    )
+                                  : ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        maxWidth: boardWidth * 0.6,
+                                      ),
+                                      child: FilledButton.icon(
+                                        onPressed: _newNote,
+                                        icon: newNoteIcon,
+                                        label: Text(
+                                          t.notesNewNoteTooltip,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        if (narrow) ...[
+                          composer,
+                          if (notes.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: viewSwitch,
+                            ),
+                          ],
+                        ] else
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 560,
+                                    ),
+                                    child: composer,
+                                  ),
+                                ),
+                              ),
+                              if (notes.isNotEmpty) ...[
+                                const SizedBox(width: 16),
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 5),
+                                  child: viewSwitch,
+                                ),
+                              ],
+                            ],
+                          ),
+                      ],
                     ),
                   ),
                 ),
@@ -214,49 +317,39 @@ class _NotesPageState extends State<NotesPage> {
                 hasScrollBody: false,
                 child: _EmptyState(),
               )
-            else ...[
+            else
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(sidePad, 0, sidePad, 12),
+                padding: EdgeInsets.fromLTRB(sidePad, 0, sidePad, 32),
                 sliver: SliverToBoxAdapter(
                   child: Center(
                     child: SizedBox(
-                      width: columns * cardWidth + (columns - 1) * gap,
+                      width: boardWidth,
                       child: Align(
-                        alignment: Alignment.centerRight,
-                        child: _BoardViewSwitch(
-                          value: view,
-                          onChanged: _setBoardView,
+                        alignment: view == NoteBoardView.list
+                            ? Alignment.topCenter
+                            : AlignmentDirectional.topStart,
+                        child: _MasonryGrid(
+                          columns: columns,
+                          cardWidth: cardWidth,
+                          gap: gap,
+                          maxLines: maxLines,
+                          compact: compact,
+                          notes: notes,
+                          itemBuilder: (note) => _NoteCard(
+                            key: ValueKey(note.id),
+                            note: note,
+                            maxLines: maxLines,
+                            compact: compact,
+                            onTap: () => _openNote(note),
+                            onDelete: () => _repo.delete(note.id),
+                            onToggleLine: (i) => _toggleChecklistLine(note, i),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(sidePad, 0, sidePad, 32),
-                sliver: SliverToBoxAdapter(
-                  child: Center(
-                    child: _MasonryGrid(
-                      columns: columns,
-                      cardWidth: cardWidth,
-                      gap: gap,
-                      maxLines: maxLines,
-                      compact: compact,
-                      notes: notes,
-                      itemBuilder: (note) => _NoteCard(
-                        key: ValueKey(note.id),
-                        note: note,
-                        maxLines: maxLines,
-                        compact: compact,
-                        onTap: () => _openNote(note),
-                        onDelete: () => _repo.delete(note.id),
-                        onToggleLine: (i) => _toggleChecklistLine(note, i),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
           ],
         );
       },
@@ -308,19 +401,15 @@ class _MasonryGrid extends StatelessWidget {
   final Widget Function(Note note) itemBuilder;
 
   double _estimateHeight(Note note) {
-    final charsPerLine = (cardWidth / (compact ? 7.5 : 8.5)).clamp(10, 120);
-    double lines = 0;
-    if (note.title.trim().isNotEmpty) {
-      lines += (note.title.length / charsPerLine).ceil() * 1.3;
+    final charsPerLine = ((cardWidth - 28) / 7.5).clamp(10, 120);
+    final lines = note.content.trimRight().split('\n');
+    var height = compact ? 44.0 : 56.0;
+    for (final line in lines.take(maxLines)) {
+      final wrapped = (line.length / charsPerLine).ceil().clamp(1, 2);
+      height += line.isEmpty ? 6 : wrapped * (compact ? 17 : 20);
     }
-    final contentLines = note.content.split('\n');
-    var counted = 0.0;
-    for (final l in contentLines) {
-      counted += (l.length / charsPerLine).ceil().clamp(1, 100);
-      if (counted >= maxLines) break;
-    }
-    lines += counted.clamp(0, maxLines.toDouble());
-    return compact ? 52 + lines * 19 : 72 + lines * 22;
+    if (lines.length > maxLines) height += 16;
+    return height;
   }
 
   @override
@@ -363,10 +452,9 @@ class _MasonryGrid extends StatelessWidget {
 /// body editor. Closing it (button, Esc, or clicking elsewhere) saves the
 /// note if anything was typed.
 class _Composer extends StatefulWidget {
-  const _Composer({required this.onCreate, required this.onOpenEditor});
+  const _Composer({required this.onCreate});
 
   final Future<void> Function(String title, String content) onCreate;
-  final VoidCallback onOpenEditor;
 
   @override
   State<_Composer> createState() => _ComposerState();
@@ -410,55 +498,60 @@ class _ComposerState extends State<_Composer> {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
+    final decor = context.lumaDecor;
     final t = L.of(context);
-
-    final decoration = BoxDecoration(
-      color: luma.surface,
-      borderRadius: BorderRadius.circular(_cardRadius),
-      border: Border.all(color: luma.border),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.14),
-          blurRadius: 6,
-          offset: const Offset(0, 2),
-        ),
-      ],
+    final shape = decor.cardShape(
+      side: BorderSide(
+        color: Color.lerp(luma.border, luma.accent, _expanded ? 0.55 : 0.22)!,
+        width: decor.borderWidth,
+      ),
     );
 
     if (!_expanded) {
-      return MouseRegion(
-        cursor: SystemMouseCursors.text,
-        child: GestureDetector(
-          onTap: _expand,
-          child: Container(
-            height: 48,
-            padding: const EdgeInsets.only(left: 16, right: 8),
-            decoration: decoration,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    t.notesTakeANote,
-                    style: TextStyle(
-                      color: luma.textMuted,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
+      return Material(
+        color: luma.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+        child: Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                mouseCursor: SystemMouseCursors.text,
+                onTap: _expand,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 15, 8, 15),
+                  child: Row(
+                    children: [
+                      Icon(Icons.edit_outlined, size: 19, color: luma.accent),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Text(
+                          t.notesTakeANote,
+                          style: TextStyle(
+                            color: luma.textSecondary,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                _IconBtn(
-                  icon: Icons.check_box_outlined,
-                  tooltip: t.notesNewListTooltip,
-                  onTap: () => _expand(checklist: true),
-                ),
-                _IconBtn(
-                  icon: Icons.description_outlined,
-                  tooltip: t.notesNewNoteTooltip,
-                  onTap: widget.onOpenEditor,
-                ),
-              ],
+              ),
             ),
-          ),
+            Container(width: 1, height: 22, color: luma.border),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: IconButton(
+                icon: const Icon(Icons.check_box_outlined),
+                iconSize: 19,
+                color: luma.textSecondary,
+                tooltip: t.notesNewListTooltip,
+                onPressed: () => _expand(checklist: true),
+              ),
+            ),
+          ],
         ),
       );
     }
@@ -467,50 +560,59 @@ class _ComposerState extends State<_Composer> {
       onTapOutside: (_) => _close(),
       child: CallbackShortcuts(
         bindings: {const SingleActivator(LogicalKeyboardKey.escape): _close},
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
-          decoration: decoration,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: _title,
-                style: TextStyle(
-                  color: luma.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-                decoration: _bareDecoration(t.commonTitle, luma),
-                textInputAction: TextInputAction.next,
-                onSubmitted: (_) => _contentFocus.requestFocus(),
-              ),
-              TextField(
-                controller: _content,
-                focusNode: _contentFocus,
-                style: TextStyle(
-                  color: luma.textPrimary,
-                  fontSize: 14.5,
-                  height: 1.45,
-                ),
-                decoration: _bareDecoration(t.notesTakeANote, luma),
-                minLines: 1,
-                maxLines: 14,
-                keyboardType: TextInputType.multiline,
-              ),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  _IconBtn(
-                    icon: Icons.check_box_outlined,
-                    tooltip: t.notesAddChecklistTooltip,
-                    onTap: () => _insertChecklistItem(_content),
+        child: Material(
+          color: luma.surface,
+          surfaceTintColor: Colors.transparent,
+          shape: shape,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: _title,
+                  style: TextStyle(
+                    color: luma.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
                   ),
-                  const Spacer(),
-                  _TextBtn(label: t.commonClose, onTap: _close),
-                ],
-              ),
-            ],
+                  decoration: _bareDecoration(t.commonTitle, luma),
+                  textInputAction: TextInputAction.next,
+                  onSubmitted: (_) => _contentFocus.requestFocus(),
+                ),
+                TextField(
+                  controller: _content,
+                  focusNode: _contentFocus,
+                  style: TextStyle(
+                    color: luma.textPrimary,
+                    fontSize: 14.5,
+                    height: 1.45,
+                  ),
+                  decoration: _bareDecoration(t.notesTakeANote, luma),
+                  minLines: 2,
+                  maxLines: 14,
+                  keyboardType: TextInputType.multiline,
+                ),
+                Divider(height: 12, color: luma.border),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.check_box_outlined),
+                      iconSize: 19,
+                      color: luma.textSecondary,
+                      tooltip: t.notesAddChecklistTooltip,
+                      onPressed: () => _insertChecklistItem(_content),
+                    ),
+                    FilledButton.tonal(
+                      onPressed: _close,
+                      child: Text(t.commonClose),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -521,7 +623,10 @@ class _ComposerState extends State<_Composer> {
 InputDecoration _bareDecoration(String hint, LumaPalette luma) =>
     InputDecoration(
       hintText: hint,
-      hintStyle: TextStyle(color: luma.textMuted, fontWeight: FontWeight.w500),
+      hintStyle: TextStyle(
+        color: luma.textSecondary,
+        fontWeight: FontWeight.w500,
+      ),
       border: InputBorder.none,
       enabledBorder: InputBorder.none,
       focusedBorder: InputBorder.none,
@@ -541,7 +646,7 @@ class _NoteCard extends StatefulWidget {
     this.compact = false,
   });
 
-  static const int maxPreviewLines = 14;
+  static const int maxPreviewLines = 8;
   static const int listPreviewLines = 6;
   static const int compactPreviewLines = 4;
 
@@ -562,6 +667,7 @@ class _NoteCardState extends State<_NoteCard> {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
+    final decor = context.lumaDecor;
     final t = L.of(context);
     final note = widget.note;
     final hasTitle = note.title.trim().isNotEmpty;
@@ -576,6 +682,7 @@ class _NoteCardState extends State<_NoteCard> {
     // A short note with no title reads as a big sticky line, like the
     // one-liners on a real board.
     final compact = widget.compact;
+    final hasChecklist = lines.any((line) => line.isChecklist);
     final bigText =
         !hasTitle &&
         content.length <= (compact ? 24 : 40) &&
@@ -584,97 +691,123 @@ class _NoteCardState extends State<_NoteCard> {
         lines.single.attributes.isEmpty &&
         !_checklistRegex.hasMatch(content);
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovering = true),
-      onExit: (_) => setState(() => _hovering = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          decoration: BoxDecoration(
-            color: luma.surface,
-            borderRadius: BorderRadius.circular(_cardRadius),
-            border: Border.all(
-              color: _hovering ? luma.textMuted.withValues(alpha: 0.5) : luma.border,
-            ),
-            boxShadow: _hovering
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.18),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : const [],
+    final shape = decor.cardShape();
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 140),
+      decoration: ShapeDecoration(
+        color: _hovering
+            ? Color.lerp(luma.surface, luma.surfaceHover, 0.6)
+            : luma.surface,
+        shape: decor.cardShape(
+          side: BorderSide(
+            color: _hovering
+                ? Color.lerp(luma.border, luma.accent, 0.38)!
+                : luma.border,
+            width: decor.borderWidth,
           ),
+        ),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          customBorder: shape,
+          hoverColor: Colors.transparent,
+          onHover: (value) => setState(() => _hovering = value),
+          onTap: widget.onTap,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
                 padding: compact
-                    ? const EdgeInsets.fromLTRB(12, 10, 12, 0)
-                    : const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                    ? const EdgeInsetsDirectional.fromSTEB(10, 5, 4, 0)
+                    : const EdgeInsetsDirectional.fromSTEB(14, 7, 6, 0),
+                child: Row(
                   children: [
-                    if (hasTitle) ...[
-                      Text(
-                        note.title,
-                        maxLines: compact ? 2 : null,
-                        overflow: compact ? TextOverflow.ellipsis : null,
-                        style: TextStyle(
-                          color: luma.textPrimary,
-                          fontSize: compact ? 14 : 16,
-                          fontWeight: FontWeight.w600,
-                          height: 1.35,
+                    Container(
+                      width: compact ? 25 : 28,
+                      height: compact ? 25 : 28,
+                      decoration: ShapeDecoration(
+                        color: hasChecklist
+                            ? luma.accentSubtle
+                            : luma.background,
+                        shape: decor.buttonShape(),
+                      ),
+                      child: Icon(
+                        hasChecklist
+                            ? Icons.checklist_rounded
+                            : Icons.notes_rounded,
+                        size: compact ? 15 : 17,
+                        color: hasChecklist ? luma.accent : luma.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: hasTitle || content.isEmpty
+                          ? Text(
+                              hasTitle ? note.title : t.commonUntitled,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: hasTitle
+                                    ? luma.textPrimary
+                                    : luma.textSecondary,
+                                fontSize: compact ? 13.5 : 15,
+                                fontWeight: FontWeight.w600,
+                                height: 1.25,
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                    PopupMenuButton<VoidCallback>(
+                      icon: const Icon(Icons.more_horiz_rounded),
+                      iconColor: luma.textSecondary,
+                      iconSize: 18,
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size.square(36),
+                        padding: EdgeInsets.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onSelected: (action) => action(),
+                      itemBuilder: (context) => [
+                        PopupMenuItem(
+                          value: widget.onDelete,
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.delete_outline_rounded,
+                                color: luma.danger,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                t.commonDelete,
+                                style: TextStyle(color: luma.danger),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      if (content.isNotEmpty)
-                        SizedBox(height: compact ? 4 : 8),
-                    ],
-                    if (content.isNotEmpty)
-                      _NotePreview(
-                        lines: lines,
-                        big: bigText,
-                        small: compact,
-                        maxLines: widget.maxLines,
-                        onToggleLine: widget.onToggleLine,
-                      ),
-                    if (!hasTitle && content.isEmpty)
-                      Text(
-                        t.commonUntitled,
-                        style: TextStyle(
-                          color: luma.textMuted,
-                          fontSize: compact ? 13 : 14.5,
-                        ),
-                      ),
+                      ],
+                    ),
                   ],
                 ),
               ),
-              SizedBox(
-                height: compact ? 34 : 40,
-                child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 140),
-                  opacity: _hovering ? 1 : 0,
-                  child: IgnorePointer(
-                    ignoring: !_hovering,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Row(
-                        children: [
-                          const Spacer(),
-                          _IconBtn(
-                            icon: Icons.delete_outline_rounded,
-                            tooltip: t.commonDelete,
-                            onTap: widget.onDelete,
-                          ),
-                        ],
-                      ),
-                    ),
+              if (content.isNotEmpty)
+                Padding(
+                  padding: compact
+                      ? const EdgeInsets.fromLTRB(10, 3, 10, 10)
+                      : const EdgeInsets.fromLTRB(14, 5, 14, 14),
+                  child: _NotePreview(
+                    lines: lines,
+                    big: bigText,
+                    small: compact,
+                    maxLines: widget.maxLines,
+                    onToggleLine: widget.onToggleLine,
                   ),
-                ),
-              ),
+                )
+              else
+                SizedBox(height: compact ? 4 : 6),
             ],
           ),
         ),
@@ -715,7 +848,13 @@ class _NotePreview extends StatelessWidget {
         for (var i = 0; i < shown.length; i++)
           _line(context, luma, shown[i], i, numbers[i]),
         if (truncated)
-          Text('…', style: TextStyle(color: luma.textMuted, fontSize: 14.5)),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              '…',
+              style: TextStyle(color: luma.textSecondary, fontSize: 14),
+            ),
+          ),
       ],
     );
   }
@@ -746,9 +885,12 @@ class _NotePreview extends StatelessWidget {
   ) {
     final embed = line.embed;
     if (embed != null) return NoteEmbedPreview(embed: embed, align: line.align);
+    if (line.text.isEmpty && line.list == null) {
+      return SizedBox(height: small ? 5 : 8);
+    }
     final checked = line.isChecked;
     final base = TextStyle(
-      color: checked ? luma.textMuted : luma.textPrimary,
+      color: checked ? luma.textSecondary : luma.textPrimary,
       fontSize:
           (big ? 22 : (_headingSizes[line.header] ?? 14.5)) *
           (small ? 0.85 : 1),
@@ -756,7 +898,7 @@ class _NotePreview extends StatelessWidget {
       fontStyle: line.isQuote ? FontStyle.italic : null,
       fontFamily: line.isCode ? 'Consolas' : null,
       fontFamilyFallback: line.isCode ? const ['Menlo', 'monospace'] : null,
-      height: big ? 1.3 : 1.45,
+      height: big ? 1.25 : 1.4,
       decoration: checked ? TextDecoration.lineThrough : null,
     );
     Widget text = Text.rich(
@@ -767,6 +909,8 @@ class _NotePreview extends StatelessWidget {
             TextSpan(text: span.text, style: _spanStyle(luma, span.attributes)),
         ],
       ),
+      maxLines: big ? 3 : 2,
+      overflow: TextOverflow.ellipsis,
       textAlign: switch (line.align) {
         'center' => TextAlign.center,
         'right' => TextAlign.right,
@@ -776,19 +920,21 @@ class _NotePreview extends StatelessWidget {
     );
 
     final leading = switch (line.list) {
-      'checked' || 'unchecked' => MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+      'checked' || 'unchecked' => Semantics(
+        checked: checked,
+        label: line.text,
+        child: InkWell(
           onTap: () => onToggleLine(index),
-          child: Padding(
-            padding: const EdgeInsets.only(top: 2, right: 8),
+          borderRadius: BorderRadius.circular(4),
+          child: SizedBox(
+            width: small ? 21 : 24,
+            height: small ? 20 : 22,
             child: Icon(
               checked
                   ? Icons.check_box_rounded
                   : Icons.check_box_outline_blank_rounded,
-              size: 18,
-              color: checked ? luma.textMuted : luma.textSecondary,
+              size: small ? 15 : 17,
+              color: checked ? luma.accent : luma.textSecondary,
             ),
           ),
         ),
@@ -809,7 +955,10 @@ class _NotePreview extends StatelessWidget {
     if (leading != null) {
       text = Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [leading, Expanded(child: text)],
+        children: [
+          leading,
+          Expanded(child: text),
+        ],
       );
     }
     if (line.isQuote) {
@@ -863,24 +1012,35 @@ class _EmptyState extends StatelessWidget {
     final luma = context.luma;
     final t = L.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 80),
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 80),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.lightbulb_outline_rounded,
-              size: 96,
-              color: luma.textMuted.withValues(alpha: 0.35),
+            Container(
+              width: 64,
+              height: 64,
+              decoration: ShapeDecoration(
+                color: luma.accentSubtle,
+                shape: context.lumaDecor.cardShape(),
+              ),
+              child: Icon(
+                Icons.note_alt_outlined,
+                size: 28,
+                color: luma.accent,
+              ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
+            Text(
+              t.notesNoNotesYet,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 4),
             Text(
               t.notesEmptyHint,
-              style: TextStyle(
-                color: luma.textSecondary,
-                fontSize: 20,
-                fontWeight: FontWeight.w400,
-              ),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: luma.textSecondary, fontSize: 14),
             ),
           ],
         ),
@@ -899,142 +1059,42 @@ class _BoardViewSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
+    final decor = context.lumaDecor;
     final t = L.of(context);
     final options = [
       (NoteBoardView.grid, Icons.grid_view_rounded, t.notesViewGrid),
       (NoteBoardView.list, Icons.view_agenda_outlined, t.notesViewList),
       (NoteBoardView.compact, Icons.apps_rounded, t.notesViewCompact),
     ];
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: luma.surface,
-        borderRadius: BorderRadius.circular(_cardRadius),
-        border: Border.all(color: luma.border),
+    return Material(
+      color: luma.surface,
+      shape: decor.cardShape(
+        side: BorderSide(color: luma.border, width: decor.borderWidth),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (view, icon, label) in options)
-            Tooltip(
-              message: label,
-              child: Semantics(
-                button: true,
-                selected: view == value,
-                label: label,
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
-                    key: ValueKey('notes-view-${view.name}'),
-                    onTap: () => onChanged(view),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 120),
-                      width: 32,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: view == value
-                            ? luma.accent.withValues(alpha: 0.16)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(_cardRadius - 2),
-                      ),
-                      child: Icon(
-                        icon,
-                        size: 17,
-                        color: view == value ? luma.accent : luma.textSecondary,
-                      ),
-                    ),
-                  ),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (view, icon, label) in options)
+              IconButton(
+                key: ValueKey('notes-view-${view.name}'),
+                isSelected: view == value,
+                tooltip: label,
+                icon: Icon(icon),
+                onPressed: () => onChanged(view),
+                style: IconButton.styleFrom(
+                  shape: decor.buttonShape(),
+                  iconSize: 17,
+                  minimumSize: const Size(38, 34),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  foregroundColor: view == value
+                      ? luma.accent
+                      : luma.textSecondary,
+                  backgroundColor: view == value ? luma.accentSubtle : null,
                 ),
               ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _IconBtn extends StatefulWidget {
-  const _IconBtn({
-    required this.icon,
-    required this.onTap,
-    this.tooltip = '',
-  });
-
-  final IconData icon;
-  final VoidCallback onTap;
-  final String tooltip;
-
-  @override
-  State<_IconBtn> createState() => _IconBtnState();
-}
-
-class _IconBtnState extends State<_IconBtn> {
-  bool _hovering = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    return Tooltip(
-      message: widget.tooltip,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovering = true),
-        onExit: (_) => setState(() => _hovering = false),
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: _hovering ? luma.surfaceHover : Colors.transparent,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(widget.icon, size: 19, color: luma.textSecondary),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TextBtn extends StatefulWidget {
-  const _TextBtn({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  State<_TextBtn> createState() => _TextBtnState();
-}
-
-class _TextBtnState extends State<_TextBtn> {
-  bool _hovering = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovering = true),
-      onExit: (_) => setState(() => _hovering = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-          decoration: BoxDecoration(
-            color: _hovering ? luma.surfaceHover : Colors.transparent,
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Text(
-            widget.label,
-            style: TextStyle(
-              color: luma.textPrimary,
-              fontSize: 13.5,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
+          ],
         ),
       ),
     );

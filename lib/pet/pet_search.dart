@@ -21,7 +21,14 @@ class PetTarget {
     required this.open,
     this.keywords = const [],
     this.compactBuilder,
+    this.showsAvatar = false,
+    this.avatarPath,
   });
+
+  /// Draw the user's profile picture (at [avatarPath], or a placeholder when
+  /// that's null) instead of [icon]: set on the Account page's target.
+  final bool showsAvatar;
+  final String? avatarPath;
 
   /// Stable across restarts (`section:3`, `plugin:mind-map`): the recents list
   /// is persisted by id, so it must not be a list position.

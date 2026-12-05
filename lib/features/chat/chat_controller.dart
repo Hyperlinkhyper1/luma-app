@@ -854,9 +854,16 @@ class ChatController extends ChangeNotifier {
         Map<String, dynamic> input,
       ) async {
         final index = turnActivity.value.length;
+        var detail = ChatToolActivity.detailOf(input);
+        final startedAt = DateTime.now();
         turnActivity.value = [
           ...turnActivity.value,
-          ChatToolActivity(name, ChatToolState.running),
+          ChatToolActivity(
+            name,
+            ChatToolState.running,
+            detail: detail,
+            startedAt: startedAt,
+          ),
         ];
         var state = ChatToolState.failed;
         String? memoryScope;
@@ -864,6 +871,7 @@ class ChatController extends ChangeNotifier {
         try {
           final result = await runTool(name, input);
           state = ChatToolState.fromResult(result);
+          detail = ChatToolActivity.detailOf(input, result);
           if (name == 'remember' &&
               (result['status'] == 'saved' ||
                   result['status'] == 'remembered')) {
@@ -879,6 +887,8 @@ class ChatController extends ChangeNotifier {
               state,
               memoryScope: memoryScope,
               memoryTitle: memoryTitle,
+              detail: detail,
+              startedAt: startedAt,
             );
         }
       }

@@ -8,10 +8,11 @@ import '../l10n/app_localizations.dart';
 import '../theme/luma_theme.dart';
 import 'family_invite_dialog.dart';
 
-/// Full-screen family management page, navigated to from the account page's
-/// "Family" section — mirrors [PlanSelectionPage]'s shell.
+/// Family management, opened from the Account page's Family section.
 class FamilyPage extends StatefulWidget {
-  const FamilyPage({super.key});
+  const FamilyPage({super.key, required this.onBack});
+
+  final VoidCallback onBack;
 
   @override
   State<FamilyPage> createState() => _FamilyPageState();
@@ -32,6 +33,7 @@ class _FamilyPageState extends State<FamilyPage> {
     return Scaffold(
       backgroundColor: luma.background,
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             Padding(
@@ -41,7 +43,7 @@ class _FamilyPageState extends State<FamilyPage> {
                   IconButton(
                     icon: Icon(Icons.arrow_back_rounded, color: luma.textPrimary),
                     tooltip: t.familyBackToAccount,
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: widget.onBack,
                   ),
                   const SizedBox(width: 4),
                   Text(

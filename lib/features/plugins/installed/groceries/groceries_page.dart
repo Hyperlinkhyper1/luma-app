@@ -9,6 +9,7 @@ import '../../../../theme/luma_theme.dart';
 import 'grocery_list_detail_page.dart';
 import 'groceries_repository.dart';
 import 'groceries_scope.dart';
+import 'market_style.dart';
 import 'product_search_page.dart';
 
 /// Entry point for the Groceries List plugin — an Orbit-and-up feature.
@@ -80,6 +81,8 @@ class _GroceriesPageState extends State<GroceriesPage> {
   }
 }
 
+String _euro(double amount) => '€${amount.toStringAsFixed(2)}';
+
 class _GroceriesOverview extends StatelessWidget {
   const _GroceriesOverview({required this.onOpenList});
 
@@ -90,27 +93,53 @@ class _GroceriesOverview extends StatelessWidget {
     final luma = context.luma;
     final t = L.of(context);
     final repo = GroceriesScope.of(context);
+    final phone = context.isPhoneWidth;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
+      padding: EdgeInsets.fromLTRB(phone ? 16 : 24, 20, phone ? 16 : 24, 40),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 960),
+          constraints: const BoxConstraints(maxWidth: 1040),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
+                  if (!phone) ...[
+                    LumaIconBadge(
+                      icon: Icons.shopping_cart_rounded,
+                      color: luma.accent,
+                      size: 48,
+                    ),
+                    const SizedBox(width: 16),
+                  ],
                   Expanded(
-                    child: Text(
-                      t.groceriesTitle,
-                      style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          t.groceriesTitle,
+                          style: context.lumaDecor.applyDisplayFont(
+                            TextStyle(
+                              color: luma.textPrimary,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          t.groceriesOverviewSubtitle,
+                          style: TextStyle(
+                            color: luma.textMuted,
+                            fontSize: 13,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                  const SizedBox(width: 16),
                   LumaPrimaryButton(
                     label: t.groceriesNewList,
                     icon: Icons.add_rounded,
@@ -118,49 +147,61 @@ class _GroceriesOverview extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                t.groceriesOverviewSubtitle,
-                style: TextStyle(color: luma.textMuted, fontSize: 13),
-              ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               StreamData<List<GroceryListRecord>>(
                 stream: repo.watchLists(),
                 builder: (context, lists) {
                   if (lists.isEmpty) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 40),
-                      child: LumaEmptyState(
-                        icon: Icons.local_grocery_store_rounded,
-                        title: t.groceriesNoListsTitle,
-                        subtitle: t.groceriesNoListsSubtitle,
-                        action: LumaPrimaryButton(
-                          label: t.groceriesCreateFirstList,
-                          icon: Icons.add_rounded,
-                          onTap: () => _createList(context, repo),
+                    return LumaCard(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 36),
+                        child: LumaEmptyState(
+                          icon: Icons.local_grocery_store_rounded,
+                          title: t.groceriesNoListsTitle,
+                          subtitle: t.groceriesNoListsSubtitle,
+                          action: LumaPrimaryButton(
+                            label: t.groceriesCreateFirstList,
+                            icon: Icons.add_rounded,
+                            onTap: () => _createList(context, repo),
+                          ),
                         ),
                       ),
                     );
                   }
-                  return LayoutBuilder(
-                    builder: (context, constraints) {
-                      final columns = constraints.maxWidth >= 760
-                          ? 3
-                          : (constraints.maxWidth >= 480 ? 2 : 1);
-                      return GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: lists.length,
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: columns,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          childAspectRatio: 2.1,
-                        ),
-                        itemBuilder: (context, i) =>
-                            _ListCard(list: lists[i], repo: repo, onOpenList: onOpenList),
-                      );
-                    },
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _OverviewSummary(lists: lists),
+                      const SizedBox(height: 16),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final columns = constraints.maxWidth >= 760
+                              ? 3
+                              : (constraints.maxWidth >= 480 ? 2 : 1);
+                          return GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: lists.length + 1,
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: columns,
+                              mainAxisSpacing: 14,
+                              crossAxisSpacing: 14,
+                              mainAxisExtent: 172,
+                            ),
+                            itemBuilder: (context, i) => i == lists.length
+                                ? _NewListTile(
+                                    onTap: () => _createList(context, repo),
+                                  )
+                                : _ListCard(
+                                    list: lists[i],
+                                    repo: repo,
+                                    onOpenList: onOpenList,
+                                  ),
+                          );
+                        },
+                      ),
+                    ],
                   );
                 },
               ),
@@ -183,6 +224,196 @@ class _GroceriesOverview extends StatelessWidget {
   }
 }
 
+/// The strip above the grid: what every list adds up to, and how many
+/// lists, items and stores that covers.
+class _OverviewSummary extends StatelessWidget {
+  const _OverviewSummary({required this.lists});
+
+  final List<GroceryListRecord> lists;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final total = lists.fold<double>(0, (sum, l) => sum + l.total);
+    final items = lists.fold<int>(0, (sum, l) => sum + l.itemCount);
+    final stores = {for (final l in lists) ...l.markets}.toList()..sort();
+
+    final amount = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          context.lumaDecor.labelText(t.commonTotal),
+          style: context.lumaDecor.labelStyle(
+            TextStyle(
+              color: luma.textMuted,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          _euro(total),
+          style: TextStyle(
+            color: luma.textPrimary,
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+          ),
+        ),
+      ],
+    );
+
+    final chips = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        _StatChip(
+          icon: Icons.format_list_bulleted_rounded,
+          label: t.groceriesListCount(lists.length),
+        ),
+        _StatChip(
+          icon: Icons.shopping_basket_outlined,
+          label: t.groceriesItemCount(items),
+        ),
+        if (stores.isNotEmpty)
+          _StatChip(
+            leading: _MarketStack(markets: stores, size: 18),
+            label: t.groceriesStoreCount(stores.length),
+          ),
+      ],
+    );
+
+    return LumaCard(
+      child: context.isPhoneWidth
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [amount, const SizedBox(height: 12), chips],
+            )
+          : Row(
+              children: [
+                amount,
+                const SizedBox(width: 24),
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: chips,
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+class _StatChip extends StatelessWidget {
+  const _StatChip({required this.label, this.icon, this.leading});
+
+  final String label;
+  final IconData? icon;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: ShapeDecoration(
+        color: luma.background,
+        shape: context.lumaDecor.pillShape(
+          side: BorderSide(color: luma.border),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ?leading,
+          if (icon != null) Icon(icon, size: 15, color: luma.textSecondary),
+          const SizedBox(width: 7),
+          Text(
+            label,
+            style: TextStyle(
+              color: luma.textSecondary,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Overlapping store monograms, as on a shared-avatars row.
+class _MarketStack extends StatelessWidget {
+  const _MarketStack({required this.markets, this.size = 24});
+
+  final List<String> markets;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final ring = context.luma.surface;
+    final step = size * 0.86;
+    final ringed = size + 4;
+    return SizedBox(
+      width: ringed + step * (markets.length - 1),
+      height: ringed,
+      child: Stack(
+        children: [
+          for (var i = markets.length - 1; i >= 0; i--)
+            Positioned(
+              left: step * i,
+              child: MarketBadge(slug: markets[i], size: ringed, ring: ring),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Lifts its child slightly while hovered, so cards read as clickable.
+class _HoverLift extends StatefulWidget {
+  const _HoverLift({required this.child, required this.onTap, this.label});
+
+  final Widget child;
+  final VoidCallback onTap;
+  final String? label;
+
+  @override
+  State<_HoverLift> createState() => _HoverLiftState();
+}
+
+class _HoverLiftState extends State<_HoverLift> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: widget.label,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            curve: Curves.easeOut,
+            transform: Matrix4.translationValues(0, _hover ? -3 : 0, 0),
+            child: widget.child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ListCard extends StatelessWidget {
   const _ListCard({required this.list, required this.repo, required this.onOpenList});
 
@@ -194,75 +425,102 @@ class _ListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: () => onOpenList(list.id),
-        child: LumaCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      list.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
+    final empty = list.itemCount == 0;
+    final tint = list.markets.length == 1
+        ? colorForMarket(list.markets.single, luma)
+        : luma.accent;
+
+    return _HoverLift(
+      label: t.groceriesOpenList,
+      onTap: () => onOpenList(list.id),
+      child: LumaCard(
+        padding: const EdgeInsets.fromLTRB(18, 16, 8, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                LumaIconBadge(
+                  icon: empty
+                      ? Icons.playlist_add_rounded
+                      : Icons.shopping_basket_rounded,
+                  color: empty ? luma.textMuted : tint,
+                  size: 38,
+                ),
+                const Spacer(),
+                PopupMenuButton<String>(
+                  icon: Icon(Icons.more_horiz_rounded,
+                      size: 20, color: luma.textMuted),
+                  color: luma.surface,
+                  onSelected: (v) {
+                    switch (v) {
+                      case 'rename':
+                        _rename(context);
+                      case 'delete':
+                        _confirmDelete(context);
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    _menuItem(
+                      'rename',
+                      Icons.edit_rounded,
+                      t.commonRename,
+                      luma,
                     ),
-                  ),
-                  PopupMenuButton<String>(
-                    icon: Icon(Icons.more_vert_rounded,
-                        size: 18, color: luma.textMuted),
-                    color: luma.surface,
-                    onSelected: (v) {
-                      switch (v) {
-                        case 'rename':
-                          _rename(context);
-                        case 'delete':
-                          _confirmDelete(context);
-                      }
-                    },
-                    itemBuilder: (context) => [
-                      _menuItem(
-                        'rename',
-                        Icons.edit_rounded,
-                        t.commonRename,
-                        luma,
-                      ),
-                      _menuItem(
-                        'delete',
-                        Icons.delete_outline_rounded,
-                        t.commonDelete,
-                        luma,
-                        danger: true,
-                      ),
-                    ],
+                    _menuItem(
+                      'delete',
+                      Icons.delete_outline_rounded,
+                      t.commonDelete,
+                      luma,
+                      danger: true,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 10),
+              child: Text(
+                list.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: luma.textPrimary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              empty ? t.groceriesEmptyListHint : t.groceriesItemCount(list.itemCount),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: luma.textMuted, fontSize: 12.5),
+            ),
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (list.markets.isNotEmpty)
+                    _MarketStack(markets: list.markets, size: 22),
+                  const Spacer(),
+                  Text(
+                    _euro(list.total),
+                    style: TextStyle(
+                      color: empty ? luma.textMuted : luma.textPrimary,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                    ),
                   ),
                 ],
               ),
-              const Spacer(),
-              Text(
-                t.groceriesItemCount(list.itemCount),
-                style: TextStyle(color: luma.textMuted, fontSize: 12),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                '€${list.total.toStringAsFixed(2)}',
-                style: TextStyle(
-                  color: luma.textPrimary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -304,6 +562,58 @@ class _ListCard extends StatelessWidget {
       ),
     );
     if (ok == true) await repo.deleteList(list.id);
+  }
+}
+
+/// The last cell of the grid: an outlined "new list" slot.
+class _NewListTile extends StatelessWidget {
+  const _NewListTile({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    return _HoverLift(
+      onTap: onTap,
+      child: Container(
+        decoration: ShapeDecoration(
+          color: luma.accent.withValues(alpha: 0.05),
+          shape: context.lumaDecor.cardShape(
+            side: BorderSide(
+              color: luma.accent.withValues(alpha: 0.28),
+              width: 1.2,
+            ),
+          ),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: luma.accent.withValues(alpha: 0.16),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.add_rounded, color: luma.accent, size: 22),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                t.groceriesNewList,
+                style: TextStyle(
+                  color: luma.accent,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

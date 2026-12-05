@@ -35,6 +35,12 @@ void main() {
     expect(MicrosoftMailAuth(clientId: '').isConfigured, isFalse);
   });
 
+  test("builds use luma Mail's own registration by default", () {
+    final auth = MicrosoftMailAuth();
+    expect(auth.isConfigured, isTrue);
+    expect(auth.clientId, MicrosoftMailAuth.lumaMailClientId);
+  });
+
   test('the device code asks for mail scopes and offline access', () async {
     final a = auth([
       {

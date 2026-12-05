@@ -7,6 +7,7 @@ import '../features/plugins/plugin_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/settings_scope.dart';
 import '../theme/luma_theme.dart';
+import 'account_avatar.dart';
 import 'nav_rail.dart';
 
 /// Phone-width replacement for [NavRail]: a bottom bar with the primary
@@ -178,6 +179,10 @@ class BottomNav extends StatelessWidget {
                 ),
                 _MoreRow(
                   icon: Icons.badge_rounded,
+                  leading: AccountAvatar(
+                    path: SettingsScope.of(context).avatarPath,
+                    size: 26,
+                  ),
                   label: t.navAccount,
                   trailing: t.planSuffix(plan.name),
                   onTap: () {
@@ -254,6 +259,7 @@ class _MoreRow extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.trailing,
+    this.leading,
   });
 
   final IconData icon;
@@ -261,11 +267,14 @@ class _MoreRow extends StatelessWidget {
   final VoidCallback onTap;
   final String? trailing;
 
+  /// Shown in place of [icon] when set.
+  final Widget? leading;
+
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
     return ListTile(
-      leading: Icon(icon, color: luma.textSecondary),
+      leading: leading ?? Icon(icon, color: luma.textSecondary),
       title: Text(label, style: TextStyle(color: luma.textPrimary)),
       trailing: trailing == null
           ? null

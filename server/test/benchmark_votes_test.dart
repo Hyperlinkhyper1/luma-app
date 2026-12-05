@@ -420,6 +420,61 @@ void main() {
       expect(api.benchmarkReports.hidden['pagoda'], isNull);
     });
 
+    test('a stale report can clear votes while its scene is still hidden',
+        () async {
+      final token = await seedUser('gina');
+      const scene = 'pagoda_mercury_25_2';
+      final (reported, body) = await call(
+        'POST',
+        '/api/v1/ai-benchmarks/reports/pagoda',
+        token: token,
+        json: {'contestant': scene, 'reason': 'broken'},
+      );
+      expect(reported, 200);
+      for (final (left, right) in [
+        (scene, 'pagoda_a'),
+        ('pagoda_b', scene),
+        ('pagoda_a', 'pagoda_b'),
+      ]) {
+        final (voted, _) = await call(
+          'POST',
+          '/api/v1/ai-benchmarks/votes/pagoda',
+          token: token,
+          json: {'left': left, 'right': right, 'outcome': 'left'},
+        );
+        expect(voted, 200);
+      }
+
+      Future<Response> decide(String decision) async => handler(Request(
+            'POST',
+            Uri.parse('http://localhost/admin/benchmark-reports/decide'),
+            headers: {
+              'x-admin-key': 'test-admin-key',
+              'content-type': 'application/x-www-form-urlencoded',
+            },
+            body: Uri(
+              queryParameters: {'id': body['id'] as String, 'decision': decision},
+            ).query,
+          ));
+
+      expect((await decide('hide')).statusCode, 200);
+      expect(api.benchmarkReports.pending, isEmpty);
+      expect(api.benchmarkVotes.votesFor('pagoda', scene), 2);
+
+      final cleared = await decide('hide_clear');
+      expect(cleared.statusCode, 200);
+      expect(jsonDecode(await cleared.readAsString())['clearedVotes'], 2);
+      final persisted = BenchmarkVoteStore(dir.path);
+      expect(persisted.votesFor('pagoda', scene), 0);
+      expect(persisted.votesFor('pagoda', 'pagoda_a'), 1);
+
+      final repeated = await decide('hide_clear');
+      expect(repeated.statusCode, 200);
+      expect(jsonDecode(await repeated.readAsString())['clearedVotes'], 0);
+      await api.benchmarkReports.unhide('pagoda', scene);
+      expect((await decide('hide_clear')).statusCode, 404);
+    });
+
     test('reports are validated', () async {
       final token = await seedUser('gina');
       for (final body in [

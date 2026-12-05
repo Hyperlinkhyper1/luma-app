@@ -56,15 +56,22 @@ class MicrosoftMailAuth {
   MicrosoftMailAuth({String? clientId, this._client})
     : clientId = (clientId ?? defaultClientId).trim();
 
-  /// A public client ID (not a secret) for an Entra app registration with
-  /// "personal Microsoft accounts" enabled, public client flows allowed, and
-  /// the IMAP.AccessAsUser.All and SMTP.Send delegated permissions. Builds
-  /// pass it with `--dart-define=MAIL_MICROSOFT_CLIENT_ID=...`; the Minecraft
-  /// launcher's `MICROSOFT_CLIENT_ID` is used when that is the only one set.
-  static const defaultClientId = String.fromEnvironment(
+  /// luma's own "luma Mail" Entra app registration: any work/school tenant
+  /// plus personal Microsoft accounts, public client flows allowed. A client
+  /// ID is public, not a secret — it only names luma on Microsoft's consent
+  /// screen. A build can point at another registration with
+  /// `--dart-define=MAIL_MICROSOFT_CLIENT_ID=...`.
+  static const lumaMailClientId = '1b8aa315-4c53-4e75-8ae4-d84c5330b779';
+
+  static const _clientIdOverride = String.fromEnvironment(
     'MAIL_MICROSOFT_CLIENT_ID',
-    defaultValue: String.fromEnvironment('MICROSOFT_CLIENT_ID'),
   );
+
+  /// The override when a build sets one. CI always passes the define, so an
+  /// unset Actions variable arrives as an empty string and must not win.
+  static String get defaultClientId => _clientIdOverride.trim().isEmpty
+      ? lumaMailClientId
+      : _clientIdOverride.trim();
 
   static const _authority =
       'https://login.microsoftonline.com/common/oauth2/v2.0';

@@ -190,6 +190,8 @@ class AiUsageTotals {
     required this.turnCount,
     required this.sessionCount,
     required this.totalTokens,
+    required this.inputTokens,
+    required this.outputTokens,
     required this.cacheReadTokens,
     required this.cost,
     required this.hasUnbillable,
@@ -197,6 +199,11 @@ class AiUsageTotals {
 
   final int turnCount;
   final int sessionCount;
+
+  /// Uncached input and generated output across the range; together with
+  /// cache writes they make up [totalTokens].
+  final int inputTokens;
+  final int outputTokens;
 
   /// New tokens only (input + output + cache writes) — see
   /// [ModelUsageTotal.totalTokens] for why cache reads are excluded here.
@@ -896,6 +903,8 @@ void sortProviderTotals(
 AiUsageTotals totals(Iterable<AiUsageTurn> turns) {
   var turnCount = 0;
   var totalTokens = 0;
+  var inputTokens = 0;
+  var outputTokens = 0;
   var cacheReadTokens = 0;
   var cost = 0.0;
   var hasUnbillable = false;
@@ -904,6 +913,8 @@ AiUsageTotals totals(Iterable<AiUsageTurn> turns) {
   for (final t in turns) {
     turnCount++;
     totalTokens += _totalTokensFor(t);
+    inputTokens += t.inputTokens;
+    outputTokens += t.outputTokens;
     cacheReadTokens += t.cacheReadTokens;
     cost += costForRow(t);
     if (!rowHasKnownCost(t)) hasUnbillable = true;
@@ -914,6 +925,8 @@ AiUsageTotals totals(Iterable<AiUsageTurn> turns) {
     turnCount: turnCount,
     sessionCount: sessions.length,
     totalTokens: totalTokens,
+    inputTokens: inputTokens,
+    outputTokens: outputTokens,
     cacheReadTokens: cacheReadTokens,
     cost: cost,
     hasUnbillable: hasUnbillable,

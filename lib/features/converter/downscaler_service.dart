@@ -20,6 +20,8 @@ class DownscaleParams {
     this.trim = false,
     this.pngRecompress = false,
     this.toWebp = false,
+    this.cropSquare = false,
+    this.maxSide = 0,
   });
 
   /// Scale pixel dimensions down to [scalePercent] of the original (10–100).
@@ -51,6 +53,13 @@ class DownscaleParams {
   /// Encode the result as WebP instead of PNG (handled outside the isolate).
   final bool toWebp;
 
+  /// Crop the centre square out of the image before resizing.
+  final bool cropSquare;
+
+  /// Shrink so neither side exceeds this many pixels; 0 leaves it alone.
+  /// Applied after [scalePercent], and never enlarges.
+  final int maxSide;
+
   DownscaleParams copyWith({
     bool? resize,
     int? scalePercent,
@@ -64,6 +73,8 @@ class DownscaleParams {
     bool? trim,
     bool? pngRecompress,
     bool? toWebp,
+    bool? cropSquare,
+    int? maxSide,
   }) {
     return DownscaleParams(
       resize: resize ?? this.resize,
@@ -78,6 +89,8 @@ class DownscaleParams {
       trim: trim ?? this.trim,
       pngRecompress: pngRecompress ?? this.pngRecompress,
       toWebp: toWebp ?? this.toWebp,
+      cropSquare: cropSquare ?? this.cropSquare,
+      maxSide: maxSide ?? this.maxSide,
     );
   }
 }
@@ -146,8 +159,18 @@ class DownscalerService {
   }
 }
 
+/// Null for anything unreadable. The decoders' format sniffing throws range
+/// errors on short or truncated input rather than returning null.
+img.Image? _decode(Uint8List bytes) {
+  try {
+    return img.decodeImage(bytes);
+  } on Object {
+    return null;
+  }
+}
+
 ImageProbe _probe(Uint8List bytes) {
-  final image = img.decodeImage(bytes);
+  final image = _decode(bytes);
   if (image == null) return ImageProbe.undecodable;
 
   final hasAlpha = image.hasAlpha;
@@ -192,7 +215,7 @@ bool _hasTransparentBorder(img.Image image) {
 
 Uint8List? _render(_RenderRequest req) {
   final p = req.params;
-  var image = img.decodeImage(req.bytes);
+  var image = _decode(req.bytes);
   if (image == null) return null;
 
   // 1. Trim transparent borders (at full resolution for accuracy).
@@ -209,6 +232,28 @@ Uint8List? _render(_RenderRequest req) {
       image,
       width: w,
       height: h,
+      interpolation: img.Interpolation.average,
+    );
+  }
+
+  // 2b. Centre square crop, then fit within maxSide.
+  if (p.cropSquare && image.width != image.height) {
+    final side = image.width < image.height ? image.width : image.height;
+    image = img.copyCrop(
+      image,
+      x: (image.width - side) ~/ 2,
+      y: (image.height - side) ~/ 2,
+      width: side,
+      height: side,
+    );
+  }
+  if (p.maxSide > 0 &&
+      (image.width > p.maxSide || image.height > p.maxSide)) {
+    final landscape = image.width >= image.height;
+    image = img.copyResize(
+      image,
+      width: landscape ? p.maxSide : null,
+      height: landscape ? null : p.maxSide,
       interpolation: img.Interpolation.average,
     );
   }

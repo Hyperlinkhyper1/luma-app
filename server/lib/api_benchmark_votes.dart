@@ -183,16 +183,19 @@ extension BenchmarkVotesApi on Api {
     if (note.length > BenchmarkReportStore.maxNoteLength) {
       note = note.substring(0, BenchmarkReportStore.maxNoteLength);
     }
-    final report = await benchmarkReports.decide(id, decision,
-        note: note.isEmpty ? null : note);
+    var cleared = 0;
+    final report = await benchmarkReports.decide(
+      id,
+      decision,
+      note: note.isEmpty ? null : note,
+      clearVotes: (report) async {
+        cleared =
+            await benchmarkVotes.clearContestant(report.kind, report.contestant);
+      },
+    );
     if (report == null) {
       return errorResponse(
-          404, 'not_found', 'No open benchmark report with that id.');
-    }
-    var cleared = 0;
-    if (decision == BenchmarkReportDecision.hideAndClear) {
-      cleared =
-          await benchmarkVotes.clearContestant(report.kind, report.contestant);
+          404, 'not_found', 'This benchmark report is no longer open.');
     }
     await store.logActivity(
         'benchmark_report_decided',

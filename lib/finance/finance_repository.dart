@@ -379,14 +379,22 @@ class FinanceRepository {
   }
 
   /// Moves [amountCents] out of [potId] back to the main balance, booked as
-  /// an allocation with a negative amount.
-  Future<void> withdrawFromPot(int potId, int amountCents, {String? note}) {
+  /// a negative allocation with [reason] saved as its note.
+  Future<void> withdrawFromPot(
+    int potId,
+    int amountCents, {
+    required String reason,
+  }) {
+    final note = reason.trim();
+    if (note.isEmpty) {
+      throw ArgumentError('A withdrawal reason is required.', 'reason');
+    }
     return addTransaction(
       kind: TxnKind.allocation,
       amountCents: -amountCents,
       date: DateTime.now(),
       potId: potId,
-      note: note ?? currentL.financePotsWithdrawNote,
+      note: note,
     );
   }
 

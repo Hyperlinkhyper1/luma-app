@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../account/account_page.dart';
+import '../account/family_page.dart';
 import '../family/inbox_button.dart';
 import '../features/chat/chat_page.dart';
 import '../l10n/app_localizations.dart';
@@ -120,6 +121,11 @@ class _AppShellState extends State<AppShell> {
   set _selectedIndex(int? value) => _tabs.active.index = value;
   int _homeEditRevision = 0;
   bool _homeEditRequested = false;
+  bool _familyOpen = false;
+
+  void _openFamily() => setState(() => _familyOpen = true);
+
+  void _closeFamily() => setState(() => _familyOpen = false);
 
   void _editHome() {
     setState(() {
@@ -315,6 +321,8 @@ class _AppShellState extends State<AppShell> {
     'iconName': target.iconName,
     'kind': target.kind.name,
     'keywords': target.keywords,
+    'showsAvatar': target.showsAvatar,
+    'avatarPath': target.avatarPath,
   };
 
   Future<dynamic> _handlePetWindowCall(MethodCall call) async {
@@ -531,6 +539,10 @@ class _AppShellState extends State<AppShell> {
 
   void _handleBack() {
     if (_selectedPluginId == null) {
+      if (_selectedIndex == NavRail.accountIndex && _familyOpen) {
+        _closeFamily();
+        return;
+      }
       _goBack();
       return;
     }
@@ -687,7 +699,20 @@ class _AppShellState extends State<AppShell> {
                         onEditHome: _editHome,
                         onOpenPlugin: _selectPlugin,
                       ),
-                      const AccountPage(),
+                      IndexedStack(
+                        index: _familyOpen ? 1 : 0,
+                        sizing: StackFit.expand,
+                        children: [
+                          TickerMode(
+                            enabled: !_familyOpen,
+                            child: ExcludeFocus(
+                              excluding: _familyOpen,
+                              child: AccountPage(onOpenFamily: _openFamily),
+                            ),
+                          ),
+                          if (_familyOpen) FamilyPage(onBack: _closeFamily),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -788,7 +813,10 @@ class _AppShellState extends State<AppShell> {
         // Only the very first screen (nothing recorded to go back to, no
         // plugin open) lets the pop through to the OS, which then exits the
         // app. Everywhere else, Back retraces our own navigation history.
-        final canExit = _history.isEmpty && _selectedPluginId == null;
+        final canExit =
+            _history.isEmpty &&
+            _selectedPluginId == null &&
+            !(index == NavRail.accountIndex && _familyOpen);
         final shell = PopScope(
           canPop: canExit,
           onPopInvokedWithResult: (didPop, _) {
@@ -859,6 +887,7 @@ class _AppShellState extends State<AppShell> {
   /// knows how to open both.
   List<PetTarget> _petTargets(L t, List<InstalledPluginRecord> installed) {
     final titles = _titles(t);
+    final avatarPath = SettingsScope.of(context).avatarPath;
     return [
       for (var i = 0; i < titles.length; i++)
         if (i != kAssistantSectionIndex || aiFeaturesEnabled(context))
@@ -870,6 +899,8 @@ class _AppShellState extends State<AppShell> {
           kind: PetTargetKind.section,
           keywords: _sectionKeywords[i],
           open: () => _selectFixed(i),
+          showsAvatar: i == NavRail.accountIndex,
+          avatarPath: i == NavRail.accountIndex ? avatarPath : null,
         ),
       for (final plugin in installed)
         PetTarget(

@@ -1616,6 +1616,33 @@
   "assistantActivityNeedsInfo": "More information needed",
   "assistantActivityUnavailable": "Unavailable",
   "assistantActivityTool": "Tool",
+  "assistantToolSearchedWeb": "searched the web",
+  "assistantToolSearchedNotes": "searched notes",
+  "assistantToolReadFiles": "read {count, plural, =1{a file} other{{count} files}}",
+  "@assistantToolReadFiles": {"placeholders": {"count": {"type": "int"}}},
+  "assistantToolWroteNotes": "wrote {count, plural, =1{a note} other{{count} notes}}",
+  "@assistantToolWroteNotes": {"placeholders": {"count": {"type": "int"}}},
+  "assistantToolCreatedFiles": "created {count, plural, =1{a file} other{{count} files}}",
+  "@assistantToolCreatedFiles": {"placeholders": {"count": {"type": "int"}}},
+  "assistantToolEditedFiles": "edited {count, plural, =1{a file} other{{count} files}}",
+  "@assistantToolEditedFiles": {"placeholders": {"count": {"type": "int"}}},
+  "assistantToolConvertedFiles": "converted {count, plural, =1{a file} other{{count} files}}",
+  "@assistantToolConvertedFiles": {"placeholders": {"count": {"type": "int"}}},
+  "assistantToolSavedMemories": "saved {count, plural, =1{a memory} other{{count} memories}}",
+  "@assistantToolSavedMemories": {"placeholders": {"count": {"type": "int"}}},
+  "assistantToolInstalledPlugins": "installed {count, plural, =1{a plugin} other{{count} plugins}}",
+  "@assistantToolInstalledPlugins": {"placeholders": {"count": {"type": "int"}}},
+  "assistantToolMadeQrCodes": "made {count, plural, =1{a QR code} other{{count} QR codes}}",
+  "@assistantToolMadeQrCodes": {"placeholders": {"count": {"type": "int"}}},
+  "assistantToolUsedTools": "used {count, plural, =1{a tool} other{{count} tools}}",
+  "@assistantToolUsedTools": {"placeholders": {"count": {"type": "int"}}},
+  "assistantToolListSeparator": ", ",
+  "assistantToolElapsedSeconds": "{seconds}s",
+  "@assistantToolElapsedSeconds": {"placeholders": {"seconds": {"type": "int"}}},
+  "assistantToolElapsedMinutes": "{minutes}m {seconds}s",
+  "@assistantToolElapsedMinutes": {"placeholders": {"minutes": {"type": "int"}, "seconds": {"type": "int"}}},
+  "assistantToolShowSteps": "Show steps",
+  "assistantToolHideSteps": "Hide steps",
   "assistantPictureDrawing": "Drawing your picture…",
   "assistantPictureMissing": "This picture isn't on this device",
   "assistantPictureDownload": "Download",
@@ -11906,6 +11933,32 @@
       }
     }
   },
+  "groceriesListCount": "{count, plural, =1{1 list} other{{count} lists}}",
+  "@groceriesListCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "groceriesStoreCount": "{count, plural, =1{1 store} other{{count} stores}}",
+  "@groceriesStoreCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "groceriesUnitPrice": "{price} each",
+  "@groceriesUnitPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "groceriesEmptyListHint": "Nothing on it yet",
+  "groceriesOpenList": "Open list",
   "groceriesDeleteListTitle": "Delete \"{name}\"?",
   "@groceriesDeleteListTitle": {
     "placeholders": {
@@ -19836,7 +19889,8 @@
   "financePotsNoGoal": "No goal",
   "financePotsReachBy": "Reach it by",
   "financePotsAnyTime": "Any time",
-  "financePotsWithdrawNote": "Taken out of pot",
+  "financePotsWithdrawReason": "Reason (required)",
+  "financePotsWithdrawReasonRequired": "Enter a reason for the withdrawal.",
   "financePotsMovedToNote": "Moved to {name}",
   "@financePotsMovedToNote": {
     "placeholders": {
@@ -20983,6 +21037,24 @@
     }
   },
   "syncSettingsUpgradePlan": "Upgrade plan",
+  "syncSettingsWhatSyncsShort": "Off by default, and encrypted with your password before it leaves this device.",
+  "syncSettingsAlwaysSynced": "Always synced",
+  "syncSettingsEnabledCount": "{count} of {total} on",
+  "@syncSettingsEnabledCount": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "syncSettingsSlotsUsed": "{count} of {limit} slots used",
+  "@syncSettingsSlotsUsed": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "limit": { "type": "int" }
+    }
+  },
+  "syncSettingsNoMatches": "No features match.",
+  "syncSettingsAccountOptions": "Account options",
   "syncSettingsStorage": "Storage",
   "syncSettingsSyncToSeeUsage": "Sync to see usage",
   "syncSettingsUsedOf": "{used} of {quota} used",
@@ -27190,6 +27262,37 @@
     }
   },
   "iconPngUnreadable": "Couldn't read that file.",
+  "iconCompressTitle": "Shrink this picture",
+  "iconCompressBody": "It's {kb} KB and icons can be up to 350 KB. luma picked settings that fit; change anything you like, then use it. The picture never leaves this device.",
+  "@iconCompressBody": {
+    "placeholders": {
+      "kb": {
+        "type": "int"
+      }
+    }
+  },
+  "iconCompressWorking": "Finding settings that fit…",
+  "iconCompressSize": "Size",
+  "iconCompressPixels": "{px} px",
+  "@iconCompressPixels": {
+    "placeholders": {
+      "px": {
+        "type": "int"
+      }
+    }
+  },
+  "iconCompressSquare": "Crop to a square",
+  "iconCompressResult": "{kb} KB of 350 KB",
+  "@iconCompressResult": {
+    "placeholders": {
+      "kb": {
+        "type": "int"
+      }
+    }
+  },
+  "iconCompressOver": "Still too big. Try a smaller size or fewer colors.",
+  "iconCompressUse": "Use this picture",
+  "iconCompressFromConverter": "Uses the file converter's image downscaler.",
   "assistantProjectIconChange": "Change icon",
   "financeRecurringIncomeMonthly": "Income / month",
   "financeRecurringCostsMonthly": "Fixed costs / month",

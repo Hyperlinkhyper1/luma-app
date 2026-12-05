@@ -9,6 +9,7 @@ import 'package:luma/features/chat/chat_turn_activity.dart';
 import 'package:luma/features/chat/chat_usage.dart';
 import 'package:luma/features/chat/data/chat_repository.dart';
 import 'package:luma/features/chat/providers/ai_client.dart';
+import 'package:luma/features/chat/widgets/chat_activity_timeline.dart';
 import 'package:luma/features/chat/widgets/chat_bubble.dart';
 import 'package:luma/features/chat/widgets/chat_input_bar.dart';
 import 'package:luma/features/chat/widgets/chat_markdown.dart';
@@ -135,7 +136,7 @@ void main() {
     await tester.pump();
     expect(find.text('Thinking…'), findsNothing);
     expect(find.text('Search notes'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(ChatWorkingDots), findsOneWidget);
 
     activity.value = [
       commentary,
@@ -156,6 +157,12 @@ void main() {
       ),
     ]);
     await tester.pumpAndSettle();
+    final summary = find.text('Searched notes');
+    expect(summary, findsOneWidget);
+    expect(find.text('Search notes'), findsNothing);
+    expect(find.byIcon(Icons.info_outline), findsOneWidget);
+    await tester.tap(summary);
+    await tester.pumpAndSettle();
     final update = find.text('I’ll check the notes first.', findRichText: true);
     final tool = find.text('Search notes');
     final reply = find.text('Which day should I plan for?', findRichText: true);
@@ -164,8 +171,116 @@ void main() {
     expect(find.text('Write a note · More information needed'), findsOneWidget);
     expect(tester.getTopLeft(update).dy, lessThan(tester.getTopLeft(tool).dy));
     expect(tester.getTopLeft(tool).dy, lessThan(tester.getTopLeft(reply).dy));
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(ChatWorkingDots), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('consecutive tool calls fold into one line that opens', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(700, 650);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final started = DateTime.now().subtract(const Duration(seconds: 75));
+    final entries = ValueNotifier<List<ChatTurnActivity>>([
+      const ChatCommentary('Looking into it.'),
+      const ChatToolActivity(
+        'search_notes',
+        ChatToolState.completed,
+        detail: 'weekend',
+      ),
+      ChatToolActivity(
+        'edit_office_file',
+        ChatToolState.running,
+        detail: 'plan.docx',
+        startedAt: started,
+      ),
+    ]);
+    addTearDown(entries.dispose);
+    await tester.pumpWidget(
+      _host(
+        ValueListenableBuilder(
+          valueListenable: entries,
+          builder: (context, value, _) => ChatActivityTimeline(entries: value),
+        ),
+      ),
+    );
+    expect(find.text('Edit a file'), findsOneWidget);
+    expect(find.text('plan.docx'), findsOneWidget);
+    expect(find.text('1m 15s'), findsOneWidget);
+    expect(find.byType(ChatWorkingDots), findsOneWidget);
+    expect(find.text('weekend'), findsNothing);
+
+    entries.value = [
+      const ChatCommentary('Looking into it.'),
+      const ChatToolActivity(
+        'search_notes',
+        ChatToolState.completed,
+        detail: 'weekend',
+      ),
+      const ChatToolActivity(
+        'edit_office_file',
+        ChatToolState.completed,
+        detail: 'plan.docx',
+      ),
+      const ChatToolActivity(
+        'edit_office_file',
+        ChatToolState.completed,
+        detail: 'plan.docx',
+      ),
+      const ChatToolActivity(
+        'edit_office_file',
+        ChatToolState.completed,
+        detail: 'notes.xlsx',
+      ),
+      const ChatCommentary('Now the summary.'),
+      const ChatToolActivity('web_search', ChatToolState.completed),
+    ];
+    await tester.pumpAndSettle();
+    final summary = find.text('Searched notes, edited 2 files');
+    expect(summary, findsOneWidget);
+    expect(find.byType(ChatWorkingDots), findsNothing);
+    expect(find.text('Search the web'), findsOneWidget);
+    expect(find.text('plan.docx'), findsNothing);
+
+    await tester.tap(summary);
+    await tester.pumpAndSettle();
+    expect(find.text('weekend'), findsOneWidget);
+    expect(find.text('plan.docx'), findsNWidgets(2));
+    expect(find.text('notes.xlsx'), findsOneWidget);
+
+    await tester.tap(summary);
+    await tester.pumpAndSettle();
+    expect(find.text('weekend'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('tool detail prefers a readable result name over raw input', () {
+    expect(
+      ChatToolActivity.detailOf({'query': ' weekend plans '}),
+      'weekend plans',
+    );
+    expect(
+      ChatToolActivity.detailOf({'file_id': 3}, {'name': 'plan.docx'}),
+      'plan.docx',
+    );
+    expect(ChatToolActivity.detailOf({'title': 'One\nTwo'}), 'One');
+    expect(ChatToolActivity.detailOf({'content': 'body'}), isNull);
+    expect(ChatToolActivity.detailOf({'query': 'x' * 200})!.length, 80);
+    final roundTrip =
+        ChatTurnActivity.fromMetadata(
+              jsonEncode({
+                'activity': [
+                  const ChatToolActivity(
+                    'search_notes',
+                    ChatToolState.completed,
+                    detail: 'weekend',
+                  ).toJson(),
+                ],
+              }),
+            ).single
+            as ChatToolActivity;
+    expect(roundTrip.detail, 'weekend');
   });
 
   testWidgets('desktop composer puts the model picker below the input', (

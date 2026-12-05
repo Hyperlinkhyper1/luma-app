@@ -10,6 +10,7 @@ import '../l10n/app_localizations.dart';
 import '../storage/storage_guard.dart';
 import 'settings_scope.dart';
 import '../sync/sync_api.dart';
+import '../sync/sync_collections.dart';
 import '../sync/sync_scope.dart';
 import '../sync/sync_service.dart';
 import '../sync/sync_state.dart';
@@ -278,80 +279,11 @@ class _SignedInBody extends StatelessWidget {
 
         // ---- Per-feature toggles -------------------------------------------
         Divider(color: luma.border, height: 32),
-        Text(t.syncSettingsWhatSyncs,
-            style: TextStyle(
-                color: luma.textSecondary,
-                fontSize: 13,
-                fontWeight: FontWeight.w600)),
-        const SizedBox(height: 2),
-        Text(
-          t.syncSettingsWhatSyncsBody,
-          style: TextStyle(color: luma.textMuted, fontSize: 12),
+        _SyncCollectionsPanel(
+          sync: sync,
+          onToggle: (c, enabled) => _onToggle(context, c.id, c.label, enabled),
+          onLocked: (c) => _showPlanRequired(context, c.minPlanId!, c.label),
         ),
-        const SizedBox(height: 8),
-        for (final collection in sync.collections)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Row(
-              children: [
-                Icon(collection.icon, size: 18, color: luma.textSecondary),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(collection.label,
-                      style: TextStyle(
-                          color: luma.textPrimary,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500)),
-                ),
-                if (isAutomaticSyncCollection(collection.id))
-                  Tooltip(
-                    message: t.syncSettingsAutomaticTooltip,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.lock_rounded,
-                            size: 14, color: luma.textMuted),
-                        const SizedBox(width: 6),
-                        Text(t.syncSettingsAlwaysOn,
-                            style: TextStyle(
-                                color: luma.textMuted, fontSize: 12)),
-                      ],
-                    ),
-                  )
-                else if (!sync.planAllowsCollection(collection.id))
-                  // Shown, but disabled with the reason stated: an option the
-                  // plan does not cover should explain itself rather than
-                  // silently vanish from the list.
-                  Tooltip(
-                    message: t.syncSettingsPlanSyncsOn(collection.label,
-                        planById(collection.minPlanId!).name),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.workspace_premium_rounded,
-                            size: 14, color: luma.accent),
-                        const SizedBox(width: 6),
-                        Text(
-                            t.syncSettingsPlanBadge(
-                                planById(collection.minPlanId!).name),
-                            style:
-                                TextStyle(color: luma.accent, fontSize: 12)),
-                      ],
-                    ),
-                  )
-                else
-                  Switch(
-                    value: sync.isEnabled(collection.id),
-                    onChanged: (enabled) => _onToggle(
-                        context, collection.id, collection.label, enabled),
-                    activeThumbColor: luma.onAccent,
-                    activeTrackColor: luma.accent,
-                    inactiveThumbColor: luma.textSecondary,
-                    inactiveTrackColor: luma.surfaceHover,
-                  ),
-              ],
-            ),
-          ),
 
         // ---- Actions & status ----------------------------------------------
         if (cloud) ...[
@@ -366,7 +298,7 @@ class _SignedInBody extends StatelessWidget {
                     ? null
                     : () => sync.syncNow(),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 10),
               if (SettingsScope.of(context).selectedPlanId == 'nova') ...[
                 LumaGhostButton(
                   label: t.syncSettingsSyncAll,
@@ -375,50 +307,11 @@ class _SignedInBody extends StatelessWidget {
                       ? null
                       : () => sync.enableAllCollections(),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 10),
               ],
               Expanded(child: _StatusText(sync: sync)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              TextButton(
-                onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => _ChangePasswordDialog(sync: sync),
-                ),
-                child: Text(t.syncSettingsChangePassword,
-                    style: TextStyle(color: luma.textSecondary, fontSize: 13)),
-              ),
-              TextButton(
-                onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => _SessionsDialog(sync: sync),
-                ),
-                child: Text(t.syncSettingsDevicesSignedIn,
-                    style: TextStyle(color: luma.textSecondary, fontSize: 13)),
-              ),
-              const Spacer(),
-              // Both routes out of the account sit together, but the
-              // irreversible one is last and the only one coloured as danger.
-              TextButton(
-                onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => _DataDeletionRequestDialog(sync: sync),
-                ),
-                child: Text(t.syncSettingsAskDeleteData,
-                    style: TextStyle(color: luma.textSecondary, fontSize: 13)),
-              ),
-              TextButton(
-                onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => _DeleteAccountDialog(sync: sync),
-                ),
-                child: Text(t.syncSettingsDeleteAccount,
-                    style:
-                        TextStyle(color: Colors.red.shade400, fontSize: 13)),
-              ),
+              const SizedBox(width: 8),
+              _AccountOptionsMenu(sync: sync),
             ],
           ),
           _RecoveryKeyRow(sync: sync),
@@ -578,6 +471,412 @@ class _StorageEntry {
   final String label;
   final IconData icon;
   final int bytes;
+}
+
+/// The per-feature toggles: the always-on collections folded into one line,
+/// the rest as a compact grid that can be searched and filtered, so forty
+/// features fit on one screen instead of a page-long column of switches.
+class _SyncCollectionsPanel extends StatefulWidget {
+  const _SyncCollectionsPanel({
+    required this.sync,
+    required this.onToggle,
+    required this.onLocked,
+  });
+
+  final SyncService sync;
+  final void Function(SyncCollection collection, bool enabled) onToggle;
+  final void Function(SyncCollection collection) onLocked;
+
+  @override
+  State<_SyncCollectionsPanel> createState() => _SyncCollectionsPanelState();
+}
+
+class _SyncCollectionsPanelState extends State<_SyncCollectionsPanel> {
+  static const _searchThreshold = 8;
+
+  final _search = TextEditingController();
+  String _query = '';
+  int _filter = 0;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  bool _matches(SyncCollection c) {
+    final on = widget.sync.isEnabled(c.id);
+    if (_filter == 1 && !on) return false;
+    if (_filter == 2 && on) return false;
+    final q = _query.trim().toLowerCase();
+    return q.isEmpty || c.label.toLowerCase().contains(q);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final sync = widget.sync;
+    final automatic = [
+      for (final c in sync.collections)
+        if (isAutomaticSyncCollection(c.id)) c,
+    ];
+    final manual = [
+      for (final c in sync.collections)
+        if (!isAutomaticSyncCollection(c.id)) c,
+    ];
+    final enabled = manual.where((c) => sync.isEnabled(c.id)).length;
+    final limit = sync.syncCollectionLimit?.call();
+    final visible = manual.where(_matches).toList();
+    final showControls = manual.length > _searchThreshold;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Text(t.syncSettingsWhatSyncs,
+                style: TextStyle(
+                    color: luma.textSecondary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600)),
+            const SizedBox(width: 6),
+            Tooltip(
+              message: t.syncSettingsWhatSyncsBody,
+              child: Icon(Icons.info_outline_rounded,
+                  size: 15, color: luma.textMuted),
+            ),
+            const Spacer(),
+            _CountPill(
+              label: limit == null
+                  ? t.syncSettingsEnabledCount(enabled, manual.length)
+                  : t.syncSettingsSlotsUsed(enabled, limit),
+              warn: limit != null && enabled >= limit,
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          t.syncSettingsWhatSyncsShort,
+          style: TextStyle(color: luma.textMuted, fontSize: 12),
+        ),
+        if (automatic.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Tooltip(
+            message: t.syncSettingsAutomaticTooltip,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: luma.surfaceHover.withValues(alpha: 0.6),
+                borderRadius:
+                    BorderRadius.circular(context.lumaDecor.buttonRadius),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Icon(Icons.lock_rounded,
+                        size: 14, color: luma.textMuted),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(children: [
+                        TextSpan(
+                          text: '${t.syncSettingsAlwaysSynced}  ',
+                          style: TextStyle(
+                              color: luma.textSecondary,
+                              fontWeight: FontWeight.w600),
+                        ),
+                        TextSpan(
+                            text: automatic.map((c) => c.label).join(' · ')),
+                      ]),
+                      style: TextStyle(color: luma.textMuted, fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        if (showControls) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SizedBox(
+                width: 240,
+                height: 36,
+                child: TextField(
+                  controller: _search,
+                  onChanged: (v) => setState(() => _query = v),
+                  style: TextStyle(color: luma.textPrimary, fontSize: 13),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: t.commonSearchHint,
+                    prefixIcon: Icon(Icons.search_rounded,
+                        size: 18, color: luma.textMuted),
+                    prefixIconConstraints:
+                        const BoxConstraints(minWidth: 36, minHeight: 36),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: Icon(Icons.close_rounded,
+                                size: 16, color: luma.textMuted),
+                            onPressed: () => setState(() {
+                              _search.clear();
+                              _query = '';
+                            }),
+                          ),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                  ),
+                ),
+              ),
+              LumaSegmentedTabs(
+                tabs: [t.commonAll, t.commonOn, t.commonOff],
+                selectedIndex: _filter,
+                onSelect: (i) => setState(() => _filter = i),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 12),
+        if (visible.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(t.syncSettingsNoMatches,
+                style: TextStyle(color: luma.textMuted, fontSize: 12)),
+          )
+        else
+          LayoutBuilder(
+            builder: (context, box) {
+              const gap = 8.0;
+              final cols = box.maxWidth >= 900
+                  ? 3
+                  : box.maxWidth >= 540
+                      ? 2
+                      : 1;
+              final width = (box.maxWidth - gap * (cols - 1)) / cols;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final c in visible)
+                    SizedBox(
+                      width: width,
+                      child: _CollectionTile(
+                        collection: c,
+                        enabled: sync.isEnabled(c.id),
+                        locked: !sync.planAllowsCollection(c.id),
+                        onToggle: (v) => widget.onToggle(c, v),
+                        onLocked: () => widget.onLocked(c),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+      ],
+    );
+  }
+}
+
+class _CountPill extends StatelessWidget {
+  const _CountPill({required this.label, required this.warn});
+  final String label;
+  final bool warn;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final color = warn ? luma.warning : luma.accent;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(context.lumaDecor.pillRadius),
+      ),
+      child: Text(label,
+          style: TextStyle(
+              color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+    );
+  }
+}
+
+/// One feature in the toggle grid. The whole tile is the hit target, so the
+/// switch can stay small without being fiddly to press.
+class _CollectionTile extends StatelessWidget {
+  const _CollectionTile({
+    required this.collection,
+    required this.enabled,
+    required this.locked,
+    required this.onToggle,
+    required this.onLocked,
+  });
+
+  final SyncCollection collection;
+  final bool enabled;
+  final bool locked;
+  final ValueChanged<bool> onToggle;
+  final VoidCallback onLocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final radius = BorderRadius.circular(context.lumaDecor.buttonRadius);
+    final on = enabled && !locked;
+    final planName =
+        locked ? planById(collection.minPlanId!).name : null;
+
+    Widget tile = Material(
+      color: on ? luma.accent.withValues(alpha: 0.08) : Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(
+            color: on ? luma.accent.withValues(alpha: 0.35) : luma.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: locked ? onLocked : () => onToggle(!enabled),
+        child: SizedBox(
+          height: 44,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 12, right: 4),
+            child: Row(
+              children: [
+                Icon(collection.icon,
+                    size: 17,
+                    color: on
+                        ? luma.accent
+                        : locked
+                            ? luma.textMuted
+                            : luma.textSecondary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    collection.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        color: locked ? luma.textMuted : luma.textPrimary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500),
+                  ),
+                ),
+                if (locked)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.workspace_premium_rounded,
+                            size: 14, color: luma.accent),
+                        const SizedBox(width: 4),
+                        Text(planName!,
+                            style: TextStyle(
+                                color: luma.accent,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600)),
+                      ],
+                    ),
+                  )
+                else
+                  Transform.scale(
+                    scale: 0.72,
+                    child: Switch(
+                      value: enabled,
+                      onChanged: onToggle,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      activeThumbColor: luma.onAccent,
+                      activeTrackColor: luma.accent,
+                      inactiveThumbColor: luma.textSecondary,
+                      inactiveTrackColor: luma.surfaceHover,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (locked) {
+      // Shown, but disabled with the reason stated: an option the plan does
+      // not cover should explain itself rather than silently vanish.
+      tile = Tooltip(
+        message: t.syncSettingsPlanSyncsOn(collection.label, planName!),
+        child: tile,
+      );
+    }
+    return tile;
+  }
+}
+
+enum _AccountOption { changePassword, sessions, requestDeletion, deleteAccount }
+
+/// The account's less frequent actions behind one button, so they don't
+/// sit as a row of links under every visit to this tab.
+class _AccountOptionsMenu extends StatelessWidget {
+  const _AccountOptionsMenu({required this.sync});
+  final SyncService sync;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    PopupMenuItem<_AccountOption> item(
+            _AccountOption value, IconData icon, String label,
+            {Color? color}) =>
+        PopupMenuItem(
+          value: value,
+          height: 40,
+          child: Row(
+            children: [
+              Icon(icon, size: 17, color: color ?? luma.textSecondary),
+              const SizedBox(width: 10),
+              Text(label,
+                  style: TextStyle(
+                      color: color ?? luma.textPrimary, fontSize: 13)),
+            ],
+          ),
+        );
+    return PopupMenuButton<_AccountOption>(
+      tooltip: t.syncSettingsAccountOptions,
+      icon: Icon(Icons.more_horiz_rounded, color: luma.textSecondary),
+      color: luma.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: luma.border),
+      ),
+      onSelected: (option) => showDialog<void>(
+        context: context,
+        builder: (_) => switch (option) {
+          _AccountOption.changePassword => _ChangePasswordDialog(sync: sync),
+          _AccountOption.sessions => _SessionsDialog(sync: sync),
+          _AccountOption.requestDeletion =>
+            _DataDeletionRequestDialog(sync: sync),
+          _AccountOption.deleteAccount => _DeleteAccountDialog(sync: sync),
+        },
+      ),
+      itemBuilder: (_) => [
+        item(_AccountOption.changePassword, Icons.password_rounded,
+            t.syncSettingsChangePassword),
+        item(_AccountOption.sessions, Icons.devices_rounded,
+            t.syncSettingsDevicesSignedIn),
+        const PopupMenuDivider(),
+        // Both routes out of the account sit together, but the irreversible
+        // one is last and the only one coloured as danger.
+        item(_AccountOption.requestDeletion, Icons.delete_sweep_outlined,
+            t.syncSettingsAskDeleteData),
+        item(_AccountOption.deleteAccount, Icons.delete_forever_rounded,
+            t.syncSettingsDeleteAccount,
+            color: Colors.red.shade400),
+      ],
+    );
+  }
 }
 
 class _StorageBar extends StatefulWidget {

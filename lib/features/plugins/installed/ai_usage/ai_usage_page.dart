@@ -947,6 +947,14 @@ class _AiUsageBody extends StatelessWidget {
                 value: formatTokens(summary.totalTokens),
                 tooltip: t.aiUsageTotalTokensTooltip,
               ),
+              _SummaryChip(
+                label: t.aiUsageInput,
+                value: formatTokens(summary.inputTokens),
+              ),
+              _SummaryChip(
+                label: t.aiUsageOutput,
+                value: formatTokens(summary.outputTokens),
+              ),
               if (summary.cacheReadTokens > 0)
                 _SummaryChip(
                   label: t.aiUsageCacheReads,

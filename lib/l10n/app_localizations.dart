@@ -5591,6 +5591,102 @@ abstract class L {
   /// **'Tool'**
   String get assistantActivityTool;
 
+  /// No description provided for @assistantToolSearchedWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'searched the web'**
+  String get assistantToolSearchedWeb;
+
+  /// No description provided for @assistantToolSearchedNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'searched notes'**
+  String get assistantToolSearchedNotes;
+
+  /// No description provided for @assistantToolReadFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'read {count, plural, =1{a file} other{{count} files}}'**
+  String assistantToolReadFiles(int count);
+
+  /// No description provided for @assistantToolWroteNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'wrote {count, plural, =1{a note} other{{count} notes}}'**
+  String assistantToolWroteNotes(int count);
+
+  /// No description provided for @assistantToolCreatedFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'created {count, plural, =1{a file} other{{count} files}}'**
+  String assistantToolCreatedFiles(int count);
+
+  /// No description provided for @assistantToolEditedFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'edited {count, plural, =1{a file} other{{count} files}}'**
+  String assistantToolEditedFiles(int count);
+
+  /// No description provided for @assistantToolConvertedFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'converted {count, plural, =1{a file} other{{count} files}}'**
+  String assistantToolConvertedFiles(int count);
+
+  /// No description provided for @assistantToolSavedMemories.
+  ///
+  /// In en, this message translates to:
+  /// **'saved {count, plural, =1{a memory} other{{count} memories}}'**
+  String assistantToolSavedMemories(int count);
+
+  /// No description provided for @assistantToolInstalledPlugins.
+  ///
+  /// In en, this message translates to:
+  /// **'installed {count, plural, =1{a plugin} other{{count} plugins}}'**
+  String assistantToolInstalledPlugins(int count);
+
+  /// No description provided for @assistantToolMadeQrCodes.
+  ///
+  /// In en, this message translates to:
+  /// **'made {count, plural, =1{a QR code} other{{count} QR codes}}'**
+  String assistantToolMadeQrCodes(int count);
+
+  /// No description provided for @assistantToolUsedTools.
+  ///
+  /// In en, this message translates to:
+  /// **'used {count, plural, =1{a tool} other{{count} tools}}'**
+  String assistantToolUsedTools(int count);
+
+  /// No description provided for @assistantToolListSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get assistantToolListSeparator;
+
+  /// No description provided for @assistantToolElapsedSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s'**
+  String assistantToolElapsedSeconds(int seconds);
+
+  /// No description provided for @assistantToolElapsedMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}m {seconds}s'**
+  String assistantToolElapsedMinutes(int minutes, int seconds);
+
+  /// No description provided for @assistantToolShowSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Show steps'**
+  String get assistantToolShowSteps;
+
+  /// No description provided for @assistantToolHideSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide steps'**
+  String get assistantToolHideSteps;
+
   /// No description provided for @assistantPictureDrawing.
   ///
   /// In en, this message translates to:
@@ -31785,6 +31881,36 @@ abstract class L {
   /// **'{count, plural, =1{1 item} other{{count} items}}'**
   String groceriesItemCount(int count);
 
+  /// No description provided for @groceriesListCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 list} other{{count} lists}}'**
+  String groceriesListCount(int count);
+
+  /// No description provided for @groceriesStoreCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 store} other{{count} stores}}'**
+  String groceriesStoreCount(int count);
+
+  /// No description provided for @groceriesUnitPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} each'**
+  String groceriesUnitPrice(String price);
+
+  /// No description provided for @groceriesEmptyListHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on it yet'**
+  String get groceriesEmptyListHint;
+
+  /// No description provided for @groceriesOpenList.
+  ///
+  /// In en, this message translates to:
+  /// **'Open list'**
+  String get groceriesOpenList;
+
   /// No description provided for @groceriesDeleteListTitle.
   ///
   /// In en, this message translates to:
@@ -50303,11 +50429,17 @@ abstract class L {
   /// **'Any time'**
   String get financePotsAnyTime;
 
-  /// No description provided for @financePotsWithdrawNote.
+  /// No description provided for @financePotsWithdrawReason.
   ///
   /// In en, this message translates to:
-  /// **'Taken out of pot'**
-  String get financePotsWithdrawNote;
+  /// **'Reason (required)'**
+  String get financePotsWithdrawReason;
+
+  /// No description provided for @financePotsWithdrawReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a reason for the withdrawal.'**
+  String get financePotsWithdrawReasonRequired;
 
   /// No description provided for @financePotsMovedToNote.
   ///
@@ -52827,6 +52959,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Upgrade plan'**
   String get syncSettingsUpgradePlan;
+
+  /// No description provided for @syncSettingsWhatSyncsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Off by default, and encrypted with your password before it leaves this device.'**
+  String get syncSettingsWhatSyncsShort;
+
+  /// No description provided for @syncSettingsAlwaysSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Always synced'**
+  String get syncSettingsAlwaysSynced;
+
+  /// No description provided for @syncSettingsEnabledCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} on'**
+  String syncSettingsEnabledCount(int count, int total);
+
+  /// No description provided for @syncSettingsSlotsUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {limit} slots used'**
+  String syncSettingsSlotsUsed(int count, int limit);
+
+  /// No description provided for @syncSettingsNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No features match.'**
+  String get syncSettingsNoMatches;
+
+  /// No description provided for @syncSettingsAccountOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Account options'**
+  String get syncSettingsAccountOptions;
 
   /// No description provided for @syncSettingsStorage.
   ///
@@ -73600,6 +73768,66 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Couldn\'t read that file.'**
   String get iconPngUnreadable;
+
+  /// No description provided for @iconCompressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shrink this picture'**
+  String get iconCompressTitle;
+
+  /// No description provided for @iconCompressBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s {kb} KB and icons can be up to 350 KB. luma picked settings that fit; change anything you like, then use it. The picture never leaves this device.'**
+  String iconCompressBody(int kb);
+
+  /// No description provided for @iconCompressWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding settings that fit…'**
+  String get iconCompressWorking;
+
+  /// No description provided for @iconCompressSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get iconCompressSize;
+
+  /// No description provided for @iconCompressPixels.
+  ///
+  /// In en, this message translates to:
+  /// **'{px} px'**
+  String iconCompressPixels(int px);
+
+  /// No description provided for @iconCompressSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop to a square'**
+  String get iconCompressSquare;
+
+  /// No description provided for @iconCompressResult.
+  ///
+  /// In en, this message translates to:
+  /// **'{kb} KB of 350 KB'**
+  String iconCompressResult(int kb);
+
+  /// No description provided for @iconCompressOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Still too big. Try a smaller size or fewer colors.'**
+  String get iconCompressOver;
+
+  /// No description provided for @iconCompressUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this picture'**
+  String get iconCompressUse;
+
+  /// No description provided for @iconCompressFromConverter.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the file converter\'s image downscaler.'**
+  String get iconCompressFromConverter;
 
   /// No description provided for @assistantProjectIconChange.
   ///

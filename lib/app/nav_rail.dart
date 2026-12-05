@@ -12,6 +12,7 @@ import '../l10n/app_localizations.dart';
 import '../settings/ai_features.dart';
 import '../settings/settings_scope.dart';
 import '../theme/luma_theme.dart';
+import 'account_avatar.dart';
 import 'smooth_scroll.dart';
 
 /// A single destination shown in the [NavRail].
@@ -202,6 +203,7 @@ class _NavRailState extends State<NavRail> {
             destination: NavRail._accountDestination(t),
             selected: widget.selectedIndex == NavRail.accountIndex,
             onTap: () => widget.onSelect(NavRail.accountIndex),
+            leading: AccountAvatar(path: settings.avatarPath),
           ),
           const SizedBox(height: 8),
           _PlanBadge(plan: plan, onTap: () => widget.onSelect(NavRail.accountIndex)),
@@ -489,11 +491,15 @@ class _RailButton extends StatefulWidget {
     required this.destination,
     required this.selected,
     required this.onTap,
+    this.leading,
   });
 
   final NavDestination destination;
   final bool selected;
   final VoidCallback onTap;
+
+  /// Shown in place of the destination's icon when set.
+  final Widget? leading;
 
   @override
   State<_RailButton> createState() => _RailButtonState();
@@ -601,7 +607,8 @@ class _RailButtonState extends State<_RailButton>
                         ),
                   child: ScaleTransition(
                     scale: _scale,
-                    child: Icon(widget.destination.icon, color: fg, size: 24),
+                    child: widget.leading ??
+                        Icon(widget.destination.icon, color: fg, size: 24),
                   ),
                 ),
               ),

@@ -3212,6 +3212,130 @@ class LEs extends L {
   String get assistantActivityTool => 'Herramienta';
 
   @override
+  String get assistantToolSearchedWeb => 'buscó en la web';
+
+  @override
+  String get assistantToolSearchedNotes => 'buscó en las notas';
+
+  @override
+  String assistantToolReadFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count archivos',
+      one: 'un archivo',
+    );
+    return 'leyó $_temp0';
+  }
+
+  @override
+  String assistantToolWroteNotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notas',
+      one: 'una nota',
+    );
+    return 'escribió $_temp0';
+  }
+
+  @override
+  String assistantToolCreatedFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count archivos',
+      one: 'un archivo',
+    );
+    return 'creó $_temp0';
+  }
+
+  @override
+  String assistantToolEditedFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count archivos',
+      one: 'un archivo',
+    );
+    return 'editó $_temp0';
+  }
+
+  @override
+  String assistantToolConvertedFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count archivos',
+      one: 'un archivo',
+    );
+    return 'convirtió $_temp0';
+  }
+
+  @override
+  String assistantToolSavedMemories(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recuerdos',
+      one: 'un recuerdo',
+    );
+    return 'guardó $_temp0';
+  }
+
+  @override
+  String assistantToolInstalledPlugins(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count plugins',
+      one: 'un plugin',
+    );
+    return 'instaló $_temp0';
+  }
+
+  @override
+  String assistantToolMadeQrCodes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count códigos QR',
+      one: 'un código QR',
+    );
+    return 'creó $_temp0';
+  }
+
+  @override
+  String assistantToolUsedTools(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count herramientas',
+      one: 'una herramienta',
+    );
+    return 'usó $_temp0';
+  }
+
+  @override
+  String get assistantToolListSeparator => ', ';
+
+  @override
+  String assistantToolElapsedSeconds(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String assistantToolElapsedMinutes(int minutes, int seconds) {
+    return '$minutes min $seconds s';
+  }
+
+  @override
+  String get assistantToolShowSteps => 'Mostrar pasos';
+
+  @override
+  String get assistantToolHideSteps => 'Ocultar pasos';
+
+  @override
   String get assistantPictureDrawing => 'Dibujando tu imagen…';
 
   @override
@@ -19547,6 +19671,39 @@ class LEs extends L {
   }
 
   @override
+  String groceriesListCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count listas',
+      one: '1 lista',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groceriesStoreCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tiendas',
+      one: '1 tienda',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groceriesUnitPrice(String price) {
+    return '$price c/u';
+  }
+
+  @override
+  String get groceriesEmptyListHint => 'Todavía no hay nada';
+
+  @override
+  String get groceriesOpenList => 'Abrir lista';
+
+  @override
   String groceriesDeleteListTitle(String name) {
     return '¿Eliminar «$name»?';
   }
@@ -31328,7 +31485,11 @@ class LEs extends L {
   String get financePotsAnyTime => 'En cualquier momento';
 
   @override
-  String get financePotsWithdrawNote => 'Retirado del bote';
+  String get financePotsWithdrawReason => 'Motivo (obligatorio)';
+
+  @override
+  String get financePotsWithdrawReasonRequired =>
+      'Introduce un motivo para la retirada.';
 
   @override
   String financePotsMovedToNote(String name) {
@@ -32965,6 +33126,29 @@ class LEs extends L {
 
   @override
   String get syncSettingsUpgradePlan => 'Mejorar plan';
+
+  @override
+  String get syncSettingsWhatSyncsShort =>
+      'Desactivado por defecto y cifrado con tu contraseña antes de salir de este dispositivo.';
+
+  @override
+  String get syncSettingsAlwaysSynced => 'Siempre sincronizado';
+
+  @override
+  String syncSettingsEnabledCount(int count, int total) {
+    return '$count de $total activados';
+  }
+
+  @override
+  String syncSettingsSlotsUsed(int count, int limit) {
+    return '$count de $limit espacios usados';
+  }
+
+  @override
+  String get syncSettingsNoMatches => 'Ninguna función coincide.';
+
+  @override
+  String get syncSettingsAccountOptions => 'Opciones de la cuenta';
 
   @override
   String get syncSettingsStorage => 'Almacenamiento';
@@ -45270,6 +45454,44 @@ class LEs extends L {
 
   @override
   String get iconPngUnreadable => 'No se pudo leer ese archivo.';
+
+  @override
+  String get iconCompressTitle => 'Reducir esta imagen';
+
+  @override
+  String iconCompressBody(int kb) {
+    return 'Pesa $kb KB y los iconos pueden tener hasta 350 KB. luma eligió ajustes que encajan; cambia lo que quieras y luego úsala. La imagen nunca sale de este dispositivo.';
+  }
+
+  @override
+  String get iconCompressWorking => 'Buscando ajustes que encajen…';
+
+  @override
+  String get iconCompressSize => 'Tamaño';
+
+  @override
+  String iconCompressPixels(int px) {
+    return '$px px';
+  }
+
+  @override
+  String get iconCompressSquare => 'Recortar en cuadrado';
+
+  @override
+  String iconCompressResult(int kb) {
+    return '$kb KB de 350 KB';
+  }
+
+  @override
+  String get iconCompressOver =>
+      'Sigue siendo demasiado grande. Prueba un tamaño menor o menos colores.';
+
+  @override
+  String get iconCompressUse => 'Usar esta imagen';
+
+  @override
+  String get iconCompressFromConverter =>
+      'Usa el reductor de imágenes del conversor de archivos.';
 
   @override
   String get assistantProjectIconChange => 'Cambiar icono';

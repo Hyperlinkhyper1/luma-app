@@ -3043,6 +3043,76 @@ class LZh extends L {
   String get assistantActivityTool => '工具';
 
   @override
+  String get assistantToolSearchedWeb => '搜索了网络';
+
+  @override
+  String get assistantToolSearchedNotes => '搜索了笔记';
+
+  @override
+  String assistantToolReadFiles(int count) {
+    return '读取了 $count 个文件';
+  }
+
+  @override
+  String assistantToolWroteNotes(int count) {
+    return '写了 $count 条笔记';
+  }
+
+  @override
+  String assistantToolCreatedFiles(int count) {
+    return '创建了 $count 个文件';
+  }
+
+  @override
+  String assistantToolEditedFiles(int count) {
+    return '编辑了 $count 个文件';
+  }
+
+  @override
+  String assistantToolConvertedFiles(int count) {
+    return '转换了 $count 个文件';
+  }
+
+  @override
+  String assistantToolSavedMemories(int count) {
+    return '保存了 $count 条记忆';
+  }
+
+  @override
+  String assistantToolInstalledPlugins(int count) {
+    return '安装了 $count 个插件';
+  }
+
+  @override
+  String assistantToolMadeQrCodes(int count) {
+    return '生成了 $count 个二维码';
+  }
+
+  @override
+  String assistantToolUsedTools(int count) {
+    return '使用了 $count 个工具';
+  }
+
+  @override
+  String get assistantToolListSeparator => '，';
+
+  @override
+  String assistantToolElapsedSeconds(int seconds) {
+    return '$seconds 秒';
+  }
+
+  @override
+  String assistantToolElapsedMinutes(int minutes, int seconds) {
+    return '$minutes 分 $seconds 秒';
+  }
+
+  @override
+  String get assistantToolShowSteps => '显示步骤';
+
+  @override
+  String get assistantToolHideSteps => '隐藏步骤';
+
+  @override
   String get assistantPictureDrawing => '正在绘制图片…';
 
   @override
@@ -18438,6 +18508,37 @@ class LZh extends L {
   }
 
   @override
+  String groceriesListCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个清单',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groceriesStoreCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 家商店',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groceriesUnitPrice(String price) {
+    return '每件 $price';
+  }
+
+  @override
+  String get groceriesEmptyListHint => '还没有商品';
+
+  @override
+  String get groceriesOpenList => '打开清单';
+
+  @override
   String groceriesDeleteListTitle(String name) {
     return '删除“$name”？';
   }
@@ -29533,7 +29634,10 @@ class LZh extends L {
   String get financePotsAnyTime => '任何时间';
 
   @override
-  String get financePotsWithdrawNote => '从储蓄罐取出';
+  String get financePotsWithdrawReason => '原因（必填）';
+
+  @override
+  String get financePotsWithdrawReasonRequired => '请输入取款原因。';
 
   @override
   String financePotsMovedToNote(String name) {
@@ -31082,6 +31186,28 @@ class LZh extends L {
 
   @override
   String get syncSettingsUpgradePlan => '升级套餐';
+
+  @override
+  String get syncSettingsWhatSyncsShort => '默认关闭，离开此设备前会用你的密码加密。';
+
+  @override
+  String get syncSettingsAlwaysSynced => '始终同步';
+
+  @override
+  String syncSettingsEnabledCount(int count, int total) {
+    return '已开启 $count/$total';
+  }
+
+  @override
+  String syncSettingsSlotsUsed(int count, int limit) {
+    return '已用 $count/$limit 个名额';
+  }
+
+  @override
+  String get syncSettingsNoMatches => '没有匹配的功能。';
+
+  @override
+  String get syncSettingsAccountOptions => '账户选项';
 
   @override
   String get syncSettingsStorage => '存储空间';
@@ -42729,6 +42855,42 @@ class LZh extends L {
 
   @override
   String get iconPngUnreadable => '无法读取该文件。';
+
+  @override
+  String get iconCompressTitle => '压缩这张图片';
+
+  @override
+  String iconCompressBody(int kb) {
+    return '它有 $kb KB，图标最大 350 KB。luma 已选好合适的设置；可随意调整，然后使用。图片不会离开此设备。';
+  }
+
+  @override
+  String get iconCompressWorking => '正在寻找合适的设置…';
+
+  @override
+  String get iconCompressSize => '尺寸';
+
+  @override
+  String iconCompressPixels(int px) {
+    return '$px px';
+  }
+
+  @override
+  String get iconCompressSquare => '裁剪为正方形';
+
+  @override
+  String iconCompressResult(int kb) {
+    return '$kb KB / 350 KB';
+  }
+
+  @override
+  String get iconCompressOver => '仍然太大。请尝试更小的尺寸或更少的颜色。';
+
+  @override
+  String get iconCompressUse => '使用这张图片';
+
+  @override
+  String get iconCompressFromConverter => '使用文件转换器的图片压缩工具。';
 
   @override
   String get assistantProjectIconChange => '更换图标';

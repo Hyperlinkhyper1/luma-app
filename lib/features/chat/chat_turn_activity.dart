@@ -48,6 +48,9 @@ sealed class ChatTurnActivity {
                 memoryTitle: entry['memoryTitle'] is String
                     ? entry['memoryTitle'] as String
                     : null,
+                detail: entry['detail'] is String
+                    ? entry['detail'] as String
+                    : null,
               ),
       ];
     } on FormatException {
@@ -71,6 +74,8 @@ final class ChatToolActivity extends ChatTurnActivity {
     this.state, {
     this.memoryScope,
     this.memoryTitle,
+    this.detail,
+    this.startedAt,
   });
 
   final String name;
@@ -78,11 +83,55 @@ final class ChatToolActivity extends ChatTurnActivity {
   final String? memoryScope;
   final String? memoryTitle;
 
+  /// What the call acted on, such as a search query or a file name, shown
+  /// beside the tool's label.
+  final String? detail;
+
+  /// When a running call began, for the live elapsed time. Not persisted.
+  final DateTime? startedAt;
+
+  static const _detailKeys = [
+    'query',
+    'title',
+    'file_name',
+    'name',
+    'plugin_id',
+    'destination',
+    'url',
+  ];
+
+  static const _maxDetailLength = 80;
+
+  /// A one-line description of what a call acted on: a readable name from
+  /// the result when the tool reports one, otherwise the first telling
+  /// input field.
+  static String? detailOf(
+    Map<String, dynamic> input, [
+    Map<String, dynamic>? result,
+  ]) {
+    for (final source in [?result, input]) {
+      final keys = identical(source, result)
+          ? const ['file_name', 'name']
+          : _detailKeys;
+      for (final key in keys) {
+        final value = source[key];
+        if (value is! String) continue;
+        final line = value.trim().split(RegExp(r'\s*\n\s*')).first;
+        if (line.isEmpty) continue;
+        return line.length <= _maxDetailLength
+            ? line
+            : '${line.substring(0, _maxDetailLength - 1)}…';
+      }
+    }
+    return null;
+  }
+
   @override
   Map<String, String> toJson() => {
     'tool': name,
     'state': state.name,
     'memoryScope': ?memoryScope,
     'memoryTitle': ?memoryTitle,
+    'detail': ?detail,
   };
 }
