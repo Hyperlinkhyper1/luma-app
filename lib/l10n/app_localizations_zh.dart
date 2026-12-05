@@ -12767,6 +12767,12 @@ class LZh extends L {
   String get aiLeaderboardGraphLogScale => '对数刻度';
 
   @override
+  String get aiLeaderboardGraphFrontier => '成本与性能前沿';
+
+  @override
+  String get aiLeaderboardGraphFrontierHelp => '每一级阶梯表示该预算内可获得的最佳性能。';
+
+  @override
   String aiLeaderboardGraphPlotted(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

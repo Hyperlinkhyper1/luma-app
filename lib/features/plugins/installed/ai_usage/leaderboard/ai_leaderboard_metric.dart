@@ -30,6 +30,19 @@ enum AiMetric {
   /// tiles — for price and latency, less is more.
   final bool higherIsBetter;
 
+  bool get isPrice => baseUnit == r'$/M';
+
+  bool get isPerformance => switch (this) {
+        AiMetric.llmStats ||
+        AiMetric.reasoning ||
+        AiMetric.math ||
+        AiMetric.codeArena ||
+        AiMetric.speed ||
+        AiMetric.latency =>
+          true,
+        _ => false,
+      };
+
   String get label => switch (this) {
         AiMetric.llmStats => currentL.aiLeaderboardMetricIntelligence,
         AiMetric.reasoning => currentL.aiLeaderboardMetricReasoning,
@@ -134,6 +147,9 @@ List<({AiModel model, double x, double y})> pointsFor(
           if (y.valueOf(m) case final yv?)
             // A log axis cannot place a zero or a negative, so those models
             // drop out of the plot for as long as the toggle is on.
-            if (!(logX && xv <= 0) && !(logY && yv <= 0))
+            if (xv.isFinite &&
+                yv.isFinite &&
+                !(logX && xv <= 0) &&
+                !(logY && yv <= 0))
               (model: m, x: xv, y: yv),
     ];

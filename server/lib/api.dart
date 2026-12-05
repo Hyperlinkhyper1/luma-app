@@ -25,6 +25,8 @@ import 'ai_preferred.dart';
 import 'ai_price_guard.dart';
 import 'preview_render.dart';
 import 'ai_usage_store.dart';
+import 'azure_continuation.dart';
+import 'azure_foundry_models.dart';
 import 'benchmark_cost.dart';
 import 'benchmark_reports.dart';
 import 'benchmark_votes.dart';
@@ -12092,7 +12094,7 @@ syncToolbar();
         await benchmarkUpstreamModels(config, AiUpstream.openai);
     final ollamaModels =
         await benchmarkUpstreamModels(config, AiUpstream.ollama);
-    final azureDeployments = await azureFoundryDeployments(config);
+    final azureModels = await azureFoundryModels(config);
     final stats = _adminStatsJson();
     final serverStorage = await _measureLumaStorage();
     // Accounts waiting for approval float to the top: with the default
@@ -12688,7 +12690,7 @@ syncToolbar();
         '<button class="tab-btn" data-tab="tests">Tests</button>'
         '<button class="tab-btn" data-tab="control">Maintenance</button>'
         '</div>'
-        '${_adminAssistantPanel(googleModels, mistralModels, openAiModels: openAiModels, ollamaModels: ollamaModels, azureDeployments: azureDeployments)}'
+        '${_adminAssistantPanel(googleModels, mistralModels, openAiModels: openAiModels, ollamaModels: ollamaModels, azureModels: azureModels)}'
         '${AdminDatabases.html}'
         '<div class="tab-panel" id="panel-users">'
         '<div class="card table-card users-table-card">'
@@ -13064,7 +13066,7 @@ syncToolbar();
       List<String> googleModels, List<String> mistralModels,
       {List<String> openAiModels = const [],
       List<String> ollamaModels = const [],
-      List<(String, String?)> azureDeployments = const []}) {
+      List<AzureFoundryModel> azureModels = const []}) {
     final configured = config.configuredAiUpstreams;
     String esc(String s) => _htmlEscape(s);
 
@@ -13155,19 +13157,20 @@ syncToolbar();
           ...modelStats(null, pricing: false),
           'name': id,
         },
-      // Azure lists deployments: the id is the deployment's name, priced
-      // by the OpenAI model behind it where there is one.
-      for (final (id, model) in azureDeployments)
+      // Azure: a deployment's id is its name, priced by the OpenAI model
+      // behind it where there is one; the rest of the resource's catalogue
+      // follows, marked not deployed.
+      for (final m in azureModels)
         {
           'upstream': 'azure',
-          'free': benchmarkModelIsFree(AiUpstream.azure, id),
-          'id': id,
-          ...modelStats(
-              isOpenAiModelName(model ?? id)
-                  ? catalogById['openai/${(model ?? id).toLowerCase()}']
-                  : null,
+          'free': benchmarkModelIsFree(AiUpstream.azure, m.id),
+          'id': m.id,
+          'deployed': m.deployed,
+          ...modelStats(catalogById[azureOpenRouterPriceId(m.model ?? m.id)],
               pricing: false),
-          'name': model == null || model == id ? id : '$id ($model)',
+          'name': m.model == null || m.model == m.id
+              ? m.id
+              : '${m.id} (${m.model})',
         },
     ];
     // JSON in a script element must not contain a literal closing tag.

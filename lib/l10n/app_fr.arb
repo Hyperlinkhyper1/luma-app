@@ -3450,6 +3450,8 @@
   "aiLeaderboardGraphHighlight": "MODÈLES EN ÉVIDENCE",
   "aiLeaderboardGraphHighlightHint": "Choisis des modèles à mettre en évidence sur le graphique.",
   "aiLeaderboardGraphLogScale": "Échelle logarithmique",
+  "aiLeaderboardGraphFrontier": "Frontière coût-performance",
+  "aiLeaderboardGraphFrontierHelp": "Chaque palier indique la meilleure performance disponible pour ce budget.",
   "aiLeaderboardGraphPlotted": "{count, plural, =1{1 modèle tracé} other{{count} modèles tracés}}",
   "aiLeaderboardTabTable": "Tableau",
   "aiLeaderboardTabGraph": "Graphique",

@@ -13676,6 +13676,13 @@ class LFr extends L {
   String get aiLeaderboardGraphLogScale => 'Échelle logarithmique';
 
   @override
+  String get aiLeaderboardGraphFrontier => 'Frontière coût-performance';
+
+  @override
+  String get aiLeaderboardGraphFrontierHelp =>
+      'Chaque palier indique la meilleure performance disponible pour ce budget.';
+
+  @override
   String aiLeaderboardGraphPlotted(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

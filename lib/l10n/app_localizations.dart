@@ -22068,6 +22068,18 @@ abstract class L {
   /// **'Log scale'**
   String get aiLeaderboardGraphLogScale;
 
+  /// No description provided for @aiLeaderboardGraphFrontier.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost–performance frontier'**
+  String get aiLeaderboardGraphFrontier;
+
+  /// No description provided for @aiLeaderboardGraphFrontierHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Each step shows the best performance available within that budget.'**
+  String get aiLeaderboardGraphFrontierHelp;
+
   /// No description provided for @aiLeaderboardGraphPlotted.
   ///
   /// In en, this message translates to:

@@ -13640,6 +13640,13 @@ class LEs extends L {
   String get aiLeaderboardGraphLogScale => 'Escala logarítmica';
 
   @override
+  String get aiLeaderboardGraphFrontier => 'Frontera coste-rendimiento';
+
+  @override
+  String get aiLeaderboardGraphFrontierHelp =>
+      'Cada escalón muestra el mejor rendimiento disponible para ese presupuesto.';
+
+  @override
   String aiLeaderboardGraphPlotted(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

@@ -13543,6 +13543,13 @@ class LEn extends L {
   String get aiLeaderboardGraphLogScale => 'Log scale';
 
   @override
+  String get aiLeaderboardGraphFrontier => 'Cost–performance frontier';
+
+  @override
+  String get aiLeaderboardGraphFrontierHelp =>
+      'Each step shows the best performance available within that budget.';
+
+  @override
   String aiLeaderboardGraphPlotted(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

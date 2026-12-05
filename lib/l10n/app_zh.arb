@@ -3450,6 +3450,8 @@
   "aiLeaderboardGraphHighlight": "高亮模型",
   "aiLeaderboardGraphHighlightHint": "选择要在图上突出显示的模型。",
   "aiLeaderboardGraphLogScale": "对数刻度",
+  "aiLeaderboardGraphFrontier": "成本与性能前沿",
+  "aiLeaderboardGraphFrontierHelp": "每一级阶梯表示该预算内可获得的最佳性能。",
   "aiLeaderboardGraphPlotted": "{count, plural, other{已绘制 {count} 个模型}}",
   "aiLeaderboardTabTable": "表格",
   "aiLeaderboardTabGraph": "图表",

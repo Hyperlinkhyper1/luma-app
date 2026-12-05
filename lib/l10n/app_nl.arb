@@ -3680,6 +3680,8 @@
   "aiLeaderboardGraphHighlight": "MODELLEN MARKEREN",
   "aiLeaderboardGraphHighlightHint": "Kies modellen om op de grafiek te markeren.",
   "aiLeaderboardGraphLogScale": "Logaritmische schaal",
+  "aiLeaderboardGraphFrontier": "Prijs-prestatiegrens",
+  "aiLeaderboardGraphFrontierHelp": "Elke stap toont de beste prestaties die binnen dat budget beschikbaar zijn.",
   "aiLeaderboardGraphPlotted": "{count, plural, =1{1 model getekend} other{{count} modellen getekend}}",
   "aiLeaderboardTabTable": "Tabel",
   "aiLeaderboardTabGraph": "Grafiek",

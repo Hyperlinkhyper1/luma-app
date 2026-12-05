@@ -37,23 +37,24 @@ class _AiLeaderboardTabState extends State<AiLeaderboardTab> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-          child: Row(
-            children: [
-              Flexible(
-                child: LumaSegmentedTabs(
-                  tabs: [
-                    t.aiLeaderboardTabTable,
-                    t.aiLeaderboardTabGraph,
-                    t.aiLeaderboardTabInsights,
-                  ],
-                  selectedIndex: _view.index,
-                  onSelect: (i) =>
-                      setState(() => _view = _LeaderboardView.values[i]),
+          child: LayoutBuilder(
+            builder: (context, constraints) => Row(
+              children: [
+                Expanded(
+                  child: LumaSegmentedTabs(
+                    tabs: [
+                      t.aiLeaderboardTabTable,
+                      t.aiLeaderboardTabGraph,
+                      t.aiLeaderboardTabInsights,
+                    ],
+                    selectedIndex: _view.index,
+                    onSelect: (i) =>
+                        setState(() => _view = _LeaderboardView.values[i]),
+                  ),
                 ),
-              ),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerRight,
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: constraints.maxWidth < 480 ? 108 : 148,
                   child: LumaGhostButton(
                     label: t.aiLeaderboardCompare,
                     icon: Icons.compare_arrows_rounded,
@@ -62,8 +63,8 @@ class _AiLeaderboardTabState extends State<AiLeaderboardTab> {
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         Container(

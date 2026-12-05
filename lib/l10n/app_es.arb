@@ -3450,6 +3450,8 @@
   "aiLeaderboardGraphHighlight": "RESALTAR MODELOS",
   "aiLeaderboardGraphHighlightHint": "Elige modelos para resaltarlos en el gráfico.",
   "aiLeaderboardGraphLogScale": "Escala logarítmica",
+  "aiLeaderboardGraphFrontier": "Frontera coste-rendimiento",
+  "aiLeaderboardGraphFrontierHelp": "Cada escalón muestra el mejor rendimiento disponible para ese presupuesto.",
   "aiLeaderboardGraphPlotted": "{count, plural, =1{1 modelo dibujado} other{{count} modelos dibujados}}",
   "aiLeaderboardTabTable": "Tabla",
   "aiLeaderboardTabGraph": "Gráfico",

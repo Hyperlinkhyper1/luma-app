@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../../../../app/widgets.dart';
@@ -10,6 +9,7 @@ import 'ai_leaderboard_format.dart';
 import 'ai_leaderboard_sort.dart';
 import 'ai_model.dart';
 import 'ai_model_detail_page.dart';
+import 'vendor_logos.dart';
 
 /// The Leaderboard's **Table** view: every model the luma server knows
 /// about, ranked, with the ratings and the running costs side by side.
@@ -164,18 +164,15 @@ class _AiLeaderboardTableViewState extends State<AiLeaderboardTableView> {
                             ),
                           )
                         : narrow
-                            ? _LeaderboardCards(
-                                rows: rows,
-                                vertical: _vertical,
-                              )
-                            : _LeaderboardTable(
-                                rows: rows,
-                                sortBy: _sortBy,
-                                descending: _descending,
-                                onSort: _sort,
-                                vertical: _vertical,
-                                horizontal: _horizontal,
-                              ),
+                        ? _LeaderboardCards(rows: rows, vertical: _vertical)
+                        : _LeaderboardTable(
+                            rows: rows,
+                            sortBy: _sortBy,
+                            descending: _descending,
+                            onSort: _sort,
+                            vertical: _vertical,
+                            horizontal: _horizontal,
+                          ),
                   ),
                 ],
               ),
@@ -246,32 +243,35 @@ class _FilterBar extends StatelessWidget {
                 : 240,
             height: 38,
             child: TextField(
-            controller: search,
-            onChanged: onSearchChanged,
-            style: TextStyle(color: luma.textPrimary, fontSize: 13),
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: t.aiLeaderboardTableSearchHint,
-              hintStyle: TextStyle(color: luma.textMuted, fontSize: 13),
-              prefixIcon:
-                  Icon(Icons.search_rounded, size: 18, color: luma.textMuted),
-              filled: true,
-              fillColor: luma.surface,
-              contentPadding: const EdgeInsets.symmetric(vertical: 8),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(9),
-                borderSide: BorderSide(color: luma.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(9),
-                borderSide: BorderSide(color: luma.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(9),
-                borderSide: BorderSide(color: luma.accent),
+              controller: search,
+              onChanged: onSearchChanged,
+              style: TextStyle(color: luma.textPrimary, fontSize: 13),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: t.aiLeaderboardTableSearchHint,
+                hintStyle: TextStyle(color: luma.textMuted, fontSize: 13),
+                prefixIcon: Icon(
+                  Icons.search_rounded,
+                  size: 18,
+                  color: luma.textMuted,
+                ),
+                filled: true,
+                fillColor: luma.surface,
+                contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(9),
+                  borderSide: BorderSide(color: luma.border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(9),
+                  borderSide: BorderSide(color: luma.border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(9),
+                  borderSide: BorderSide(color: luma.accent),
+                ),
               ),
             ),
-          ),
           ),
           _VendorMenu(vendors: vendors, selected: vendor, onSelect: onVendor),
           if (sortBy != null)
@@ -294,15 +294,27 @@ class _FilterBar extends StatelessWidget {
             label: t.aiLeaderboardTableDetailed,
             tooltip: t.aiLeaderboardTableDetailedTooltip,
           ),
-          Text(
-            shown == total
-                ? (detailed
-                    ? t.aiLeaderboardTableVariantsCount(total)
-                    : t.aiLeaderboardTableModelsCount(total))
-                : (detailed
-                    ? t.aiLeaderboardTableShownOfVariants(shown, total)
-                    : t.aiLeaderboardTableShownOfModels(shown, total)),
-            style: TextStyle(color: luma.textMuted, fontSize: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+            decoration: BoxDecoration(
+              color: luma.accentSubtle,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              shown == total
+                  ? (detailed
+                        ? t.aiLeaderboardTableVariantsCount(total)
+                        : t.aiLeaderboardTableModelsCount(total))
+                  : (detailed
+                        ? t.aiLeaderboardTableShownOfVariants(shown, total)
+                        : t.aiLeaderboardTableShownOfModels(shown, total)),
+              style: TextStyle(
+                color: luma.textPrimary,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
           ),
           // Refreshing is an operator action (the admin dashboard's
           // Maintenance tab), not something every client re-triggers — this
@@ -373,8 +385,7 @@ class _VendorMenu extends StatelessWidget {
       onSelected: (v) => onSelect(v == '' ? null : v),
       color: luma.surface,
       itemBuilder: (context) => [
-        PopupMenuItem(
-            value: '', child: Text(t.aiLeaderboardTableAllProviders)),
+        PopupMenuItem(value: '', child: Text(t.aiLeaderboardTableAllProviders)),
         for (final v in vendors)
           PopupMenuItem(value: v.key, child: Text(v.name)),
       ],
@@ -389,8 +400,10 @@ class _VendorMenu extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(label,
-                style: TextStyle(color: luma.textPrimary, fontSize: 13)),
+            Text(
+              label,
+              style: TextStyle(color: luma.textPrimary, fontSize: 13),
+            ),
             const SizedBox(width: 6),
             Icon(Icons.expand_more_rounded, size: 18, color: luma.textMuted),
           ],
@@ -436,8 +449,11 @@ class _ToggleChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon,
-                    size: 16, color: value ? luma.accent : luma.textMuted),
+                Icon(
+                  icon,
+                  size: 16,
+                  color: value ? luma.accent : luma.textMuted,
+                ),
                 const SizedBox(width: 7),
                 Text(
                   label,
@@ -545,9 +561,7 @@ class _SortMenu extends StatelessWidget {
 
 // ─── Table ──────────────────────────────────────────────────────────────────
 
-/// Under this width the table becomes a list of cards. Ten columns need about
-/// 1074px; anything on a phone would be reading them a column at a time
-/// through a sideways scroll, with the model name scrolled out of sight.
+/// Use cards on phones so the model name stays alongside its stats.
 const double _cardListBreakpoint = 640;
 
 /// Column widths, in the order the table renders them. Fixed rather than
@@ -558,15 +572,17 @@ const double _cardListBreakpoint = 640;
 ///
 /// These are the *minimums*; on a wide pane [_ColumnWidths.forWidth] grows
 /// them — see there for how the extra space is split.
-const double _wRank = 58;
+const double _wRank = 68;
 const double _wModel = 220;
-const double _wScore = 116;
-const double _wArena = 104;
-const double _wParams = 80;
-const double _wContext = 90;
+const double _wScore = 134;
+const double _wArena = 112;
+const double _wParams = 90;
+const double _wContext = 98;
 const double _wPrice = 96;
-const double _wLicense = 78;
-const double _tableWidth = _wRank +
+const double _wLicense = 88;
+const double _cellInset = 12;
+const double _tableWidth =
+    _wRank +
     _wModel +
     _wScore +
     _wArena +
@@ -609,7 +625,7 @@ class _ColumnWidths {
         price: _wPrice,
       );
     }
-    final modelGrowth = slack < _wModelMaxGrowth ? slack : _wModelMaxGrowth;
+    final modelGrowth = (slack * 0.38).clamp(0.0, _wModelMaxGrowth);
     final remaining = slack - modelGrowth;
     const flexBase = _wScore + _wArena + _wParams + _wContext + _wPrice;
     final scale = 1 + remaining / flexBase;
@@ -700,7 +716,7 @@ class _LeaderboardTable extends StatelessWidget {
                           // 324 rows today and growing with every model
                           // release — built lazily so scrolling stays smooth.
                           itemCount: rows.length,
-                          itemExtent: 52,
+                          itemExtent: 54,
                           itemBuilder: (context, i) => _ModelRow(
                             model: rows[i],
                             rank: i + 1,
@@ -763,9 +779,11 @@ class _ModelCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => AiModelDetailPage(modelId: model.id),
-        )),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => AiModelDetailPage(modelId: model.id),
+          ),
+        ),
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
           decoration: BoxDecoration(
@@ -790,6 +808,8 @@ class _ModelCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  _ModelVendorLogo(model: model),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -809,7 +829,10 @@ class _ModelCard extends StatelessWidget {
                           model.vendorName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+                          style: TextStyle(
+                            color: luma.textMuted,
+                            fontSize: 11.5,
+                          ),
                         ),
                       ],
                     ),
@@ -837,8 +860,9 @@ class _ModelCard extends StatelessWidget {
                 runSpacing: 6,
                 children: [
                   _CardScore(
-                      label: t.aiLeaderboardDetailRatingIntelligence,
-                      value: model.llmStatsIndex),
+                    label: t.aiLeaderboardDetailRatingIntelligence,
+                    value: model.llmStatsIndex,
+                  ),
                   _CardScore(
                     label: t.aiLeaderboardTableArena,
                     value: model.codeArena,
@@ -869,6 +893,21 @@ class _ModelCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ModelVendorLogo extends StatelessWidget {
+  const _ModelVendorLogo({required this.model});
+
+  final AiModel model;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: VendorLogo(
+      vendor: model.vendor,
+      vendorName: model.vendorName,
+      size: 28,
+    ),
+  );
 }
 
 /// One rating on a card: the label spelled out, since there is no column
@@ -916,9 +955,7 @@ class _CardScore extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Text(
-            v == null
-                ? '–'
-                : (format ?? (double x) => x.toStringAsFixed(1))(v),
+            v == null ? '–' : (format ?? (double x) => x.toStringAsFixed(1))(v),
             style: TextStyle(
               color: v == null ? luma.textMuted : luma.textPrimary,
               fontSize: 12.5,
@@ -948,61 +985,74 @@ class _HeaderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    return Container(
-      height: 44,
+    return Material(
       color: luma.rail,
-      child: Row(
-        children: [
-          _HeaderCell(
+      child: SizedBox(
+        height: 46,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _HeaderCell(
               column: AiLeaderboardColumn.rank,
               width: _wRank,
+              align: MainAxisAlignment.center,
               sortBy: sortBy,
               descending: descending,
-              onSort: onSort),
-          _HeaderCell(
+              onSort: onSort,
+            ),
+            _HeaderCell(
               column: AiLeaderboardColumn.name,
               width: widths.model,
-              align: TextAlign.left,
+              align: MainAxisAlignment.start,
               sortBy: sortBy,
               descending: descending,
-              onSort: onSort),
-          _HeaderCell(
+              onSort: onSort,
+            ),
+            _HeaderCell(
               column: AiLeaderboardColumn.llmStats,
               width: widths.score,
               sortBy: sortBy,
               descending: descending,
-              onSort: onSort),
-          _HeaderCell(
+              onSort: onSort,
+            ),
+            _HeaderCell(
               column: AiLeaderboardColumn.codeArena,
               width: widths.arena,
               sortBy: sortBy,
               descending: descending,
-              onSort: onSort),
-          _HeaderCell(
+              onSort: onSort,
+            ),
+            _HeaderCell(
               column: AiLeaderboardColumn.params,
               width: widths.params,
               sortBy: sortBy,
               descending: descending,
-              onSort: onSort),
-          _HeaderCell(
+              onSort: onSort,
+            ),
+            _HeaderCell(
               column: AiLeaderboardColumn.context,
               width: widths.context,
               sortBy: sortBy,
               descending: descending,
-              onSort: onSort),
-          _HeaderCell(
+              onSort: onSort,
+            ),
+            _HeaderCell(
               column: AiLeaderboardColumn.price,
               width: widths.price,
               sortBy: sortBy,
               descending: descending,
-              onSort: onSort),
-          _HeaderCell(
+              onSort: onSort,
+            ),
+            _HeaderCell(
               column: AiLeaderboardColumn.license,
               width: _wLicense,
+              align: MainAxisAlignment.center,
               sortBy: sortBy,
               descending: descending,
-              onSort: onSort),
-        ],
+              onSort: onSort,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1015,7 +1065,7 @@ class _HeaderCell extends StatelessWidget {
     required this.sortBy,
     required this.descending,
     required this.onSort,
-    this.align = TextAlign.right,
+    this.align = MainAxisAlignment.end,
   });
 
   final AiLeaderboardColumn column;
@@ -1023,13 +1073,18 @@ class _HeaderCell extends StatelessWidget {
   final AiLeaderboardColumn sortBy;
   final bool descending;
   final ValueChanged<AiLeaderboardColumn> onSort;
-  final TextAlign align;
+  final MainAxisAlignment align;
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
     final active = sortBy == column;
+    final indicator = Icon(
+      descending ? Icons.south_rounded : Icons.north_rounded,
+      size: 11,
+      color: luma.accent,
+    );
     return SizedBox(
       width: width,
       child: Tooltip(
@@ -1039,43 +1094,42 @@ class _HeaderCell extends StatelessWidget {
           // The sort state has to be announced, not just drawn as an arrow.
           label: active
               ? (descending
-                  ? t.aiLeaderboardTableSortedDescending(column.label)
-                  : t.aiLeaderboardTableSortedAscending(column.label))
+                    ? t.aiLeaderboardTableSortedDescending(column.label)
+                    : t.aiLeaderboardTableSortedAscending(column.label))
               : t.aiLeaderboardTableNotSorted(column.label),
           button: true,
-          child: InkWell(
-            onTap: () => onSort(column),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Row(
-                mainAxisAlignment: align == TextAlign.left
-                    ? MainAxisAlignment.start
-                    : MainAxisAlignment.end,
-                children: [
-                  Flexible(
-                    child: Text(
-                      column.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: active ? luma.textPrimary : luma.textMuted,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.4,
+          child: Ink(
+            color: active ? luma.accentSubtle : null,
+            child: InkWell(
+              onTap: () => onSort(column),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: _cellInset),
+                child: Row(
+                  mainAxisAlignment: align,
+                  children: [
+                    if (active && align == MainAxisAlignment.end) ...[
+                      indicator,
+                      const SizedBox(width: 4),
+                    ],
+                    Flexible(
+                      child: Text(
+                        column.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: active ? luma.textPrimary : luma.textSecondary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.4,
+                        ),
                       ),
                     ),
-                  ),
-                  if (active) ...[
-                    const SizedBox(width: 2),
-                    Icon(
-                      descending
-                          ? Icons.arrow_drop_down_rounded
-                          : Icons.arrow_drop_up_rounded,
-                      size: 16,
-                      color: luma.accent,
-                    ),
+                    if (active && align != MainAxisAlignment.end) ...[
+                      const SizedBox(width: 4),
+                      indicator,
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -1099,80 +1153,109 @@ class _ModelRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    return InkWell(
-      // The row's own decoration paints no fill, so the ink layer's hover
-      // highlight shows through — no MouseRegion or hover state of our own.
-      hoverColor: luma.accentSubtle,
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => AiModelDetailPage(modelId: model.id),
-      )),
-      child: Container(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: luma.border.withValues(alpha: 0.5))),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: _wRank,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Text(
-                '$rank',
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                  color: luma.textMuted,
-                  fontSize: 12,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+    return Material(
+      color: rank.isOdd
+          ? luma.surface
+          : Color.alphaBlend(
+              luma.surfaceHover.withValues(alpha: 0.28),
+              luma.surface,
+            ),
+      child: InkWell(
+        hoverColor: luma.accent.withValues(alpha: 0.11),
+        focusColor: luma.accentSubtle,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => AiModelDetailPage(modelId: model.id),
+          ),
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: luma.border.withValues(alpha: 0.5)),
+            ),
+          ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: _wRank,
+                child: Text(
+                  '$rank',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: luma.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
-            ),
-          ),
-          SizedBox(
-            width: widths.model,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    model.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: luma.textPrimary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
+              SizedBox(
+                width: widths.model,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: _cellInset),
+                  child: Row(
+                    children: [
+                      _ModelVendorLogo(model: model),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              model.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: luma.textPrimary,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              model.vendorName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: luma.textSecondary,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    model.vendorName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: luma.textMuted, fontSize: 11),
-                  ),
-                ],
+                ),
               ),
-            ),
+              _ScoreCell(value: model.llmStatsIndex, width: widths.score),
+              _NumberCell(
+                width: widths.arena,
+                text: model.codeArena?.round().toString(),
+              ),
+              _NumberCell(
+                width: widths.params,
+                text: formatParams(model.parametersB),
+              ),
+              _NumberCell(
+                width: widths.context,
+                text: formatTokens(model.contextTokens),
+              ),
+              _NumberCell(
+                width: widths.price,
+                text: formatPrice(model.avgPricePerM),
+                emphasized: true,
+              ),
+              _LicenseCell(model: model),
+            ],
           ),
-          _ScoreCell(value: model.llmStatsIndex, width: widths.score),
-          _NumberCell(
-            width: widths.arena,
-            text: model.codeArena?.round().toString(),
-          ),
-          _NumberCell(width: widths.params, text: formatParams(model.parametersB)),
-          _NumberCell(width: widths.context, text: formatTokens(model.contextTokens)),
-          _NumberCell(width: widths.price, text: formatPrice(model.avgPricePerM)),
-          _LicenseCell(model: model),
-        ],
-      ),
+        ),
       ),
     );
   }
 }
 
-/// One of the four rating columns. The number is always spelled out; the tint
-/// behind it is a secondary cue, never the only one.
+/// The intelligence score with a proportional visual indicator.
 class _ScoreCell extends StatelessWidget {
   const _ScoreCell({required this.value, required this.width});
 
@@ -1186,36 +1269,54 @@ class _ScoreCell extends StatelessWidget {
       return SizedBox(
         width: width,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Text('–',
-              textAlign: TextAlign.right,
-              style: TextStyle(color: luma.textMuted, fontSize: 13)),
+          padding: const EdgeInsets.symmetric(horizontal: _cellInset),
+          child: Text(
+            '–',
+            textAlign: TextAlign.right,
+            style: TextStyle(color: luma.textMuted, fontSize: 13),
+          ),
         ),
       );
     }
-    // Indices run 0–100 in practice but cluster in the upper half, so the
-    // tint is stretched over 30–80 to make the top of the board legible.
-    final t = ((value! - 30) / 50).clamp(0.0, 1.0);
+    final progress = (value! / 100).clamp(0.0, 1.0);
     return SizedBox(
       width: width,
       child: Align(
         alignment: Alignment.centerRight,
         child: Padding(
-          padding: const EdgeInsets.only(right: 10),
+          padding: const EdgeInsets.only(right: _cellInset),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
             decoration: BoxDecoration(
-              color: luma.accent.withValues(alpha: 0.10 + 0.22 * t),
-              borderRadius: BorderRadius.circular(6),
+              color: luma.accentSubtle,
+              borderRadius: BorderRadius.circular(7),
             ),
-            child: Text(
-              value!.toStringAsFixed(1),
-              style: TextStyle(
-                color: luma.textPrimary,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 30,
+                  child: ExcludeSemantics(
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 3,
+                      borderRadius: BorderRadius.circular(3),
+                      color: luma.accent,
+                      backgroundColor: luma.accent.withValues(alpha: 0.20),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  value!.toStringAsFixed(1),
+                  style: TextStyle(
+                    color: luma.textPrimary,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -1225,10 +1326,15 @@ class _ScoreCell extends StatelessWidget {
 }
 
 class _NumberCell extends StatelessWidget {
-  const _NumberCell({required this.width, required this.text});
+  const _NumberCell({
+    required this.width,
+    required this.text,
+    this.emphasized = false,
+  });
 
   final double width;
   final String? text;
+  final bool emphasized;
 
   @override
   Widget build(BuildContext context) {
@@ -1236,14 +1342,19 @@ class _NumberCell extends StatelessWidget {
     return SizedBox(
       width: width,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        padding: const EdgeInsets.symmetric(horizontal: _cellInset),
         child: Text(
           text ?? '–',
           textAlign: TextAlign.right,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            color: text == null ? luma.textMuted : luma.textSecondary,
+            color: text == null
+                ? luma.textMuted
+                : emphasized
+                ? luma.textPrimary
+                : luma.textSecondary,
+            fontWeight: emphasized ? FontWeight.w600 : FontWeight.w400,
             fontSize: 12.5,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
@@ -1256,8 +1367,8 @@ class _NumberCell extends StatelessWidget {
 String _licenceText(L t, AiModel model) => !model.openWeights
     ? t.aiLeaderboardDetailProprietary
     : model.licenseName == null
-        ? t.aiLeaderboardDetailOpenWeights
-        : t.aiLeaderboardDetailOpenWeightsLicensed(model.licenseName!);
+    ? t.aiLeaderboardDetailOpenWeights
+    : t.aiLeaderboardDetailOpenWeightsLicensed(model.licenseName!);
 
 /// Open padlock = the weights are downloadable. Icon plus a tooltip naming
 /// the licence, so the meaning never rests on the glyph alone.

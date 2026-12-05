@@ -1,7 +1,10 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/features/plugins/installed/ai_usage/leaderboard/ai_catalog_repository.dart';
 import 'package:luma/features/plugins/installed/ai_usage/leaderboard/ai_catalog_scope.dart';
+import 'package:luma/features/plugins/installed/ai_usage/leaderboard/ai_leaderboard_graph.dart';
+import 'package:luma/features/plugins/installed/ai_usage/leaderboard/ai_leaderboard_metric.dart';
 import 'package:luma/features/plugins/installed/ai_usage/leaderboard/ai_leaderboard_tab.dart';
 import 'package:luma/features/plugins/installed/ai_usage/leaderboard/ai_model.dart';
 import 'package:luma/features/plugins/installed/ai_usage/leaderboard/ai_model_detail_page.dart';
@@ -219,6 +222,93 @@ void main() {
         expect(priceBox.width, greaterThan(150));
       },
     );
+  });
+
+  testWidgets('plots only efficient models on the cost–performance frontier', (
+    tester,
+  ) async {
+    _desktopSurface(tester);
+    final catalog = AiCatalog(
+      models: [
+        ..._catalog.models,
+        const AiModel(
+          id: 'openai/dominated',
+          slug: 'dominated',
+          name: 'Dominated',
+          vendor: 'openai',
+          vendorName: 'OpenAI',
+          llmStatsIndex: 50,
+          inputPricePerM: 10,
+          outputPricePerM: 30,
+        ),
+      ],
+      news: [],
+      refreshedAt: null,
+    );
+    await tester.pumpWidget(
+      _wrap(const AiLeaderboardGraphView(), catalog: catalog),
+    );
+    await tester.pumpAndSettle();
+
+    ScatterChart scatter() => tester.widget(find.byType(ScatterChart));
+    List<FlSpot> frontier() => tester
+        .widget<LineChart>(find.byType(LineChart))
+        .data
+        .lineBarsData
+        .single
+        .spots;
+
+    expect(find.text('Cost–performance frontier'), findsOneWidget);
+    expect(scatter().data.scatterSpots, hasLength(3));
+    final [expensive, cheap, _] = scatter().data.scatterSpots;
+    expect(frontier(), [
+      FlSpot(cheap.x, cheap.y),
+      FlSpot(expensive.x, cheap.y),
+      FlSpot(expensive.x, expensive.y),
+    ]);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(frontier().first.x, scatter().data.scatterSpots[1].x);
+    expect(frontier().first.x, greaterThan(cheap.x));
+
+    final dropdowns = find.byType(DropdownButton<AiMetric>);
+    await tester.tap(dropdowns.last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Input Price').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(LineChart), findsNothing);
+
+    await tester.tap(dropdowns.first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Intelligence Index').last);
+    await tester.pumpAndSettle();
+    expect(frontier(), [
+      const FlSpot(59.7, 3),
+      const FlSpot(59.7, 5),
+      const FlSpot(63.1, 5),
+    ]);
+  });
+
+  testWidgets('the graph fits a phone width with its controls below', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_wrap(const AiLeaderboardGraphView()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cost–performance frontier'), findsOneWidget);
+    final scatter = tester.getRect(find.byType(ScatterChart));
+    final controls = tester.getRect(
+      find.byType(DropdownButton<AiMetric>).first,
+    );
+    expect(scatter.width, greaterThan(250));
+    expect(controls.top, greaterThan(scatter.bottom));
+    expect(tester.takeException(), isNull);
   });
 
   group('open source calculator', () {

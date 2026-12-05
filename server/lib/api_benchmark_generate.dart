@@ -162,6 +162,17 @@ class BenchmarkGenJob {
   /// a run that finally gives up still says what went wrong before.
   List<String> retryReasons = [];
 
+  /// The follow-up request the next stream sends on a small-quota Azure
+  /// deployment, or null for an attempt's first request; how many
+  /// follow-ups this attempt has sent; and the last one's output cap.
+  AzureContinuationPlan? continuation;
+  int continuations = 0;
+  int? continuationCap;
+
+  /// The `reasoning_effort` values the upstream listed when it refused the
+  /// one sent (empty: it refuses the field), or null before any refusal.
+  List<String>? acceptedEfforts;
+
   BenchmarkRateLimit? rateLimit;
   String? error;
   Map<String, Object> publish = const {};
@@ -209,6 +220,9 @@ class BenchmarkGenJob {
         'retryReason': retryReason,
         'retryAtMs': retryAtMs,
         'retryReasons': retryReasons,
+        'continuations': continuations,
+        'continuationLimit': kAzureMaxContinuations,
+        'continuationCap': continuationCap,
         'error': error,
         'hasOutput': hasOutput,
         'batch': batch,
@@ -362,13 +376,29 @@ Future<List<(String, String?)>> azureFoundryDeployments(
         extra: extra);
     if (res.statusCode == HttpStatus.ok) {
       _azureDeploymentCache = (DateTime.now(), list);
+      return list;
     }
-    return list;
+    return cached?.$2 ?? list;
   } catch (_) {
     return cached?.$2 ?? azureFoundryDeploymentsFrom(null, extra: extra);
   } finally {
     client.close(force: true);
   }
+}
+
+/// Every text-output model the server's Azure AI Foundry resource offers,
+/// for the Add benchmark dialog: its deployments first, which a run can use
+/// by name, then the rest of its model catalogue, which has to be deployed
+/// in the Foundry portal before a run on it can answer.
+Future<List<AzureFoundryModel>> azureFoundryModels(ServerConfig config) async {
+  final base = config.azureFoundryEndpoint;
+  final key = config.aiUpstreamKey(AiUpstream.azure);
+  final deployments = azureFoundryDeployments(config);
+  final catalog = base == null || key == null || key.isEmpty
+      ? Future.value(const <String>[])
+      : fetchAzureFoundryCatalog(
+          base, config.aiUpstreamAuthHeader(AiUpstream.azure));
+  return azureFoundryPickerModels(await deployments, await catalog);
 }
 
 extension BenchmarkGenerateApi on Api {
@@ -457,11 +487,24 @@ extension BenchmarkGenerateApi on Api {
       for (final job in active)
         if (usesFreeRoute(job)) job.route.model,
     };
+    // A small-quota Azure deployment runs one job at a time: two would
+    // share one minute's allowance and stall each other's continuations.
+    String? quotaKey(BenchmarkGenJob job) =>
+        job.route.upstream == AiUpstream.azure &&
+                azureTokenWindow(job.route.model) != null
+            ? job.route.model.toLowerCase()
+            : null;
+    final activeQuotaModels = <String>{
+      for (final job in active)
+        if (quotaKey(job) != null) quotaKey(job)!,
+    };
     for (final job in _benchmarkGenJobs) {
       if (available <= 0) break;
       if (job.status != 'running' || job.active) continue;
       if (usesFreeRoute(job) && !activeFreeModels.add(job.route.model))
         continue;
+      final quota = quotaKey(job);
+      if (quota != null && !activeQuotaModels.add(quota)) continue;
       job.active = true;
       if (job.batchId == null) {
         job.startedAtMs = DateTime.now().millisecondsSinceEpoch;
@@ -756,6 +799,8 @@ extension BenchmarkGenerateApi on Api {
             ? azureRateCappedMaxTokens(model, maxTokens, fullPrompt.length)
             : null;
         final jobAuto = auto && rateCap == null;
+        // Such a run continues past its cap first; a compact retry from
+        // scratch is the last resort when the continuations run out.
         jobs.add(BenchmarkGenJob(
           id: (idBase + jobs.length).toRadixString(36),
           kind: k,
@@ -767,7 +812,7 @@ extension BenchmarkGenerateApi on Api {
               reasoningEffort: effort.isEmpty ? null : effort),
           prompt: fullPrompt,
           maxTokens: rateCap ?? maxTokens,
-          autoCompact: jobAuto,
+          autoCompact: jobAuto || rateCap != null,
           startedAtMs: DateTime.now().millisecondsSinceEpoch,
           batchId: existingBatch.isEmpty ? null : existingBatch,
           provider: provider == null ? null : providerTag,
@@ -942,7 +987,7 @@ extension BenchmarkGenerateApi on Api {
   }
 
   Future<void> _runBenchmarkGen(BenchmarkGenJob job) async {
-    final acc = ChatStreamAccumulator();
+    final acc = ContinuedStreamAccumulator();
     try {
       if (job.batch) {
         await _runBenchmarkBatch(job, acc);
@@ -1020,7 +1065,7 @@ extension BenchmarkGenerateApi on Api {
   }
 
   Future<void> _runBenchmarkStream(
-      BenchmarkGenJob job, ChatStreamAccumulator acc) async {
+      BenchmarkGenJob job, ContinuedStreamAccumulator acc) async {
     final deadline =
         DateTime.fromMillisecondsSinceEpoch(job.startedAtMs).add(_totalTimeout);
     String? httpFailure;
@@ -1028,23 +1073,67 @@ extension BenchmarkGenerateApi on Api {
         job.httpStatus == HttpStatus.tooManyRequests ||
         acc.errorCode == HttpStatus.tooManyRequests ||
         acc.providerStatus == HttpStatus.tooManyRequests;
-    final (status, errorBody) = await retryBenchmarkCompacted(
-      acc,
-      () => retryBenchmarkStream(
+    bool canGo() => !job.stopRequested && DateTime.now().isBefore(deadline);
+    final quota = job.route.upstream == AiUpstream.azure
+        ? azureTokenWindow(job.route.model)
+        : null;
+    // On a small-quota deployment every request first waits for room in
+    // the minute; one whose prompt turns out bigger than estimated is
+    // charged its real size.
+    Future<(int, String)> send({required bool withMaxTokens}) async {
+      AzureQuotaCharge? charge;
+      if (quota != null) {
+        charge = await _awaitAzureQuota(job, quota, canGo);
+        if (charge == null) {
+          if (job.stopRequested) return (HttpStatus.ok, '');
+          throw TimeoutException(kBenchmarkTotalTimeout);
+        }
+      }
+      try {
+        return await _streamBenchmarkGen(job, acc,
+            withMaxTokens: withMaxTokens);
+      } finally {
+        if (charge != null) {
+          final real = acc.usage.inputTokens +
+              (job.continuation?.maxTokens ?? job.maxTokens);
+          if (real > charge.tokens) charge.tokens = real;
+        }
+      }
+    }
+
+    Future<(int, String)> stream() => retryBenchmarkStream(
         acc,
         () async {
           httpFailure = null;
-          var result = await _streamBenchmarkGen(job, acc,
-              withMaxTokens: job.outputCapSent);
+          var result = await send(withMaxTokens: job.outputCapSent);
+          // An Azure model that refuses the reasoning effort lists what it
+          // takes; the nearest of those (or none) gets one more try.
+          if (result.$1 == HttpStatus.badRequest &&
+              job.route.upstream == AiUpstream.azure &&
+              job.acceptedEfforts == null &&
+              !job.stopRequested) {
+            final choices = reasoningEffortChoicesFromError(result.$2);
+            if (choices != null) {
+              final sent = _benchmarkWireEffort(job);
+              job.acceptedEfforts = choices;
+              final next = _benchmarkWireEffort(job);
+              if (next != sent) {
+                stderr.writeln('[luma] benchmark ${job.sceneId}: '
+                    'reasoning_effort $sent refused, retrying with '
+                    '${next ?? 'none sent'}');
+                result = await send(withMaxTokens: job.outputCapSent);
+              }
+            }
+          }
           // Some models cap output below what was asked and refuse the request
           // outright; their own maximum is the next best thing.
           if (result.$1 == HttpStatus.badRequest &&
-              acc.contentChars == 0 &&
+              acc.contentChars == acc.carriedChars &&
               RegExp(r'max[_ ]?(output[_ ]?)?tokens|max_completion',
                       caseSensitive: false)
                   .hasMatch(result.$2) &&
               !job.stopRequested) {
-            result = await _streamBenchmarkGen(job, acc, withMaxTokens: false);
+            result = await send(withMaxTokens: false);
           }
           if (result.$1 != HttpStatus.ok) {
             httpFailure = _benchmarkUpstreamError(job, result.$1, result.$2);
@@ -1089,13 +1178,73 @@ extension BenchmarkGenerateApi on Api {
           job.priorInputTokens += acc.usage.inputTokens;
           job.priorOutputTokens += acc.usage.outputTokens;
           job.priorTotalTokens += acc.usage.totalTokens;
-          job.chars = 0;
+          job.chars = acc.carriedChars;
           job.reasoningChars = 0;
           job.tokens = job.priorTotalTokens;
           job.outputTokens = job.priorOutputTokens;
           job.httpStatus = null;
         },
-      ),
+      );
+
+    // Past a small quota's cap the reply is continued in follow-up requests
+    // rather than started over; each attempt begins a fresh chain.
+    Future<(int, String)> attempt() async {
+      if (quota == null) return stream();
+      job.continuation = null;
+      job.continuations = 0;
+      job.continuationCap = null;
+      acc.restartChain();
+      return runBenchmarkContinuations(
+        acc,
+        stream,
+        succeeded: (result) => result.$1 == HttpStatus.ok,
+        canContinue: canGo,
+        plan: (written) => planAzureContinuation(
+          prompt: benchmarkAutoCompactPrompt(job.prompt, job.compactAttempt,
+              overthought: job.overthought),
+          written: written,
+          tokensPerMinute: quota.tokensPerMinute,
+        ),
+        beforeContinue: (plan, number) async {
+          job.client?.close(force: true);
+          job.client = null;
+          await _saveBenchmarkGenOutput(job, acc.content);
+          try {
+            await recordBenchmarkGenerationUsage(
+                aiUsage, store.userIdByEmail, job.route, acc.usage);
+          } catch (error) {
+            stderr.writeln('[luma] benchmark usage recording failed: $error');
+          }
+          job.priorInputTokens += acc.usage.inputTokens;
+          job.priorOutputTokens += acc.usage.outputTokens;
+          job.priorTotalTokens += acc.usage.totalTokens;
+          job.continuation = plan;
+          job.continuations = number;
+          job.continuationCap = plan.maxTokens;
+          job.chars = plan.carried.length;
+          job.reasoningChars = 0;
+          job.tokens = job.priorTotalTokens;
+          job.outputTokens = job.priorOutputTokens;
+          job.httpStatus = null;
+          stderr.writeln('[luma] benchmark ${job.sceneId}: output limit with '
+              'the page open; continuation $number with a '
+              '${plan.maxTokens}-token cap and ${plan.tailChars} chars of '
+              'context');
+          return true;
+        },
+        onFailed: (result, number) {
+          job.retryReasons = [
+            ...job.retryReasons,
+            'Continuation $number failed: '
+                '${acc.error ?? httpFailure ?? 'HTTP ${result.$1}'}',
+          ];
+        },
+      );
+    }
+
+    final (status, errorBody) = await retryBenchmarkCompacted(
+      acc,
+      attempt,
       autoCompact: job.autoCompact,
       attempt: () => job.compactAttempt,
       canRetry: () => !job.stopRequested && DateTime.now().isBefore(deadline),
@@ -1168,14 +1317,18 @@ extension BenchmarkGenerateApi on Api {
   Map<String, dynamic> _benchmarkRequestBody(BenchmarkGenJob job,
       {required bool stream, required bool withMaxTokens}) {
     final route = job.route;
-    final effort = job.effort;
+    final effort = route.upstream == AiUpstream.openrouter
+        ? job.effort
+        : _benchmarkWireEffort(job);
+    final piece = job.continuation;
     return {
       if (stream) 'model': route.model,
       'messages': [
         {
           'role': 'user',
-          'content': benchmarkAutoCompactPrompt(job.prompt, job.compactAttempt,
-              overthought: job.overthought)
+          'content': piece?.prompt ??
+              benchmarkAutoCompactPrompt(job.prompt, job.compactAttempt,
+                  overthought: job.overthought)
         },
       ],
       if (stream) 'stream': true,
@@ -1191,7 +1344,7 @@ extension BenchmarkGenerateApi on Api {
                 route.upstream == AiUpstream.azure &&
                     isOpenAiModelName(route.model)
             ? 'max_completion_tokens'
-            : 'max_tokens': job.maxTokens,
+            : 'max_tokens': piece?.maxTokens ?? job.maxTokens,
       if (effort != null && route.upstream == AiUpstream.openrouter)
         'reasoning': effort == 'none' ? {'enabled': false} : {'effort': effort},
       if (effort != null && route.upstream != AiUpstream.openrouter)
@@ -1199,6 +1352,47 @@ extension BenchmarkGenerateApi on Api {
       if (job.provider != null)
         'provider': benchmarkProviderRouting(job.provider!),
     };
+  }
+
+  /// The `reasoning_effort` [job]'s next request sends on a key other than
+  /// OpenRouter's, or null to leave it out. An Azure deployment gets the
+  /// nearest value it accepts, and a follow-up request thinks at low.
+  String? _benchmarkWireEffort(BenchmarkGenJob job) {
+    final route = job.route;
+    if (route.upstream != AiUpstream.azure) return job.effort;
+    final effort = job.continuation == null
+        ? job.effort
+        : azureContinuationEffort(job.effort);
+    return azureReasoningEffort(route.model, effort,
+        accepted: job.acceptedEfforts);
+  }
+
+  /// Waits until [window] has room for [job]'s next request (its prompt
+  /// estimate plus its output cap), then charges it. Null when the run was
+  /// stopped or passed its deadline while waiting.
+  Future<AzureQuotaCharge?> _awaitAzureQuota(BenchmarkGenJob job,
+      AzureTokenWindow window, bool Function() canGo) async {
+    final body = _benchmarkRequestBody(job, stream: true, withMaxTokens: true);
+    final content =
+        ((body['messages'] as List).first as Map)['content'] as String;
+    final tokens = azurePromptTokens(content.length) +
+        (job.continuation?.maxTokens ?? job.maxTokens);
+    var wait = window.waitFor(tokens, DateTime.now());
+    if (wait > Duration.zero) {
+      job.phase = 'pacing';
+      job.retryAtMs = DateTime.now().add(wait).millisecondsSinceEpoch;
+      stderr.writeln('[luma] benchmark ${job.sceneId}: waiting '
+          '${wait.inSeconds}s for room in ${job.route.model}\'s '
+          '${window.tokensPerMinute} tokens a minute');
+      while (canGo() && wait > Duration.zero) {
+        await Future<void>.delayed(
+            wait < const Duration(seconds: 1) ? wait : const Duration(seconds: 1));
+        wait = window.waitFor(tokens, DateTime.now());
+      }
+      job.retryAtMs = null;
+    }
+    if (!canGo()) return null;
+    return window.charge(tokens, DateTime.now());
   }
 
   /// Submits [job] as a one-request OpenRouter batch, or picks up the one
@@ -1465,6 +1659,10 @@ extension BenchmarkGenerateApi on Api {
   }
 
   String _benchmarkUpstreamError(BenchmarkGenJob job, int status, String body) {
+    final undeployed = job.route.upstream == AiUpstream.azure
+        ? azureDeploymentNotFoundReason(job.route.model, status, body)
+        : null;
+    if (undeployed != null) return undeployed;
     // OpenRouter's "Provider returned error" is only the wrapper; the
     // provider's own reason is in error.metadata.raw.
     String? message = providerErrorMessage(body);
@@ -1533,6 +1731,7 @@ extension BenchmarkGenerateApi on Api {
         '${job.route.upstream.label} · $model'
         '${effort == null ? '' : ' · $effort reasoning'}'
         '${job.retryEffort == null ? '' : ' (finished on a compact retry at ${job.retryEffort})'}'
+        '${job.continuations == 0 ? '' : ' · written in ${job.continuations + 1} requests to fit Azure\'s per-minute quota'}'
         '${job.providerName == null ? '' : ' · via ${job.providerName}'}'
         '${job.batch ? ' · batch' : ''}.';
     final List<int> bytes;
@@ -1584,6 +1783,8 @@ extension BenchmarkGenerateApi on Api {
           'providerErrorCode': acc.errorCode,
           'providerHttpStatus': acc.providerStatus ?? job.httpStatus,
           'configuredOutputCap': job.outputCapSent ? job.maxTokens : null,
+          if (acc is ContinuedStreamAccumulator && acc.pieces.isNotEmpty)
+            'continuationPieces': acc.pieces,
         }),
         flush: true,
       );
@@ -1669,6 +1870,7 @@ String _bgDialogHtml(
     '<input id="bgModelId" class="bn-input" maxlength="200" '
     'spellcheck="false" autocomplete="off" placeholder="vendor/model-name">'
     '</label>'
+    '<div id="bgModelNote" class="bg-model-note" role="note" hidden></div>'
     '<div id="bgProviderField" class="bg-provider" hidden>'
     '<div class="bg-prov-head"><span id="bgProvLabel">Provider</span>'
     '<span id="bgProvNote" class="muted"></span></div>'
@@ -1764,6 +1966,8 @@ const _bgCss = r'''
 .bg-paid{cursor:pointer;user-select:none}
 .bg-paid input{accent-color:#8a7ee0;width:15px;height:15px;margin:0}
 .bg-tag.bg-free{background:#173826;color:#8fe0b0;border-color:#24543a}
+.bg-tag.bg-undeployed{background:#2a2418;color:#e2c48a;border-color:#4a3d22}
+.bg-model-note{margin-top:8px;padding:8px 11px;border-radius:9px;background:#221d14;border:1px solid #4a3d22;color:#e2c48a;font-size:12.5px;line-height:1.45}
 .bg-tag{flex:none;font-size:10.5px;font-weight:650;letter-spacing:.02em;padding:1px 7px;border-radius:99px;background:#241d3d;color:#b9b0f5;border:1px solid #352c55}
 .bg-models{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));grid-auto-rows:max-content;gap:8px;max-height:260px;overflow:auto;padding:2px}
 .bg-models .bg-opt{min-height:0;padding:10px 12px}
@@ -2262,6 +2466,10 @@ const _bgScript = r'''
   }
   function keyCount(u) {
     const all = modelsFor(u);
+    if (u === 'azure') {
+      const deployed = all.filter((m) => m.deployed !== false).length;
+      return deployed + ' deployed of ' + all.length + ' listed';
+    }
     if (!FREE_SPLIT.has(u)) return all.length + ' models listed';
     return all.filter((m) => m.free !== false).length + ' free of ' + all.length + ' listed';
   }
@@ -2340,7 +2548,8 @@ const _bgScript = r'''
         const hay = (m.id + ' ' + (m.name || '') + (isBatch(m.id) ? ' batch' : '')).toLowerCase();
         return hay.includes(q) || (!!nq && norm(hay).includes(nq));
       })
-      .sort((a, b) => (b.intelligence || 0) - (a.intelligence || 0) || (a.name || a.id).localeCompare(b.name || b.id));
+      .sort((a, b) => (a.deployed === false) - (b.deployed === false)
+        || (b.intelligence || 0) - (a.intelligence || 0) || (a.name || a.id).localeCompare(b.name || b.id));
     $('bgModelCount').textContent = !key ? ''
       : list.length + (hidesPaid() ? ' free' : '') + ' on ' + labelOf(key)
         + (hidden ? ' · ' + hidden + ' paid hidden' : '');
@@ -2349,7 +2558,7 @@ const _bgScript = r'''
       modelsBox.innerHTML = '<div class="bg-empty">' + (q ? 'No ' + (hidden ? 'free ' : '') + 'model matches “' + esc(q) + '”. '
           + (hidden ? 'Turn on “Show paid models”, or type' : 'Type') + ' its ID below instead.'
         : hidden ? 'No free models on this key. Turn on “Show paid models” to see the other ' + hidden + '.'
-        : key === 'azure' ? 'Azure listed no deployments. Deploy a model in the Foundry portal, then type its deployment name below.'
+        : key === 'azure' ? 'Azure listed no models. Check the key and endpoint, or deploy a model in the Foundry portal and type its deployment name below.'
         : 'No models listed for this key. Refresh model data on the Maintenance tab, or type an ID below.') + '</div>';
       return;
     }
@@ -2373,9 +2582,11 @@ const _bgScript = r'''
       const title = batch ? (m.name || m.id).replace(/\s*\(batch\)$/i, '') : (m.name || m.id);
       return '<button type="button" role="option" class="bg-opt" data-id="' + esc(m.id) + '" aria-selected="'
         + (model && model.id === m.id ? 'true' : 'false') + '"'
-        + (batch ? ' title="Batch variant: half price, runs asynchronously and can take up to 24 hours."' : '') + '>'
+        + (batch ? ' title="Batch variant: half price, runs asynchronously and can take up to 24 hours."' : '')
+        + (m.deployed === false ? ' title="Offered by the Azure resource but not deployed yet."' : '') + '>'
         + '<span class="bg-opt-title">' + esc(title) + (batch ? '<span class="bg-tag">Batch</span>' : '')
-        + (m.free === true ? '<span class="bg-tag bg-free">Free</span>' : '') + '</span>'
+        + (m.free === true ? '<span class="bg-tag bg-free">Free</span>' : '')
+        + (m.deployed === false ? '<span class="bg-tag bg-undeployed">Not deployed</span>' : '') + '</span>'
         + '<span class="bg-model-id">' + esc(m.id) + '</span>'
         + (stats.length ? '<span class="bg-model-stats">' + stats.join('') + '</span>' : '') + '</button>';
     }).join('');
@@ -2387,6 +2598,7 @@ const _bgScript = r'''
     radio(keysBox, u);
     model = null;
     modelId.value = '';
+    modelId.placeholder = u === 'azure' ? 'deployment-name' : 'vendor/model-name';
     search.value = '';
     renderModels();
     if (multi) renderEfforts();
@@ -2465,8 +2677,21 @@ const _bgScript = r'''
       const prov = pickedProvider();
       maxTokens.value = Math.min(def, model && model.maxOutput || def, prov && prov.maxOutput || def);
     }
+    renderModelNote();
     loadProviders();
     preview();
+  }
+  // An Azure catalogue model the resource hasn't deployed: a run on it
+  // fails until it is, but the deployment list can be incomplete, so
+  // starting one stays allowed.
+  function renderModelNote() {
+    const note = $('bgModelNote');
+    const undeployed = key === 'azure' && model && model.deployed === false;
+    note.hidden = !undeployed;
+    note.textContent = undeployed
+      ? '“' + model.id + '” isn\'t deployed on this Azure resource yet. Deploy it in the Foundry portal first '
+        + '(Models → Deploy, deployment name “' + model.id + '”). A trial subscription may have no quota for it.'
+      : '';
   }
   function preview() {
     syncStart();
@@ -2706,6 +2931,7 @@ const _bgScript = r'''
 
   const PHASE = { connecting: 'Connecting', thinking: 'Thinking', writing: 'Writing', saving: 'Saving', compacting: 'Retrying more compactly',
     retrying: 'Upstream failed, retrying', rate_limited: 'Rate limited, waiting to retry',
+    pacing: 'Waiting for the per-minute quota',
     submitting: 'Submitting', queued: 'Queued', generating: 'In batch' };
   function showRuns(jobs) {
     jobs = jobs || [];
@@ -2750,8 +2976,10 @@ const _bgScript = r'''
       }
       if (j.autoCompact) bits.push('Automatic compact retry: ' + j.compactAttempt + ' / 2');
       if (j.upstreamRetries) bits.push('Upstream retries: ' + j.upstreamRetries + ' / ' + (j.upstreamRetryLimit || 2));
-      if (running && j.retryAtMs) bits.push('Retry in ' + elapsed(Math.max(0, j.retryAtMs - Date.now())));
-      bits.push('Output cap: ' + (j.outputCapSent === false ? (j.autoCompact ? 'none (model maximum)' : 'provider default (requested ' + kfmt(j.maxTokens) + ')') : kfmt(j.maxTokens)));
+      if (running && j.retryAtMs) bits.push((j.phase === 'pacing' ? 'Next request in ' : 'Retry in ') + elapsed(Math.max(0, j.retryAtMs - Date.now())));
+      bits.push('Output cap: ' + (j.outputCapSent === false ? (j.autoCompact ? 'none (model maximum)' : 'provider default (requested ' + kfmt(j.maxTokens) + ')') : kfmt(j.maxTokens))
+        + (j.continuations ? ' (continuations: ' + kfmt(j.continuationCap || 0) + ')' : ''));
+      if (j.continuations) bits.push('Continuations: ' + j.continuations + ' / ' + (j.continuationLimit || 5));
       if (j.batch && running) bits.push('OpenRouter batch ' + (j.batchStatus || 'not submitted yet').replace(/_/g, ' '));
       bits.push(took);
       let pub = '';

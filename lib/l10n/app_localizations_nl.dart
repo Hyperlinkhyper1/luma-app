@@ -13634,6 +13634,13 @@ class LNl extends L {
   String get aiLeaderboardGraphLogScale => 'Logaritmische schaal';
 
   @override
+  String get aiLeaderboardGraphFrontier => 'Prijs-prestatiegrens';
+
+  @override
+  String get aiLeaderboardGraphFrontierHelp =>
+      'Elke stap toont de beste prestaties die binnen dat budget beschikbaar zijn.';
+
+  @override
   String aiLeaderboardGraphPlotted(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

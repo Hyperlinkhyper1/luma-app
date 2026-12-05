@@ -8183,6 +8183,8 @@
   "aiLeaderboardGraphHighlight": "HIGHLIGHT MODELS",
   "aiLeaderboardGraphHighlightHint": "Pick models to pick out on the plot.",
   "aiLeaderboardGraphLogScale": "Log scale",
+  "aiLeaderboardGraphFrontier": "Cost–performance frontier",
+  "aiLeaderboardGraphFrontierHelp": "Each step shows the best performance available within that budget.",
   "aiLeaderboardGraphPlotted": "{count, plural, =1{1 model plotted} other{{count} models plotted}}",
   "@aiLeaderboardGraphPlotted": {
     "placeholders": {

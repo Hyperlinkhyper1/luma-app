@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'ai_mode_routing.dart';
 import 'ai_usage_store.dart';
+import 'azure_foundry_models.dart';
 
 /// Restarts an automatically sized generation after the provider reports an
 /// output limit, allowing the caller to request a more compact response.
@@ -943,8 +944,8 @@ List<String> benchmarkUpstreamModelIds(AiUpstream upstream, Object? decoded) {
 /// `/openai/deployments` reply, as deployment name → the model behind it
 /// (null when Azure didn't say). [extra] are deployment names the operator
 /// listed in the environment, kept even when Azure lists nothing. Failed or
-/// still-provisioning deployments, and embeddings, speech and image models,
-/// can't answer a chat completion and are left out.
+/// still-provisioning deployments, and any model that doesn't answer in text
+/// (see [azureModelOutputsText]), can't serve a run and are left out.
 List<(String, String?)> azureFoundryDeploymentsFrom(Object? decoded,
     {List<String> extra = const []}) {
   final out = <String, String?>{};
@@ -961,11 +962,7 @@ List<(String, String?)> azureFoundryDeploymentsFrom(Object? decoded,
       }
       final model = d['model'] is Map ? d['model']['name'] : d['model'];
       final name = model is String && model.isNotEmpty ? model : null;
-      final probe = (name ?? id).toLowerCase();
-      if (RegExp(r'embed|whisper|tts|dall-e|image|sora|transcribe|realtime')
-          .hasMatch(probe)) {
-        continue;
-      }
+      if (!azureModelOutputsText(name ?? id)) continue;
       out[id] = name;
     }
   }

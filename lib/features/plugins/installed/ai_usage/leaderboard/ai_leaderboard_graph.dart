@@ -10,6 +10,7 @@ import 'ai_catalog_scope.dart';
 import 'ai_leaderboard_metric.dart';
 import 'ai_leaderboard_sort.dart' show vendorsOf;
 import 'ai_model.dart';
+import 'ai_pareto.dart';
 import 'ai_vendor_style.dart';
 
 /// The Leaderboard's **Graph** view: any two metrics plotted against each
@@ -90,47 +91,63 @@ class _AiLeaderboardGraphViewState extends State<AiLeaderboardGraphView> {
 
         return Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: points.length < 2
-                    ? Center(
-                        child: Text(
-                          t.aiLeaderboardGraphNotEnough(_x.label, _y.label),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: context.luma.textMuted),
-                        ),
-                      )
-                    : _Scatter(
-                        points: points,
-                        x: _x,
-                        y: _y,
-                        logX: _logX,
-                        logY: _logY,
-                        highlighted: _highlighted,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final chart = points.length < 2
+                  ? Center(
+                      child: Text(
+                        t.aiLeaderboardGraphNotEnough(_x.label, _y.label),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: context.luma.textMuted),
                       ),
-              ),
-              const SizedBox(width: 16),
-              SizedBox(
-                width: 240,
-                child: _AxisControls(
-                  x: _x,
-                  y: _y,
-                  logX: _logX,
-                  logY: _logY,
-                  onX: _setX,
-                  onY: _setY,
-                  onLogX: (v) => setState(() => _logX = v),
-                  onLogY: (v) => setState(() => _logY = v),
-                  models: models,
-                  highlighted: _highlighted,
-                  onToggleHighlight: (id) => setState(() {
-                    if (!_highlighted.remove(id)) _highlighted.add(id);
-                  }),
-                ),
-              ),
-            ],
+                    )
+                  : _Scatter(
+                      points: points,
+                      x: _x,
+                      y: _y,
+                      logX: _logX,
+                      logY: _logY,
+                      highlighted: _highlighted,
+                    );
+              final controls = _AxisControls(
+                x: _x,
+                y: _y,
+                logX: _logX,
+                logY: _logY,
+                onX: _setX,
+                onY: _setY,
+                onLogX: (v) => setState(() => _logX = v),
+                onLogY: (v) => setState(() => _logY = v),
+                models: models,
+                highlighted: _highlighted,
+                onToggleHighlight: (id) => setState(() {
+                  if (!_highlighted.remove(id)) _highlighted.add(id);
+                }),
+              );
+              if (constraints.maxWidth < 640) {
+                return SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(height: 360, child: chart),
+                      const SizedBox(height: 16),
+                      controls,
+                    ],
+                  ),
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: chart),
+                  const SizedBox(width: 16),
+                  SizedBox(
+                    width: 240,
+                    child: SingleChildScrollView(child: controls),
+                  ),
+                ],
+              );
+            },
           ),
         );
       },
@@ -169,90 +186,90 @@ class _AxisControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(t.aiLeaderboardGraphXAxis, style: _labelStyle(luma)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(t.aiLeaderboardGraphXAxis, style: _labelStyle(luma)),
+        const SizedBox(height: 6),
+        // The other axis's metric is excluded here — plotting a value
+        // against itself is never a useful question.
+        _MetricDropdown(value: x, exclude: y, onChanged: onX),
+        if (x.logUseful) ...[
           const SizedBox(height: 6),
-          // The other axis's metric is excluded here — plotting a value
-          // against itself is never a useful question.
-          _MetricDropdown(value: x, exclude: y, onChanged: onX),
-          if (x.logUseful) ...[
-            const SizedBox(height: 6),
-            _LogToggle(value: logX, onChanged: onLogX),
-          ],
-          const SizedBox(height: 18),
-          Text(t.aiLeaderboardGraphYAxis, style: _labelStyle(luma)),
+          _LogToggle(value: logX, onChanged: onLogX),
+        ],
+        const SizedBox(height: 18),
+        Text(t.aiLeaderboardGraphYAxis, style: _labelStyle(luma)),
+        const SizedBox(height: 6),
+        _MetricDropdown(value: y, exclude: x, onChanged: onY),
+        if (y.logUseful) ...[
           const SizedBox(height: 6),
-          _MetricDropdown(value: y, exclude: x, onChanged: onY),
-          if (y.logUseful) ...[
-            const SizedBox(height: 6),
-            _LogToggle(value: logY, onChanged: onLogY),
-          ],
-          const SizedBox(height: 22),
-          Text(t.aiLeaderboardGraphVendors, style: _labelStyle(luma)),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 10,
-            runSpacing: 6,
-            children: [
-              for (final vendor in vendorsOf(models))
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 9,
-                      height: 9,
-                      decoration: BoxDecoration(
-                        color: vendorColor(vendor.key),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(vendor.name,
-                        style:
-                            TextStyle(color: luma.textSecondary, fontSize: 11.5)),
-                  ],
-                ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          Text(t.aiLeaderboardGraphHighlight, style: _labelStyle(luma)),
-          const SizedBox(height: 4),
-          Text(
-            t.aiLeaderboardGraphHighlightHint,
-            style: TextStyle(color: luma.textMuted, fontSize: 11),
-          ),
-          const SizedBox(height: 8),
-          LumaCard(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: SizedBox(
-              height: 260,
-              child: ListView(
-                shrinkWrap: true,
+          _LogToggle(value: logY, onChanged: onLogY),
+        ],
+        const SizedBox(height: 22),
+        Text(t.aiLeaderboardGraphVendors, style: _labelStyle(luma)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 10,
+          runSpacing: 6,
+          children: [
+            for (final vendor in vendorsOf(models))
+              Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (final m in models)
-                    _HighlightRow(
-                      model: m,
-                      selected: highlighted.contains(m.id),
-                      onTap: () => onToggleHighlight(m.id),
+                  Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: vendorColor(vendor.key),
+                      shape: BoxShape.circle,
                     ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    vendor.name,
+                    style: TextStyle(color: luma.textSecondary, fontSize: 11.5),
+                  ),
                 ],
               ),
+          ],
+        ),
+        const SizedBox(height: 22),
+        Text(t.aiLeaderboardGraphHighlight, style: _labelStyle(luma)),
+        const SizedBox(height: 4),
+        Text(
+          t.aiLeaderboardGraphHighlightHint,
+          style: TextStyle(color: luma.textMuted, fontSize: 11),
+        ),
+        const SizedBox(height: 8),
+        LumaCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: SizedBox(
+            height: 260,
+            child: ListView(
+              shrinkWrap: true,
+              primary: false,
+              children: [
+                for (final m in models)
+                  _HighlightRow(
+                    model: m,
+                    selected: highlighted.contains(m.id),
+                    onTap: () => onToggleHighlight(m.id),
+                  ),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
   TextStyle _labelStyle(LumaPalette luma) => TextStyle(
-        color: luma.textMuted,
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.6,
-      );
+    color: luma.textMuted,
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.6,
+  );
 }
 
 class _HighlightRow extends StatelessWidget {
@@ -276,7 +293,9 @@ class _HighlightRow extends StatelessWidget {
         child: Row(
           children: [
             Icon(
-              selected ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+              selected
+                  ? Icons.check_box_rounded
+                  : Icons.check_box_outline_blank_rounded,
               size: 17,
               color: selected ? luma.accent : luma.textMuted,
             ),
@@ -326,7 +345,10 @@ class _MetricDropdown extends StatelessWidget {
           value: value,
           isExpanded: true,
           dropdownColor: luma.surface,
-          style: TextStyle(color: luma.textPrimary, fontSize: 13),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: luma.textPrimary,
+            fontSize: 13,
+          ),
           items: [
             for (final m in AiMetric.values)
               DropdownMenuItem(
@@ -337,9 +359,9 @@ class _MetricDropdown extends StatelessWidget {
                 value: m,
                 child: Text(
                   m.label,
-                  style: m == exclude
-                      ? TextStyle(color: luma.textMuted)
-                      : null,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: m == exclude ? TextStyle(color: luma.textMuted) : null,
                 ),
               ),
           ],
@@ -370,7 +392,10 @@ class _LogToggle extends StatelessWidget {
           activeThumbColor: luma.accent,
         ),
         const SizedBox(width: 4),
-        Text(t.aiLeaderboardGraphLogScale, style: TextStyle(color: luma.textSecondary, fontSize: 12.5)),
+        Text(
+          t.aiLeaderboardGraphLogScale,
+          style: TextStyle(color: luma.textSecondary, fontSize: 12.5),
+        ),
       ],
     );
   }
@@ -393,12 +418,45 @@ class _Scatter extends StatelessWidget {
   final bool logY;
   final Set<String> highlighted;
 
+  static const _axisNameSize = 17.0;
+  static const _leftTitleSize = 46.0;
+  static const _bottomTitleSize = 26.0;
+  static const _borderWidth = 1.0;
+
   double _scale(double v, bool log) => log ? math.log(v) / math.ln10 : v;
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
+
+    final priceOnX = x.isPrice && y.isPerformance;
+    final priceOnY = y.isPrice && x.isPerformance;
+    final scoreMetric = priceOnX ? y : x;
+    final scoreDirection = scoreMetric.higherIsBetter ? 1.0 : -1.0;
+    final frontier = priceOnX || priceOnY
+        ? paretoFrontier([
+            for (final p in points)
+              if ((priceOnX ? p.x : p.y) > 0)
+                (
+                  model: p.model,
+                  cost: priceOnX ? p.x : p.y,
+                  score: scoreDirection * (priceOnX ? p.y : p.x),
+                ),
+          ])
+        : const <AiFrontierPoint>[];
+    final showFrontier = frontier.length > 1;
+    final frontierIds = {
+      if (showFrontier)
+        for (final p in frontier) p.model.id,
+    };
+    FlSpot frontierSpot(double cost, double score) {
+      final performance = score * scoreDirection;
+      return FlSpot(
+        _scale(priceOnX ? cost : performance, logX),
+        _scale(priceOnX ? performance : cost, logY),
+      );
+    }
 
     final anyHighlighted = highlighted.isNotEmpty;
     final spots = [
@@ -411,102 +469,250 @@ class _Scatter extends StatelessWidget {
             radius: highlighted.contains(p.model.id) ? 9 : 5.5,
             color: highlighted.contains(p.model.id)
                 ? luma.accent
-                : vendorColor(p.model.vendor)
-                    .withValues(alpha: anyHighlighted ? 0.35 : 1),
-            strokeWidth: highlighted.contains(p.model.id) ? 2 : 0,
-            strokeColor: luma.textPrimary,
+                : vendorColor(
+                    p.model.vendor,
+                  ).withValues(alpha: anyHighlighted ? 0.35 : 1),
+            strokeWidth:
+                highlighted.contains(p.model.id) ||
+                    frontierIds.contains(p.model.id)
+                ? 2
+                : 0,
+            strokeColor: frontierIds.contains(p.model.id)
+                ? luma.success
+                : luma.textPrimary,
           ),
         ),
     ];
 
-    final xs = [for (final p in points) _scale(p.x, logX)];
-    final ys = [for (final p in points) _scale(p.y, logY)];
+    final xs = [for (final spot in spots) spot.x];
+    final ys = [for (final spot in spots) spot.y];
     final xPad = (xs.reduce(math.max) - xs.reduce(math.min)) * 0.08 + 0.01;
     final yPad = (ys.reduce(math.max) - ys.reduce(math.min)) * 0.08 + 0.01;
+    final minX = xs.reduce(math.min) - xPad;
+    final maxX = xs.reduce(math.max) + xPad;
+    final minY = ys.reduce(math.min) - yPad;
+    final maxY = ys.reduce(math.max) + yPad;
+    final frontierLine = showFrontier
+        ? LineChartData(
+            minX: minX,
+            maxX: maxX,
+            minY: minY,
+            maxY: maxY,
+            titlesData: const FlTitlesData(show: false),
+            gridData: const FlGridData(show: false),
+            borderData: FlBorderData(show: false),
+            lineTouchData: const LineTouchData(enabled: false),
+            lineBarsData: [
+              LineChartBarData(
+                spots: [
+                  frontierSpot(frontier.first.cost, frontier.first.score),
+                  for (var i = 1; i < frontier.length; i++) ...[
+                    frontierSpot(frontier[i].cost, frontier[i - 1].score),
+                    frontierSpot(frontier[i].cost, frontier[i].score),
+                  ],
+                ],
+                color: luma.success,
+                barWidth: 2,
+                isStrokeCapRound: true,
+                dotData: const FlDotData(show: false),
+              ),
+            ],
+          )
+        : null;
 
     return LumaCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            t.aiLeaderboardGraphPlotted(points.length),
-            style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+          Wrap(
+            spacing: 16,
+            runSpacing: 6,
+            children: [
+              Text(
+                t.aiLeaderboardGraphPlotted(points.length),
+                style: TextStyle(color: luma.textSecondary, fontSize: 11.5),
+              ),
+              if (showFrontier)
+                Tooltip(
+                  message: t.aiLeaderboardGraphFrontierHelp,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 18,
+                        height: 2,
+                        decoration: BoxDecoration(
+                          color: luma.success,
+                          borderRadius: BorderRadius.circular(1),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          t.aiLeaderboardGraphFrontier,
+                          style: TextStyle(
+                            color: luma.textPrimary,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 8),
           Expanded(
-            child: ScatterChart(
-              ScatterChartData(
-                scatterSpots: spots,
-                minX: xs.reduce(math.min) - xPad,
-                maxX: xs.reduce(math.max) + xPad,
-                minY: ys.reduce(math.min) - yPad,
-                maxY: ys.reduce(math.max) + yPad,
-                gridData: FlGridData(
-                  show: true,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final tickCount = ((constraints.maxWidth - _leftTitleSize) / 78)
+                    .floor()
+                    .clamp(2, 14);
+                final rawInterval = (maxX - minX) / tickCount;
+                final magnitude = math
+                    .pow(10, (math.log(rawInterval) / math.ln10).floor())
+                    .toDouble();
+                final xInterval = [1, 2, 2.5, 5, 10]
+                    .map((step) => step * magnitude)
+                    .firstWhere((step) => step >= rawInterval);
+                final grid = FlGridData(
+                  verticalInterval: xInterval,
                   getDrawingHorizontalLine: (_) =>
                       FlLine(color: luma.border, strokeWidth: 1),
                   getDrawingVerticalLine: (_) =>
                       FlLine(color: luma.border, strokeWidth: 1),
-                ),
-                borderData: FlBorderData(
-                  show: true,
-                  border: Border.all(color: luma.border),
-                ),
-                titlesData: FlTitlesData(
-                  topTitles:
-                      const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  rightTitles:
-                      const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  bottomTitles: AxisTitles(
-                    axisNameWidget: Text(x.axisLabel,
-                        style: TextStyle(color: luma.textMuted, fontSize: 11)),
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 30,
-                      getTitlesWidget: (value, meta) => Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          x.formatTick(logX ? math.pow(10, value).toDouble() : value),
-                          style: TextStyle(color: luma.textMuted, fontSize: 10),
+                );
+
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (frontierLine != null)
+                      Positioned.fill(
+                        // Match the scatter plot's title gutters and border.
+                        left: _axisNameSize + _leftTitleSize + _borderWidth,
+                        bottom: _axisNameSize + _bottomTitleSize + _borderWidth,
+                        top: _borderWidth,
+                        right: _borderWidth,
+                        child: IgnorePointer(
+                          child: LineChart(
+                            frontierLine.copyWith(gridData: grid),
+                            duration: Duration.zero,
+                          ),
+                        ),
+                      ),
+                    ScatterChart(
+                      duration: Duration.zero,
+                      ScatterChartData(
+                        scatterSpots: spots,
+                        minX: minX,
+                        maxX: maxX,
+                        minY: minY,
+                        maxY: maxY,
+                        gridData: frontierLine == null
+                            ? grid
+                            : const FlGridData(show: false),
+                        borderData: FlBorderData(
+                          show: true,
+                          border: Border.all(
+                            color: luma.border,
+                            width: _borderWidth,
+                          ),
+                        ),
+                        titlesData: FlTitlesData(
+                          topTitles: const AxisTitles(
+                            sideTitles: SideTitles(showTitles: false),
+                          ),
+                          rightTitles: const AxisTitles(
+                            sideTitles: SideTitles(showTitles: false),
+                          ),
+                          bottomTitles: AxisTitles(
+                            axisNameSize: _axisNameSize,
+                            axisNameWidget: Text(
+                              x.axisLabel,
+                              style: TextStyle(
+                                color: luma.textMuted,
+                                fontSize: 11,
+                              ),
+                            ),
+                            sideTitles: SideTitles(
+                              showTitles: true,
+                              reservedSize: _bottomTitleSize,
+                              interval: xInterval,
+                              minIncluded: false,
+                              maxIncluded: false,
+                              getTitlesWidget: (value, meta) => Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(
+                                  x.formatTick(
+                                    logX
+                                        ? math.pow(10, value).toDouble()
+                                        : value,
+                                  ),
+                                  style: TextStyle(
+                                    color: luma.textMuted,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          leftTitles: AxisTitles(
+                            axisNameSize: _axisNameSize,
+                            axisNameWidget: Text(
+                              y.axisLabel,
+                              style: TextStyle(
+                                color: luma.textMuted,
+                                fontSize: 11,
+                              ),
+                            ),
+                            sideTitles: SideTitles(
+                              showTitles: true,
+                              reservedSize: _leftTitleSize,
+                              minIncluded: false,
+                              maxIncluded: false,
+                              getTitlesWidget: (value, meta) => Text(
+                                y.formatTick(
+                                  logY ? math.pow(10, value).toDouble() : value,
+                                ),
+                                style: TextStyle(
+                                  color: luma.textMuted,
+                                  fontSize: 10,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        scatterTouchData: ScatterTouchData(
+                          // Dots on a 300+ model chart are necessarily small; without
+                          // this the hoverable area is exactly the visual dot, which
+                          // is smaller than a mouse can reliably land on.
+                          touchSpotThreshold: 12,
+                          touchTooltipData: ScatterTouchTooltipData(
+                            getTooltipColor: (_) => luma.surfaceHover,
+                            getTooltipItems: (spot) {
+                              final index = spots.indexOf(spot);
+                              if (index < 0 || index >= points.length) {
+                                return null;
+                              }
+                              final p = points[index];
+                              return ScatterTooltipItem(
+                                '${p.model.name}\n'
+                                '${x.label}: ${x.format(p.x)}   '
+                                '${y.label}: ${y.format(p.y)}',
+                                textStyle: TextStyle(
+                                  color: luma.textPrimary,
+                                  fontSize: 12,
+                                ),
+                              );
+                            },
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  leftTitles: AxisTitles(
-                    axisNameWidget: Text(y.axisLabel,
-                        style: TextStyle(color: luma.textMuted, fontSize: 11)),
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 46,
-                      getTitlesWidget: (value, meta) => Text(
-                        y.formatTick(logY ? math.pow(10, value).toDouble() : value),
-                        style: TextStyle(color: luma.textMuted, fontSize: 10),
-                      ),
-                    ),
-                  ),
-                ),
-                scatterTouchData: ScatterTouchData(
-                  // Dots on a 300+ model chart are necessarily small; without
-                  // this the hoverable area is exactly the visual dot, which
-                  // is smaller than a mouse can reliably land on.
-                  touchSpotThreshold: 12,
-                  touchTooltipData: ScatterTouchTooltipData(
-                    getTooltipColor: (_) => luma.surfaceHover,
-                    getTooltipItems: (spot) {
-                      final index = spots.indexOf(spot);
-                      if (index < 0 || index >= points.length) return null;
-                      final p = points[index];
-                      return ScatterTooltipItem(
-                        '${p.model.name}\n'
-                        '${x.label}: ${x.format(p.x)}   '
-                        '${y.label}: ${y.format(p.y)}',
-                        textStyle:
-                            TextStyle(color: luma.textPrimary, fontSize: 12),
-                      );
-                    },
-                  ),
-                ),
-              ),
+                  ],
+                );
+              },
             ),
           ),
         ],
