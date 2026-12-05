@@ -25,6 +25,7 @@ import '../plugins/installed/steam_tools/cs2_market_scope.dart';
 import '../plugins/installed/steam_tools/steam_scope.dart';
 import 'home_layout.dart';
 import 'dashboard_connected_tiles.dart';
+import 'dashboard_extra_tiles.dart';
 import 'dashboard_steam_tiles.dart';
 import 'home_classic_tiles.dart';
 
@@ -48,17 +49,82 @@ int _configMinutes(Map<String, dynamic> config) {
   return value is num && value.isFinite ? value.clamp(1, 1440).toInt() : 25;
 }
 
+/// What a tile is for, which is how the Add tile picker groups them.
+enum DashboardTileCategory { money, everyday, shortcuts, games, developer }
+
+/// The accent a tile kind wears on the grid and in the Add tile picker.
+Color dashboardTileColor(LumaPalette palette, String kind) => switch (kind) {
+  'income' ||
+  'stocks' ||
+  'github_graph' ||
+  'minecraft' ||
+  'cash_flow' => palette.success,
+  'spending' || 'top_spending' || 'upcoming_bills' => palette.danger,
+  'note' ||
+  'timer' ||
+  'sticky' ||
+  'recent_notes' ||
+  'countdown' => palette.warning,
+  'errands' ||
+  'clock' ||
+  'calendar' ||
+  'stopwatch' ||
+  'time_progress' => Color.lerp(palette.accent, palette.success, .65)!,
+  _ => palette.accent,
+};
+
 class DashboardTileDefinition {
   const DashboardTileDefinition(
     this.kind,
     this.icon,
     this.defaultWidth,
-    this.defaultHeight,
-  );
+    this.defaultHeight, {
+    required this.category,
+  });
   final String kind;
   final IconData icon;
   final int defaultWidth;
   final int defaultHeight;
+  final DashboardTileCategory category;
+
+  String localizedDescription(BuildContext context) {
+    final t = L.of(context);
+    return switch (kind) {
+      'income' => t.homeTileDescIncome,
+      'spending' => t.homeTileDescSpending,
+      'pots' => t.homeTileDescPots,
+      'investments' => t.homeTileDescInvestments,
+      'shortcut' => t.homeTileDescShortcut,
+      'recent_activity' => t.homeTileDescRecentActivity,
+      'finance' => t.homeTileDescFinance,
+      'note' => t.homeTileDescNote,
+      'plugin' => t.homeTileDescPlugin,
+      'minecraft' => t.homeTileDescMinecraft,
+      'errands' => t.homeTileDescErrands,
+      'stocks' => t.homeTileDescStocks,
+      'steam_game_price' => t.homeTileDescSteamGame,
+      'cs2_skin_price' => t.homeTileDescCs2Skin,
+      'cs2_tracked_graph' => t.homeTileDescCs2Graph,
+      'github_graph' => t.homeTileDescGithubGraph,
+      'github_issues' => t.homeTileDescGithubIssues,
+      'ai_usage' => t.homeTileDescAiUsage,
+      'calculator' => t.homeTileDescCalculator,
+      'clock' => t.homeTileDescClock,
+      'timer' => t.homeTileDescTimer,
+      'quick_links' => t.homeTileDescQuickLinks,
+      'calendar' => t.homeTileDescCalendar,
+      'countdown' => t.homeTileDescCountdown,
+      'sticky' => t.homeTileDescSticky,
+      'time_progress' => t.homeTileDescTimeProgress,
+      'stopwatch' => t.homeTileDescStopwatch,
+      'recent_notes' => t.homeTileDescRecentNotes,
+      'pot_goals' => t.homeTileDescPotGoals,
+      'top_spending' => t.homeTileDescTopSpending,
+      'upcoming_bills' => t.homeTileDescUpcomingBills,
+      'cash_flow' => t.homeTileDescCashFlow,
+      _ => '',
+    };
+  }
 
   String localizedTitle(BuildContext context) {
     final t = L.of(context);
@@ -85,44 +151,252 @@ class DashboardTileDefinition {
       'clock' => t.homeTileClockDate,
       'timer' => t.homeTileFocusTimer,
       'quick_links' => t.homeTileQuickActions,
+      'calendar' => t.homeTileCalendar,
+      'countdown' => t.homeTileCountdown,
+      'sticky' => t.homeTileSticky,
+      'time_progress' => t.homeTileTimeProgress,
+      'stopwatch' => t.homeTileStopwatch,
+      'recent_notes' => t.homeTileRecentNotes,
+      'pot_goals' => t.homeTilePotGoals,
+      'top_spending' => t.homeTileTopSpending,
+      'upcoming_bills' => t.homeTileUpcomingBills,
+      'cash_flow' => t.homeTileCashFlow,
       _ => kind,
     };
   }
 }
 
+const _money = DashboardTileCategory.money;
+const _everyday = DashboardTileCategory.everyday;
+const _shortcuts = DashboardTileCategory.shortcuts;
+const _games = DashboardTileCategory.games;
+const _developer = DashboardTileCategory.developer;
+
 const dashboardTileDefinitions = [
-  DashboardTileDefinition('income', Icons.south_west_rounded, 6, 2),
-  DashboardTileDefinition('spending', Icons.north_east_rounded, 6, 2),
-  DashboardTileDefinition('pots', Icons.savings_rounded, 6, 2),
-  DashboardTileDefinition('investments', Icons.trending_up_rounded, 6, 2),
-  DashboardTileDefinition('shortcut', Icons.arrow_outward_rounded, 3, 3),
-  DashboardTileDefinition('recent_activity', Icons.history_rounded, 12, 5),
+  DashboardTileDefinition(
+    'income',
+    Icons.south_west_rounded,
+    6,
+    2,
+    category: _money,
+  ),
+  DashboardTileDefinition(
+    'spending',
+    Icons.north_east_rounded,
+    6,
+    2,
+    category: _money,
+  ),
+  DashboardTileDefinition(
+    'pots',
+    Icons.savings_rounded,
+    6,
+    2,
+    category: _money,
+  ),
+  DashboardTileDefinition(
+    'investments',
+    Icons.trending_up_rounded,
+    6,
+    2,
+    category: _money,
+  ),
   DashboardTileDefinition(
     'finance',
     Icons.account_balance_wallet_outlined,
     6,
     5,
+    category: _money,
   ),
-  DashboardTileDefinition('note', Icons.sticky_note_2_outlined, 6, 5),
-  DashboardTileDefinition('plugin', Icons.extension_outlined, 3, 3),
-  DashboardTileDefinition('minecraft', Icons.sports_esports_outlined, 4, 4),
-  DashboardTileDefinition('errands', Icons.checklist_rounded, 4, 5),
-  DashboardTileDefinition('stocks', Icons.show_chart_rounded, 6, 5),
+  DashboardTileDefinition(
+    'cash_flow',
+    Icons.bar_chart_rounded,
+    6,
+    5,
+    category: _money,
+  ),
+  DashboardTileDefinition(
+    'top_spending',
+    Icons.donut_small_outlined,
+    4,
+    5,
+    category: _money,
+  ),
+  DashboardTileDefinition(
+    'pot_goals',
+    Icons.flag_outlined,
+    4,
+    5,
+    category: _money,
+  ),
+  DashboardTileDefinition(
+    'upcoming_bills',
+    Icons.event_repeat_rounded,
+    4,
+    5,
+    category: _money,
+  ),
+  DashboardTileDefinition(
+    'recent_activity',
+    Icons.history_rounded,
+    12,
+    5,
+    category: _money,
+  ),
+  DashboardTileDefinition(
+    'stocks',
+    Icons.show_chart_rounded,
+    6,
+    5,
+    category: _money,
+  ),
+  DashboardTileDefinition(
+    'note',
+    Icons.sticky_note_2_outlined,
+    6,
+    5,
+    category: _everyday,
+  ),
+  DashboardTileDefinition(
+    'sticky',
+    Icons.edit_note_rounded,
+    4,
+    4,
+    category: _everyday,
+  ),
+  DashboardTileDefinition(
+    'recent_notes',
+    Icons.description_outlined,
+    4,
+    5,
+    category: _everyday,
+  ),
+  DashboardTileDefinition(
+    'errands',
+    Icons.checklist_rounded,
+    4,
+    5,
+    category: _everyday,
+  ),
+  DashboardTileDefinition(
+    'calendar',
+    Icons.calendar_month_outlined,
+    4,
+    6,
+    category: _everyday,
+  ),
+  DashboardTileDefinition(
+    'clock',
+    Icons.schedule_rounded,
+    4,
+    3,
+    category: _everyday,
+  ),
+  DashboardTileDefinition(
+    'countdown',
+    Icons.hourglass_bottom_rounded,
+    4,
+    3,
+    category: _everyday,
+  ),
+  DashboardTileDefinition(
+    'time_progress',
+    Icons.data_usage_rounded,
+    4,
+    5,
+    category: _everyday,
+  ),
+  DashboardTileDefinition(
+    'timer',
+    Icons.timer_outlined,
+    4,
+    5,
+    category: _everyday,
+  ),
+  DashboardTileDefinition(
+    'stopwatch',
+    Icons.av_timer_rounded,
+    4,
+    5,
+    category: _everyday,
+  ),
+  DashboardTileDefinition(
+    'calculator',
+    Icons.calculate_outlined,
+    4,
+    5,
+    category: _everyday,
+  ),
+  DashboardTileDefinition(
+    'shortcut',
+    Icons.arrow_outward_rounded,
+    3,
+    3,
+    category: _shortcuts,
+  ),
+  DashboardTileDefinition(
+    'plugin',
+    Icons.extension_outlined,
+    3,
+    3,
+    category: _shortcuts,
+  ),
+  DashboardTileDefinition(
+    'quick_links',
+    Icons.bolt_rounded,
+    4,
+    4,
+    category: _shortcuts,
+  ),
+  DashboardTileDefinition(
+    'minecraft',
+    Icons.sports_esports_outlined,
+    4,
+    4,
+    category: _games,
+  ),
   DashboardTileDefinition(
     'steam_game_price',
     Icons.sports_esports_outlined,
     6,
     5,
+    category: _games,
   ),
-  DashboardTileDefinition('cs2_skin_price', Icons.sell_outlined, 6, 5),
-  DashboardTileDefinition('cs2_tracked_graph', Icons.show_chart_rounded, 6, 7),
-  DashboardTileDefinition('github_graph', Icons.grid_on_rounded, 6, 4),
-  DashboardTileDefinition('github_issues', Icons.adjust_rounded, 6, 5),
-  DashboardTileDefinition('ai_usage', Icons.auto_awesome_outlined, 4, 4),
-  DashboardTileDefinition('calculator', Icons.calculate_outlined, 4, 5),
-  DashboardTileDefinition('clock', Icons.schedule_rounded, 4, 3),
-  DashboardTileDefinition('timer', Icons.timer_outlined, 4, 5),
-  DashboardTileDefinition('quick_links', Icons.bolt_rounded, 4, 4),
+  DashboardTileDefinition(
+    'cs2_skin_price',
+    Icons.sell_outlined,
+    6,
+    5,
+    category: _games,
+  ),
+  DashboardTileDefinition(
+    'cs2_tracked_graph',
+    Icons.show_chart_rounded,
+    6,
+    7,
+    category: _games,
+  ),
+  DashboardTileDefinition(
+    'github_graph',
+    Icons.grid_on_rounded,
+    6,
+    4,
+    category: _developer,
+  ),
+  DashboardTileDefinition(
+    'github_issues',
+    Icons.adjust_rounded,
+    6,
+    5,
+    category: _developer,
+  ),
+  DashboardTileDefinition(
+    'ai_usage',
+    Icons.auto_awesome_outlined,
+    4,
+    4,
+    category: _developer,
+  ),
 ];
 
 Future<HomeTile?> configureDashboardTile(
@@ -222,6 +496,35 @@ Future<HomeTile?> configureDashboardTile(
       }
       return null;
     }
+  } else if (tile.kind == 'countdown') {
+    final current = DateTime.tryParse(_configString(config, 'date') ?? '');
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      helpText: t.homeCountdownPickDate,
+      initialDate: current ?? DateTime(now.year, now.month, now.day + 30),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100, 12, 31),
+    );
+    if (date == null || !context.mounted) return null;
+    final label = await _input(
+      context,
+      t.homeCountdownLabelInput,
+      _configString(config, 'label') ?? '',
+    );
+    if (label == null) return null;
+    config['date'] =
+        '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    config['label'] = label.trim();
+  } else if (tile.kind == 'sticky') {
+    final text = await _input(
+      context,
+      t.homeStickyInput,
+      _configString(config, 'text') ?? '',
+      multiline: true,
+    );
+    if (text == null) return null;
+    config['text'] = text.trim();
   } else if (tile.kind == 'stocks' ||
       tile.kind == 'github_issues' ||
       tile.kind == 'timer') {
@@ -276,6 +579,7 @@ Future<String?> _input(
   String label,
   String initial, {
   bool numeric = false,
+  bool multiline = false,
 }) async {
   var input = initial;
   final result = await showDialog<String>(
@@ -286,11 +590,19 @@ Future<String?> _input(
         initialValue: initial,
         onChanged: (value) => input = value,
         autofocus: true,
-        keyboardType: numeric ? TextInputType.number : TextInputType.text,
+        minLines: multiline ? 4 : 1,
+        maxLines: multiline ? 8 : 1,
+        keyboardType: numeric
+            ? TextInputType.number
+            : multiline
+            ? TextInputType.multiline
+            : TextInputType.text,
         inputFormatters: numeric
             ? [FilteringTextInputFormatter.digitsOnly]
             : null,
-        onFieldSubmitted: (value) => Navigator.pop(context, value),
+        onFieldSubmitted: multiline
+            ? null
+            : (value) => Navigator.pop(context, value),
       ),
       actions: [
         TextButton(
@@ -375,6 +687,19 @@ class DashboardTileContent extends StatelessWidget {
       'calculator' => const _CalculatorTile(),
       'clock' => const _ClockTile(),
       'timer' => _TimerTile(id: tile.id, minutes: _configMinutes(tile.config)),
+      'calendar' => const DashboardCalendarTile(),
+      'countdown' => DashboardCountdownTile(
+        date: DateTime.tryParse(_configString(tile.config, 'date') ?? ''),
+        label: _configString(tile.config, 'label'),
+      ),
+      'sticky' => DashboardStickyTile(text: _configString(tile.config, 'text')),
+      'time_progress' => const DashboardTimeProgressTile(),
+      'stopwatch' => DashboardStopwatchTile(id: tile.id),
+      'recent_notes' => DashboardRecentNotesTile(onOpen: () => onNavigate(4)),
+      'pot_goals' => const DashboardPotGoalsTile(),
+      'top_spending' => const DashboardTopSpendingTile(),
+      'upcoming_bills' => const DashboardUpcomingBillsTile(),
+      'cash_flow' => const DashboardCashFlowTile(),
       'quick_links' => Wrap(
         spacing: 8,
         runSpacing: 8,

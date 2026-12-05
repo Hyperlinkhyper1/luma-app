@@ -26,6 +26,19 @@ enum PictureFormat {
 class ImageConvert {
   const ImageConvert._();
 
+  /// Files the picture converter accepts.
+  static const inputExtensions = [
+    'png',
+    'jpg',
+    'jpeg',
+    'bmp',
+    'tif',
+    'tiff',
+    'ico',
+    'svg',
+    'oip',
+  ];
+
   /// Selectable output formats (SVG excluded — can't vectorize).
   static const targets = [
     PictureFormat.png,

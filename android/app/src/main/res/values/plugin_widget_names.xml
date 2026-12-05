@@ -7,6 +7,7 @@
     <string name="plugin_widget_name_ai_detector">AI Detector</string>
     <string name="plugin_widget_name_ai_usage">AI Tools and Data</string>
     <string name="plugin_widget_name_airline_tycoon">Airline Tycoon</string>
+    <string name="plugin_widget_name_assistant">Assistant</string>
     <string name="plugin_widget_name_bulletin_board">Bulletin Board</string>
     <string name="plugin_widget_name_calculator">Calculator</string>
     <string name="plugin_widget_name_calendar">Calendar</string>
@@ -22,6 +23,7 @@
     <string name="plugin_widget_name_game_tools">Game Tools</string>
     <string name="plugin_widget_name_groceries_list">Groceries List</string>
     <string name="plugin_widget_name_machine_learning">Machine Learning</string>
+    <string name="plugin_widget_name_mail">Mail</string>
     <string name="plugin_widget_name_map_maker">Map Maker</string>
     <string name="plugin_widget_name_mind_map">Mind Map</string>
     <string name="plugin_widget_name_minecraft_launcher">Minecraft Launcher</string>

@@ -13,6 +13,11 @@ String formatSignedCents(int cents) {
   return formatted;
 }
 
+/// An allocation's amount with an arrow for its direction: "→ €50,00" into a
+/// pot, "← €50,00" back out of it.
+String allocationAmountText(int cents) =>
+    cents < 0 ? '← ${formatCents(-cents)}' : '→ ${formatCents(cents)}';
+
 /// Parses free-form user input into cents, tolerating both Dutch ("1.234,56")
 /// and plain ("1234.56") number styles. Returns null if it isn't a number.
 int? parseToCents(String input) {

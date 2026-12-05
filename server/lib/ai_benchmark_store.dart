@@ -312,8 +312,68 @@ class AiBenchmarkStore {
       'kind': kind,
       'model': name,
       if (vendor.isNotEmpty) 'vendor': vendor,
-      'description': description.trim(),
+      'description': describe(kind, name, description),
     };
+  }
+
+  /// What each test asks for, as the tail of a generated description.
+  static const _testSubjects = {
+    'pagoda': 'Interactive 3D voxel pagoda garden above the clouds',
+    'engine': 'Real-time cutaway V8 engine with moving pistons, cams and '
+        'valves',
+    'pc': 'Real-time 3D gaming PC build with RGB lighting and a boot sequence',
+    'cathedral': 'Megalophobic cathedral interior, exported as a GLB',
+    'keyboard': 'Interactive 3D mechanical keyboard with assembly animation '
+        'and sound',
+    'cruise_ship': 'MSC Virtuosa at sea with walkable decks, a day/night '
+        'cycle and weather',
+    'server_rack': 'Interactive 3D server-rack architecture simulator',
+    'sports_car': '3D sports car studio reveal and test drive',
+    'train_world': 'Miniature model railway with three trains and working '
+        'signals',
+    'world_timeline': 'Animated SVG timeline of world history',
+    'fluid_sim': 'Real-time 3D water simulation in a glass tank you can stir '
+        'and tilt',
+    'galaxy': 'Cinematic spaceship voyage across a procedural spiral galaxy',
+    'cruise_port': '3D cruise ship docked at the Lisbon cruise terminal',
+    'website_landing_page': 'Landing page for the Ember & Bean coffee '
+        'roastery',
+    'butterfly_knife': 'Original butterfly knife design with a 3D reveal and '
+        'flip tricks',
+    'weapon_skin': 'Original CS2 AWP weapon skin',
+    'motherboard_pcb': 'Mini-ITX motherboard engineering workbench with '
+        'analysis maps and heat prediction',
+  };
+
+  static const _efforts = {
+    'minimal': 'minimal',
+    'low': 'low',
+    'medium': 'medium',
+    'high': 'high',
+    'xhigh': 'extra-high',
+    'max': 'max',
+    'ultra': 'ultra',
+  };
+
+  static final RegExp _placeholder =
+      RegExp(r'^[\s\-–—_.·?/]*$|^\s*(n/?a|none|tbd|todo)\s*$',
+          caseSensitive: false);
+
+  static final RegExp _effortSuffix = RegExp(r'^(.*?)\s*\(([A-Za-z]+)\)$');
+
+  /// [description] as given, or a sentence built from the test and [model]
+  /// when it is blank or only a placeholder such as "-", so no card ever
+  /// shows an empty line or a lone dash.
+  static String describe(String kind, String model, String description) {
+    final text = description.trim();
+    if (!_placeholder.hasMatch(text)) return text;
+    final subject = _testSubjects[kind] ?? 'Benchmark scene';
+    final name = model.trim();
+    if (name.isEmpty) return '$subject.';
+    final match = _effortSuffix.firstMatch(name);
+    final effort = _efforts[match?.group(2)?.toLowerCase()];
+    if (match == null || effort == null) return '$subject, built by $name.';
+    return '$subject, built by ${match.group(1)} at $effort reasoning effort.';
   }
 
   static void _checkSceneBytes(String kind, List<int> bytes) {
@@ -397,7 +457,12 @@ class AiBenchmarkStore {
       final scene = await _sceneFile(id);
       if (scene == null) continue;
       entries.add(await _describe(
-        _RosterItem(id: id, kind: _kindOf(id), model: _prettyId(id)),
+        _RosterItem(
+          id: id,
+          kind: _kindOf(id),
+          model: _prettyId(id),
+          description: describe(_kindOf(id), _prettyId(id), ''),
+        ),
         scene,
       ));
     }
@@ -439,7 +504,8 @@ class AiBenchmarkStore {
           id: c.id,
           kind: byId[c.id]?.kind ?? _kindOf(c.id),
           model: byId[c.id]?.model ?? _prettyId(c.id),
-          description: byId[c.id]?.description ?? '',
+          description: byId[c.id]?.description ??
+              describe(_kindOf(c.id), _prettyId(c.id), ''),
           vendor: byId[c.id]?.vendor ?? '',
           hasPreview: c.hasPreview,
         ),
@@ -877,15 +943,18 @@ class _Roster {
   static _RosterItem? item(Map<String, dynamic> e) {
     final id = e['id'];
     if (id is! String || !AiBenchmarkStore.idPattern.hasMatch(id)) return null;
-    final kind = e['kind'];
+    final rawKind = e['kind'];
     final vendor = e['vendor'];
+    final kind = rawKind is String && AiBenchmarkStore.kinds.contains(rawKind)
+        ? rawKind
+        : 'pagoda';
+    final model = e['model'] as String? ?? id;
     return _RosterItem(
       id: id,
-      kind: kind is String && AiBenchmarkStore.kinds.contains(kind)
-          ? kind
-          : 'pagoda',
-      model: e['model'] as String? ?? id,
-      description: e['description'] as String? ?? '',
+      kind: kind,
+      model: model,
+      description: AiBenchmarkStore.describe(
+          kind, model, e['description'] as String? ?? ''),
       vendor:
           vendor is String && AiBenchmarkStore.vendorPattern.hasMatch(vendor)
               ? vendor

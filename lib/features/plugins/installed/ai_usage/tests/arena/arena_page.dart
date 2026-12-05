@@ -273,6 +273,23 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
     unawaited(_scene(pair.$2).then((_) {}, onError: (_) {}));
   }
 
+  List<String>? _pickOrder;
+  int _pickOrderVersion = -1;
+
+  /// The shared ranking, best first, that half of the picks pair close
+  /// rivals on; null until any vote counted. A single fit with no
+  /// bootstrap, so it is cheap enough to redo per board.
+  List<String>? _rankOrder() {
+    if (_pickOrderVersion != _boardVersion) {
+      _pickOrderVersion = _boardVersion;
+      final ranking = rankArena(_rankedIds, _board.all, bootstrap: 0);
+      _pickOrder = ranking.votes == 0
+          ? null
+          : [for (final s in ranking.standings) s.id];
+    }
+    return _pickOrder;
+  }
+
   (String, String)? _pick({(String, String)? avoid}) => nextArenaPair(
     _showableIds,
     _board.mine,
@@ -280,6 +297,7 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
     avoid: avoid,
     recent: _recent,
     maxPerPair: _board.maxPerPair,
+    ranking: _rankOrder(),
   );
 
   static bool _samePair((String, String)? a, (String, String)? b) =>
@@ -1275,6 +1293,7 @@ class _ArenaSideState extends State<_ArenaSide> {
                         path: scene.path,
                         assetPath: scene.assetPath,
                         useWorkshopAwp: scene.useWorkshopAwp,
+                        hideOverlays: true,
                         onKey: widget.onKey,
                         onLoaded: () {
                           if (mounted) setState(() => _loading = false);

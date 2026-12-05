@@ -3,20 +3,43 @@ import 'dart:io';
 
 import 'util.dart';
 
-/// An upstream the "Luma AI" modes can be routed to. Both speak the OpenAI
-/// chat-completions shape, so the proxy only swaps the URL, key and model.
+/// An upstream the server can send a chat completion to. All of them speak
+/// the OpenAI chat-completions shape, so callers only swap the URL, key and
+/// model.
+///
+/// [servesModes] is false for the upstreams only the admin's Add benchmark
+/// dialog uses (OpenAI, Ollama Cloud). They never serve the Luma AI modes,
+/// pictures, tests or anything else: [parse] and [modeUpstreams] leave them
+/// out, so no admin form can route a feature to them. Benchmark code uses
+/// [parseAny] and [values].
 enum AiUpstream {
   google('Google AI Studio',
       'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'),
   openrouter('OpenRouter', 'https://openrouter.ai/api/v1/chat/completions'),
-  mistral('Mistral', 'https://api.mistral.ai/v1/chat/completions');
+  mistral('Mistral', 'https://api.mistral.ai/v1/chat/completions'),
+  openai('OpenAI', 'https://api.openai.com/v1/chat/completions',
+      servesModes: false),
+  ollama('Ollama Cloud', 'https://ollama.com/v1/chat/completions',
+      servesModes: false);
 
-  const AiUpstream(this.label, this.endpoint);
+  const AiUpstream(this.label, this.endpoint, {this.servesModes = true});
 
   final String label;
   final String endpoint;
+  final bool servesModes;
 
+  /// The upstreams a mode, picture or test can be routed to.
+  static final List<AiUpstream> modeUpstreams =
+      List.unmodifiable(values.where((u) => u.servesModes));
+
+  /// [raw] as one of the [modeUpstreams], or null.
   static AiUpstream? parse(String? raw) {
+    final u = parseAny(raw);
+    return u != null && u.servesModes ? u : null;
+  }
+
+  /// [raw] as any upstream, benchmark-only ones included.
+  static AiUpstream? parseAny(String? raw) {
     for (final u in values) {
       if (u.name == raw) return u;
     }
@@ -57,7 +80,7 @@ class AiModeRoute {
 
   static AiModeRoute? fromJson(Object? raw) {
     if (raw is! Map) return null;
-    final upstream = AiUpstream.parse(raw['upstream'] as String?);
+    final upstream = AiUpstream.parseAny(raw['upstream'] as String?);
     final model = raw['model'];
     if (upstream == null || model is! String || !isValidAiModelId(model)) {
       return null;
@@ -157,7 +180,7 @@ class AiModeRoutingStore {
     if (!kAiModeNames.containsKey(mode)) mode = 'normal';
     final chosen = _routes[mode];
     if (chosen != null && configured.contains(chosen.upstream)) return chosen;
-    for (final upstream in AiUpstream.values) {
+    for (final upstream in AiUpstream.modeUpstreams) {
       if (configured.contains(upstream)) {
         return AiModeRoute(upstream, kDefaultAiModeModels[upstream]![mode]!);
       }

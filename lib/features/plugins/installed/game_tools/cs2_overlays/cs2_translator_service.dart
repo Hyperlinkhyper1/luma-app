@@ -87,6 +87,14 @@ class Cs2TranslatorOptions {
       );
 }
 
+/// Reads the `POS <x> <y>` line an overlay prints when the user lets go of
+/// it after a drag, in physical screen pixels. Null for any other line.
+({int x, int y})? parseCs2OverlayPosition(String line) {
+  final match = RegExp(r'^POS (-?\d+) (-?\d+)$').firstMatch(line.trim());
+  if (match == null) return null;
+  return (x: int.parse(match.group(1)!), y: int.parse(match.group(2)!));
+}
+
 /// The Steam library folders listed in `libraryfolders.vdf`, with the
 /// file's doubled backslashes undone.
 List<String> parseSteamLibraryPaths(String vdf) => [
@@ -113,10 +121,15 @@ class Cs2TranslatorService extends ChangeNotifier {
   Process? _process;
   bool _testing = false;
   final List<String> _output = [];
+  Cs2TranslatorOptions? _options;
 
   bool get running => _process != null && !_testing;
   bool get testing => _testing;
   List<String> get output => List.unmodifiable(_output);
+
+  /// The options last loaded or started with, kept current when the user
+  /// drags the overlay somewhere new, so the card can show the new spot.
+  Cs2TranslatorOptions? get options => _options;
 
   static bool get supported => Platform.isWindows;
 
@@ -140,20 +153,25 @@ class Cs2TranslatorService extends ChangeNotifier {
   }
 
   Future<Cs2TranslatorOptions> loadOptions() async {
+    if (_options case final options?) return options;
+    Cs2TranslatorOptions options;
     try {
       final file = File(
         '${(await dataDir()).path}${Platform.pathSeparator}options.json',
       );
-      if (!await file.exists()) return const Cs2TranslatorOptions();
-      return Cs2TranslatorOptions.fromJson(
-        jsonDecode(await file.readAsString()) as Map<String, Object?>,
-      );
+      options = await file.exists()
+          ? Cs2TranslatorOptions.fromJson(
+              jsonDecode(await file.readAsString()) as Map<String, Object?>,
+            )
+          : const Cs2TranslatorOptions();
     } catch (_) {
-      return const Cs2TranslatorOptions();
+      options = const Cs2TranslatorOptions();
     }
+    return _options ??= options;
   }
 
   Future<void> saveOptions(Cs2TranslatorOptions options) async {
+    _options = options;
     try {
       final file = File(
         '${(await dataDir()).path}${Platform.pathSeparator}options.json',
@@ -256,10 +274,23 @@ class Cs2TranslatorService extends ChangeNotifier {
 
   void _addLine(String line) {
     if (line.trim().isEmpty) return;
+    if (parseCs2OverlayPosition(line) case final position?) {
+      unawaited(_rememberPosition(position));
+      return;
+    }
     _output.add(line);
     if (_output.length > _maxOutputLines) {
       _output.removeRange(0, _output.length - _maxOutputLines);
     }
+    notifyListeners();
+  }
+
+  /// Saves where the overlay was dragged to, so the next start opens there.
+  Future<void> _rememberPosition(({int x, int y}) position) async {
+    final options = await loadOptions();
+    await saveOptions(
+      options.copyWith(overlayX: position.x, overlayY: () => position.y),
+    );
     notifyListeners();
   }
 

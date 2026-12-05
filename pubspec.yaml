@@ -101,6 +101,10 @@ dependencies:
   llm_llamacpp: ^0.7.0
   flutter_quill: ^11.6.0
   record: ^7.2.0
+  enough_mail: ^3.0.0
+  flutter_widget_from_html_core: ^0.17.4
+  html: ^0.15.7
+  desktop_drop: ^0.8.4
 
 dev_dependencies:
   flutter_test:

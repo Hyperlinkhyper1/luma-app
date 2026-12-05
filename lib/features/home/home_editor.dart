@@ -397,16 +397,7 @@ class _HomeGridState extends State<HomeGrid> {
     return result;
   }
 
-  Color _color(HomeTile tile) {
-    final palette = context.luma;
-    return switch (tile.kind) {
-      'income' || 'stocks' || 'github_graph' || 'minecraft' => palette.success,
-      'spending' => palette.danger,
-      'note' || 'timer' => palette.warning,
-      'errands' || 'clock' => Color.lerp(palette.accent, palette.success, .65)!,
-      _ => palette.accent,
-    };
-  }
+  Color _color(HomeTile tile) => dashboardTileColor(context.luma, tile.kind);
 
   Widget _toolbar(HomeTile tile, double step) {
     final definitions = dashboardTileDefinitions.where(

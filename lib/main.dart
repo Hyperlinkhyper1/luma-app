@@ -57,6 +57,9 @@ import 'features/plugins/installed/command_dashboard/command_dashboard_scope.dar
 import 'features/plugins/installed/account_overview/account_connections_sync.dart';
 import 'features/plugins/installed/account_overview/account_overview_repository.dart';
 import 'features/plugins/installed/account_overview/account_overview_scope.dart';
+import 'features/plugins/installed/mail/data/mail_database.dart';
+import 'features/plugins/installed/mail/mail_repository.dart';
+import 'features/plugins/installed/mail/mail_scope.dart';
 import 'features/plugins/installed/model_viewer/model_viewer_repository.dart';
 import 'features/plugins/installed/model_viewer/model_viewer_scope.dart';
 import 'features/plugins/installed/account_overview/mc_content_repository.dart';
@@ -375,6 +378,8 @@ class _LumaAppState extends State<LumaApp> {
       AccountOverviewRepository();
   late final ModelViewerRepository _modelViewerRepository =
       ModelViewerRepository();
+  late final MailDatabase _mailDb = MailDatabase();
+  late final MailRepository _mailRepository = MailRepository(_mailDb);
 
   // MC Content is its own repository: CurseForge, Modrinth and Planet
   // Minecraft refresh and fail independently of the GitHub side.
@@ -1027,6 +1032,8 @@ class _LumaAppState extends State<LumaApp> {
     _accountConnections.dispose();
     _accountOverviewRepository.dispose();
     _modelViewerRepository.dispose();
+    _mailRepository.dispose();
+    _mailDb.close();
     _mcContentRepository.dispose();
     _youtubeRepository.dispose();
     _spotifyRepository.dispose();
@@ -1062,7 +1069,10 @@ class _LumaAppState extends State<LumaApp> {
   @override
   Widget build(BuildContext context) {
     final app = _buildApp();
-    return ModelViewerScope(repository: _modelViewerRepository, child: app);
+    return MailScope(
+      repository: _mailRepository,
+      child: ModelViewerScope(repository: _modelViewerRepository, child: app),
+    );
   }
 
   Widget _buildApp() {

@@ -284,7 +284,7 @@ extension SchoolTestsApi on Api {
     final classroom = _aiClassroomRoute();
     final upstream = classroom?.upstream ??
         (configured.isEmpty ? AiUpstream.openrouter : configured.first);
-    final upstreamOptions = AiUpstream.values.map((u) {
+    final upstreamOptions = AiUpstream.modeUpstreams.map((u) {
       final hasKey = configured.contains(u);
       return '<option value="${u.name}"${u == upstream ? ' selected' : ''}>'
           '${esc(u.label)}${hasKey ? '' : ' (no server key)'}</option>';

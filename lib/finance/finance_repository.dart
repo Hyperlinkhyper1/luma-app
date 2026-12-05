@@ -105,7 +105,33 @@ class FinanceRepository {
           ]))
           .watch();
 
-  Future<List<Category>> allCategories() => db.select(db.categories).get();
+  Future<List<Category>> allCategories() => (db.select(
+    db.categories,
+  )..orderBy([(c) => OrderingTerm(expression: c.name)])).get();
+
+  /// Adds a category of the user's own. Returns the existing one's id instead
+  /// when a category with the same name (case ignored) is already there.
+  Future<int> createCategory({
+    required String name,
+    required int colorValue,
+    required int iconCodepoint,
+  }) async {
+    final trimmed = name.trim();
+    for (final c in await allCategories()) {
+      if (c.name.toLowerCase() == trimmed.toLowerCase()) return c.id;
+    }
+    final id = await db
+        .into(db.categories)
+        .insert(
+          CategoriesCompanion.insert(
+            name: trimmed,
+            colorValue: colorValue,
+            iconCodepoint: iconCodepoint,
+          ),
+        );
+    StorageGuard.instance.scheduleRefresh();
+    return id;
+  }
   Future<List<Merchant>> allMerchants() => (db.select(
     db.merchants,
   )..orderBy([(m) => OrderingTerm(expression: m.name)])).get();
@@ -352,6 +378,58 @@ class FinanceRepository {
     );
   }
 
+  /// Moves [amountCents] out of [potId] back to the main balance, booked as
+  /// an allocation with a negative amount.
+  Future<void> withdrawFromPot(int potId, int amountCents, {String? note}) {
+    return addTransaction(
+      kind: TxnKind.allocation,
+      amountCents: -amountCents,
+      date: DateTime.now(),
+      potId: potId,
+      note: note ?? currentL.financePotsWithdrawNote,
+    );
+  }
+
+  /// Moves [amountCents] from one pot straight into another: one allocation
+  /// out of [fromPotId] and one into [toPotId], so the main balance is
+  /// untouched.
+  Future<void> transferBetweenPots({
+    required int fromPotId,
+    required int toPotId,
+    required int amountCents,
+    required String fromName,
+    required String toName,
+  }) {
+    final now = DateTime.now();
+    return db.transaction(() async {
+      await addTransaction(
+        kind: TxnKind.allocation,
+        amountCents: -amountCents,
+        date: now,
+        potId: fromPotId,
+        note: currentL.financePotsMovedToNote(toName),
+      );
+      await addTransaction(
+        kind: TxnKind.allocation,
+        amountCents: amountCents,
+        date: now,
+        potId: toPotId,
+        note: currentL.financePotsMovedFromNote(fromName),
+      );
+    });
+  }
+
+  /// Rewrites every pot's sort order to follow [potIds].
+  Future<void> reorderPots(List<int> potIds) => db.batch((b) {
+    for (var i = 0; i < potIds.length; i++) {
+      b.update(
+        db.pots,
+        PotsCompanion(sortOrder: Value(i)),
+        where: (p) => p.id.equals(potIds[i]),
+      );
+    }
+  });
+
   // ---- Recurring & allocation rules ----------------------------------------
 
   Future<int> createRecurring(RecurringRulesCompanion rule) async {
@@ -375,6 +453,35 @@ class FinanceRepository {
 
   Future<void> deleteAllocationRule(int id) =>
       (db.delete(db.allocationRules)..where((a) => a.id.equals(id))).go();
+
+  Future<void> updateRecurring(int id, RecurringRulesCompanion changes) =>
+      (db.update(
+        db.recurringRules,
+      )..where((r) => r.id.equals(id))).write(changes);
+
+  Future<void> updateAllocationRule(int id, AllocationRulesCompanion changes) =>
+      (db.update(
+        db.allocationRules,
+      )..where((a) => a.id.equals(id))).write(changes);
+
+  Future<void> setAllocationActive(int id, bool active) =>
+      updateAllocationRule(id, AllocationRulesCompanion(active: Value(active)));
+
+  /// Moves [rule]'s next run one period on without booking anything, for a
+  /// period the payment is not coming.
+  Future<void> skipRecurring(RecurringRule rule) => updateRecurring(
+    rule.id,
+    RecurringRulesCompanion(
+      nextDue: Value(advanceDate(rule.nextDue, rule.cadence)),
+    ),
+  );
+
+  Future<void> skipAllocation(AllocationRule rule) => updateAllocationRule(
+    rule.id,
+    AllocationRulesCompanion(
+      nextDue: Value(advanceDate(rule.nextDue, rule.cadence)),
+    ),
+  );
 
   // ---- Holdings -------------------------------------------------------------
 

@@ -133,22 +133,37 @@ async function findChromium(explicit) {
   return null;
 }
 
-// Mean luminance (0–1) and its spread over a PNG. A spread near zero is a
-// solid colour: a scene that never drew.
+// Mean luminance (0–1) and its spread over a PNG, and the share of pixels
+// that stand out from its most common colour. A solid colour (a scene that
+// never drew) has both near zero; a dark but real drawing has a low spread
+// and still a figure share well above it.
 function lumaStats(buffer) {
   const png = PNG.sync.read(Buffer.from(buffer));
   const d = png.data;
   let sum = 0;
   let sq = 0;
   let n = 0;
+  const counts = new Map();
   for (let i = 0; i < d.length; i += 4 * 3) {
     const l = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
     sum += l;
     sq += l * l;
     n++;
+    const key = ((d[i] >> 2) << 12) | ((d[i + 1] >> 2) << 6) | (d[i + 2] >> 2);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  let mode = 0;
+  let best = -1;
+  for (const [key, count] of counts) if (count > best) { best = count; mode = key; }
+  const r = (mode >> 12) << 2;
+  const g = ((mode >> 6) & 63) << 2;
+  const b = (mode & 63) << 2;
+  let off = 0;
+  for (let i = 0; i < d.length; i += 4 * 3) {
+    if (Math.max(Math.abs(d[i] - r), Math.abs(d[i + 1] - g), Math.abs(d[i + 2] - b)) > 8) off++;
   }
   const mean = sum / n;
-  return { mean, spread: Math.sqrt(Math.max(0, sq / n - mean * mean)) };
+  return { mean, spread: Math.sqrt(Math.max(0, sq / n - mean * mean)), figure: off / n };
 }
 
 // Brightness of the middle of the frame, where the framed garden sits, so a
@@ -1157,8 +1172,10 @@ async function main() {
       const clip = canvasKinds.has(kind) && !framing ? await sceneClip(page) : null;
       if (clip) note(`cropped to the canvas (${Math.round(clip.width)}×${Math.round(clip.height)})`);
       const png = await page.screenshot(clip ? { type: 'png', clip } : { type: 'png' });
-      const { spread } = lumaStats(png);
-      if (spread < 0.02) throw new BadSceneError('blank frame (solid colour)');
+      // Low contrast alone is not blank: an underlit rack or garden still
+      // draws a figure over its background.
+      const { spread, figure } = lumaStats(png);
+      if (spread < 0.02 && figure < 0.02) throw new BadSceneError('blank frame (solid colour)');
       // Write beside the target and rename, so the server never serves a
       // half-written banner.
       const target = path.join(outDir, `${id}.png`);

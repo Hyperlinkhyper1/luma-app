@@ -184,6 +184,42 @@ class ReportPeriod {
   ReportPeriod get next => ReportPeriod(span, end);
 
   bool contains(DateTime d) => !d.isBefore(start) && d.isBefore(end);
+
+  /// How many slices the pace chart cuts this period into: one per day of
+  /// the month, or one per month of the year.
+  int get bucketCount => span == ReportSpan.month
+      ? DateTime(start.year, start.month + 1, 0).day
+      : 12;
+
+  /// The slice [d] falls in; only meaningful when [contains] is true.
+  int bucketOf(DateTime d) =>
+      span == ReportSpan.month ? d.day - 1 : d.month - 1;
+
+  /// Slices that have begun by [now]: none before the period, all after it.
+  int elapsedBuckets(DateTime now) {
+    if (now.isBefore(start)) return 0;
+    if (!now.isBefore(end)) return bucketCount;
+    return bucketOf(now) + 1;
+  }
+
+  /// Calendar days in the whole period.
+  int get dayCount => _dayDiff(start, end);
+
+  /// Calendar days of the period that have begun by [now], today included.
+  int elapsedDays(DateTime now) {
+    if (now.isBefore(start)) return 0;
+    final stop = now.isBefore(end)
+        ? DateTime(now.year, now.month, now.day + 1)
+        : end;
+    return _dayDiff(start, stop);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReportPeriod && other.span == span && other.start == start;
+
+  @override
+  int get hashCode => Object.hash(span, start);
 }
 
 /// Spending on one merchant (or free-text payee) within a period.
@@ -204,6 +240,11 @@ class PeriodReport {
     required this.byCategory,
     required this.previousByCategory,
     required this.previousExpenseCents,
+    required this.previousIncomeCents,
+    required this.incomeByCategory,
+    required this.spendingByBucket,
+    required this.previousSpendingByBucket,
+    required this.largestExpenses,
     required this.topMerchants,
     required this.transactions,
   });
@@ -216,6 +257,18 @@ class PeriodReport {
   final Map<int?, int> byCategory;
   final Map<int?, int> previousByCategory;
   final int previousExpenseCents;
+  final int previousIncomeCents;
+
+  /// Income per category id (null = uncategorized).
+  final Map<int?, int> incomeByCategory;
+
+  /// Spending per [ReportPeriod.bucketOf] slice, for this period and for
+  /// the one before it.
+  final List<int> spendingByBucket;
+  final List<int> previousSpendingByBucket;
+
+  /// The period's biggest single expenses, largest first.
+  final List<FinanceTransaction> largestExpenses;
   final List<MerchantTotal> topMerchants;
 
   /// Every entry in the period, newest first.
@@ -223,28 +276,64 @@ class PeriodReport {
 
   int get netCents => incomeCents - expenseCents;
 
+  int get previousNetCents => previousIncomeCents - previousExpenseCents;
+
   /// Share of income that wasn't spent, or null without income.
   double? get savingsRate => incomeCents <= 0 ? null : netCents / incomeCents;
+
+  double? get previousSavingsRate =>
+      previousIncomeCents <= 0 ? null : previousNetCents / previousIncomeCents;
+
+  int get expenseCount =>
+      transactions.where((t) => t.kind == TxnKind.expense).length;
+
+  /// Average spending per calendar day that has begun by [now], or null
+  /// before the period starts.
+  int? averageDailySpend(DateTime now) {
+    final days = period.elapsedDays(now);
+    return days <= 0 ? null : (expenseCents / days).round();
+  }
+
+  /// Where spending lands at the period's end if it keeps the pace it has
+  /// had so far. Only for the period [now] falls in, once money was spent
+  /// and a week has gone by: before that one rent payment reads as a pace.
+  int? projectedExpenseCents(DateTime now) {
+    if (!period.contains(now) || expenseCents <= 0) return null;
+    final days = period.elapsedDays(now);
+    if (days < 7 || days >= period.dayCount) return null;
+    return (expenseCents * period.dayCount / days).round();
+  }
 
   factory PeriodReport.build({
     required ReportPeriod period,
     required Iterable<FinanceTransaction> txns,
     required Map<int, String> merchantNames,
     int topMerchantCount = 5,
+    int largestCount = 5,
   }) {
     final previous = period.previous;
-    var income = 0, expense = 0, prevExpense = 0;
+    var income = 0, expense = 0, prevExpense = 0, prevIncome = 0;
     final byCategory = <int?, int>{};
     final prevByCategory = <int?, int>{};
+    final incomeByCategory = <int?, int>{};
+    final buckets = List.filled(period.bucketCount, 0);
+    final prevBuckets = List.filled(previous.bucketCount, 0);
     final merchants = <String, (int, int)>{};
     final inPeriod = <FinanceTransaction>[];
+    final expenses = <FinanceTransaction>[];
 
     for (final t in txns) {
       if (period.contains(t.date)) {
         inPeriod.add(t);
-        if (t.kind == TxnKind.income) income += t.amountCents;
+        if (t.kind == TxnKind.income) {
+          income += t.amountCents;
+          incomeByCategory[t.categoryId] =
+              (incomeByCategory[t.categoryId] ?? 0) + t.amountCents;
+        }
         if (t.kind != TxnKind.expense) continue;
         expense += t.amountCents;
+        expenses.add(t);
+        buckets[period.bucketOf(t.date)] += t.amountCents;
         byCategory[t.categoryId] =
             (byCategory[t.categoryId] ?? 0) + t.amountCents;
         final name = t.merchantId != null
@@ -255,8 +344,11 @@ class PeriodReport {
         if (name == null) continue;
         final (cents, count) = merchants[name] ?? (0, 0);
         merchants[name] = (cents + t.amountCents, count + 1);
-      } else if (previous.contains(t.date) && t.kind == TxnKind.expense) {
+      } else if (previous.contains(t.date)) {
+        if (t.kind == TxnKind.income) prevIncome += t.amountCents;
+        if (t.kind != TxnKind.expense) continue;
         prevExpense += t.amountCents;
+        prevBuckets[previous.bucketOf(t.date)] += t.amountCents;
         prevByCategory[t.categoryId] =
             (prevByCategory[t.categoryId] ?? 0) + t.amountCents;
       }
@@ -270,6 +362,7 @@ class PeriodReport {
       final byDate = b.date.compareTo(a.date);
       return byDate != 0 ? byDate : b.id.compareTo(a.id);
     });
+    expenses.sort((a, b) => b.amountCents.compareTo(a.amountCents));
 
     return PeriodReport._(
       period: period,
@@ -278,10 +371,34 @@ class PeriodReport {
       byCategory: byCategory,
       previousByCategory: prevByCategory,
       previousExpenseCents: prevExpense,
+      previousIncomeCents: prevIncome,
+      incomeByCategory: incomeByCategory,
+      spendingByBucket: buckets,
+      previousSpendingByBucket: prevBuckets,
+      largestExpenses: expenses.take(largestCount).toList(),
       topMerchants: top.take(topMerchantCount).toList(),
       transactions: inPeriod,
     );
   }
+}
+
+/// The closest period of [from]'s span that has any entry, for a report
+/// that came up empty: the latest one before [from], or else the first one
+/// after it.
+ReportPeriod? nearestPeriodWithEntries(
+  Iterable<FinanceTransaction> txns,
+  ReportPeriod from,
+) {
+  DateTime? before, after;
+  for (final t in txns) {
+    if (t.date.isBefore(from.start)) {
+      if (before == null || t.date.isAfter(before)) before = t.date;
+    } else if (!t.date.isBefore(from.end)) {
+      if (after == null || t.date.isBefore(after)) after = t.date;
+    }
+  }
+  final pick = before ?? after;
+  return pick == null ? null : ReportPeriod(from.span, pick);
 }
 
 // ---- CSV export -------------------------------------------------------------

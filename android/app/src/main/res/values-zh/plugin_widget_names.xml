@@ -7,6 +7,7 @@
     <string name="plugin_widget_name_ai_detector">AI 检测器</string>
     <string name="plugin_widget_name_ai_usage">AI 工具与数据</string>
     <string name="plugin_widget_name_airline_tycoon">航空大亨</string>
+    <string name="plugin_widget_name_assistant">助手</string>
     <string name="plugin_widget_name_bulletin_board">公告板</string>
     <string name="plugin_widget_name_calculator">计算器</string>
     <string name="plugin_widget_name_calendar">日历</string>
@@ -22,6 +23,7 @@
     <string name="plugin_widget_name_game_tools">游戏工具</string>
     <string name="plugin_widget_name_groceries_list">购物清单</string>
     <string name="plugin_widget_name_machine_learning">机器学习</string>
+    <string name="plugin_widget_name_mail">邮件</string>
     <string name="plugin_widget_name_map_maker">地图工坊</string>
     <string name="plugin_widget_name_mind_map">思维导图</string>
     <string name="plugin_widget_name_minecraft_launcher">Minecraft 启动器</string>

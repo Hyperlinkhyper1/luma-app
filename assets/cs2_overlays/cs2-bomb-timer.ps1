@@ -136,10 +136,26 @@ public class BombOverlay : Form
         }
         int pixelWidth = (int)Math.Ceiling(width * scale);
         Rectangle screen = Screen.PrimaryScreen.Bounds;
-        int x = requestedX < 0 ? screen.Left + (screen.Width - pixelWidth) / 2 : requestedX;
-        int y = requestedY < 0 ? screen.Top + (int)(screen.Height * 0.11) : requestedY;
+        int pixelHeight = (int)Math.Ceiling(PanelHeight * scale);
+        int autoX = screen.Left + (screen.Width - pixelWidth) / 2;
+        int autoY = screen.Top + (int)(screen.Height * 0.11);
+        int x = requestedX < 0 ? autoX : requestedX;
+        int y = requestedY < 0 ? autoY : requestedY;
+        if (!OnAnyScreen(new Rectangle(x, y, pixelWidth, pixelHeight))) { x = autoX; y = autoY; }
         Location = new Point(x, y);
-        Size = new Size(pixelWidth, (int)Math.Ceiling(PanelHeight * scale));
+        Size = new Size(pixelWidth, pixelHeight);
+    }
+
+    /// A spot remembered on a monitor that is no longer connected would put
+    /// the timer where nobody can see or drag it.
+    static bool OnAnyScreen(Rectangle window)
+    {
+        foreach (Screen s in Screen.AllScreens)
+        {
+            Rectangle overlap = Rectangle.Intersect(s.Bounds, window);
+            if (overlap.Width >= window.Width / 2 && overlap.Height >= window.Height / 2) return true;
+        }
+        return false;
     }
 
     protected override CreateParams CreateParams

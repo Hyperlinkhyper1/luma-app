@@ -1225,6 +1225,37 @@
           "description": "浏览 GitHub 仓库中的 3D 模型，并在交互式查看器中逐个打开。"
         }
       }
+    },
+    {
+      "id": "mail",
+      "name": "Mail",
+      "description": "Read and send your email like in Outlook: folders, messages and a reading pane side by side. Every device signs in to your mail provider on its own and your password stays on that device. No JavaScript, no tracking pictures, nothing through luma.",
+      "icon": "mail",
+      "category": "Productivity",
+      "tags": [
+        "Productivity",
+        "Network"
+      ],
+      "free": true,
+      "version": "1.0.0",
+      "i18n": {
+        "nl": {
+          "name": "Mail",
+          "description": "Lees en verstuur je e-mail zoals in Outlook: mappen, berichten en een leesvenster naast elkaar. Elk apparaat logt zelf in bij je mailprovider en je wachtwoord blijft op dat apparaat. Geen JavaScript, geen trackingafbeeldingen en niets via luma."
+        },
+        "fr": {
+          "name": "Courrier",
+          "description": "Lisez et envoyez vos e-mails comme dans Outlook : dossiers, messages et volet de lecture côte à côte. Chaque appareil se connecte lui-même à votre fournisseur et votre mot de passe reste sur cet appareil. Pas de JavaScript, pas d'images espionnes, rien ne passe par luma."
+        },
+        "es": {
+          "name": "Correo",
+          "description": "Lee y envía tu correo como en Outlook: carpetas, mensajes y panel de lectura uno al lado del otro. Cada dispositivo inicia sesión por su cuenta con tu proveedor y tu contraseña se queda en ese dispositivo. Sin JavaScript, sin imágenes de rastreo y nada pasa por luma."
+        },
+        "zh": {
+          "name": "邮件",
+          "description": "像 Outlook 一样收发邮件：文件夹、邮件列表和阅读窗格并排显示。每台设备都要单独登录你的邮件服务商，密码只保存在该设备上。没有 JavaScript，没有跟踪图片，也不经过 luma。"
+        }
+      }
     }
   ]
 }

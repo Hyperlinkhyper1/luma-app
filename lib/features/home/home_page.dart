@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../theme/luma_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../settings/ai_features.dart';
+import 'add_tile_sheet.dart';
 import 'dashboard_tiles.dart';
 import 'home_editor.dart';
 import 'home_layout.dart';
@@ -62,7 +63,9 @@ class _HomePageState extends State<HomePage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(L.of(context).homeSaveFailed(error.toString()))),
+          SnackBar(
+            content: Text(L.of(context).homeSaveFailed(error.toString())),
+          ),
         );
       }
     } finally {
@@ -71,46 +74,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _add() async {
-    final definition = await showModalBottomSheet<DashboardTileDefinition>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: SizedBox(
-          height: math.min(MediaQuery.sizeOf(context).height * .75, 620),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
-                child: Text(
-                  L.of(context).homeAddSheetTitle,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -.4,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: ListView(
-                  children: [
-                    for (final item in dashboardTileDefinitions)
-                      if (aiFeaturesEnabled(context) || item.kind != 'ai_usage')
-                      ListTile(
-                        leading: Icon(item.icon, color: context.luma.accent),
-                        title: Text(item.localizedTitle(context)),
-                        trailing: const Icon(Icons.add_rounded),
-                        onTap: () => Navigator.pop(context, item),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    final definition = await showAddTileSheet(context);
     if (definition == null || !mounted || _draft == null) return;
     final layout = _draft!;
     final tile = HomeTile(
@@ -228,7 +192,9 @@ class _HomePageState extends State<HomePage> {
                                           Text(
                                             repo.family == 'phone'
                                                 ? L.of(context).homePhoneLayout
-                                                : L.of(context).homeDesktopLayout,
+                                                : L
+                                                      .of(context)
+                                                      .homeDesktopLayout,
                                             style: TextStyle(
                                               color: palette.textSecondary,
                                               fontSize: 12,
@@ -260,7 +226,9 @@ class _HomePageState extends State<HomePage> {
                                         OutlinedButton.icon(
                                           onPressed: _saving ? null : _add,
                                           icon: const Icon(Icons.add_rounded),
-                                          label: Text(L.of(context).homeAddTile),
+                                          label: Text(
+                                            L.of(context).homeAddTile,
+                                          ),
                                         ),
                                         TextButton(
                                           onPressed: _saving
@@ -268,7 +236,9 @@ class _HomePageState extends State<HomePage> {
                                               : () => setState(
                                                   () => _draft = null,
                                                 ),
-                                          child: Text(L.of(context).commonCancel),
+                                          child: Text(
+                                            L.of(context).commonCancel,
+                                          ),
                                         ),
                                         FilledButton.icon(
                                           onPressed: _saving ? null : _save,
@@ -281,7 +251,9 @@ class _HomePageState extends State<HomePage> {
                                                       ),
                                                 )
                                               : const Icon(Icons.check_rounded),
-                                          label: Text(L.of(context).homeSaveLayout),
+                                          label: Text(
+                                            L.of(context).homeSaveLayout,
+                                          ),
                                         ),
                                       ]
                                     : [

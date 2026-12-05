@@ -3171,6 +3171,9 @@ class LEn extends L {
   String get assistantActivityCreateFile => 'Create a file';
 
   @override
+  String get assistantActivityConvertFile => 'Convert a file';
+
+  @override
   String get assistantActivityEditFile => 'Edit a file';
 
   @override
@@ -3208,6 +3211,16 @@ class LEn extends L {
   @override
   String get assistantPasteUnsupported =>
       'These pasted files can\'t be attached here';
+
+  @override
+  String get assistantDropFilesTitle => 'Drop files to attach';
+
+  @override
+  String get assistantDropFilesHint =>
+      'Up to three files. Audio, video and schematics stay on your device and can be converted here.';
+
+  @override
+  String get assistantDropUnsupported => 'These files can\'t be attached here';
 
   @override
   String get textLibraryMcMailbox => 'Mailbox';
@@ -4273,6 +4286,9 @@ class LEn extends L {
 
   @override
   String get pluginNameSftp => 'SFTP';
+
+  @override
+  String get pluginNameMail => 'Mail';
 
   @override
   String get pluginNameSmallGames => 'Small Games';
@@ -6016,6 +6032,149 @@ class LEn extends L {
 
   @override
   String get converterBadgeOther => 'OTHER';
+
+  @override
+  String get converterHubBatchTitle => 'Batch convert';
+
+  @override
+  String get converterHubBatchSubtitle =>
+      'Whole folders of pictures, audio and video';
+
+  @override
+  String get converterBadgeBatch => 'BATCH';
+
+  @override
+  String get batchConvSubtitle => 'Convert many files at once';
+
+  @override
+  String get batchConvAddFiles => 'Add files';
+
+  @override
+  String get batchConvAddFolder => 'Add folder';
+
+  @override
+  String get batchConvIncludeSubfolders => 'Include subfolders';
+
+  @override
+  String get batchConvEmptyTitle => 'Add files or a whole folder';
+
+  @override
+  String get batchConvEmptySubtitle =>
+      'Pictures, audio and video. Anything else is left out.';
+
+  @override
+  String get batchConvNothingAdded => 'Nothing there that luma can convert.';
+
+  @override
+  String batchConvFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '1 file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get batchConvClearFinished => 'Clear finished';
+
+  @override
+  String get batchConvKindImage => 'Pictures';
+
+  @override
+  String get batchConvKindAudio => 'Audio';
+
+  @override
+  String get batchConvKindVideo => 'Video';
+
+  @override
+  String get batchConvSaveTo => 'Save to';
+
+  @override
+  String get batchConvSaveToFolder => 'A folder';
+
+  @override
+  String get batchConvSaveBeside => 'Next to the originals';
+
+  @override
+  String get batchConvPickFolder => 'Choose folder';
+
+  @override
+  String get batchConvNoFolder => 'No folder chosen yet';
+
+  @override
+  String get batchConvKeepStructure => 'Keep the folder layout';
+
+  @override
+  String get batchConvFileNames => 'File names';
+
+  @override
+  String get batchConvTokenName => 'original name';
+
+  @override
+  String get batchConvTokenNumber => 'number';
+
+  @override
+  String get batchConvTokenExt => 'original extension';
+
+  @override
+  String get batchConvTokenDate => 'date';
+
+  @override
+  String batchConvExample(String example) {
+    return 'Example: $example';
+  }
+
+  @override
+  String get batchConvSkipSame => 'Skip files already in the target format';
+
+  @override
+  String batchConvStart(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Convert $count files',
+      one: 'Convert 1 file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get batchConvStop => 'Stop after this file';
+
+  @override
+  String get batchConvStopping => 'Stopping after this file…';
+
+  @override
+  String batchConvProgress(int done, int total) {
+    return '$done of $total done';
+  }
+
+  @override
+  String get batchConvWaiting => 'Waiting';
+
+  @override
+  String get batchConvWorking => 'Converting…';
+
+  @override
+  String get batchConvSkippedSame => 'Already in that format';
+
+  @override
+  String get batchConvSkippedUnreadable => 'Not a picture luma can read';
+
+  @override
+  String batchConvSummary(int converted, int skipped, int failed) {
+    return '$converted converted · $skipped skipped · $failed failed';
+  }
+
+  @override
+  String batchConvSizeChange(String before, String after) {
+    return '$before → $after';
+  }
+
+  @override
+  String get batchConvOpenFolder => 'Open folder';
 
   @override
   String get converterChange => 'Change';
@@ -14057,7 +14216,7 @@ class LEn extends L {
 
   @override
   String get aiTestMotherboardPcbBlurb =>
-      'A Mini-ITX board in 3D, with datasheets and checks that show whether it works.';
+      'A Mini-ITX board design: datasheets, calculations, IR-drop and thermal maps, and a heat prediction.';
 
   @override
   String get aiTestButterflyKnifeTitle => 'Butterfly Knife Test';
@@ -30323,6 +30482,12 @@ class LEn extends L {
   String get financeNoCategory => 'No category';
 
   @override
+  String get financeNewCategory => 'New category';
+
+  @override
+  String get financeCategoryNameHint => 'e.g. Salary';
+
+  @override
   String get financeReviewPickCompany => 'Pick a company (optional)';
 
   @override
@@ -30860,6 +31025,140 @@ class LEn extends L {
   String get financePotsAnyTime => 'Any time';
 
   @override
+  String get financePotsWithdrawNote => 'Taken out of pot';
+
+  @override
+  String financePotsMovedToNote(String name) {
+    return 'Moved to $name';
+  }
+
+  @override
+  String financePotsMovedFromNote(String name) {
+    return 'Moved from $name';
+  }
+
+  @override
+  String get financePotsSummaryInPots => 'In pots';
+
+  @override
+  String get financePotsSummaryAvailable => 'Available to allocate';
+
+  @override
+  String get financePotsSummaryGoals => 'Goals';
+
+  @override
+  String financePotsSummaryGoalsReached(int reached, int total) {
+    return '$reached of $total reached';
+  }
+
+  @override
+  String get financePotsSummaryNoGoals => 'No goals yet';
+
+  @override
+  String get financePotsWithdraw => 'Withdraw';
+
+  @override
+  String get financePotsMoveMoney => 'Move to another pot';
+
+  @override
+  String get financePotsMove => 'Move';
+
+  @override
+  String get financePotsAutoSave => 'Auto-save';
+
+  @override
+  String get financePotsSetUpAutoSave => 'Set up auto-save';
+
+  @override
+  String get financePotsMoveEarlier => 'Move earlier';
+
+  @override
+  String get financePotsMoveLater => 'Move later';
+
+  @override
+  String financePotsWithdrawTitle(String name) {
+    return 'Take money out of \"$name\"';
+  }
+
+  @override
+  String financePotsMoveTitle(String name) {
+    return 'Move money from \"$name\"';
+  }
+
+  @override
+  String get financePotsMoveTo => 'To';
+
+  @override
+  String financePotsInThisPot(String amount) {
+    return 'In this pot: $amount';
+  }
+
+  @override
+  String financePotsNotEnough(String amount) {
+    return 'There\'s only $amount in this pot.';
+  }
+
+  @override
+  String financePotsAll(String amount) {
+    return 'All ($amount)';
+  }
+
+  @override
+  String financePotsFillGoal(String amount) {
+    return 'Fill goal ($amount)';
+  }
+
+  @override
+  String get financePotsAmount => 'Amount';
+
+  @override
+  String financePotsAutoSaveChip(String amount, String cadence) {
+    return '$amount · $cadence';
+  }
+
+  @override
+  String financePotsAutoSaveNext(String date) {
+    return 'Next on $date';
+  }
+
+  @override
+  String get financePotsAutoSavePaused => 'Paused';
+
+  @override
+  String financePotsPaceOnTrack(String date) {
+    return 'On pace to reach it by $date';
+  }
+
+  @override
+  String financePotsPaceBehind(String date) {
+    return 'Behind: at this pace you get there in $date';
+  }
+
+  @override
+  String financePotsPaceProjected(String date) {
+    return 'At this pace you\'ll get there in $date';
+  }
+
+  @override
+  String get financePotsPaceStalled =>
+      'Not growing lately. Add money to get going.';
+
+  @override
+  String get financePotsSavingsGoalTitle => 'Savings goal';
+
+  @override
+  String get financePotDetailInThisMonth => 'In this month';
+
+  @override
+  String get financePotDetailOutThisMonth => 'Out this month';
+
+  @override
+  String get financePotDetailMonthlyPace => 'Monthly pace (90 days)';
+
+  @override
+  String get financePotDetailWithdrawal => 'Withdrawal';
+
+  @override
   String get financeRecurringApplyDue => 'Apply due now';
 
   @override
@@ -31175,6 +31474,80 @@ class LEn extends L {
 
   @override
   String get financeReportsYearNotStarted => 'This year hasn\'t started yet.';
+
+  @override
+  String financeReportsNoEntriesTitle(String period) {
+    return 'Nothing booked in $period';
+  }
+
+  @override
+  String get financeReportsNoEntriesBody =>
+      'Add a transaction or import a bank statement and this report fills itself in.';
+
+  @override
+  String financeReportsJumpTo(String period) {
+    return 'Go to $period';
+  }
+
+  @override
+  String financeReportsRatePoints(String delta, String period) {
+    return '$delta pts vs $period';
+  }
+
+  @override
+  String get financeReportsSpendingPace => 'Spending pace';
+
+  @override
+  String get financeReportsPaceMonth =>
+      'Running total by day, against the month before.';
+
+  @override
+  String get financeReportsPaceYear =>
+      'Running total by month, against the year before.';
+
+  @override
+  String financeReportsProjected(String amount) {
+    return 'On pace for $amount';
+  }
+
+  @override
+  String financeReportsPerDay(String amount) {
+    return '$amount a day';
+  }
+
+  @override
+  String get financeReportsLargestExpenses => 'Largest expenses';
+
+  @override
+  String get financeReportsIncomeSources => 'Income sources';
+
+  @override
+  String financeReportsExpenseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count expenses',
+      one: '1 expense',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String financeReportsMoreCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more',
+      one: '1 more',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get financeReportsTapMonth => 'Tap a month to open it.';
+
+  @override
+  String get financeReportsProjection => 'Projection';
 
   @override
   String get financeReconTitle => 'Statement reconciliation';
@@ -44427,4 +44800,759 @@ class LEn extends L {
 
   @override
   String get assistantProjectIconChange => 'Change icon';
+
+  @override
+  String get financeRecurringIncomeMonthly => 'Income / month';
+
+  @override
+  String get financeRecurringCostsMonthly => 'Fixed costs / month';
+
+  @override
+  String get financeRecurringToPotsMonthly => 'To pots / month';
+
+  @override
+  String get financeRecurringLeftOver => 'Left over / month';
+
+  @override
+  String get financeRecurringLeftOverHint =>
+      'Free to spend after fixed costs and saving';
+
+  @override
+  String get financeRecurringLeftOverShort =>
+      'Fixed costs and saving exceed fixed income';
+
+  @override
+  String financeRecurringPerYear(String amount) {
+    return '$amount a year';
+  }
+
+  @override
+  String financeRecurringPerMonth(String amount) {
+    return '$amount / month';
+  }
+
+  @override
+  String financeRecurringCostShare(int percent) {
+    return '$percent% of fixed income';
+  }
+
+  @override
+  String financeRecurringPercentRulesExtra(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+ $count percentage rules',
+      one: '+ 1 percentage rule',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String financeRecurringSkipped(String name) {
+    return 'Skipped the next \"$name\".';
+  }
+
+  @override
+  String get financeRecurringSkipNext => 'Skip next';
+
+  @override
+  String financeRecurringDeleteTitle(String name) {
+    return 'Delete \"$name\"?';
+  }
+
+  @override
+  String get financeRecurringDeleteBody =>
+      'Entries it already booked stay in your transactions.';
+
+  @override
+  String get financeRecurringEditEntry => 'Edit recurring entry';
+
+  @override
+  String get financeRecurringEditRule => 'Edit distribution rule';
+
+  @override
+  String get financeRecurringNextDue => 'Next due date';
+
+  @override
+  String get financeRecurringFilterAll => 'All';
+
+  @override
+  String get financeRecurringFilterCosts => 'Costs';
+
+  @override
+  String get financeRecurringFilterIncome => 'Income';
+
+  @override
+  String get financeRecurringFilterBills => 'Bills';
+
+  @override
+  String get financeRecurringFilterPaused => 'Paused';
+
+  @override
+  String get financeRecurringNoMatches => 'Nothing matches this filter.';
+
+  @override
+  String get financeRecurringBillTag => 'BILL';
+
+  @override
+  String get financeRecurringPausedTag => 'PAUSED';
+
+  @override
+  String financeRecurringNextOn(String date, String relative) {
+    return 'Next $date · $relative';
+  }
+
+  @override
+  String get financeRecurringOfMainBalance => 'of main balance';
+
+  @override
+  String get financeRecurringComingUp => 'Coming up';
+
+  @override
+  String get financeRecurringNext30Days => 'Next 30 days';
+
+  @override
+  String get financeRecurringComingUpEmpty =>
+      'Nothing scheduled in the next 30 days.';
+
+  @override
+  String financeRecurringApplyDueCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Book $count due',
+      one: 'Book 1 due',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String financeRecurringShowMore(int count) {
+    return 'Show $count more';
+  }
+
+  @override
+  String get financeRecurringShowLess => 'Show less';
+
+  @override
+  String get financeRecurringIn => 'In';
+
+  @override
+  String get financeRecurringOut => 'Out';
+
+  @override
+  String get financeRecurringNet => 'Net';
+
+  @override
+  String get financeRecurringToday => 'Today';
+
+  @override
+  String get financeRecurringTomorrow => 'Tomorrow';
+
+  @override
+  String get financeRecurringWhereCostsGo => 'Where fixed costs go';
+
+  @override
+  String get financeRecurringNoCosts =>
+      'Add a fixed cost to see the breakdown.';
+
+  @override
+  String get financeRecurringUncategorized => 'Uncategorized';
+
+  @override
+  String get homeAddSheetSubtitle =>
+      'Pick a tile to add it. You can move and resize it afterwards.';
+
+  @override
+  String get homeAddSheetNoMatches => 'No tiles match that search.';
+
+  @override
+  String get homeTileCategoryMoney => 'Money';
+
+  @override
+  String get homeTileCategoryEveryday => 'Everyday';
+
+  @override
+  String get homeTileCategoryShortcuts => 'Shortcuts';
+
+  @override
+  String get homeTileCategoryGames => 'Games';
+
+  @override
+  String get homeTileCategoryDeveloper => 'Developer & AI';
+
+  @override
+  String get homeTileCalendar => 'Calendar';
+
+  @override
+  String get homeTileCountdown => 'Countdown';
+
+  @override
+  String get homeTileSticky => 'Sticky note';
+
+  @override
+  String get homeTileTimeProgress => 'Time progress';
+
+  @override
+  String get homeTileStopwatch => 'Stopwatch';
+
+  @override
+  String get homeTileRecentNotes => 'Recent notes';
+
+  @override
+  String get homeTilePotGoals => 'Pot goals';
+
+  @override
+  String get homeTileTopSpending => 'Where it went';
+
+  @override
+  String get homeTileUpcomingBills => 'Upcoming bills';
+
+  @override
+  String get homeTileCashFlow => 'Cash flow';
+
+  @override
+  String get homeTileDescIncome => 'Everything that came in this month.';
+
+  @override
+  String get homeTileDescSpending => 'Everything that went out this month.';
+
+  @override
+  String get homeTileDescPots => 'The total you’ve set aside in pots.';
+
+  @override
+  String get homeTileDescInvestments => 'Your portfolio’s value today.';
+
+  @override
+  String get homeTileDescShortcut => 'A big button to one of luma’s pages.';
+
+  @override
+  String get homeTileDescRecentActivity =>
+      'Your latest transactions at a glance.';
+
+  @override
+  String get homeTileDescFinance => 'Available balance, pots and total cash.';
+
+  @override
+  String get homeTileDescNote =>
+      'Keep one note on the dashboard, checklists included.';
+
+  @override
+  String get homeTileDescPlugin => 'Open an installed plugin in one click.';
+
+  @override
+  String get homeTileDescMinecraft =>
+      'Launch a Minecraft instance straight from home.';
+
+  @override
+  String get homeTileDescErrands => 'Tick off today’s errands.';
+
+  @override
+  String get homeTileDescStocks => 'A price chart for one ticker.';
+
+  @override
+  String get homeTileDescSteamGame => 'Watch a Steam game’s price.';
+
+  @override
+  String get homeTileDescCs2Skin => 'Follow a CS2 skin’s market price.';
+
+  @override
+  String get homeTileDescCs2Graph => 'Your tracked CS2 skins over time.';
+
+  @override
+  String get homeTileDescGithubGraph => 'Your GitHub contribution graph.';
+
+  @override
+  String get homeTileDescGithubIssues => 'Open issues for a repository.';
+
+  @override
+  String get homeTileDescAiUsage => 'How much of your AI allowance is left.';
+
+  @override
+  String get homeTileDescCalculator => 'Quick sums without leaving home.';
+
+  @override
+  String get homeTileDescClock => 'The time and today’s date.';
+
+  @override
+  String get homeTileDescTimer => 'A focus timer that rings when time’s up.';
+
+  @override
+  String get homeTileDescQuickLinks => 'A row of chips to jump around luma.';
+
+  @override
+  String get homeTileDescCalendar => 'This month, with today marked.';
+
+  @override
+  String get homeTileDescCountdown => 'Days left until a date that matters.';
+
+  @override
+  String get homeTileDescSticky =>
+      'A quick bit of text, right on the dashboard.';
+
+  @override
+  String get homeTileDescTimeProgress =>
+      'How far through the day, week, month and year you are.';
+
+  @override
+  String get homeTileDescStopwatch => 'Time anything, with laps.';
+
+  @override
+  String get homeTileDescRecentNotes => 'Your most recently edited notes.';
+
+  @override
+  String get homeTileDescPotGoals =>
+      'Progress towards each pot’s savings goal.';
+
+  @override
+  String get homeTileDescTopSpending => 'This month’s spending by category.';
+
+  @override
+  String get homeTileDescUpcomingBills => 'Recurring payments coming up next.';
+
+  @override
+  String get homeTileDescCashFlow =>
+      'Money in against money out, the last six months.';
+
+  @override
+  String get homeCountdownPickDate => 'When is it?';
+
+  @override
+  String get homeCountdownLabelInput => 'What are you counting down to?';
+
+  @override
+  String homeCountdownDaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'days to go',
+      one: 'day to go',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeCountdownDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'days ago',
+      one: 'day ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeCountdownToday => 'It’s today!';
+
+  @override
+  String get homeCountdownEmpty => 'Pick a date in this tile’s settings.';
+
+  @override
+  String get homeStickyInput => 'Sticky note';
+
+  @override
+  String get homeStickyEmpty => 'Write something in this tile’s settings.';
+
+  @override
+  String get homeProgressDay => 'Today';
+
+  @override
+  String get homeProgressWeek => 'This week';
+
+  @override
+  String get homeProgressMonth => 'This month';
+
+  @override
+  String get homeProgressYear => 'This year';
+
+  @override
+  String get homeStopwatchLap => 'Lap';
+
+  @override
+  String homeStopwatchLapNumber(int number) {
+    return 'Lap $number';
+  }
+
+  @override
+  String get homeRecentNotesEmpty => 'No notes yet.';
+
+  @override
+  String get homePotGoalsEmpty => 'Give a pot a savings goal to see it here.';
+
+  @override
+  String homePotGoalProgress(String saved, String goal) {
+    return '$saved of $goal';
+  }
+
+  @override
+  String get homeTopSpendingEmpty => 'Nothing spent yet this month.';
+
+  @override
+  String get homeTopSpendingUncategorized => 'Uncategorised';
+
+  @override
+  String get homeBillsEmpty => 'No recurring payments coming up.';
+
+  @override
+  String homeBillDueIn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Due in $count days',
+      one: 'Due tomorrow',
+      zero: 'Due today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeBillOverdue => 'Overdue';
+
+  @override
+  String get homeCashFlowIn => 'In';
+
+  @override
+  String get homeCashFlowOut => 'Out';
+
+  @override
+  String get mailAccounts => 'Accounts';
+
+  @override
+  String get mailAddAccount => 'Add account';
+
+  @override
+  String get mailAdvanced => 'Server settings';
+
+  @override
+  String get mailAlwaysLoadImages => 'Always from this sender';
+
+  @override
+  String mailAppPasswordHint(String provider) {
+    return '$provider needs an app password here, not your normal password.';
+  }
+
+  @override
+  String get mailAttach => 'Attach file';
+
+  @override
+  String get mailAttachmentsTooLarge =>
+      'Attachments are limited to 25 MB per message.';
+
+  @override
+  String get mailBcc => 'Bcc';
+
+  @override
+  String get mailCancel => 'Cancel';
+
+  @override
+  String get mailCc => 'Cc';
+
+  @override
+  String get mailCreateAppPassword => 'Create one';
+
+  @override
+  String get mailDate => 'Date';
+
+  @override
+  String get mailDelete => 'Delete';
+
+  @override
+  String get mailDeleted => 'Message deleted';
+
+  @override
+  String get mailDirectNote =>
+      'Mail goes straight between this device and your provider, never through luma.';
+
+  @override
+  String get mailDiscard => 'Discard';
+
+  @override
+  String get mailDiscardTitle => 'Discard this message?';
+
+  @override
+  String get mailDisplayName => 'Your name';
+
+  @override
+  String get mailEmail => 'Email address';
+
+  @override
+  String get mailEmptyFolder => 'Nothing here';
+
+  @override
+  String get mailEncryptedOnly =>
+      'luma only connects over encrypted connections: IMAP on port 993, SMTP on 465 or 587 with STARTTLS.';
+
+  @override
+  String get mailErrorAuth =>
+      'Your provider refused this password. Gmail, iCloud and Yahoo need an app password instead of your normal one.';
+
+  @override
+  String get mailErrorConnection =>
+      'Couldn\'t reach the mail server over a secure connection. Check your internet connection and the server settings.';
+
+  @override
+  String get mailErrorInvalidEmail => 'Enter a valid email address.';
+
+  @override
+  String get mailErrorRequired => 'Fill in this field.';
+
+  @override
+  String mailErrorServer(String detail) {
+    return 'The mail server refused the request: $detail';
+  }
+
+  @override
+  String get mailFlag => 'Flag';
+
+  @override
+  String get mailFolderArchive => 'Archive';
+
+  @override
+  String get mailFolderDrafts => 'Drafts';
+
+  @override
+  String get mailFolderInbox => 'Inbox';
+
+  @override
+  String get mailFolderJunk => 'Junk';
+
+  @override
+  String get mailFolderSent => 'Sent';
+
+  @override
+  String get mailFolderTrash => 'Trash';
+
+  @override
+  String get mailForward => 'Forward';
+
+  @override
+  String get mailForwardHeader => '---------- Forwarded message ----------';
+
+  @override
+  String get mailFrom => 'From';
+
+  @override
+  String mailImagesBlocked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pictures were blocked to protect your privacy.',
+      one: '1 picture was blocked to protect your privacy.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mailImapServer => 'Incoming server (IMAP)';
+
+  @override
+  String mailInvalidAddresses(String list) {
+    return 'These addresses don\'t look right: $list';
+  }
+
+  @override
+  String get mailLoadFailed => 'Couldn\'t load this message.';
+
+  @override
+  String get mailLoadImages => 'Load pictures';
+
+  @override
+  String get mailLoadOlder => 'Load older messages';
+
+  @override
+  String get mailLock => 'Lock';
+
+  @override
+  String get mailLockedOffline =>
+      'Couldn\'t reach your mail server, so this mailbox stays locked. It opens as soon as your provider can check your password again.';
+
+  @override
+  String get mailLockedSubtitle =>
+      'This mailbox stays locked until your provider accepts your password on this device.';
+
+  @override
+  String mailLockedTitle(String email) {
+    return 'Sign in to open $email';
+  }
+
+  @override
+  String get mailMarkRead => 'Mark as read';
+
+  @override
+  String get mailMarkUnread => 'Mark as unread';
+
+  @override
+  String get mailMessageHint => 'Write your message';
+
+  @override
+  String get mailNewMail => 'New mail';
+
+  @override
+  String get mailNoRecipients => 'Add at least one recipient.';
+
+  @override
+  String get mailNoSelection => 'Select a message to read it';
+
+  @override
+  String get mailNoSubject => '(no subject)';
+
+  @override
+  String get mailOpen => 'Open';
+
+  @override
+  String get mailOpenLinkBody => 'This link goes to:';
+
+  @override
+  String get mailOpenLinkTitle => 'Open this link?';
+
+  @override
+  String get mailOpenLinkWarning =>
+      'Check the address. A mail can show one link and lead somewhere else.';
+
+  @override
+  String get mailPassword => 'Password';
+
+  @override
+  String get mailPort => 'Port';
+
+  @override
+  String get mailRefresh => 'Refresh';
+
+  @override
+  String get mailRemember => 'Remember password on this device';
+
+  @override
+  String get mailRememberHint =>
+      'It never leaves this device, and your provider still checks it every time luma starts.';
+
+  @override
+  String get mailRemove => 'Remove';
+
+  @override
+  String get mailRemoveAccount => 'Remove from this device';
+
+  @override
+  String mailRemoveAccountConfirm(String email) {
+    return 'Remove $email from this device? Its cached mail and saved password are deleted here. Your mailbox and your other devices are not affected.';
+  }
+
+  @override
+  String get mailReply => 'Reply';
+
+  @override
+  String get mailReplyAll => 'Reply all';
+
+  @override
+  String mailReplyHeader(String date, String sender) {
+    return 'On $date, $sender wrote:';
+  }
+
+  @override
+  String get mailReplyToLabel => 'Reply to';
+
+  @override
+  String mailRiskyAttachmentBody(String name) {
+    return '$name is a file type that can change your device when you open it. Only save it if you trust the sender and expected this file.';
+  }
+
+  @override
+  String get mailRiskyAttachmentTitle => 'This file can run code';
+
+  @override
+  String get mailSaveAnyway => 'Save anyway';
+
+  @override
+  String get mailSaveAttachment => 'Save';
+
+  @override
+  String get mailSaveFailed => 'Couldn\'t save the attachment.';
+
+  @override
+  String mailSaved(String path) {
+    return 'Saved to $path';
+  }
+
+  @override
+  String get mailSend => 'Send';
+
+  @override
+  String mailSendFailed(String detail) {
+    return 'Couldn\'t send: $detail';
+  }
+
+  @override
+  String get mailSending => 'Sending…';
+
+  @override
+  String get mailSent => 'Sent';
+
+  @override
+  String get mailShowCcBcc => 'Cc/Bcc';
+
+  @override
+  String get mailSignIn => 'Sign in';
+
+  @override
+  String get mailSignInSubtitle =>
+      'luma connects straight to your mail provider. Your password stays on this device, and every device has to sign in on its own.';
+
+  @override
+  String get mailSignInTitle => 'Sign in to your mail';
+
+  @override
+  String get mailSigningIn => 'Signing in…';
+
+  @override
+  String get mailSmtpServer => 'Outgoing server (SMTP)';
+
+  @override
+  String get mailSubject => 'Subject';
+
+  @override
+  String get mailTo => 'To';
+
+  @override
+  String get mailTryAgain => 'Try again';
+
+  @override
+  String get mailUnflag => 'Remove flag';
+
+  @override
+  String get mailUnknownSender => 'Unknown sender';
+
+  @override
+  String get mailUsername => 'Username';
+
+  @override
+  String get mailProviderOther => 'Other';
+
+  @override
+  String get mailGmailAppPasswordSteps =>
+      'Gmail needs an app password: turn on 2-Step Verification in your Google Account, then create one and paste it here. Spaces don\'t matter.';
+
+  @override
+  String get mailMicrosoftHint =>
+      'Outlook signs in on Microsoft\'s own page. luma never sees your Microsoft password, only permission to read and send your mail.';
+
+  @override
+  String get mailMicrosoftNotConfigured =>
+      'Microsoft sign-in isn\'t set up in this build of luma yet.';
+
+  @override
+  String get mailSignInMicrosoft => 'Sign in with Microsoft';
+
+  @override
+  String get mailMicrosoftDialogBody =>
+      'Open Microsoft\'s sign-in page, enter this code and approve luma. This window carries on by itself once you have.';
+
+  @override
+  String get mailMicrosoftCopyAndOpen => 'Copy code and open Microsoft';
+
+  @override
+  String get mailMicrosoftWaiting => 'Waiting for you to approve luma…';
+
+  @override
+  String get mailMicrosoftCancelled =>
+      'Sign-in was cancelled, declined or the code ran out. Try again to get a new code.';
 }

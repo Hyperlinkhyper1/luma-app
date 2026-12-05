@@ -181,9 +181,60 @@ void main() {
 
       await open('Pots');
       expect(find.textContaining('/month until'), findsOneWidget);
+      expect(find.text('In pots'), findsOneWidget);
+      expect(find.text('0 of 1 reached'), findsOneWidget);
+      expect(find.textContaining('On pace to reach it by'), findsOneWidget);
+
+      final withdraw = find.text('Withdraw').first;
+      await tester.ensureVisible(withdraw);
+      await tester.tap(withdraw);
+      await settle(tester);
+      expect(find.textContaining('Take money out of'), findsOneWidget);
+      expect(find.text('In this pot: €400.00'), findsOneWidget);
+      expect(find.text('All (€400.00)'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await settle(tester);
+
+      await tester.tap(find.text('Holiday').first);
+      await settle(tester);
+      expect(find.text('Monthly pace (90 days)'), findsOneWidget);
+      expect(find.text('Savings goal'), findsOneWidget);
+      expect(find.text('Set up auto-save'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await settle(tester);
 
       await open('Recurring');
       expect(find.text('1 possible subscription'), findsOneWidget);
+      expect(find.text('Fixed costs / month'), findsOneWidget);
+      expect(find.text('Coming up'), findsOneWidget);
+      expect(find.text('Costs (1)'), findsOneWidget);
+      final recurringScroll = find
+          .ancestor(
+            of: find.text('Fixed costs / month'),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('Where fixed costs go'),
+        200,
+        scrollable: recurringScroll,
+      );
+      final rowMenu = find.byIcon(Icons.more_vert_rounded);
+      await tester.ensureVisible(rowMenu);
+      await tester.tap(rowMenu);
+      await settle(tester);
+      await tester.tap(find.text('Edit').last);
+      await settle(tester);
+      expect(find.text('Edit recurring entry'), findsOneWidget);
+      expect(find.text('Next due date'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await settle(tester);
+      await tester.ensureVisible(rowMenu);
+      await tester.tap(rowMenu);
+      await settle(tester);
+      await tester.tap(find.text('Skip next'));
+      await settle(tester);
+      expect(find.text('Skipped the next "Rent".'), findsOneWidget);
 
       await open('Debts');
       expect(find.textContaining('Paid off by'), findsOneWidget);

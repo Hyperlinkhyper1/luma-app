@@ -79,4 +79,12 @@ class Ffmpeg {
   }) {
     throw FfmpegException(currentL.ffmpegVideoDesktopOnly);
   }
+
+  static Future<int> transcodeToFile({
+    required String inputPath,
+    required List<String> args,
+    required String outputPath,
+  }) {
+    throw FfmpegException(currentL.ffmpegAudioVideoDesktopOnly);
+  }
 }

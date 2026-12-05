@@ -65,7 +65,10 @@ AiModel? catalogModelFor(AiModelCatalogStore catalog, AiModeRoute route) {
     AiUpstream.openrouter => '',
     AiUpstream.google => 'google/',
     AiUpstream.mistral => 'mistralai/',
+    AiUpstream.openai => 'openai/',
+    AiUpstream.ollama => null,
   };
+  if (vendorPrefix == null) return null;
   final exact = catalog.routingModelById('$vendorPrefix$id');
   if (exact != null) return exact;
   if (route.upstream == AiUpstream.openrouter) return null;

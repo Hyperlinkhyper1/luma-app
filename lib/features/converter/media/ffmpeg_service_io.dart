@@ -301,6 +301,58 @@ class Ffmpeg {
     }
   }
 
+  /// Transcodes [inputPath] with [args] straight into [outputPath] without
+  /// holding the result in memory, and returns its size. ffmpeg writes into a
+  /// scratch folder first, so a failed run never leaves a broken file at
+  /// [outputPath].
+  static Future<int> transcodeToFile({
+    required String inputPath,
+    required List<String> args,
+    required String outputPath,
+  }) async {
+    final exe = await resolve();
+    if (exe == null) {
+      throw FfmpegException(currentL.ffmpegNotFound);
+    }
+    final dot = outputPath.lastIndexOf('.');
+    final ext = dot < 0 ? 'out' : outputPath.substring(dot + 1);
+    final sep = Platform.pathSeparator;
+    final dir = await Directory.systemTemp.createTemp('luma_vbatch_');
+    final scratch = '${dir.path}${sep}out.$ext';
+    try {
+      final result = await Process.run(exe, [
+        '-y',
+        '-hide_banner',
+        '-loglevel',
+        'error',
+        '-i',
+        inputPath,
+        ...args,
+        scratch,
+      ]);
+      final outFile = File(scratch);
+      if (result.exitCode != 0 || !outFile.existsSync()) {
+        final stderr = (result.stderr ?? '').toString().trim();
+        throw FfmpegException(
+          stderr.isEmpty
+              ? currentL.ffmpegFailedExitCode(result.exitCode)
+              : currentL.ffmpegFailedWithDetail(_firstLine(stderr)),
+        );
+      }
+      final size = await outFile.length();
+      try {
+        await outFile.rename(outputPath);
+      } on FileSystemException {
+        await outFile.copy(outputPath);
+      }
+      return size;
+    } finally {
+      try {
+        await dir.delete(recursive: true);
+      } catch (_) {}
+    }
+  }
+
   static String _firstLine(String s) {
     final i = s.indexOf('\n');
     return i == -1 ? s : s.substring(0, i);

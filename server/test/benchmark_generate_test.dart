@@ -165,6 +165,110 @@ void main() {
           'mistralai');
     });
 
+    test('OpenAI and Ollama keys name the company too', () {
+      const known = {'openai', 'qwen', 'moonshotai'};
+      expect(benchmarkVendorFor(AiUpstream.openai, 'gpt-5.1', known), 'openai');
+      expect(benchmarkVendorFor(AiUpstream.ollama, 'gpt-oss:120b', known),
+          'openai');
+      expect(benchmarkVendorFor(AiUpstream.ollama, 'qwen3-coder:480b', known),
+          'qwen');
+      expect(benchmarkVendorFor(AiUpstream.ollama, 'kimi-k2:1t', known),
+          'moonshotai');
+      expect(benchmarkVendorFor(AiUpstream.ollama, 'glm-4.6', known), '');
+    });
+  });
+
+  group('benchmark-only upstreams', () {
+    test('OpenAI and Ollama never serve a mode', () {
+      expect(AiUpstream.modeUpstreams,
+          [AiUpstream.google, AiUpstream.openrouter, AiUpstream.mistral]);
+      expect(AiUpstream.parse('openai'), isNull);
+      expect(AiUpstream.parse('ollama'), isNull);
+      expect(AiUpstream.parseAny('openai'), AiUpstream.openai);
+      expect(AiUpstream.parseAny('ollama'), AiUpstream.ollama);
+      expect(AiUpstream.parse('openrouter'), AiUpstream.openrouter);
+    });
+
+    test('OpenAI model list keeps only chat models', () {
+      final ids = benchmarkUpstreamModelIds(AiUpstream.openai, {
+        'object': 'list',
+        'data': [
+          for (final id in [
+            'gpt-5.1',
+            'gpt-5.1-2025-11-13',
+            'gpt-4.1-2025-04-14',
+            'o3',
+            'o3-pro',
+            'gpt-5-pro',
+            'gpt-5-codex',
+            'gpt-4o-audio-preview',
+            'gpt-4o-mini-tts',
+            'gpt-image-1',
+            'text-embedding-3-large',
+            'whisper-1',
+            'dall-e-3',
+            'omni-moderation-latest',
+            'gpt-4o-search-preview',
+            'chatgpt-4o-latest',
+          ])
+            {'id': id, 'object': 'model'},
+        ],
+      });
+      expect(ids, ['chatgpt-4o-latest', 'gpt-4.1-2025-04-14', 'gpt-5.1', 'o3']);
+    });
+
+    test('free models per key', () {
+      bool? free(AiUpstream u, String id) => benchmarkModelIsFree(u, id);
+      expect(free(AiUpstream.openrouter, 'x-ai/grok-5'), isNull);
+
+      expect(free(AiUpstream.google, 'gemini-flash-latest'), isTrue);
+      expect(free(AiUpstream.google, 'gemini-2.5-flash-lite'), isTrue);
+      expect(free(AiUpstream.google, 'gemma-3-27b-it'), isTrue);
+      expect(free(AiUpstream.google, 'gemini-2.5-pro'), isFalse);
+      expect(free(AiUpstream.google, 'gemini-3-pro-preview'), isFalse);
+      expect(free(AiUpstream.google, 'gemini-pro-latest'), isFalse);
+      expect(free(AiUpstream.google, 'gemini-2.5-flash-image'), isFalse);
+
+      expect(free(AiUpstream.mistral, 'mistral-small-latest'), isTrue);
+      expect(free(AiUpstream.mistral, 'ministral-8b-latest'), isTrue);
+      expect(free(AiUpstream.mistral, 'open-mistral-nemo'), isTrue);
+      expect(free(AiUpstream.mistral, 'mistral-large-latest'), isFalse);
+      expect(free(AiUpstream.mistral, 'magistral-medium-2509'), isFalse);
+
+      expect(free(AiUpstream.openai, 'gpt-5-mini'), isTrue);
+      expect(free(AiUpstream.openai, 'gpt-4.1-nano-2025-04-14'), isTrue);
+      expect(free(AiUpstream.openai, 'o4-mini'), isTrue);
+      expect(free(AiUpstream.openai, 'gpt-5.1'), isFalse);
+      expect(free(AiUpstream.openai, 'o3'), isFalse);
+
+      expect(free(AiUpstream.ollama, 'gpt-oss:20b'), isTrue);
+      expect(free(AiUpstream.ollama, 'gpt-oss:120b'), isTrue);
+      expect(free(AiUpstream.ollama, 'gemma3:27b'), isTrue);
+      expect(free(AiUpstream.ollama, 'qwen3-coder:480b-cloud'), isFalse);
+      expect(free(AiUpstream.ollama, 'deepseek-v3.1:671b'), isFalse);
+      expect(free(AiUpstream.ollama, 'kimi-k2:1t'), isFalse);
+      expect(free(AiUpstream.ollama, 'glm-4.6'), isFalse);
+    });
+
+    test('Ollama model list reads both reply shapes', () {
+      expect(
+          benchmarkUpstreamModelIds(AiUpstream.ollama, {
+            'data': [
+              {'id': 'qwen3-coder:480b'},
+              {'id': 'gpt-oss:120b'},
+            ]
+          }),
+          ['gpt-oss:120b', 'qwen3-coder:480b']);
+      expect(
+          benchmarkUpstreamModelIds(AiUpstream.ollama, {
+            'models': [
+              {'name': 'deepseek-v3.1:671b', 'model': 'deepseek-v3.1:671b'},
+            ]
+          }),
+          ['deepseek-v3.1:671b']);
+      expect(benchmarkUpstreamModelIds(AiUpstream.ollama, 'nope'), isEmpty);
+    });
+
     test('scene id matches the upload dialog and never reuses an id', () {
       expect(benchmarkSceneId('pagoda', 'Sonnet 5.5 (High)', 'high', {}),
           'pagoda_sonnet_55_high');

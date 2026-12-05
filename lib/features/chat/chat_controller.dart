@@ -14,6 +14,8 @@ import 'assistant_compose_mode.dart';
 import 'assistant_effort.dart';
 import 'assistant_ultra_reasoning.dart';
 import 'assistant_files.dart';
+import '../converter/file_conversion.dart';
+import 'file_convert_tool.dart';
 import 'ai_tools.dart';
 import 'chat_turn_activity.dart';
 import 'chat_usage.dart';
@@ -79,6 +81,7 @@ class ChatController extends ChangeNotifier {
     Future<Directory> Function()? imageDirectory,
     AssistantArtifactStore? artifactStore,
     AssistantWorkbench? workbench,
+    FileConverterFn? convertFile,
   }) : _repository = repository,
        _keyStore = keyStore,
        _tools = tools,
@@ -91,6 +94,7 @@ class ChatController extends ChangeNotifier {
            imageClientFor ?? ((url) => LumaImageClient(serverUrl: url)),
        _imageDirectory = imageDirectory ?? _defaultImageDirectory,
        _artifactStore = artifactStore ?? AssistantArtifactStore(repository),
+       _convertFile = convertFile ?? FileConversion.convert,
        workbench = workbench ?? AssistantWorkbench(repository) {
     this.workbench.addListener(_onWorkbenchChanged);
   }
@@ -134,6 +138,13 @@ class ChatController extends ChangeNotifier {
   /// Where picture mode keeps the pictures it draws.
   final Future<Directory> Function() _imageDirectory;
   final AssistantArtifactStore _artifactStore;
+
+  /// Runs `convert_file`'s conversions on this device; swapped in tests.
+  final FileConverterFn _convertFile;
+  late final _fileConverter = AssistantFileConverter(
+    _artifactStore,
+    convert: _convertFile,
+  );
 
   static Future<Directory> _defaultImageDirectory() async {
     final support = await getApplicationSupportDirectory();
@@ -476,6 +487,18 @@ class ChatController extends ChangeNotifier {
             pictureTier: auto?.pictureTier,
           )
         : false;
+    if (!imageInput && mode != AssistantComposeMode.picture) {
+      // A model that cannot see pictures can still convert one: it gets
+      // the same name-and-format reference as any other local file.
+      attachments = [
+        for (final attachment in attachments)
+          attachment.isImage &&
+                  attachment.localPath != null &&
+                  attachment.isConvertible
+              ? attachment.asLocalFile()
+              : attachment,
+      ];
+    }
     if (attachments.length > 3 ||
         attachments.any((a) => a.isImage && !imageInput) ||
         (mode == AssistantComposeMode.picture &&
@@ -675,6 +698,11 @@ class ChatController extends ChangeNotifier {
       await _maybeTitleConversation(conversationId, userText);
 
       final history = await _repository.loadMessages(conversationId);
+      final historyAttachments = [
+        for (final message in history)
+          if (message.role == 'user')
+            ...chatAttachmentsOf(message.metadataJson),
+      ];
       final turns = _toTurns(
         history,
         includeFiles: filesAllowed,
@@ -693,6 +721,8 @@ class ChatController extends ChangeNotifier {
               tool,
         if (filesAllowed && !planning && !research) ...[
           AssistantArtifactStore.schema,
+          if (AssistantFileConverter.offeredFor(historyAttachments))
+            AssistantFileConverter.schema,
           if (!usingLocalModel) ...AssistantWorkbench.schemas,
         ],
       ];
@@ -712,6 +742,7 @@ class ChatController extends ChangeNotifier {
       ) async {
         if (name == AssistantArtifactStore.toolName ||
             AssistantWorkbench.toolNames.contains(name) ||
+            name == AssistantFileConverter.toolName ||
             name == 'generate_qr_code') {
           if (!assistantFilesAllowed(_settings.selectedPlanId)) {
             return {
@@ -731,6 +762,22 @@ class ChatController extends ChangeNotifier {
             final file = workbench.describeFile(result['file_id'] as int);
             if (file != null) edited.add(file);
           }
+          return result;
+        }
+        if (name == AssistantFileConverter.toolName) {
+          if (!toolSchemas.any((tool) => tool.name == name)) {
+            return {
+              'status': 'unavailable',
+              'message': 'File conversion is unavailable for this turn.',
+            };
+          }
+          final result = await _fileConverter.execute(
+            conversationId,
+            input,
+            historyAttachments,
+          );
+          final artifact = result.remove('artifact');
+          if (artifact is Map<String, dynamic>) generated.add(artifact);
           return result;
         }
         if (name == AssistantArtifactStore.toolName) {

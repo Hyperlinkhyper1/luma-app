@@ -8,6 +8,13 @@ const assistantFilePlanMessage =
 int assistantChatBodyLimit(String? planId) =>
     assistantFilesAllowed(planId) ? 20 * 1024 * 1024 : 64 * 1024;
 
+/// Tools that make or convert files, so need a plan with file access.
+const _assistantFileToolNames = {
+  'create_artifact',
+  'generate_qr_code',
+  'convert_file',
+};
+
 /// Older apps advertise the QR tool even during ordinary Free-plan chats.
 /// Remove unavailable capabilities before forwarding those requests.
 void stripAssistantFileTools(Map<String, dynamic> body) {
@@ -17,7 +24,7 @@ void stripAssistantFileTools(Map<String, dynamic> body) {
     if (tool is! Map) return true;
     final function = tool['function'];
     final name = function is Map ? function['name'] : tool['name'];
-    return name != 'create_artifact' && name != 'generate_qr_code';
+    return !_assistantFileToolNames.contains(name);
   }).toList();
   if (filtered.isEmpty) {
     body.remove('tools');
@@ -43,8 +50,7 @@ bool assistantRequestUsesFiles(Map<String, dynamic> body) {
         'input_image',
         'input_file'
       ].contains(value['type'])) return true;
-      if (const ['create_artifact', 'generate_qr_code'].contains(value['name']))
-        return true;
+      if (_assistantFileToolNames.contains(value['name'])) return true;
       return value.values.any(containsFile);
     }
     return false;

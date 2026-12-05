@@ -50,6 +50,13 @@ void main() {
     expect(back.overlayY, isNull);
   });
 
+  test('reads the spot an overlay was dragged to, and nothing else', () {
+    expect(parseCs2OverlayPosition('POS 2292 7'), (x: 2292, y: 7));
+    expect(parseCs2OverlayPosition(' POS -1920 400\r'), (x: -1920, y: 400));
+    expect(parseCs2OverlayPosition('Bob: POS 1 2'), isNull);
+    expect(parseCs2OverlayPosition('OK PREVIEW Preview'), isNull);
+  });
+
   test('reads library folders out of libraryfolders.vdf', () {
     const vdf = r'''
 "libraryfolders"

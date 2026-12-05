@@ -72,6 +72,10 @@ class _ToolRow extends StatelessWidget {
         Icons.description_outlined,
       ),
       'generate_qr_code' => (t.assistantSuggestQr, Icons.qr_code_rounded),
+      'convert_file' => (
+        t.assistantActivityConvertFile,
+        Icons.swap_horiz_rounded,
+      ),
       'install_plugin' => (
         t.assistantActivityInstallPlugin,
         Icons.extension_outlined,

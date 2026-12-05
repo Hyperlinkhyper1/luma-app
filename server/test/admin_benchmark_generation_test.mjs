@@ -85,3 +85,88 @@ test('a rate limited run shows the cooldown and the provider detail', async () =
   assert.match(html, /Retry in 2m 00s/);
   assert.match(html, /Last upstream failure: HTTP 429: Rate limit exceeded: free-models-per-min\./);
 });
+
+// Drives the run list like a page would: listeners are kept, fetch answers
+// from a mutable job list, and polls only run when the test calls them.
+function livePage(initialJobs, dismissReply = { ok: true }) {
+  let jobs = initialJobs;
+  const posts = [];
+  const timers = [];
+  const listeners = new Map();
+  const on = (owner) => (type, fn) => listeners.set(owner + ':' + type, fn);
+  const elements = new Map();
+  function element(id) {
+    if (id === 'aiPickerData') return null;
+    if (!elements.has(id)) elements.set(id, {
+      value: '', innerHTML: '', textContent: '',
+      addEventListener: on(id),
+      showModal() {},
+    });
+    return elements.get(id);
+  }
+  runInNewContext(script, {
+    Date: { now: () => 5000 },
+    document: { getElementById: element, addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; } },
+    window: { addEventListener: on('window') },
+    setTimeout(fn) { timers.push(fn); return timers.length; }, clearTimeout() {},
+    fetch: async (url, init) => {
+      if (init && init.method === 'POST') {
+        posts.push(url);
+        return { text: async () => JSON.stringify(url.endsWith('/dismiss') ? dismissReply : {}) };
+      }
+      return { text: async () => JSON.stringify({ jobs }) };
+    },
+  });
+  const fire = (key, event) => listeners.get(key)(event);
+  const card = (id) => ({ dataset: { id }, remove() {} });
+  const button = (id, act) => {
+    const c = card(id);
+    const b = { dataset: { act }, disabled: false, closest: (s) => s === '.bg-run' ? c : s === 'button[data-act]' || s === 'button, a' ? b : null };
+    return b;
+  };
+  return {
+    html: () => element('bgRuns').innerHTML,
+    setJobs(next) { jobs = next; },
+    posts,
+    async flush() { await new Promise(setImmediate); },
+    async runTimers() { const due = timers.splice(0); due.forEach((fn) => fn()); await new Promise(setImmediate); },
+    press(id, act) { fire('bgRuns:pointerdown', { target: button(id, act) }); },
+    release() { fire('window:pointerup', {}); },
+    click(id, act) { fire('bgRuns:click', { target: button(id, act) }); },
+  };
+}
+
+test('dismiss hides the card at once and a poll does not bring it back', async () => {
+  const running = { ...job, id: 'run2', status: 'running', phase: 'writing' };
+  const page = livePage([job, running]);
+  await page.flush();
+  assert.match(page.html(), /data-id="run1"/);
+  page.click('run1', 'dismiss');
+  assert.deepEqual(page.posts, ['/admin/benchmarks/generate/run1/dismiss']);
+  await page.runTimers();
+  assert.doesNotMatch(page.html(), /data-id="run1"/);
+  assert.match(page.html(), /data-id="run2"/);
+});
+
+test('a poll landing while a button is held waits until it is let go', async () => {
+  const running = { ...job, id: 'run2', status: 'running', phase: 'writing' };
+  const page = livePage([job, running]);
+  await page.flush();
+  const before = page.html();
+  page.press('run1', 'dismiss');
+  page.setJobs([job, { ...running, chars: 99000 }]);
+  await page.runTimers();
+  assert.equal(page.html(), before);
+  page.release();
+  await page.runTimers();
+  assert.match(page.html(), /99k chars/);
+});
+
+test('a failed dismiss brings the card back', async () => {
+  const page = livePage([job], { error: 'not_found', message: 'No finished run with that id.' });
+  await page.flush();
+  page.click('run1', 'dismiss');
+  await page.flush();
+  await page.flush();
+  assert.match(page.html(), /data-id="run1"/);
+});

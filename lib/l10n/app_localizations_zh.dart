@@ -3022,6 +3022,9 @@ class LZh extends L {
   String get assistantActivityCreateFile => '创建文件';
 
   @override
+  String get assistantActivityConvertFile => '转换文件';
+
+  @override
   String get assistantActivityEditFile => '编辑文件';
 
   @override
@@ -3058,6 +3061,15 @@ class LZh extends L {
 
   @override
   String get assistantPasteUnsupported => '无法在此处附加这些粘贴的文件';
+
+  @override
+  String get assistantDropFilesTitle => '拖放文件以附加';
+
+  @override
+  String get assistantDropFilesHint => '最多三个文件。音频、视频和原理图保留在你的设备上，可以在这里转换。';
+
+  @override
+  String get assistantDropUnsupported => '无法在此处附加这些文件';
 
   @override
   String get textLibraryMcMailbox => '信箱';
@@ -4092,6 +4104,9 @@ class LZh extends L {
 
   @override
   String get pluginNameSftp => 'SFTP';
+
+  @override
+  String get pluginNameMail => '邮件';
 
   @override
   String get pluginNameSmallGames => '小游戏';
@@ -5752,6 +5767,145 @@ class LZh extends L {
 
   @override
   String get converterBadgeOther => '其他';
+
+  @override
+  String get converterHubBatchTitle => '批量转换';
+
+  @override
+  String get converterHubBatchSubtitle => '整个文件夹的图片、音频和视频';
+
+  @override
+  String get converterBadgeBatch => '批量';
+
+  @override
+  String get batchConvSubtitle => '一次转换多个文件';
+
+  @override
+  String get batchConvAddFiles => '添加文件';
+
+  @override
+  String get batchConvAddFolder => '添加文件夹';
+
+  @override
+  String get batchConvIncludeSubfolders => '包含子文件夹';
+
+  @override
+  String get batchConvEmptyTitle => '添加文件或整个文件夹';
+
+  @override
+  String get batchConvEmptySubtitle => '图片、音频和视频，其他文件会被跳过。';
+
+  @override
+  String get batchConvNothingAdded => '这里没有 luma 能转换的文件。';
+
+  @override
+  String batchConvFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个文件',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get batchConvClearFinished => '清除已完成';
+
+  @override
+  String get batchConvKindImage => '图片';
+
+  @override
+  String get batchConvKindAudio => '音频';
+
+  @override
+  String get batchConvKindVideo => '视频';
+
+  @override
+  String get batchConvSaveTo => '保存到';
+
+  @override
+  String get batchConvSaveToFolder => '一个文件夹';
+
+  @override
+  String get batchConvSaveBeside => '原文件旁边';
+
+  @override
+  String get batchConvPickFolder => '选择文件夹';
+
+  @override
+  String get batchConvNoFolder => '尚未选择文件夹';
+
+  @override
+  String get batchConvKeepStructure => '保留文件夹结构';
+
+  @override
+  String get batchConvFileNames => '文件名';
+
+  @override
+  String get batchConvTokenName => '原名称';
+
+  @override
+  String get batchConvTokenNumber => '编号';
+
+  @override
+  String get batchConvTokenExt => '原扩展名';
+
+  @override
+  String get batchConvTokenDate => '日期';
+
+  @override
+  String batchConvExample(String example) {
+    return '示例：$example';
+  }
+
+  @override
+  String get batchConvSkipSame => '跳过已是目标格式的文件';
+
+  @override
+  String batchConvStart(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '转换 $count 个文件',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get batchConvStop => '完成此文件后停止';
+
+  @override
+  String get batchConvStopping => '将在此文件后停止…';
+
+  @override
+  String batchConvProgress(int done, int total) {
+    return '已完成 $done/$total';
+  }
+
+  @override
+  String get batchConvWaiting => '等待中';
+
+  @override
+  String get batchConvWorking => '转换中…';
+
+  @override
+  String get batchConvSkippedSame => '已是该格式';
+
+  @override
+  String get batchConvSkippedUnreadable => 'luma 无法读取此图片';
+
+  @override
+  String batchConvSummary(int converted, int skipped, int failed) {
+    return '已转换 $converted · 已跳过 $skipped · 失败 $failed';
+  }
+
+  @override
+  String batchConvSizeChange(String before, String after) {
+    return '$before → $after';
+  }
+
+  @override
+  String get batchConvOpenFolder => '打开文件夹';
 
   @override
   String get converterChange => '更换';
@@ -13297,7 +13451,7 @@ class LZh extends L {
 
   @override
   String get aiTestMotherboardPcbBlurb =>
-      '3D 呈现的 Mini-ITX 主板，附带数据手册和验证其能否工作的检查。';
+      'Mini-ITX 主板设计：数据手册、计算、压降与热分布图，以及发热预测。';
 
   @override
   String get aiTestButterflyKnifeTitle => '蝴蝶刀测试';
@@ -28854,6 +29008,12 @@ class LZh extends L {
   String get financeNoCategory => '无分类';
 
   @override
+  String get financeNewCategory => '新建分类';
+
+  @override
+  String get financeCategoryNameHint => '例如：工资';
+
+  @override
   String get financeReviewPickCompany => '选择公司（可选）';
 
   @override
@@ -29373,6 +29533,139 @@ class LZh extends L {
   String get financePotsAnyTime => '任何时间';
 
   @override
+  String get financePotsWithdrawNote => '从储蓄罐取出';
+
+  @override
+  String financePotsMovedToNote(String name) {
+    return '转至 $name';
+  }
+
+  @override
+  String financePotsMovedFromNote(String name) {
+    return '来自 $name';
+  }
+
+  @override
+  String get financePotsSummaryInPots => '储蓄罐合计';
+
+  @override
+  String get financePotsSummaryAvailable => '可分配金额';
+
+  @override
+  String get financePotsSummaryGoals => '目标';
+
+  @override
+  String financePotsSummaryGoalsReached(int reached, int total) {
+    return '已达成 $reached/$total';
+  }
+
+  @override
+  String get financePotsSummaryNoGoals => '暂无目标';
+
+  @override
+  String get financePotsWithdraw => '取出';
+
+  @override
+  String get financePotsMoveMoney => '转到其他储蓄罐';
+
+  @override
+  String get financePotsMove => '转移';
+
+  @override
+  String get financePotsAutoSave => '自动存钱';
+
+  @override
+  String get financePotsSetUpAutoSave => '设置自动存钱';
+
+  @override
+  String get financePotsMoveEarlier => '前移';
+
+  @override
+  String get financePotsMoveLater => '后移';
+
+  @override
+  String financePotsWithdrawTitle(String name) {
+    return '从「$name」取钱';
+  }
+
+  @override
+  String financePotsMoveTitle(String name) {
+    return '从「$name」转钱';
+  }
+
+  @override
+  String get financePotsMoveTo => '转至';
+
+  @override
+  String financePotsInThisPot(String amount) {
+    return '此储蓄罐中：$amount';
+  }
+
+  @override
+  String financePotsNotEnough(String amount) {
+    return '此储蓄罐中只有 $amount。';
+  }
+
+  @override
+  String financePotsAll(String amount) {
+    return '全部（$amount）';
+  }
+
+  @override
+  String financePotsFillGoal(String amount) {
+    return '补足目标（$amount）';
+  }
+
+  @override
+  String get financePotsAmount => '金额';
+
+  @override
+  String financePotsAutoSaveChip(String amount, String cadence) {
+    return '$amount · $cadence';
+  }
+
+  @override
+  String financePotsAutoSaveNext(String date) {
+    return '下次：$date';
+  }
+
+  @override
+  String get financePotsAutoSavePaused => '已暂停';
+
+  @override
+  String financePotsPaceOnTrack(String date) {
+    return '按计划将于 $date 达成';
+  }
+
+  @override
+  String financePotsPaceBehind(String date) {
+    return '落后：按当前速度将于 $date 达成';
+  }
+
+  @override
+  String financePotsPaceProjected(String date) {
+    return '按当前速度将于 $date 达成';
+  }
+
+  @override
+  String get financePotsPaceStalled => '最近没有增长。存入一些钱开始吧。';
+
+  @override
+  String get financePotsSavingsGoalTitle => '储蓄目标';
+
+  @override
+  String get financePotDetailInThisMonth => '本月存入';
+
+  @override
+  String get financePotDetailOutThisMonth => '本月支出';
+
+  @override
+  String get financePotDetailMonthlyPace => '月均速度（90 天）';
+
+  @override
+  String get financePotDetailWithdrawal => '取出';
+
+  @override
   String get financeRecurringApplyDue => '立即执行到期项';
 
   @override
@@ -29675,6 +29968,75 @@ class LZh extends L {
 
   @override
   String get financeReportsYearNotStarted => '今年尚未开始。';
+
+  @override
+  String financeReportsNoEntriesTitle(String period) {
+    return '$period 没有记录';
+  }
+
+  @override
+  String get financeReportsNoEntriesBody => '添加一笔交易或导入银行对账单，这份报告就会自动填充。';
+
+  @override
+  String financeReportsJumpTo(String period) {
+    return '前往 $period';
+  }
+
+  @override
+  String financeReportsRatePoints(String delta, String period) {
+    return '与$period相比 $delta 个百分点';
+  }
+
+  @override
+  String get financeReportsSpendingPace => '支出节奏';
+
+  @override
+  String get financeReportsPaceMonth => '按天累计，与上个月对比。';
+
+  @override
+  String get financeReportsPaceYear => '按月累计，与上一年对比。';
+
+  @override
+  String financeReportsProjected(String amount) {
+    return '预计达到 $amount';
+  }
+
+  @override
+  String financeReportsPerDay(String amount) {
+    return '每天 $amount';
+  }
+
+  @override
+  String get financeReportsLargestExpenses => '最大支出';
+
+  @override
+  String get financeReportsIncomeSources => '收入来源';
+
+  @override
+  String financeReportsExpenseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 笔支出',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String financeReportsMoreCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '还有 $count 笔',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get financeReportsTapMonth => '点按某个月份即可打开。';
+
+  @override
+  String get financeReportsProjection => '预测';
 
   @override
   String get financeReconTitle => '对账单核对';
@@ -42370,4 +42732,733 @@ class LZh extends L {
 
   @override
   String get assistantProjectIconChange => '更换图标';
+
+  @override
+  String get financeRecurringIncomeMonthly => '每月收入';
+
+  @override
+  String get financeRecurringCostsMonthly => '每月固定支出';
+
+  @override
+  String get financeRecurringToPotsMonthly => '每月存入储蓄罐';
+
+  @override
+  String get financeRecurringLeftOver => '每月结余';
+
+  @override
+  String get financeRecurringLeftOverHint => '扣除固定支出和储蓄后可自由支配';
+
+  @override
+  String get financeRecurringLeftOverShort => '固定支出和储蓄超过了固定收入';
+
+  @override
+  String financeRecurringPerYear(String amount) {
+    return '每年 $amount';
+  }
+
+  @override
+  String financeRecurringPerMonth(String amount) {
+    return '$amount / 月';
+  }
+
+  @override
+  String financeRecurringCostShare(int percent) {
+    return '占固定收入的 $percent%';
+  }
+
+  @override
+  String financeRecurringPercentRulesExtra(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+ $count 条百分比规则',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String financeRecurringSkipped(String name) {
+    return '已跳过下一次“$name”。';
+  }
+
+  @override
+  String get financeRecurringSkipNext => '跳过下一次';
+
+  @override
+  String financeRecurringDeleteTitle(String name) {
+    return '删除“$name”？';
+  }
+
+  @override
+  String get financeRecurringDeleteBody => '已记账的条目会保留在交易记录中。';
+
+  @override
+  String get financeRecurringEditEntry => '编辑周期条目';
+
+  @override
+  String get financeRecurringEditRule => '编辑分配规则';
+
+  @override
+  String get financeRecurringNextDue => '下次到期日';
+
+  @override
+  String get financeRecurringFilterAll => '全部';
+
+  @override
+  String get financeRecurringFilterCosts => '支出';
+
+  @override
+  String get financeRecurringFilterIncome => '收入';
+
+  @override
+  String get financeRecurringFilterBills => '账单';
+
+  @override
+  String get financeRecurringFilterPaused => '已暂停';
+
+  @override
+  String get financeRecurringNoMatches => '没有符合此筛选的条目。';
+
+  @override
+  String get financeRecurringBillTag => '账单';
+
+  @override
+  String get financeRecurringPausedTag => '已暂停';
+
+  @override
+  String financeRecurringNextOn(String date, String relative) {
+    return '下次 $date · $relative';
+  }
+
+  @override
+  String get financeRecurringOfMainBalance => '主余额的比例';
+
+  @override
+  String get financeRecurringComingUp => '即将到来';
+
+  @override
+  String get financeRecurringNext30Days => '未来 30 天';
+
+  @override
+  String get financeRecurringComingUpEmpty => '未来 30 天没有安排。';
+
+  @override
+  String financeRecurringApplyDueCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '记入 $count 笔',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String financeRecurringShowMore(int count) {
+    return '再显示 $count 条';
+  }
+
+  @override
+  String get financeRecurringShowLess => '收起';
+
+  @override
+  String get financeRecurringIn => '收入';
+
+  @override
+  String get financeRecurringOut => '支出';
+
+  @override
+  String get financeRecurringNet => '净额';
+
+  @override
+  String get financeRecurringToday => '今天';
+
+  @override
+  String get financeRecurringTomorrow => '明天';
+
+  @override
+  String get financeRecurringWhereCostsGo => '固定支出去向';
+
+  @override
+  String get financeRecurringNoCosts => '添加一项固定支出即可查看明细。';
+
+  @override
+  String get financeRecurringUncategorized => '未分类';
+
+  @override
+  String get homeAddSheetSubtitle => '选择要添加的磁贴，之后可以移动和调整大小。';
+
+  @override
+  String get homeAddSheetNoMatches => '没有符合搜索条件的磁贴。';
+
+  @override
+  String get homeTileCategoryMoney => '财务';
+
+  @override
+  String get homeTileCategoryEveryday => '日常';
+
+  @override
+  String get homeTileCategoryShortcuts => '快捷方式';
+
+  @override
+  String get homeTileCategoryGames => '游戏';
+
+  @override
+  String get homeTileCategoryDeveloper => '开发与 AI';
+
+  @override
+  String get homeTileCalendar => '日历';
+
+  @override
+  String get homeTileCountdown => '倒计时';
+
+  @override
+  String get homeTileSticky => '便利贴';
+
+  @override
+  String get homeTileTimeProgress => '时间进度';
+
+  @override
+  String get homeTileStopwatch => '秒表';
+
+  @override
+  String get homeTileRecentNotes => '最近的笔记';
+
+  @override
+  String get homeTilePotGoals => '储蓄罐目标';
+
+  @override
+  String get homeTileTopSpending => '钱花在哪里';
+
+  @override
+  String get homeTileUpcomingBills => '即将到期的账单';
+
+  @override
+  String get homeTileCashFlow => '现金流';
+
+  @override
+  String get homeTileDescIncome => '本月的全部收入。';
+
+  @override
+  String get homeTileDescSpending => '本月的全部支出。';
+
+  @override
+  String get homeTileDescPots => '存入储蓄罐的总额。';
+
+  @override
+  String get homeTileDescInvestments => '投资组合今天的价值。';
+
+  @override
+  String get homeTileDescShortcut => '一个通往 luma 某个页面的大按钮。';
+
+  @override
+  String get homeTileDescRecentActivity => '一眼看到最近的交易。';
+
+  @override
+  String get homeTileDescFinance => '可用余额、储蓄罐和总现金。';
+
+  @override
+  String get homeTileDescNote => '把一条笔记放在仪表板上，包括清单。';
+
+  @override
+  String get homeTileDescPlugin => '一键打开已安装的插件。';
+
+  @override
+  String get homeTileDescMinecraft => '直接从主页启动 Minecraft 实例。';
+
+  @override
+  String get homeTileDescErrands => '勾选今天的待办事项。';
+
+  @override
+  String get homeTileDescStocks => '单只股票的价格图表。';
+
+  @override
+  String get homeTileDescSteamGame => '关注 Steam 游戏的价格。';
+
+  @override
+  String get homeTileDescCs2Skin => '跟踪 CS2 皮肤的市场价格。';
+
+  @override
+  String get homeTileDescCs2Graph => '所跟踪 CS2 皮肤的走势。';
+
+  @override
+  String get homeTileDescGithubGraph => '你的 GitHub 贡献图。';
+
+  @override
+  String get homeTileDescGithubIssues => '某个仓库的未关闭 issue。';
+
+  @override
+  String get homeTileDescAiUsage => '剩余的 AI 额度。';
+
+  @override
+  String get homeTileDescCalculator => '无需离开主页即可快速计算。';
+
+  @override
+  String get homeTileDescClock => '当前时间和日期。';
+
+  @override
+  String get homeTileDescTimer => '时间到会响铃的专注计时器。';
+
+  @override
+  String get homeTileDescQuickLinks => '一排用于在 luma 中快速跳转的按钮。';
+
+  @override
+  String get homeTileDescCalendar => '本月日历，标出今天。';
+
+  @override
+  String get homeTileDescCountdown => '距离重要日期还剩几天。';
+
+  @override
+  String get homeTileDescSticky => '直接放在仪表板上的一小段文字。';
+
+  @override
+  String get homeTileDescTimeProgress => '今天、本周、本月和今年已过去多少。';
+
+  @override
+  String get homeTileDescStopwatch => '计时任何事情，支持分圈。';
+
+  @override
+  String get homeTileDescRecentNotes => '最近编辑的笔记。';
+
+  @override
+  String get homeTileDescPotGoals => '每个储蓄罐目标的进度。';
+
+  @override
+  String get homeTileDescTopSpending => '本月按类别的支出。';
+
+  @override
+  String get homeTileDescUpcomingBills => '即将到来的定期付款。';
+
+  @override
+  String get homeTileDescCashFlow => '过去六个月的收入与支出。';
+
+  @override
+  String get homeCountdownPickDate => '是哪一天？';
+
+  @override
+  String get homeCountdownLabelInput => '你在倒数什么？';
+
+  @override
+  String homeCountdownDaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '天后',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeCountdownDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '天前',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeCountdownToday => '就是今天！';
+
+  @override
+  String get homeCountdownEmpty => '请在此磁贴的设置中选择日期。';
+
+  @override
+  String get homeStickyInput => '便利贴';
+
+  @override
+  String get homeStickyEmpty => '请在此磁贴的设置中写点什么。';
+
+  @override
+  String get homeProgressDay => '今天';
+
+  @override
+  String get homeProgressWeek => '本周';
+
+  @override
+  String get homeProgressMonth => '本月';
+
+  @override
+  String get homeProgressYear => '今年';
+
+  @override
+  String get homeStopwatchLap => '分圈';
+
+  @override
+  String homeStopwatchLapNumber(int number) {
+    return '第 $number 圈';
+  }
+
+  @override
+  String get homeRecentNotesEmpty => '还没有笔记。';
+
+  @override
+  String get homePotGoalsEmpty => '给储蓄罐设定储蓄目标后会显示在这里。';
+
+  @override
+  String homePotGoalProgress(String saved, String goal) {
+    return '$saved / $goal';
+  }
+
+  @override
+  String get homeTopSpendingEmpty => '本月还没有支出。';
+
+  @override
+  String get homeTopSpendingUncategorized => '未分类';
+
+  @override
+  String get homeBillsEmpty => '没有即将到来的定期付款。';
+
+  @override
+  String homeBillDueIn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天后到期',
+      one: '明天到期',
+      zero: '今天到期',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeBillOverdue => '已逾期';
+
+  @override
+  String get homeCashFlowIn => '收入';
+
+  @override
+  String get homeCashFlowOut => '支出';
+
+  @override
+  String get mailAccounts => '账户';
+
+  @override
+  String get mailAddAccount => '添加账户';
+
+  @override
+  String get mailAdvanced => '服务器设置';
+
+  @override
+  String get mailAlwaysLoadImages => '始终信任此发件人';
+
+  @override
+  String mailAppPasswordHint(String provider) {
+    return '$provider 在这里需要应用专用密码，而不是你的常用密码。';
+  }
+
+  @override
+  String get mailAttach => '添加附件';
+
+  @override
+  String get mailAttachmentsTooLarge => '每封邮件的附件上限为 25 MB。';
+
+  @override
+  String get mailBcc => '密送';
+
+  @override
+  String get mailCancel => '取消';
+
+  @override
+  String get mailCc => '抄送';
+
+  @override
+  String get mailCreateAppPassword => '创建一个';
+
+  @override
+  String get mailDate => '日期';
+
+  @override
+  String get mailDelete => '删除';
+
+  @override
+  String get mailDeleted => '邮件已删除';
+
+  @override
+  String get mailDirectNote => '邮件直接在本设备和你的邮件服务商之间传输，绝不经过 luma。';
+
+  @override
+  String get mailDiscard => '放弃';
+
+  @override
+  String get mailDiscardTitle => '放弃这封邮件？';
+
+  @override
+  String get mailDisplayName => '你的名字';
+
+  @override
+  String get mailEmail => '电子邮件地址';
+
+  @override
+  String get mailEmptyFolder => '这里什么都没有';
+
+  @override
+  String get mailEncryptedOnly =>
+      'luma 只使用加密连接：IMAP 使用 993 端口，SMTP 使用 465 端口或带 STARTTLS 的 587 端口。';
+
+  @override
+  String get mailErrorAuth =>
+      '你的邮件服务商拒绝了此密码。Gmail、iCloud 和 Yahoo 需要使用应用专用密码，而不是常用密码。';
+
+  @override
+  String get mailErrorConnection => '无法通过安全连接访问邮件服务器。请检查网络连接和服务器设置。';
+
+  @override
+  String get mailErrorInvalidEmail => '请输入有效的电子邮件地址。';
+
+  @override
+  String get mailErrorRequired => '请填写此项。';
+
+  @override
+  String mailErrorServer(String detail) {
+    return '邮件服务器拒绝了请求：$detail';
+  }
+
+  @override
+  String get mailFlag => '标记';
+
+  @override
+  String get mailFolderArchive => '归档';
+
+  @override
+  String get mailFolderDrafts => '草稿';
+
+  @override
+  String get mailFolderInbox => '收件箱';
+
+  @override
+  String get mailFolderJunk => '垃圾邮件';
+
+  @override
+  String get mailFolderSent => '已发送';
+
+  @override
+  String get mailFolderTrash => '已删除';
+
+  @override
+  String get mailForward => '转发';
+
+  @override
+  String get mailForwardHeader => '---------- 转发的邮件 ----------';
+
+  @override
+  String get mailFrom => '发件人';
+
+  @override
+  String mailImagesBlocked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '为保护你的隐私，已阻止 $count 张图片。',
+      one: '为保护你的隐私，已阻止 1 张图片。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mailImapServer => '收件服务器 (IMAP)';
+
+  @override
+  String mailInvalidAddresses(String list) {
+    return '这些地址似乎不正确：$list';
+  }
+
+  @override
+  String get mailLoadFailed => '无法加载这封邮件。';
+
+  @override
+  String get mailLoadImages => '加载图片';
+
+  @override
+  String get mailLoadOlder => '加载更早的邮件';
+
+  @override
+  String get mailLock => '锁定';
+
+  @override
+  String get mailLockedOffline =>
+      '无法连接到你的邮件服务器，因此此邮箱保持锁定。一旦邮件服务商能再次验证你的密码，它就会打开。';
+
+  @override
+  String get mailLockedSubtitle => '在你的邮件服务商在本设备上接受你的密码之前，此邮箱保持锁定。';
+
+  @override
+  String mailLockedTitle(String email) {
+    return '登录以打开 $email';
+  }
+
+  @override
+  String get mailMarkRead => '标记为已读';
+
+  @override
+  String get mailMarkUnread => '标记为未读';
+
+  @override
+  String get mailMessageHint => '撰写邮件';
+
+  @override
+  String get mailNewMail => '新邮件';
+
+  @override
+  String get mailNoRecipients => '请至少添加一位收件人。';
+
+  @override
+  String get mailNoSelection => '选择一封邮件来阅读';
+
+  @override
+  String get mailNoSubject => '（无主题）';
+
+  @override
+  String get mailOpen => '打开';
+
+  @override
+  String get mailOpenLinkBody => '此链接将前往：';
+
+  @override
+  String get mailOpenLinkTitle => '打开此链接？';
+
+  @override
+  String get mailOpenLinkWarning => '请核对地址。邮件可能显示一个链接，实际却指向别处。';
+
+  @override
+  String get mailPassword => '密码';
+
+  @override
+  String get mailPort => '端口';
+
+  @override
+  String get mailRefresh => '刷新';
+
+  @override
+  String get mailRemember => '在本设备上记住密码';
+
+  @override
+  String get mailRememberHint => '它绝不会离开本设备，并且每次启动 luma 时，邮件服务商仍会验证它。';
+
+  @override
+  String get mailRemove => '移除';
+
+  @override
+  String get mailRemoveAccount => '从本设备移除';
+
+  @override
+  String mailRemoveAccountConfirm(String email) {
+    return '要从本设备移除 $email 吗？此处缓存的邮件和保存的密码将被删除。你的邮箱和其他设备不受影响。';
+  }
+
+  @override
+  String get mailReply => '回复';
+
+  @override
+  String get mailReplyAll => '全部回复';
+
+  @override
+  String mailReplyHeader(String date, String sender) {
+    return '$sender 于 $date 写道：';
+  }
+
+  @override
+  String get mailReplyToLabel => '回复至';
+
+  @override
+  String mailRiskyAttachmentBody(String name) {
+    return '$name 是一种打开后可能更改你设备的文件类型。只有在你信任发件人且确实在等这个文件时才保存它。';
+  }
+
+  @override
+  String get mailRiskyAttachmentTitle => '此文件可以运行代码';
+
+  @override
+  String get mailSaveAnyway => '仍然保存';
+
+  @override
+  String get mailSaveAttachment => '保存';
+
+  @override
+  String get mailSaveFailed => '无法保存附件。';
+
+  @override
+  String mailSaved(String path) {
+    return '已保存到 $path';
+  }
+
+  @override
+  String get mailSend => '发送';
+
+  @override
+  String mailSendFailed(String detail) {
+    return '无法发送：$detail';
+  }
+
+  @override
+  String get mailSending => '正在发送…';
+
+  @override
+  String get mailSent => '已发送';
+
+  @override
+  String get mailShowCcBcc => '抄送/密送';
+
+  @override
+  String get mailSignIn => '登录';
+
+  @override
+  String get mailSignInSubtitle => 'luma 直接连接你的邮件服务商。你的密码只保存在本设备上，每台设备都需要单独登录。';
+
+  @override
+  String get mailSignInTitle => '登录你的邮箱';
+
+  @override
+  String get mailSigningIn => '正在登录…';
+
+  @override
+  String get mailSmtpServer => '发件服务器 (SMTP)';
+
+  @override
+  String get mailSubject => '主题';
+
+  @override
+  String get mailTo => '收件人';
+
+  @override
+  String get mailTryAgain => '重试';
+
+  @override
+  String get mailUnflag => '取消标记';
+
+  @override
+  String get mailUnknownSender => '未知发件人';
+
+  @override
+  String get mailUsername => '用户名';
+
+  @override
+  String get mailProviderOther => '其他';
+
+  @override
+  String get mailGmailAppPasswordSteps =>
+      'Gmail 需要应用专用密码：先在 Google 账号中开启两步验证，然后创建一个并粘贴到这里。空格无关紧要。';
+
+  @override
+  String get mailMicrosoftHint =>
+      'Outlook 在 Microsoft 自己的页面上登录。luma 永远看不到你的 Microsoft 密码，只会获得读取和发送邮件的权限。';
+
+  @override
+  String get mailMicrosoftNotConfigured => '此版本的 luma 尚未设置 Microsoft 登录。';
+
+  @override
+  String get mailSignInMicrosoft => '使用 Microsoft 登录';
+
+  @override
+  String get mailMicrosoftDialogBody =>
+      '打开 Microsoft 登录页面，输入此代码并授权 luma。完成后此窗口会自动继续。';
+
+  @override
+  String get mailMicrosoftCopyAndOpen => '复制代码并打开 Microsoft';
+
+  @override
+  String get mailMicrosoftWaiting => '正在等待你授权 luma…';
+
+  @override
+  String get mailMicrosoftCancelled => '登录已取消、被拒绝或代码已过期。请重试以获取新代码。';
 }

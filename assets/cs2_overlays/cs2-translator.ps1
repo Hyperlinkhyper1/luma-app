@@ -262,6 +262,7 @@ public class ChatOverlay : Form
             return;
         }
         if (m.Msg == 0xA5) { Close(); return; }   // right-click on the dot closes the overlay
+        if (m.Msg == 0x232) Console.WriteLine("POS " + Left + " " + Top);   // WM_EXITSIZEMOVE: luma remembers the spot
         base.WndProc(ref m);
     }
 
@@ -434,8 +435,16 @@ if ($NoOverlay) {
 
 Add-Type -TypeDefinition $OverlayCode -ReferencedAssemblies System.Windows.Forms, System.Drawing
 $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-$y = if ($OverlayY -ge 0) { $OverlayY } else { $screen.Height - [int]((30 * $MaxLines + 10) * $DpiScale) - [int](380 * $DpiScale) }
-$script:overlay = New-Object ChatOverlay -ArgumentList $OverlayX, $y, ([single]$DpiScale), $MaxLines
+$autoY = $screen.Height - [int]((30 * $MaxLines + 10) * $DpiScale) - [int](380 * $DpiScale)
+$x = $OverlayX
+$y = if ($OverlayY -ge 0) { $OverlayY } else { $autoY }
+# A spot remembered on a monitor that is no longer connected would leave the dot out of reach
+$dot = [int](11 * $DpiScale)
+if (-not ([System.Windows.Forms.Screen]::AllScreens | Where-Object { $_.Bounds.Contains($x + $dot, $y + $dot) })) {
+    $x = 20
+    $y = $autoY
+}
+$script:overlay = New-Object ChatOverlay -ArgumentList $x, $y, ([single]$DpiScale), $MaxLines
 
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 250

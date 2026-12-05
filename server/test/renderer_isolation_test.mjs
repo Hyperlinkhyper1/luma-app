@@ -45,6 +45,20 @@ test('all pinned Three.js versions are served locally with their own APIs', asyn
   assert.ok((await vendorBody('https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js')).length > 1000);
 });
 
+test('the import-map polyfill is answered with a no-op, not blocked', async () => {
+  for (const url of ['https://unpkg.com/es-module-shims@1.8.0/dist/es-module-shims.js',
+    'https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.min.js']) {
+    const body = await vendorBody(url);
+    assert.equal(typeof body, 'string', url);
+    assert.equal(body.replace(/\/\*[\s\S]*?\*\//g, '').trim(), '', url);
+  }
+  for (const url of ['https://unpkg.com/es-module-shims@1.8.0/dist/other.js',
+    'https://cdnjs.cloudflare.com/es-module-shims@1.8.0/dist/es-module-shims.js',
+    'https://unpkg.com/es-module-shims@1.8.0/dist/%2e%2e/es-module-shims.js']) {
+    assert.equal(vendorResource(url), null, url);
+  }
+});
+
 test('page interceptor supplies the scene and aborts unapproved requests', async () => {
   let handler;
   const mainFrame = {};

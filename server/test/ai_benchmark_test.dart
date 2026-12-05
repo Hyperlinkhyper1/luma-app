@@ -85,6 +85,48 @@ void main() {
           isFalse);
     });
 
+    test('never lists a blank or "-" description', () async {
+      await File('${seed.path}/manifest.json').writeAsString(jsonEncode({
+        'benchmarks': [
+          {
+            'id': 'pagoda_demo',
+            'kind': 'pagoda',
+            'model': 'Demo 1.0 (Xhigh)',
+            'description': '-',
+          },
+          {
+            'id': 'engine_demo',
+            'kind': 'engine',
+            'model': 'Demo Engine',
+            'description': '',
+          },
+        ],
+      }));
+      final store =
+          await AiBenchmarkStore.open(dir.path, seedDir: seed.path);
+      final byId = {for (final e in await store.list()) e.id: e.description};
+      expect(byId['pagoda_demo'],
+          'Interactive 3D voxel pagoda garden above the clouds, built by '
+          'Demo 1.0 at extra-high reasoning effort.');
+      expect(byId['engine_demo'],
+          'Real-time cutaway V8 engine with moving pistons, cams and valves, '
+          'built by Demo Engine.');
+
+      final saved = await store.saveUpload(
+        kind: 'keyboard',
+        id: 'keyboard_demo',
+        model: 'Demo Keys (Low)',
+        vendor: '',
+        description: ' — ',
+        bytes: utf8.encode('<html><canvas></canvas></html>'),
+      );
+      expect(saved['description'],
+          'Interactive 3D mechanical keyboard with assembly animation and '
+          'sound, built by Demo Keys at low reasoning effort.');
+      expect(AiBenchmarkStore.describe('pagoda', 'X', 'Hand-written'),
+          'Hand-written');
+    });
+
     test('advertises the generic tile artwork', () async {
       final store =
           await AiBenchmarkStore.open(dir.path, seedDir: seed.path);

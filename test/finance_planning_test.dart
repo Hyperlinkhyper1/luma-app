@@ -427,6 +427,60 @@ void main() {
         DateTime(2025, 12),
       );
     });
+
+    test('pace buckets, income sources, largest expenses and projection', () {
+      final txns = [
+        _txn(TxnKind.income, 200000, DateTime(2026, 9, 1), categoryId: 7),
+        _txn(TxnKind.income, 50000, DateTime(2026, 9, 5)),
+        _txn(TxnKind.expense, 1000, DateTime(2026, 9, 1)),
+        _txn(TxnKind.expense, 3000, DateTime(2026, 9, 10)),
+        _txn(TxnKind.expense, 2000, DateTime(2026, 9, 10)),
+        _txn(TxnKind.income, 100000, DateTime(2026, 8, 1)),
+        _txn(TxnKind.expense, 4000, DateTime(2026, 8, 31)),
+      ];
+      final report = PeriodReport.build(
+        period: ReportPeriod(ReportSpan.month, DateTime(2026, 9)),
+        txns: txns,
+        merchantNames: const {},
+      );
+      expect(report.spendingByBucket, hasLength(30));
+      expect(report.spendingByBucket[0], 1000);
+      expect(report.spendingByBucket[9], 5000);
+      expect(report.previousSpendingByBucket, hasLength(31));
+      expect(report.previousSpendingByBucket[30], 4000);
+      expect(report.previousIncomeCents, 100000);
+      expect(report.previousNetCents, 96000);
+      expect(report.incomeByCategory, {7: 200000, null: 50000});
+      expect(report.largestExpenses.map((t) => t.amountCents), [
+        3000,
+        2000,
+        1000,
+      ]);
+      expect(report.expenseCount, 3);
+
+      // Ten days in, €60 spent: €6 a day, €180 over the 30-day month.
+      final now = DateTime(2026, 9, 10, 18);
+      expect(report.period.elapsedBuckets(now), 10);
+      expect(report.averageDailySpend(now), 600);
+      expect(report.projectedExpenseCents(now), 18000);
+      // A finished month has nothing left to project.
+      expect(report.projectedExpenseCents(DateTime(2026, 10, 2)), isNull);
+      expect(report.averageDailySpend(DateTime(2026, 10, 2)), 200);
+    });
+
+    test('an empty period points at the nearest one with entries', () {
+      final txns = [
+        _txn(TxnKind.expense, 100, DateTime(2026, 3, 4)),
+        _txn(TxnKind.expense, 100, DateTime(2026, 10, 20)),
+        _txn(TxnKind.expense, 100, DateTime(2026, 11, 2)),
+      ];
+      ReportPeriod month(int y, int m) =>
+          ReportPeriod(ReportSpan.month, DateTime(y, m));
+      expect(nearestPeriodWithEntries(txns, month(2026, 12)), month(2026, 11));
+      expect(nearestPeriodWithEntries(txns, month(2026, 6)), month(2026, 3));
+      expect(nearestPeriodWithEntries(txns, month(2025, 6)), month(2026, 3));
+      expect(nearestPeriodWithEntries(const [], month(2026, 6)), isNull);
+    });
   });
 
   test('transactionsToCsv signs amounts and escapes fields', () {

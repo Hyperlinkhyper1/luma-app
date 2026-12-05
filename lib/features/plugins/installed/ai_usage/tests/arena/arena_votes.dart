@@ -161,6 +161,10 @@ const int arenaPreliminaryBattles = 5;
 /// board.
 const int arenaPriorGames = 4;
 
+/// How far apart on the ranking two contestants may be for a "close rivals"
+/// pick from [nextArenaPair].
+const int arenaNearbyPlaces = 10;
+
 /// The next head-to-head to show, as `(left, right)`, or null when there are
 /// fewer than two contestants or every pair has had [maxPerPair] of [votes].
 ///
@@ -171,6 +175,11 @@ const int arenaPriorGames = 4;
 /// else is left, and a pair sharing no model with [avoid] is preferred, so
 /// consecutive rounds look different. Sides are random too, so a model is
 /// not recognisable by always sitting on the left.
+///
+/// With a [ranking] (ids, best first), half the picks are drawn only from
+/// pairs at most [arenaNearbyPlaces] places apart on it, so close rivals
+/// meet often enough to settle their order; the other half stay fully
+/// random. When no open pair is that close, the pick is random as well.
 (String, String)? nextArenaPair(
   List<String> ids,
   List<ArenaVote> votes,
@@ -178,6 +187,7 @@ const int arenaPriorGames = 4;
   (String, String)? avoid,
   Iterable<(String, String)> recent = const [],
   int? maxPerPair,
+  List<String>? ranking,
 }) {
   final pool = ids.toSet().toList();
   if (pool.length < 2) return null;
@@ -199,6 +209,25 @@ const int arenaPriorGames = 4;
     }
   }
   if (open.isEmpty) return null;
+
+  if (ranking != null && ranking.isNotEmpty && rng.nextBool()) {
+    final place = <String, int>{};
+    for (var i = 0; i < ranking.length; i++) {
+      place.putIfAbsent(ranking[i], () => i);
+    }
+    bool close((String, String, int) p) {
+      final a = place[p.$1];
+      final b = place[p.$2];
+      return a != null && b != null && (a - b).abs() <= arenaNearbyPlaces;
+    }
+
+    final nearby = open.where(close).toList();
+    if (nearby.isNotEmpty) {
+      open
+        ..clear()
+        ..addAll(nearby);
+    }
+  }
 
   final avoidKey = avoid == null ? null : key(avoid.$1, avoid.$2);
   final stale = {

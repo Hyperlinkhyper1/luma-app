@@ -5549,6 +5549,12 @@ abstract class L {
   /// **'Create a file'**
   String get assistantActivityCreateFile;
 
+  /// No description provided for @assistantActivityConvertFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert a file'**
+  String get assistantActivityConvertFile;
+
   /// No description provided for @assistantActivityEditFile.
   ///
   /// In en, this message translates to:
@@ -5620,6 +5626,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'These pasted files can\'t be attached here'**
   String get assistantPasteUnsupported;
+
+  /// No description provided for @assistantDropFilesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop files to attach'**
+  String get assistantDropFilesTitle;
+
+  /// No description provided for @assistantDropFilesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to three files. Audio, video and schematics stay on your device and can be converted here.'**
+  String get assistantDropFilesHint;
+
+  /// No description provided for @assistantDropUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'These files can\'t be attached here'**
+  String get assistantDropUnsupported;
 
   /// No description provided for @textLibraryMcMailbox.
   ///
@@ -7522,6 +7546,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'SFTP'**
   String get pluginNameSftp;
+
+  /// No description provided for @pluginNameMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail'**
+  String get pluginNameMail;
 
   /// No description provided for @pluginNameSmallGames.
   ///
@@ -10384,6 +10414,240 @@ abstract class L {
   /// In en, this message translates to:
   /// **'OTHER'**
   String get converterBadgeOther;
+
+  /// No description provided for @converterHubBatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch convert'**
+  String get converterHubBatchTitle;
+
+  /// No description provided for @converterHubBatchSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole folders of pictures, audio and video'**
+  String get converterHubBatchSubtitle;
+
+  /// No description provided for @converterBadgeBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'BATCH'**
+  String get converterBadgeBatch;
+
+  /// No description provided for @batchConvSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert many files at once'**
+  String get batchConvSubtitle;
+
+  /// No description provided for @batchConvAddFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Add files'**
+  String get batchConvAddFiles;
+
+  /// No description provided for @batchConvAddFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add folder'**
+  String get batchConvAddFolder;
+
+  /// No description provided for @batchConvIncludeSubfolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Include subfolders'**
+  String get batchConvIncludeSubfolders;
+
+  /// No description provided for @batchConvEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add files or a whole folder'**
+  String get batchConvEmptyTitle;
+
+  /// No description provided for @batchConvEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures, audio and video. Anything else is left out.'**
+  String get batchConvEmptySubtitle;
+
+  /// No description provided for @batchConvNothingAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing there that luma can convert.'**
+  String get batchConvNothingAdded;
+
+  /// No description provided for @batchConvFileCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file} other{{count} files}}'**
+  String batchConvFileCount(int count);
+
+  /// No description provided for @batchConvClearFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear finished'**
+  String get batchConvClearFinished;
+
+  /// No description provided for @batchConvKindImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures'**
+  String get batchConvKindImage;
+
+  /// No description provided for @batchConvKindAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get batchConvKindAudio;
+
+  /// No description provided for @batchConvKindVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get batchConvKindVideo;
+
+  /// No description provided for @batchConvSaveTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to'**
+  String get batchConvSaveTo;
+
+  /// No description provided for @batchConvSaveToFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'A folder'**
+  String get batchConvSaveToFolder;
+
+  /// No description provided for @batchConvSaveBeside.
+  ///
+  /// In en, this message translates to:
+  /// **'Next to the originals'**
+  String get batchConvSaveBeside;
+
+  /// No description provided for @batchConvPickFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose folder'**
+  String get batchConvPickFolder;
+
+  /// No description provided for @batchConvNoFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'No folder chosen yet'**
+  String get batchConvNoFolder;
+
+  /// No description provided for @batchConvKeepStructure.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the folder layout'**
+  String get batchConvKeepStructure;
+
+  /// No description provided for @batchConvFileNames.
+  ///
+  /// In en, this message translates to:
+  /// **'File names'**
+  String get batchConvFileNames;
+
+  /// No description provided for @batchConvTokenName.
+  ///
+  /// In en, this message translates to:
+  /// **'original name'**
+  String get batchConvTokenName;
+
+  /// No description provided for @batchConvTokenNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'number'**
+  String get batchConvTokenNumber;
+
+  /// No description provided for @batchConvTokenExt.
+  ///
+  /// In en, this message translates to:
+  /// **'original extension'**
+  String get batchConvTokenExt;
+
+  /// No description provided for @batchConvTokenDate.
+  ///
+  /// In en, this message translates to:
+  /// **'date'**
+  String get batchConvTokenDate;
+
+  /// No description provided for @batchConvExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Example: {example}'**
+  String batchConvExample(String example);
+
+  /// No description provided for @batchConvSkipSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip files already in the target format'**
+  String get batchConvSkipSame;
+
+  /// No description provided for @batchConvStart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Convert 1 file} other{Convert {count} files}}'**
+  String batchConvStart(int count);
+
+  /// No description provided for @batchConvStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop after this file'**
+  String get batchConvStop;
+
+  /// No description provided for @batchConvStopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopping after this file…'**
+  String get batchConvStopping;
+
+  /// No description provided for @batchConvProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} done'**
+  String batchConvProgress(int done, int total);
+
+  /// No description provided for @batchConvWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get batchConvWaiting;
+
+  /// No description provided for @batchConvWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Converting…'**
+  String get batchConvWorking;
+
+  /// No description provided for @batchConvSkippedSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in that format'**
+  String get batchConvSkippedSame;
+
+  /// No description provided for @batchConvSkippedUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a picture luma can read'**
+  String get batchConvSkippedUnreadable;
+
+  /// No description provided for @batchConvSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{converted} converted · {skipped} skipped · {failed} failed'**
+  String batchConvSummary(int converted, int skipped, int failed);
+
+  /// No description provided for @batchConvSizeChange.
+  ///
+  /// In en, this message translates to:
+  /// **'{before} → {after}'**
+  String batchConvSizeChange(String before, String after);
+
+  /// No description provided for @batchConvOpenFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open folder'**
+  String get batchConvOpenFolder;
 
   /// No description provided for @converterChange.
   ///
@@ -23001,7 +23265,7 @@ abstract class L {
   /// No description provided for @aiTestMotherboardPcbBlurb.
   ///
   /// In en, this message translates to:
-  /// **'A Mini-ITX board in 3D, with datasheets and checks that show whether it works.'**
+  /// **'A Mini-ITX board design: datasheets, calculations, IR-drop and thermal maps, and a heat prediction.'**
   String get aiTestMotherboardPcbBlurb;
 
   /// No description provided for @aiTestButterflyKnifeTitle.
@@ -49126,6 +49390,18 @@ abstract class L {
   /// **'No category'**
   String get financeNoCategory;
 
+  /// No description provided for @financeNewCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'New category'**
+  String get financeNewCategory;
+
+  /// No description provided for @financeCategoryNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Salary'**
+  String get financeCategoryNameHint;
+
   /// No description provided for @financeReviewPickCompany.
   ///
   /// In en, this message translates to:
@@ -50027,6 +50303,216 @@ abstract class L {
   /// **'Any time'**
   String get financePotsAnyTime;
 
+  /// No description provided for @financePotsWithdrawNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken out of pot'**
+  String get financePotsWithdrawNote;
+
+  /// No description provided for @financePotsMovedToNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to {name}'**
+  String financePotsMovedToNote(String name);
+
+  /// No description provided for @financePotsMovedFromNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved from {name}'**
+  String financePotsMovedFromNote(String name);
+
+  /// No description provided for @financePotsSummaryInPots.
+  ///
+  /// In en, this message translates to:
+  /// **'In pots'**
+  String get financePotsSummaryInPots;
+
+  /// No description provided for @financePotsSummaryAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available to allocate'**
+  String get financePotsSummaryAvailable;
+
+  /// No description provided for @financePotsSummaryGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals'**
+  String get financePotsSummaryGoals;
+
+  /// No description provided for @financePotsSummaryGoalsReached.
+  ///
+  /// In en, this message translates to:
+  /// **'{reached} of {total} reached'**
+  String financePotsSummaryGoalsReached(int reached, int total);
+
+  /// No description provided for @financePotsSummaryNoGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'No goals yet'**
+  String get financePotsSummaryNoGoals;
+
+  /// No description provided for @financePotsWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get financePotsWithdraw;
+
+  /// No description provided for @financePotsMoveMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to another pot'**
+  String get financePotsMoveMoney;
+
+  /// No description provided for @financePotsMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get financePotsMove;
+
+  /// No description provided for @financePotsAutoSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-save'**
+  String get financePotsAutoSave;
+
+  /// No description provided for @financePotsSetUpAutoSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up auto-save'**
+  String get financePotsSetUpAutoSave;
+
+  /// No description provided for @financePotsMoveEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Move earlier'**
+  String get financePotsMoveEarlier;
+
+  /// No description provided for @financePotsMoveLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Move later'**
+  String get financePotsMoveLater;
+
+  /// No description provided for @financePotsWithdrawTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take money out of \"{name}\"'**
+  String financePotsWithdrawTitle(String name);
+
+  /// No description provided for @financePotsMoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move money from \"{name}\"'**
+  String financePotsMoveTitle(String name);
+
+  /// No description provided for @financePotsMoveTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get financePotsMoveTo;
+
+  /// No description provided for @financePotsInThisPot.
+  ///
+  /// In en, this message translates to:
+  /// **'In this pot: {amount}'**
+  String financePotsInThisPot(String amount);
+
+  /// No description provided for @financePotsNotEnough.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s only {amount} in this pot.'**
+  String financePotsNotEnough(String amount);
+
+  /// No description provided for @financePotsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All ({amount})'**
+  String financePotsAll(String amount);
+
+  /// No description provided for @financePotsFillGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill goal ({amount})'**
+  String financePotsFillGoal(String amount);
+
+  /// No description provided for @financePotsAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get financePotsAmount;
+
+  /// No description provided for @financePotsAutoSaveChip.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} · {cadence}'**
+  String financePotsAutoSaveChip(String amount, String cadence);
+
+  /// No description provided for @financePotsAutoSaveNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next on {date}'**
+  String financePotsAutoSaveNext(String date);
+
+  /// No description provided for @financePotsAutoSavePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get financePotsAutoSavePaused;
+
+  /// No description provided for @financePotsPaceOnTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'On pace to reach it by {date}'**
+  String financePotsPaceOnTrack(String date);
+
+  /// No description provided for @financePotsPaceBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'Behind: at this pace you get there in {date}'**
+  String financePotsPaceBehind(String date);
+
+  /// No description provided for @financePotsPaceProjected.
+  ///
+  /// In en, this message translates to:
+  /// **'At this pace you\'ll get there in {date}'**
+  String financePotsPaceProjected(String date);
+
+  /// No description provided for @financePotsPaceStalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Not growing lately. Add money to get going.'**
+  String get financePotsPaceStalled;
+
+  /// No description provided for @financePotsSavingsGoalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings goal'**
+  String get financePotsSavingsGoalTitle;
+
+  /// No description provided for @financePotDetailInThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'In this month'**
+  String get financePotDetailInThisMonth;
+
+  /// No description provided for @financePotDetailOutThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Out this month'**
+  String get financePotDetailOutThisMonth;
+
+  /// No description provided for @financePotDetailMonthlyPace.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly pace (90 days)'**
+  String get financePotDetailMonthlyPace;
+
+  /// No description provided for @financePotDetailWithdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal'**
+  String get financePotDetailWithdrawal;
+
   /// No description provided for @financeRecurringApplyDue.
   ///
   /// In en, this message translates to:
@@ -50517,6 +51003,96 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This year hasn\'t started yet.'**
   String get financeReportsYearNotStarted;
+
+  /// No description provided for @financeReportsNoEntriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing booked in {period}'**
+  String financeReportsNoEntriesTitle(String period);
+
+  /// No description provided for @financeReportsNoEntriesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a transaction or import a bank statement and this report fills itself in.'**
+  String get financeReportsNoEntriesBody;
+
+  /// No description provided for @financeReportsJumpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to {period}'**
+  String financeReportsJumpTo(String period);
+
+  /// No description provided for @financeReportsRatePoints.
+  ///
+  /// In en, this message translates to:
+  /// **'{delta} pts vs {period}'**
+  String financeReportsRatePoints(String delta, String period);
+
+  /// No description provided for @financeReportsSpendingPace.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending pace'**
+  String get financeReportsSpendingPace;
+
+  /// No description provided for @financeReportsPaceMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Running total by day, against the month before.'**
+  String get financeReportsPaceMonth;
+
+  /// No description provided for @financeReportsPaceYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Running total by month, against the year before.'**
+  String get financeReportsPaceYear;
+
+  /// No description provided for @financeReportsProjected.
+  ///
+  /// In en, this message translates to:
+  /// **'On pace for {amount}'**
+  String financeReportsProjected(String amount);
+
+  /// No description provided for @financeReportsPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} a day'**
+  String financeReportsPerDay(String amount);
+
+  /// No description provided for @financeReportsLargestExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Largest expenses'**
+  String get financeReportsLargestExpenses;
+
+  /// No description provided for @financeReportsIncomeSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Income sources'**
+  String get financeReportsIncomeSources;
+
+  /// No description provided for @financeReportsExpenseCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 expense} other{{count} expenses}}'**
+  String financeReportsExpenseCount(int count);
+
+  /// No description provided for @financeReportsMoreCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more} other{{count} more}}'**
+  String financeReportsMoreCount(int count);
+
+  /// No description provided for @financeReportsTapMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a month to open it.'**
+  String get financeReportsTapMonth;
+
+  /// No description provided for @financeReportsProjection.
+  ///
+  /// In en, this message translates to:
+  /// **'Projection'**
+  String get financeReportsProjection;
 
   /// No description provided for @financeReconTitle.
   ///
@@ -73030,6 +73606,1290 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Change icon'**
   String get assistantProjectIconChange;
+
+  /// No description provided for @financeRecurringIncomeMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Income / month'**
+  String get financeRecurringIncomeMonthly;
+
+  /// No description provided for @financeRecurringCostsMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed costs / month'**
+  String get financeRecurringCostsMonthly;
+
+  /// No description provided for @financeRecurringToPotsMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'To pots / month'**
+  String get financeRecurringToPotsMonthly;
+
+  /// No description provided for @financeRecurringLeftOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Left over / month'**
+  String get financeRecurringLeftOver;
+
+  /// No description provided for @financeRecurringLeftOverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Free to spend after fixed costs and saving'**
+  String get financeRecurringLeftOverHint;
+
+  /// No description provided for @financeRecurringLeftOverShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed costs and saving exceed fixed income'**
+  String get financeRecurringLeftOverShort;
+
+  /// No description provided for @financeRecurringPerYear.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} a year'**
+  String financeRecurringPerYear(String amount);
+
+  /// No description provided for @financeRecurringPerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} / month'**
+  String financeRecurringPerMonth(String amount);
+
+  /// No description provided for @financeRecurringCostShare.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of fixed income'**
+  String financeRecurringCostShare(int percent);
+
+  /// No description provided for @financeRecurringPercentRulesExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{+ 1 percentage rule} other{+ {count} percentage rules}}'**
+  String financeRecurringPercentRulesExtra(int count);
+
+  /// No description provided for @financeRecurringSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped the next \"{name}\".'**
+  String financeRecurringSkipped(String name);
+
+  /// No description provided for @financeRecurringSkipNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip next'**
+  String get financeRecurringSkipNext;
+
+  /// No description provided for @financeRecurringDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"?'**
+  String financeRecurringDeleteTitle(String name);
+
+  /// No description provided for @financeRecurringDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Entries it already booked stay in your transactions.'**
+  String get financeRecurringDeleteBody;
+
+  /// No description provided for @financeRecurringEditEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit recurring entry'**
+  String get financeRecurringEditEntry;
+
+  /// No description provided for @financeRecurringEditRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit distribution rule'**
+  String get financeRecurringEditRule;
+
+  /// No description provided for @financeRecurringNextDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Next due date'**
+  String get financeRecurringNextDue;
+
+  /// No description provided for @financeRecurringFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get financeRecurringFilterAll;
+
+  /// No description provided for @financeRecurringFilterCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Costs'**
+  String get financeRecurringFilterCosts;
+
+  /// No description provided for @financeRecurringFilterIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get financeRecurringFilterIncome;
+
+  /// No description provided for @financeRecurringFilterBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get financeRecurringFilterBills;
+
+  /// No description provided for @financeRecurringFilterPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get financeRecurringFilterPaused;
+
+  /// No description provided for @financeRecurringNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches this filter.'**
+  String get financeRecurringNoMatches;
+
+  /// No description provided for @financeRecurringBillTag.
+  ///
+  /// In en, this message translates to:
+  /// **'BILL'**
+  String get financeRecurringBillTag;
+
+  /// No description provided for @financeRecurringPausedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'PAUSED'**
+  String get financeRecurringPausedTag;
+
+  /// No description provided for @financeRecurringNextOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Next {date} · {relative}'**
+  String financeRecurringNextOn(String date, String relative);
+
+  /// No description provided for @financeRecurringOfMainBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'of main balance'**
+  String get financeRecurringOfMainBalance;
+
+  /// No description provided for @financeRecurringComingUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming up'**
+  String get financeRecurringComingUp;
+
+  /// No description provided for @financeRecurringNext30Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Next 30 days'**
+  String get financeRecurringNext30Days;
+
+  /// No description provided for @financeRecurringComingUpEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing scheduled in the next 30 days.'**
+  String get financeRecurringComingUpEmpty;
+
+  /// No description provided for @financeRecurringApplyDueCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Book 1 due} other{Book {count} due}}'**
+  String financeRecurringApplyDueCount(int count);
+
+  /// No description provided for @financeRecurringShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count} more'**
+  String financeRecurringShowMore(int count);
+
+  /// No description provided for @financeRecurringShowLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get financeRecurringShowLess;
+
+  /// No description provided for @financeRecurringIn.
+  ///
+  /// In en, this message translates to:
+  /// **'In'**
+  String get financeRecurringIn;
+
+  /// No description provided for @financeRecurringOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get financeRecurringOut;
+
+  /// No description provided for @financeRecurringNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net'**
+  String get financeRecurringNet;
+
+  /// No description provided for @financeRecurringToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get financeRecurringToday;
+
+  /// No description provided for @financeRecurringTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get financeRecurringTomorrow;
+
+  /// No description provided for @financeRecurringWhereCostsGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Where fixed costs go'**
+  String get financeRecurringWhereCostsGo;
+
+  /// No description provided for @financeRecurringNoCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a fixed cost to see the breakdown.'**
+  String get financeRecurringNoCosts;
+
+  /// No description provided for @financeRecurringUncategorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncategorized'**
+  String get financeRecurringUncategorized;
+
+  /// No description provided for @homeAddSheetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a tile to add it. You can move and resize it afterwards.'**
+  String get homeAddSheetSubtitle;
+
+  /// No description provided for @homeAddSheetNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No tiles match that search.'**
+  String get homeAddSheetNoMatches;
+
+  /// No description provided for @homeTileCategoryMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Money'**
+  String get homeTileCategoryMoney;
+
+  /// No description provided for @homeTileCategoryEveryday.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyday'**
+  String get homeTileCategoryEveryday;
+
+  /// No description provided for @homeTileCategoryShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcuts'**
+  String get homeTileCategoryShortcuts;
+
+  /// No description provided for @homeTileCategoryGames.
+  ///
+  /// In en, this message translates to:
+  /// **'Games'**
+  String get homeTileCategoryGames;
+
+  /// No description provided for @homeTileCategoryDeveloper.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer & AI'**
+  String get homeTileCategoryDeveloper;
+
+  /// No description provided for @homeTileCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get homeTileCalendar;
+
+  /// No description provided for @homeTileCountdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Countdown'**
+  String get homeTileCountdown;
+
+  /// No description provided for @homeTileSticky.
+  ///
+  /// In en, this message translates to:
+  /// **'Sticky note'**
+  String get homeTileSticky;
+
+  /// No description provided for @homeTileTimeProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Time progress'**
+  String get homeTileTimeProgress;
+
+  /// No description provided for @homeTileStopwatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopwatch'**
+  String get homeTileStopwatch;
+
+  /// No description provided for @homeTileRecentNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent notes'**
+  String get homeTileRecentNotes;
+
+  /// No description provided for @homeTilePotGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Pot goals'**
+  String get homeTilePotGoals;
+
+  /// No description provided for @homeTileTopSpending.
+  ///
+  /// In en, this message translates to:
+  /// **'Where it went'**
+  String get homeTileTopSpending;
+
+  /// No description provided for @homeTileUpcomingBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming bills'**
+  String get homeTileUpcomingBills;
+
+  /// No description provided for @homeTileCashFlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash flow'**
+  String get homeTileCashFlow;
+
+  /// No description provided for @homeTileDescIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything that came in this month.'**
+  String get homeTileDescIncome;
+
+  /// No description provided for @homeTileDescSpending.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything that went out this month.'**
+  String get homeTileDescSpending;
+
+  /// No description provided for @homeTileDescPots.
+  ///
+  /// In en, this message translates to:
+  /// **'The total you’ve set aside in pots.'**
+  String get homeTileDescPots;
+
+  /// No description provided for @homeTileDescInvestments.
+  ///
+  /// In en, this message translates to:
+  /// **'Your portfolio’s value today.'**
+  String get homeTileDescInvestments;
+
+  /// No description provided for @homeTileDescShortcut.
+  ///
+  /// In en, this message translates to:
+  /// **'A big button to one of luma’s pages.'**
+  String get homeTileDescShortcut;
+
+  /// No description provided for @homeTileDescRecentActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Your latest transactions at a glance.'**
+  String get homeTileDescRecentActivity;
+
+  /// No description provided for @homeTileDescFinance.
+  ///
+  /// In en, this message translates to:
+  /// **'Available balance, pots and total cash.'**
+  String get homeTileDescFinance;
+
+  /// No description provided for @homeTileDescNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep one note on the dashboard, checklists included.'**
+  String get homeTileDescNote;
+
+  /// No description provided for @homeTileDescPlugin.
+  ///
+  /// In en, this message translates to:
+  /// **'Open an installed plugin in one click.'**
+  String get homeTileDescPlugin;
+
+  /// No description provided for @homeTileDescMinecraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Launch a Minecraft instance straight from home.'**
+  String get homeTileDescMinecraft;
+
+  /// No description provided for @homeTileDescErrands.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick off today’s errands.'**
+  String get homeTileDescErrands;
+
+  /// No description provided for @homeTileDescStocks.
+  ///
+  /// In en, this message translates to:
+  /// **'A price chart for one ticker.'**
+  String get homeTileDescStocks;
+
+  /// No description provided for @homeTileDescSteamGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch a Steam game’s price.'**
+  String get homeTileDescSteamGame;
+
+  /// No description provided for @homeTileDescCs2Skin.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow a CS2 skin’s market price.'**
+  String get homeTileDescCs2Skin;
+
+  /// No description provided for @homeTileDescCs2Graph.
+  ///
+  /// In en, this message translates to:
+  /// **'Your tracked CS2 skins over time.'**
+  String get homeTileDescCs2Graph;
+
+  /// No description provided for @homeTileDescGithubGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Your GitHub contribution graph.'**
+  String get homeTileDescGithubGraph;
+
+  /// No description provided for @homeTileDescGithubIssues.
+  ///
+  /// In en, this message translates to:
+  /// **'Open issues for a repository.'**
+  String get homeTileDescGithubIssues;
+
+  /// No description provided for @homeTileDescAiUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'How much of your AI allowance is left.'**
+  String get homeTileDescAiUsage;
+
+  /// No description provided for @homeTileDescCalculator.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick sums without leaving home.'**
+  String get homeTileDescCalculator;
+
+  /// No description provided for @homeTileDescClock.
+  ///
+  /// In en, this message translates to:
+  /// **'The time and today’s date.'**
+  String get homeTileDescClock;
+
+  /// No description provided for @homeTileDescTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'A focus timer that rings when time’s up.'**
+  String get homeTileDescTimer;
+
+  /// No description provided for @homeTileDescQuickLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'A row of chips to jump around luma.'**
+  String get homeTileDescQuickLinks;
+
+  /// No description provided for @homeTileDescCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'This month, with today marked.'**
+  String get homeTileDescCalendar;
+
+  /// No description provided for @homeTileDescCountdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Days left until a date that matters.'**
+  String get homeTileDescCountdown;
+
+  /// No description provided for @homeTileDescSticky.
+  ///
+  /// In en, this message translates to:
+  /// **'A quick bit of text, right on the dashboard.'**
+  String get homeTileDescSticky;
+
+  /// No description provided for @homeTileDescTimeProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'How far through the day, week, month and year you are.'**
+  String get homeTileDescTimeProgress;
+
+  /// No description provided for @homeTileDescStopwatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Time anything, with laps.'**
+  String get homeTileDescStopwatch;
+
+  /// No description provided for @homeTileDescRecentNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Your most recently edited notes.'**
+  String get homeTileDescRecentNotes;
+
+  /// No description provided for @homeTileDescPotGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress towards each pot’s savings goal.'**
+  String get homeTileDescPotGoals;
+
+  /// No description provided for @homeTileDescTopSpending.
+  ///
+  /// In en, this message translates to:
+  /// **'This month’s spending by category.'**
+  String get homeTileDescTopSpending;
+
+  /// No description provided for @homeTileDescUpcomingBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring payments coming up next.'**
+  String get homeTileDescUpcomingBills;
+
+  /// No description provided for @homeTileDescCashFlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Money in against money out, the last six months.'**
+  String get homeTileDescCashFlow;
+
+  /// No description provided for @homeCountdownPickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'When is it?'**
+  String get homeCountdownPickDate;
+
+  /// No description provided for @homeCountdownLabelInput.
+  ///
+  /// In en, this message translates to:
+  /// **'What are you counting down to?'**
+  String get homeCountdownLabelInput;
+
+  /// No description provided for @homeCountdownDaysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{day to go} other{days to go}}'**
+  String homeCountdownDaysLeft(int count);
+
+  /// No description provided for @homeCountdownDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{day ago} other{days ago}}'**
+  String homeCountdownDaysAgo(int count);
+
+  /// No description provided for @homeCountdownToday.
+  ///
+  /// In en, this message translates to:
+  /// **'It’s today!'**
+  String get homeCountdownToday;
+
+  /// No description provided for @homeCountdownEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date in this tile’s settings.'**
+  String get homeCountdownEmpty;
+
+  /// No description provided for @homeStickyInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Sticky note'**
+  String get homeStickyInput;
+
+  /// No description provided for @homeStickyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Write something in this tile’s settings.'**
+  String get homeStickyEmpty;
+
+  /// No description provided for @homeProgressDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get homeProgressDay;
+
+  /// No description provided for @homeProgressWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get homeProgressWeek;
+
+  /// No description provided for @homeProgressMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get homeProgressMonth;
+
+  /// No description provided for @homeProgressYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get homeProgressYear;
+
+  /// No description provided for @homeStopwatchLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap'**
+  String get homeStopwatchLap;
+
+  /// No description provided for @homeStopwatchLapNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap {number}'**
+  String homeStopwatchLapNumber(int number);
+
+  /// No description provided for @homeRecentNotesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes yet.'**
+  String get homeRecentNotesEmpty;
+
+  /// No description provided for @homePotGoalsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a pot a savings goal to see it here.'**
+  String get homePotGoalsEmpty;
+
+  /// No description provided for @homePotGoalProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{saved} of {goal}'**
+  String homePotGoalProgress(String saved, String goal);
+
+  /// No description provided for @homeTopSpendingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing spent yet this month.'**
+  String get homeTopSpendingEmpty;
+
+  /// No description provided for @homeTopSpendingUncategorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncategorised'**
+  String get homeTopSpendingUncategorized;
+
+  /// No description provided for @homeBillsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No recurring payments coming up.'**
+  String get homeBillsEmpty;
+
+  /// No description provided for @homeBillDueIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Due today} =1{Due tomorrow} other{Due in {count} days}}'**
+  String homeBillDueIn(int count);
+
+  /// No description provided for @homeBillOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get homeBillOverdue;
+
+  /// No description provided for @homeCashFlowIn.
+  ///
+  /// In en, this message translates to:
+  /// **'In'**
+  String get homeCashFlowIn;
+
+  /// No description provided for @homeCashFlowOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get homeCashFlowOut;
+
+  /// No description provided for @mailAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get mailAccounts;
+
+  /// No description provided for @mailAddAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Add account'**
+  String get mailAddAccount;
+
+  /// No description provided for @mailAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Server settings'**
+  String get mailAdvanced;
+
+  /// No description provided for @mailAlwaysLoadImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Always from this sender'**
+  String get mailAlwaysLoadImages;
+
+  /// No description provided for @mailAppPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} needs an app password here, not your normal password.'**
+  String mailAppPasswordHint(String provider);
+
+  /// No description provided for @mailAttach.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach file'**
+  String get mailAttach;
+
+  /// No description provided for @mailAttachmentsTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments are limited to 25 MB per message.'**
+  String get mailAttachmentsTooLarge;
+
+  /// No description provided for @mailBcc.
+  ///
+  /// In en, this message translates to:
+  /// **'Bcc'**
+  String get mailBcc;
+
+  /// No description provided for @mailCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get mailCancel;
+
+  /// No description provided for @mailCc.
+  ///
+  /// In en, this message translates to:
+  /// **'Cc'**
+  String get mailCc;
+
+  /// No description provided for @mailCreateAppPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Create one'**
+  String get mailCreateAppPassword;
+
+  /// No description provided for @mailDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get mailDate;
+
+  /// No description provided for @mailDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get mailDelete;
+
+  /// No description provided for @mailDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Message deleted'**
+  String get mailDeleted;
+
+  /// No description provided for @mailDirectNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail goes straight between this device and your provider, never through luma.'**
+  String get mailDirectNote;
+
+  /// No description provided for @mailDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get mailDiscard;
+
+  /// No description provided for @mailDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this message?'**
+  String get mailDiscardTitle;
+
+  /// No description provided for @mailDisplayName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get mailDisplayName;
+
+  /// No description provided for @mailEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get mailEmail;
+
+  /// No description provided for @mailEmptyFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here'**
+  String get mailEmptyFolder;
+
+  /// No description provided for @mailEncryptedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'luma only connects over encrypted connections: IMAP on port 993, SMTP on 465 or 587 with STARTTLS.'**
+  String get mailEncryptedOnly;
+
+  /// No description provided for @mailErrorAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Your provider refused this password. Gmail, iCloud and Yahoo need an app password instead of your normal one.'**
+  String get mailErrorAuth;
+
+  /// No description provided for @mailErrorConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach the mail server over a secure connection. Check your internet connection and the server settings.'**
+  String get mailErrorConnection;
+
+  /// No description provided for @mailErrorInvalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get mailErrorInvalidEmail;
+
+  /// No description provided for @mailErrorRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in this field.'**
+  String get mailErrorRequired;
+
+  /// No description provided for @mailErrorServer.
+  ///
+  /// In en, this message translates to:
+  /// **'The mail server refused the request: {detail}'**
+  String mailErrorServer(String detail);
+
+  /// No description provided for @mailFlag.
+  ///
+  /// In en, this message translates to:
+  /// **'Flag'**
+  String get mailFlag;
+
+  /// No description provided for @mailFolderArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get mailFolderArchive;
+
+  /// No description provided for @mailFolderDrafts.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafts'**
+  String get mailFolderDrafts;
+
+  /// No description provided for @mailFolderInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbox'**
+  String get mailFolderInbox;
+
+  /// No description provided for @mailFolderJunk.
+  ///
+  /// In en, this message translates to:
+  /// **'Junk'**
+  String get mailFolderJunk;
+
+  /// No description provided for @mailFolderSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get mailFolderSent;
+
+  /// No description provided for @mailFolderTrash.
+  ///
+  /// In en, this message translates to:
+  /// **'Trash'**
+  String get mailFolderTrash;
+
+  /// No description provided for @mailForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward'**
+  String get mailForward;
+
+  /// No description provided for @mailForwardHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'---------- Forwarded message ----------'**
+  String get mailForwardHeader;
+
+  /// No description provided for @mailFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get mailFrom;
+
+  /// No description provided for @mailImagesBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 picture was blocked to protect your privacy.} other{{count} pictures were blocked to protect your privacy.}}'**
+  String mailImagesBlocked(int count);
+
+  /// No description provided for @mailImapServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming server (IMAP)'**
+  String get mailImapServer;
+
+  /// No description provided for @mailInvalidAddresses.
+  ///
+  /// In en, this message translates to:
+  /// **'These addresses don\'t look right: {list}'**
+  String mailInvalidAddresses(String list);
+
+  /// No description provided for @mailLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load this message.'**
+  String get mailLoadFailed;
+
+  /// No description provided for @mailLoadImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Load pictures'**
+  String get mailLoadImages;
+
+  /// No description provided for @mailLoadOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Load older messages'**
+  String get mailLoadOlder;
+
+  /// No description provided for @mailLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock'**
+  String get mailLock;
+
+  /// No description provided for @mailLockedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach your mail server, so this mailbox stays locked. It opens as soon as your provider can check your password again.'**
+  String get mailLockedOffline;
+
+  /// No description provided for @mailLockedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This mailbox stays locked until your provider accepts your password on this device.'**
+  String get mailLockedSubtitle;
+
+  /// No description provided for @mailLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to open {email}'**
+  String mailLockedTitle(String email);
+
+  /// No description provided for @mailMarkRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as read'**
+  String get mailMarkRead;
+
+  /// No description provided for @mailMarkUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as unread'**
+  String get mailMarkUnread;
+
+  /// No description provided for @mailMessageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write your message'**
+  String get mailMessageHint;
+
+  /// No description provided for @mailNewMail.
+  ///
+  /// In en, this message translates to:
+  /// **'New mail'**
+  String get mailNewMail;
+
+  /// No description provided for @mailNoRecipients.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one recipient.'**
+  String get mailNoRecipients;
+
+  /// No description provided for @mailNoSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a message to read it'**
+  String get mailNoSelection;
+
+  /// No description provided for @mailNoSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'(no subject)'**
+  String get mailNoSubject;
+
+  /// No description provided for @mailOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get mailOpen;
+
+  /// No description provided for @mailOpenLinkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This link goes to:'**
+  String get mailOpenLinkBody;
+
+  /// No description provided for @mailOpenLinkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open this link?'**
+  String get mailOpenLinkTitle;
+
+  /// No description provided for @mailOpenLinkWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the address. A mail can show one link and lead somewhere else.'**
+  String get mailOpenLinkWarning;
+
+  /// No description provided for @mailPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get mailPassword;
+
+  /// No description provided for @mailPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get mailPort;
+
+  /// No description provided for @mailRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get mailRefresh;
+
+  /// No description provided for @mailRemember.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember password on this device'**
+  String get mailRemember;
+
+  /// No description provided for @mailRememberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It never leaves this device, and your provider still checks it every time luma starts.'**
+  String get mailRememberHint;
+
+  /// No description provided for @mailRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get mailRemove;
+
+  /// No description provided for @mailRemoveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from this device'**
+  String get mailRemoveAccount;
+
+  /// No description provided for @mailRemoveAccountConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {email} from this device? Its cached mail and saved password are deleted here. Your mailbox and your other devices are not affected.'**
+  String mailRemoveAccountConfirm(String email);
+
+  /// No description provided for @mailReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get mailReply;
+
+  /// No description provided for @mailReplyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply all'**
+  String get mailReplyAll;
+
+  /// No description provided for @mailReplyHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'On {date}, {sender} wrote:'**
+  String mailReplyHeader(String date, String sender);
+
+  /// No description provided for @mailReplyToLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply to'**
+  String get mailReplyToLabel;
+
+  /// No description provided for @mailRiskyAttachmentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is a file type that can change your device when you open it. Only save it if you trust the sender and expected this file.'**
+  String mailRiskyAttachmentBody(String name);
+
+  /// No description provided for @mailRiskyAttachmentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This file can run code'**
+  String get mailRiskyAttachmentTitle;
+
+  /// No description provided for @mailSaveAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Save anyway'**
+  String get mailSaveAnyway;
+
+  /// No description provided for @mailSaveAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get mailSaveAttachment;
+
+  /// No description provided for @mailSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the attachment.'**
+  String get mailSaveFailed;
+
+  /// No description provided for @mailSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to {path}'**
+  String mailSaved(String path);
+
+  /// No description provided for @mailSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get mailSend;
+
+  /// No description provided for @mailSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send: {detail}'**
+  String mailSendFailed(String detail);
+
+  /// No description provided for @mailSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get mailSending;
+
+  /// No description provided for @mailSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get mailSent;
+
+  /// No description provided for @mailShowCcBcc.
+  ///
+  /// In en, this message translates to:
+  /// **'Cc/Bcc'**
+  String get mailShowCcBcc;
+
+  /// No description provided for @mailSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get mailSignIn;
+
+  /// No description provided for @mailSignInSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'luma connects straight to your mail provider. Your password stays on this device, and every device has to sign in on its own.'**
+  String get mailSignInSubtitle;
+
+  /// No description provided for @mailSignInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to your mail'**
+  String get mailSignInTitle;
+
+  /// No description provided for @mailSigningIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in…'**
+  String get mailSigningIn;
+
+  /// No description provided for @mailSmtpServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Outgoing server (SMTP)'**
+  String get mailSmtpServer;
+
+  /// No description provided for @mailSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get mailSubject;
+
+  /// No description provided for @mailTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get mailTo;
+
+  /// No description provided for @mailTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get mailTryAgain;
+
+  /// No description provided for @mailUnflag.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove flag'**
+  String get mailUnflag;
+
+  /// No description provided for @mailUnknownSender.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown sender'**
+  String get mailUnknownSender;
+
+  /// No description provided for @mailUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get mailUsername;
+
+  /// No description provided for @mailProviderOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get mailProviderOther;
+
+  /// No description provided for @mailGmailAppPasswordSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Gmail needs an app password: turn on 2-Step Verification in your Google Account, then create one and paste it here. Spaces don\'t matter.'**
+  String get mailGmailAppPasswordSteps;
+
+  /// No description provided for @mailMicrosoftHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Outlook signs in on Microsoft\'s own page. luma never sees your Microsoft password, only permission to read and send your mail.'**
+  String get mailMicrosoftHint;
+
+  /// No description provided for @mailMicrosoftNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft sign-in isn\'t set up in this build of luma yet.'**
+  String get mailMicrosoftNotConfigured;
+
+  /// No description provided for @mailSignInMicrosoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Microsoft'**
+  String get mailSignInMicrosoft;
+
+  /// No description provided for @mailMicrosoftDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Microsoft\'s sign-in page, enter this code and approve luma. This window carries on by itself once you have.'**
+  String get mailMicrosoftDialogBody;
+
+  /// No description provided for @mailMicrosoftCopyAndOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code and open Microsoft'**
+  String get mailMicrosoftCopyAndOpen;
+
+  /// No description provided for @mailMicrosoftWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for you to approve luma…'**
+  String get mailMicrosoftWaiting;
+
+  /// No description provided for @mailMicrosoftCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in was cancelled, declined or the code ran out. Try again to get a new code.'**
+  String get mailMicrosoftCancelled;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

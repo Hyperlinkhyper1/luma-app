@@ -12,6 +12,7 @@ import '../l10n/app_localizations.dart';
 import '../settings/ai_features.dart';
 import '../settings/settings_scope.dart';
 import '../theme/luma_theme.dart';
+import 'smooth_scroll.dart';
 
 /// A single destination shown in the [NavRail].
 class NavDestination {
@@ -95,6 +96,14 @@ class NavRail extends StatefulWidget {
 }
 
 class _NavRailState extends State<NavRail> {
+  final _scroll = SmoothScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
@@ -130,6 +139,7 @@ class _NavRailState extends State<NavRail> {
           const SizedBox(height: 12),
           Expanded(
             child: ReorderableListView.builder(
+              scrollController: _scroll,
               buildDefaultDragHandles: false,
               padding: EdgeInsets.zero,
               itemCount: items.length,

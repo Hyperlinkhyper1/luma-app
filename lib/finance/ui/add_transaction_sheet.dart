@@ -6,7 +6,7 @@ import '../../theme/luma_theme.dart';
 import '../data/database.dart';
 import '../finance_repository.dart';
 import '../logic/money.dart';
-import 'lookups.dart';
+import 'finance_pickers.dart';
 
 /// Opens the dialog for adding an expense or income entry. Pass [existing] to
 /// edit that entry in place instead of creating a new one.
@@ -68,6 +68,11 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
   int? _potId;
   String? _error;
   bool _saving = false;
+  late List<Category> _categories = [...widget.categories];
+
+  /// Editing an allocation that took money back out of its pot; it keeps its
+  /// negative sign while it stays an allocation.
+  bool _withdrawal = false;
 
   bool get _isEditing => widget.existing != null;
 
@@ -77,8 +82,9 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
     final t = widget.existing;
     if (t != null) {
       _kind = t.kind;
+      _withdrawal = t.kind == TxnKind.allocation && t.amountCents < 0;
       _amountController.text =
-          (t.amountCents / 100).toStringAsFixed(2).replaceAll('.', ',');
+          (t.amountCents.abs() / 100).toStringAsFixed(2).replaceAll('.', ',');
       _noteController.text = t.note ?? '';
       _date = t.date;
       _categoryId = t.categoryId;
@@ -109,11 +115,14 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
   }
 
   Future<void> _save() async {
-    final cents = parseToCents(_amountController.text);
-    if (cents == null || cents <= 0) {
+    final parsed = parseToCents(_amountController.text);
+    if (parsed == null || parsed <= 0) {
       setState(() => _error = L.of(context).financeEntryAmountInvalid);
       return;
     }
+    final cents = _withdrawal && _kind == TxnKind.allocation
+        ? -parsed
+        : parsed;
     setState(() {
       _saving = true;
       _error = null;
@@ -122,7 +131,7 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
         ? null
         : _noteController.text.trim();
     final merchantId = _kind == TxnKind.expense ? _merchant?.id : null;
-    final categoryId = _kind == TxnKind.expense ? _categoryId : null;
+    final categoryId = _kind == TxnKind.allocation ? null : _categoryId;
     if (_isEditing) {
       await widget.repo.updateTransaction(
         id: widget.existing!.id,
@@ -210,20 +219,31 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
               selected: _merchant,
               onPicked: _onMerchantPicked,
             ),
+          ],
+          if (_kind != TxnKind.allocation) ...[
             const SizedBox(height: 14),
             _FieldLabel(t.commonCategory),
-            _CategoryDropdown(
-              categories: widget.categories,
+            FinanceCategoryPicker(
+              categories: _categories,
               value: _categoryId,
+              repo: widget.repo,
+              onCreated: (c) => setState(
+                () => _categories = [..._categories, c]
+                  ..sort(
+                    (a, b) =>
+                        a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+                  ),
+              ),
               onChanged: (v) => setState(() => _categoryId = v),
             ),
           ],
           const SizedBox(height: 14),
           _FieldLabel(t.financePot),
-          _PotDropdown(
+          FinancePotPicker(
             pots: widget.pots,
             value: _potId,
-            hintNull: isExpense ? t.financeFromMainBalance : t.financeToMainBalance,
+            emptyLabel:
+                isExpense ? t.financeFromMainBalance : t.financeToMainBalance,
             onChanged: (v) => setState(() => _potId = v),
           ),
           const SizedBox(height: 14),
@@ -446,113 +466,6 @@ class _MerchantSearchDialogState extends State<_MerchantSearchDialog> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CategoryDropdown extends StatelessWidget {
-  const _CategoryDropdown({
-    required this.categories,
-    required this.value,
-    required this.onChanged,
-  });
-  final List<Category> categories;
-  final int? value;
-  final ValueChanged<int?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    final t = L.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: luma.background,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: luma.border),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<int?>(
-          isExpanded: true,
-          value: value,
-          dropdownColor: luma.surface,
-          hint: Text(t.financeNoCategory,
-              style: TextStyle(color: luma.textMuted, fontSize: 14)),
-          items: [
-            DropdownMenuItem<int?>(
-              value: null,
-              child: Text(t.financeNoCategory,
-                  style: TextStyle(color: luma.textMuted)),
-            ),
-            for (final c in categories)
-              DropdownMenuItem<int?>(
-                value: c.id,
-                child: Row(
-                  children: [
-                    Icon(materialIcon(c.iconCodepoint),
-                        size: 16, color: Color(c.colorValue)),
-                    const SizedBox(width: 8),
-                    Text(c.name, style: TextStyle(color: luma.textPrimary)),
-                  ],
-                ),
-              ),
-          ],
-          onChanged: onChanged,
-        ),
-      ),
-    );
-  }
-}
-
-class _PotDropdown extends StatelessWidget {
-  const _PotDropdown({
-    required this.pots,
-    required this.value,
-    required this.onChanged,
-    required this.hintNull,
-  });
-  final List<Pot> pots;
-  final int? value;
-  final ValueChanged<int?> onChanged;
-  final String hintNull;
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: luma.background,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: luma.border),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<int?>(
-          isExpanded: true,
-          value: value,
-          dropdownColor: luma.surface,
-          items: [
-            DropdownMenuItem<int?>(
-              value: null,
-              child: Text(hintNull,
-                  style: TextStyle(color: luma.textMuted)),
-            ),
-            for (final p in pots)
-              DropdownMenuItem<int?>(
-                value: p.id,
-                child: Row(
-                  children: [
-                    Icon(materialIcon(p.iconCodepoint),
-                        size: 16, color: Color(p.colorValue)),
-                    const SizedBox(width: 8),
-                    Text(p.name, style: TextStyle(color: luma.textPrimary)),
-                  ],
-                ),
-              ),
-          ],
-          onChanged: onChanged,
         ),
       ),
     );

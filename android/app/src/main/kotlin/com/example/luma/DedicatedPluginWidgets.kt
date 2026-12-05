@@ -7,6 +7,7 @@ class AccountOverviewPluginWidget : PluginWidgetProvider("account-overview")
 class AiDetectorPluginWidget : PluginWidgetProvider("ai-detector")
 class AiUsagePluginWidget : PluginWidgetProvider("ai-usage")
 class AirlineTycoonPluginWidget : PluginWidgetProvider("airline-tycoon")
+class AssistantPluginWidget : PluginWidgetProvider("assistant")
 class BulletinBoardPluginWidget : PluginWidgetProvider("bulletin-board")
 class CalculatorPluginWidget : PluginWidgetProvider("calculator")
 class CalendarPluginWidget : PluginWidgetProvider("calendar")
@@ -22,6 +23,7 @@ class GalleryPluginWidget : PluginWidgetProvider("gallery")
 class GameToolsPluginWidget : PluginWidgetProvider("game-tools")
 class GroceriesListPluginWidget : PluginWidgetProvider("groceries-list")
 class MachineLearningPluginWidget : PluginWidgetProvider("machine-learning")
+class MailPluginWidget : PluginWidgetProvider("mail")
 class MapMakerPluginWidget : PluginWidgetProvider("map-maker")
 class MindMapPluginWidget : PluginWidgetProvider("mind-map")
 class MinecraftLauncherPluginWidget : PluginWidgetProvider("minecraft-launcher")
@@ -56,6 +58,7 @@ internal object DedicatedPluginWidgets {
         "ai-detector" to AiDetectorPluginWidget::class.java,
         "ai-usage" to AiUsagePluginWidget::class.java,
         "airline-tycoon" to AirlineTycoonPluginWidget::class.java,
+        "assistant" to AssistantPluginWidget::class.java,
         "bulletin-board" to BulletinBoardPluginWidget::class.java,
         "calculator" to CalculatorPluginWidget::class.java,
         "calendar" to CalendarPluginWidget::class.java,
@@ -71,6 +74,7 @@ internal object DedicatedPluginWidgets {
         "game-tools" to GameToolsPluginWidget::class.java,
         "groceries-list" to GroceriesListPluginWidget::class.java,
         "machine-learning" to MachineLearningPluginWidget::class.java,
+        "mail" to MailPluginWidget::class.java,
         "map-maker" to MapMakerPluginWidget::class.java,
         "mind-map" to MindMapPluginWidget::class.java,
         "minecraft-launcher" to MinecraftLauncherPluginWidget::class.java,
@@ -104,6 +108,7 @@ internal object DedicatedPluginWidgets {
         "ai-detector" to R.drawable.plugin_widget_preview_ai_detector,
         "ai-usage" to R.drawable.plugin_widget_preview_ai_usage,
         "airline-tycoon" to R.drawable.plugin_widget_preview_airline_tycoon,
+        "assistant" to R.drawable.plugin_widget_preview_assistant,
         "bulletin-board" to R.drawable.plugin_widget_preview_bulletin_board,
         "calculator" to R.drawable.plugin_widget_preview_calculator,
         "calendar" to R.drawable.plugin_widget_preview_calendar,
@@ -119,6 +124,7 @@ internal object DedicatedPluginWidgets {
         "game-tools" to R.drawable.plugin_widget_preview_game_tools,
         "groceries-list" to R.drawable.plugin_widget_preview_groceries_list,
         "machine-learning" to R.drawable.plugin_widget_preview_machine_learning,
+        "mail" to R.drawable.plugin_widget_preview_mail,
         "map-maker" to R.drawable.plugin_widget_preview_map_maker,
         "mind-map" to R.drawable.plugin_widget_preview_mind_map,
         "minecraft-launcher" to R.drawable.plugin_widget_preview_minecraft_launcher,
@@ -152,6 +158,7 @@ internal object DedicatedPluginWidgets {
         "ai-detector" to R.string.plugin_widget_name_ai_detector,
         "ai-usage" to R.string.plugin_widget_name_ai_usage,
         "airline-tycoon" to R.string.plugin_widget_name_airline_tycoon,
+        "assistant" to R.string.plugin_widget_name_assistant,
         "bulletin-board" to R.string.plugin_widget_name_bulletin_board,
         "calculator" to R.string.plugin_widget_name_calculator,
         "calendar" to R.string.plugin_widget_name_calendar,
@@ -167,6 +174,7 @@ internal object DedicatedPluginWidgets {
         "game-tools" to R.string.plugin_widget_name_game_tools,
         "groceries-list" to R.string.plugin_widget_name_groceries_list,
         "machine-learning" to R.string.plugin_widget_name_machine_learning,
+        "mail" to R.string.plugin_widget_name_mail,
         "map-maker" to R.string.plugin_widget_name_map_maker,
         "mind-map" to R.string.plugin_widget_name_mind_map,
         "minecraft-launcher" to R.string.plugin_widget_name_minecraft_launcher,

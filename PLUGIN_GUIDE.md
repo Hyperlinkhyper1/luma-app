@@ -117,3 +117,27 @@ should be able to open. Set the public client ID in the
 `--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=<client-id>` to a local Flutter
 build. The plugin also accepts fine-grained personal access tokens with
 read-only Contents access.
+
+## Mail: Microsoft sign-in
+
+Outlook.com and Microsoft 365 no longer accept passwords from mail apps, so
+the Mail plugin signs Outlook accounts in with Microsoft's device-code flow
+and logs in to IMAP/SMTP with XOAUTH2. It needs a Microsoft Entra app
+registration of its own:
+
+1. In the Entra admin center (or Azure portal), **App registrations → New
+   registration**. Supported account types: *Accounts in any organizational
+   directory and personal Microsoft accounts*. No redirect URI.
+2. **Authentication → Allow public client flows: Yes.**
+3. **API permissions → Add a permission → Microsoft Graph → Delegated**:
+   `IMAP.AccessAsUser.All`, `SMTP.Send`, `offline_access`, `openid`,
+   `profile` and `email`. (luma asks for these at sign-in anyway, so this
+   only makes the consent screen list them up front.)
+4. Copy the **Application (client) ID** into the `MAIL_MICROSOFT_CLIENT_ID`
+   Actions variable, or pass `--dart-define=MAIL_MICROSOFT_CLIENT_ID=<id>` to
+   a local build. It is a public client ID, not a secret. When it is unset
+   the plugin falls back to `MICROSOFT_CLIENT_ID`, and with neither the
+   Outlook button explains that Microsoft sign-in is not set up.
+
+Gmail needs nothing here: it signs in with an app password (2-Step
+Verification on, then myaccount.google.com/apppasswords).

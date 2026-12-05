@@ -1,17 +1,15 @@
-import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/luma_theme.dart';
 import '../converter_widgets.dart';
 import '../file_saver.dart';
 import '../image_convert.dart';
+import '../svg_raster.dart';
 
 /// Convert images between PNG, JPG, BMP, TIFF and ICO (and rasterize SVG
 /// sources).
@@ -41,17 +39,7 @@ class _PictureConverterViewState extends State<PictureConverterView> {
   Future<void> _pickFile() async {
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
-      allowedExtensions: const [
-        'png',
-        'jpg',
-        'jpeg',
-        'bmp',
-        'tif',
-        'tiff',
-        'ico',
-        'svg',
-        'oip',
-      ],
+      allowedExtensions: ImageConvert.inputExtensions,
       withData: true,
     );
     if (result == null || result.files.isEmpty) return;
@@ -124,42 +112,10 @@ class _PictureConverterViewState extends State<PictureConverterView> {
     }
   }
 
-  /// Rasterizes an SVG to PNG bytes, scaling so the longest side is at least
-  /// 512px (and at most 4096px) for crisp output.
-  Future<Uint8List> _rasterizeSvg(Uint8List svgBytes) async {
-    final t = L.of(context);
-    final info = await vg.loadPicture(SvgBytesLoader(svgBytes), null);
-    try {
-      final size = info.size;
-      final longest = math.max(size.width, size.height);
-      final scale = longest <= 0 ? 1.0 : longest.clamp(512.0, 4096.0) / longest;
-      final w = (size.width * scale).round().clamp(1, 8192);
-      final h = (size.height * scale).round().clamp(1, 8192);
-
-      final recorder = ui.PictureRecorder();
-      ui.Canvas(recorder)
-        ..scale(scale)
-        ..drawPicture(info.picture);
-      final raster = recorder.endRecording();
-      try {
-        final image = await raster.toImage(w, h);
-        try {
-          final data =
-              await image.toByteData(format: ui.ImageByteFormat.png);
-          if (data == null) {
-            throw FormatException(t.pictureConvRasterizeFailed);
-          }
-          return data.buffer.asUint8List();
-        } finally {
-          image.dispose();
-        }
-      } finally {
-        raster.dispose();
-      }
-    } finally {
-      info.picture.dispose();
-    }
-  }
+  Future<Uint8List> _rasterizeSvg(Uint8List svgBytes) => rasterizeSvg(
+        svgBytes,
+        failedMessage: L.of(context).pictureConvRasterizeFailed,
+      );
 
   void _reset() {
     setState(() {

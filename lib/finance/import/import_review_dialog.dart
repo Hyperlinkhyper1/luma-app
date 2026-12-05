@@ -7,7 +7,7 @@ import '../data/seed_data.dart';
 import '../finance_repository.dart';
 import '../logic/money.dart';
 import '../../theme/luma_theme.dart';
-import '../ui/lookups.dart';
+import '../ui/finance_pickers.dart';
 import 'import_models.dart';
 
 /// Second step of the import flow: review each parsed entry one-by-one,
@@ -36,6 +36,7 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
   int _index = 0;
   int? _potId;
   int? _categoryId;
+  late List<Category> _categories = [...widget.categories];
   Merchant? _merchant;
   bool _saving = false;
   int _savedCount = 0;
@@ -104,7 +105,7 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
         suggestion.toLowerCase(),
         (seedCategoryLabel(suggestion) ?? suggestion).toLowerCase(),
       };
-      final match = widget.categories
+      final match = _categories
           .where((c) => wanted.contains(c.name.toLowerCase()))
           .firstOrNull;
       if (match != null) _categoryId = match.id;
@@ -340,9 +341,18 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
                     const SizedBox(height: 14),
                   ],
                   _FieldLabel(t.commonCategory),
-                  _CategoryDropdown(
-                    categories: widget.categories,
+                  FinanceCategoryPicker(
+                    categories: _categories,
                     value: _categoryId,
+                    repo: widget.repo,
+                    onCreated: (c) => setState(
+                      () => _categories = [..._categories, c]
+                        ..sort(
+                          (a, b) => a.name.toLowerCase().compareTo(
+                            b.name.toLowerCase(),
+                          ),
+                        ),
+                    ),
                     onChanged: (v) => setState(() => _categoryId = v),
                   ),
                   const SizedBox(height: 14),
@@ -462,105 +472,17 @@ class _PotDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final luma = context.luma;
     // Every expense must be assigned to a pot; if nothing has been picked
     // yet, fall back to the first pot the user has.
     final effectiveValue = (value != null && pots.any((p) => p.id == value))
         ? value
         : (pots.isNotEmpty ? pots.first.id : null);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: luma.background,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: luma.border),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<int?>(
-          isExpanded: true,
-          value: effectiveValue,
-          dropdownColor: luma.surface,
-          items: [
-            for (final p in pots)
-              DropdownMenuItem<int?>(
-                value: p.id,
-                child: Row(
-                  children: [
-                    Icon(
-                      materialIcon(p.iconCodepoint),
-                      size: 16,
-                      color: Color(p.colorValue),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(p.name, style: TextStyle(color: luma.textPrimary)),
-                  ],
-                ),
-              ),
-          ],
-          onChanged: onChanged,
-        ),
-      ),
-    );
-  }
-}
-
-class _CategoryDropdown extends StatelessWidget {
-  const _CategoryDropdown({
-    required this.categories,
-    required this.value,
-    required this.onChanged,
-  });
-  final List<Category> categories;
-  final int? value;
-  final ValueChanged<int?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    final t = L.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: luma.background,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: luma.border),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<int?>(
-          isExpanded: true,
-          value: value,
-          dropdownColor: luma.surface,
-          hint: Text(
-            t.financeNoCategory,
-            style: TextStyle(color: luma.textMuted, fontSize: 14),
-          ),
-          items: [
-            DropdownMenuItem<int?>(
-              value: null,
-              child: Text(
-                t.financeNoCategory,
-                style: TextStyle(color: luma.textMuted),
-              ),
-            ),
-            for (final c in categories)
-              DropdownMenuItem<int?>(
-                value: c.id,
-                child: Row(
-                  children: [
-                    Icon(
-                      materialIcon(c.iconCodepoint),
-                      size: 16,
-                      color: Color(c.colorValue),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(c.name, style: TextStyle(color: luma.textPrimary)),
-                  ],
-                ),
-              ),
-          ],
-          onChanged: onChanged,
-        ),
-      ),
+    return FinancePotPicker(
+      pots: pots,
+      value: effectiveValue,
+      emptyLabel: L.of(context).financeReviewPot,
+      allowEmpty: false,
+      onChanged: onChanged,
     );
   }
 }

@@ -204,6 +204,7 @@ void main() {
       final trustCookie = trusting.headersAll['set-cookie']!
           .firstWhere((c) => c.startsWith('luma_admin_trust='));
       expect(trustCookie, contains('Path=/admin/login'));
+      expect(trustCookie, contains('SameSite=Lax'));
       expect(trustCookie, contains('Max-Age=${30 * 24 * 3600}'));
       final cookie = trustCookie.split(';').first;
 

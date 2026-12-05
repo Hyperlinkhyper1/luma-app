@@ -11,7 +11,7 @@ import '../data/database.dart';
 import '../finance_scope.dart';
 import '../logic/insights.dart';
 import '../logic/money.dart';
-import 'lookups.dart';
+import 'reports_cards.dart';
 
 /// Monthly and yearly reports: income against spending, where the money
 /// went compared with the period before, top merchants, and a CSV export.
@@ -92,10 +92,11 @@ class _ReportsTabState extends State<ReportsTab> {
     }
   }
 
+  void _open(ReportPeriod period) => setState(() => _period = period);
+
   @override
   Widget build(BuildContext context) {
     final repo = FinanceScope.of(context);
-    final luma = context.luma;
     return StreamData<List<FinanceTransaction>>(
       stream: repo.watchTransactions(),
       builder: (context, txns) => StreamData<List<Category>>(
@@ -105,103 +106,96 @@ class _ReportsTabState extends State<ReportsTab> {
           builder: (context, merchants) => StreamData<List<Pot>>(
             stream: repo.watchPots(),
             builder: (context, pots) {
+              final now = DateTime.now();
               final merchantNames = {for (final m in merchants) m.id: m.name};
               final report = PeriodReport.build(
                 period: _period,
                 txns: txns,
                 merchantNames: merchantNames,
               );
-              final isCurrent = _period.contains(DateTime.now());
+              final isYear = _period.span == ReportSpan.year;
+              final header = _Header(
+                period: _period,
+                label: _label(_period),
+                canGoNext:
+                    !_period.contains(now) && _period.start.isBefore(now),
+                exporting: _exporting,
+                onSpan: _setSpan,
+                onOpen: _open,
+                onExport: () => _export(report, categories, merchants, pots),
+              );
+
+              final List<Widget> body;
+              if (report.transactions.isEmpty) {
+                final nearest = nearestPeriodWithEntries(txns, _period);
+                body = [
+                  _EmptyReport(
+                    title: L
+                        .of(context)
+                        .financeReportsNoEntriesTitle(_label(_period)),
+                    jumpLabel: nearest == null
+                        ? null
+                        : L.of(context).financeReportsJumpTo(_label(nearest)),
+                    onJump: nearest == null ? null : () => _open(nearest),
+                  ),
+                ];
+              } else {
+                final months = isYear
+                    ? [
+                        for (var m = 1; m <= 12; m++)
+                          if (!DateTime(_period.start.year, m).isAfter(now))
+                            PeriodReport.build(
+                              period: ReportPeriod(
+                                ReportSpan.month,
+                                DateTime(_period.start.year, m),
+                              ),
+                              txns: txns,
+                              merchantNames: merchantNames,
+                              topMerchantCount: 0,
+                              largestCount: 0,
+                            ),
+                      ]
+                    : const <PeriodReport>[];
+                body = [
+                  _Summary(report: report),
+                  if (report.expenseCents > 0 ||
+                      report.previousExpenseCents > 0)
+                    SpendingPaceCard(report: report, now: now, label: _label),
+                  if (isYear)
+                    MonthByMonthCard(
+                      months: months,
+                      onOpenMonth: (m) =>
+                          _open(ReportPeriod(ReportSpan.month, m)),
+                    ),
+                  CategoryBreakdownCard(
+                    report: report,
+                    categories: categories,
+                    merchantNames: merchantNames,
+                  ),
+                  _Pair(
+                    left: report.topMerchants.isEmpty
+                        ? null
+                        : TopMerchantsCard(report: report),
+                    right: report.largestExpenses.isEmpty
+                        ? null
+                        : LargestExpensesCard(
+                            report: report,
+                            merchantNames: merchantNames,
+                            categories: categories,
+                          ),
+                  ),
+                  if (report.incomeByCategory.isNotEmpty)
+                    IncomeSourcesCard(report: report, categories: categories),
+                ];
+              }
+
               return SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 12,
-                      runSpacing: 10,
-                      children: [
-                        Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            LumaSegmentedTabs(
-                              tabs: [
-                                L.of(context).financeReportsMonthTab,
-                                L.of(context).financeReportsYearTab,
-                              ],
-                              selectedIndex: _period.span == ReportSpan.month
-                                  ? 0
-                                  : 1,
-                              onSelect: (i) => _setSpan(
-                                i == 0 ? ReportSpan.month : ReportSpan.year,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            IconButton(
-                              tooltip: L.of(context).commonPrevious,
-                              icon: Icon(
-                                Icons.chevron_left_rounded,
-                                color: luma.textSecondary,
-                              ),
-                              onPressed: () =>
-                                  setState(() => _period = _period.previous),
-                            ),
-                            Text(
-                              _label(_period),
-                              style: TextStyle(
-                                color: luma.textPrimary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: L.of(context).commonNext,
-                              icon: Icon(
-                                Icons.chevron_right_rounded,
-                                color: isCurrent
-                                    ? luma.textMuted
-                                    : luma.textSecondary,
-                              ),
-                              onPressed: isCurrent
-                                  ? null
-                                  : () =>
-                                        setState(() => _period = _period.next),
-                            ),
-                          ],
-                        ),
-                        LumaGhostButton(
-                          label: _exporting
-                              ? L.of(context).financeReportsExporting
-                              : L.of(context).dataMgmtExportCsv,
-                          icon: Icons.download_rounded,
-                          onTap: _exporting
-                              ? null
-                              : () => _export(
-                                  report,
-                                  categories,
-                                  merchants,
-                                  pots,
-                                ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    _Summary(report: report),
-                    const SizedBox(height: 20),
-                    _CategoryBreakdown(report: report, categories: categories),
-                    if (report.topMerchants.isNotEmpty) ...[
-                      const SizedBox(height: 20),
-                      _TopMerchants(report: report),
-                    ],
-                    if (_period.span == ReportSpan.year) ...[
-                      const SizedBox(height: 20),
-                      _MonthByMonth(
-                        year: _period.start.year,
-                        txns: txns,
-                        merchantNames: merchantNames,
-                      ),
-                    ],
+                    header,
+                    for (final w in body) ...[const SizedBox(height: 16), w],
                   ],
                 ),
               );
@@ -213,6 +207,192 @@ class _ReportsTabState extends State<ReportsTab> {
   }
 }
 
+/// Month/year switch, the period stepper and the export button. On a narrow
+/// screen the export button drops below the stepper.
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.period,
+    required this.label,
+    required this.canGoNext,
+    required this.exporting,
+    required this.onSpan,
+    required this.onOpen,
+    required this.onExport,
+  });
+  final ReportPeriod period;
+  final String label;
+  final bool canGoNext;
+  final bool exporting;
+  final ValueChanged<ReportSpan> onSpan;
+  final ValueChanged<ReportPeriod> onOpen;
+  final VoidCallback onExport;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final now = DateTime.now();
+    final isCurrent = period.contains(now);
+    final stepper = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LumaSegmentedTabs(
+          tabs: [t.financeReportsMonthTab, t.financeReportsYearTab],
+          selectedIndex: period.span == ReportSpan.month ? 0 : 1,
+          onSelect: (i) => onSpan(i == 0 ? ReportSpan.month : ReportSpan.year),
+        ),
+        const SizedBox(width: 8),
+        IconButton(
+          tooltip: t.commonPrevious,
+          icon: Icon(Icons.chevron_left_rounded, color: luma.textSecondary),
+          onPressed: () => onOpen(period.previous),
+        ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 110),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: luma.textPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: t.commonNext,
+          icon: Icon(
+            Icons.chevron_right_rounded,
+            color: canGoNext ? luma.textSecondary : luma.textMuted,
+          ),
+          onPressed: canGoNext ? () => onOpen(period.next) : null,
+        ),
+        if (!isCurrent)
+          TextButton(
+            onPressed: () => onOpen(ReportPeriod(period.span, now)),
+            child: Text(
+              period.span == ReportSpan.month
+                  ? DateFormat('MMM y').format(now)
+                  : '${now.year}',
+              style: TextStyle(color: luma.accent, fontSize: 13),
+            ),
+          ),
+      ],
+    );
+    final export = LumaGhostButton(
+      label: exporting ? t.financeReportsExporting : t.dataMgmtExportCsv,
+      icon: Icons.download_rounded,
+      onTap: exporting ? null : onExport,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 620) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: stepper,
+              ),
+              const SizedBox(height: 10),
+              export,
+            ],
+          );
+        }
+        return Row(children: [stepper, const Spacer(), export]);
+      },
+    );
+  }
+}
+
+class _EmptyReport extends StatelessWidget {
+  const _EmptyReport({required this.title, this.jumpLabel, this.onJump});
+  final String title;
+  final String? jumpLabel;
+  final VoidCallback? onJump;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return LumaCard(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
+        child: Column(
+          children: [
+            LumaIconBadge(
+              icon: Icons.insights_rounded,
+              color: luma.accent,
+              size: 56,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: luma.textPrimary,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 6),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Text(
+                L.of(context).financeReportsNoEntriesBody,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: luma.textMuted, fontSize: 13),
+              ),
+            ),
+            if (jumpLabel != null) ...[
+              const SizedBox(height: 18),
+              LumaGhostButton(
+                label: jumpLabel!,
+                icon: Icons.history_rounded,
+                onTap: onJump,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Two cards side by side on a wide screen, stacked on a narrow one. Either
+/// may be missing.
+class _Pair extends StatelessWidget {
+  const _Pair({this.left, this.right});
+  final Widget? left;
+  final Widget? right;
+
+  @override
+  Widget build(BuildContext context) {
+    final cards = [?left, ?right];
+    if (cards.isEmpty) return const SizedBox.shrink();
+    if (cards.length == 1) return cards.single;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 820) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [cards[0], const SizedBox(height: 16), cards[1]],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: cards[0]),
+              const SizedBox(width: 16),
+              Expanded(child: cards[1]),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _Summary extends StatelessWidget {
   const _Summary({required this.report});
   final PeriodReport report;
@@ -220,59 +400,96 @@ class _Summary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    final rate = report.savingsRate;
-    final prev = report.previousExpenseCents;
-    final spendDelta = report.expenseCents - prev;
+    final t = L.of(context);
     final previousName = report.period.span == ReportSpan.month
-        ? L.of(context).financeReportsLastMonth
-        : L.of(context).financeReportsLastYear;
+        ? t.financeReportsLastMonth
+        : t.financeReportsLastYear;
+    final hadPrevious =
+        report.previousIncomeCents > 0 || report.previousExpenseCents > 0;
+
+    Color tone(int delta, {bool upIsGood = true}) => delta == 0
+        ? luma.textMuted
+        : (delta > 0) == upIsGood
+        ? luma.success
+        : luma.danger;
+
+    final incomeDelta = report.incomeCents - report.previousIncomeCents;
+    final spendDelta = report.expenseCents - report.previousExpenseCents;
+    final netDelta = report.netCents - report.previousNetCents;
+    final rate = report.savingsRate;
+    final prevRate = report.previousSavingsRate;
+    final ratePoints = rate == null || prevRate == null
+        ? null
+        : ((rate - prevRate) * 100).round();
+
+    final stats = [
+      _Stat(
+        icon: Icons.south_west_rounded,
+        label: t.financeReportsIncome,
+        value: formatCents(report.incomeCents),
+        color: luma.success,
+        footnote: report.previousIncomeCents == 0
+            ? null
+            : t.financeReportsVsPrevious(
+                formatSignedCents(incomeDelta),
+                previousName,
+              ),
+        footnoteColor: tone(incomeDelta),
+      ),
+      _Stat(
+        icon: Icons.north_east_rounded,
+        label: t.financeReportsSpent,
+        value: formatCents(report.expenseCents),
+        color: luma.danger,
+        footnote: report.previousExpenseCents == 0
+            ? null
+            : t.financeReportsVsPrevious(
+                formatSignedCents(spendDelta),
+                previousName,
+              ),
+        footnoteColor: tone(spendDelta, upIsGood: false),
+      ),
+      _Stat(
+        icon: Icons.account_balance_wallet_outlined,
+        label: t.financeReportsNet,
+        value: formatSignedCents(report.netCents),
+        color: report.netCents >= 0 ? luma.success : luma.danger,
+        footnote: !hadPrevious
+            ? null
+            : t.financeReportsVsPrevious(
+                formatSignedCents(netDelta),
+                previousName,
+              ),
+        footnoteColor: tone(netDelta),
+      ),
+      _Stat(
+        icon: Icons.savings_outlined,
+        label: t.financeReportsSavingsRate,
+        value: rate == null ? '—' : '${(rate * 100).round()}%',
+        color: rate == null
+            ? luma.textPrimary
+            : rate >= 0
+            ? luma.success
+            : luma.danger,
+        footnote: ratePoints == null
+            ? t.financeReportsSavingsRateNote
+            : t.financeReportsRatePoints(
+                '${ratePoints > 0 ? '+' : ''}$ratePoints',
+                previousName,
+              ),
+        footnoteColor: ratePoints == null ? luma.textMuted : tone(ratePoints),
+        progress: rate?.clamp(0.0, 1.0),
+      ),
+    ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final perRow = constraints.maxWidth < 560 ? 2 : 4;
+        final perRow = constraints.maxWidth < 620 ? 2 : 4;
         final width = (constraints.maxWidth - 12 * (perRow - 1)) / perRow;
         return Wrap(
           spacing: 12,
           runSpacing: 12,
-          children: [
-            _Stat(
-              width: width,
-              label: L.of(context).financeReportsIncome,
-              value: formatCents(report.incomeCents),
-              color: luma.success,
-            ),
-            _Stat(
-              width: width,
-              label: L.of(context).financeReportsSpent,
-              value: formatCents(report.expenseCents),
-              color: luma.danger,
-              footnote: prev == 0
-                  ? null
-                  : L
-                        .of(context)
-                        .financeReportsVsPrevious(
-                          formatSignedCents(spendDelta),
-                          previousName,
-                        ),
-            ),
-            _Stat(
-              width: width,
-              label: L.of(context).financeReportsNet,
-              value: formatSignedCents(report.netCents),
-              color: report.netCents >= 0 ? luma.success : luma.danger,
-            ),
-            _Stat(
-              width: width,
-              label: L.of(context).financeReportsSavingsRate,
-              value: rate == null ? '—' : '${(rate * 100).round()}%',
-              color: rate == null
-                  ? luma.textPrimary
-                  : rate >= 0
-                  ? luma.success
-                  : luma.danger,
-              footnote: L.of(context).financeReportsSavingsRateNote,
-            ),
-          ],
+          children: [for (final s in stats) SizedBox(width: width, child: s)],
         );
       },
     );
@@ -281,409 +498,82 @@ class _Summary extends StatelessWidget {
 
 class _Stat extends StatelessWidget {
   const _Stat({
-    required this.width,
+    required this.icon,
     required this.label,
     required this.value,
     required this.color,
+    required this.footnoteColor,
     this.footnote,
+    this.progress,
   });
-  final double width;
+  final IconData icon;
   final String label;
   final String value;
   final Color color;
   final String? footnote;
+  final Color footnoteColor;
+
+  /// Drawn as a thin bar under the value when set (0–1).
+  final double? progress;
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    return SizedBox(
-      width: width,
-      child: LumaCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: TextStyle(color: luma.textSecondary, fontSize: 13),
-            ),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                value,
-                maxLines: 1,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              footnote ?? '',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: luma.textMuted, fontSize: 11),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CategoryBreakdown extends StatelessWidget {
-  const _CategoryBreakdown({required this.report, required this.categories});
-  final PeriodReport report;
-  final List<Category> categories;
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    final catById = {for (final c in categories) c.id: c};
-    final ids = {...report.byCategory.keys, ...report.previousByCategory.keys};
-    final rows = ids.toList()
-      ..sort(
-        (a, b) =>
-            (report.byCategory[b] ?? 0).compareTo(report.byCategory[a] ?? 0),
-      );
-    final isMonth = report.period.span == ReportSpan.month;
-
     return LumaCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            L.of(context).financeReportsSpendingByCategory,
-            style: TextStyle(
-              color: luma.textSecondary,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            isMonth
-                ? L.of(context).financeReportsComparedMonth
-                : L.of(context).financeReportsComparedYear,
-            style: TextStyle(color: luma.textMuted, fontSize: 12),
-          ),
-          const SizedBox(height: 14),
-          if (rows.isEmpty)
-            Text(
-              L.of(context).financeReportsNoSpending,
-              style: TextStyle(color: luma.textMuted, fontSize: 13),
-            )
-          else
-            for (final id in rows) ...[
-              _CategoryRow(
-                category: id == null ? null : catById[id],
-                cents: report.byCategory[id] ?? 0,
-                previousCents: report.previousByCategory[id] ?? 0,
-                totalCents: report.expenseCents,
-                budgetCents: isMonth && id != null
-                    ? catById[id]?.monthlyBudgetCents
-                    : null,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: luma.textSecondary, fontSize: 13),
+                ),
               ),
-              const SizedBox(height: 12),
+              LumaIconBadge(icon: icon, color: color, size: 26),
             ],
-        ],
-      ),
-    );
-  }
-}
-
-class _CategoryRow extends StatelessWidget {
-  const _CategoryRow({
-    required this.category,
-    required this.cents,
-    required this.previousCents,
-    required this.totalCents,
-    this.budgetCents,
-  });
-  final Category? category;
-  final int cents;
-  final int previousCents;
-  final int totalCents;
-  final int? budgetCents;
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    final color = category != null
-        ? Color(category!.colorValue)
-        : luma.textMuted;
-    final delta = cents - previousCents;
-    final share = totalCents <= 0 ? 0.0 : cents / totalCents;
-    final budget = budgetCents;
-    final details = [
-      L.of(context).financeReportsPercentOfSpending((share * 100).round()),
-      if (budget != null && budget > 0)
-        cents > budget
-            ? L
-                  .of(context)
-                  .financeReportsOverBudget(formatCents(cents - budget))
-            : L.of(context).financeReportsWithinBudget(formatCents(budget)),
-    ].join(' · ');
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Icon(
-              category != null
-                  ? materialIcon(category!.iconCodepoint)
-                  : Icons.help_outline_rounded,
-              size: 16,
-              color: color,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                category?.name ?? L.of(context).financeReportsUncategorized,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: luma.textPrimary, fontSize: 13),
-              ),
-            ),
-            if (previousCents > 0 || cents > 0)
-              Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      delta > 0
-                          ? Icons.arrow_upward_rounded
-                          : delta < 0
-                          ? Icons.arrow_downward_rounded
-                          : Icons.remove_rounded,
-                      size: 12,
-                      color: delta > 0
-                          ? luma.danger
-                          : delta < 0
-                          ? luma.success
-                          : luma.textMuted,
-                    ),
-                    Text(
-                      formatCents(delta.abs()),
-                      style: TextStyle(color: luma.textMuted, fontSize: 11),
-                    ),
-                  ],
-                ),
-              ),
-            Text(
-              formatCents(cents),
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
               style: TextStyle(
-                color: luma.textPrimary,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+                color: color,
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: share.clamp(0.0, 1.0),
-            minHeight: 6,
-            backgroundColor: luma.surfaceHover,
-            valueColor: AlwaysStoppedAnimation(color),
           ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          details,
-          style: TextStyle(
-            color: budget != null && budget > 0 && cents > budget
-                ? luma.danger
-                : luma.textMuted,
-            fontSize: 11,
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 4,
+            child: progress == null
+                ? null
+                : ClipRRect(
+                    borderRadius: BorderRadius.circular(2),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 4,
+                      backgroundColor: luma.surfaceHover,
+                      valueColor: AlwaysStoppedAnimation(color),
+                    ),
+                  ),
           ),
-        ),
-      ],
-    );
-  }
-}
-
-class _TopMerchants extends StatelessWidget {
-  const _TopMerchants({required this.report});
-  final PeriodReport report;
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    return LumaCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+          const SizedBox(height: 6),
           Text(
-            L.of(context).financeReportsTopMerchants,
-            style: TextStyle(
-              color: luma.textSecondary,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
+            footnote ?? '',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: footnoteColor, fontSize: 11),
           ),
-          const SizedBox(height: 10),
-          for (var i = 0; i < report.topMerchants.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 22,
-                    child: Text(
-                      '${i + 1}',
-                      style: TextStyle(
-                        color: luma.textMuted,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      report.topMerchants[i].name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: luma.textPrimary),
-                    ),
-                  ),
-                  Text(
-                    '${report.topMerchants[i].count}×',
-                    style: TextStyle(color: luma.textMuted, fontSize: 12),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    formatCents(report.topMerchants[i].cents),
-                    style: TextStyle(
-                      color: luma.textPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
         ],
       ),
     );
   }
-}
-
-class _MonthByMonth extends StatelessWidget {
-  const _MonthByMonth({
-    required this.year,
-    required this.txns,
-    required this.merchantNames,
-  });
-  final int year;
-  final List<FinanceTransaction> txns;
-  final Map<int, String> merchantNames;
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    final now = DateTime.now();
-    final months = [
-      for (var m = 1; m <= 12; m++)
-        if (DateTime(year, m).isBefore(DateTime(now.year, now.month + 1)))
-          PeriodReport.build(
-            period: ReportPeriod(ReportSpan.month, DateTime(year, m)),
-            txns: txns,
-            merchantNames: merchantNames,
-            topMerchantCount: 0,
-          ),
-    ];
-    final biggest = months.fold<int>(
-      1,
-      (m, r) =>
-          [m, r.incomeCents, r.expenseCents].reduce((a, b) => a > b ? a : b),
-    );
-
-    return LumaCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            L.of(context).financeReportsMonthByMonth,
-            style: TextStyle(
-              color: luma.textSecondary,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 10),
-          if (months.isEmpty)
-            Text(
-              L.of(context).financeReportsYearNotStarted,
-              style: TextStyle(color: luma.textMuted, fontSize: 13),
-            ),
-          for (final r in months)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 36,
-                    child: Text(
-                      DateFormat('MMM').format(r.period.start),
-                      style: TextStyle(color: luma.textMuted, fontSize: 12),
-                    ),
-                  ),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        _Bar(
-                          fraction: r.incomeCents / biggest,
-                          color: luma.success,
-                        ),
-                        const SizedBox(height: 3),
-                        _Bar(
-                          fraction: r.expenseCents / biggest,
-                          color: luma.danger,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 96,
-                    child: Text(
-                      formatSignedCents(r.netCents),
-                      textAlign: TextAlign.right,
-                      style: TextStyle(
-                        color: r.netCents >= 0 ? luma.success : luma.danger,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Bar extends StatelessWidget {
-  const _Bar({required this.fraction, required this.color});
-  final double fraction;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(3),
-    child: LinearProgressIndicator(
-      value: fraction.clamp(0.0, 1.0),
-      minHeight: 5,
-      backgroundColor: context.luma.surfaceHover,
-      valueColor: AlwaysStoppedAnimation(color),
-    ),
-  );
 }

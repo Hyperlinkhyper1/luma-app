@@ -30,7 +30,7 @@ class BenchmarkGenJob {
 
   /// Rebuilds a batch run saved by [toState] after a restart.
   static BenchmarkGenJob? fromState(Map<String, dynamic> j) {
-    final upstream = AiUpstream.parse(j['upstream'] as String?);
+    final upstream = AiUpstream.parseAny(j['upstream'] as String?);
     final batchId = j['batchId'];
     final attempt = (j['compactAttempt'] as num?)?.toInt() ?? 0;
     final prompt = j['prompt'] as String? ?? '';
@@ -275,6 +275,58 @@ Future<void> _benchmarkStateWrite = Future.value();
 final _benchmarkProviderCache =
     <String, (DateTime, List<Map<String, Object?>>)>{};
 
+/// The benchmark-only upstreams' model lists (OpenAI, Ollama Cloud), kept
+/// 15 minutes so opening the dashboard doesn't ask every time.
+final _benchmarkUpstreamModelCache = <AiUpstream, (DateTime, List<String>)>{};
+
+/// Where each benchmark-only upstream lists its models. Ollama's
+/// OpenAI-compatible `/v1/models` comes first, its own `/api/tags` second.
+const _benchmarkUpstreamModelUrls = {
+  AiUpstream.openai: ['https://api.openai.com/v1/models'],
+  AiUpstream.ollama: [
+    'https://ollama.com/v1/models',
+    'https://ollama.com/api/tags',
+  ],
+};
+
+/// The chat models [upstream]'s key can use, for the Add benchmark dialog.
+/// Empty without a key; a failed fetch keeps the last good list.
+Future<List<String>> benchmarkUpstreamModels(
+    ServerConfig config, AiUpstream upstream) async {
+  final key = config.aiUpstreamKey(upstream);
+  final urls = _benchmarkUpstreamModelUrls[upstream];
+  if (key == null || key.isEmpty || urls == null) return const [];
+  final cached = _benchmarkUpstreamModelCache[upstream];
+  if (cached != null &&
+      DateTime.now().difference(cached.$1) < const Duration(minutes: 15)) {
+    return cached.$2;
+  }
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+  try {
+    for (final url in urls) {
+      try {
+        final req = await client.getUrl(Uri.parse(url));
+        req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $key');
+        final res = await req.close().timeout(const Duration(seconds: 8));
+        final body = await res
+            .transform(utf8.decoder)
+            .join()
+            .timeout(const Duration(seconds: 8));
+        if (res.statusCode != HttpStatus.ok) continue;
+        final ids = benchmarkUpstreamModelIds(upstream, jsonDecode(body));
+        if (ids.isEmpty) continue;
+        _benchmarkUpstreamModelCache[upstream] = (DateTime.now(), ids);
+        return ids;
+      } catch (_) {
+        continue;
+      }
+    }
+    return cached?.$2 ?? const [];
+  } finally {
+    client.close(force: true);
+  }
+}
+
 extension BenchmarkGenerateApi on Api {
   static const _maxRunning = 3;
   static const _keepJobs = 20;
@@ -379,7 +431,7 @@ extension BenchmarkGenerateApi on Api {
   /// Everything the dialog needs: the tests with their default prompts, the
   /// server's keys, the efforts, and every recent run.
   Future<Response> _adminBenchmarkGenState(Request request) async {
-    final configured = config.configuredAiUpstreams;
+    final configured = config.benchmarkAiUpstreams;
     final pageSizes = <String, List<int>>{};
     final tested = <String>{};
     final skinOverhead = await aiBenchmarks.weaponSkinSceneOverhead();
@@ -474,12 +526,12 @@ extension BenchmarkGenerateApi on Api {
     }
     String str(String k) => body[k] is String ? (body[k] as String).trim() : '';
 
-    final upstream = AiUpstream.parse(str('upstream'));
+    final upstream = AiUpstream.parseAny(str('upstream'));
     if (upstream == null) {
       return errorResponse(
           400, 'bad_request', 'Pick one of the server\'s keys.');
     }
-    if (!config.configuredAiUpstreams.contains(upstream)) {
+    if (!config.benchmarkAiUpstreams.contains(upstream)) {
       return errorResponse(409, 'no_key',
           'The server has no ${upstream.label} key. Set it in the server\'s environment first.');
     }
@@ -1077,7 +1129,11 @@ extension BenchmarkGenerateApi on Api {
       ],
       if (stream) 'stream': true,
       if (stream) 'stream_options': {'include_usage': true},
-      if (withMaxTokens) 'max_tokens': job.maxTokens,
+      // OpenAI's reasoning models refuse `max_tokens` outright.
+      if (withMaxTokens)
+        route.upstream == AiUpstream.openai
+            ? 'max_completion_tokens'
+            : 'max_tokens': job.maxTokens,
       if (effort != null && route.upstream == AiUpstream.openrouter)
         'reasoning': effort == 'none' ? {'enabled': false} : {'effort': effort},
       if (effort != null && route.upstream != AiUpstream.openrouter)
@@ -1528,6 +1584,10 @@ String _bgDialogHtml(
     'autocomplete="off">'
     '<label id="bgEffortWrap" class="bg-inline"><span>Reasoning</span>'
     '<select id="bgEffort" class="bn-input"></select></label>'
+    '<label id="bgPaidWrap" class="bg-inline bg-paid" hidden '
+    'title="Only free models are listed on this key. Turn this on to list '
+    'the paid ones too."><input id="bgShowPaid" type="checkbox">'
+    '<span>Show paid models</span></label>'
     '</div>'
     '<div id="bgEffortsField" class="bg-efforts-field" hidden>'
     '<div class="bg-prov-head"><span id="bgEffortsLabel">Reasoning levels'
@@ -1634,6 +1694,9 @@ const _bgCss = r'''
 .bg-model-tools .bn-input[type=search]{flex:1 1 240px}
 .bg-inline{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:#9b94b3}
 .bg-inline .bn-input{min-width:150px;flex:none}
+.bg-paid{cursor:pointer;user-select:none}
+.bg-paid input{accent-color:#8a7ee0;width:15px;height:15px;margin:0}
+.bg-tag.bg-free{background:#173826;color:#8fe0b0;border-color:#24543a}
 .bg-tag{flex:none;font-size:10.5px;font-weight:650;letter-spacing:.02em;padding:1px 7px;border-radius:99px;background:#241d3d;color:#b9b0f5;border:1px solid #352c55}
 .bg-models{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));grid-auto-rows:max-content;gap:8px;max-height:260px;overflow:auto;padding:2px}
 .bg-models .bg-opt{min-height:0;padding:10px 12px}
@@ -1770,7 +1833,19 @@ const _bgScript = r'''
   const pickedKinds = new Set(), pickedEfforts = new Set();
   const runModeBox = $('bgRunMode'), effortsBox = $('bgEfforts');
   let lastJobs = [];
+  // Cards dismissed here stay hidden while the server catches up; busy
+  // holds runs with a Stop or Check again in flight, so their button stays
+  // disabled across re-renders. A poll that lands while a button is held
+  // down waits in deferredJobs, since swapping the card out mid-press
+  // swallows the click.
+  const dismissed = new Set(), busy = new Set();
+  let pressing = false, deferredJobs = null;
   const skipTested = $('bgSkipTested');
+  // On these keys only free models are listed until "Show paid models" is
+  // on; the server sets m.free (benchmarkModelIsFree). OpenRouter lists
+  // its own prices instead.
+  const FREE_SPLIT = new Set(['google', 'mistral', 'openai', 'ollama']);
+  const showPaid = $('bgShowPaid'), paidWrap = $('bgPaidWrap');
   // OpenRouter's providers for the model in provFor; provTag is the one
   // picked, '' for letting OpenRouter route.
   let providers = null, provFor = '', provPending = '', provErr = '', provTag = '', provReq = 0, provTimer = null;
@@ -1804,7 +1879,7 @@ const _bgScript = r'''
   }
   function thinks(m) { const b = baseOf(m); return !b || !Array.isArray(b.efforts) || b.efforts.length > 0; }
   function priceOf(m) {
-    if (!m) return null;
+    if (!m || m.free === true) return null;
     const o = m.output != null ? m.output : m.refOutput;
     if (o == null) return null;
     const i = m.input != null ? m.input : m.refInput;
@@ -2118,12 +2193,17 @@ const _bgScript = r'''
     }
     start.disabled = (!multi && manualNote) || !!(state && !state.keys.some((k) => k.configured));
   }
+  function keyCount(u) {
+    const all = modelsFor(u);
+    if (!FREE_SPLIT.has(u)) return all.length + ' models listed';
+    return all.filter((m) => m.free !== false).length + ' free of ' + all.length + ' listed';
+  }
   function labelOf(u) { const k = state && state.keys.find((x) => x.upstream === u); return k ? k.label : u; }
   function renderKeys() {
     keysBox.innerHTML = state.keys.map((k) => '<button type="button" role="radio" class="bg-opt" data-value="' + esc(k.upstream) + '"'
       + (k.configured ? '' : ' disabled') + ' aria-checked="false">'
       + '<span class="bg-opt-title"><span class="bg-dot' + (k.configured ? ' ok' : '') + '"></span>' + esc(k.label) + '</span>'
-      + '<span class="bg-opt-sub">' + (k.configured ? modelsFor(k.upstream).length + ' models listed' : 'No key on the server') + '</span>'
+      + '<span class="bg-opt-sub">' + (k.configured ? keyCount(k.upstream) : 'No key on the server') + '</span>'
       + '</button>').join('');
     radio(keysBox, key);
   }
@@ -2180,19 +2260,28 @@ const _bgScript = r'''
     if (state) { renderTests(); renderEfforts(); renderModels(); }
     autofill();
   }
+  function hidesPaid() { return FREE_SPLIT.has(key) && !showPaid.checked; }
   function renderModels() {
     const q = search.value.trim().toLowerCase(), nq = norm(q);
-    const list = modelsFor(key)
+    paidWrap.hidden = !FREE_SPLIT.has(key);
+    const all = modelsFor(key);
+    const hidden = hidesPaid() ? all.filter((m) => m.free === false).length : 0;
+    const list = all
+      .filter((m) => !(hidesPaid() && m.free === false))
       .filter((m) => {
         if (!q) return true;
         const hay = (m.id + ' ' + (m.name || '') + (isBatch(m.id) ? ' batch' : '')).toLowerCase();
         return hay.includes(q) || (!!nq && norm(hay).includes(nq));
       })
       .sort((a, b) => (b.intelligence || 0) - (a.intelligence || 0) || (a.name || a.id).localeCompare(b.name || b.id));
-    $('bgModelCount').textContent = key ? list.length + ' on ' + labelOf(key) : '';
+    $('bgModelCount').textContent = !key ? ''
+      : list.length + (hidesPaid() ? ' free' : '') + ' on ' + labelOf(key)
+        + (hidden ? ' · ' + hidden + ' paid hidden' : '');
     if (!key) { modelsBox.innerHTML = '<div class="bg-empty">Pick a key first.</div>'; return; }
     if (!list.length) {
-      modelsBox.innerHTML = '<div class="bg-empty">' + (q ? 'No model matches “' + esc(q) + '”. Type its ID below instead.'
+      modelsBox.innerHTML = '<div class="bg-empty">' + (q ? 'No ' + (hidden ? 'free ' : '') + 'model matches “' + esc(q) + '”. '
+          + (hidden ? 'Turn on “Show paid models”, or type' : 'Type') + ' its ID below instead.'
+        : hidden ? 'No free models on this key. Turn on “Show paid models” to see the other ' + hidden + '.'
         : 'No models listed for this key. Refresh model data on the Maintenance tab, or type an ID below.') + '</div>';
       return;
     }
@@ -2217,7 +2306,8 @@ const _bgScript = r'''
       return '<button type="button" role="option" class="bg-opt" data-id="' + esc(m.id) + '" aria-selected="'
         + (model && model.id === m.id ? 'true' : 'false') + '"'
         + (batch ? ' title="Batch variant: half price, runs asynchronously and can take up to 24 hours."' : '') + '>'
-        + '<span class="bg-opt-title">' + esc(title) + (batch ? '<span class="bg-tag">Batch</span>' : '') + '</span>'
+        + '<span class="bg-opt-title">' + esc(title) + (batch ? '<span class="bg-tag">Batch</span>' : '')
+        + (m.free === true ? '<span class="bg-tag bg-free">Free</span>' : '') + '</span>'
         + '<span class="bg-model-id">' + esc(m.id) + '</span>'
         + (stats.length ? '<span class="bg-model-stats">' + stats.join('') + '</span>' : '') + '</button>';
     }).join('');
@@ -2269,9 +2359,21 @@ const _bgScript = r'''
     const e = !multi && ENTRY_EFFORT[effort.value];
     return (e ? base + ' (' + e + ')' : base).slice(0, 80);
   }
+  // Ollama names models by family (qwen3-coder:480b); benchmarkVendorFor
+  // on the server keeps the same table.
+  const OLLAMA_FAMILIES = [['gpt-oss', 'openai'], ['qwen', 'qwen'], ['deepseek', 'deepseek'],
+    ['kimi', 'moonshotai'], ['glm', 'z-ai'], ['minimax', 'minimax'], ['gemma', 'google'],
+    ['gemini', 'google'], ['llama', 'meta-llama'], ['mistral', 'mistralai'], ['ministral', 'mistralai'],
+    ['devstral', 'mistralai'], ['magistral', 'mistralai'], ['phi', 'microsoft'],
+    ['cogito', 'deepcogito'], ['nemotron', 'nvidia']];
+  function ollamaVendor(id) {
+    const f = OLLAMA_FAMILIES.find(([p]) => id.toLowerCase().startsWith(p));
+    return f ? f[1] : '';
+  }
   function entryVendor() {
     const id = modelId.value.trim();
     const author = key === 'google' ? 'google' : key === 'mistral' ? 'mistralai'
+      : key === 'openai' ? 'openai' : key === 'ollama' ? ollamaVendor(id)
       : id.includes('/') ? id.slice(0, id.indexOf('/')) : '';
     const v = author === 'tencent' ? 'hy4' : author === 'poolside' ? 'laguna' : author;
     return [...vendor.options].some((o) => o.value === v) ? v : '';
@@ -2352,6 +2454,7 @@ const _bgScript = r'''
     if (b) pickModel(b.dataset.id);
   });
   search.addEventListener('input', renderModels);
+  showPaid.addEventListener('change', renderModels);
   effort.addEventListener('change', () => { renderModels(); autofill(); });
   $('bgBatchId').addEventListener('input', syncStart);
   modelId.addEventListener('input', () => {
@@ -2405,7 +2508,7 @@ const _bgScript = r'''
     fetch('/admin/benchmarks/generate', { credentials: 'same-origin' }).then(json).then((s) => {
       if (!s.tests) throw new Error(s.message || 'Could not load the keys and tests.');
       state = s;
-      renderRuns(s.jobs);
+      showRuns(s.jobs);
       if (!effort.options.length) {
         effort.innerHTML = s.efforts.map((e) => '<option value="' + esc(e.value) + '">'
           + esc(EFFORT_LABEL[e.value] || e.label) + '</option>').join('');
@@ -2456,6 +2559,7 @@ const _bgScript = r'''
     }
     const m = findModel(pre.model, pre.vendor);
     if (m) pickKey(m.upstream);
+    if (m && m.free === false) showPaid.checked = true;
     search.value = pre.model || '';
     renderModels();
     if (m) pickModel(m.id);
@@ -2525,8 +2629,25 @@ const _bgScript = r'''
   const PHASE = { connecting: 'Connecting', thinking: 'Thinking', writing: 'Writing', saving: 'Saving', compacting: 'Retrying more compactly',
     retrying: 'Upstream failed, retrying', rate_limited: 'Rate limited, waiting to retry',
     submitting: 'Submitting', queued: 'Queued', generating: 'In batch' };
+  function showRuns(jobs) {
+    jobs = jobs || [];
+    for (const id of [...dismissed]) if (!jobs.some((j) => j.id === id)) dismissed.delete(id);
+    if (pressing) { deferredJobs = jobs; return jobs.some((j) => j.status === 'running'); }
+    return renderRuns(jobs);
+  }
+  function releasePress() {
+    if (!pressing) return;
+    pressing = false;
+    if (!deferredJobs) return;
+    const jobs = deferredJobs;
+    deferredJobs = null;
+    setTimeout(() => { if (!pressing) renderRuns(jobs); }, 0);
+  }
+  runsBox.addEventListener('pointerdown', (e) => { if (e.target.closest('button, a')) pressing = true; });
+  window.addEventListener('pointerup', releasePress);
+  window.addEventListener('pointercancel', releasePress);
   function renderRuns(jobs) {
-    lastJobs = jobs || [];
+    lastJobs = (jobs || []).filter((j) => !dismissed.has(j.id));
     const queued = lastJobs.filter((j) => j.waiting && !j.batchId).length;
     const going = lastJobs.filter((j) => j.status === 'running' && !j.waiting).length;
     const head = queued ? '<div class="bg-queue"><span><b>' + going + '</b> running · <b>' + queued + '</b> queued'
@@ -2564,14 +2685,15 @@ const _bgScript = r'''
         else if (j.render === 'queued') pub += ' · banner queued';
       }
       const actions = [];
-      if (running) actions.push('<button type="button" class="btn btn-ghost btn-sm" data-act="stop"' + (j.batchId ? ' data-batch="1"' : '') + '>Stop</button>');
+      const off = busy.has(j.id) ? ' disabled' : '';
+      if (running) actions.push('<button type="button" class="btn btn-ghost btn-sm" data-act="stop"' + (j.batchId ? ' data-batch="1"' : '') + off + '>Stop</button>');
       if (j.commitUrl) actions.push('<a class="btn btn-ghost btn-sm" href="' + esc(j.commitUrl) + '" target="_blank" rel="noopener">Commit</a>');
       if (j.hasOutput) actions.push('<a class="btn btn-ghost btn-sm" href="/admin/benchmarks/generate/' + encodeURIComponent(j.id) + '/output" target="_blank" rel="noopener">Reply</a>');
       if (j.hasResult) actions.push('<a class="btn btn-ghost btn-sm" href="/admin/benchmarks/generate/' + encodeURIComponent(j.id) + '/result" target="_blank" rel="noopener">Raw result</a>');
       if (j.batch && j.batchId && (j.status === 'failed' || j.status === 'stopped')) {
-        actions.push('<button type="button" class="btn btn-ghost btn-sm" data-act="recheck" title="The batch may still be running at OpenRouter: wait for it again">Check again</button>');
+        actions.push('<button type="button" class="btn btn-ghost btn-sm" data-act="recheck" title="The batch may still be running at OpenRouter: wait for it again"' + off + '>Check again</button>');
       }
-      if (!running) actions.push('<button type="button" class="btn btn-ghost btn-sm" data-act="dismiss" aria-label="Dismiss this run">Dismiss</button>');
+      if (!running) actions.push('<button type="button" class="btn btn-ghost btn-sm" data-act="dismiss" aria-label="Dismiss this run"' + off + '>Dismiss</button>');
       return '<div class="bg-run is-' + esc(j.resultStatus === 'TRUNCATED' ? 'truncated' : j.status) + '" data-id="' + esc(j.id) + '">'
         + '<div><div class="bg-run-name">' + esc(j.name) + ' <span class="badge">' + esc(j.kindLabel) + '</span>'
         + (j.batch ? '<span class="badge">Batch</span>' : '')
@@ -2606,18 +2728,31 @@ const _bgScript = r'''
     }
     const b = e.target.closest('button[data-act]');
     if (!b) return;
-    const id = b.closest('.bg-run').dataset.id;
-    if (b.dataset.act === 'stop' && !confirm(b.dataset.batch
+    const card = b.closest('.bg-run');
+    const id = card.dataset.id;
+    const act = b.dataset.act;
+    const url = '/admin/benchmarks/generate/' + encodeURIComponent(id) + '/' + act;
+    if (act === 'dismiss') {
+      dismissed.add(id);
+      lastJobs = lastJobs.filter((j) => j.id !== id);
+      card.remove();
+      const undo = () => { dismissed.delete(id); poll(); };
+      post(url).then((r) => { if (r && r.ok) poll(); else undo(); }, undo);
+      return;
+    }
+    if (act === 'stop' && !confirm(b.dataset.batch
       ? 'Stop waiting for this batch? OpenRouter can\'t cancel a submitted batch, so it still runs and is billed; luma just won\'t add its scene.'
       : 'Stop this run? What the model wrote so far is kept as its reply, but no entry is added.')) return;
     b.disabled = true;
-    post('/admin/benchmarks/generate/' + encodeURIComponent(id) + '/' + b.dataset.act).then(poll);
+    busy.add(id);
+    const done = () => { busy.delete(id); poll(); };
+    post(url).then(done, done);
   });
   function poll() {
     clearTimeout(timer);
     fetch('/admin/benchmarks/generate', { credentials: 'same-origin' }).then(json).then((s) => {
       if (!s.jobs) return;
-      if (renderRuns(s.jobs)) timer = setTimeout(poll, 2000);
+      if (showRuns(s.jobs)) timer = setTimeout(poll, 2000);
     }).catch(() => { timer = setTimeout(poll, 8000); });
   }
   poll();

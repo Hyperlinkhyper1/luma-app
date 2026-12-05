@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/features/home/add_tile_sheet.dart';
 import 'package:luma/features/home/dashboard_tiles.dart';
 import 'package:luma/features/home/home_layout.dart';
 import 'package:luma/features/home/home_page.dart';
@@ -434,7 +435,7 @@ void main() {
     await tester.tap(find.text('Add tile').first);
     await tester.pumpAndSettle();
     final list = find.descendant(
-      of: find.byType(BottomSheet),
+      of: find.byKey(AddTileSheet.gridKey),
       matching: find.byType(Scrollable),
     );
     for (final title in [

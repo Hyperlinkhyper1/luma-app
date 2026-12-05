@@ -874,7 +874,7 @@ class _TxnRow extends StatelessWidget {
       TxnKind.expense => luma.danger,
     };
     final amountText = switch (txn.kind) {
-      TxnKind.allocation => '→ ${formatCents(txn.amountCents)}',
+      TxnKind.allocation => allocationAmountText(txn.amountCents),
       _ => formatSignedCents(signedAmount),
     };
 

@@ -116,7 +116,21 @@ class _Cs2ChatTranslatorCardState extends State<Cs2ChatTranslatorCard> {
   }
 
   void _onService() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {
+      final saved = _service.options;
+      if (!_loaded || saved == null) return;
+      if (saved.overlayX == _options.overlayX &&
+          saved.overlayY == _options.overlayY) {
+        return;
+      }
+      _options = _options.copyWith(
+        overlayX: saved.overlayX,
+        overlayY: () => saved.overlayY,
+      );
+      _x.text = '${saved.overlayX}';
+      _y.text = saved.overlayY?.toString() ?? '';
+    });
   }
 
   @override

@@ -55,52 +55,67 @@ class _HomeGreetingState extends State<HomeGreeting> {
       builder: (context, transactions) => StreamBuilder<List<Holding>>(
         stream: repo.watchHoldings(),
         builder: (context, holdings) => StreamBuilder<int>(
-        stream: Cs2MarketScope.maybeOf(context)?.watchTrackedPortfolioCents() ?? Stream<int>.value(0),
-        builder: (context, cs2Value) {
-          final metric = layout.heroMetric;
-          final needsTransactions = metric != 'investments';
-          final needsHoldings = metric == 'investments' || metric == 'netWorth';
-          if ((needsTransactions && transactions.hasError) ||
-              (needsHoldings && holdings.hasError)) {
-            return _card(_label(context, metric), L.of(context).homeUnavailable);
-          }
-          if ((needsTransactions && !transactions.hasData) ||
-              (needsHoldings && !holdings.hasData)) {
-            return _card(_label(context, metric), '—');
-          }
-          final txns = transactions.data ?? const <FinanceTransaction>[];
-          final balances = computeBalances(txns);
-          final portfolio =
-              portfolioEurCents(holdings.data ?? const <Holding>[]);
-          final investmentTotal = portfolio + ((context.dependOnInheritedWidgetOfExactType<SettingsScope>()?.notifier?.includeCs2InInvestments ?? true) ? (cs2Value.data ?? 0) : 0);
-          final now = DateTime.now();
-          final monthly = txns.where(
-            (t) => t.date.year == now.year && t.date.month == now.month,
-          );
-          final value = switch (metric) {
-            'cash' => balances.totalCents,
-            'investments' => investmentTotal,
-            'income' =>
-              monthly
-                  .where((t) => t.kind == TxnKind.income)
-                  .fold<int>(0, (sum, t) => sum + t.amountCents),
-            'spending' =>
-              monthly
-                  .where((t) => t.kind == TxnKind.expense)
-                  .fold<int>(0, (sum, t) => sum + t.amountCents),
-            _ => balances.totalCents + investmentTotal,
-          };
-          final hide =
-              context
-                  .dependOnInheritedWidgetOfExactType<SettingsScope>()
-                  ?.notifier
-                  ?.hideAmounts ??
-              false;
-          return _card(
-            _label(context, metric),
-            hide ? '••••••' : formatCents(value),
-          );
-        },
+          stream:
+              Cs2MarketScope.maybeOf(context)?.watchTrackedPortfolioCents() ??
+              Stream<int>.value(0),
+          builder: (context, cs2Value) {
+            final metric = layout.heroMetric;
+            final needsTransactions = metric != 'investments';
+            final needsHoldings =
+                metric == 'investments' || metric == 'netWorth';
+            if ((needsTransactions && transactions.hasError) ||
+                (needsHoldings && holdings.hasError)) {
+              return _card(
+                _label(context, metric),
+                L.of(context).homeUnavailable,
+              );
+            }
+            if ((needsTransactions && !transactions.hasData) ||
+                (needsHoldings && !holdings.hasData)) {
+              return _card(_label(context, metric), '—');
+            }
+            final txns = transactions.data ?? const <FinanceTransaction>[];
+            final balances = computeBalances(txns);
+            final portfolio = portfolioEurCents(
+              holdings.data ?? const <Holding>[],
+            );
+            final investmentTotal =
+                portfolio +
+                ((context
+                            .dependOnInheritedWidgetOfExactType<SettingsScope>()
+                            ?.notifier
+                            ?.includeCs2InInvestments ??
+                        true)
+                    ? (cs2Value.data ?? 0)
+                    : 0);
+            final now = DateTime.now();
+            final monthly = txns.where(
+              (t) => t.date.year == now.year && t.date.month == now.month,
+            );
+            final value = switch (metric) {
+              'cash' => balances.totalCents,
+              'investments' => investmentTotal,
+              'income' =>
+                monthly
+                    .where((t) => t.kind == TxnKind.income)
+                    .fold<int>(0, (sum, t) => sum + t.amountCents),
+              'spending' =>
+                monthly
+                    .where((t) => t.kind == TxnKind.expense)
+                    .fold<int>(0, (sum, t) => sum + t.amountCents),
+              _ => balances.totalCents + investmentTotal,
+            };
+            final hide =
+                context
+                    .dependOnInheritedWidgetOfExactType<SettingsScope>()
+                    ?.notifier
+                    ?.hideAmounts ??
+                false;
+            return _card(
+              _label(context, metric),
+              hide ? '••••••' : formatCents(value),
+            );
+          },
         ),
       ),
     );
@@ -240,14 +255,14 @@ class _SummaryDialogState extends State<_SummaryDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              L.of(context).homeSummaryDescription,
-            ),
+            Text(L.of(context).homeSummaryDescription),
             const SizedBox(height: 20),
             DropdownButtonFormField<String>(
               initialValue: metric,
               isExpanded: true,
-              decoration: InputDecoration(labelText: L.of(context).homeShowInGreeting),
+              decoration: InputDecoration(
+                labelText: L.of(context).homeShowInGreeting,
+              ),
               items: [
                 for (final item in HomeLayout.heroMetrics)
                   DropdownMenuItem(

@@ -33,12 +33,20 @@ export function vendorResource(raw) {
   if (url.hostname === 'cdn.jsdelivr.net' && pathname === '/npm/@tweenjs/tween.js@23.1.3/dist/tween.esm.js') {
     return { package: '@tweenjs/tween.js', resource: 'dist/tween.esm.js' };
   }
+  // The import-map polyfill most pagoda scenes pull in. Chromium has native
+  // import maps, where the real shim does nothing, so a no-op stands in for
+  // it; blocked, it was the first failed request and hid each scene's real error.
+  if ((url.hostname === 'unpkg.com' || url.hostname === 'cdn.jsdelivr.net')
+      && /^(?:\/npm)?\/es-module-shims@\d+\.\d+\.\d+\/dist\/es-module-shims(?:\.min)?\.js$/.test(pathname)) {
+    return { stub: '/* es-module-shims: native import maps */\n' };
+  }
   return null;
 }
 
 export async function vendorBody(raw) {
   const selected = vendorResource(raw);
   if (!selected) return null;
+  if (selected.stub !== undefined) return selected.stub;
   let source;
   try { source = await fs.readFile(path.join(toolDir, 'node_modules', selected.package, selected.resource), 'utf8'); }
   catch { return null; }

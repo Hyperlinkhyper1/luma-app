@@ -564,14 +564,14 @@ class Cs2BombTimerService extends ChangeNotifier {
   }
 
   void _onOverlayLine(String line) {
-    final match = RegExp(r'^POS (-?\d+) (-?\d+)$').firstMatch(line.trim());
+    final position = parseCs2OverlayPosition(line);
     final options = _options;
-    if (match == null || options == null) return;
+    if (position == null || options == null) return;
     unawaited(
       updateOptions(
         options.copyWith(
-          overlayX: () => int.parse(match.group(1)!),
-          overlayY: () => int.parse(match.group(2)!),
+          overlayX: () => position.x,
+          overlayY: () => position.y,
         ),
       ),
     );

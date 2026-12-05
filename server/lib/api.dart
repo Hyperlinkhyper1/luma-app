@@ -147,6 +147,8 @@ class ServerConfig {
     required this.oauthProviders,
     this.searxngUrl,
     this.openRouterApiKey,
+    this.openAiApiKey,
+    this.ollamaApiKey,
     this.fishingWatersKey,
     this.adminTotpRequired = false,
     this.adminTotpSecret,
@@ -260,10 +262,25 @@ class ServerConfig {
         if (mistralKeyConfigured) AiUpstream.mistral,
       };
 
+  /// LUMA_OPENAI_API_KEY and LUMA_OLLAMA_API_KEY (Ollama Cloud): only the
+  /// admin's Add benchmark dialog runs on these. They never serve a mode,
+  /// so they stay out of [configuredAiUpstreams].
+  final String? openAiApiKey;
+  final String? ollamaApiKey;
+
+  /// The keys an Add benchmark run can use: the mode upstreams plus the
+  /// benchmark-only ones that have a key.
+  Set<AiUpstream> get benchmarkAiUpstreams => {
+        for (final u in AiUpstream.values)
+          if (aiUpstreamKey(u)?.isNotEmpty ?? false) u,
+      };
+
   String? aiUpstreamKey(AiUpstream upstream) => switch (upstream) {
         AiUpstream.google => googleApiKey,
         AiUpstream.openrouter => openRouterApiKey,
         AiUpstream.mistral => mistralApiKey,
+        AiUpstream.openai => openAiApiKey,
+        AiUpstream.ollama => ollamaApiKey,
       };
 
   /// An IsThereAnyDeal key configured once by the operator, so individual
@@ -418,6 +435,8 @@ class ServerConfig {
       mistralApiKey: env['LUMA_MISTRAL_API_KEY'],
       googleApiKey: env['LUMA_GOOGLE_API_KEY'],
       openRouterApiKey: env['LUMA_OPENROUTER_API_KEY'],
+      openAiApiKey: env['LUMA_OPENAI_API_KEY']?.trim(),
+      ollamaApiKey: env['LUMA_OLLAMA_API_KEY']?.trim(),
       fishingWatersKey: _strongFishingWatersKey(env['LUMA_FISHING_WATERS_KEY']),
       itadApiKey: env['LUMA_ITAD_API_KEY'],
       groceriesUrl:
@@ -1684,6 +1703,13 @@ class Api {
 
   /// The Set-Cookie value that trusts this browser for [_adminTrustTtl].
   /// Scoped to the login routes: no other page needs to see it.
+  ///
+  /// SameSite=Lax, not Strict: Cloudflare Access sits in front of /admin,
+  /// and when its session runs out the browser comes back to the login page
+  /// through a redirect that started on cloudflareaccess.com. A Strict
+  /// cookie is withheld on that navigation, so the page asked for the code
+  /// once a day on a trusted device. Lax still keeps it off cross-site
+  /// POSTs, and the cookie never stands in for the admin key.
   String _trustAdminDevice(Request request) {
     final token = base64UrlEncode(randomBytes(32)).replaceAll('=', '');
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -1696,7 +1722,7 @@ class Api {
     _adminTrustedDevices.save(_adminTrustByTokenHash);
     final secure = _isSecureRequest(request);
     return '$_adminTrustCookieName=$token; Path=/admin/login; HttpOnly; '
-        'SameSite=Strict${secure ? '; Secure' : ''}; '
+        'SameSite=Lax${secure ? '; Secure' : ''}; '
         'Max-Age=${_adminTrustTtl.inSeconds}';
   }
 
@@ -3787,7 +3813,7 @@ class Api {
                 e.key.name: e.value,
             },
           'detector' || 'bookreview' || 'classroom' => {
-              for (final upstream in AiUpstream.values)
+              for (final upstream in AiUpstream.modeUpstreams)
                 upstream.name: aiModeRoutes
                     .resolve('smarter', config.configuredAiUpstreams)
                     ?.model,
@@ -12026,6 +12052,10 @@ syncToolbar();
   Future<Response> _adminDashboard(Request request) async {
     final googleModels = await _googleModelIdsForSuggestions();
     final mistralModels = await _mistralModelIdsForSuggestions();
+    final openAiModels =
+        await benchmarkUpstreamModels(config, AiUpstream.openai);
+    final ollamaModels =
+        await benchmarkUpstreamModels(config, AiUpstream.ollama);
     final stats = _adminStatsJson();
     final serverStorage = await _measureLumaStorage();
     // Accounts waiting for approval float to the top: with the default
@@ -12621,7 +12651,7 @@ syncToolbar();
         '<button class="tab-btn" data-tab="tests">Tests</button>'
         '<button class="tab-btn" data-tab="control">Maintenance</button>'
         '</div>'
-        '${_adminAssistantPanel(googleModels, mistralModels)}'
+        '${_adminAssistantPanel(googleModels, mistralModels, openAiModels: openAiModels, ollamaModels: ollamaModels)}'
         '${AdminDatabases.html}'
         '<div class="tab-panel" id="panel-users">'
         '<div class="card table-card users-table-card">'
@@ -12994,7 +13024,9 @@ syncToolbar();
   /// to); and Mistral's own `/v1/models` endpoint. The browse dialog uses
   /// the same suggestions and the already refreshed leaderboard catalogue.
   String _adminAssistantPanel(
-      List<String> googleModels, List<String> mistralModels) {
+      List<String> googleModels, List<String> mistralModels,
+      {List<String> openAiModels = const [],
+      List<String> ollamaModels = const []}) {
     final configured = config.configuredAiUpstreams;
     String esc(String s) => _htmlEscape(s);
 
@@ -13051,6 +13083,7 @@ syncToolbar();
       })
         {
           'upstream': 'google',
+          'free': benchmarkModelIsFree(AiUpstream.google, id),
           'id': id,
           ...modelStats(catalogById['google/$id'], pricing: false),
         },
@@ -13060,10 +13093,29 @@ syncToolbar();
       })
         {
           'upstream': 'mistral',
+          'free': benchmarkModelIsFree(AiUpstream.mistral, id),
           'id': id,
           ...modelStats(catalogById['mistralai/$id'], pricing: false),
           if (documentedMistralChatModels.containsKey(id))
             'name': documentedMistralChatModels[id],
+        },
+      // Benchmark-only upstreams: the Assistant's picker never offers
+      // them (no mode row can pick their upstream); the Add benchmark
+      // dialog does. OpenAI is priced by the same model on OpenRouter.
+      for (final id in openAiModels)
+        {
+          'upstream': 'openai',
+          'free': benchmarkModelIsFree(AiUpstream.openai, id),
+          'id': id,
+          ...modelStats(catalogById['openai/$id'], pricing: false),
+        },
+      for (final id in ollamaModels)
+        {
+          'upstream': 'ollama',
+          'free': benchmarkModelIsFree(AiUpstream.ollama, id),
+          'id': id,
+          ...modelStats(null, pricing: false),
+          'name': id,
         },
     ];
     // JSON in a script element must not contain a literal closing tag.
@@ -13081,7 +13133,7 @@ syncToolbar();
       final upstream = stored?.upstream ??
           live?.upstream ??
           (configured.isEmpty ? AiUpstream.google : configured.first);
-      final upstreamOptions = AiUpstream.values.map((u) {
+      final upstreamOptions = AiUpstream.modeUpstreams.map((u) {
         final hasKey = configured.contains(u);
         return '<option value="${u.name}"${u == upstream ? ' selected' : ''}>'
             '${esc(u.label)}${hasKey ? '' : ' (no key)'}</option>';
@@ -13129,7 +13181,7 @@ syncToolbar();
       AiUpstream.openrouter: 'LUMA_OPENROUTER_API_KEY',
       AiUpstream.mistral: 'LUMA_MISTRAL_API_KEY',
     };
-    final keyLine = AiUpstream.values.map((u) {
+    final keyLine = AiUpstream.modeUpstreams.map((u) {
       final ok = configured.contains(u);
       return '<span class="key-chip${ok ? ' ok' : ''}" title="'
           '${ok ? 'Key set' : 'Set ${upstreamEnvVar[u]} on the server'}">'
@@ -13294,7 +13346,7 @@ syncToolbar();
     final key = aiPreferredKey(selector);
     final stored = aiPreferred.stored(selector);
     final upstreams = [
-      for (final u in AiUpstream.values)
+      for (final u in AiUpstream.modeUpstreams)
         if (aiSelectorAccepts(selector, u)) u
     ];
     final upstream = stored?.upstream ??
@@ -13452,10 +13504,10 @@ syncToolbar();
     String esc(String s) => _htmlEscape(s).replaceAll('"', '&quot;');
     final upstream = stored?.upstream ??
         live?.upstream ??
-        AiUpstream.values.firstWhere(
+        AiUpstream.modeUpstreams.firstWhere(
             (u) => configured.contains(u) && aiSelectorAccepts(mode, u),
             orElse: () => AiUpstream.google);
-    final upstreamOptions = AiUpstream.values
+    final upstreamOptions = AiUpstream.modeUpstreams
         .where((u) => aiSelectorAccepts(mode, u)).map((u) {
       final hasKey = configured.contains(u);
       return '<option value="${u.name}"${u == upstream ? ' selected' : ''}>'

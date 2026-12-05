@@ -7,6 +7,7 @@
     <string name="plugin_widget_name_ai_detector">Détecteur d\'IA</string>
     <string name="plugin_widget_name_ai_usage">Outils d\'IA et données</string>
     <string name="plugin_widget_name_airline_tycoon">Magnat de l\'aviation</string>
+    <string name="plugin_widget_name_assistant">Assistant</string>
     <string name="plugin_widget_name_bulletin_board">Panneau d\'affichage</string>
     <string name="plugin_widget_name_calculator">Calculatrice</string>
     <string name="plugin_widget_name_calendar">Calendrier</string>
@@ -22,6 +23,7 @@
     <string name="plugin_widget_name_game_tools">Outils de jeux</string>
     <string name="plugin_widget_name_groceries_list">Liste de courses</string>
     <string name="plugin_widget_name_machine_learning">Apprentissage automatique</string>
+    <string name="plugin_widget_name_mail">Courrier</string>
     <string name="plugin_widget_name_map_maker">Créateur de cartes</string>
     <string name="plugin_widget_name_mind_map">Carte mentale</string>
     <string name="plugin_widget_name_minecraft_launcher">Lanceur Minecraft</string>

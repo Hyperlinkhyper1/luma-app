@@ -9,10 +9,13 @@ import '../finance_scope.dart';
 import '../logic/finance_logic.dart';
 import '../logic/money.dart';
 import '../logic/planning.dart';
+import '../logic/pots.dart';
 import 'finance_form.dart';
 import 'lookups.dart';
 import 'planning_cards.dart';
+import 'pot_actions.dart';
 import 'pot_detail_page.dart';
+import 'recurring_tab.dart';
 
 const _potColors = <int>[
   0xFF7C5AD9,
@@ -52,86 +55,226 @@ class PotsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final repo = FinanceScope.of(context);
-    return StreamData<List<Category>>(
-      stream: repo.watchCategories(),
-      builder: (context, categories) => StreamData<List<Merchant>>(
-        stream: repo.watchMerchants(),
-        builder: (context, merchants) => StreamData<List<Pot>>(
-          stream: repo.watchPots(),
-          builder: (context, pots) => StreamData<List<FinanceTransaction>>(
-            stream: repo.watchTransactions(),
-            builder: (context, txns) {
-              final balances = computeBalances(txns);
-              final t = L.of(context);
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 12,
-                      runSpacing: 8,
-                      children: [
-                        Text(
-                          t.financePotsAvailableToAllocate(
-                            formatCents(balances.mainCents),
-                          ),
-                          style: TextStyle(
-                            color: context.luma.textSecondary,
-                            fontSize: 13,
-                          ),
-                        ),
-                        LumaPrimaryButton(
-                          label: t.financePotsNewPot,
-                          icon: Icons.add_rounded,
-                          onTap: () => _openEditor(context, repo),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Expanded(
-                      child: pots.isEmpty
-                          ? LumaEmptyState(
-                              icon: Icons.savings_rounded,
-                              title: t.financePotsEmptyTitle,
-                              subtitle: t.financePotsEmptySubtitle,
-                            )
-                          : ListView(
-                              children: [
-                                LayoutBuilder(
-                                  builder: (context, constraints) => Wrap(
-                                    spacing: 14,
-                                    runSpacing: 14,
-                                    children: [
-                                      for (final pot in pots)
-                                        SizedBox(
-                                          width: constraints.maxWidth < 260
-                                              ? constraints.maxWidth
-                                              : 260,
-                                          child: _PotCard(
-                                            pot: pot,
-                                            balanceCents: balances
-                                                .balanceForPot(pot.id),
-                                            repo: repo,
-                                            allTxns: txns,
-                                            categories: categories,
-                                            merchants: merchants,
-                                          ),
-                                        ),
-                                    ],
-                                  ),
+    return StreamData<List<Pot>>(
+      stream: repo.watchPots(),
+      builder: (context, pots) => StreamData<List<FinanceTransaction>>(
+        stream: repo.watchTransactions(),
+        builder: (context, txns) => StreamData<List<AllocationRule>>(
+          stream: repo.watchAllocationRules(),
+          builder: (context, rules) {
+            final balances = computeBalances(txns);
+            final t = L.of(context);
+            final now = DateTime.now();
+            final summary = summarizePots(pots, balances.balanceForPot);
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+              child: ListView(
+                children: [
+                  _PotsSummaryBar(
+                    summary: summary,
+                    mainCents: balances.mainCents,
+                    onNewPot: () => _openEditor(context, repo),
+                  ),
+                  const SizedBox(height: 16),
+                  if (pots.isEmpty)
+                    SizedBox(
+                      height: 320,
+                      child: LumaEmptyState(
+                        icon: Icons.savings_rounded,
+                        title: t.financePotsEmptyTitle,
+                        subtitle: t.financePotsEmptySubtitle,
+                      ),
+                    )
+                  else
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final width = constraints.maxWidth < 300
+                            ? constraints.maxWidth
+                            : 300.0;
+                        return Wrap(
+                          spacing: 14,
+                          runSpacing: 14,
+                          children: [
+                            for (final (i, pot) in pots.indexed)
+                              SizedBox(
+                                width: width,
+                                child: _PotCard(
+                                  pot: pot,
+                                  index: i,
+                                  pots: pots,
+                                  balances: balances,
+                                  activity: potActivity(pot.id, txns, now),
+                                  rules: [
+                                    for (final r in rules)
+                                      if (r.potId == pot.id && r.active) r,
+                                  ],
+                                  repo: repo,
+                                  now: now,
                                 ),
-                              ],
-                            ),
+                              ),
+                          ],
+                        );
+                      },
                     ),
-                  ],
-                ),
-              );
-            },
-          ),
+                  const SizedBox(height: 24),
+                ],
+              ),
+            );
+          },
         ),
+      ),
+    );
+  }
+}
+
+class _PotsSummaryBar extends StatelessWidget {
+  const _PotsSummaryBar({
+    required this.summary,
+    required this.mainCents,
+    required this.onNewPot,
+  });
+
+  final PotsSummary summary;
+  final int mainCents;
+  final VoidCallback onNewPot;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 640;
+        final tiles = [
+          _SummaryTile(
+            label: t.financePotsSummaryInPots,
+            value: formatCents(summary.totalCents),
+            icon: Icons.savings_rounded,
+          ),
+          _SummaryTile(
+            label: t.financePotsSummaryAvailable,
+            value: formatCents(mainCents),
+            icon: Icons.account_balance_wallet_rounded,
+            valueColor: mainCents < 0 ? luma.danger : null,
+          ),
+          _SummaryTile(
+            label: t.financePotsSummaryGoals,
+            value: summary.goalCount == 0
+                ? t.financePotsSummaryNoGoals
+                : '${(summary.goalFraction * 100).floor()}%',
+            icon: Icons.flag_rounded,
+            footer: summary.goalCount == 0
+                ? null
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: summary.goalFraction,
+                          minHeight: 5,
+                          backgroundColor: luma.surfaceHover,
+                          valueColor: AlwaysStoppedAnimation(luma.accent),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        t.financePotsSummaryGoalsReached(
+                          summary.goalsReached,
+                          summary.goalCount,
+                        ),
+                        style: TextStyle(color: luma.textMuted, fontSize: 11),
+                      ),
+                    ],
+                  ),
+          ),
+        ];
+        final button = LumaPrimaryButton(
+          label: t.financePotsNewPot,
+          icon: Icons.add_rounded,
+          expand: narrow,
+          onTap: onNewPot,
+        );
+        if (narrow) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final tile in tiles) ...[tile, const SizedBox(height: 10)],
+              button,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final tile in tiles) ...[
+              Expanded(child: tile),
+              const SizedBox(width: 12),
+            ],
+            Padding(padding: const EdgeInsets.only(top: 4), child: button),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _SummaryTile extends StatelessWidget {
+  const _SummaryTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+    this.valueColor,
+    this.footer,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color? valueColor;
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: luma.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: luma.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 15, color: luma.textMuted),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: luma.textMuted, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: valueColor ?? luma.textPrimary,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          ?footer,
+        ],
       ),
     );
   }
@@ -140,33 +283,50 @@ class PotsTab extends StatelessWidget {
 class _PotCard extends StatelessWidget {
   const _PotCard({
     required this.pot,
-    required this.balanceCents,
+    required this.index,
+    required this.pots,
+    required this.balances,
+    required this.activity,
+    required this.rules,
     required this.repo,
-    required this.allTxns,
-    required this.categories,
-    required this.merchants,
+    required this.now,
   });
+
   final Pot pot;
-  final int balanceCents;
+  final int index;
+  final List<Pot> pots;
+  final Balances balances;
+  final PotActivity activity;
+  final List<AllocationRule> rules;
   final FinanceRepository repo;
-  final List<FinanceTransaction> allTxns;
-  final List<Category> categories;
-  final List<Merchant> merchants;
+  final DateTime now;
+
+  int get _balance => balances.balanceForPot(pot.id);
+
+  void _money(BuildContext context, PotMoneyMode mode) => showPotMoneyDialog(
+    context,
+    repo: repo,
+    pot: pot,
+    mode: mode,
+    pots: pots,
+    balances: balances.potCents,
+    mainCents: balances.mainCents,
+  );
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
+    final color = Color(pot.colorValue);
+    final balance = _balance;
+    final goal = goalProgress(pot, balance, now);
+    final pace = goal == null
+        ? null
+        : goalPaceLine(goal, activity.monthlyPaceCents, now, t);
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
-        onTap: () => showPotDetail(
-          context,
-          pot: pot,
-          allTxns: allTxns,
-          categories: categories,
-          merchants: merchants,
-        ),
+        onTap: () => showPotDetail(context, repo: repo, potId: pot.id),
         child: Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
@@ -181,7 +341,7 @@ class _PotCard extends StatelessWidget {
                 children: [
                   LumaIconBadge(
                     icon: materialIcon(pot.iconCodepoint),
-                    color: Color(pot.colorValue),
+                    color: color,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -196,69 +356,187 @@ class _PotCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  PopupMenuButton<String>(
-                    icon: Icon(
-                      Icons.more_vert_rounded,
-                      size: 18,
-                      color: luma.textMuted,
-                    ),
-                    color: luma.surface,
+                  _PotMenu(
+                    canMove: pots.length > 1,
+                    canMoveEarlier: index > 0,
+                    canMoveLater: index < pots.length - 1,
                     onSelected: (v) {
                       switch (v) {
                         case 'add':
-                          _openAddMoney(context, repo, pot);
+                          _money(context, PotMoneyMode.add);
+                        case 'withdraw':
+                          _money(context, PotMoneyMode.withdraw);
+                        case 'transfer':
+                          _money(context, PotMoneyMode.transfer);
+                        case 'autosave':
+                          openAllocationEditor(
+                            context,
+                            repo,
+                            pots,
+                            potId: pot.id,
+                          );
+                        case 'earlier':
+                          repo.reorderPots(reorderedPotIds(pots, pot.id, -1));
+                        case 'later':
+                          repo.reorderPots(reorderedPotIds(pots, pot.id, 1));
                         case 'edit':
                           _openEditor(context, repo, pot: pot);
                         case 'delete':
                           _confirmDelete(context, repo, pot);
                       }
                     },
-                    itemBuilder: (context) => [
-                      _menuItem(
-                        'add',
-                        Icons.add_rounded,
-                        t.financePotsAddMoney,
-                        luma,
-                      ),
-                      _menuItem('edit', Icons.edit_rounded, t.commonEdit, luma),
-                      _menuItem(
-                        'delete',
-                        Icons.delete_outline_rounded,
-                        t.commonDelete,
-                        luma,
-                        danger: true,
-                      ),
-                    ],
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               Text(
                 t.financePotsBalance,
                 style: TextStyle(color: luma.textMuted, fontSize: 12),
               ),
               const SizedBox(height: 2),
               Text(
-                formatCents(balanceCents),
+                formatCents(balance),
                 style: TextStyle(
-                  color: balanceCents < 0 ? luma.danger : luma.textPrimary,
+                  color: balance < 0 ? luma.danger : luma.textPrimary,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              if (goalProgress(pot, balanceCents, DateTime.now())
-                  case final goal?) ...[
+              if (goal != null) ...[
                 const SizedBox(height: 12),
-                PotGoalBar(
-                  progress: goal,
-                  color: Color(pot.colorValue),
-                  now: DateTime.now(),
+                PotGoalBar(progress: goal, color: color, now: now),
+                if (pace != null) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Icon(
+                        pace.warn
+                            ? Icons.trending_flat_rounded
+                            : Icons.trending_up_rounded,
+                        size: 14,
+                        color: pace.warn ? luma.warning : luma.success,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          pace.text,
+                          style: TextStyle(
+                            color: luma.textSecondary,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+              if (rules.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final r in rules)
+                      AutoSaveChip(label: autoSaveLabel(r, t), color: color),
+                  ],
                 ),
               ],
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: PotActionButton(
+                      icon: Icons.add_rounded,
+                      label: t.commonAdd,
+                      color: luma.success,
+                      onTap: () => _money(context, PotMoneyMode.add),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: PotActionButton(
+                      icon: Icons.remove_rounded,
+                      label: t.financePotsWithdraw,
+                      color: luma.danger,
+                      onTap: () => _money(context, PotMoneyMode.withdraw),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _PotMenu extends StatelessWidget {
+  const _PotMenu({
+    required this.canMove,
+    required this.canMoveEarlier,
+    required this.canMoveLater,
+    required this.onSelected,
+  });
+
+  final bool canMove;
+  final bool canMoveEarlier;
+  final bool canMoveLater;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    return PopupMenuButton<String>(
+      icon: Icon(Icons.more_vert_rounded, size: 18, color: luma.textMuted),
+      color: luma.surface,
+      onSelected: onSelected,
+      itemBuilder: (context) => [
+        _menuItem('add', Icons.add_rounded, t.financePotsAddMoney, luma),
+        _menuItem(
+          'withdraw',
+          Icons.remove_rounded,
+          t.financePotsWithdraw,
+          luma,
+        ),
+        if (canMove)
+          _menuItem(
+            'transfer',
+            Icons.swap_horiz_rounded,
+            t.financePotsMoveMoney,
+            luma,
+          ),
+        _menuItem(
+          'autosave',
+          Icons.autorenew_rounded,
+          t.financePotsSetUpAutoSave,
+          luma,
+        ),
+        const PopupMenuDivider(),
+        _menuItem('edit', Icons.edit_rounded, t.commonEdit, luma),
+        if (canMoveEarlier)
+          _menuItem(
+            'earlier',
+            Icons.arrow_back_rounded,
+            t.financePotsMoveEarlier,
+            luma,
+          ),
+        if (canMoveLater)
+          _menuItem(
+            'later',
+            Icons.arrow_forward_rounded,
+            t.financePotsMoveLater,
+            luma,
+          ),
+        _menuItem(
+          'delete',
+          Icons.delete_outline_rounded,
+          t.commonDelete,
+          luma,
+          danger: true,
+        ),
+      ],
     );
   }
 }
@@ -317,57 +595,6 @@ Future<void> _confirmDelete(
     ),
   );
   if (ok == true) await repo.deletePot(pot.id);
-}
-
-Future<void> _openAddMoney(
-  BuildContext context,
-  FinanceRepository repo,
-  Pot pot,
-) {
-  final controller = TextEditingController();
-  final luma = context.luma;
-  final t = L.of(context);
-  return showDialog<void>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      backgroundColor: luma.surface,
-      title: Text(
-        t.financePotsAddMoneyTitle(pot.name),
-        style: TextStyle(color: luma.textPrimary, fontSize: 17),
-      ),
-      content: TextField(
-        controller: controller,
-        autofocus: true,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        style: TextStyle(color: luma.textPrimary),
-        decoration: InputDecoration(
-          prefixText: '€ ',
-          prefixStyle: TextStyle(color: luma.textSecondary),
-          hintText: '0,00',
-          hintStyle: TextStyle(color: luma.textMuted),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext),
-          child: Text(
-            t.commonCancel,
-            style: TextStyle(color: luma.textSecondary),
-          ),
-        ),
-        TextButton(
-          onPressed: () async {
-            final cents = parseToCents(controller.text);
-            if (cents != null && cents > 0) {
-              await repo.allocateToPot(pot.id, cents);
-            }
-            if (dialogContext.mounted) Navigator.pop(dialogContext);
-          },
-          child: Text(t.commonAdd, style: TextStyle(color: luma.accent)),
-        ),
-      ],
-    ),
-  );
 }
 
 Future<void> _openEditor(

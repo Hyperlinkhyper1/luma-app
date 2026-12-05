@@ -22,12 +22,14 @@ const manifestPath = path.join(root, 'android/app/src/main/AndroidManifest.xml')
 
 // Every plugin that does something on a phone. The Windows-only ones
 // (audio-tools, auto-clicker, command-dashboard, device-health, usage) only
-// show a "Windows only" page on Android, so they get no widget.
+// show a "Windows only" page on Android, so they get no widget. 'assistant'
+// is the built-in Assistant section rather than a plugin; see BUILT_IN.
 const PLUGINS = [
   'account-overview',
   'ai-detector',
   'ai-usage',
   'airline-tycoon',
+  'assistant',
   'bulletin-board',
   'calculator',
   'calendar',
@@ -43,6 +45,7 @@ const PLUGINS = [
   'game-tools',
   'groceries-list',
   'machine-learning',
+  'mail',
   'map-maker',
   'mind-map',
   'minecraft-launcher',
@@ -75,6 +78,11 @@ const PLUGINS = [
 // kGrantedOnlyPlugins in lib/features/plugins/plugin_repository.dart.
 const GRANTED_ICONS = { 'team-clipboard': 'content_paste' };
 
+// Built-in sections with a widget of their own: no manifest, so the icon
+// matches the nav rail and the name is the section's nav label.
+// AppShell._openFromHomeWidget opens these as sections, not plugins.
+const BUILT_IN = { assistant: { icon: 'smart_toy', nameKey: 'navAssistant' } };
+
 const LANGS = { en: 'values', nl: 'values-nl', fr: 'values-fr', es: 'values-es', zh: 'values-zh' };
 
 const DESCRIPTIONS = {
@@ -105,11 +113,11 @@ const manifestOf = (id) => {
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
 };
 
-const iconOf = (id) => GRANTED_ICONS[id] ?? manifestOf(id).icon;
+const iconOf = (id) => BUILT_IN[id]?.icon ?? GRANTED_ICONS[id] ?? manifestOf(id).icon;
 
 // The app's own pluginName* string first, then the manifest's translation.
 const nameOf = (id, lang) => {
-  const key = `pluginName${pascal(id)}`;
+  const key = BUILT_IN[id]?.nameKey ?? `pluginName${pascal(id)}`;
   const manifest = manifestOf(id);
   const name =
     arb[lang][key] ??

@@ -59,6 +59,8 @@ IconData pluginIconFor(String? name) {
       return Icons.checklist_rounded;
     case 'chat':
       return Icons.chat_rounded;
+    case 'smart_toy':
+      return Icons.smart_toy_rounded;
     case 'sports_esports':
       return Icons.sports_esports_rounded;
     case 'restaurant_menu':
@@ -73,6 +75,8 @@ IconData pluginIconFor(String? name) {
       return Icons.nfc_rounded;
     case 'query_stats':
       return Icons.query_stats_rounded;
+    case 'mail':
+      return Icons.mail_rounded;
     case 'swap_horiz':
       return Icons.swap_horiz_rounded;
     case 'fact_check':

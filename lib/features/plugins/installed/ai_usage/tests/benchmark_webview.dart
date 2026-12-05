@@ -12,6 +12,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../_shared/windows_webview.dart';
+import 'scene_overlay_hider.dart';
 import 'workshop_awp_asset.dart';
 
 /// The Content-Security-Policy a downloaded benchmark scene runs under. Scenes
@@ -104,6 +105,7 @@ class BenchmarkWebview extends StatefulWidget {
     this.onMessage,
     this.onKey,
     this.onError,
+    this.hideOverlays = false,
   }) : assert(
          (path != null ? 1 : 0) +
                  (assetPath != null ? 1 : 0) +
@@ -125,6 +127,10 @@ class BenchmarkWebview extends StatefulWidget {
   /// sees, so a scene cannot post fake ones.
   final ValueChanged<String>? onKey;
   final ValueChanged<String>? onError;
+
+  /// Runs [sceneOverlayHider] in the page, so nothing the scene draws over
+  /// its own canvas shows. The arena sets it while voting.
+  final bool hideOverlays;
 
   static bool get supported =>
       !kIsWeb &&
@@ -339,9 +345,18 @@ class _BenchmarkWebviewState extends State<BenchmarkWebview> {
             : null,
         html: html,
         onLoaded: _loaded,
-        onController: widget.onMessage == null && widget.onKey == null
+        onController:
+            widget.onMessage == null &&
+                widget.onKey == null &&
+                !widget.hideOverlays
             ? null
             : (controller) async {
+                if (widget.hideOverlays) {
+                  await controller.addScriptToExecuteOnDocumentCreated(
+                    sceneOverlayHider,
+                  );
+                }
+                if (widget.onMessage == null && widget.onKey == null) return;
                 unawaited(_messages?.cancel());
                 _messages = controller.webMessage.listen(
                   _onWindowsMessage,
@@ -377,13 +392,19 @@ class _BenchmarkWebviewState extends State<BenchmarkWebview> {
       gestureRecognizers: {
         Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
       },
-      initialUserScripts: widget.onMessage == null
+      initialUserScripts: widget.onMessage == null && !widget.hideOverlays
           ? null
           : UnmodifiableListView([
-              UserScript(
-                source: _messageBridge,
-                injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
-              ),
+              if (widget.onMessage != null)
+                UserScript(
+                  source: _messageBridge,
+                  injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
+                ),
+              if (widget.hideOverlays)
+                UserScript(
+                  source: sceneOverlayHider,
+                  injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
+                ),
             ]),
       onWebViewCreated: (controller) {
         if (widget.onMessage == null) return;

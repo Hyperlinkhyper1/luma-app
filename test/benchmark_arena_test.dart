@@ -245,6 +245,44 @@ void main() {
       }
     });
 
+    test('with a ranking, about half the picks are close rivals', () {
+      final ids = [for (var i = 0; i < 40; i++) 'm$i'];
+      final rng = Random(11);
+      var close = 0;
+      const rounds = 2000;
+      for (var i = 0; i < rounds; i++) {
+        final pair = nextArenaPair(ids, const [], rng, ranking: ids)!;
+        final a = ids.indexOf(pair.$1);
+        final b = ids.indexOf(pair.$2);
+        if ((a - b).abs() <= arenaNearbyPlaces) close++;
+      }
+      // Half are forced close; of the random half, pairs within 10 places
+      // are 345 of the 780 pairings.
+      const expected = 0.5 + 0.5 * 345 / 780;
+      expect(close / rounds, closeTo(expected, 0.04));
+    });
+
+    test('falls back to a random pair when no rival is close enough', () {
+      final ids = [for (var i = 0; i < 30; i++) 'm$i'];
+      final votes = [
+        for (var i = 0; i < 30; i++)
+          for (var j = i + 1; j < 30; j++)
+            if (j - i <= arenaNearbyPlaces)
+              _vote(ids[i], ids[j], ArenaOutcome.left),
+      ];
+      for (var seed = 0; seed < 30; seed++) {
+        final pair = nextArenaPair(
+          ids,
+          votes,
+          Random(seed),
+          maxPerPair: 1,
+          ranking: ids,
+        )!;
+        final gap = (ids.indexOf(pair.$1) - ids.indexOf(pair.$2)).abs();
+        expect(gap, greaterThan(arenaNearbyPlaces));
+      }
+    });
+
     test('does not show the same pair twice in a row', () {
       final ids = ['a', 'b', 'c'];
       final rng = Random(3);

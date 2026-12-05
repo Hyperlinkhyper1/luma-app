@@ -165,6 +165,17 @@
                 android:resource="@xml/plugin_widget_airline_tycoon" />
         </receiver>
         <receiver
+            android:name=".AssistantPluginWidget"
+            android:label="@string/plugin_widget_name_assistant"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_assistant" />
+        </receiver>
+        <receiver
             android:name=".BulletinBoardPluginWidget"
             android:label="@string/plugin_widget_name_bulletin_board"
             android:exported="false">
@@ -328,6 +339,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/plugin_widget_machine_learning" />
+        </receiver>
+        <receiver
+            android:name=".MailPluginWidget"
+            android:label="@string/plugin_widget_name_mail"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_mail" />
         </receiver>
         <receiver
             android:name=".MapMakerPluginWidget"

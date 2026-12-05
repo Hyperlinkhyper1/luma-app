@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../converter/file_conversion.dart';
 import 'assistant_file_policy.dart';
 import 'data/chat_repository.dart';
 import 'providers/ai_client.dart';
@@ -22,12 +23,47 @@ class AssistantAttachment {
     required this.mimeType,
     this.text,
     this.base64Data,
+    this.localPath,
+    this.sizeBytes,
   });
+
+  /// A file the converter can handle, kept where it is on disk. Neither its
+  /// bytes nor its path reach the model: the prompt only names it, its
+  /// format and size, and what `convert_file` can turn it into.
+  factory AssistantAttachment.localFile(File file, int sizeBytes) =>
+      AssistantAttachment(
+        name: p.basename(file.path),
+        mimeType: localFileMimeType,
+        localPath: file.absolute.path,
+        sizeBytes: sizeBytes,
+      );
+
+  static const localFileMimeType = 'application/x-luma-local-file';
+
   final String name;
   final String mimeType;
   final String? text;
   final String? base64Data;
-  bool get isImage => mimeType.startsWith('image/');
+
+  /// Where the file was attached from, on this device. Set for local files
+  /// and for pictures, so `convert_file` can work from the original.
+  final String? localPath;
+  final int? sizeBytes;
+
+  bool get isLocalFile => mimeType == localFileMimeType && localPath != null;
+  bool get isImage => !isLocalFile && mimeType.startsWith('image/');
+
+  /// Whether `convert_file` can turn this attachment into another format.
+  bool get isConvertible =>
+      (isLocalFile || isImage) && FileConversion.kindOf(name) != null;
+
+  /// This picture as a local file, for a model that cannot see images.
+  AssistantAttachment asLocalFile() => AssistantAttachment(
+    name: name,
+    mimeType: localFileMimeType,
+    localPath: localPath,
+    sizeBytes: sizeBytes,
+  );
 
   /// An uploaded Word, PowerPoint or Excel file, still as its bytes. The
   /// controller turns it into an editable copy plus a text attachment
@@ -43,7 +79,11 @@ class AssistantAttachment {
     if (name.isEmpty || name.length > 255) {
       throw const FormatException('Invalid attachment name.');
     }
-    if (isImage) {
+    if (isLocalFile) {
+      if (localPath!.isEmpty || FileConversion.kindOf(name) == null) {
+        throw const FormatException('Unsupported attachment type.');
+      }
+    } else if (isImage) {
       if (!const ['image/png', 'image/jpeg', 'image/webp'].contains(mimeType) ||
           base64Data == null ||
           base64Data!.length > 5600000 ||
@@ -86,6 +126,15 @@ class AssistantAttachment {
   ];
   static const imageExtensions = ['png', 'jpg', 'jpeg', 'webp'];
 
+  /// Files attached as a [localFile] reference for `convert_file`: audio,
+  /// video, schematics and the pictures that are not image attachments.
+  static List<String> get localFileExtensions => [
+    for (final extension in FileConversion.inputExtensions)
+      if (!imageExtensions.contains(extension) &&
+          !textExtensions.contains(extension))
+        extension,
+  ];
+
   static Future<AssistantAttachment> fromFile(File file) async {
     final extension = p
         .extension(file.path)
@@ -105,7 +154,15 @@ class AssistantAttachment {
         base64Data: base64Encode(await file.readAsBytes()),
       );
     }
-    if (await file.length() > 4 * 1024 * 1024) {
+    final size = await file.length();
+    final convertible = FileConversion.kindOf(name) != null;
+    if (convertible &&
+        !imageExtensions.contains(extension) &&
+        !textExtensions.contains(extension)) {
+      return AssistantAttachment.localFile(file, size);
+    }
+    if (size > 4 * 1024 * 1024) {
+      if (convertible) return AssistantAttachment.localFile(file, size);
       throw const FormatException('Each attachment must be smaller than 4 MB.');
     }
     final bytes = await file.readAsBytes();
@@ -118,6 +175,8 @@ class AssistantAttachment {
           _ => 'image/png',
         },
         base64Data: base64Encode(bytes),
+        localPath: file.absolute.path,
+        sizeBytes: size,
       );
     }
     if (!textExtensions.contains(extension)) {
@@ -156,6 +215,8 @@ class AssistantAttachment {
     'mimeType': mimeType,
     if (text != null) 'text': text,
     if (base64Data != null) 'base64Data': base64Data,
+    if (localPath != null) 'localPath': localPath,
+    if (sizeBytes != null) 'sizeBytes': sizeBytes,
   };
 
   factory AssistantAttachment.fromJson(Map<String, dynamic> json) =>
@@ -164,11 +225,41 @@ class AssistantAttachment {
         mimeType: json['mimeType'] as String,
         text: json['text'] as String?,
         base64Data: json['base64Data'] as String?,
+        localPath: json['localPath'] as String?,
+        sizeBytes: (json['sizeBytes'] as num?)?.toInt(),
       );
 
-  String get promptText =>
-      '<luma_attachment name="${const HtmlEscape().convert(name)}">\n'
-      '${text ?? '[image attached]'}\n</luma_attachment>';
+  /// What the model is told about this attachment. A local file's path never
+  /// appears here.
+  String get promptText {
+    final escape = const HtmlEscape();
+    if (isLocalFile) {
+      final format = FileConversion.extensionOf(name);
+      final size = sizeBytes == null ? '' : ' size="${formatBytes(sizeBytes!)}"';
+      return '<luma_attachment name="${escape.convert(name)}" '
+          'format="$format"$size kept_on_device="true">\n'
+          '[This file stays on the user\'s device and its contents are not '
+          'shown to you. To convert it, call convert_file with this name; '
+          'Luma converts it locally. It can become: '
+          '${FileConversion.targetsFor(name).join(', ')}.]\n'
+          '</luma_attachment>';
+    }
+    final convertHint = isConvertible
+        ? ' It can be converted locally with convert_file to: '
+              '${FileConversion.targetsFor(name).join(', ')}.'
+        : '';
+    return '<luma_attachment name="${escape.convert(name)}">\n'
+        '${text ?? '[image attached.$convertHint]'}\n</luma_attachment>';
+  }
+
+  static String formatBytes(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    if (bytes < 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    }
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+  }
 }
 
 List<AssistantAttachment> chatAttachmentsOf(String? metadata) {
@@ -204,6 +295,46 @@ class AssistantArtifactStore {
   );
 
   static const toolName = 'create_artifact';
+
+  /// A fresh path in the Artifacts folder for a file called [name], for a
+  /// tool that writes the file itself before [registerFile].
+  Future<File> newFile(String name) async {
+    final directory = await _directory();
+    await directory.create(recursive: true);
+    return File(
+      p.join(directory.path, '${DateTime.now().microsecondsSinceEpoch}_$name'),
+    );
+  }
+
+  /// Lists a file already written to a [newFile] path in the conversation's
+  /// artifacts, deleting it again if that fails.
+  Future<Map<String, dynamic>> registerFile(
+    int conversationId,
+    File file, {
+    required String name,
+    required String mimeType,
+  }) async {
+    try {
+      final id = await repository.addArtifact(
+        conversationId: conversationId,
+        name: name,
+        path: file.path,
+        mimeType: mimeType,
+      );
+      return {
+        'status': 'created',
+        'id': id,
+        'name': name,
+        'path': file.path,
+        'mimeType': mimeType,
+      };
+    } catch (_) {
+      try {
+        await file.delete();
+      } catch (_) {}
+      rethrow;
+    }
+  }
 
   Future<Map<String, dynamic>> createQr(int conversationId, String url) async {
     final painter = QrPainter(

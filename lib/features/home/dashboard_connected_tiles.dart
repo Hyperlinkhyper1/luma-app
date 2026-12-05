@@ -73,7 +73,9 @@ class _DashboardGithubTileState extends State<DashboardGithubTile> {
               child: Text(
                 widget.issues
                     ? t.homeGithubRecentIssues
-                    : t.homeGithubContributions(data.contributions.calendarTotal),
+                    : t.homeGithubContributions(
+                        data.contributions.calendarTotal,
+                      ),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
@@ -98,8 +100,7 @@ class _DashboardGithubTileState extends State<DashboardGithubTile> {
             case final warning?)
           Text(warning),
         if (widget.issues) ...[
-          if (issues.isEmpty)
-            Text(t.homeGithubNoIssues),
+          if (issues.isEmpty) Text(t.homeGithubNoIssues),
           for (final issue in issues)
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -134,8 +135,7 @@ class _DashboardGithubTileState extends State<DashboardGithubTile> {
               },
             ),
         ] else ...[
-          if (days.isEmpty)
-            Text(t.homeGithubNoHistory),
+          if (days.isEmpty) Text(t.homeGithubNoHistory),
           if (days.isNotEmpty)
             LayoutBuilder(
               builder: (context, constraints) {

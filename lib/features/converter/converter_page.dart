@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/luma_theme.dart';
+import 'batch/batch_io.dart' show batchSupported;
 import 'converter_widgets.dart';
 import 'tools/audio_editor_view.dart';
+import 'tools/batch_converter_view.dart';
 import 'tools/collage_maker_view.dart';
 import 'tools/downscaler_view.dart';
 import 'tools/image_editor_view.dart';
@@ -17,6 +19,7 @@ enum ConverterTool {
   audio,
   picture,
   video,
+  batch,
   downscaler,
   videoDownscaler,
   imageEditor,
@@ -48,6 +51,8 @@ class _ConverterPageState extends State<ConverterPage> {
         return AudioConverterView(onBack: _back);
       case ConverterTool.video:
         return VideoConverterView(onBack: _back);
+      case ConverterTool.batch:
+        return BatchConverterView(onBack: _back);
       case ConverterTool.downscaler:
         return DownscalerView(onBack: _back);
       case ConverterTool.videoDownscaler:
@@ -117,6 +122,14 @@ class _ConverterHub extends StatelessWidget {
           badge: t.converterBadgeVideo,
           onTap: () => onOpen(ConverterTool.video),
         ),
+        if (batchSupported)
+          ConverterToolTile(
+            icon: Icons.dynamic_feed_rounded,
+            title: t.converterHubBatchTitle,
+            subtitle: t.converterHubBatchSubtitle,
+            badge: t.converterBadgeBatch,
+            onTap: () => onOpen(ConverterTool.batch),
+          ),
         ConverterToolTile(
           icon: Icons.compress_rounded,
           title: t.converterHubDownscalerTitle,

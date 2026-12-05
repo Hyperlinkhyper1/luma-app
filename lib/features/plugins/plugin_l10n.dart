@@ -28,6 +28,7 @@ String pluginDisplayName(L t, String id, String fallback) => switch (id) {
   'game-tools' => t.pluginNameGameTools,
   'groceries-list' => t.pluginNameGroceriesList,
   'machine-learning' => t.pluginNameMachineLearning,
+  'mail' => t.pluginNameMail,
   'mind-map' => t.pluginNameMindMap,
   'minecraft-launcher' => t.pluginNameMinecraftLauncher,
   'model-viewer' => t.pluginNameModelViewer,

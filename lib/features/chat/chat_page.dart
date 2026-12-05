@@ -29,6 +29,7 @@ import 'ai_key_store.dart';
 import 'assistant_compose_mode.dart';
 import 'assistant_greeting.dart';
 import 'assistant_files.dart';
+import 'widgets/assistant_drop_zone.dart';
 import 'local_model_store.dart';
 import 'ai_tools.dart';
 import 'web_search_client.dart';
@@ -517,7 +518,8 @@ class _ChatLayoutState extends State<_ChatLayout> {
       type: FileType.custom,
       allowedExtensions: [
         if (!picture) ...AssistantAttachment.textExtensions,
-        if (supportsImages) ...AssistantAttachment.imageExtensions,
+        if (!picture) ...AssistantAttachment.localFileExtensions,
+        if (supportsImages || !picture) ...AssistantAttachment.imageExtensions,
       ],
     );
     if (picked == null || !mounted) return;
@@ -537,6 +539,24 @@ class _ChatLayoutState extends State<_ChatLayout> {
     if (!assistantFilesAllowed(settings.selectedPlanId)) return;
     final files = await ClipboardFiles.read();
     if (files.isEmpty || !mounted) return;
+    await _attachFromOutside(files, L.of(context).assistantPasteUnsupported);
+  }
+
+  /// Files dragged onto the chat from Explorer or a file manager.
+  Future<void> _drop(List<File> files) async {
+    if (!assistantFilesAllowed(SettingsScope.of(context).selectedPlanId)) {
+      return;
+    }
+    await _attachFromOutside(files, L.of(context).assistantDropUnsupported);
+  }
+
+  /// Attaches the pasted or dropped [files] this compose mode can take,
+  /// showing [unsupportedMessage] when none of them can be.
+  Future<void> _attachFromOutside(
+    List<File> files,
+    String unsupportedMessage,
+  ) async {
+    final settings = SettingsScope.of(context);
     final mode = _effectiveComposeMode(settings);
     final picture = mode == AssistantComposeMode.picture;
     final supportsImages = await widget.controller.supportsImageInput(
@@ -545,7 +565,8 @@ class _ChatLayoutState extends State<_ChatLayout> {
     if (!mounted) return;
     final allowed = {
       if (!picture) ...AssistantAttachment.textExtensions,
-      if (supportsImages) ...AssistantAttachment.imageExtensions,
+      if (!picture) ...AssistantAttachment.localFileExtensions,
+      if (supportsImages || !picture) ...AssistantAttachment.imageExtensions,
     };
     final usable = [
       for (final file in files)
@@ -555,9 +576,9 @@ class _ChatLayoutState extends State<_ChatLayout> {
           file,
     ];
     if (usable.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(L.of(context).assistantPasteUnsupported)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(unsupportedMessage)));
       return;
     }
     await _attachFiles(usable);
@@ -734,44 +755,51 @@ class _ChatLayoutState extends State<_ChatLayout> {
             widget.chatUnavailable == null &&
             !widget.controller.workbench.showsIn(activeId);
 
-        final main = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _TitleBar(
-              activeConversationId: _view == 'chat' ? activeId : null,
-              showSidebarButton: !wide || !_sidebarOpen,
-              showNewChatButton: !wide || !_sidebarOpen,
-              onToggleSidebar: wide
-                  ? () => setState(() => _sidebarOpen = true)
-                  : () => _scaffoldKey.currentState?.openDrawer(),
-              onSelect: _select,
-              detailsOpen: _detailsOpen,
-              onToggleDetails: showDetails
-                  ? () => setState(() => _detailsOpen = !_detailsOpen)
-                  : null,
-            ),
-            if (_view == 'chat' && _projectId != null && activeId != null)
-              StreamBuilder<List<ChatProjectRecord>>(
-                stream: ChatScope.of(context).watchProjects(),
-                builder: (context, snap) {
-                  final project = snap.data
-                      ?.where((p) => p.id == _projectId)
-                      .firstOrNull;
-                  return Align(
-                    alignment: Alignment.centerLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 16),
-                      child: TextButton.icon(
-                        onPressed: () => _openProjects(_projectId),
-                        icon: const Icon(Icons.folder_outlined, size: 16),
-                        label: Text(project?.name ?? 'Project'),
-                      ),
-                    ),
-                  );
-                },
+        final main = AssistantDropZone(
+          enabled:
+              _view == 'chat' &&
+              widget.chatUnavailable == null &&
+              assistantFilesAllowed(settings.selectedPlanId),
+          onFiles: _drop,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _TitleBar(
+                activeConversationId: _view == 'chat' ? activeId : null,
+                showSidebarButton: !wide || !_sidebarOpen,
+                showNewChatButton: !wide || !_sidebarOpen,
+                onToggleSidebar: wide
+                    ? () => setState(() => _sidebarOpen = true)
+                    : () => _scaffoldKey.currentState?.openDrawer(),
+                onSelect: _select,
+                detailsOpen: _detailsOpen,
+                onToggleDetails: showDetails
+                    ? () => setState(() => _detailsOpen = !_detailsOpen)
+                    : null,
               ),
-            Expanded(child: body),
-          ],
+              if (_view == 'chat' && _projectId != null && activeId != null)
+                StreamBuilder<List<ChatProjectRecord>>(
+                  stream: ChatScope.of(context).watchProjects(),
+                  builder: (context, snap) {
+                    final project = snap.data
+                        ?.where((p) => p.id == _projectId)
+                        .firstOrNull;
+                    return Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 16),
+                        child: TextButton.icon(
+                          onPressed: () => _openProjects(_projectId),
+                          icon: const Icon(Icons.folder_outlined, size: 16),
+                          label: Text(project?.name ?? 'Project'),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              Expanded(child: body),
+            ],
+          ),
         );
 
         return Scaffold(
@@ -787,7 +815,9 @@ class _ChatLayoutState extends State<_ChatLayout> {
                   width: math.min(300, constraints.maxWidth * 0.86),
                   backgroundColor: context.luma.rail,
                   shape: const RoundedRectangleBorder(),
-                  child: SafeArea(child: sidebar),
+                  // The drawer opens below the app's tab strip, which already
+                  // clears the status bar, so a top inset would only add a gap.
+                  child: SafeArea(top: false, child: sidebar),
                 ),
           body: wide
               ? Row(
@@ -2507,6 +2537,8 @@ class _ChatComposerState extends State<_ChatComposer> {
                     avatar: Icon(
                       attachment.isImage
                           ? Icons.image_outlined
+                          : attachment.isLocalFile
+                          ? Icons.swap_horiz_rounded
                           : Icons.description_outlined,
                       size: 16,
                     ),

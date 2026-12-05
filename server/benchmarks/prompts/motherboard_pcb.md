@@ -1,17 +1,18 @@
-# 3D MOTHERBOARD PCB BENCHMARK — THE BOARD, ITS DATASHEETS AND PROOF IT WORKS
+# MOTHERBOARD PCB BENCHMARK — ENGINEERING KNOWLEDGE, ANALYSIS MAPS AND HEAT PREDICTION
 
-Design a Mini-ITX desktop motherboard and present it as an interactive 3D
-printed circuit board in a single HTML page, together with a side panel
-holding every part's datasheet, how the board works, how it should behave,
-and a verification report that shows whether this design would actually
-work.
+Design a Mini-ITX desktop motherboard and present it in a single HTML page
+as an engineering workbench: the board in 3D, analysis maps computed over
+it, a heat prediction you can run under different workloads, and the
+datasheets, calculations and checks that show whether the design would
+actually work.
 
-This is an electronics-engineering, data-modelling and 3D benchmark.
-Every model gets the same brief and the pages are compared side by side.
-A pretty green rectangle with random lines on it fails. The judges look
-for a board an engineer would recognise: real parts in real packages,
-copper that connects the pins it claims to connect, power that adds up,
-and checks that are computed, not written as text.
+This is an ELECTRONICS-ENGINEERING and ANALYSIS benchmark, not a 3D
+modelling one. Every model gets the same brief and the pages are compared
+side by side. The judges are engineers. They do not score how finely the
+inductors are sculpted; they score whether the parts are real, whether the
+numbers are right, whether the maps come out of real solvers, and whether
+the heat prediction is believable and explained. A beautiful board with
+made-up physics loses to a plain one whose analysis is correct.
 
 ==================================================
 LIBRARIES
@@ -35,274 +36,338 @@ code (procedural geometry, CanvasTexture / DataTexture, shaders, Web Audio).
 CSS goes inside <style>. JavaScript goes inside <script type="module">.
 
 ==================================================
+WHAT THE JUDGES WEIGH
+==================================================
+
+Roughly in this order:
+
+1. TECHNICAL KNOWLEDGE (about 30%): a real platform, real part numbers
+   with correct key specs, design decisions an experienced board designer
+   would make, and every calculation shown with its formula, inputs and
+   result.
+2. ANALYSIS MAPS (about 25%): field maps over the board computed from the
+   design by numerical solvers that run in the page.
+3. HEAT PREDICTION (about 25%): a steady-state and transient thermal model
+   with workloads, cooling setups and time-to-throttle predictions.
+4. VERIFICATION (about 15%): computed checks, fault injection, a verdict.
+5. THE 3D BOARD (about 5%): clear, correct placement on a believable
+   board. Simple extruded footprints with the right size and position are
+   enough; spend the effort on the engineering.
+
+==================================================
 THE ONE RULE: A SINGLE SOURCE OF TRUTH
 ==================================================
 
-Everything on the page comes from one design database in your code:
+Everything on the page comes from one design database in your code,
+exposed as window.BOARD so it can be inspected from the console:
 
-- BOARD: outline, mounting holes, keep-outs, the layer stack-up
+- BOARD: outline, mounting holes, keep-outs, the layer stack-up (each
+  layer's material, thickness, copper weight, Dk, Df, role)
 - PARTS: reference designator, part number, manufacturer, package and
-  footprint (pad positions, sizes, pin numbers), placement (x, y, side,
-  rotation), and the datasheet record described below
-- NETS: every net, its class (power, ground, high-speed differential,
-  single-ended signal, clock, analog), and the pins it joins
-  (U1.AB12, C201.1, ...)
-- ROUTING: traces as polylines per layer with widths, vias with drill and
-  pad sizes and the layers they span, copper pours / planes per layer
-- RAILS: the power tree: source, regulator, output voltage, maximum
-  current, and every load on it with its typical and maximum draw
+  footprint size, placement (x, y, side, rotation), power dissipation per
+  workload, thermal data (θJC, θJB, θJA as published or estimated, maximum
+  junction temperature), and the datasheet record described below
+- NETS: every net that matters to the analysis, its class (power, ground,
+  high-speed differential, single-ended, clock, analog) and the pins it
+  joins
+- ROUTING: power planes and pours per layer as polygons, the main power
+  and high-speed traces as polylines with widths, via arrays with drill
+  sizes. Low-speed signal routing may be summarised as regions with a
+  copper-fill percentage instead of drawn trace by trace.
+- RAILS: the power tree: source, regulator, output voltage, tolerance,
+  maximum current, efficiency curve, and every load with its draw per
+  workload
+- ANALYSIS: the results of every solver below (grids, probe values,
+  iteration counts, residuals) under window.BOARD.analysis
 
-The 3D board, the labels, the side panel, the power tree, the boot
-animation and every check are generated FROM this database. If a trace
-is drawn, it belongs to a net; if a check passes, it passed because the
-numbers in the database satisfy it. Expose the database as window.BOARD
-so it can be inspected from the console.
+The 3D board, the maps, the heat prediction, the panels and every check
+are generated FROM this database. Change a number in it (for example
+window.BOARD.parts.find(p => p.ref === 'Q1').power.load = 12, then call
+window.BOARD.recompute()) and every map, prediction and check updates.
 
 ==================================================
 THE BOARD TO DESIGN
 ==================================================
 
 A Mini-ITX motherboard: 170 × 170 mm, the four standard Mini-ITX mounting
-holes in their standard positions, the rear I/O along one edge. Pick ONE
-real, current desktop CPU platform (socket + chipset) and design around
-it; name it in the UI. The board carries at least:
+holes, the rear I/O along one edge. Pick ONE real, current desktop CPU
+platform (socket + chipset), name it, and justify the choice in a short
+design brief (what the board is for, its power class, its target price
+tier). The board carries at least:
 
-- the CPU socket (an LGA field of contacts with its retention frame, load
-  plate and lever, or the platform's equivalent) and the keep-out zone
-  around it
-- a multi-phase CPU core VRM: a PWM controller, at least 6 power stages
-  (smart power stages or high/low-side MOSFETs), one choke per phase, bulk
-  output and input capacitors, plus the smaller SoC / graphics / memory-
-  controller rails your platform needs
-- 2 DDR5 DIMM slots (or SO-DIMM slots) routed to the socket, with the
-  DDR5 PMIC shown on the modules where the standard puts it
-- 1 PCIe x16 slot (full length, with retention latch) on the CPU's lanes
-- 2 M.2 2280 slots (M key, PCIe x4), at least one on the CPU
-- the chipset (a BGA under a heatsink you can hide) and the link it uses
-  to talk to the CPU
-- 2 SATA ports, a 24-pin ATX power connector, an 8-pin EPS CPU power
-  connector, front-panel header, USB 2.0 and USB 3 front headers, at least
-  2 fan headers, HD audio header
-- rear I/O on the board edge: USB-A ports (3.x and 2.0), at least one
-  USB-C, a 2.5 GbE RJ45 with magnetics, HDMI and/or DisplayPort (if your
-  platform has integrated graphics), audio jacks, and an M.2 E-key Wi-Fi
-  module with its antenna connectors
-- the support parts: SPI BIOS flash, a Super I/O / embedded controller for
-  fans and power sequencing, a 2.5 GbE controller, an HD audio codec with
-  its own analog area, crystals / clock source, a CR2032 holder, a clear-
-  CMOS jumper, status / debug LEDs (CPU, DRAM, VGA, BOOT) and a two-digit
-  POST code display or the equivalent
-- hundreds of passives (decoupling capacitors under and around every big
-  chip, terminations, pull-ups, ferrite beads), placed where an engineer
-  would put them, not sprinkled at random
+- the CPU socket and its keep-out, sized to the real socket
+- a multi-phase CPU core VRM: a real PWM controller, at least 6 real
+  power stages, one choke per phase, input and output capacitors, plus
+  the smaller rails the platform needs (SoC / graphics / memory
+  controller, 1.8 V, 3.3 V standby, ...)
+- 2 DDR5 DIMM or SO-DIMM slots, 1 PCIe x16 slot on the CPU's lanes, 2 M.2
+  2280 M-key slots (at least one on the CPU), the chipset and its link
+- 24-pin ATX and 8-pin EPS power connectors, SATA, front-panel / USB /
+  fan / audio headers
+- rear I/O: USB-A and USB-C, 2.5 GbE with magnetics, display outputs if
+  the platform has integrated graphics, audio jacks, an M.2 E-key Wi-Fi
+  module
+- the support chips: SPI BIOS flash, Super I/O / EC, LAN controller, HD
+  audio codec with an isolated analog area, clock source, CR2032, debug
+  LEDs and a POST code display
+- the decoupling and bulk capacitance a real board has, at least by group
+  (count, value, dielectric and placement per power pin group)
 
 Use REAL part numbers from real manufacturers for every active part and
-connector (PWM controller, power stages, LAN controller, codec, Super I/O,
-flash, USB redrivers or hubs, regulators, ...). Where the real data is not
-public (a chipset ballout, a socket pin map), say so in the part's record
-and model it as close as you can.
+connector. Where real data is not public (a chipset ballout, a socket pin
+map, a power stage's exact θJA on this board), say so in the record and
+give your estimate with its basis.
 
 ==================================================
-THE 3D PCB (THE CENTRE OF THE JUDGING)
+1. TECHNICAL KNOWLEDGE: DATASHEETS AND DESIGN CALCULATIONS
 ==================================================
 
-Build the board itself as a real PCB, not a texture on a box:
+DATASHEETS. For every active part and connector, a datasheet card written
+from what you know about the real part: function, package and size, key
+electrical characteristics and absolute maximum ratings, the pins this
+board uses and what they connect to, the typical application circuit and
+how this board follows or deviates from it (and why), thermal data, and a
+source line saying what is from the real datasheet and what is estimated.
+Passives get a compact card by group. Searchable by refdes, part number
+and net.
 
-- STACK-UP: at least 6 copper layers (8 is typical) with FR-4 cores and
-  prepregs of real thicknesses, total about 1.6 mm: signal layers, solid
-  ground planes, split power planes. Show the stack-up as a diagram in
-  the panel with each layer's thickness, copper weight and role.
-- COPPER: traces at their real widths with 45° or arc corners, length-
-  tuning serpentines on matched nets, differential pairs routed side by
-  side, BGA / LGA fan-out (dog-bone vias) under the socket and chipset,
-  copper pours with thermal reliefs and clearance to other nets,
-  stitching vias along plane edges and the board perimeter
-- VIAS: through, blind/buried or micro vias as your stack-up uses them,
-  rendered as plated barrels that show in cutaways
-- SOLDER MASK over the copper (traces visible as raised lines under the
-  mask), exposed pads with an ENIG gold or HASL finish, silkscreen with
-  reference designators, polarity marks, pin-1 dots, connector labels and
-  the board's name and revision
-- COMPONENTS in their real package shapes and sizes: the socket, DIMM
-  slots with latches and contact fingers, the PCIe slot, M.2 sockets and
-  standoffs, chokes, QFN power stages, polymer capacitors, 0402/0201
-  passives, QFN/QFP/BGA chips with top markings, the RJ45, USB, HDMI/DP
-  and audio jack housings, the 24-pin and 8-pin connectors, pin headers,
-  crystals, the coin cell. Use instancing for passives and pins.
-- The board must survive a close-up: zoom in on one decoupling capacitor
-  under the socket and see its pads, its fan-out via and the trace to the
-  plane.
+DESIGN CALCULATIONS. A calculations section where each calculation shows
+the formula, the inputs pulled from the database (with units), the
+working and the result, and states whether it meets the target. It must
+cover at least:
 
-Views and layer controls:
+- VRM: per-phase current at the CPU's maximum current, inductor ripple
+  current ΔI = (Vin − Vout)·D / (L·fsw) with D = Vout/Vin, the effective
+  output ripple with N interleaved phases (ripple cancellation), output
+  capacitance needed for the load-line / transient step (ΔV = ΔI·ESR and
+  the charge-based term), input RMS current and input capacitor count,
+  conduction and switching losses per power stage, efficiency at idle,
+  typical and full load
+- PDN: the target impedance Z = (Vrail · ripple%) / ΔI for the CPU core
+  rail, and a plotted impedance-vs-frequency curve of the network (VRM
+  output, bulk caps, MLCCs with their ESL and ESR, plane capacitance)
+  against that target, with the anti-resonances marked
+- CURRENT CAPACITY: IPC-2152 width / copper weight / temperature rise for
+  every power trace and plane neck, internal vs external layers
+- IMPEDANCE: microstrip and stripline impedance (single-ended and
+  differential) from the stack-up for each controlled net class, compared
+  with the target (for example 85 Ω differential PCIe, 90 Ω USB, 40 to
+  50 Ω single-ended DDR5), plus the trace width you chose to hit it
+- LOSS AND TIMING: insertion loss per inch for PCIe at its Nyquist
+  frequency from Dk / Df and copper roughness, total channel loss for the
+  longest PCIe and M.2 routes against the spec budget, propagation delay
+  per mm and the skew budget for DDR5 byte lanes
+- POWER BUDGET: every rail's load against its regulator, ATX / EPS pin
+  currents against the connector's rated current per pin, total board
+  power per workload
+- DECOUPLING: the capacitor count and values for the CPU core and one
+  other IC, justified against the target impedance or the datasheet
 
-- LAYER TOGGLES for every copper layer, solder mask, silkscreen, top and
-  bottom components and the substrate. Turning everything off but one
-  inner layer shows that layer's routing and planes alone.
-- X-RAY: the substrate goes translucent so all layers show through each
-  other, colour-coded per layer.
-- EXPLODED STACK: the layers separate vertically, vias stretch between
-  them, components lift off their pads, and it all goes back together.
-- CROSS-SECTION: a movable cutting plane that slices the board and shows
-  the layer stack, via barrels and component leads in section.
-- NET HIGHLIGHT: click any trace, pad or pin and its whole net lights up
-  across all layers while everything else dims; show the net's name,
-  class, routed length, layers used and the pins it connects.
-- Per-layer statistics like a real EDA tool: trace count, via count,
-  routed length, copper fill percentage.
-- Camera: orbit/zoom/pan, plus presets TOP, BOTTOM, ISOMETRIC, VRM
-  CLOSE-UP, SOCKET FAN-OUT, REAR I/O, and a flat orthographic top view
-  for inspecting routing.
-- The board sits on a dark ESD mat or test bench under soft studio light;
-  copper and gold read as metal, solder mask as glossy coloured lacquer,
-  silkscreen as matte ink.
+DESIGN REVIEW. A list of at least ten design decisions the board makes,
+each stated as decision → reason → trade-off (for example "power stages
+on the top side under the heatsink → shortest loop to the socket and a
+heatsink path → tighter routing around the socket"), plus an ASSUMPTIONS
+list of everything simplified or estimated: an honest review, not
+marketing.
 
 ==================================================
-THE SIDE PANEL: DATASHEETS, HOW IT WORKS, DOES IT WORK
+2. ANALYSIS MAPS
 ==================================================
 
-A side panel that opens and closes (a button and a keyboard shortcut). It
-starts CLOSED, so the board fills the window. Clicking a part opens the
-panel on that part. It has these sections:
+Colour field maps over the board, each computed in the page by a
+numerical solver from the database, never painted by hand. Each map:
+drapes over the 3D board (and over the flat 2D view), has a colour legend
+with units and its min / max, a probe that reads the value under the
+cursor, a per-layer choice where it applies, a short "method" note (the
+equation, the grid size, the boundary conditions, iterations to
+convergence and the final residual), and a "hot spots" list that flies the
+camera to the worst places.
 
-1. DATASHEETS
-   For every active part and connector, a datasheet card written from what
-   you know about the real part:
-   - part number, manufacturer, function, package and dimensions
-   - key electrical characteristics (supply range, currents, speeds,
-     interfaces) and the absolute maximum ratings
-   - a pinout table for the pins this board uses, each with what it is
-     connected to on THIS board (from the netlist); clicking a row lights
-     up that pad and its net on the 3D board
-   - a package outline / pin diagram drawn as SVG
-   - the typical application circuit, and how this board implements it
-     or deviates from it, and why
-   - thermal data (θJA / θJC) where it matters
-   - a source line: what comes from the real datasheet and what you
-     estimated or assumed
-   Passives get a compact card: value, tolerance, voltage or power
-   rating, dielectric, package, purpose ("decoupling for the VCCSA pin
-   group"). Datasheets are searchable by refdes, part number and net.
+At least these maps:
 
-2. HOW IT WORKS
-   - a SYSTEM VIEW block diagram (SVG): CPU, chipset, memory, PCIe, M.2,
-     USB, LAN, audio, Super I/O, BIOS flash and the buses between them
-     with lane counts and speeds; clicking a block selects those parts on
-     the board
-   - the POWER TREE (SVG): ATX / EPS inputs → regulators → rails → loads,
-     with voltages and currents, coloured by how loaded each rail is
-   - a theory-of-operation page per subsystem: how the multiphase VRM
-     interleaves its phases, how the memory is routed (topology, length
-     matching), how PCIe / USB pairs are AC-coupled and impedance-
-     controlled, how the codec's analog area is isolated, how standby
-     power and the Super I/O handle power-on
-   - at least two SCHEMATIC SHEETS (for example power and VRM; rear I/O
-     and LAN) drawn from the netlist with proper symbols, net labels and
-     power flags, not a picture drawn by hand
+- THERMAL MAP: the board temperature field from the heat solver below,
+  for the selected workload and cooling setup
+- IR-DROP MAP (DC voltage): for the CPU core plane and at least one other
+  power plane, solve the resistive network of the plane's copper
+  (sheet resistance from copper weight and the solved temperature, vias as
+  resistors between layers) with the VRM outputs as sources and the
+  socket / load pins as current sinks. Show the voltage drop in mV and
+  check the worst point against the rail's tolerance budget.
+- CURRENT DENSITY MAP: A/mm² in the same planes and the power traces,
+  from the same solve, with necks and via arrays that exceed a safe
+  density flagged. Animated flow lines along the current direction are
+  welcome but the colour field is required.
+- SIGNAL INTEGRITY MAP: the high-speed nets coloured by impedance
+  deviation from target, and every place a high-speed trace crosses a
+  split or void in its reference plane (a return-path discontinuity)
+  marked, with the crossing length.
+- NOISE / EMI MAP: the switching loops of the VRM phases (hot-loop area
+  from the placement of the input caps and power stages), an estimate of
+  near-field strength falling off with distance, and the sensitive areas
+  (codec analog area, clock source, PCIe lanes) overlaid so conflicts are
+  visible.
+- COPPER BALANCE MAP: copper fill percentage per layer on a grid, and the
+  layer-pair imbalance that drives warpage during reflow, with a note on
+  where you would add thieving.
+- AIRFLOW MAP: the cooling air's velocity over the board for the selected
+  cooling setup (see below), used by the heat solver as the local
+  convection coefficient.
 
-3. HOW IT SHOULD WORK (DESIGN INTENT)
-   The targets the design is held to, as numbers: rail voltages and
-   tolerances, VRM phase count, switching frequency and ripple target,
-   trace impedances (for example 85 to 90 Ω differential for PCIe / USB,
-   40 to 50 Ω single-ended for DDR), length-matching tolerances per bus,
-   minimum trace widths per current, clearances, and the power-on sequence
-   with its timing. These are the limits the checks below test against.
-
-4. DOES IT WORK (VERIFICATION)
-   A report of checks COMPUTED from the database when the page loads,
-   each with PASS / WARN / FAIL, the measured value, the limit, and a
-   "show me" button that flies the camera to the spot and highlights it:
-   - ERC: every net has a driver; no rail is shorted to another; no input
-     is left floating; every IC power pin has decoupling within a set
-     distance; polarised parts are oriented correctly
-   - DRC: trace-to-trace and trace-to-pad clearance per net class,
-     minimum widths, annular rings, copper-to-edge clearance, and
-     unrouted connections (the ratsnest count, which must be zero)
-   - CURRENT CAPACITY: every power trace and plane neck checked against
-     its rail's current with the IPC-2152 (or IPC-2221) width / copper /
-     temperature-rise relation for its layer
-   - IMPEDANCE: microstrip / stripline impedance for each controlled net
-     class computed from the stack-up (width, spacing, dielectric height,
-     Dk) and compared with the target
-   - LENGTH MATCHING: in-pair and group skew for PCIe, USB, HDMI / DP and
-     DDR byte lanes, from the routed lengths
-   - POWER BUDGET: every rail's total maximum load against its
-     regulator's rating; ATX / EPS pin currents against the connector's
-     rating; total board power
-   - VRM: phase current at full CPU load, output ripple from L, C, phase
-     count and frequency, efficiency and the loss per stage
-   - THERMAL: junction temperature estimates for the power stages,
-     chipset and regulators from their dissipation and θJA, with a heat-
-     map overlay on the 3D board
-   - an overall verdict at the top ("Would boot: yes / no") with reasons
-
-   FAULT INJECTION proves the checks are real. Offer at least five faults:
-   remove a decoupling capacitor, neck down a VRM trace, swap the two
-   lines of a differential pair, disconnect the 8-pin EPS, overload a rail
-   by adding a load. Injecting one changes the affected checks to WARN or
-   FAIL with new numbers, updates the verdict and the boot simulation;
-   clearing it restores everything.
-
-5. ASSUMPTIONS
-   A plain list of everything you assumed or simplified (undisclosed
-   ballouts, estimated currents, simplified routing regions): an honest
-   design review, not marketing.
+Expose each map's grid in window.BOARD.analysis.maps[name] (width,
+height, cell size in mm, values, units).
 
 ==================================================
-THE BOOT SIMULATION
+3. HEAT PREDICTION
 ==================================================
 
-A POWER ON button plays the board's power-up over the 3D board, driven by
-the database:
+A thermal model of the board that predicts temperatures before anything
+is built.
 
-- standby: the PSU's 5VSB comes up, the Super I/O / EC and the standby
-  rails wake, the standby LED lights
-- the power button (front-panel header) is pressed → PS_ON# goes low →
-  the 12 V, 5 V and 3.3 V rails come up → PWR_OK
-- the regulators start in the order your design intent specifies;
-  current visibly flows along the actual power traces and planes from the
-  connectors to the loads (particles or a glow that follows the copper),
-  and the VRM phases light up in their interleaved order
-- reset is released, the BIOS is read over SPI (the SPI traces pulse),
-  memory training runs (the DIMM lanes pulse), then PCIe and storage
-  enumerate
-- the debug LEDs and POST code display walk through their codes, and a
-  timeline in the panel shows each rail's voltage rising over time
+THE MODEL:
+- a 2D (or layered 2.5D) finite-difference or finite-volume grid over the
+  board at no coarser than 2 mm cells
+- in-plane conductivity per cell from the stack-up and the local copper
+  fill of every layer (effective k of copper and FR-4 combined), and
+  through-plane conductivity for the layered case; via arrays as local
+  conductivity increases
+- heat sources: every part's dissipation for the selected workload, from
+  the power budget and the VRM / regulator efficiency (losses, not the
+  power delivered to the load), spread over its footprint
+- cooling: convection from both board faces with a coefficient h from
+  the local air velocity of the airflow map, heatsinks as extra area
+  (fin count, area, efficiency) bonded through a thermal pad of a stated
+  conductivity, conduction into the CPU cooler's mounting area, and
+  radiation if you choose to include it
+- ambient temperature as an input
+- junction temperature of each hot part from the board temperature under
+  it and its θJB / θJC path, compared with its Tj max
 
-When an injected fault would stop the board, the simulation halts at the
-right step with the right debug LED lit and the POST code where it would
-hang, and says why.
+STEADY STATE: solve to convergence (show the iteration count and
+residual) and show the thermal map, a table of every hot part with
+board temperature, junction temperature, its limit and the margin.
+Include an energy check: heat generated vs heat removed by convection,
+which must agree within 2%, shown on screen.
+
+TRANSIENT: step the same model in time (explicit with a stable time step
+you state, or implicit) with heat capacity from the board and heatsink
+masses. Show temperature vs time curves for at least five probe points
+(hottest power stage, a choke, the chipset, an M.2 SSD controller, the
+coldest corner), with each part's limit drawn on the chart.
+
+WORKLOADS (each sets the dissipation of every part from the database):
+- idle desktop
+- gaming (CPU partly loaded, GPU in the x16 slot drawing its slot power)
+- all-core render at the sustained power limit
+- a stress test that starts at the short-term boost power limit and
+  drops to the sustained limit after the platform's tau window
+- a heavy M.2 write burst on both SSDs
+
+COOLING SETUPS:
+- open test bench, no case fan
+- closed case with a front-to-back airflow at a fan speed you can set
+- tower air cooler (blows across the VRM) vs AIO liquid cooler (no air
+  over the VRM): the same workload must show the VRM running noticeably
+  hotter with the AIO, and the page explains why
+- fan failure (no forced air)
+
+PREDICTIONS: for the selected workload and cooling setup, a summary card
+that answers in plain numbers: the hottest part and its junction
+temperature, which parts exceed or approach their limit, the time until
+the first part would reach its limit (or "never"), whether the VRM would
+thermally throttle and after how long, and the steady-state VRM
+efficiency at temperature. Show a short "what would fix it" list ranked
+by effect (bigger heatsink, more airflow, more copper, a different power
+stage), each tried by re-running the model, not guessed.
+
+VALIDATION: a self-test of the solver against a case with a known
+answer (for example a uniform source on a plate with fixed-temperature
+edges, or a 1D fin), showing the analytic and numerical results side by
+side and the error.
+
+The thermal and other solvers may run in a Web Worker; the page must stay
+responsive while they run and show progress.
 
 ==================================================
-UI
+4. VERIFICATION
 ==================================================
 
-- a compact toolbar: layer toggles, view modes (normal, x-ray, exploded,
-  cross-section, 2D), POWER ON, the fault menu, the side-panel toggle
-- hovering anything shows a small tooltip (refdes, part number, net)
-- a search box: type a refdes, net or part number to find and frame it
-- a stats readout: parts, pins, nets, traces, vias, routed length, layer
-  count, board size
-- the page opens on a short reveal (the bare board turning into view,
-  components settling onto their pads, then a slow showcase turn) and
-  stays on the 3D board with the side panel closed
+A report of checks COMPUTED from the database and the solvers, each with
+PASS / WARN / FAIL, the measured value, the limit and a "show me" button
+that flies the camera to the spot and highlights it:
+
+- ERC: every power pin decoupled within a set distance, no floating
+  inputs among the nets you model, polarised parts oriented correctly
+- DRC: clearance and width per net class for the routing you model,
+  copper-to-edge clearance, plane necks
+- every calculation from section 1 against its target
+- every map's worst value against its limit (IR drop, current density,
+  impedance deviation, return-path crossings)
+- every part's predicted junction temperature against its Tj max for the
+  selected workload and cooling setup
+- an overall verdict at the top: "Would boot: yes / no" and "Would run
+  the stress test without throttling: yes / no", with reasons
+
+FAULT INJECTION proves the checks and maps are real. Offer at least
+eight faults, each of which changes the affected numbers, maps and
+verdict, and clears back to the original:
+- remove the bulk capacitors on the core rail (PDN curve, ripple)
+- neck down a VRM output connection (IR drop, current density, heat)
+- remove the VRM heatsink (thermal)
+- set ambient to 40 °C (thermal)
+- disconnect the 8-pin EPS (power budget, verdict)
+- route a PCIe pair across a plane split (signal integrity map)
+- drop one VRM phase (per-phase current, losses, heat)
+- stop all fans (airflow and thermal)
+
+A POWER ON button plays a short boot sequence over the board (standby
+rails, PS_ON#, the main rails, the VRM, reset, SPI BIOS read, memory
+training, PCIe enumeration, the POST codes), and halts at the right step
+with the right debug LED lit when an injected fault would stop the board.
 
 ==================================================
-QUALITY BAR (APPLIES TO EVERYTHING ABOVE)
+5. THE BOARD AND THE PAGE
+==================================================
+
+- The board in 3D: substrate with the right thickness, solder mask,
+  silkscreen refdes, parts as correctly sized and placed footprints with
+  simple heights (an extruded box with the right outline is fine for a
+  QFN; slots, connectors and heatsinks should be recognisable). Copper
+  planes and the modelled traces visible per layer.
+- A FLAT 2D VIEW (orthographic top) that is as important as the 3D one:
+  maps read best there.
+- Layer toggles, x-ray, a cross-section through the stack-up showing
+  layer thicknesses, and net highlight on click.
+- A side panel with tabs: DESIGN BRIEF, DATASHEETS, CALCULATIONS, MAPS,
+  HEAT PREDICTION, VERIFICATION, DESIGN REVIEW. It opens and closes with
+  a button and a keyboard shortcut, and starts CLOSED so the board fills
+  the window. Charts (PDN curve, temperature vs time, power tree, system
+  block diagram) are SVG or canvas drawn from the database.
+- A compact toolbar: map selector, workload, cooling setup, ambient
+  temperature, 2D / 3D, faults, POWER ON, panel toggle.
+- Hovering anything shows refdes, part number, net, and the value of the
+  active map under the cursor.
+- The page opens on the board with the THERMAL MAP of the all-core render
+  workload in a closed case already showing, after a short reveal, with
+  the side panel closed.
+
+==================================================
+QUALITY BAR
 ==================================================
 
 - No placeholders, TODOs, "coming soon" buttons or dead controls. Every
   control on screen does what its label says.
-- The scene starts on its own within a few seconds of opening, with a short
-  loading state if generation takes time — never a page stuck on "Loading".
+- No fake numbers. Every value shown is computed from the database or
+  marked as a datasheet figure or a stated estimate. A map that looks
+  smooth but does not change when the design changes fails.
+- Units on every number; formulas written out where a value is derived.
+- The page starts on its own within a few seconds, with a short loading
+  state while the solvers run — never a page stuck on "Loading".
 - It fills the window and handles resizes. Clamp the device pixel ratio
-  (at most 2) so it stays smooth on high-DPI screens.
-- Aim for a steady 60 fps on a mid-range laptop GPU. Use instancing, merged
-  geometry and level of detail where the object count is high.
+  (at most 2). Keep the 3D view smooth; run heavy solves off the render
+  loop.
 - If WebGL is unavailable, show a clear message instead of a blank page.
-- Keep the UI compact and legible over the 3D view; it must not cover the
-  subject of the scene. Provide a way to hide it.
-- Prefer real shapes over boxes: curves, bevels, lathed and extruded
-  profiles, custom BufferGeometry. A scene made of plain cubes fails.
+- Keep the UI compact and legible; it must not cover the board. Provide a
+  way to hide it.
 
 ============================================================
 OUTPUT FORMAT — READ CAREFULLY

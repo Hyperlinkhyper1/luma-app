@@ -1609,6 +1609,7 @@
   "assistantActivitySearchNotes": "Search notes",
   "assistantActivityWriteNote": "Write a note",
   "assistantActivityCreateFile": "Create a file",
+  "assistantActivityConvertFile": "Convert a file",
   "assistantActivityEditFile": "Edit a file",
   "assistantActivityReadFile": "Read a file",
   "assistantActivityInstallPlugin": "Install a plugin",
@@ -1628,6 +1629,9 @@
     }
   },
   "assistantPasteUnsupported": "These pasted files can't be attached here",
+  "assistantDropFilesTitle": "Drop files to attach",
+  "assistantDropFilesHint": "Up to three files. Audio, video and schematics stay on your device and can be converted here.",
+  "assistantDropUnsupported": "These files can't be attached here",
   "textLibraryMcMailbox": "Mailbox",
   "textLibraryMcMailWaiting": "Letters waiting: {count}",
   "@textLibraryMcMailWaiting": {
@@ -2174,6 +2178,7 @@
   "pluginNameSecureChat": "Chat",
   "pluginNameServerTycoon": "Server Hosting Tycoon",
   "pluginNameSftp": "SFTP",
+  "pluginNameMail": "Mail",
   "pluginNameSmallGames": "Small Games",
   "pluginNameSmartHome": "Smart Home",
   "pluginNameSpaceColony": "Space Colony",
@@ -3311,6 +3316,99 @@
   "converterBadgeEdit": "EDIT",
   "converterBadgeCreate": "CREATE",
   "converterBadgeOther": "OTHER",
+  "converterHubBatchTitle": "Batch convert",
+  "converterHubBatchSubtitle": "Whole folders of pictures, audio and video",
+  "converterBadgeBatch": "BATCH",
+  "batchConvSubtitle": "Convert many files at once",
+  "batchConvAddFiles": "Add files",
+  "batchConvAddFolder": "Add folder",
+  "batchConvIncludeSubfolders": "Include subfolders",
+  "batchConvEmptyTitle": "Add files or a whole folder",
+  "batchConvEmptySubtitle": "Pictures, audio and video. Anything else is left out.",
+  "batchConvNothingAdded": "Nothing there that luma can convert.",
+  "batchConvFileCount": "{count, plural, =1{1 file} other{{count} files}}",
+  "@batchConvFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "batchConvClearFinished": "Clear finished",
+  "batchConvKindImage": "Pictures",
+  "batchConvKindAudio": "Audio",
+  "batchConvKindVideo": "Video",
+  "batchConvSaveTo": "Save to",
+  "batchConvSaveToFolder": "A folder",
+  "batchConvSaveBeside": "Next to the originals",
+  "batchConvPickFolder": "Choose folder",
+  "batchConvNoFolder": "No folder chosen yet",
+  "batchConvKeepStructure": "Keep the folder layout",
+  "batchConvFileNames": "File names",
+  "batchConvTokenName": "original name",
+  "batchConvTokenNumber": "number",
+  "batchConvTokenExt": "original extension",
+  "batchConvTokenDate": "date",
+  "batchConvExample": "Example: {example}",
+  "@batchConvExample": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "batchConvSkipSame": "Skip files already in the target format",
+  "batchConvStart": "{count, plural, =1{Convert 1 file} other{Convert {count} files}}",
+  "@batchConvStart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "batchConvStop": "Stop after this file",
+  "batchConvStopping": "Stopping after this file…",
+  "batchConvProgress": "{done} of {total} done",
+  "@batchConvProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "batchConvWaiting": "Waiting",
+  "batchConvWorking": "Converting…",
+  "batchConvSkippedSame": "Already in that format",
+  "batchConvSkippedUnreadable": "Not a picture luma can read",
+  "batchConvSummary": "{converted} converted · {skipped} skipped · {failed} failed",
+  "@batchConvSummary": {
+    "placeholders": {
+      "converted": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "batchConvSizeChange": "{before} → {after}",
+  "@batchConvSizeChange": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "batchConvOpenFolder": "Open folder",
   "converterChange": "Change",
   "converterSigPngImage": "PNG image",
   "converterSigJpegImage": "JPEG image",
@@ -8571,7 +8669,7 @@
   "aiTestWeaponSkinTitle": "Weapon Skin",
   "aiTestWeaponSkinBlurb": "An original cosmetic skin designed for the shared AWP model.",
   "aiTestMotherboardPcbTitle": "Motherboard PCB Test",
-  "aiTestMotherboardPcbBlurb": "A Mini-ITX board in 3D, with datasheets and checks that show whether it works.",
+  "aiTestMotherboardPcbBlurb": "A Mini-ITX board design: datasheets, calculations, IR-drop and thermal maps, and a heat prediction.",
   "aiTestButterflyKnifeTitle": "Butterfly Knife Test",
   "aiTestOpenScreen": "Open the test screen",
   "aiTestNewOpenScreen": "New · Open the test screen",
@@ -19347,6 +19445,8 @@
   "financeReviewAddNext": "Add & next",
   "financeReviewMatchNext": "Match & next",
   "financeNoCategory": "No category",
+  "financeNewCategory": "New category",
+  "financeCategoryNameHint": "e.g. Salary",
   "financeReviewPickCompany": "Pick a company (optional)",
   "financeReviewSearchCompanies": "Search companies",
   "financeEntryAmountInvalid": "Enter a valid amount greater than zero.",
@@ -19736,6 +19836,145 @@
   "financePotsNoGoal": "No goal",
   "financePotsReachBy": "Reach it by",
   "financePotsAnyTime": "Any time",
+  "financePotsWithdrawNote": "Taken out of pot",
+  "financePotsMovedToNote": "Moved to {name}",
+  "@financePotsMovedToNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "financePotsMovedFromNote": "Moved from {name}",
+  "@financePotsMovedFromNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "financePotsSummaryInPots": "In pots",
+  "financePotsSummaryAvailable": "Available to allocate",
+  "financePotsSummaryGoals": "Goals",
+  "financePotsSummaryGoalsReached": "{reached} of {total} reached",
+  "@financePotsSummaryGoalsReached": {
+    "placeholders": {
+      "reached": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "financePotsSummaryNoGoals": "No goals yet",
+  "financePotsWithdraw": "Withdraw",
+  "financePotsMoveMoney": "Move to another pot",
+  "financePotsMove": "Move",
+  "financePotsAutoSave": "Auto-save",
+  "financePotsSetUpAutoSave": "Set up auto-save",
+  "financePotsMoveEarlier": "Move earlier",
+  "financePotsMoveLater": "Move later",
+  "financePotsWithdrawTitle": "Take money out of \"{name}\"",
+  "@financePotsWithdrawTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "financePotsMoveTitle": "Move money from \"{name}\"",
+  "@financePotsMoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "financePotsMoveTo": "To",
+  "financePotsInThisPot": "In this pot: {amount}",
+  "@financePotsInThisPot": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "financePotsNotEnough": "There's only {amount} in this pot.",
+  "@financePotsNotEnough": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "financePotsAll": "All ({amount})",
+  "@financePotsAll": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "financePotsFillGoal": "Fill goal ({amount})",
+  "@financePotsFillGoal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "financePotsAmount": "Amount",
+  "financePotsAutoSaveChip": "{amount} · {cadence}",
+  "@financePotsAutoSaveChip": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "cadence": {
+        "type": "String"
+      }
+    }
+  },
+  "financePotsAutoSaveNext": "Next on {date}",
+  "@financePotsAutoSaveNext": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "financePotsAutoSavePaused": "Paused",
+  "financePotsPaceOnTrack": "On pace to reach it by {date}",
+  "@financePotsPaceOnTrack": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "financePotsPaceBehind": "Behind: at this pace you get there in {date}",
+  "@financePotsPaceBehind": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "financePotsPaceProjected": "At this pace you'll get there in {date}",
+  "@financePotsPaceProjected": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "financePotsPaceStalled": "Not growing lately. Add money to get going.",
+  "financePotsSavingsGoalTitle": "Savings goal",
+  "financePotDetailInThisMonth": "In this month",
+  "financePotDetailOutThisMonth": "Out this month",
+  "financePotDetailMonthlyPace": "Monthly pace (90 days)",
+  "financePotDetailWithdrawal": "Withdrawal",
   "financeRecurringApplyDue": "Apply due now",
   "financeRecurringApplied": "{count, plural, =1{Applied 1 due entry.} other{Applied {count} due entries.}}",
   "@financeRecurringApplied": {
@@ -19953,6 +20192,73 @@
   "financeReportsTopMerchants": "Top merchants",
   "financeReportsMonthByMonth": "Month by month",
   "financeReportsYearNotStarted": "This year hasn't started yet.",
+  "financeReportsNoEntriesTitle": "Nothing booked in {period}",
+  "@financeReportsNoEntriesTitle": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "financeReportsNoEntriesBody": "Add a transaction or import a bank statement and this report fills itself in.",
+  "financeReportsJumpTo": "Go to {period}",
+  "@financeReportsJumpTo": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "financeReportsRatePoints": "{delta} pts vs {period}",
+  "@financeReportsRatePoints": {
+    "placeholders": {
+      "delta": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "financeReportsSpendingPace": "Spending pace",
+  "financeReportsPaceMonth": "Running total by day, against the month before.",
+  "financeReportsPaceYear": "Running total by month, against the year before.",
+  "financeReportsProjected": "On pace for {amount}",
+  "@financeReportsProjected": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "financeReportsPerDay": "{amount} a day",
+  "@financeReportsPerDay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "financeReportsLargestExpenses": "Largest expenses",
+  "financeReportsIncomeSources": "Income sources",
+  "financeReportsExpenseCount": "{count, plural, =1{1 expense} other{{count} expenses}}",
+  "@financeReportsExpenseCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "financeReportsMoreCount": "{count, plural, =1{1 more} other{{count} more}}",
+  "@financeReportsMoreCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "financeReportsTapMonth": "Tap a month to open it.",
+  "financeReportsProjection": "Projection",
   "financeReconTitle": "Statement reconciliation",
   "financeReconEndBeforeStart": "The closing date must be on or after the start date.",
   "financeReconInvalidBalances": "Enter valid opening and closing balances in euros.",
@@ -26884,5 +27190,333 @@
     }
   },
   "iconPngUnreadable": "Couldn't read that file.",
-  "assistantProjectIconChange": "Change icon"
+  "assistantProjectIconChange": "Change icon",
+  "financeRecurringIncomeMonthly": "Income / month",
+  "financeRecurringCostsMonthly": "Fixed costs / month",
+  "financeRecurringToPotsMonthly": "To pots / month",
+  "financeRecurringLeftOver": "Left over / month",
+  "financeRecurringLeftOverHint": "Free to spend after fixed costs and saving",
+  "financeRecurringLeftOverShort": "Fixed costs and saving exceed fixed income",
+  "financeRecurringPerYear": "{amount} a year",
+  "@financeRecurringPerYear": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "financeRecurringPerMonth": "{amount} / month",
+  "@financeRecurringPerMonth": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "financeRecurringCostShare": "{percent}% of fixed income",
+  "@financeRecurringCostShare": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "financeRecurringPercentRulesExtra": "{count, plural, =1{+ 1 percentage rule} other{+ {count} percentage rules}}",
+  "@financeRecurringPercentRulesExtra": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "financeRecurringSkipped": "Skipped the next \"{name}\".",
+  "@financeRecurringSkipped": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "financeRecurringSkipNext": "Skip next",
+  "financeRecurringDeleteTitle": "Delete \"{name}\"?",
+  "@financeRecurringDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "financeRecurringDeleteBody": "Entries it already booked stay in your transactions.",
+  "financeRecurringEditEntry": "Edit recurring entry",
+  "financeRecurringEditRule": "Edit distribution rule",
+  "financeRecurringNextDue": "Next due date",
+  "financeRecurringFilterAll": "All",
+  "financeRecurringFilterCosts": "Costs",
+  "financeRecurringFilterIncome": "Income",
+  "financeRecurringFilterBills": "Bills",
+  "financeRecurringFilterPaused": "Paused",
+  "financeRecurringNoMatches": "Nothing matches this filter.",
+  "financeRecurringBillTag": "BILL",
+  "financeRecurringPausedTag": "PAUSED",
+  "financeRecurringNextOn": "Next {date} · {relative}",
+  "@financeRecurringNextOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "relative": {
+        "type": "String"
+      }
+    }
+  },
+  "financeRecurringOfMainBalance": "of main balance",
+  "financeRecurringComingUp": "Coming up",
+  "financeRecurringNext30Days": "Next 30 days",
+  "financeRecurringComingUpEmpty": "Nothing scheduled in the next 30 days.",
+  "financeRecurringApplyDueCount": "{count, plural, =1{Book 1 due} other{Book {count} due}}",
+  "@financeRecurringApplyDueCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "financeRecurringShowMore": "Show {count} more",
+  "@financeRecurringShowMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "financeRecurringShowLess": "Show less",
+  "financeRecurringIn": "In",
+  "financeRecurringOut": "Out",
+  "financeRecurringNet": "Net",
+  "financeRecurringToday": "Today",
+  "financeRecurringTomorrow": "Tomorrow",
+  "financeRecurringWhereCostsGo": "Where fixed costs go",
+  "financeRecurringNoCosts": "Add a fixed cost to see the breakdown.",
+  "financeRecurringUncategorized": "Uncategorized",
+  "homeAddSheetSubtitle": "Pick a tile to add it. You can move and resize it afterwards.",
+  "homeAddSheetNoMatches": "No tiles match that search.",
+  "homeTileCategoryMoney": "Money",
+  "homeTileCategoryEveryday": "Everyday",
+  "homeTileCategoryShortcuts": "Shortcuts",
+  "homeTileCategoryGames": "Games",
+  "homeTileCategoryDeveloper": "Developer & AI",
+  "homeTileCalendar": "Calendar",
+  "homeTileCountdown": "Countdown",
+  "homeTileSticky": "Sticky note",
+  "homeTileTimeProgress": "Time progress",
+  "homeTileStopwatch": "Stopwatch",
+  "homeTileRecentNotes": "Recent notes",
+  "homeTilePotGoals": "Pot goals",
+  "homeTileTopSpending": "Where it went",
+  "homeTileUpcomingBills": "Upcoming bills",
+  "homeTileCashFlow": "Cash flow",
+  "homeTileDescIncome": "Everything that came in this month.",
+  "homeTileDescSpending": "Everything that went out this month.",
+  "homeTileDescPots": "The total you’ve set aside in pots.",
+  "homeTileDescInvestments": "Your portfolio’s value today.",
+  "homeTileDescShortcut": "A big button to one of luma’s pages.",
+  "homeTileDescRecentActivity": "Your latest transactions at a glance.",
+  "homeTileDescFinance": "Available balance, pots and total cash.",
+  "homeTileDescNote": "Keep one note on the dashboard, checklists included.",
+  "homeTileDescPlugin": "Open an installed plugin in one click.",
+  "homeTileDescMinecraft": "Launch a Minecraft instance straight from home.",
+  "homeTileDescErrands": "Tick off today’s errands.",
+  "homeTileDescStocks": "A price chart for one ticker.",
+  "homeTileDescSteamGame": "Watch a Steam game’s price.",
+  "homeTileDescCs2Skin": "Follow a CS2 skin’s market price.",
+  "homeTileDescCs2Graph": "Your tracked CS2 skins over time.",
+  "homeTileDescGithubGraph": "Your GitHub contribution graph.",
+  "homeTileDescGithubIssues": "Open issues for a repository.",
+  "homeTileDescAiUsage": "How much of your AI allowance is left.",
+  "homeTileDescCalculator": "Quick sums without leaving home.",
+  "homeTileDescClock": "The time and today’s date.",
+  "homeTileDescTimer": "A focus timer that rings when time’s up.",
+  "homeTileDescQuickLinks": "A row of chips to jump around luma.",
+  "homeTileDescCalendar": "This month, with today marked.",
+  "homeTileDescCountdown": "Days left until a date that matters.",
+  "homeTileDescSticky": "A quick bit of text, right on the dashboard.",
+  "homeTileDescTimeProgress": "How far through the day, week, month and year you are.",
+  "homeTileDescStopwatch": "Time anything, with laps.",
+  "homeTileDescRecentNotes": "Your most recently edited notes.",
+  "homeTileDescPotGoals": "Progress towards each pot’s savings goal.",
+  "homeTileDescTopSpending": "This month’s spending by category.",
+  "homeTileDescUpcomingBills": "Recurring payments coming up next.",
+  "homeTileDescCashFlow": "Money in against money out, the last six months.",
+  "homeCountdownPickDate": "When is it?",
+  "homeCountdownLabelInput": "What are you counting down to?",
+  "homeCountdownDaysLeft": "{count, plural, =1{day to go} other{days to go}}",
+  "@homeCountdownDaysLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCountdownDaysAgo": "{count, plural, =1{day ago} other{days ago}}",
+  "@homeCountdownDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCountdownToday": "It’s today!",
+  "homeCountdownEmpty": "Pick a date in this tile’s settings.",
+  "homeStickyInput": "Sticky note",
+  "homeStickyEmpty": "Write something in this tile’s settings.",
+  "homeProgressDay": "Today",
+  "homeProgressWeek": "This week",
+  "homeProgressMonth": "This month",
+  "homeProgressYear": "This year",
+  "homeStopwatchLap": "Lap",
+  "homeStopwatchLapNumber": "Lap {number}",
+  "@homeStopwatchLapNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "homeRecentNotesEmpty": "No notes yet.",
+  "homePotGoalsEmpty": "Give a pot a savings goal to see it here.",
+  "homePotGoalProgress": "{saved} of {goal}",
+  "@homePotGoalProgress": {
+    "placeholders": {
+      "saved": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "homeTopSpendingEmpty": "Nothing spent yet this month.",
+  "homeTopSpendingUncategorized": "Uncategorised",
+  "homeBillsEmpty": "No recurring payments coming up.",
+  "homeBillDueIn": "{count, plural, =0{Due today} =1{Due tomorrow} other{Due in {count} days}}",
+  "@homeBillDueIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeBillOverdue": "Overdue",
+  "homeCashFlowIn": "In",
+  "homeCashFlowOut": "Out",
+  "mailAccounts": "Accounts",
+  "mailAddAccount": "Add account",
+  "mailAdvanced": "Server settings",
+  "mailAlwaysLoadImages": "Always from this sender",
+  "mailAppPasswordHint": "{provider} needs an app password here, not your normal password.",
+  "@mailAppPasswordHint": {"placeholders":{"provider":{"type":"String"}}},
+  "mailAttach": "Attach file",
+  "mailAttachmentsTooLarge": "Attachments are limited to 25 MB per message.",
+  "mailBcc": "Bcc",
+  "mailCancel": "Cancel",
+  "mailCc": "Cc",
+  "mailCreateAppPassword": "Create one",
+  "mailDate": "Date",
+  "mailDelete": "Delete",
+  "mailDeleted": "Message deleted",
+  "mailDirectNote": "Mail goes straight between this device and your provider, never through luma.",
+  "mailDiscard": "Discard",
+  "mailDiscardTitle": "Discard this message?",
+  "mailDisplayName": "Your name",
+  "mailEmail": "Email address",
+  "mailEmptyFolder": "Nothing here",
+  "mailEncryptedOnly": "luma only connects over encrypted connections: IMAP on port 993, SMTP on 465 or 587 with STARTTLS.",
+  "mailErrorAuth": "Your provider refused this password. Gmail, iCloud and Yahoo need an app password instead of your normal one.",
+  "mailErrorConnection": "Couldn't reach the mail server over a secure connection. Check your internet connection and the server settings.",
+  "mailErrorInvalidEmail": "Enter a valid email address.",
+  "mailErrorRequired": "Fill in this field.",
+  "mailErrorServer": "The mail server refused the request: {detail}",
+  "@mailErrorServer": {"placeholders":{"detail":{"type":"String"}}},
+  "mailFlag": "Flag",
+  "mailFolderArchive": "Archive",
+  "mailFolderDrafts": "Drafts",
+  "mailFolderInbox": "Inbox",
+  "mailFolderJunk": "Junk",
+  "mailFolderSent": "Sent",
+  "mailFolderTrash": "Trash",
+  "mailForward": "Forward",
+  "mailForwardHeader": "---------- Forwarded message ----------",
+  "mailFrom": "From",
+  "mailImagesBlocked": "{count, plural, =1{1 picture was blocked to protect your privacy.} other{{count} pictures were blocked to protect your privacy.}}",
+  "@mailImagesBlocked": {"placeholders":{"count":{"type":"int"}}},
+  "mailImapServer": "Incoming server (IMAP)",
+  "mailInvalidAddresses": "These addresses don't look right: {list}",
+  "@mailInvalidAddresses": {"placeholders":{"list":{"type":"String"}}},
+  "mailLoadFailed": "Couldn't load this message.",
+  "mailLoadImages": "Load pictures",
+  "mailLoadOlder": "Load older messages",
+  "mailLock": "Lock",
+  "mailLockedOffline": "Couldn't reach your mail server, so this mailbox stays locked. It opens as soon as your provider can check your password again.",
+  "mailLockedSubtitle": "This mailbox stays locked until your provider accepts your password on this device.",
+  "mailLockedTitle": "Sign in to open {email}",
+  "@mailLockedTitle": {"placeholders":{"email":{"type":"String"}}},
+  "mailMarkRead": "Mark as read",
+  "mailMarkUnread": "Mark as unread",
+  "mailMessageHint": "Write your message",
+  "mailNewMail": "New mail",
+  "mailNoRecipients": "Add at least one recipient.",
+  "mailNoSelection": "Select a message to read it",
+  "mailNoSubject": "(no subject)",
+  "mailOpen": "Open",
+  "mailOpenLinkBody": "This link goes to:",
+  "mailOpenLinkTitle": "Open this link?",
+  "mailOpenLinkWarning": "Check the address. A mail can show one link and lead somewhere else.",
+  "mailPassword": "Password",
+  "mailPort": "Port",
+  "mailRefresh": "Refresh",
+  "mailRemember": "Remember password on this device",
+  "mailRememberHint": "It never leaves this device, and your provider still checks it every time luma starts.",
+  "mailRemove": "Remove",
+  "mailRemoveAccount": "Remove from this device",
+  "mailRemoveAccountConfirm": "Remove {email} from this device? Its cached mail and saved password are deleted here. Your mailbox and your other devices are not affected.",
+  "@mailRemoveAccountConfirm": {"placeholders":{"email":{"type":"String"}}},
+  "mailReply": "Reply",
+  "mailReplyAll": "Reply all",
+  "mailReplyHeader": "On {date}, {sender} wrote:",
+  "@mailReplyHeader": {"placeholders":{"date":{"type":"String"},"sender":{"type":"String"}}},
+  "mailReplyToLabel": "Reply to",
+  "mailRiskyAttachmentBody": "{name} is a file type that can change your device when you open it. Only save it if you trust the sender and expected this file.",
+  "@mailRiskyAttachmentBody": {"placeholders":{"name":{"type":"String"}}},
+  "mailRiskyAttachmentTitle": "This file can run code",
+  "mailSaveAnyway": "Save anyway",
+  "mailSaveAttachment": "Save",
+  "mailSaveFailed": "Couldn't save the attachment.",
+  "mailSaved": "Saved to {path}",
+  "@mailSaved": {"placeholders":{"path":{"type":"String"}}},
+  "mailSend": "Send",
+  "mailSendFailed": "Couldn't send: {detail}",
+  "@mailSendFailed": {"placeholders":{"detail":{"type":"String"}}},
+  "mailSending": "Sending…",
+  "mailSent": "Sent",
+  "mailShowCcBcc": "Cc/Bcc",
+  "mailSignIn": "Sign in",
+  "mailSignInSubtitle": "luma connects straight to your mail provider. Your password stays on this device, and every device has to sign in on its own.",
+  "mailSignInTitle": "Sign in to your mail",
+  "mailSigningIn": "Signing in…",
+  "mailSmtpServer": "Outgoing server (SMTP)",
+  "mailSubject": "Subject",
+  "mailTo": "To",
+  "mailTryAgain": "Try again",
+  "mailUnflag": "Remove flag",
+  "mailUnknownSender": "Unknown sender",
+  "mailUsername": "Username",
+  "mailProviderOther": "Other",
+  "mailGmailAppPasswordSteps": "Gmail needs an app password: turn on 2-Step Verification in your Google Account, then create one and paste it here. Spaces don't matter.",
+  "mailMicrosoftHint": "Outlook signs in on Microsoft's own page. luma never sees your Microsoft password, only permission to read and send your mail.",
+  "mailMicrosoftNotConfigured": "Microsoft sign-in isn't set up in this build of luma yet.",
+  "mailSignInMicrosoft": "Sign in with Microsoft",
+  "mailMicrosoftDialogBody": "Open Microsoft's sign-in page, enter this code and approve luma. This window carries on by itself once you have.",
+  "mailMicrosoftCopyAndOpen": "Copy code and open Microsoft",
+  "mailMicrosoftWaiting": "Waiting for you to approve luma…",
+  "mailMicrosoftCancelled": "Sign-in was cancelled, declined or the code ran out. Try again to get a new code."
 }

@@ -52,6 +52,7 @@ import '../features/plugins/installed/free_sketch/free_sketch_page.dart';
 import '../features/plugins/installed/school/school_page.dart';
 import '../features/plugins/installed/secure_chat/secure_chat_page.dart';
 import '../features/plugins/installed/sftp/sftp_page.dart';
+import '../features/plugins/installed/mail/ui/mail_page.dart';
 import '../features/plugins/installed/airline_tycoon/airline_tycoon_page.dart';
 import '../features/plugins/installed/server_tycoon/server_tycoon_page.dart';
 import '../features/plugins/installed/space_colony/space_colony_page.dart';
@@ -166,6 +167,10 @@ class _AppShellState extends State<AppShell> {
 
   Future<void> _openFromHomeWidget(String pluginId) async {
     if (!mounted) return;
+    if (pluginId == 'assistant') {
+      _selectFixed(kAssistantSectionIndex);
+      return;
+    }
     final repo = PluginScope.of(context);
     final installed =
         kGrantedOnlyPlugins.containsKey(pluginId) ||
@@ -1000,6 +1005,7 @@ class _AppShellState extends State<AppShell> {
     'monitor-simulation' => const MonitorSimulationPage(),
     'secure-chat' => const SecureChatPage(),
     'sftp' => const SftpPage(),
+    'mail' => const MailPage(),
     'recipe-book' => const RecipeBookPage(),
     'team-clipboard' => const TeamClipboardPage(),
     'worth-counter' => const WorthCounterPage(),

@@ -555,15 +555,46 @@ String benchmarkDisplayName(String modelName, String effort) {
 /// The app's vendor key for [modelId] on [upstream], or '' to let the app
 /// work it out from the name. OpenRouter ids carry it as their first
 /// segment (`x-ai/grok-5`); it only counts when the app knows the company.
+/// Ollama serves open models from many companies under names like
+/// `qwen3-coder:480b`, so the company comes from the name's family.
 String benchmarkVendorFor(
     AiUpstream upstream, String modelId, Set<String> known) {
   final String key = switch (upstream) {
     AiUpstream.google => 'google',
     AiUpstream.mistral => 'mistralai',
+    AiUpstream.openai => 'openai',
+    AiUpstream.ollama => _ollamaVendorOf(modelId),
     AiUpstream.openrouter =>
       modelId.contains('/') ? modelId.substring(0, modelId.indexOf('/')) : '',
   };
   return known.contains(key) ? key : '';
+}
+
+const _ollamaFamilies = {
+  'gpt-oss': 'openai',
+  'qwen': 'qwen',
+  'deepseek': 'deepseek',
+  'kimi': 'moonshotai',
+  'glm': 'z-ai',
+  'minimax': 'minimax',
+  'gemma': 'google',
+  'gemini': 'google',
+  'llama': 'meta-llama',
+  'mistral': 'mistralai',
+  'ministral': 'mistralai',
+  'devstral': 'mistralai',
+  'magistral': 'mistralai',
+  'phi': 'microsoft',
+  'cogito': 'deepcogito',
+  'nemotron': 'nvidia',
+};
+
+String _ollamaVendorOf(String modelId) {
+  final name = modelId.toLowerCase();
+  for (final e in _ollamaFamilies.entries) {
+    if (name.startsWith(e.key)) return e.value;
+  }
+  return '';
 }
 
 /// The id slug the upload dialog derives from a model name, matching its
@@ -872,4 +903,87 @@ String? readBenchmarkBatch(Map batch, ChatStreamAccumulator acc) {
   acc.addCompletion(body);
   batchUsage();
   return null;
+}
+
+/// The chat models in a `/v1/models` (OpenAI, Ollama) or `/api/tags`
+/// (Ollama's own shape) reply, sorted, for the Add benchmark dialog.
+///
+/// OpenAI lists every model the key can see, most of which can't answer a
+/// chat completion: speech, images, embeddings, moderation, and the ones
+/// only its Responses API serves (`-pro`, codex, deep research). Those are
+/// dropped, and so is a dated snapshot when its undated alias is listed.
+List<String> benchmarkUpstreamModelIds(AiUpstream upstream, Object? decoded) {
+  final ids = <String>{};
+  if (decoded is Map) {
+    for (final m in [
+      if (decoded['data'] is List) ...decoded['data'] as List,
+      if (decoded['models'] is List) ...decoded['models'] as List,
+    ]) {
+      if (m is! Map) continue;
+      final id = m['id'] ?? m['model'] ?? m['name'];
+      if (id is String && isValidAiModelId(id)) ids.add(id);
+    }
+  }
+  if (upstream == AiUpstream.openai) {
+    ids.retainWhere(_isOpenAiChatModel);
+    final dated = RegExp(r'-\d{4}-\d{2}-\d{2}$');
+    ids.removeWhere(
+        (id) => dated.hasMatch(id) && ids.contains(id.replaceFirst(dated, '')));
+  }
+  return ids.toList()..sort();
+}
+
+bool _isOpenAiChatModel(String id) {
+  if (!RegExp(r'^(gpt-|o\d|chatgpt-)').hasMatch(id)) return false;
+  const notChat = [
+    'audio', 'realtime', 'tts', 'transcribe', 'image', 'search', 'embedding',
+    'moderation', 'instruct', 'codex', 'deep-research', 'computer-use',
+  ];
+  if (notChat.any(id.contains)) return false;
+  return !RegExp(r'-pro($|-)').hasMatch(id);
+}
+
+/// Whether a run of [modelId] on [upstream]'s key costs nothing, for the
+/// Add benchmark dialog, which lists only free models on these keys until
+/// "Show paid models" is on. Null means the key has no free/paid split in
+/// the dialog (OpenRouter shows its own prices).
+///
+/// None of these providers says so in its model list, so each rule follows
+/// the provider's published free offer:
+/// - Google AI Studio: the free tier covers Flash, Flash-Lite and Gemma;
+///   Pro models (and image/video output) have no free quota.
+/// - Mistral: the free Experiment plan leaves out the frontier models, the
+///   Large and Medium lines.
+/// - OpenAI: no free tier; the mini/nano models are the ones the daily
+///   complimentary tokens for shared traffic cover comfortably (2.5M+ a
+///   day, against 250k for the full-size models).
+/// - Ollama Cloud: the free plan covers "a set of starter models" it
+///   doesn't name, so models up to 120B parameters count as starter ones.
+bool? benchmarkModelIsFree(AiUpstream upstream, String modelId) {
+  final id = modelId.toLowerCase();
+  switch (upstream) {
+    case AiUpstream.openrouter:
+      return null;
+    case AiUpstream.google:
+      return !RegExp(r'(^|[-_])(pro|ultra)([-_]|$)|imagen|veo|image')
+          .hasMatch(id);
+    case AiUpstream.mistral:
+      return !RegExp(r'(^|-)(large|medium)(-|$)').hasMatch(id);
+    case AiUpstream.openai:
+      return RegExp(r'(^|-)(mini|nano)(-|$)').hasMatch(id);
+    case AiUpstream.ollama:
+      final size = _ollamaBillions(id);
+      return size != null && size <= 120;
+  }
+}
+
+/// The parameter count in an Ollama tag, in billions: `gpt-oss:120b` → 120,
+/// `kimi-k2:1t` → 1000, `qwen3-coder:480b-cloud` → 480. Null when the tag
+/// doesn't say.
+double? _ollamaBillions(String id) {
+  final m = RegExp(r'[:\-_](\d+(?:\.\d+)?)([bt])(?![a-z0-9.])').allMatches(id);
+  if (m.isEmpty) return null;
+  final last = m.last;
+  final n = double.parse(last.group(1)!);
+  return last.group(2) == 't' ? n * 1000 : n;
 }
