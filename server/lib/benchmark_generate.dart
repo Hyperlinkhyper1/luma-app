@@ -977,7 +977,12 @@ List<(String, String?)> azureFoundryDeploymentsFrom(Object? decoded,
 /// name in lower case. Azure counts a request's prompt plus its whole
 /// `max_tokens` against that quota up front and refuses one that doesn't
 /// fit, so a run on these is capped to fit within one minute's allowance.
-const kAzureDeploymentTokensPerMinute = {'kimi-k2.6': 20000};
+const kAzureDeploymentTokensPerMinute = {
+  'kimi-k2.6': 20000,
+  'kimi-k2.5': 20000,
+  'deepseek-v3.2-speciale': 20000,
+  'cohere-command-a': 20000,
+};
 
 /// The output cap a run of [deployment] on Azure may ask for: [requested],
 /// lowered so the prompt (estimated at three characters a token) plus the
