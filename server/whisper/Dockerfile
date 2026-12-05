@@ -4,8 +4,11 @@
 # The model is downloaded and converted while the image builds, so the
 # running container needs no internet: it sits on an internal-only compose
 # network that only luma-sync can reach.
+#
+# Bookworm, not the default trixie: trixie's glibc 2.41 refuses to load
+# ctranslate2 4.5.0's library, which asks for an executable stack.
 
-FROM python:3.12-slim AS convert
+FROM python:3.12-slim-bookworm AS convert
 ARG WHISPER_MODEL=openai/whisper-large-v3-turbo
 RUN pip install --no-cache-dir \
         --extra-index-url https://download.pytorch.org/whl/cpu \
@@ -17,8 +20,8 @@ RUN ct2-transformers-converter --model "${WHISPER_MODEL}" \
         --quantization int8 \
     && rm -rf /root/.cache/huggingface
 
-FROM python:3.12-slim
-RUN pip install --no-cache-dir faster-whisper==1.1.1 \
+FROM python:3.12-slim-bookworm
+RUN pip install --no-cache-dir faster-whisper==1.1.1 ctranslate2==4.5.0 \
     && groupadd --gid 10002 whisper \
     && useradd --uid 10002 --gid whisper --no-create-home whisper
 COPY --from=convert /models/whisper /models/whisper
