@@ -26,6 +26,8 @@ class BenchmarkRepairSettings {
       if (tokens is int && validOutputTokens(tokens)) {
         maxOutputTokens = tokens;
       }
+      final workers = raw['workers'];
+      if (workers is int && validWorkers(workers)) repairWorkers = workers;
     } catch (_) {
       route = null;
       acceptedPrice = null;
@@ -43,7 +45,13 @@ class BenchmarkRepairSettings {
   static bool validLimit(double value) =>
       value.isFinite && value > 0 && value <= 10;
 
+  /// How many scenes "Repair all" repairs side by side.
+  int repairWorkers = kDefaultRepairWorkers;
+
   static bool validOutputTokens(int value) => value >= 512 && value <= 200000;
+
+  static bool validWorkers(int value) =>
+      value >= kMinRepairWorkers && value <= kMaxRepairWorkers;
 
   Future<void> save(AiModeRoute selected, AiPrice price, double limit,
       [int? outputTokens]) async {
@@ -54,19 +62,47 @@ class BenchmarkRepairSettings {
     if (!validOutputTokens(tokens)) {
       throw ArgumentError('The output token limit is not valid.');
     }
-    await atomicWriteString(
-        _file.path,
-        jsonEncode({
-          'route': selected.toJson(),
-          'acceptedPrice': price.toJson(),
-          'maxCostUsd': limit,
-          'maxOutputTokens': tokens,
-        }));
+    await _write(
+        route: selected,
+        price: price,
+        limit: limit,
+        tokens: tokens,
+        workers: repairWorkers);
     route = selected;
     acceptedPrice = price;
     maxCostUsd = limit;
     maxOutputTokens = tokens;
   }
+
+  /// Applies from the next "Repair all"; a run already going keeps its count.
+  Future<void> setWorkers(int n) async {
+    if (!validWorkers(n)) {
+      throw ArgumentError('The repair worker count is not valid.');
+    }
+    await _write(
+        route: route,
+        price: acceptedPrice,
+        limit: maxCostUsd,
+        tokens: maxOutputTokens,
+        workers: n);
+    repairWorkers = n;
+  }
+
+  Future<void> _write(
+          {required AiModeRoute? route,
+          required AiPrice? price,
+          required double limit,
+          required int tokens,
+          required int workers}) =>
+      atomicWriteString(
+          _file.path,
+          jsonEncode({
+            if (route != null) 'route': route.toJson(),
+            if (price != null) 'acceptedPrice': price.toJson(),
+            'maxCostUsd': limit,
+            'maxOutputTokens': tokens,
+            'workers': workers,
+          }));
 }
 
 bool completeRepairPrice(AiPrice? price) =>
@@ -80,6 +116,11 @@ bool completeRepairPrice(AiPrice? price) =>
 /// The most output a repair may ask for, however much the limit would buy.
 /// Reasoning counts against it; the price limit stays the real bound.
 const kRepairMaxOutputTokens = 16384;
+
+/// How many repairs "Repair all" may run side by side.
+const kMinRepairWorkers = 1;
+const kMaxRepairWorkers = 16;
+const kDefaultRepairWorkers = 3;
 
 /// How much a model may reason, in characters, before it has written a word
 /// of its answer. A repair is a small patch: a model still thinking past this
@@ -135,8 +176,7 @@ String? _hiddenOverridden(String source, String error) {
 /// prose quoted inside a string is left alone; an apostrophe between two
 /// letters (don’t) stays typographic either way, since it is inside a string.
 String? straightenCodeQuotes(String source) {
-  final blocks = RegExp(
-      r'(<(script|style)\b[^>]*>)([\s\S]*?)(</\2\s*>)',
+  final blocks = RegExp(r'(<(script|style)\b[^>]*>)([\s\S]*?)(</\2\s*>)',
       caseSensitive: false);
   final opener = RegExp(r'[(\[{,=:?+]\s*[‘“]');
   final closer = RegExp(r'[’”]\s*[)\]},;:+]');
@@ -663,7 +703,8 @@ String repairUserMessage(Map<String, Object?> facts, String html) =>
   // Text copied out of errorLines arrives JSON-escaped (`\"`, `\\`).
   if (found.isEmpty && before.contains(r'\')) {
     try {
-      final unescaped = jsonDecode('"${before.replaceAll('\n', r'\n').replaceAll('\r', r'\r').replaceAll('\t', r'\t')}"');
+      final unescaped = jsonDecode(
+          '"${before.replaceAll('\n', r'\n').replaceAll('\r', r'\r').replaceAll('\t', r'\t')}"');
       if (unescaped is String && unescaped != before) {
         return _locateEdit(source, unescaped);
       }
@@ -932,10 +973,22 @@ Map _normalizeEdit(Map edit) {
 
   return {
     'before': pick(const [
-      'before', 'search', 'find', 'old', 'old_string', 'oldText', 'original'
+      'before',
+      'search',
+      'find',
+      'old',
+      'old_string',
+      'oldText',
+      'original'
     ]),
     'after': pick(const [
-      'after', 'replace', 'replacement', 'new', 'new_string', 'newText', 'text'
+      'after',
+      'replace',
+      'replacement',
+      'new',
+      'new_string',
+      'newText',
+      'text'
     ]),
     'startLine': pick(const ['startLine', 'start_line', 'start', 'from']),
     'endLine': pick(const ['endLine', 'end_line', 'end', 'to']),
@@ -1116,8 +1169,8 @@ class BenchmarkRepairJob {
 /// after those is left alone, so the run always ends and its cost is bounded
 /// by the scene count times the per-scene limit.
 class BenchmarkRepairAll {
-  /// How many repairs run side by side.
-  static const workers = 3;
+  /// How many repairs this run has side by side, fixed when it starts.
+  int workers = kDefaultRepairWorkers;
 
   bool running = false;
   bool stopped = false;
@@ -1130,7 +1183,9 @@ class BenchmarkRepairAll {
   /// renderer's own list resets as repaired scenes re-render).
   final List<({String id, String diagnostic})> queue = [];
 
-  void begin(Iterable<({String id, String diagnostic})> scenes) {
+  void begin(Iterable<({String id, String diagnostic})> scenes,
+      {int workers = kDefaultRepairWorkers}) {
+    this.workers = workers;
     queue
       ..clear()
       ..addAll(scenes);

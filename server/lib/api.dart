@@ -6185,22 +6185,41 @@ class Api {
         'workers': previewRenders.workers,
         'min': kMinPreviewWorkers,
         'max': kMaxPreviewWorkers,
+        'repairWorkers': benchmarkRepairSettings.repairWorkers,
+        'repairMin': kMinRepairWorkers,
+        'repairMax': kMaxRepairWorkers,
       });
 
+  /// Saves the render worker count, the repair worker count, or both; each
+  /// key is optional, but at least one must be sent.
   Future<Response> _adminBannerSettingsSave(Request request) async {
     if (!_sameOrigin(request)) {
       return errorResponse(403, 'bad_origin', 'Cross-origin request rejected.');
     }
     final body = await Api._readJson(request);
     final workers = body['workers'];
-    if (workers is! int || !PreviewRenderService.validWorkers(workers)) {
+    final repairWorkers = body['repairWorkers'];
+    if (workers == null && repairWorkers == null ||
+        workers != null &&
+            (workers is! int || !PreviewRenderService.validWorkers(workers))) {
       return errorResponse(400, 'bad_workers',
           'Workers must be a whole number from $kMinPreviewWorkers to $kMaxPreviewWorkers.');
     }
-    await previewRenders.setWorkers(workers);
+    if (repairWorkers != null &&
+        (repairWorkers is! int ||
+            !BenchmarkRepairSettings.validWorkers(repairWorkers))) {
+      return errorResponse(400, 'bad_repair_workers',
+          'Repair workers must be a whole number from $kMinRepairWorkers to $kMaxRepairWorkers.');
+    }
+    if (workers is int) await previewRenders.setWorkers(workers);
+    if (repairWorkers is int) {
+      await benchmarkRepairSettings.setWorkers(repairWorkers);
+    }
     return jsonResponse(200, {
-      'workers': workers,
+      'workers': previewRenders.workers,
+      'repairWorkers': benchmarkRepairSettings.repairWorkers,
       'running': previewRenders.status.running,
+      'repairRunning': benchmarkRepairAll.running,
     });
   }
 
@@ -16979,6 +16998,8 @@ window.lumaAskReason = function (form, message) {
       <h3 class="bn-dlg-sec">Speed</h3>
       <label class="bn-field">Render workers<input id="bnWorkers" class="bn-input" type="number" min="1" max="6" step="1" value="2" required></label>
       <p class="muted">Scenes rendered side by side, each in a browser of its own. More is faster only while the GPU has room; if banners come out dark or blank, lower it. Applies to the next render.</p>
+      <label class="bn-field">Repair workers<input id="bnRepairWorkers" class="bn-input" type="number" min="1" max="16" step="1" value="3" required></label>
+      <p class="muted">Scenes Repair all fixes side by side, each one its own model call. More finishes sooner but spends the same per scene; free models may rate-limit you. Applies to the next Repair all.</p>
       <div><button id="bnWorkersSave" type="submit" class="btn btn-primary">Save workers</button></div>
       <div id="bnWorkersNote" role="status" class="muted"></div>
     </form>
@@ -17090,14 +17111,23 @@ window.lumaAskReason = function (form, message) {
       workersInput.min = result.body.min;
       workersInput.max = result.body.max;
       workersInput.value = result.body.workers;
+      repairWorkersInput.min = result.body.repairMin;
+      repairWorkersInput.max = result.body.repairMax;
+      repairWorkersInput.value = result.body.repairWorkers;
       workersNote.textContent = '';
     } catch (e) { workersNote.textContent = 'Could not load the worker count.'; }
   }
+  const repairWorkersInput = $('bnRepairWorkers');
   $('bnWorkersForm').addEventListener('submit', async (event) => {
     event.preventDefault();
     const n = Number(workersInput.value);
     if (!Number.isInteger(n) || n < Number(workersInput.min) || n > Number(workersInput.max)) {
-      workersNote.textContent = 'Use a whole number from ' + workersInput.min + ' to ' + workersInput.max + '.';
+      workersNote.textContent = 'Render workers: use a whole number from ' + workersInput.min + ' to ' + workersInput.max + '.';
+      return;
+    }
+    const r = Number(repairWorkersInput.value);
+    if (!Number.isInteger(r) || r < Number(repairWorkersInput.min) || r > Number(repairWorkersInput.max)) {
+      workersNote.textContent = 'Repair workers: use a whole number from ' + repairWorkersInput.min + ' to ' + repairWorkersInput.max + '.';
       return;
     }
     $('bnWorkersSave').disabled = true;
@@ -17105,11 +17135,13 @@ window.lumaAskReason = function (form, message) {
     try {
       const result = await json('/admin/benchmark-banners/settings', {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ workers: n }),
+        body: JSON.stringify({ workers: n, repairWorkers: r }),
       });
       if (!result.ok) throw new Error(result.body.message || 'Could not save.');
-      workersNote.textContent = 'Saved: ' + n + (n === 1 ? ' worker' : ' workers')
-        + (result.body.running ? ' — takes effect on the next render.' : '.');
+      const busy = result.body.running || result.body.repairRunning;
+      workersNote.textContent = 'Saved: ' + n + ' render, ' + r + ' repair'
+        + (r === 1 ? ' worker' : ' workers')
+        + (busy ? ' — takes effect on the next run.' : '.');
     } catch (e) { workersNote.textContent = e.message; }
     finally { $('bnWorkersSave').disabled = false; }
   });

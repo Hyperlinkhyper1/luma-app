@@ -229,7 +229,7 @@ extension BenchmarkRepairApi on Api {
   }
 
   /// Repairs every scene that failed in the last render,
-  /// [BenchmarkRepairAll.workers] at a time, each with the attempts (and the
+  /// [BenchmarkRepairSettings.repairWorkers] at a time, each with the attempts (and the
   /// per-scene cost limit) a single repair gets.
   Future<Response> _adminRepairAll(Request request) async {
     if (!_sameOrigin(request))
@@ -252,12 +252,13 @@ extension BenchmarkRepairApi on Api {
       return errorResponse(409, 'no_failures',
           'No failed scenes to repair. Render the banners first; repairs need a recorded render error.');
     }
-    benchmarkRepairAll.begin(failed);
+    benchmarkRepairAll.begin(failed,
+        workers: benchmarkRepairSettings.repairWorkers);
     unawaited(_runRepairAll());
     return jsonResponse(202, {
       'started': true,
       'count': failed.length,
-      'workers': BenchmarkRepairAll.workers,
+      'workers': benchmarkRepairAll.workers,
     });
   }
 
@@ -295,7 +296,7 @@ extension BenchmarkRepairApi on Api {
 
     try {
       await Future.wait([
-        for (var i = 0; i < BenchmarkRepairAll.workers; i++) worker(),
+        for (var i = 0; i < all.workers; i++) worker(),
       ]);
     } finally {
       all.end();
@@ -450,9 +451,9 @@ extension BenchmarkRepairApi on Api {
             await _callRepairModel(route, body, acc,
                 onBatchStatus: (status) => job.detail =
                     '${attempt == 1 ? '' : 'Attempt $attempt of $kRepairMaxAttempts: '}'
-                    'waiting on the OpenRouter batch '
-                    '(${status.replaceAll('_', ' ')}); batches can take up '
-                    'to 24 hours…');
+                        'waiting on the OpenRouter batch '
+                        '(${status.replaceAll('_', ' ')}); batches can take up '
+                        'to 24 hours…');
           } catch (e, st) {
             thrown = e;
             trace = st;
@@ -656,8 +657,8 @@ extension BenchmarkRepairApi on Api {
   }
 
   /// Exactly one request, with no automatic retry, fallback, tools or chat history.
-  Future<void> _callRepairModel(AiModeRoute route, Map<String, dynamic> body,
-      ChatStreamAccumulator acc,
+  Future<void> _callRepairModel(
+      AiModeRoute route, Map<String, dynamic> body, ChatStreamAccumulator acc,
       {void Function(String status)? onBatchStatus}) async {
     if (benchmarkRepairCall != null) {
       return benchmarkRepairCall!(route, body, acc);
@@ -736,14 +737,14 @@ extension BenchmarkRepairApi on Api {
       ..remove('stream')
       ..remove('stream_options');
     // OpenRouter stream-parses the submit and wants `requests` last.
-    final (submitted, created) = await _openRouterBatchCall('POST', '/batches',
-        body: {
-          'endpoint': '/v1/chat/completions',
-          'model': benchmarkBatchBaseModel(route.model),
-          'requests': [
-            {'custom_id': 'repair', 'body': request},
-          ],
-        });
+    final (submitted, created) =
+        await _openRouterBatchCall('POST', '/batches', body: {
+      'endpoint': '/v1/chat/completions',
+      'model': benchmarkBatchBaseModel(route.model),
+      'requests': [
+        {'custom_id': 'repair', 'body': request},
+      ],
+    });
     final id = created is Map ? created['id'] : null;
     if (submitted == 0) throw HttpException('$created');
     if ((submitted != HttpStatus.ok && submitted != HttpStatus.accepted) ||
@@ -765,12 +766,10 @@ extension BenchmarkRepairApi on Api {
       await Future<void>.delayed(wait);
       wait = const Duration(seconds: 30);
       if (DateTime.now().isAfter(deadline)) {
-        throw RepairTimeout(
-            'The batch $id still was not done after 26 hours.',
+        throw RepairTimeout('The batch $id still was not done after 26 hours.',
             idle: false);
       }
-      final (status, batch) =
-          await _openRouterBatchCall('GET', '/batches/$id');
+      final (status, batch) = await _openRouterBatchCall('GET', '/batches/$id');
       final missing =
           status == HttpStatus.notFound || status == HttpStatus.gone;
       if (missing && !seen && DateTime.now().isBefore(graceUntil)) continue;

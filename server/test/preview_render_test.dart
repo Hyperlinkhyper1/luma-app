@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:luma_sync_server/ai_benchmark_store.dart';
 import 'package:luma_sync_server/ai_model_catalog.dart';
 import 'package:luma_sync_server/ai_usage_store.dart';
+import 'package:luma_sync_server/benchmark_repair.dart';
 import 'package:luma_sync_server/api.dart';
 import 'package:luma_sync_server/chat_store.dart';
 import 'package:luma_sync_server/family_store.dart';
@@ -710,6 +711,32 @@ void main() {
       expect(
           (await call('GET', '/admin/benchmark-banners/settings'))['workers'],
           3);
+    });
+
+    test('the repair worker count is saved apart from render workers',
+        () async {
+      final before = await call('GET', '/admin/benchmark-banners/settings');
+      expect(before['repairWorkers'], kDefaultRepairWorkers);
+      expect(before['repairMax'], kMaxRepairWorkers);
+      final saved = await call('PUT', '/admin/benchmark-banners/settings',
+          body: {'repairWorkers': 8}, fromDashboard: true);
+      expect(saved['httpStatus'], 200);
+      final after = await call('GET', '/admin/benchmark-banners/settings');
+      expect(after['repairWorkers'], 8);
+      expect(after['workers'], before['workers']);
+      for (final bad in [0, kMaxRepairWorkers + 1, 2.5, 'six']) {
+        final result = await call('PUT', '/admin/benchmark-banners/settings',
+            body: {'repairWorkers': bad}, fromDashboard: true);
+        expect(result['httpStatus'], 400, reason: '$bad');
+      }
+      expect(
+          (await call('PUT', '/admin/benchmark-banners/settings',
+              body: <String, dynamic>{}, fromDashboard: true))['httpStatus'],
+          400);
+      expect(
+          (await call(
+              'GET', '/admin/benchmark-banners/settings'))['repairWorkers'],
+          8);
     });
 
     test('needs the admin key', () async {
