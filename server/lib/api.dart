@@ -6218,10 +6218,14 @@ class Api {
         'workers': previewRenders.workers,
         'min': kMinPreviewWorkers,
         'max': kMaxPreviewWorkers,
+        'checks': previewRenders.checks,
+        'checksMin': kMinRepairChecks,
+        'checksMax': kMaxRepairChecks,
       });
 
-  /// Saves the render worker count. Repair workers are set per repair model,
-  /// in the repair settings.
+  /// Saves the render worker count and how many repaired scenes are checked
+  /// at once. Repair workers are set per repair model, in the repair
+  /// settings.
   Future<Response> _adminBannerSettingsSave(Request request) async {
     if (!_sameOrigin(request)) {
       return errorResponse(403, 'bad_origin', 'Cross-origin request rejected.');
@@ -6232,9 +6236,17 @@ class Api {
       return errorResponse(400, 'bad_workers',
           'Workers must be a whole number from $kMinPreviewWorkers to $kMaxPreviewWorkers.');
     }
+    final checks = body['checks'];
+    if (checks != null &&
+        (checks is! int || !PreviewRenderService.validChecks(checks))) {
+      return errorResponse(400, 'bad_checks',
+          'Repair checks must be a whole number from $kMinRepairChecks to $kMaxRepairChecks.');
+    }
     await previewRenders.setWorkers(workers);
+    if (checks is int) await previewRenders.setChecks(checks);
     return jsonResponse(200, {
       'workers': previewRenders.workers,
+      'checks': previewRenders.checks,
       'running': previewRenders.status.running,
     });
   }
@@ -17130,8 +17142,10 @@ window.lumaAskReason = function (form, message) {
       <h3 class="bn-dlg-sec">Speed</h3>
       <label class="bn-field">Render workers<input id="bnWorkers" class="bn-input" type="number" min="1" max="6" step="1" value="2" required></label>
       <p class="muted">Scenes rendered side by side, each in a browser of its own. More is faster only while the GPU has room; if banners come out dark or blank, lower it. Applies to the next render.</p>
+      <label class="bn-field">Repair checks<input id="bnChecks" class="bn-input" type="number" min="1" max="4" step="1" value="2" required></label>
+      <p class="muted">Repaired scenes test-rendered side by side before they replace the live test. Every repair waits here for its turn, so this sets how fast Repair all goes far more than the repair workers do. The isolated renderer runs two at a time unless LUMA_RENDERER_CONCURRENCY says otherwise; going above that only queues inside it. Applies at once.</p>
       <p class="muted">Repair workers are set per repair model, below.</p>
-      <div><button id="bnWorkersSave" type="submit" class="btn btn-primary">Save workers</button></div>
+      <div><button id="bnWorkersSave" type="submit" class="btn btn-primary">Save speed</button></div>
       <div id="bnWorkersNote" role="status" class="muted"></div>
     </form>
     <hr class="bn-rule" style="margin:4px 22px 0">
@@ -17299,6 +17313,7 @@ window.lumaAskReason = function (form, message) {
   });
   const workersInput = $('bnWorkers');
   const workersNote = $('bnWorkersNote');
+  const checksInput = $('bnChecks');
   async function loadWorkers() {
     try {
       const result = await json('/admin/benchmark-banners/settings');
@@ -17306,8 +17321,13 @@ window.lumaAskReason = function (form, message) {
       workersInput.min = result.body.min;
       workersInput.max = result.body.max;
       workersInput.value = result.body.workers;
+      if (result.body.checks != null) {
+        checksInput.min = result.body.checksMin;
+        checksInput.max = result.body.checksMax;
+        checksInput.value = result.body.checks;
+      }
       workersNote.textContent = '';
-    } catch (e) { workersNote.textContent = 'Could not load the worker count.'; }
+    } catch (e) { workersNote.textContent = 'Could not load the speed settings.'; }
   }
   $('bnWorkersForm').addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -17316,16 +17336,22 @@ window.lumaAskReason = function (form, message) {
       workersNote.textContent = 'Render workers: use a whole number from ' + workersInput.min + ' to ' + workersInput.max + '.';
       return;
     }
+    const c = Number(checksInput.value);
+    if (!Number.isInteger(c) || c < Number(checksInput.min) || c > Number(checksInput.max)) {
+      workersNote.textContent = 'Repair checks: use a whole number from ' + checksInput.min + ' to ' + checksInput.max + '.';
+      return;
+    }
     $('bnWorkersSave').disabled = true;
     workersNote.textContent = 'Saving…';
     try {
       const result = await json('/admin/benchmark-banners/settings', {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ workers: n }),
+        body: JSON.stringify({ workers: n, checks: c }),
       });
       if (!result.ok) throw new Error(result.body.message || 'Could not save.');
       workersNote.textContent = 'Saved: ' + n + ' render' + (n === 1 ? ' worker' : ' workers')
-        + (result.body.running ? ' — takes effect on the next run.' : '.');
+        + (result.body.running ? ' (takes effect on the next run)' : '')
+        + ', ' + c + ' repair ' + (c === 1 ? 'check' : 'checks') + ' at once.';
     } catch (e) { workersNote.textContent = e.message; }
     finally { $('bnWorkersSave').disabled = false; }
   });

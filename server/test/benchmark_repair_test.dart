@@ -484,11 +484,19 @@ const s = "y";
         throwsFormatException);
   });
 
-  test('candidate renders take turns instead of sharing the GPU', () async {
+  test('candidate renders run up to the check limit, the rest take turns',
+      () async {
     final dir = await Directory.systemTemp.createTemp('repair_render_turns');
+    const ids = [
+      'pagoda_one',
+      'pagoda_two',
+      'pagoda_three',
+      'pagoda_four',
+      'pagoda_five'
+    ];
     try {
       final store = await AiBenchmarkStore.open(dir.path);
-      for (final id in ['pagoda_one', 'pagoda_two', 'pagoda_three']) {
+      for (final id in ids) {
         await store.saveUpload(
             kind: 'pagoda',
             id: id,
@@ -518,12 +526,28 @@ const s = "y";
             return process;
           });
       final bytes = utf8.encode(original.replaceFirst('broken()', 'fixed()'));
-      final results = await Future.wait([
-        for (final id in ['pagoda_one', 'pagoda_two', 'pagoda_three'])
-          service.validateRepair(id, bytes),
-      ]);
-      expect(results, everyElement(isNull));
+      Future<List<String?>> checkAll() => Future.wait([
+            for (final id in ids) service.validateRepair(id, bytes),
+          ]);
+
+      expect(service.checks, kDefaultRepairChecks);
+      expect(await checkAll(), everyElement(isNull));
+      expect(most, kDefaultRepairChecks);
+
+      most = 0;
+      await service.setChecks(1);
+      expect(await checkAll(), everyElement(isNull));
       expect(most, 1);
+
+      most = 0;
+      await service.setChecks(3);
+      expect(await checkAll(), everyElement(isNull));
+      expect(most, 3);
+
+      await service.setWorkers(4);
+      final reread = PreviewRenderService(dataDir: dir.path);
+      expect((reread.workers, reread.checks), (4, 3));
+      expect(() => service.setChecks(kMaxRepairChecks + 1), throwsArgumentError);
     } finally {
       await dir.delete(recursive: true);
     }

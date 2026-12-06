@@ -6,6 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { NoWebGlError, launchRenderBrowser } from './render_browser.mjs';
+
 const toolDir = path.dirname(fileURLToPath(import.meta.url));
 const maxBody = 128 * 1024 * 1024;
 const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -91,21 +93,136 @@ export function reapOrphans({ table = processTable(), self = process.pid } = {})
 // but unusable), so later renders try that one first.
 let knownBackend = null;
 
-export async function renderWithProcess(scene, signal) {
+// What a render script or browser started here gets as its environment:
+// nothing of the service's own, and a config and cache under [scratch].
+const isolatedEnv = (scratch) => ({
+  PATH: process.platform === 'win32' ? process.env.PATH : '/usr/local/bin:/usr/bin:/bin',
+  ...(process.platform === 'win32' ? { SystemRoot: process.env.SystemRoot } : {}),
+  HOME: os.tmpdir(), TMPDIR: os.tmpdir(), TEMP: os.tmpdir(), TMP: os.tmpdir(),
+  XDG_CONFIG_HOME: path.join(scratch, 'config'), XDG_CACHE_HOME: path.join(scratch, 'cache'),
+});
+
+// Kills [pid] and everything under it. Chromium starts detached, in a
+// process group of its own, so killing a parent never reaches it.
+function killTree(pid) {
+  if (!pid) return;
+  if (process.platform !== 'linux') {
+    killQuietly(pid);
+    return;
+  }
+  const tree = descendants(processTable(), pid);
+  try { process.kill(-pid, 'SIGKILL'); } catch { /* Already exited. */ }
+  killQuietly(pid);
+  for (const p of tree) killQuietly(p);
+}
+
+// A cold Chromium plus its WebGL probe costs seconds before a scene even
+// loads, on every render. The service keeps finished browsers warm instead
+// and hands one to the next render, which runs each scene in an incognito
+// context of its own. A browser goes back only when its render ended
+// cleanly; one that was killed, crashed or timed out is closed, as is one
+// that has served [maxRenders] scenes or sat unused for [idleMs]. The
+// render slots bound how many are ever out at once.
+export function createBrowserPool({ launch, maxRenders = 25, idleMs = 5 * 60 * 1000 } = {}) {
+  const idle = [];
+  const close = (entry) => {
+    clearTimeout(entry.timer);
+    return Promise.resolve(entry.close()).catch(() => {});
+  };
+  return {
+    get idle() { return idle.length; },
+    async take() {
+      while (idle.length > 0) {
+        const entry = idle.pop();
+        clearTimeout(entry.timer);
+        if (entry.browser.connected) return entry;
+        await close(entry);
+      }
+      return { ...(await launch()), renders: 0 };
+    },
+    give(entry, healthy) {
+      entry.renders++;
+      if (!healthy || !entry.browser.connected || entry.renders >= maxRenders) {
+        void close(entry);
+        return;
+      }
+      entry.timer = setTimeout(() => {
+        const i = idle.indexOf(entry);
+        if (i >= 0) idle.splice(i, 1);
+        void close(entry);
+      }, idleMs);
+      entry.timer.unref?.();
+      idle.push(entry);
+    },
+    async closeAll() {
+      await Promise.all(idle.splice(0).map(close));
+    },
+  };
+}
+
+export async function launchWarmBrowser() {
+  const scratch = await fs.mkdtemp(path.join(os.tmpdir(), 'luma_browser_'));
+  try {
+    const started = await launchRenderBrowser({
+      chromium: process.env.LUMA_CHROMIUM_BIN ?? '/usr/bin/chromium',
+      preferred: knownBackend,
+      env: isolatedEnv(scratch),
+    });
+    knownBackend = started.backend.key;
+    const pid = started.browser.process()?.pid;
+    // Banner renders must never slow down the machine; the browser's own
+    // renderer processes inherit this.
+    try { os.setPriority(pid, os.constants.priority.PRIORITY_LOW); } catch { /* Not permitted here. */ }
+    return {
+      browser: started.browser,
+      label: `${started.backend.name} · ${started.gl}`,
+      close: async () => {
+        await Promise.race([started.browser.close().catch(() => {}),
+          new Promise((r) => setTimeout(r, 10000).unref())]);
+        killTree(pid);
+        await fs.rm(scratch, { recursive: true, force: true });
+      },
+    };
+  } catch (e) {
+    if (e instanceof NoWebGlError) knownBackend = null;
+    await fs.rm(scratch, { recursive: true, force: true });
+    throw e;
+  }
+}
+
+let sharedPool;
+
+// The service's warm browsers; null when LUMA_RENDERER_WARM_BROWSERS=0
+// asks for a cold browser per render, as before.
+export function renderBrowserPool() {
+  if (process.env.LUMA_RENDERER_WARM_BROWSERS === '0') return null;
+  return (sharedPool ??= createBrowserPool({ launch: launchWarmBrowser }));
+}
+
+export async function closeRenderBrowsers() {
+  await sharedPool?.closeAll();
+}
+
+export async function renderWithProcess(scene, signal, { pool = renderBrowserPool() } = {}) {
   const scratch = await fs.mkdtemp(path.join(os.tmpdir(), 'luma_renderer_'));
   let child;
-  const kill = () => {
-    if (!child?.pid) return;
-    if (process.platform !== 'linux') {
-      try { child.kill('SIGKILL'); } catch { /* Already exited. */ }
-      return;
-    }
-    const tree = descendants(processTable(), child.pid);
-    try { process.kill(-child.pid, 'SIGKILL'); } catch { /* Already exited. */ }
-    for (const pid of tree) killQuietly(pid);
-  };
-  const timeout = setTimeout(kill, 9 * 60 * 1000);
+  const kill = () => killTree(child?.pid);
+  // Killed before it finished on its own: whatever it had open in a warm
+  // browser is still running there, so that browser is not reused.
+  let cut = false;
+  const stop = () => { cut = true; kill(); };
+  const timeout = setTimeout(stop, 9 * 60 * 1000);
+  let warm = null;
+  let clean = false;
   try {
+    if (pool) {
+      // Without one (no WebGL, a launch that failed) the render script
+      // launches its own and reports why, as it always did.
+      warm = await pool.take().catch((e) => {
+        console.error(`No warm browser for ${scene.id}: ${String(e).split('\n')[0]}`);
+        return null;
+      });
+    }
     await fs.mkdir(path.join(scratch, 'scenes'));
     await fs.writeFile(path.join(scratch, 'scenes', `${scene.id}.${scene.kind === 'cathedral' ? 'glb' : 'html'}`), scene.scene);
     await fs.writeFile(path.join(scratch, 'manifest.json'), JSON.stringify({ benchmarks: [{ id: scene.id, kind: scene.kind }] }));
@@ -115,26 +232,26 @@ export async function renderWithProcess(scene, signal) {
     }
     child = spawn(process.execPath, [path.join(toolDir, 'render_previews.mjs'), '--root', scratch,
       '--out', path.join(scratch, 'previews'), '--ids', scene.id, '--jobs', '1',
-      '--chromium-bin', process.env.LUMA_CHROMIUM_BIN ?? '/usr/bin/chromium',
-      ...(knownBackend ? ['--backend', knownBackend] : []),
+      ...(warm
+        ? ['--browser-ws', warm.browser.wsEndpoint()]
+        : ['--chromium-bin', process.env.LUMA_CHROMIUM_BIN ?? '/usr/bin/chromium',
+          ...(knownBackend ? ['--backend', knownBackend] : [])]),
       ...(process.env.LUMA_PREVIEW_MAX_FPS ? ['--max-fps', process.env.LUMA_PREVIEW_MAX_FPS] : [])], {
       detached: process.platform === 'linux',
-      env: { PATH: process.platform === 'win32' ? process.env.PATH : '/usr/local/bin:/usr/bin:/bin',
-        ...(process.platform === 'win32' ? { SystemRoot: process.env.SystemRoot } : {}),
-        HOME: os.tmpdir(), TMPDIR: os.tmpdir(), TEMP: os.tmpdir(), TMP: os.tmpdir(),
-        XDG_CONFIG_HOME: path.join(scratch, 'config'), XDG_CACHE_HOME: path.join(scratch, 'cache') },
+      env: isolatedEnv(scratch),
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';
     const capture = (chunk) => { output = (output + chunk.toString('utf8')).slice(-32000); };
     child.stdout.on('data', capture);
     child.stderr.on('data', capture);
-    signal.addEventListener('abort', kill, { once: true });
-    if (signal.aborted) kill();
+    signal.addEventListener('abort', stop, { once: true });
+    if (signal.aborted) stop();
     const code = await new Promise((resolve, reject) => {
       child.once('error', reject);
       child.once('close', resolve);
     });
+    clean = code === 0 && !cut && !signal.aborted;
     if (signal.aborted) throw new Error('Render cancelled.');
     knownBackend = /^BACKEND ([a-z0-9-]+)$/m.exec(output)?.[1] ?? knownBackend;
     if (code === 3) knownBackend = null;
@@ -143,13 +260,14 @@ export async function renderWithProcess(scene, signal) {
       throw new SceneRenderError(output.split(/\r?\n/).find((line) => line.startsWith(`FAIL ${scene.id}:`)) ?? 'Renderer failed.');
     }
     const png = await fs.readFile(path.join(scratch, 'previews', `${scene.id}.png`));
-    return { png, backend: /^RENDERER (.+)$/m.exec(output)?.[1] ?? 'isolated Chromium',
+    return { png, backend: /^RENDERER (.+)$/m.exec(output)?.[1] ?? warm?.label ?? 'isolated Chromium',
       detail: output.split(/\r?\n/).filter((line) => line.startsWith(`NOTE ${scene.id} `))
         .map((line) => line.slice(`NOTE ${scene.id} `.length)).filter((line) => !line.startsWith('source:')).join(' · ') };
   } finally {
     clearTimeout(timeout);
-    signal.removeEventListener('abort', kill);
+    signal.removeEventListener('abort', stop);
     kill();
+    if (warm) pool.give(warm, clean);
     await fs.rm(scratch, { recursive: true, force: true });
   }
 }
@@ -302,6 +420,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     };
     sweep();
     setInterval(sweep, 30000).unref();
+  }
+  for (const signal of ['SIGTERM', 'SIGINT']) {
+    process.once(signal, () => { closeRenderBrowsers().finally(() => process.exit(0)); });
   }
   createRendererServer().listen(Number(process.env.PORT ?? 8081), '0.0.0.0', () => console.log('Isolated renderer listening.'));
 }

@@ -4,7 +4,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { browserNetworkArgs, isolatePage, sceneUrl, vendorBody, vendorResource } from '../tool/renderer_network.mjs';
-import { createRendererServer, createSlots, defaultRenderSlots, renderWithProcess, runLuauWithProcess, validateScene } from '../tool/renderer_service.mjs';
+import { closeRenderBrowsers, createBrowserPool, createRendererServer, launchWarmBrowser, createSlots, defaultRenderSlots, renderWithProcess, runLuauWithProcess, validateScene } from '../tool/renderer_service.mjs';
 
 test('container syscall profile keeps default denial and supports glibc thread fallback', async () => {
   const profile = JSON.parse(await fs.readFile(new URL('../renderer-seccomp.json', import.meta.url), 'utf8'));
@@ -188,6 +188,7 @@ test('isolated renderer service produces a real PNG through its HTTP contract',
       if (original === undefined) delete process.env.LUMA_CHROMIUM_BIN;
       else process.env.LUMA_CHROMIUM_BIN = original;
     });
+    t.after(closeRenderBrowsers);
     const server = createRendererServer({ render: renderWithProcess });
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     t.after(() => new Promise((r) => { server.closeAllConnections(); server.close(r); }));
@@ -234,6 +235,7 @@ camera.position.z = 5;
 renderer.render(scene, camera);
 document.getElementById('loader').classList.add('ready');
 </script>`);
+    t.after(closeRenderBrowsers);
     const { png } = await renderWithProcess({ id: 'motherboard_pcb_faded_loader',
       kind: 'motherboard_pcb', scene }, AbortSignal.timeout(45000));
     assert.equal(png.subarray(1, 4).toString(), 'PNG');
@@ -270,4 +272,71 @@ test('luau runs execute under lute with a timeout',
     assert.match(failed.stderr + failed.stdout, /broken fish/);
     const slow = await runLuauWithProcess('while true do end', signal, { lute, timeoutMs: 1500 });
     assert.equal(slow.code, -1);
+  });
+
+test('warm browsers are reused after clean renders and replaced after anything else', async () => {
+  const launched = [];
+  const closed = [];
+  const pool = createBrowserPool({ maxRenders: 3, idleMs: 30, launch: async () => {
+    const entry = { browser: { connected: true }, label: 'fake', close: () => { closed.push(entry); } };
+    launched.push(entry);
+    return entry;
+  } });
+  const first = await pool.take();
+  pool.give(first, true);
+  assert.equal(pool.idle, 1);
+  const again = await pool.take();
+  assert.equal(again.browser, first.browser, 'a clean render hands its browser on');
+  pool.give(again, false);
+  assert.equal(closed.length, 1, 'a killed or failed render closes its browser');
+  const fresh = await pool.take();
+  assert.equal(launched.length, 2);
+  fresh.browser.connected = false;
+  pool.give(fresh, true);
+  assert.equal(closed.length, 2, 'a crashed browser is never handed on');
+  const worn = await pool.take();
+  pool.give(worn, true);
+  pool.give(await pool.take(), true);
+  pool.give(await pool.take(), true);
+  assert.equal(closed.length, 3, 'a browser is retired after maxRenders scenes');
+  pool.give(await pool.take(), true);
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(pool.idle, 0, 'an idle browser is closed after idleMs');
+  assert.equal(closed.length, 4);
+  const a = await pool.take();
+  const b = await pool.take();
+  assert.notEqual(a.browser, b.browser, 'two renders at once never share a browser');
+  pool.give(a, true);
+  pool.give(b, true);
+  await pool.closeAll();
+  assert.equal(pool.idle, 0);
+  assert.equal(closed.length, 6);
+});
+
+test('a warm browser renders scene after scene without one leaking into the next',
+  { skip: !process.env.LUMA_TEST_CHROMIUM, timeout: 120000 }, async (t) => {
+    const original = process.env.LUMA_CHROMIUM_BIN;
+    process.env.LUMA_CHROMIUM_BIN = process.env.LUMA_TEST_CHROMIUM;
+    let launches = 0;
+    const pool = createBrowserPool({ launch: () => { launches++; return launchWarmBrowser(); } });
+    t.after(async () => {
+      await pool.closeAll();
+      if (original === undefined) delete process.env.LUMA_CHROMIUM_BIN;
+      else process.env.LUMA_CHROMIUM_BIN = original;
+    });
+    const page = (script) => Buffer.from('<!doctype html><style>body{margin:0;background:#fff;font:80px sans-serif}'
+      + 'header{background:#239475;padding:80px}section{background:#c5982d;padding:60px}</style>'
+      + `<header>Warm browser</header><section>Second scene</section><script>${script}</script>`);
+    const render = (id, script) => renderWithProcess({ id, kind: 'website_landing_page', scene: page(script) },
+      AbortSignal.timeout(60000), { pool });
+    // Leaves something behind on the origin every scene shares.
+    const first = await render('website_landing_page_warm_one', "localStorage.setItem('left', '1');");
+    assert.equal(first.png.subarray(1, 4).toString(), 'PNG');
+    assert.equal(pool.idle, 1);
+    // Blanks itself, which fails the render, if it can see what the last left.
+    const second = await render('website_landing_page_warm_two',
+      "if (localStorage.getItem('left')) document.body.replaceChildren();");
+    assert.equal(second.png.subarray(1, 4).toString(), 'PNG');
+    assert.equal(launches, 1, 'the second render reused the first one\'s browser');
+    assert.match(second.backend, /·/);
   });

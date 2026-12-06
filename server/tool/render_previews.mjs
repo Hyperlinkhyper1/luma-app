@@ -10,7 +10,8 @@ import puppeteer from 'puppeteer-core';
 
 import { installShotControl } from './shot_control.mjs';
 import { benchmarkSceneFile } from './benchmark_scene_file.mjs';
-import { browserNetworkArgs, isolatePage, sceneUrl } from './renderer_network.mjs';
+import { isolatePage, sceneUrl } from './renderer_network.mjs';
+import { H, NoWebGlError, W, launchRenderBrowser } from './render_browser.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -47,6 +48,10 @@ const execFileAsync = promisify(execFile);
 // back to SwiftShader on the CPU otherwise; --gpu off forces software.
 // --backend <key> tries that backend first (the isolated renderer passes the
 // one the last render settled on, so it is not re-probed every time).
+// --browser-ws <endpoint> renders in an already running browser instead of
+// launching one (the isolated renderer keeps a few warm): one scene at a
+// time, each in a fresh incognito context, and the browser is left running.
+// A browser lost mid-run exits with code 4 so its owner replaces it.
 // --max-fps N (default 20, or $LUMA_PREVIEW_MAX_FPS; 0 for no cap) caps how
 // often a non-Pagoda scene may draw; Pagoda scenes are capped by
 // shot_control.
@@ -56,9 +61,7 @@ const execFileAsync = promisify(execFile);
 // renders, and one `RENDERER <backend>` and `BACKEND <key>` line; the server
 // follows progress by those lines.
 
-const W = 1120;
-const H = 700;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep =(ms) => new Promise((r) => setTimeout(r, ms));
 
 // The scene being rendered, so the shooting helpers can report how far in
 // they are without threading the id through every call. Scenes can render
@@ -741,49 +744,6 @@ async function shootPc(page) {
   await sleep(2000);
 }
 
-// Chromium flags per WebGL backend, best first. A GPU backend is only kept
-// when a probe page actually gets a hardware WebGL context from it.
-function backends() {
-  const gpu = (arg('gpu', 'auto') || 'auto').toLowerCase();
-  const software = { name: 'software', key: 'swiftshader', args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] };
-  if (gpu === 'off' || gpu === '0' || gpu === 'false') return [software];
-  const hardware = ['--ignore-gpu-blocklist', '--enable-gpu-rasterization'];
-  let list;
-  if (process.platform === 'win32') {
-    list = [{ name: 'gpu', key: 'd3d11', args: [...hardware, '--use-angle=d3d11'] }, software];
-  } else if (process.platform === 'linux' && !fs.existsSync('/dev/dri')) {
-    return [software];
-  } else {
-    list = [
-      { name: 'gpu', key: 'gl-egl', args: [...hardware, '--use-gl=angle', '--use-angle=gl-egl'] },
-      { name: 'gpu', key: 'vulkan', args: [...hardware, '--use-angle=vulkan', '--enable-features=Vulkan', '--disable-vulkan-surface'] },
-      software,
-    ];
-  }
-  // Each probe is a whole Chromium launch; the one that worked last time
-  // goes first, the rest stay behind it in case it no longer does.
-  const preferred = list.findIndex((b) => b.key === arg('backend'));
-  if (preferred > 0) list.unshift(...list.splice(preferred, 1));
-  return list;
-}
-
-// The WebGL renderer string a blank page gets, or null without WebGL.
-async function probeWebGl(browser) {
-  const page = await browser.newPage();
-  try {
-    return await page.evaluate(() => {
-      const gl = document.createElement('canvas').getContext('webgl');
-      if (!gl) return null;
-      const info = gl.getExtension('WEBGL_debug_renderer_info');
-      return String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-    });
-  } finally {
-    await page.close().catch(() => {});
-  }
-}
-
-const softwareGl = /swiftshader|llvmpipe|softpipe|software/i;
-
 function readManifest(dirs) {
   for (const dir of dirs) {
     const file = path.join(dir, 'manifest.json');
@@ -1070,59 +1030,44 @@ async function main() {
     console.log('nothing to capture');
     return;
   }
-  const chromium = await findChromium(arg('chromium-bin'));
-  if (!chromium) {
-    console.error('no headless Chromium found (tried $CHROMIUM_BIN, PATH and well-known paths)');
-    process.exit(2);
-  }
-  console.log(`capturing ${ids.length} scenes with ${chromium}, one at a time`);
   await fs.promises.mkdir(outDir, { recursive: true });
 
-  const launchWith = (backend) => puppeteer.launch({
-    executablePath: chromium,
-    headless: true,
-    protocolTimeout: 300000,
-    args: [
-      `--window-size=${W},${H}`,
-      '--force-device-scale-factor=1',
-      ...browserNetworkArgs,
-      '--disable-dev-shm-usage',
-      '--mute-audio',
-      '--disable-background-timer-throttling',
-      '--disable-renderer-backgrounding',
-      '--disable-backgrounding-occluded-windows',
-      '--renderer-process-limit=1',
-      ...backend.args,
-    ],
-  });
-  // Settle on the first backend that gives the scenes a working WebGL.
-  let chosen = null;
-  let browser = null;
-  for (const backend of backends()) {
-    let b = null;
+  // A warm browser someone else owns: render in it, never close it.
+  const wsEndpoint = arg('browser-ws');
+  let browser;
+  let launch;
+  if (wsEndpoint) {
     try {
-      b = await launchWith(backend);
-      const gl = await probeWebGl(b);
-      if (gl && (backend.name === 'software' || !softwareGl.test(gl))) {
-        chosen = backend;
-        browser = b;
-        console.log(`RENDERER ${backend.name} · ${gl}`);
-        console.log(`BACKEND ${backend.key}`);
-        break;
-      }
-      console.log(`  ${backend.name} backend ${backend.args.at(-1)} unusable: ${gl ? `software fallback (${gl})` : 'no WebGL'}`);
+      browser = await puppeteer.connect({ browserWSEndpoint: wsEndpoint, protocolTimeout: 300000, defaultViewport: null });
     } catch (e) {
-      console.log(`  ${backend.name} backend ${backend.args.at(-1)} failed to launch: ${String(e).trim().slice(0, 2000).replace(/\n+/g, '\n    ')}`);
+      console.error(`could not reach the shared browser: ${String(e).split('\n')[0]}`);
+      process.exit(4);
     }
-    await b?.close().catch(() => {});
+    launch = async () => { throw new Error('the shared browser was lost'); };
+    console.log(`capturing ${ids.length} scenes in a shared browser`);
+  } else {
+    const chromium = await findChromium(arg('chromium-bin'));
+    if (!chromium) {
+      console.error('no headless Chromium found (tried $CHROMIUM_BIN, PATH and well-known paths)');
+      process.exit(2);
+    }
+    console.log(`capturing ${ids.length} scenes with ${chromium}, one at a time`);
+    let started;
+    try {
+      started = await launchRenderBrowser({ chromium, gpu: arg('gpu', 'auto'), preferred: arg('backend'),
+        log: (line) => console.log(line) });
+    } catch (e) {
+      if (!(e instanceof NoWebGlError)) throw e;
+      console.error(e.message);
+      process.exit(3);
+    }
+    browser = started.browser;
+    launch = started.relaunch;
+    console.log(`RENDERER ${started.backend.name} · ${started.gl}`);
+    console.log(`BACKEND ${started.backend.key}`);
   }
-  if (!browser) {
-    console.error('Chromium has no working WebGL here, not even SwiftShader — every scene would render blank.');
-    process.exit(3);
-  }
-  const launch = () => launchWith(chosen);
   const failed = [];
-  const jobs = Math.max(1, Math.min(ids.length,
+  const jobs = wsEndpoint ? 1 : Math.max(1, Math.min(ids.length,
     Number.parseInt(arg('jobs', process.env.LUMA_PREVIEW_JOBS ?? '2'), 10) || 1));
   const browsers = [browser];
   const maxFps = Number.parseFloat(arg('max-fps', process.env.LUMA_PREVIEW_MAX_FPS ?? '20'));
@@ -1140,17 +1085,27 @@ async function main() {
     const kind = kindOf(id);
     // A scene that crashes the browser takes only itself down.
     if (!worker.browser.connected) {
+      if (wsEndpoint) {
+        console.log(`FAIL ${id}: the shared browser was lost`);
+        failed.push(id);
+        return;
+      }
       await worker.browser.close().catch(() => {});
       worker.browser = await launch();
       browsers[worker.index] = worker.browser;
     }
     let page = null;
+    // In a shared browser every scene gets its own incognito context: they
+    // all load from the same origin, and nothing one leaves in storage or
+    // the cache may reach the next.
+    let context = null;
     // The first thing the scene itself complained about, so a timeout
     // says why (a CDN import that never loaded, a WebGL error) instead of
     // just what was waited for.
     let pageProblem = '';
     try {
-      page = await worker.browser.newPage();
+      if (wsEndpoint) context = await worker.browser.createBrowserContext();
+      page = await (context ?? worker.browser).newPage();
       page.lumaErrors = [];
       page.lumaConsole = [];
       // The browser's own report of an uncaught error, which (unlike the
@@ -1265,7 +1220,9 @@ async function main() {
       }
     } finally {
       if (page) await page.close().catch(() => {});
-      await sleep(1000);
+      if (context) await context.close().catch(() => {});
+      // A breather for the GPU before the next scene; none after the last.
+      if (queue.length > 0) await sleep(1000);
     }
   };
 
@@ -1281,7 +1238,12 @@ async function main() {
   try {
     await Promise.all(Array.from({ length: jobs }, (_, i) => runWorker(i)));
   } finally {
-    await Promise.all(browsers.map((b) => b.close().catch(() => {})));
+    if (wsEndpoint) {
+      if (!browser.connected) process.exitCode = 4;
+      await browser.disconnect().catch(() => {});
+    } else {
+      await Promise.all(browsers.map((b) => b.close().catch(() => {})));
+    }
   }
   console.log(`done: ${ids.length - failed.length} ok, ${failed.length} failed`);
   if (failed.length > 0) console.log('failed: ' + failed.join(', '));

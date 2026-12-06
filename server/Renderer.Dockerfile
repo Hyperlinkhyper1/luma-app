@@ -21,7 +21,7 @@ RUN apt-get update \
 WORKDIR /app/tool
 COPY tool/package.json tool/package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
-COPY tool/render_previews.mjs tool/renderer_network.mjs tool/renderer_service.mjs \
+COPY tool/render_previews.mjs tool/render_browser.mjs tool/renderer_network.mjs tool/renderer_service.mjs \
     tool/renderer_smoke.mjs tool/shot_control.mjs tool/benchmark_scene_file.mjs ./
 ENV LUMA_CHROMIUM_BIN=/usr/bin/chromium
 # Only safe where the service is init's sole child: compose's `init: true`.

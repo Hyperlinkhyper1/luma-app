@@ -12,6 +12,13 @@ const kMinPreviewWorkers = 1;
 const kMaxPreviewWorkers = 6;
 const kDefaultPreviewWorkers = 2;
 
+/// How many repaired scenes may be test-rendered side by side, and how many
+/// are by default. The default matches the isolated renderer's own slot
+/// count, so checks don't just queue up inside it.
+const kMinRepairChecks = 1;
+const kMaxRepairChecks = 4;
+const kDefaultRepairChecks = 2;
+
 /// Which banners a render job covers.
 enum PreviewRenderMode {
   /// Only scenes with no banner in either the data directory or the seed.
@@ -260,6 +267,7 @@ class PreviewRenderService {
   Process? _process;
   final Set<HttpClient> _remoteClients = {};
   int? _workers;
+  int? _checks;
 
   File get _settingsFile => File('$dataDir${Platform.pathSeparator}'
       'preview_render.json');
@@ -267,23 +275,32 @@ class PreviewRenderService {
   static bool validWorkers(int n) =>
       n >= kMinPreviewWorkers && n <= kMaxPreviewWorkers;
 
-  /// Scenes rendered side by side. The dashboard's cog sets it; each worker is
-  /// a Chromium of its own, so the right number depends on the GPU.
-  int get workers {
-    final cached = _workers;
-    if (cached != null) return cached;
-    var n = kDefaultPreviewWorkers;
+  static bool validChecks(int n) =>
+      n >= kMinRepairChecks && n <= kMaxRepairChecks;
+
+  Map<String, dynamic> _readSettings() {
     try {
       final file = _settingsFile;
       if (file.existsSync()) {
         final raw = jsonDecode(file.readAsStringSync());
-        final saved = raw is Map ? raw['workers'] : null;
-        if (saved is int && validWorkers(saved)) n = saved;
+        if (raw is Map<String, dynamic>) return raw;
       }
     } catch (_) {
-      // Unreadable settings: use the default.
+      // Unreadable settings: use the defaults.
     }
-    return _workers = n;
+    return const {};
+  }
+
+  Future<void> _writeSettings() => atomicWriteString(
+      _settingsFile.path, jsonEncode({'workers': workers, 'checks': checks}));
+
+  /// Scenes rendered side by side. The dashboard's cog sets it; each worker is
+  /// a Chromium of its own, so the right number depends on the GPU.
+  int get workers {
+    if (_workers case final cached?) return cached;
+    final saved = _readSettings()['workers'];
+    return _workers =
+        saved is int && validWorkers(saved) ? saved : kDefaultPreviewWorkers;
   }
 
   /// Applies from the next job; one already running keeps its workers.
@@ -292,8 +309,29 @@ class PreviewRenderService {
       throw ArgumentError(
           'Workers must be $kMinPreviewWorkers–$kMaxPreviewWorkers.');
     }
-    await atomicWriteString(_settingsFile.path, jsonEncode({'workers': n}));
     _workers = n;
+    await _writeSettings();
+  }
+
+  /// Repaired scenes test-rendered side by side by [validateRepair]. Set
+  /// from the same cog as [workers].
+  int get checks {
+    if (_checks case final cached?) return cached;
+    final saved = _readSettings()['checks'];
+    return _checks =
+        saved is int && validChecks(saved) ? saved : kDefaultRepairChecks;
+  }
+
+  /// Applies at once: a raised limit starts waiting checks now, a lowered
+  /// one lets the running checks finish.
+  Future<void> setChecks(int n) async {
+    if (!validChecks(n)) {
+      throw ArgumentError(
+          'Repair checks must be $kMinRepairChecks–$kMaxRepairChecks.');
+    }
+    _checks = n;
+    await _writeSettings();
+    _wakeChecks();
   }
 
   bool _loggedUnavailable = false;
@@ -337,16 +375,39 @@ class PreviewRenderService {
 
   /// Checks an on-demand repair in an isolated override directory. It cannot
   /// replace a live scene or its banner until the candidate renders.
-  Future<String?> validateRepair(String id, List<int> bytes) {
-    final result = _validations.then((_) => _validateRepairNow(id, bytes));
-    _validations = result.then<void>((_) {}, onError: (Object _) {});
-    return result;
+  ///
+  /// At most [checks] candidates render at once and the rest wait their
+  /// turn: each is a browser on the one GPU, and too many side by side time
+  /// out on slow-loading scenes that render fine alone.
+  Future<String?> validateRepair(String id, List<int> bytes) async {
+    await _acquireCheck();
+    try {
+      return await _validateRepairNow(id, bytes);
+    } finally {
+      _activeChecks--;
+      _wakeChecks();
+    }
   }
 
-  /// Candidate renders take turns. Repairs run side by side, but each
-  /// candidate launches a browser on the one GPU, and renders that share it
-  /// time out on slow-loading scenes that render fine alone.
-  static Future<void> _validations = Future<void>.value();
+  int _activeChecks = 0;
+  final List<Completer<void>> _waitingChecks = [];
+
+  Future<void> _acquireCheck() async {
+    if (_activeChecks < checks && _waitingChecks.isEmpty) {
+      _activeChecks++;
+      return;
+    }
+    final turn = Completer<void>();
+    _waitingChecks.add(turn);
+    await turn.future;
+  }
+
+  void _wakeChecks() {
+    while (_activeChecks < checks && _waitingChecks.isNotEmpty) {
+      _activeChecks++;
+      _waitingChecks.removeAt(0).complete();
+    }
+  }
 
   Future<String?> _validateRepairNow(String id, List<int> bytes) async {
     final parent = await Directory('$dataDir/benchmark_repair_checks')
