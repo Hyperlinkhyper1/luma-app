@@ -306,6 +306,7 @@ extension TeamBoardApi on Api {
       return null;
     });
     if (problem != null) return errorResponse(409, 'bad_parent', problem);
+    unawaited(teamDiscord.announce('new', entry));
     return _teamEntryResponse(201, entry, user);
   }
 
@@ -369,6 +370,7 @@ extension TeamBoardApi on Api {
     }
     final why = _teamCan(entry!, user).stageRefusal(stage);
     if (why != null) return errorResponse(403, 'forbidden', why);
+    final before = entry.stage;
     await teamBoard.mutate(() {
       switch (stage) {
         case 'idea':
@@ -391,6 +393,9 @@ extension TeamBoardApi on Api {
         ..updatedAtMs = DateTime.now().millisecondsSinceEpoch;
     });
     unawaited(teamDiscord.syncEntryState(entry));
+    if (stage != before && stage != 'idea') {
+      unawaited(teamDiscord.announce(stage, entry, actorId: user.id));
+    }
     return _teamEntryResponse(200, entry, user);
   }
 
@@ -410,12 +415,16 @@ extension TeamBoardApi on Api {
     if (closed is! bool) {
       return errorResponse(400, 'bad_request', 'Say whether to close it.');
     }
+    final wasClosed = entry.closed;
     await teamBoard.mutate(() {
       entry
         ..closed = closed
         ..updatedAtMs = DateTime.now().millisecondsSinceEpoch;
     });
     unawaited(teamDiscord.syncEntryState(entry));
+    if (closed && !wasClosed) {
+      unawaited(teamDiscord.announce('closed', entry, actorId: user.id));
+    }
     return _teamEntryResponse(200, entry, user);
   }
 

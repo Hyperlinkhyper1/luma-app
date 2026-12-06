@@ -32,6 +32,45 @@ List<String> officeQualityWarnings(OfficeDocument document, OfficeFocus focus) {
   return warnings.length > 6 ? warnings.sublist(0, 6) : warnings;
 }
 
+/// Reviews a PowerPoint deck in order, including issues between slides.
+List<String> powerPointDeckWarnings(OfficeDocument document) {
+  if (document.slides.isEmpty) return ['The deck has no slides yet.'];
+
+  final warnings = <String>[];
+  final titleIndices = <String, int>{};
+  for (final (index, slide) in document.slides.indexed) {
+    final title = _slidePlainText(
+      slide.title,
+    ).trim().replaceAll(_slideSpace, ' ').toLowerCase();
+    if (title.isNotEmpty) {
+      final previousIndex = titleIndices[title];
+      if (previousIndex != null &&
+          !_continuesBulletBuild(document.slides, index, previousIndex)) {
+        warnings.add(
+          'Slide $index repeats the title of slide $previousIndex. Give each '
+          'slide a distinct takeaway if the repetition is unintentional.',
+        );
+      }
+      titleIndices[title] = index;
+    }
+    warnings.addAll(_slideIssues(slide, index));
+  }
+  return warnings;
+}
+
+bool _continuesBulletBuild(List<OfficeSlide> slides, int index, int previous) {
+  if (index != previous + 1) return false;
+  final earlier = slides[previous].bullets;
+  final later = slides[index].bullets;
+  return earlier.isNotEmpty &&
+      later.length > earlier.length &&
+      earlier.indexed.every(
+        (item) =>
+            item.$2.text == later[item.$1].text &&
+            item.$2.level == later[item.$1].level,
+      );
+}
+
 List<String> _docWarnings(OfficeDocument document, OfficeFocus focus) {
   final warnings = <String>[];
   final blocks = document.blocks;
@@ -93,40 +132,132 @@ List<String> _docWarnings(OfficeDocument document, OfficeFocus focus) {
 }
 
 List<String> _slideWarnings(OfficeDocument document, OfficeFocus focus) {
-  final warnings = <String>[];
   final slides = document.slides;
   final last = math.min(focus.last, slides.length - 1);
-  for (var i = focus.start; i <= last; i++) {
-    final slide = slides[i];
-    if (slide.title.isEmpty && slide.bullets.isNotEmpty) {
-      warnings.add('Slide $i has no "# Title"; give it one.');
-    }
-    if (slide.title.length > 90) {
+  return [
+    for (var i = focus.start; i <= last; i++) ..._slideIssues(slides[i], i),
+  ];
+}
+
+List<String> _slideIssues(OfficeSlide slide, int index) {
+  final warnings = <String>[];
+  final layout = slide.effectiveLayout(first: index == 0);
+  final isDisplay =
+      layout == OfficeSlideLayout.cover ||
+      layout == OfficeSlideLayout.statement;
+  if (slide.title.trim().isEmpty) {
+    warnings.add('Slide $index has no "# Title". Give it a specific title.');
+  }
+  if (_slideLines(slide.title, isDisplay ? 18 : 26) > 2) {
+    warnings.add(
+      'The title of slide $index may wrap past its space. Shorten it to a '
+      'headline of at most two lines.',
+    );
+  }
+  if (_slideLines(slide.subtitle, isDisplay ? 36 : 41) > (isDisplay ? 3 : 1)) {
+    warnings.add(
+      'The subtitle of slide $index may wrap past its space. Shorten it or '
+      'move the extra context to speaker notes.',
+    );
+  }
+  if (slide.layout == OfficeSlideLayout.columns && slide.columns == null) {
+    warnings.add(
+      'Slide $index needs exactly two top-level heading bullets for columns, '
+      'each with at least one item indented by two spaces.',
+    );
+  }
+  if ((slide.layout == OfficeSlideLayout.cover ||
+          slide.layout == OfficeSlideLayout.statement) &&
+      slide.bullets.isNotEmpty) {
+    warnings.add(
+      'Slide $index uses a title-only layout with bullets. Move them to '
+      'speaker notes or select the content layout.',
+    );
+  }
+  final bodyHeight = slide.subtitle.isEmpty ? 353 : 313;
+  final columns = layout == OfficeSlideLayout.columns ? slide.columns : null;
+  if (columns != null) {
+    if (columns.any((column) => _columnHeight(column) > bodyHeight)) {
       warnings.add(
-        'The title of slide $i is ${slide.title.length} characters and will '
-        'wrap badly; keep titles under about 70.',
+        'At least one column on slide $index may overflow. Keep column '
+        'headings and items brief or split the comparison across slides.',
       );
     }
+  } else {
     if (slide.bullets.length > 7) {
       warnings.add(
-        'Slide $i has ${slide.bullets.length} bullets and will overflow; keep '
-        'it to about five or split it into two slides.',
+        'Slide $index has ${slide.bullets.length} bullets. Keep about five '
+        'or split it into two slides.',
       );
-    }
-    final long = slide.bullets.where((b) => b.text.length > 180).length;
-    if (long > 0) {
+    } else if (_bulletHeight(slide.bullets) > bodyHeight) {
       warnings.add(
-        'Slide $i has $long bullet${long == 1 ? '' : 's'} over 180 characters; '
-        'shorten them to a line or two each.',
+        'Slide $index may overflow when its bullets wrap. Shorten the text, '
+        'move supporting detail to speaker notes, or split the slide.',
       );
     }
-    if (slide.bullets.any((b) => b.level > 1) &&
-        slide.bullets.where((b) => b.level > 1).length * 2 >
-            slide.bullets.length) {
-      warnings.add('Slide $i is mostly deeply nested bullets; flatten it.');
+    if (slide.bullets.where((bullet) => bullet.level > 1).length * 2 >
+        slide.bullets.length) {
+      warnings.add('Slide $index is mostly deeply nested bullets. Flatten it.');
     }
   }
+  if ([
+    slide.title,
+    slide.subtitle,
+    ...slide.bullets.map((bullet) => bullet.text),
+  ].any(_unsupportedSlideMarkup.hasMatch)) {
+    warnings.add(
+      'Slide $index contains markup that PowerPoint will show as literal '
+      'text. Use supported slide layouts, bullets and emphasis.',
+    );
+  }
   return warnings;
+}
+
+final _unsupportedSlideMarkup = RegExp(r'^(?:!\[.*\]\(|\|.*\||```|<!--)');
+final _slideSpace = RegExp(r'\s+');
+
+String _slidePlainText(String text) =>
+    parseInline(text).map((run) => run.text).join();
+
+double _bulletHeight(Iterable<SlideBullet> bullets, {bool column = false}) =>
+    bullets.fold(0, (height, bullet) {
+      final level = column ? bullet.level - 1 : bullet.level;
+      final size = switch ((column, level == 0)) {
+        (false, true) => 20,
+        (false, false) => 17,
+        (true, true) => 18,
+        (true, false) => 16,
+      };
+      final width = (column ? 375 : 825) - 27 * level;
+      return height + 9 + size * 1.3 * _slideLines(bullet.text, width / size);
+    });
+
+double _columnHeight(List<SlideBullet> column) =>
+    22 * 1.3 * _slideLines(column.first.text, 402 / 22) +
+    _bulletHeight(column.skip(1), column: true);
+
+/// A fit estimate in em units for the export's fixed positions. Actual glyph
+/// widths vary by language and by the fonts available when the file opens.
+int _slideLines(String text, double lineCapacity) {
+  final rendered = _slidePlainText(text).trim();
+  if (rendered.isEmpty) return 0;
+  var lines = 1;
+  var used = 0.0;
+  for (final word in rendered.split(_slideSpace)) {
+    final width = word.runes.fold<double>(
+      0,
+      (width, rune) => width + (rune >= 0x2e80 ? 1 : 0.54),
+    );
+    if (used > 0 && used + 0.3 + width > lineCapacity) {
+      lines++;
+      used = 0;
+    }
+    used += (used > 0 ? 0.3 : 0) + width;
+    final extraLines = (used / lineCapacity).ceil() - 1;
+    lines += extraLines;
+    used -= extraLines * lineCapacity;
+  }
+  return lines;
 }
 
 final _numberLikeText = RegExp(

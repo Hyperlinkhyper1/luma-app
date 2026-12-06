@@ -38,14 +38,15 @@ enum NoteMargins {
   final double left;
 }
 
-/// A note's page: paper size, orientation and margins. Saved with the note,
-/// so it follows the note to every synced device.
+/// A note's paper size, orientation, margins and page numbering. The settings
+/// are saved with the note and follow it to every synced device.
 @immutable
 class NotePageSetup {
   const NotePageSetup({
     this.size = NotePaperSize.a4,
     this.landscape = false,
     this.margins = NoteMargins.normal,
+    this.showPageNumbers = false,
   });
 
   /// Screen pixels per inch at 100% zoom, the way word processors show a page.
@@ -55,6 +56,7 @@ class NotePageSetup {
   final NotePaperSize size;
   final bool landscape;
   final NoteMargins margins;
+  final bool showPageNumbers;
 
   double get widthMm => landscape ? size.heightMm : size.widthMm;
   double get heightMm => landscape ? size.widthMm : size.heightMm;
@@ -102,6 +104,7 @@ class NotePageSetup {
       size: pick(NotePaperSize.values, json['size'], NotePaperSize.a4),
       landscape: json['landscape'] == true,
       margins: pick(NoteMargins.values, json['margins'], NoteMargins.normal),
+      showPageNumbers: json['showPageNumbers'] == true,
     );
   }
 
@@ -109,16 +112,19 @@ class NotePageSetup {
     'size': size.name,
     'landscape': landscape,
     'margins': margins.name,
+    if (showPageNumbers) 'showPageNumbers': true,
   };
 
   NotePageSetup copyWith({
     NotePaperSize? size,
     bool? landscape,
     NoteMargins? margins,
+    bool? showPageNumbers,
   }) => NotePageSetup(
     size: size ?? this.size,
     landscape: landscape ?? this.landscape,
     margins: margins ?? this.margins,
+    showPageNumbers: showPageNumbers ?? this.showPageNumbers,
   );
 
   @override
@@ -126,8 +132,9 @@ class NotePageSetup {
       other is NotePageSetup &&
       other.size == size &&
       other.landscape == landscape &&
-      other.margins == margins;
+      other.margins == margins &&
+      other.showPageNumbers == showPageNumbers;
 
   @override
-  int get hashCode => Object.hash(size, landscape, margins);
+  int get hashCode => Object.hash(size, landscape, margins, showPageNumbers);
 }

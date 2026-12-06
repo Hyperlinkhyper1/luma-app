@@ -71,6 +71,7 @@ void main() {
       });
       var projects = 0;
       var artifacts = 0;
+      var routines = 0;
       int? selected;
       int? openedProject;
       final sync = _Sync();
@@ -86,6 +87,7 @@ void main() {
             onProjects: () => projects++,
             onOpenProject: (id) => openedProject = id,
             onArtifacts: () => artifacts++,
+            onRoutines: () => routines++,
             selectedView: 'chat',
           ),
         ),
@@ -106,6 +108,13 @@ void main() {
       await tester.tap(find.text('Artifacts'));
       expect(projects, 1);
       expect(artifacts, 1);
+      expect(find.text('Routines'), findsNothing);
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Routines'));
+      expect(routines, 1);
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Launch plan'));
       expect(openedProject, project);
       await tester.enterText(find.byType(TextField), 'needle');

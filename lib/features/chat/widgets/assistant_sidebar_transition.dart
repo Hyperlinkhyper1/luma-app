@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+const assistantSidebarWidth = 264.0;
+
 /// Keeps a side panel laid out at its normal width while revealing or hiding
 /// it, preserving search and scroll state throughout a desktop transition.
 /// [alignment] is the edge the panel is pinned to as it slides.
@@ -8,7 +10,7 @@ class AssistantSidebarTransition extends StatelessWidget {
     super.key,
     required this.open,
     required this.child,
-    this.width = 264,
+    this.width = assistantSidebarWidth,
     this.alignment = Alignment.topLeft,
   });
   final bool open;

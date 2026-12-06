@@ -785,6 +785,208 @@ class LEs extends L {
       'Activa lo que el bot debe hacer en tu servidor de Discord.';
 
   @override
+  String get teamDiscordUtilities => 'Utilidades';
+
+  @override
+  String get teamDiscordSpamTitle => 'Filtro de spam';
+
+  @override
+  String get teamDiscordSpamHint =>
+      'Elimina enlaces de invitación, enlaces no deseados, menciones masivas, gritos y flood.';
+
+  @override
+  String get teamDiscordBoardUpdatesTitle => 'Novedades del tablero';
+
+  @override
+  String get teamDiscordBoardUpdatesHint =>
+      'Publica en un canal cuando se crean, corrigen o cierran elementos en el portapapeles.';
+
+  @override
+  String get teamDiscordSchedulesTitle => 'Mensajes programados';
+
+  @override
+  String get teamDiscordSchedulesHint =>
+      'Publica un mensaje en un canal los días y a la hora que elijas, cada semana.';
+
+  @override
+  String get teamDiscordNoSpam =>
+      'Aún no hay reglas de spam. Añade una para empezar.';
+
+  @override
+  String get teamDiscordNoAnnouncers =>
+      'Ningún canal recibe todavía novedades del tablero.';
+
+  @override
+  String get teamDiscordNoSchedules => 'Aún no hay mensajes programados.';
+
+  @override
+  String get teamDiscordSpamInvites => 'Enlaces de invitación';
+
+  @override
+  String get teamDiscordSpamLinks => 'Enlaces';
+
+  @override
+  String get teamDiscordSpamMentions => 'Menciones masivas';
+
+  @override
+  String get teamDiscordSpamCaps => 'Demasiadas mayúsculas';
+
+  @override
+  String get teamDiscordSpamFlood => 'Flood de mensajes';
+
+  @override
+  String get teamDiscordSpamRepeat => 'Mensajes repetidos';
+
+  @override
+  String get teamDiscordSpamInvitesHint =>
+      'Elimina invitaciones a otros servidores de Discord.';
+
+  @override
+  String get teamDiscordSpamLinksHint =>
+      'Elimina enlaces a sitios que no están en la lista permitida.';
+
+  @override
+  String teamDiscordSpamMentionsHint(int limit) {
+    return 'Elimina mensajes que mencionan a más de $limit personas o roles.';
+  }
+
+  @override
+  String teamDiscordSpamCapsHint(int limit) {
+    return 'Elimina mensajes con más de un $limit % de mayúsculas.';
+  }
+
+  @override
+  String teamDiscordSpamFloodHint(int limit) {
+    return 'Elimina los mensajes que pasen de $limit en 10 segundos de un mismo miembro.';
+  }
+
+  @override
+  String teamDiscordSpamRepeatHint(int limit) {
+    return 'Elimina el mismo mensaje enviado más de $limit veces seguidas.';
+  }
+
+  @override
+  String teamDiscordAllowCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sitios permitidos',
+      one: '1 sitio permitido',
+      zero: 'Ningún sitio permitido',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get teamDiscordNewSpam => 'Nueva regla de spam';
+
+  @override
+  String get teamDiscordEditSpam => 'Editar regla de spam';
+
+  @override
+  String get teamDiscordSpamCheckLabel => 'Buscar';
+
+  @override
+  String get teamDiscordSpamLimitLabel => 'Límite';
+
+  @override
+  String get teamDiscordAllowLabel => 'Sitios permitidos';
+
+  @override
+  String get teamDiscordAllowHint =>
+      'Uno por línea, como modrinth.com. Los subdominios también cuentan.';
+
+  @override
+  String get teamDiscordNewAnnouncer => 'Nueva novedad del tablero';
+
+  @override
+  String get teamDiscordEditAnnouncer => 'Editar novedad del tablero';
+
+  @override
+  String get teamDiscordChannelLabel => 'Canal';
+
+  @override
+  String get teamDiscordChannelRequired => 'Elige un canal.';
+
+  @override
+  String get teamDiscordNoChannelsSeen =>
+      'El bot no ve ningún canal de texto. Comprueba que esté en línea e invitado a tu servidor.';
+
+  @override
+  String get teamDiscordEventsLabel => 'Publicar cuando un elemento';
+
+  @override
+  String get teamDiscordEventsRequired => 'Elige al menos uno.';
+
+  @override
+  String get teamDiscordEventNew => 'se crea';
+
+  @override
+  String get teamDiscordEventClaimed => 'se asigna';
+
+  @override
+  String get teamDiscordEventDone => 'se marca como hecho';
+
+  @override
+  String get teamDiscordEventAdded => 'se corrige o añade';
+
+  @override
+  String get teamDiscordEventClosed => 'se cierra';
+
+  @override
+  String get teamDiscordKindsLabel => 'Tipos';
+
+  @override
+  String get teamDiscordKindsHint =>
+      'Déjalos todos sin marcar para publicar sobre todos los tipos.';
+
+  @override
+  String get teamDiscordAllKinds => 'Todos los tipos';
+
+  @override
+  String get teamDiscordNewSchedule => 'Nuevo mensaje programado';
+
+  @override
+  String get teamDiscordEditSchedule => 'Editar mensaje programado';
+
+  @override
+  String get teamDiscordDaysLabel => 'Días';
+
+  @override
+  String get teamDiscordDaysRequired => 'Elige al menos un día.';
+
+  @override
+  String get teamDiscordTimeLabel => 'Hora';
+
+  @override
+  String get teamDiscordTimeHint =>
+      'Según tu reloj. El bot publica en menos de un minuto.';
+
+  @override
+  String get teamDiscordEveryDay => 'Todos los días';
+
+  @override
+  String get teamDiscordMessageLabel => 'Mensaje';
+
+  @override
+  String get teamDiscordMessageRequired => 'Escribe un mensaje.';
+
+  @override
+  String teamDiscordLogSpam(String user, String reason) {
+    return 'Spam de $user eliminado ($reason)';
+  }
+
+  @override
+  String teamDiscordLogBoard(String title) {
+    return 'Novedad publicada para «$title»';
+  }
+
+  @override
+  String teamDiscordLogSchedule(String message) {
+    return '«$message» publicado';
+  }
+
+  @override
   String get teamDiscordEssentials => 'Esenciales';
 
   @override
@@ -2064,6 +2266,149 @@ class LEs extends L {
 
   @override
   String get assistantMenuSettings => 'Ajustes';
+
+  @override
+  String get assistantRoutinesTitle => 'Rutinas';
+
+  @override
+  String get assistantRoutinesSubtitle =>
+      'Programa instrucciones para el Asistente y consulta aquí los resultados. Las rutinas se ejecutan aunque la aplicación esté cerrada.';
+
+  @override
+  String get assistantRoutinesNew => 'Nueva rutina';
+
+  @override
+  String get assistantRoutinesEdit => 'Editar rutina';
+
+  @override
+  String get assistantRoutinesEmpty => 'Aún no hay rutinas';
+
+  @override
+  String get assistantRoutinesNews => 'Noticias locales de la mañana';
+
+  @override
+  String get assistantRoutinesNewsHint =>
+      'Recibe cada mañana las noticias locales de las últimas 24 horas.';
+
+  @override
+  String get assistantRoutinesLocation => 'Ciudad o región';
+
+  @override
+  String assistantRoutinesNewsPrompt(String location) {
+    return 'Resume las noticias más importantes publicadas en $location en las últimas 24 horas. Incluye enlaces a las fuentes y sus horas de publicación. Indica si no hay noticias recientes verificadas.';
+  }
+
+  @override
+  String assistantRoutinesNewsQuery(String location) {
+    return '$location noticias locales últimas 24 horas';
+  }
+
+  @override
+  String get assistantRoutinesPrompt => 'Instrucción';
+
+  @override
+  String get assistantRoutinesWebSearch => 'Búsqueda en la web (opcional)';
+
+  @override
+  String get assistantRoutinesTimeZone => 'Zona horaria';
+
+  @override
+  String get assistantRoutinesRepeat => 'Repetir';
+
+  @override
+  String get assistantRoutinesDaily => 'Cada día';
+
+  @override
+  String get assistantRoutinesWeekly => 'Cada semana';
+
+  @override
+  String get assistantRoutinesDay => 'Día de la semana';
+
+  @override
+  String get assistantRoutinesSignIn =>
+      'Inicia sesión con una cuenta de luma aprobada para usar rutinas.';
+
+  @override
+  String get assistantRoutinesPaused => 'En pausa';
+
+  @override
+  String assistantRoutinesNextRun(String date) {
+    return 'Próxima ejecución $date';
+  }
+
+  @override
+  String assistantRoutinesLastRun(String date) {
+    return 'Última ejecución $date';
+  }
+
+  @override
+  String get assistantRoutinesResult => 'Último resultado';
+
+  @override
+  String get assistantRoutinesRunFailed => 'La última ejecución falló.';
+
+  @override
+  String get assistantRoutinesLoadFailed =>
+      'No se pudieron cargar las rutinas.';
+
+  @override
+  String get assistantRoutinesSaveFailed => 'No se pudo guardar la rutina.';
+
+  @override
+  String get assistantRoutinesDeleteFailed => 'No se pudo eliminar la rutina.';
+
+  @override
+  String get assistantRoutinesDeleteTitle => '¿Eliminar la rutina?';
+
+  @override
+  String assistantRoutinesDeleteConfirm(String name) {
+    return 'Se eliminarán «$name» y su historial de ejecuciones.';
+  }
+
+  @override
+  String get assistantRoutinesHistory => 'Historial de ejecuciones';
+
+  @override
+  String get assistantRoutinesNoRuns => 'Esta rutina aún no se ha ejecutado.';
+
+  @override
+  String get assistantRoutinesSearchUnavailable =>
+      'La búsqueda web no está disponible en este servidor.';
+
+  @override
+  String get assistantRoutinesSearchAllowance =>
+      'Las búsquedas de las rutinas cuentan para el límite de búsquedas web de tu plan.';
+
+  @override
+  String get assistantRoutinesSearchPastDay =>
+      'Limitar los resultados web a las últimas 24 horas';
+
+  @override
+  String get assistantRoutinesFindZone => 'Buscar zonas horarias';
+
+  @override
+  String assistantRoutinesScheduledFor(String date) {
+    return 'Programada para $date';
+  }
+
+  @override
+  String get assistantRoutinesLimit => 'Puedes guardar hasta 10 rutinas.';
+
+  @override
+  String get assistantRoutinesUsageLimit =>
+      'Esta ejecución alcanzó tu límite de uso del Asistente.';
+
+  @override
+  String get assistantRoutinesAssistantUnavailable =>
+      'El Asistente alojado en el servidor no estaba disponible para esta ejecución.';
+
+  @override
+  String get assistantRoutinesInterrupted =>
+      'Esta ejecución se interrumpió antes de terminar.';
+
+  @override
+  String get assistantRoutinesEmptyResponse =>
+      'El Asistente devolvió una respuesta vacía.';
 
   @override
   String get assistantMenuAgents => 'Agentes';
@@ -4596,7 +4941,7 @@ class LEs extends L {
 
   @override
   String get accountProfilePictureNote =>
-      'PNG, hasta 350 KB. Solo en este dispositivo — nadie más lo ve.';
+      'PNG o JPG, hasta 350 KB. Solo en este dispositivo — nadie más lo ve.';
 
   @override
   String get accountChangePhoto => 'Cambiar foto';
@@ -9488,6 +9833,49 @@ class LEs extends L {
   String get notesViewCompact => 'Vista compacta';
 
   @override
+  String notesSummaryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notas',
+      one: '1 nota',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notesSummaryTasks(int done, int total) {
+    return '$done de $total tareas hechas';
+  }
+
+  @override
+  String get notesColorNone => 'Sin color';
+
+  @override
+  String get notesColorRed => 'Rojo';
+
+  @override
+  String get notesColorOrange => 'Naranja';
+
+  @override
+  String get notesColorYellow => 'Amarillo';
+
+  @override
+  String get notesColorGreen => 'Verde';
+
+  @override
+  String get notesColorTeal => 'Turquesa';
+
+  @override
+  String get notesColorBlue => 'Azul';
+
+  @override
+  String get notesColorPurple => 'Morado';
+
+  @override
+  String get notesColorPink => 'Rosa';
+
+  @override
   String get notesListItem => 'Elemento de lista';
 
   @override
@@ -9590,6 +9978,26 @@ class LEs extends L {
   }
 
   @override
+  String get notesEditorDocumentStatistics => 'Contar palabras';
+
+  @override
+  String notesEditorSelectedWords(int selected, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$selected de $total palabras',
+      one: '$selected de 1 palabra',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notesEditorCountDocument => 'Documento';
+
+  @override
+  String get notesEditorCountSelection => 'Selección';
+
+  @override
   String get notesEditorTabHome => 'Inicio';
 
   @override
@@ -9644,6 +10052,9 @@ class LEs extends L {
   String get notesEditorMatchCase => 'Coincidir mayúsculas';
 
   @override
+  String get notesEditorWholeWords => 'Solo palabras completas';
+
+  @override
   String notesEditorMatchCount(int current, int total) {
     return '$current de $total';
   }
@@ -9692,6 +10103,23 @@ class LEs extends L {
 
   @override
   String get notesEditorDateTime => 'Fecha y hora';
+
+  @override
+  String get notesEditorPageBreak => 'Salto de página';
+
+  @override
+  String get notesEditorPageNumbers => 'Números de página';
+
+  @override
+  String get notesEditorGoToPage => 'Ir a la página';
+
+  @override
+  String get notesEditorPageNumber => 'Número de página';
+
+  @override
+  String notesEditorGoToPageRange(int count) {
+    return 'Introduce un número de página entre 1 y $count.';
+  }
 
   @override
   String get notesEditorSymbol => 'Símbolo';
@@ -14115,6 +14543,44 @@ class LEs extends L {
   String get aiOsQuantIq2 => 'Gran pérdida. Último recurso para que quepa.';
 
   @override
+  String aiOsSmallestFit(String device) {
+    return 'El más pequeño que sirve: $device';
+  }
+
+  @override
+  String aiOsNeedsCluster(int count) {
+    return 'Demasiado grande para cualquier dispositivo de la lista. Cuenta con unas $count GPU de 80 GB.';
+  }
+
+  @override
+  String aiOsCanHoldIt(int runs, int total) {
+    return '$runs de $total pueden con él';
+  }
+
+  @override
+  String aiOsHiddenWontRun(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dispositivos no pueden ejecutarlo',
+      one: '1 dispositivo no puede ejecutarlo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get aiOsShow => 'Mostrar';
+
+  @override
+  String get aiOsHide => 'Ocultar';
+
+  @override
+  String get aiOsYourGpu => 'Tu GPU';
+
+  @override
+  String get aiOsYourGpuHint => 'GB';
+
+  @override
   String aiBenchmarkServerFailed(String what, int status) {
     return 'El servidor no pudo devolver $what (HTTP $status).';
   }
@@ -14457,6 +14923,13 @@ class LEs extends L {
   @override
   String get aiTestMotherboardPcbBlurb =>
       'Un diseño de placa Mini-ITX: hojas de datos, cálculos, mapas de caída de tensión y térmicos, y una predicción de calor.';
+
+  @override
+  String get aiTestLegoSceneTitle => 'Prueba de escena LEGO';
+
+  @override
+  String get aiTestLegoSceneBlurb =>
+      'Un enorme diorama de ladrillos elegido por el propio modelo, con mecanismos que funcionan y minifiguras que hacen su vida.';
 
   @override
   String get aiTestButterflyKnifeTitle => 'Prueba de navaja mariposa';
@@ -44260,6 +44733,12 @@ class LEs extends L {
   String get assistantProjectAddNote => 'Añadir nota';
 
   @override
+  String get assistantProjectAddFromNotes => 'Añadir desde Notas';
+
+  @override
+  String get assistantProjectImportNotesEmpty => 'No hay notas para añadir.';
+
+  @override
   String get assistantProjectNewNote => 'Nueva nota';
 
   @override
@@ -45376,6 +45855,9 @@ class LEs extends L {
   String get notesEditorPaste => 'Pegar (Ctrl+V)';
 
   @override
+  String get notesEditorPasteTextOnly => 'Pegar solo texto';
+
+  @override
   String get notesEditorFormatPainter =>
       'Copiar formato: toma este formato y luego selecciona texto para aplicarlo';
 
@@ -45449,10 +45931,10 @@ class LEs extends L {
   String get iconPngUpload => 'Subir PNG';
 
   @override
-  String get iconPngHint => 'PNG, hasta 350 KB.';
+  String get iconPngHint => 'PNG o JPG, hasta 350 KB.';
 
   @override
-  String get iconPngNotPng => 'Ese archivo no es un PNG.';
+  String get iconPngNotPng => 'Ese archivo no es un PNG ni un JPG.';
 
   @override
   String iconPngTooLarge(int kb) {
@@ -46266,4 +46748,130 @@ class LEs extends L {
   @override
   String get mailMicrosoftCancelled =>
       'El inicio de sesión se canceló, se rechazó o el código caducó. Vuelve a intentarlo para obtener un código nuevo.';
+
+  @override
+  String get notesEditorTabReview => 'Revisar';
+
+  @override
+  String get notesProofSpellingGrammar => 'Ortografía y gramática';
+
+  @override
+  String get notesProofSpellingGrammarTooltip =>
+      'Revisar ortografía y gramática (F7)';
+
+  @override
+  String get notesProofCheckAsYouType => 'Revisar mientras escribes';
+
+  @override
+  String get notesProofCheckAsYouTypeTooltip =>
+      'Subrayar errores mientras escribes';
+
+  @override
+  String get notesProofLanguage => 'Idioma de revisión';
+
+  @override
+  String get notesProofLanguageApp => 'Igual que la app';
+
+  @override
+  String get notesProofRecheck => 'Volver a revisar';
+
+  @override
+  String get notesProofRecheckTooltip =>
+      'Olvidar las palabras omitidas y revisar la nota de nuevo';
+
+  @override
+  String get notesProofDictionary => 'Diccionario';
+
+  @override
+  String get notesProofDictionaryEmpty =>
+      'Las palabras que añadas aparecen aquí.';
+
+  @override
+  String notesProofDictionaryRemove(String word) {
+    return 'Quitar «$word»';
+  }
+
+  @override
+  String notesProofIssueCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count problemas',
+      one: '1 problema',
+      zero: 'Sin problemas',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notesProofChecking => 'Revisando…';
+
+  @override
+  String get notesProofNoIssues =>
+      'No se encontraron errores de ortografía ni de gramática.';
+
+  @override
+  String notesProofNoDictionary(String language) {
+    return 'No hay ningún diccionario de $language en este dispositivo, así que solo se detectan errores comunes. Añade el idioma en los ajustes del sistema para una revisión completa.';
+  }
+
+  @override
+  String get notesProofOff => 'La revisión mientras escribes está desactivada.';
+
+  @override
+  String get notesProofTurnOn => 'Activar';
+
+  @override
+  String get notesProofIgnore => 'Omitir';
+
+  @override
+  String get notesProofAddToDictionary => 'Añadir al diccionario';
+
+  @override
+  String get notesProofNoSuggestions => 'Sin sugerencias';
+
+  @override
+  String get notesProofDelete => 'Eliminar';
+
+  @override
+  String get notesProofSpelling => 'Ortografía';
+
+  @override
+  String get notesProofGrammar => 'Gramática';
+
+  @override
+  String get notesProofRuleSpelling => 'Posible error ortográfico';
+
+  @override
+  String get notesProofRuleRepeatedWord => 'Palabra repetida';
+
+  @override
+  String get notesProofRuleCapitalization =>
+      'Una oración empieza con mayúscula';
+
+  @override
+  String get notesProofRuleLowercaseI =>
+      'En inglés, «I» siempre va en mayúscula';
+
+  @override
+  String get notesProofRuleArticle =>
+      'En inglés, «an» va antes de un sonido vocálico y «a» antes de uno consonántico';
+
+  @override
+  String get notesProofRuleDoubleSpace => 'Espacio de más entre palabras';
+
+  @override
+  String get notesProofRuleSpaceBefore =>
+      'No va un espacio antes de este signo de puntuación';
+
+  @override
+  String get notesProofRuleMissingSpace =>
+      'Añade un espacio después de este signo de puntuación';
+
+  @override
+  String get notesProofRuleWordChoice =>
+      'Posible error en la elección de palabra';
+
+  @override
+  String get notesProofRuleAgreement => 'El verbo no concuerda con el sujeto';
 }

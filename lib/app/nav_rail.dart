@@ -552,7 +552,7 @@ class _RailButtonState extends State<_RailButton>
         child: Stack(
           alignment: Alignment.center,
           children: [
-            if (selected && !framed)
+            if (selected && !framed && widget.leading == null)
               Positioned(
                 left: 0,
                 child: Container(

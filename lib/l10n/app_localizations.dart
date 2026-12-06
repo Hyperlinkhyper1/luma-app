@@ -1333,6 +1333,342 @@ abstract class L {
   /// **'Switch on what the bot should do in your Discord server.'**
   String get teamDiscordPluginsHint;
 
+  /// No description provided for @teamDiscordUtilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Utilities'**
+  String get teamDiscordUtilities;
+
+  /// No description provided for @teamDiscordSpamTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Spam filter'**
+  String get teamDiscordSpamTitle;
+
+  /// No description provided for @teamDiscordSpamHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes invite links, unwanted links, mass mentions, shouting and floods.'**
+  String get teamDiscordSpamHint;
+
+  /// No description provided for @teamDiscordBoardUpdatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Board updates'**
+  String get teamDiscordBoardUpdatesTitle;
+
+  /// No description provided for @teamDiscordBoardUpdatesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts in a channel when entries are filed, fixed or closed on the clipboard.'**
+  String get teamDiscordBoardUpdatesHint;
+
+  /// No description provided for @teamDiscordSchedulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled messages'**
+  String get teamDiscordSchedulesTitle;
+
+  /// No description provided for @teamDiscordSchedulesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts a message in a channel on the days and at the time you pick, every week.'**
+  String get teamDiscordSchedulesHint;
+
+  /// No description provided for @teamDiscordNoSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'No spam rules yet. Add one to start filtering.'**
+  String get teamDiscordNoSpam;
+
+  /// No description provided for @teamDiscordNoAnnouncers.
+  ///
+  /// In en, this message translates to:
+  /// **'No channel gets board updates yet.'**
+  String get teamDiscordNoAnnouncers;
+
+  /// No description provided for @teamDiscordNoSchedules.
+  ///
+  /// In en, this message translates to:
+  /// **'No scheduled messages yet.'**
+  String get teamDiscordNoSchedules;
+
+  /// No description provided for @teamDiscordSpamInvites.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite links'**
+  String get teamDiscordSpamInvites;
+
+  /// No description provided for @teamDiscordSpamLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get teamDiscordSpamLinks;
+
+  /// No description provided for @teamDiscordSpamMentions.
+  ///
+  /// In en, this message translates to:
+  /// **'Mass mentions'**
+  String get teamDiscordSpamMentions;
+
+  /// No description provided for @teamDiscordSpamCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many capitals'**
+  String get teamDiscordSpamCaps;
+
+  /// No description provided for @teamDiscordSpamFlood.
+  ///
+  /// In en, this message translates to:
+  /// **'Message flood'**
+  String get teamDiscordSpamFlood;
+
+  /// No description provided for @teamDiscordSpamRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeated messages'**
+  String get teamDiscordSpamRepeat;
+
+  /// No description provided for @teamDiscordSpamInvitesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes invites to other Discord servers.'**
+  String get teamDiscordSpamInvitesHint;
+
+  /// No description provided for @teamDiscordSpamLinksHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes links to sites that are not on the allow list.'**
+  String get teamDiscordSpamLinksHint;
+
+  /// No description provided for @teamDiscordSpamMentionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes messages that mention more than {limit} people or roles.'**
+  String teamDiscordSpamMentionsHint(int limit);
+
+  /// No description provided for @teamDiscordSpamCapsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes messages that are more than {limit}% capitals.'**
+  String teamDiscordSpamCapsHint(int limit);
+
+  /// No description provided for @teamDiscordSpamFloodHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes messages past {limit} in 10 seconds from one member.'**
+  String teamDiscordSpamFloodHint(int limit);
+
+  /// No description provided for @teamDiscordSpamRepeatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes the same message sent more than {limit} times in a row.'**
+  String teamDiscordSpamRepeatHint(int limit);
+
+  /// No description provided for @teamDiscordAllowCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No sites allowed} =1{1 site allowed} other{{count} sites allowed}}'**
+  String teamDiscordAllowCount(int count);
+
+  /// No description provided for @teamDiscordNewSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'New spam rule'**
+  String get teamDiscordNewSpam;
+
+  /// No description provided for @teamDiscordEditSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit spam rule'**
+  String get teamDiscordEditSpam;
+
+  /// No description provided for @teamDiscordSpamCheckLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for'**
+  String get teamDiscordSpamCheckLabel;
+
+  /// No description provided for @teamDiscordSpamLimitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit'**
+  String get teamDiscordSpamLimitLabel;
+
+  /// No description provided for @teamDiscordAllowLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed sites'**
+  String get teamDiscordAllowLabel;
+
+  /// No description provided for @teamDiscordAllowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One per line, like modrinth.com. Subdomains count too.'**
+  String get teamDiscordAllowHint;
+
+  /// No description provided for @teamDiscordNewAnnouncer.
+  ///
+  /// In en, this message translates to:
+  /// **'New board update'**
+  String get teamDiscordNewAnnouncer;
+
+  /// No description provided for @teamDiscordEditAnnouncer.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit board update'**
+  String get teamDiscordEditAnnouncer;
+
+  /// No description provided for @teamDiscordChannelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel'**
+  String get teamDiscordChannelLabel;
+
+  /// No description provided for @teamDiscordChannelRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a channel.'**
+  String get teamDiscordChannelRequired;
+
+  /// No description provided for @teamDiscordNoChannelsSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'The bot can\'t see any text channels. Make sure it is online and invited to your server.'**
+  String get teamDiscordNoChannelsSeen;
+
+  /// No description provided for @teamDiscordEventsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Post when an entry'**
+  String get teamDiscordEventsLabel;
+
+  /// No description provided for @teamDiscordEventsRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one.'**
+  String get teamDiscordEventsRequired;
+
+  /// No description provided for @teamDiscordEventNew.
+  ///
+  /// In en, this message translates to:
+  /// **'is filed'**
+  String get teamDiscordEventNew;
+
+  /// No description provided for @teamDiscordEventClaimed.
+  ///
+  /// In en, this message translates to:
+  /// **'is claimed'**
+  String get teamDiscordEventClaimed;
+
+  /// No description provided for @teamDiscordEventDone.
+  ///
+  /// In en, this message translates to:
+  /// **'is marked done'**
+  String get teamDiscordEventDone;
+
+  /// No description provided for @teamDiscordEventAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'is fixed or added'**
+  String get teamDiscordEventAdded;
+
+  /// No description provided for @teamDiscordEventClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'is closed'**
+  String get teamDiscordEventClosed;
+
+  /// No description provided for @teamDiscordKindsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinds'**
+  String get teamDiscordKindsLabel;
+
+  /// No description provided for @teamDiscordKindsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave them all off to post about every kind.'**
+  String get teamDiscordKindsHint;
+
+  /// No description provided for @teamDiscordAllKinds.
+  ///
+  /// In en, this message translates to:
+  /// **'All kinds'**
+  String get teamDiscordAllKinds;
+
+  /// No description provided for @teamDiscordNewSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'New scheduled message'**
+  String get teamDiscordNewSchedule;
+
+  /// No description provided for @teamDiscordEditSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit scheduled message'**
+  String get teamDiscordEditSchedule;
+
+  /// No description provided for @teamDiscordDaysLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get teamDiscordDaysLabel;
+
+  /// No description provided for @teamDiscordDaysRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one day.'**
+  String get teamDiscordDaysRequired;
+
+  /// No description provided for @teamDiscordTimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get teamDiscordTimeLabel;
+
+  /// No description provided for @teamDiscordTimeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On your clock. The bot posts within a minute of it.'**
+  String get teamDiscordTimeHint;
+
+  /// No description provided for @teamDiscordEveryDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get teamDiscordEveryDay;
+
+  /// No description provided for @teamDiscordMessageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get teamDiscordMessageLabel;
+
+  /// No description provided for @teamDiscordMessageRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message.'**
+  String get teamDiscordMessageRequired;
+
+  /// No description provided for @teamDiscordLogSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed spam from {user} ({reason})'**
+  String teamDiscordLogSpam(String user, String reason);
+
+  /// No description provided for @teamDiscordLogBoard.
+  ///
+  /// In en, this message translates to:
+  /// **'Posted a board update for “{title}”'**
+  String teamDiscordLogBoard(String title);
+
+  /// No description provided for @teamDiscordLogSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Posted “{message}”'**
+  String teamDiscordLogSchedule(String message);
+
   /// No description provided for @teamDiscordEssentials.
   ///
   /// In en, this message translates to:
@@ -3610,6 +3946,246 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Settings'**
   String get assistantMenuSettings;
+
+  /// No description provided for @assistantRoutinesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Routines'**
+  String get assistantRoutinesTitle;
+
+  /// No description provided for @assistantRoutinesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule Assistant prompts and check their results here. Routines run even when the app is closed.'**
+  String get assistantRoutinesSubtitle;
+
+  /// No description provided for @assistantRoutinesNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New routine'**
+  String get assistantRoutinesNew;
+
+  /// No description provided for @assistantRoutinesEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit routine'**
+  String get assistantRoutinesEdit;
+
+  /// No description provided for @assistantRoutinesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No routines yet'**
+  String get assistantRoutinesEmpty;
+
+  /// No description provided for @assistantRoutinesNews.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning local news'**
+  String get assistantRoutinesNews;
+
+  /// No description provided for @assistantRoutinesNewsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Get local headlines from the past 24 hours each morning.'**
+  String get assistantRoutinesNewsHint;
+
+  /// No description provided for @assistantRoutinesLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'City or region'**
+  String get assistantRoutinesLocation;
+
+  /// No description provided for @assistantRoutinesNewsPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Summarize the most important news published in {location} in the past 24 hours. Include links to sources and their publication times. Say if there are no verified recent stories.'**
+  String assistantRoutinesNewsPrompt(String location);
+
+  /// No description provided for @assistantRoutinesNewsQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'{location} local news past 24 hours'**
+  String assistantRoutinesNewsQuery(String location);
+
+  /// No description provided for @assistantRoutinesPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt'**
+  String get assistantRoutinesPrompt;
+
+  /// No description provided for @assistantRoutinesWebSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Web search query (optional)'**
+  String get assistantRoutinesWebSearch;
+
+  /// No description provided for @assistantRoutinesTimeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone'**
+  String get assistantRoutinesTimeZone;
+
+  /// No description provided for @assistantRoutinesRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get assistantRoutinesRepeat;
+
+  /// No description provided for @assistantRoutinesDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get assistantRoutinesDaily;
+
+  /// No description provided for @assistantRoutinesWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get assistantRoutinesWeekly;
+
+  /// No description provided for @assistantRoutinesDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day of the week'**
+  String get assistantRoutinesDay;
+
+  /// No description provided for @assistantRoutinesSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to an approved luma account to use routines.'**
+  String get assistantRoutinesSignIn;
+
+  /// No description provided for @assistantRoutinesPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get assistantRoutinesPaused;
+
+  /// No description provided for @assistantRoutinesNextRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Next run {date}'**
+  String assistantRoutinesNextRun(String date);
+
+  /// No description provided for @assistantRoutinesLastRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Last run {date}'**
+  String assistantRoutinesLastRun(String date);
+
+  /// No description provided for @assistantRoutinesResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest result'**
+  String get assistantRoutinesResult;
+
+  /// No description provided for @assistantRoutinesRunFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The latest run failed.'**
+  String get assistantRoutinesRunFailed;
+
+  /// No description provided for @assistantRoutinesLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load routines.'**
+  String get assistantRoutinesLoadFailed;
+
+  /// No description provided for @assistantRoutinesSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the routine.'**
+  String get assistantRoutinesSaveFailed;
+
+  /// No description provided for @assistantRoutinesDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the routine.'**
+  String get assistantRoutinesDeleteFailed;
+
+  /// No description provided for @assistantRoutinesDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete routine?'**
+  String get assistantRoutinesDeleteTitle;
+
+  /// No description provided for @assistantRoutinesDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” and its run history will be deleted.'**
+  String assistantRoutinesDeleteConfirm(String name);
+
+  /// No description provided for @assistantRoutinesHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Run history'**
+  String get assistantRoutinesHistory;
+
+  /// No description provided for @assistantRoutinesNoRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'This routine hasn’t run yet.'**
+  String get assistantRoutinesNoRuns;
+
+  /// No description provided for @assistantRoutinesSearchUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Web search is unavailable on this server.'**
+  String get assistantRoutinesSearchUnavailable;
+
+  /// No description provided for @assistantRoutinesSearchAllowance.
+  ///
+  /// In en, this message translates to:
+  /// **'Routine searches count toward your plan’s web search allowance.'**
+  String get assistantRoutinesSearchAllowance;
+
+  /// No description provided for @assistantRoutinesSearchPastDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit web results to the past 24 hours'**
+  String get assistantRoutinesSearchPastDay;
+
+  /// No description provided for @assistantRoutinesFindZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Search time zones'**
+  String get assistantRoutinesFindZone;
+
+  /// No description provided for @assistantRoutinesScheduledFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled for {date}'**
+  String assistantRoutinesScheduledFor(String date);
+
+  /// No description provided for @assistantRoutinesLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can save up to 10 routines.'**
+  String get assistantRoutinesLimit;
+
+  /// No description provided for @assistantRoutinesUsageLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'This run reached your Assistant usage limit.'**
+  String get assistantRoutinesUsageLimit;
+
+  /// No description provided for @assistantRoutinesAssistantUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The hosted Assistant was unavailable for this run.'**
+  String get assistantRoutinesAssistantUnavailable;
+
+  /// No description provided for @assistantRoutinesInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'This run was interrupted before it finished.'**
+  String get assistantRoutinesInterrupted;
+
+  /// No description provided for @assistantRoutinesEmptyResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'The Assistant returned an empty response.'**
+  String get assistantRoutinesEmptyResponse;
 
   /// No description provided for @assistantMenuAgents.
   ///
@@ -7952,7 +8528,7 @@ abstract class L {
   /// No description provided for @accountProfilePictureNote.
   ///
   /// In en, this message translates to:
-  /// **'PNG, up to 350 KB. Only on this device. Nobody else sees it.'**
+  /// **'PNG or JPG, up to 350 KB. Only on this device. Nobody else sees it.'**
   String get accountProfilePictureNote;
 
   /// No description provided for @accountChangePhoto.
@@ -15446,6 +16022,72 @@ abstract class L {
   /// **'Compact view'**
   String get notesViewCompact;
 
+  /// No description provided for @notesSummaryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 note} other{{count} notes}}'**
+  String notesSummaryCount(int count);
+
+  /// No description provided for @notesSummaryTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} tasks done'**
+  String notesSummaryTasks(int done, int total);
+
+  /// No description provided for @notesColorNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No colour'**
+  String get notesColorNone;
+
+  /// No description provided for @notesColorRed.
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get notesColorRed;
+
+  /// No description provided for @notesColorOrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Orange'**
+  String get notesColorOrange;
+
+  /// No description provided for @notesColorYellow.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow'**
+  String get notesColorYellow;
+
+  /// No description provided for @notesColorGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get notesColorGreen;
+
+  /// No description provided for @notesColorTeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Teal'**
+  String get notesColorTeal;
+
+  /// No description provided for @notesColorBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get notesColorBlue;
+
+  /// No description provided for @notesColorPurple.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get notesColorPurple;
+
+  /// No description provided for @notesColorPink.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink'**
+  String get notesColorPink;
+
   /// No description provided for @notesListItem.
   ///
   /// In en, this message translates to:
@@ -15614,6 +16256,30 @@ abstract class L {
   /// **'{count, plural, =1{1 character} other{{count} characters}}'**
   String notesEditorCharacterCount(int count);
 
+  /// No description provided for @notesEditorDocumentStatistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Word Count'**
+  String get notesEditorDocumentStatistics;
+
+  /// No description provided for @notesEditorSelectedWords.
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, =1{{selected} of 1 word} other{{selected} of {total} words}}'**
+  String notesEditorSelectedWords(int selected, int total);
+
+  /// No description provided for @notesEditorCountDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Document'**
+  String get notesEditorCountDocument;
+
+  /// No description provided for @notesEditorCountSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Selection'**
+  String get notesEditorCountSelection;
+
   /// No description provided for @notesEditorTabHome.
   ///
   /// In en, this message translates to:
@@ -15722,6 +16388,12 @@ abstract class L {
   /// **'Match case'**
   String get notesEditorMatchCase;
 
+  /// No description provided for @notesEditorWholeWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole words only'**
+  String get notesEditorWholeWords;
+
   /// No description provided for @notesEditorMatchCount.
   ///
   /// In en, this message translates to:
@@ -15799,6 +16471,36 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Date & time'**
   String get notesEditorDateTime;
+
+  /// No description provided for @notesEditorPageBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Page break'**
+  String get notesEditorPageBreak;
+
+  /// No description provided for @notesEditorPageNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Page numbers'**
+  String get notesEditorPageNumbers;
+
+  /// No description provided for @notesEditorGoToPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Page'**
+  String get notesEditorGoToPage;
+
+  /// No description provided for @notesEditorPageNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Page number'**
+  String get notesEditorPageNumber;
+
+  /// No description provided for @notesEditorGoToPageRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a page number from 1 to {count}.'**
+  String notesEditorGoToPageRange(int count);
 
   /// No description provided for @notesEditorSymbol.
   ///
@@ -22806,6 +23508,54 @@ abstract class L {
   /// **'Heavy loss. Last resort to fit at all.'**
   String get aiOsQuantIq2;
 
+  /// No description provided for @aiOsSmallestFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Smallest fit: {device}'**
+  String aiOsSmallestFit(String device);
+
+  /// No description provided for @aiOsNeedsCluster.
+  ///
+  /// In en, this message translates to:
+  /// **'Too big for any single device listed. Plan on about {count} × 80 GB GPUs.'**
+  String aiOsNeedsCluster(int count);
+
+  /// No description provided for @aiOsCanHoldIt.
+  ///
+  /// In en, this message translates to:
+  /// **'{runs} of {total} can hold it'**
+  String aiOsCanHoldIt(int runs, int total);
+
+  /// No description provided for @aiOsHiddenWontRun.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 device won’t run it} other{{count} devices won’t run it}}'**
+  String aiOsHiddenWontRun(int count);
+
+  /// No description provided for @aiOsShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get aiOsShow;
+
+  /// No description provided for @aiOsHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get aiOsHide;
+
+  /// No description provided for @aiOsYourGpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Your GPU'**
+  String get aiOsYourGpu;
+
+  /// No description provided for @aiOsYourGpuHint.
+  ///
+  /// In en, this message translates to:
+  /// **'GB'**
+  String get aiOsYourGpuHint;
+
   /// No description provided for @aiBenchmarkServerFailed.
   ///
   /// In en, this message translates to:
@@ -23375,6 +24125,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'A Mini-ITX board design: datasheets, calculations, IR-drop and thermal maps, and a heat prediction.'**
   String get aiTestMotherboardPcbBlurb;
+
+  /// No description provided for @aiTestLegoSceneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'LEGO Scene Test'**
+  String get aiTestLegoSceneTitle;
+
+  /// No description provided for @aiTestLegoSceneBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'A huge brick-built diorama of the model\'s own choosing, with working mechanisms and minifigures going about their day.'**
+  String get aiTestLegoSceneBlurb;
 
   /// No description provided for @aiTestButterflyKnifeTitle.
   ///
@@ -71747,6 +72509,18 @@ abstract class L {
   /// **'Add note'**
   String get assistantProjectAddNote;
 
+  /// No description provided for @assistantProjectAddFromNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Add from Notes'**
+  String get assistantProjectAddFromNotes;
+
+  /// No description provided for @assistantProjectImportNotesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no notes to add.'**
+  String get assistantProjectImportNotesEmpty;
+
   /// No description provided for @assistantProjectNewNote.
   ///
   /// In en, this message translates to:
@@ -73619,6 +74393,12 @@ abstract class L {
   /// **'Paste (Ctrl+V)'**
   String get notesEditorPaste;
 
+  /// No description provided for @notesEditorPasteTextOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste Text Only'**
+  String get notesEditorPasteTextOnly;
+
   /// No description provided for @notesEditorFormatPainter.
   ///
   /// In en, this message translates to:
@@ -73760,13 +74540,13 @@ abstract class L {
   /// No description provided for @iconPngHint.
   ///
   /// In en, this message translates to:
-  /// **'PNG, up to 350 KB.'**
+  /// **'PNG or JPG, up to 350 KB.'**
   String get iconPngHint;
 
   /// No description provided for @iconPngNotPng.
   ///
   /// In en, this message translates to:
-  /// **'That file isn\'t a PNG.'**
+  /// **'That file isn\'t a PNG or JPG.'**
   String get iconPngNotPng;
 
   /// No description provided for @iconPngTooLarge.
@@ -75130,6 +75910,210 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sign-in was cancelled, declined or the code ran out. Try again to get a new code.'**
   String get mailMicrosoftCancelled;
+
+  /// No description provided for @notesEditorTabReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get notesEditorTabReview;
+
+  /// No description provided for @notesProofSpellingGrammar.
+  ///
+  /// In en, this message translates to:
+  /// **'Spelling & Grammar'**
+  String get notesProofSpellingGrammar;
+
+  /// No description provided for @notesProofSpellingGrammarTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Check spelling and grammar (F7)'**
+  String get notesProofSpellingGrammarTooltip;
+
+  /// No description provided for @notesProofCheckAsYouType.
+  ///
+  /// In en, this message translates to:
+  /// **'Check as you type'**
+  String get notesProofCheckAsYouType;
+
+  /// No description provided for @notesProofCheckAsYouTypeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Underline mistakes while you type'**
+  String get notesProofCheckAsYouTypeTooltip;
+
+  /// No description provided for @notesProofLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Proofing language'**
+  String get notesProofLanguage;
+
+  /// No description provided for @notesProofLanguageApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Match app language'**
+  String get notesProofLanguageApp;
+
+  /// No description provided for @notesProofRecheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Recheck'**
+  String get notesProofRecheck;
+
+  /// No description provided for @notesProofRecheckTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget ignored words and check the note again'**
+  String get notesProofRecheckTooltip;
+
+  /// No description provided for @notesProofDictionary.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictionary'**
+  String get notesProofDictionary;
+
+  /// No description provided for @notesProofDictionaryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Words you add show up here.'**
+  String get notesProofDictionaryEmpty;
+
+  /// No description provided for @notesProofDictionaryRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove \"{word}\"'**
+  String notesProofDictionaryRemove(String word);
+
+  /// No description provided for @notesProofIssueCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No issues} =1{1 issue} other{{count} issues}}'**
+  String notesProofIssueCount(int count);
+
+  /// No description provided for @notesProofChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get notesProofChecking;
+
+  /// No description provided for @notesProofNoIssues.
+  ///
+  /// In en, this message translates to:
+  /// **'No spelling or grammar issues found.'**
+  String get notesProofNoIssues;
+
+  /// No description provided for @notesProofNoDictionary.
+  ///
+  /// In en, this message translates to:
+  /// **'No {language} dictionary is installed on this device, so only common misspellings are caught. Add the language in your system settings for full spell checking.'**
+  String notesProofNoDictionary(String language);
+
+  /// No description provided for @notesProofOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Check as you type is off.'**
+  String get notesProofOff;
+
+  /// No description provided for @notesProofTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get notesProofTurnOn;
+
+  /// No description provided for @notesProofIgnore.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore'**
+  String get notesProofIgnore;
+
+  /// No description provided for @notesProofAddToDictionary.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to dictionary'**
+  String get notesProofAddToDictionary;
+
+  /// No description provided for @notesProofNoSuggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'No suggestions'**
+  String get notesProofNoSuggestions;
+
+  /// No description provided for @notesProofDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get notesProofDelete;
+
+  /// No description provided for @notesProofSpelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Spelling'**
+  String get notesProofSpelling;
+
+  /// No description provided for @notesProofGrammar.
+  ///
+  /// In en, this message translates to:
+  /// **'Grammar'**
+  String get notesProofGrammar;
+
+  /// No description provided for @notesProofRuleSpelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible misspelling'**
+  String get notesProofRuleSpelling;
+
+  /// No description provided for @notesProofRuleRepeatedWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeated word'**
+  String get notesProofRuleRepeatedWord;
+
+  /// No description provided for @notesProofRuleCapitalization.
+  ///
+  /// In en, this message translates to:
+  /// **'A sentence starts with a capital letter'**
+  String get notesProofRuleCapitalization;
+
+  /// No description provided for @notesProofRuleLowercaseI.
+  ///
+  /// In en, this message translates to:
+  /// **'\"I\" is always a capital'**
+  String get notesProofRuleLowercaseI;
+
+  /// No description provided for @notesProofRuleArticle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use \"an\" before a vowel sound and \"a\" before a consonant sound'**
+  String get notesProofRuleArticle;
+
+  /// No description provided for @notesProofRuleDoubleSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra space between words'**
+  String get notesProofRuleDoubleSpace;
+
+  /// No description provided for @notesProofRuleSpaceBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'No space goes before this punctuation mark'**
+  String get notesProofRuleSpaceBefore;
+
+  /// No description provided for @notesProofRuleMissingSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a space after this punctuation mark'**
+  String get notesProofRuleMissingSpace;
+
+  /// No description provided for @notesProofRuleWordChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible word choice error'**
+  String get notesProofRuleWordChoice;
+
+  /// No description provided for @notesProofRuleAgreement.
+  ///
+  /// In en, this message translates to:
+  /// **'The verb doesn\'t agree with its subject'**
+  String get notesProofRuleAgreement;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

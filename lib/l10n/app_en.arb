@@ -422,6 +422,121 @@
   "teamClipboardLogTail": "Showing the end of the log. Copy or download it for the whole file.",
   "teamDiscordPlugins": "Plugins",
   "teamDiscordPluginsHint": "Switch on what the bot should do in your Discord server.",
+  "teamDiscordUtilities": "Utilities",
+  "teamDiscordSpamTitle": "Spam filter",
+  "teamDiscordSpamHint": "Removes invite links, unwanted links, mass mentions, shouting and floods.",
+  "teamDiscordBoardUpdatesTitle": "Board updates",
+  "teamDiscordBoardUpdatesHint": "Posts in a channel when entries are filed, fixed or closed on the clipboard.",
+  "teamDiscordSchedulesTitle": "Scheduled messages",
+  "teamDiscordSchedulesHint": "Posts a message in a channel on the days and at the time you pick, every week.",
+  "teamDiscordNoSpam": "No spam rules yet. Add one to start filtering.",
+  "teamDiscordNoAnnouncers": "No channel gets board updates yet.",
+  "teamDiscordNoSchedules": "No scheduled messages yet.",
+  "teamDiscordSpamInvites": "Invite links",
+  "teamDiscordSpamLinks": "Links",
+  "teamDiscordSpamMentions": "Mass mentions",
+  "teamDiscordSpamCaps": "Too many capitals",
+  "teamDiscordSpamFlood": "Message flood",
+  "teamDiscordSpamRepeat": "Repeated messages",
+  "teamDiscordSpamInvitesHint": "Removes invites to other Discord servers.",
+  "teamDiscordSpamLinksHint": "Removes links to sites that are not on the allow list.",
+  "teamDiscordSpamMentionsHint": "Removes messages that mention more than {limit} people or roles.",
+  "@teamDiscordSpamMentionsHint": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "teamDiscordSpamCapsHint": "Removes messages that are more than {limit}% capitals.",
+  "@teamDiscordSpamCapsHint": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "teamDiscordSpamFloodHint": "Removes messages past {limit} in 10 seconds from one member.",
+  "@teamDiscordSpamFloodHint": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "teamDiscordSpamRepeatHint": "Removes the same message sent more than {limit} times in a row.",
+  "@teamDiscordSpamRepeatHint": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "teamDiscordAllowCount": "{count, plural, =0{No sites allowed} =1{1 site allowed} other{{count} sites allowed}}",
+  "@teamDiscordAllowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teamDiscordNewSpam": "New spam rule",
+  "teamDiscordEditSpam": "Edit spam rule",
+  "teamDiscordSpamCheckLabel": "Look for",
+  "teamDiscordSpamLimitLabel": "Limit",
+  "teamDiscordAllowLabel": "Allowed sites",
+  "teamDiscordAllowHint": "One per line, like modrinth.com. Subdomains count too.",
+  "teamDiscordNewAnnouncer": "New board update",
+  "teamDiscordEditAnnouncer": "Edit board update",
+  "teamDiscordChannelLabel": "Channel",
+  "teamDiscordChannelRequired": "Pick a channel.",
+  "teamDiscordNoChannelsSeen": "The bot can't see any text channels. Make sure it is online and invited to your server.",
+  "teamDiscordEventsLabel": "Post when an entry",
+  "teamDiscordEventsRequired": "Pick at least one.",
+  "teamDiscordEventNew": "is filed",
+  "teamDiscordEventClaimed": "is claimed",
+  "teamDiscordEventDone": "is marked done",
+  "teamDiscordEventAdded": "is fixed or added",
+  "teamDiscordEventClosed": "is closed",
+  "teamDiscordKindsLabel": "Kinds",
+  "teamDiscordKindsHint": "Leave them all off to post about every kind.",
+  "teamDiscordAllKinds": "All kinds",
+  "teamDiscordNewSchedule": "New scheduled message",
+  "teamDiscordEditSchedule": "Edit scheduled message",
+  "teamDiscordDaysLabel": "Days",
+  "teamDiscordDaysRequired": "Pick at least one day.",
+  "teamDiscordTimeLabel": "Time",
+  "teamDiscordTimeHint": "On your clock. The bot posts within a minute of it.",
+  "teamDiscordEveryDay": "Every day",
+  "teamDiscordMessageLabel": "Message",
+  "teamDiscordMessageRequired": "Write a message.",
+  "teamDiscordLogSpam": "Removed spam from {user} ({reason})",
+  "@teamDiscordLogSpam": {
+    "placeholders": {
+      "user": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "teamDiscordLogBoard": "Posted a board update for “{title}”",
+  "@teamDiscordLogBoard": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "teamDiscordLogSchedule": "Posted “{message}”",
+  "@teamDiscordLogSchedule": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
   "teamDiscordEssentials": "Essentials",
   "teamDiscordBotSettings": "Bot settings",
   "teamDiscordEnable": "Enable",
@@ -1075,6 +1190,76 @@
   "assistantNoRepliesYet": "No replies in this chat yet",
   "assistantMenuUsage": "Usage",
   "assistantMenuSettings": "Settings",
+  "assistantRoutinesTitle": "Routines",
+  "assistantRoutinesSubtitle": "Schedule Assistant prompts and check their results here. Routines run even when the app is closed.",
+  "assistantRoutinesNew": "New routine",
+  "assistantRoutinesEdit": "Edit routine",
+  "assistantRoutinesEmpty": "No routines yet",
+  "assistantRoutinesNews": "Morning local news",
+  "assistantRoutinesNewsHint": "Get local headlines from the past 24 hours each morning.",
+  "assistantRoutinesLocation": "City or region",
+  "assistantRoutinesNewsPrompt": "Summarize the most important news published in {location} in the past 24 hours. Include links to sources and their publication times. Say if there are no verified recent stories.",
+  "@assistantRoutinesNewsPrompt": {
+    "placeholders": {
+      "location": {"type": "String"}
+    }
+  },
+  "assistantRoutinesNewsQuery": "{location} local news past 24 hours",
+  "@assistantRoutinesNewsQuery": {
+    "placeholders": {
+      "location": {"type": "String"}
+    }
+  },
+  "assistantRoutinesPrompt": "Prompt",
+  "assistantRoutinesWebSearch": "Web search query (optional)",
+  "assistantRoutinesTimeZone": "Time zone",
+  "assistantRoutinesRepeat": "Repeat",
+  "assistantRoutinesDaily": "Daily",
+  "assistantRoutinesWeekly": "Weekly",
+  "assistantRoutinesDay": "Day of the week",
+  "assistantRoutinesSignIn": "Sign in to an approved luma account to use routines.",
+  "assistantRoutinesPaused": "Paused",
+  "assistantRoutinesNextRun": "Next run {date}",
+  "@assistantRoutinesNextRun": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "assistantRoutinesLastRun": "Last run {date}",
+  "@assistantRoutinesLastRun": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "assistantRoutinesResult": "Latest result",
+  "assistantRoutinesRunFailed": "The latest run failed.",
+  "assistantRoutinesLoadFailed": "Could not load routines.",
+  "assistantRoutinesSaveFailed": "Could not save the routine.",
+  "assistantRoutinesDeleteFailed": "Could not delete the routine.",
+  "assistantRoutinesDeleteTitle": "Delete routine?",
+  "assistantRoutinesDeleteConfirm": "“{name}” and its run history will be deleted.",
+  "@assistantRoutinesDeleteConfirm": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "assistantRoutinesHistory": "Run history",
+  "assistantRoutinesNoRuns": "This routine hasn’t run yet.",
+  "assistantRoutinesSearchUnavailable": "Web search is unavailable on this server.",
+  "assistantRoutinesSearchAllowance": "Routine searches count toward your plan’s web search allowance.",
+  "assistantRoutinesSearchPastDay": "Limit web results to the past 24 hours",
+  "assistantRoutinesFindZone": "Search time zones",
+  "assistantRoutinesScheduledFor": "Scheduled for {date}",
+  "@assistantRoutinesScheduledFor": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "assistantRoutinesLimit": "You can save up to 10 routines.",
+  "assistantRoutinesUsageLimit": "This run reached your Assistant usage limit.",
+  "assistantRoutinesAssistantUnavailable": "The hosted Assistant was unavailable for this run.",
+  "assistantRoutinesInterrupted": "This run was interrupted before it finished.",
+  "assistantRoutinesEmptyResponse": "The Assistant returned an empty response.",
   "assistantMenuAgents": "Agents",
   "assistantYourUsage": "Your usage",
   "assistantUsageHeadlinePlenty": "Plenty of room left. Chat away.",
@@ -2256,7 +2441,7 @@
   "accountPlanSubtitle": "What you picked and what is in it.",
   "accountFamilySubtitle": "Share your calendar with your people.",
   "accountProfilePicture": "Profile picture",
-  "accountProfilePictureNote": "PNG, up to 350 KB. Only on this device. Nobody else sees it.",
+  "accountProfilePictureNote": "PNG or JPG, up to 350 KB. Only on this device. Nobody else sees it.",
   "accountChangePhoto": "Change photo",
   "accountChoosePhoto": "Choose photo",
   "accountLocalStorage": "Local storage",
@@ -5567,6 +5752,34 @@
   "notesViewGrid": "Grid view",
   "notesViewList": "List view",
   "notesViewCompact": "Compact view",
+  "notesSummaryCount": "{count, plural, =1{1 note} other{{count} notes}}",
+  "@notesSummaryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notesSummaryTasks": "{done} of {total} tasks done",
+  "@notesSummaryTasks": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "notesColorNone": "No colour",
+  "notesColorRed": "Red",
+  "notesColorOrange": "Orange",
+  "notesColorYellow": "Yellow",
+  "notesColorGreen": "Green",
+  "notesColorTeal": "Teal",
+  "notesColorBlue": "Blue",
+  "notesColorPurple": "Purple",
+  "notesColorPink": "Pink",
   "notesListItem": "List item",
   "notesEditorTextStyle": "Text style",
   "notesEditorNormalText": "Normal text",
@@ -5616,6 +5829,20 @@
       }
     }
   },
+  "notesEditorDocumentStatistics": "Word Count",
+  "notesEditorSelectedWords": "{total, plural, =1{{selected} of 1 word} other{{selected} of {total} words}}",
+  "@notesEditorSelectedWords": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "notesEditorCountDocument": "Document",
+  "notesEditorCountSelection": "Selection",
   "notesEditorTabHome": "Home",
   "notesEditorTabInsert": "Insert",
   "notesEditorTabView": "View",
@@ -5634,6 +5861,7 @@
   "notesEditorReplace": "Replace",
   "notesEditorReplaceAll": "Replace all",
   "notesEditorMatchCase": "Match case",
+  "notesEditorWholeWords": "Whole words only",
   "notesEditorMatchCount": "{current} of {total}",
   "@notesEditorMatchCount": {
     "placeholders": {
@@ -5664,6 +5892,18 @@
   "notesEditorLinkInvalid": "Enter a web, email or phone address",
   "notesEditorRemoveLink": "Remove link",
   "notesEditorDateTime": "Date & time",
+  "notesEditorPageBreak": "Page break",
+  "notesEditorPageNumbers": "Page numbers",
+  "notesEditorGoToPage": "Go to Page",
+  "notesEditorPageNumber": "Page number",
+  "notesEditorGoToPageRange": "Enter a page number from 1 to {count}.",
+  "@notesEditorGoToPageRange": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "notesEditorSymbol": "Symbol",
   "notesEditorPicture": "Picture",
   "notesEditorPictureTooltip": "Insert a PNG or JPEG picture",
@@ -8496,6 +8736,45 @@
   "aiOsQuantQ4": "The usual pick. Real but modest quality loss.",
   "aiOsQuantQ3": "Visible quality loss. For fitting one tier up.",
   "aiOsQuantIq2": "Heavy loss. Last resort to fit at all.",
+  "aiOsSmallestFit": "Smallest fit: {device}",
+  "@aiOsSmallestFit": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "aiOsNeedsCluster": "Too big for any single device listed. Plan on about {count} × 80 GB GPUs.",
+  "@aiOsNeedsCluster": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiOsCanHoldIt": "{runs} of {total} can hold it",
+  "@aiOsCanHoldIt": {
+    "placeholders": {
+      "runs": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "aiOsHiddenWontRun": "{count, plural, =1{1 device won’t run it} other{{count} devices won’t run it}}",
+  "@aiOsHiddenWontRun": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiOsShow": "Show",
+  "aiOsHide": "Hide",
+  "aiOsYourGpu": "Your GPU",
+  "aiOsYourGpuHint": "GB",
   "aiBenchmarkServerFailed": "The server could not return {what} (HTTP {status}).",
   "@aiBenchmarkServerFailed": {
     "placeholders": {
@@ -8699,6 +8978,8 @@
   "aiTestWeaponSkinBlurb": "An original cosmetic skin designed for the shared AWP model.",
   "aiTestMotherboardPcbTitle": "Motherboard PCB Test",
   "aiTestMotherboardPcbBlurb": "A Mini-ITX board design: datasheets, calculations, IR-drop and thermal maps, and a heat prediction.",
+  "aiTestLegoSceneTitle": "LEGO Scene Test",
+  "aiTestLegoSceneBlurb": "A huge brick-built diorama of the model's own choosing, with working mechanisms and minifigures going about their day.",
   "aiTestButterflyKnifeTitle": "Butterfly Knife Test",
   "aiTestOpenScreen": "Open the test screen",
   "aiTestNewOpenScreen": "New · Open the test screen",
@@ -26546,6 +26827,8 @@
   "assistantProjectNotesEmpty": "Add background, requirements or anything else the assistant should know. Every chat in this project reads these notes.",
   "assistantProjectNotesHint": "Notes are sent with every chat in this project, whatever the memory setting.",
   "assistantProjectAddNote": "Add note",
+  "assistantProjectAddFromNotes": "Add from Notes",
+  "assistantProjectImportNotesEmpty": "There are no notes to add.",
   "assistantProjectNewNote": "New note",
   "assistantProjectEditNote": "Edit note",
   "assistantProjectDeleteNote": "Delete note",
@@ -27230,6 +27513,7 @@
   "notesEditorCut": "Cut (Ctrl+X)",
   "notesEditorCopy": "Copy (Ctrl+C)",
   "notesEditorPaste": "Paste (Ctrl+V)",
+  "notesEditorPasteTextOnly": "Paste Text Only",
   "notesEditorFormatPainter": "Format painter: pick up this formatting, then select text to apply it",
   "notesEditorGrowFont": "Increase font size",
   "notesEditorShrinkFont": "Decrease font size",
@@ -27253,8 +27537,8 @@
   "notesExportSaved": "Note exported",
   "notesExportFailed": "Couldn't save the file.",
   "iconPngUpload": "Upload PNG",
-  "iconPngHint": "PNG, up to 350 KB.",
-  "iconPngNotPng": "That file isn't a PNG.",
+  "iconPngHint": "PNG or JPG, up to 350 KB.",
+  "iconPngNotPng": "That file isn't a PNG or JPG.",
   "iconPngTooLarge": "That PNG is {kb} KB. Icons can be up to 350 KB.",
   "@iconPngTooLarge": {
     "placeholders": {
@@ -27623,5 +27907,60 @@
   "mailMicrosoftDialogBody": "Open Microsoft's sign-in page, enter this code and approve luma. This window carries on by itself once you have.",
   "mailMicrosoftCopyAndOpen": "Copy code and open Microsoft",
   "mailMicrosoftWaiting": "Waiting for you to approve luma…",
-  "mailMicrosoftCancelled": "Sign-in was cancelled, declined or the code ran out. Try again to get a new code."
+  "mailMicrosoftCancelled": "Sign-in was cancelled, declined or the code ran out. Try again to get a new code.",
+  "notesEditorTabReview": "Review",
+  "notesProofSpellingGrammar": "Spelling & Grammar",
+  "notesProofSpellingGrammarTooltip": "Check spelling and grammar (F7)",
+  "notesProofCheckAsYouType": "Check as you type",
+  "notesProofCheckAsYouTypeTooltip": "Underline mistakes while you type",
+  "notesProofLanguage": "Proofing language",
+  "notesProofLanguageApp": "Match app language",
+  "notesProofRecheck": "Recheck",
+  "notesProofRecheckTooltip": "Forget ignored words and check the note again",
+  "notesProofDictionary": "Dictionary",
+  "notesProofDictionaryEmpty": "Words you add show up here.",
+  "notesProofDictionaryRemove": "Remove \"{word}\"",
+  "@notesProofDictionaryRemove": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "notesProofIssueCount": "{count, plural, =0{No issues} =1{1 issue} other{{count} issues}}",
+  "@notesProofIssueCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notesProofChecking": "Checking…",
+  "notesProofNoIssues": "No spelling or grammar issues found.",
+  "notesProofNoDictionary": "No {language} dictionary is installed on this device, so only common misspellings are caught. Add the language in your system settings for full spell checking.",
+  "@notesProofNoDictionary": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "notesProofOff": "Check as you type is off.",
+  "notesProofTurnOn": "Turn on",
+  "notesProofIgnore": "Ignore",
+  "notesProofAddToDictionary": "Add to dictionary",
+  "notesProofNoSuggestions": "No suggestions",
+  "notesProofDelete": "Delete",
+  "notesProofSpelling": "Spelling",
+  "notesProofGrammar": "Grammar",
+  "notesProofRuleSpelling": "Possible misspelling",
+  "notesProofRuleRepeatedWord": "Repeated word",
+  "notesProofRuleCapitalization": "A sentence starts with a capital letter",
+  "notesProofRuleLowercaseI": "\"I\" is always a capital",
+  "notesProofRuleArticle": "Use \"an\" before a vowel sound and \"a\" before a consonant sound",
+  "notesProofRuleDoubleSpace": "Extra space between words",
+  "notesProofRuleSpaceBefore": "No space goes before this punctuation mark",
+  "notesProofRuleMissingSpace": "Add a space after this punctuation mark",
+  "notesProofRuleWordChoice": "Possible word choice error",
+  "notesProofRuleAgreement": "The verb doesn't agree with its subject"
 }

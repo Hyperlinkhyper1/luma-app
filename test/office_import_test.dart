@@ -146,6 +146,55 @@ void main() {
       expect(sheet.name, 'Data');
       expect(sheet.rows, book.sheets.single.rows);
     });
+
+    test(
+      'PowerPoint layouts and presenter notes stay editable after export',
+      () {
+        final deck = OfficeDocument(OfficeKind.pptx)
+          ..edit(
+            action: 'append',
+            content: '''
+<!-- layout: statement -->
+<!-- note: Explain the 3% change & its limits. -->
+<!-- note: Ask for an example. -->
+# Less time spent waiting
+## A pilot across three teams
+---
+<!-- layout: columns -->
+# Changes during the pilot
+- Before
+  - Manual queue checks
+    - Twice per day
+- After
+  - Automated alerts
+''',
+          );
+        final bytes = exportOfficeDocument(deck);
+        final parts = {
+          for (final entry in ZipDecoder().decodeBytes(bytes))
+            if (entry.isFile) entry.name: utf8.decode(entry.content),
+        };
+        expect(parts['ppt/presentation.xml'], contains('<p:notesMasterId'));
+        expect(parts['ppt/slides/slide1.xml'], contains('EFF6FF'));
+        expect(parts['ppt/slides/slide1.xml'], isNot(contains('Ask for')));
+        expect(parts['ppt/slides/slide2.xml'], contains('name="!!Column 1"'));
+        expect(parts['ppt/slides/slide2.xml'], contains('name="!!Column 2"'));
+        expect(
+          parts['ppt/notesSlides/notesSlide1.xml'],
+          contains('type="body"'),
+        );
+        expect(parts['ppt/notesSlides/notesSlide2.xml'], isNull);
+
+        final imported = importOfficeFile('pilot.pptx', bytes).document;
+        expect(
+          imported.slides.map((s) => s.toJson()),
+          deck.slides.map((s) => s.toJson()),
+        );
+        final markdown = imported.readPart(0);
+        imported.edit(action: 'replace', index: 0, content: markdown);
+        expect(imported.slides.first.toJson(), deck.slides.first.toJson());
+      },
+    );
   });
 
   test(

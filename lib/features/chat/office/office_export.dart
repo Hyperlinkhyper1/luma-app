@@ -13,7 +13,7 @@ import 'office_document.dart';
 ///
 /// [images] holds the bytes of the Word document's pictures by their
 /// [DocBlock.src]; a picture without bytes keeps only its caption. [page]
-/// is the Word document's paper and margins.
+/// sets the Word document's paper, margins and page numbering.
 Uint8List exportOfficeDocument(
   OfficeDocument document, {
   Map<String, Uint8List> images = const {},
@@ -47,6 +47,7 @@ class DocxPage {
     this.right = 1417,
     this.bottom = 1417,
     this.left = 1417,
+    this.showPageNumbers = false,
   });
 
   final int width;
@@ -55,14 +56,19 @@ class DocxPage {
   final int right;
   final int bottom;
   final int left;
+  final bool showPageNumbers;
 
   int get textWidth => math.max(1440, width - left - right);
 
-  String get sectionXml =>
-      '<w:sectPr><w:pgSz w:w="$width" w:h="$height"'
-      '${width > height ? ' w:orient="landscape"' : ''}/>'
-      '<w:pgMar w:top="$top" w:right="$right" w:bottom="$bottom" w:left="$left" '
-      'w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>';
+  String get sectionXml {
+    final footerOffset = showPageNumbers ? (bottom ~/ 2).clamp(0, 708) : 708;
+    return '<w:sectPr>'
+        '${showPageNumbers ? '<w:footerReference w:type="default" r:id="$_pageFooterId"/>' : ''}'
+        '<w:pgSz w:w="$width" w:h="$height"'
+        '${width > height ? ' w:orient="landscape"' : ''}/>'
+        '<w:pgMar w:top="$top" w:right="$right" w:bottom="$bottom" w:left="$left" '
+        'w:header="708" w:footer="$footerOffset" w:gutter="0"/></w:sectPr>';
+  }
 }
 
 const _xmlHeader = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
@@ -122,6 +128,15 @@ String _coreProps(String title) {
 // ---------------------------------------------------------------- Word
 
 const _wNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const _pageFooterId = 'rIdPageNumbers';
+const _pageFooterFile = 'footer1.xml';
+const _pageFooterXml =
+    '$_xmlHeader<w:ftr xmlns:w="$_wNs">'
+    '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/>'
+    '<w:jc w:val="center"/></w:pPr>'
+    '<w:fldSimple w:instr="PAGE" w:dirty="true">'
+    '<w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:t>1</w:t></w:r>'
+    '</w:fldSimple></w:p></w:ftr>';
 
 Map<String, String> _docxParts(
   OfficeDocument document,
@@ -178,6 +193,9 @@ Map<String, String> _docxParts(
             'application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml',
         'word/numbering.xml':
             'application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml',
+        if (page.showPageNumbers)
+          'word/$_pageFooterFile':
+              'application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml',
       },
       defaults: {
         if (media.keys.any((k) => k.endsWith('.jpg'))) 'jpg': 'image/jpeg',
@@ -188,6 +206,8 @@ Map<String, String> _docxParts(
     'word/_rels/document.xml.rels': _rels([
       ('rId1', '$_officeRel/styles', 'styles.xml'),
       ('rId2', '$_officeRel/numbering', 'numbering.xml'),
+      if (page.showPageNumbers)
+        (_pageFooterId, '$_officeRel/footer', _pageFooterFile),
       ...pictureRels,
     ]),
     'word/document.xml':
@@ -196,6 +216,7 @@ Map<String, String> _docxParts(
         '<w:body>$body</w:body></w:document>',
     'word/styles.xml': _docxStyles,
     'word/numbering.xml': _docxNumbering(numbered),
+    if (page.showPageNumbers) 'word/$_pageFooterFile': _pageFooterXml,
   };
 }
 
@@ -366,6 +387,8 @@ Map<String, String> _pptxParts(OfficeDocument document) {
   final slides = document.slides.isEmpty
       ? [OfficeSlide(title: document.title)]
       : document.slides;
+  final hasNotes = slides.any((slide) => slide.notes.isNotEmpty);
+  final notesMasterId = 'rId${slides.length + 6}';
   const pres = 'application/vnd.openxmlformats-officedocument.presentationml';
   final parts = <String, String>{
     '[Content_Types].xml': _contentTypes({
@@ -379,6 +402,11 @@ Map<String, String> _pptxParts(OfficeDocument document) {
           'application/vnd.openxmlformats-officedocument.theme+xml',
       for (var i = 1; i <= slides.length; i++)
         'ppt/slides/slide$i.xml': '$pres.slide+xml',
+      if (hasNotes)
+        'ppt/notesMasters/notesMaster1.xml': '$pres.notesMaster+xml',
+      for (final (i, slide) in slides.indexed)
+        if (slide.notes.isNotEmpty)
+          'ppt/notesSlides/notesSlide${i + 1}.xml': '$pres.notesSlide+xml',
     }),
     '_rels/.rels': _rootRels('ppt/presentation.xml'),
     'ppt/_rels/presentation.xml.rels': _rels([
@@ -389,10 +417,17 @@ Map<String, String> _pptxParts(OfficeDocument document) {
       ('rId${slides.length + 3}', '$_officeRel/viewProps', 'viewProps.xml'),
       ('rId${slides.length + 4}', '$_officeRel/theme', 'theme/theme1.xml'),
       ('rId${slides.length + 5}', '$_officeRel/tableStyles', 'tableStyles.xml'),
+      if (hasNotes)
+        (
+          notesMasterId,
+          '$_officeRel/notesMaster',
+          'notesMasters/notesMaster1.xml',
+        ),
     ]),
     'ppt/presentation.xml':
         '$_xmlHeader<p:presentation $_pptNs saveSubsetFonts="1">'
         '<p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>'
+        '${hasNotes ? '<p:notesMasterIdLst><p:notesMasterId r:id="$notesMasterId"/></p:notesMasterIdLst>' : ''}'
         '<p:sldIdLst>${[for (var i = 1; i <= slides.length; i++) '<p:sldId id="${255 + i}" r:id="rId${i + 1}"/>'].join()}</p:sldIdLst>'
         '<p:sldSz cx="$_slideWidth" cy="$_slideHeight"/><p:notesSz cx="6858000" cy="9144000"/>'
         '</p:presentation>',
@@ -405,9 +440,7 @@ Map<String, String> _pptxParts(OfficeDocument document) {
         '$_xmlHeader<a:tblStyleLst xmlns:a="$_drawingNs" def="{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}"/>',
     'ppt/slideMasters/slideMaster1.xml':
         '$_xmlHeader<p:sldMaster $_pptNs><p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg>'
-        '$_emptyTree</p:cSld>'
-        '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" '
-        'accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>'
+        '$_emptyTree</p:cSld>$_presentationColorMap'
         '<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>',
     'ppt/slideMasters/_rels/slideMaster1.xml.rels': _rels([
       ('rId1', '$_officeRel/slideLayout', '../slideLayouts/slideLayout1.xml'),
@@ -420,25 +453,82 @@ Map<String, String> _pptxParts(OfficeDocument document) {
       ('rId1', '$_officeRel/slideMaster', '../slideMasters/slideMaster1.xml'),
     ]),
     'ppt/theme/theme1.xml': _theme,
+    if (hasNotes) ...{
+      'ppt/notesMasters/notesMaster1.xml': _notesMasterXml,
+      'ppt/notesMasters/_rels/notesMaster1.xml.rels': _rels([
+        ('rId1', '$_officeRel/theme', '../theme/theme1.xml'),
+      ]),
+    },
   };
   for (final (i, slide) in slides.indexed) {
-    parts['ppt/slides/slide${i + 1}.xml'] = _slideXml(slide, cover: i == 0);
-    parts['ppt/slides/_rels/slide${i + 1}.xml.rels'] = _rels([
+    final number = i + 1;
+    parts['ppt/slides/slide$number.xml'] = _slideXml(slide, first: i == 0);
+    parts['ppt/slides/_rels/slide$number.xml.rels'] = _rels([
       ('rId1', '$_officeRel/slideLayout', '../slideLayouts/slideLayout1.xml'),
+      if (slide.notes.isNotEmpty)
+        (
+          'rId2',
+          '$_officeRel/notesSlide',
+          '../notesSlides/notesSlide$number.xml',
+        ),
     ]);
+    if (slide.notes.isNotEmpty) {
+      parts['ppt/notesSlides/notesSlide$number.xml'] = _notesSlideXml(
+        slide.notes,
+      );
+      parts['ppt/notesSlides/_rels/notesSlide$number.xml.rels'] = _rels([
+        ('rId1', '$_officeRel/notesMaster', '../notesMasters/notesMaster1.xml'),
+        ('rId2', '$_officeRel/slide', '../slides/slide$number.xml'),
+      ]);
+    }
   }
   return parts;
 }
 
-const _emptyTree =
+const _shapeTreeStart =
     '<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
-    '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree>';
+    '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+const _emptyTree = '$_shapeTreeStart</p:spTree>';
+const _presentationColorMap =
+    '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" '
+    'accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>';
 
-/// A cover slide when it has no bullets, a title-and-content slide otherwise.
+const _notesImagePlaceholder =
+    '<p:nvSpPr><p:cNvPr id="2" name="Slide Image"/><p:cNvSpPr/>'
+    '<p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr>';
+const _notesBodyPlaceholder =
+    '<p:nvSpPr><p:cNvPr id="3" name="Notes"/><p:cNvSpPr/>'
+    '<p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr>';
+
+const _notesMasterXml =
+    '$_xmlHeader<p:notesMaster $_pptNs><p:cSld>$_shapeTreeStart'
+    '<p:sp>$_notesImagePlaceholder<p:spPr><a:xfrm><a:off x="685800" y="685800"/>'
+    '<a:ext cx="5486400" cy="3086100"/></a:xfrm></p:spPr></p:sp>'
+    '<p:sp>$_notesBodyPlaceholder<p:spPr><a:xfrm><a:off x="685800" y="4114800"/>'
+    '<a:ext cx="5486400" cy="4343400"/></a:xfrm></p:spPr>'
+    '<p:txBody><a:bodyPr/><a:lstStyle/><a:p/></p:txBody></p:sp>'
+    '</p:spTree></p:cSld>$_presentationColorMap</p:notesMaster>';
+
+String _notesSlideXml(List<String> notes) {
+  final paragraphs = notes
+      .map(
+        (note) =>
+            '<a:p><a:r><a:rPr sz="1200"/><a:t>${_esc(note)}</a:t></a:r></a:p>',
+      )
+      .join();
+  return '$_xmlHeader<p:notes $_pptNs><p:cSld>$_shapeTreeStart'
+      '<p:sp>$_notesImagePlaceholder<p:spPr/></p:sp>'
+      '<p:sp>$_notesBodyPlaceholder<p:spPr/>'
+      '<p:txBody><a:bodyPr/><a:lstStyle/>$paragraphs</p:txBody></p:sp>'
+      '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>';
+}
+
 /// Every shape is a plain text box with explicit geometry, so the deck does
 /// not depend on layout placeholders.
-String _slideXml(OfficeSlide slide, {required bool cover}) {
-  final isCover = cover && slide.bullets.isEmpty;
+String _slideXml(OfficeSlide slide, {required bool first}) {
+  final layout = slide.effectiveLayout(first: first);
+  final isCover = layout == OfficeSlideLayout.cover;
+  final isStatement = layout == OfficeSlideLayout.statement;
   var shapeId = 2;
   String box(
     int x,
@@ -475,8 +565,14 @@ String _slideXml(OfficeSlide slide, {required bool cover}) {
     return '<a:p>$pPr${runs.isEmpty ? '' : runs}<a:endParaRPr lang="en-US" sz="$size" dirty="0"/></a:p>';
   }
 
+  String rule(int x, int y) =>
+      '<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${shapeId++}" name="!!Rule"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr>'
+      '<p:spPr><a:xfrm><a:off x="$x" y="$y"/><a:ext cx="1371600" cy="0"/></a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom>'
+      '<a:ln w="38100"><a:solidFill><a:srgbClr val="2563EB"/></a:solidFill></a:ln></p:spPr></p:cxnSp>';
+
   final shapes = StringBuffer();
-  if (isCover) {
+  if (isCover || isStatement) {
+    if (isStatement) shapes.write(rule(838200, 1905000));
     shapes
       ..write(
         box(
@@ -484,7 +580,12 @@ String _slideXml(OfficeSlide slide, {required bool cover}) {
           2286000,
           10515600,
           1371600,
-          para(slide.title, size: 4400, bold: true, color: 'FFFFFF'),
+          para(
+            slide.title,
+            size: isCover ? 4400 : 4200,
+            bold: true,
+            color: isCover ? 'FFFFFF' : '1F3A5F',
+          ),
           name: 'Title',
           anchor: 'b',
         ),
@@ -495,7 +596,11 @@ String _slideXml(OfficeSlide slide, {required bool cover}) {
           3810000,
           10515600,
           1143000,
-          para(slide.subtitle, size: 2200, color: 'DBEAFE'),
+          para(
+            slide.subtitle,
+            size: 2200,
+            color: isCover ? 'DBEAFE' : '4B5563',
+          ),
           name: 'Subtitle',
         ),
       );
@@ -512,11 +617,7 @@ String _slideXml(OfficeSlide slide, {required bool cover}) {
           anchor: 'b',
         ),
       )
-      ..write(
-        '<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${shapeId++}" name="!!Rule"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr>'
-        '<p:spPr><a:xfrm><a:off x="685800" y="1417320"/><a:ext cx="1371600" cy="0"/></a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom>'
-        '<a:ln w="38100"><a:solidFill><a:srgbClr val="2563EB"/></a:solidFill></a:ln></p:spPr></p:cxnSp>',
-      );
+      ..write(rule(685800, 1417320));
     final hasSubtitle = slide.subtitle.isNotEmpty;
     if (hasSubtitle) {
       shapes.write(
@@ -530,33 +631,66 @@ String _slideXml(OfficeSlide slide, {required bool cover}) {
         ),
       );
     }
-    final body = [
-      for (final b in slide.bullets)
-        para(
-          b.text,
-          size: b.level == 0 ? 2000 : 1700,
-          color: '1F2937',
-          level: b.level,
-          bullet: true,
+    final bodyY = hasSubtitle ? 2148840 : 1645920;
+    final bodyHeight = hasSubtitle ? 4069080 : 4572000;
+    final columns = layout == OfficeSlideLayout.columns ? slide.columns : null;
+    if (columns != null) {
+      for (final (i, group) in columns.indexed) {
+        final body = [
+          para(group.first.text, size: 2200, bold: true, color: '1F3A5F'),
+          for (final b in group.skip(1))
+            para(
+              b.text,
+              size: b.level == 1 ? 1800 : 1600,
+              level: b.level - 1,
+              bullet: true,
+            ),
+        ].join();
+        shapes.write(
+          box(
+            i == 0 ? 685800 : 6400800,
+            bodyY,
+            5105400,
+            bodyHeight,
+            body,
+            name: 'Column ${i + 1}',
+          ),
+        );
+      }
+    } else {
+      final body = [
+        for (final b in slide.bullets)
+          para(
+            b.text,
+            size: b.level == 0 ? 2000 : 1700,
+            level: b.level,
+            bullet: true,
+          ),
+      ];
+      shapes.write(
+        box(
+          685800,
+          bodyY,
+          10820400,
+          bodyHeight,
+          body.isEmpty ? para('', size: 2000) : body.join(),
+          name: 'Content',
         ),
-    ];
-    shapes.write(
-      box(
-        685800,
-        hasSubtitle ? 2148840 : 1645920,
-        10820400,
-        hasSubtitle ? 4069080 : 4572000,
-        body.isEmpty ? para('', size: 2000) : body.join(),
-        name: 'Content',
-      ),
-    );
+      );
+    }
   }
-  final background = isCover
-      ? '<p:bg><p:bgPr><a:solidFill><a:srgbClr val="1F3A5F"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>'
-      : '';
-  return '$_xmlHeader<p:sld $_pptNs><p:cSld>$background'
-      '<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
-      '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'
+  final color = isCover
+      ? '1F3A5F'
+      : isStatement
+      ? 'EFF6FF'
+      : null;
+  final background = color == null
+      ? ''
+      : '<p:bg><p:bgPr><a:solidFill><a:srgbClr val="$color"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>';
+  final name = slide.layout == OfficeSlideLayout.auto
+      ? ''
+      : ' name="Luma:${slide.layout.name}"';
+  return '$_xmlHeader<p:sld $_pptNs><p:cSld$name>$background$_shapeTreeStart'
       '$shapes</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>'
       '${slideTransitionXml(slide.transition)}</p:sld>';
 }

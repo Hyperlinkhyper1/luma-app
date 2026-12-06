@@ -38,6 +38,12 @@ class SceneTest {
 /// shows their tiles.
 List<SceneTest> sceneTestsOf(L t) => [
   SceneTest(
+    kind: 'lego_scene',
+    title: t.aiTestLegoSceneTitle,
+    blurb: t.aiTestLegoSceneBlurb,
+    icon: Icons.toys_rounded,
+  ),
+  SceneTest(
     kind: 'motherboard_pcb',
     title: t.aiTestMotherboardPcbTitle,
     blurb: t.aiTestMotherboardPcbBlurb,

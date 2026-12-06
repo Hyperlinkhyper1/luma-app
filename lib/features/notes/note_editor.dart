@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_quill/quill_delta.dart';
@@ -28,6 +29,8 @@ import 'note_page_setup.dart';
 import 'note_text_case.dart';
 import 'note_view.dart';
 import 'notes_repository.dart';
+import 'proofing/note_proof_panel.dart';
+import 'proofing/note_proofing.dart';
 
 const double _baseFontSize = 16;
 const List<int> _fontSizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72];
@@ -131,7 +134,30 @@ class _LinkIntent extends Intent {
   const _LinkIntent();
 }
 
-enum _RibbonTab { home, insert, layout, view }
+class _PasteTextOnlyIntent extends Intent {
+  const _PasteTextOnlyIntent();
+}
+
+class _PageBreakIntent extends Intent {
+  const _PageBreakIntent();
+}
+
+class _GoToPageIntent extends Intent {
+  const _GoToPageIntent();
+}
+
+enum _RibbonTab { home, insert, layout, review, view }
+
+/// Languages offered for spelling and grammar, by their own names.
+const Map<String, String> _proofLanguages = {
+  'en': 'English',
+  'nl': 'Nederlands',
+  'fr': 'Français',
+  'es': 'Español',
+  'de': 'Deutsch',
+};
+
+typedef _TextCounts = ({int words, int characters});
 
 /// A heading in the navigation pane: where it starts, its level and text.
 typedef _Heading = ({int offset, int level, String text});
@@ -152,6 +178,7 @@ class NoteEditor extends StatefulWidget {
     required this.onDelete,
     this.onPageSetup,
     this.ai,
+    this.proofreader,
   });
 
   final Note note;
@@ -165,6 +192,10 @@ class NoteEditor extends StatefulWidget {
   /// Writes text for the AI side panel. Without it the panel's button is
   /// hidden.
   final NoteAiService? ai;
+
+  /// Checks spelling and grammar. Defaults to the device's own spell
+  /// checker; tests pass one with a fixed dictionary.
+  final NoteProofreader? proofreader;
 
   @override
   State<NoteEditor> createState() => _NoteEditorState();
@@ -204,7 +235,11 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   final ValueNotifier<_SaveState> _saveState = ValueNotifier(
     _SaveState.untouched,
   );
-  final ValueNotifier<(int, int)> _counts = ValueNotifier((0, 0));
+  final ValueNotifier<_TextCounts> _counts = ValueNotifier((
+    words: 0,
+    characters: 0,
+  ));
+  final Set<_RenderPageBreakSpace> _pageBreaks = {};
   late final StreamSubscription<DocChange> _changes;
 
   /// Table cells focus under this node, not under the editor's [_focus].
@@ -229,6 +264,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   bool _findOpen = false;
   bool _replaceOpen = false;
   bool _matchCase = false;
+  bool _wholeWords = false;
   bool _bulkEdit = false;
   final TextEditingController _findText = TextEditingController();
   final TextEditingController _replaceText = TextEditingController();
@@ -243,6 +279,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   double? _layoutPageHeight;
   double _layoutPadTop = 0;
   bool _caretPageScheduled = false;
+  int? _pageBreakCaret;
   final ValueNotifier<List<_Heading>> _headings = ValueNotifier(const []);
 
   /// The inline formatting the format painter is carrying, or null when it
@@ -253,6 +290,24 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   bool _aiOpen = false;
   NoteAiSession? _aiSession;
   final ValueNotifier<String> _selectedText = ValueNotifier('');
+
+  late final NoteProofreader _proofreader =
+      widget.proofreader ?? NoteProofreader();
+
+  /// Every issue the last check found, carried through edits since.
+  List<ProofIssue> _proofAll = const [];
+
+  /// What is underlined: [_proofAll] minus a word the caret is still at the
+  /// end of, so a word being typed isn't flagged half-written.
+  final ValueNotifier<List<ProofIssue>> _proofIssues = ValueNotifier(const []);
+  final ValueNotifier<bool> _proofChecking = ValueNotifier(false);
+  final Set<String> _proofIgnored = {};
+  Timer? _proofTimer;
+  int _proofRun = 0;
+  bool _proofOpen = false;
+  Object? _proofKey;
+  String? _proofMissingDictionary;
+  String? _proofDictionaryLanguage;
 
   /// Built once per page palette/locale and handed back unchanged on every
   /// rebuild. A new QuillEditor makes flutter_quill re-merge its styles,
@@ -287,7 +342,9 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
       _markDirty();
       if (_findOpen && !_bulkEdit) _refreshMatches();
       if (change.source == ChangeSource.local) _keepEmbedsOnOwnLine();
+      _carryProof(change.change);
     });
+    _proofIssues.addListener(_repaintProof);
     _title.addListener(() {
       if (_title.text != _savedTitle) _markDirty();
     });
@@ -334,9 +391,12 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
         embedBuilders: [
           NoteImageEmbedBuilder(host),
           NoteTableEmbedBuilder(host),
+          _PageBreakEmbedBuilder(palette, _pageBreaks, _focus),
         ],
         customStyles: _editorStyles(context, palette),
         showCodeBlockLineNumbers: false,
+        textSpanBuilder: _proofSpan,
+        contextMenuBuilder: _contextMenu,
         customShortcuts: const {
           SingleActivator(LogicalKeyboardKey.keyF, control: true):
               _FindIntent(),
@@ -344,6 +404,12 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
               _ReplaceIntent(),
           SingleActivator(LogicalKeyboardKey.keyK, control: true):
               _LinkIntent(),
+          SingleActivator(LogicalKeyboardKey.keyV, control: true, shift: true):
+              _PasteTextOnlyIntent(),
+          SingleActivator(LogicalKeyboardKey.enter, control: true):
+              _PageBreakIntent(),
+          SingleActivator(LogicalKeyboardKey.keyG, control: true):
+              _GoToPageIntent(),
         },
         customActions: {
           _FindIntent: CallbackAction<_FindIntent>(
@@ -354,6 +420,15 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
           ),
           _LinkIntent: CallbackAction<_LinkIntent>(
             onInvoke: (_) => _editLink(),
+          ),
+          _PasteTextOnlyIntent: CallbackAction<_PasteTextOnlyIntent>(
+            onInvoke: (_) => _pasteTextOnly(),
+          ),
+          _PageBreakIntent: CallbackAction<_PageBreakIntent>(
+            onInvoke: (_) => _insertPageBreak(),
+          ),
+          _GoToPageIntent: CallbackAction<_GoToPageIntent>(
+            onInvoke: (_) => _showGoToPage(),
           ),
         },
       ),
@@ -373,6 +448,10 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     }
     _changes.cancel();
     _controller.removeListener(_readSelection);
+    _proofTimer?.cancel();
+    _proofIssues.dispose();
+    _proofChecking.dispose();
+    if (widget.proofreader == null) _proofreader.dispose();
     _aiSession?.dispose();
     _selectedText.dispose();
     _controller.dispose();
@@ -401,8 +480,8 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
       setState(() => _focusMode = false);
       return true;
     }
-    if (_aiOpen) {
-      setState(() => _aiOpen = false);
+    if (_aiOpen || _proofOpen) {
+      setState(() => _aiOpen = _proofOpen = false);
       return true;
     }
     _close();
@@ -436,16 +515,60 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   }
 
   void _updateCounts() {
-    final text = _controller.document.toPlainText().replaceAll(
-      Embed.kObjectReplacementCharacter,
-      '',
-    );
-    _counts.value = (
-      RegExp(r'\S+').allMatches(text).length,
-      text.replaceAll('\n', '').length,
-    );
+    _counts.value = _countText(_controller.document.toPlainText());
     final headings = _readHeadings();
     if (!listEquals(headings, _headings.value)) _headings.value = headings;
+  }
+
+  static final _words = RegExp(r'\S+');
+
+  static _TextCounts _countText(String text) {
+    final visible = text.replaceAll(Embed.kObjectReplacementCharacter, '');
+    return (
+      words: _words.allMatches(visible).length,
+      characters: visible.replaceAll('\n', '').characters.length,
+    );
+  }
+
+  Future<void> _showWordCount() async {
+    final t = L.of(context);
+    final document = _counts.value;
+    final selectedText = _selectedText.value;
+    final selection = _countText(selectedText);
+    final sections = [
+      (t.notesEditorCountDocument, document),
+      if (selectedText.isNotEmpty) (t.notesEditorCountSelection, selection),
+    ];
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.notesEditorDocumentStatistics),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (label, counts) in sections)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: Theme.of(context).textTheme.titleSmall),
+                    Text(t.notesEditorWordCount(counts.words)),
+                    Text(t.notesEditorCharacterCount(counts.characters)),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(t.commonClose),
+          ),
+        ],
+      ),
+    );
   }
 
   List<_Heading> _readHeadings() => [
@@ -503,21 +626,51 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   // ---- Insert ---------------------------------------------------------------
 
   /// Puts [text] at the caret, replacing any selection.
-  void _insertText(String text) {
+  void _insertText(String text, {bool keepDestinationStyle = false}) {
+    final doc = _controller.document;
     final sel = _controller.selection;
-    final docEnd = _controller.document.length - 1;
+    final docEnd = doc.length - 1;
     final start = sel.isValid ? sel.start.clamp(0, docEnd) : docEnd;
     final end = sel.isValid ? sel.end.clamp(start, docEnd) : start;
-    _controller.replaceText(
-      start,
-      end - start,
-      text,
-      TextSelection.collapsed(offset: start + text.length),
-    );
+    final caret = TextSelection.collapsed(offset: start + text.length);
+    if (keepDestinationStyle) {
+      final style = doc.collectStyle(start, 0).mergeAll(_controller.toggledStyle);
+      final inline = {
+        for (final attribute in style.attributes.values)
+          if (attribute.isInline && attribute.key != Attribute.link.key)
+            attribute.key: attribute.value,
+      };
+      final block = {
+        for (final attribute in style.attributes.values)
+          if (attribute.scope == AttributeScope.block)
+            attribute.key: attribute.value,
+      };
+      final delta = Delta()..retain(start);
+      if (end > start) delta.delete(end - start);
+      for (final (index, line) in text.split('\n').indexed) {
+        if (index > 0) delta.insert('\n', block);
+        if (line.isNotEmpty) delta.insert(line, inline);
+      }
+      _controller.compose(delta, sel, ChangeSource.local);
+      _controller.updateSelection(caret, ChangeSource.local);
+    } else {
+      _controller.replaceText(start, end - start, text, caret);
+    }
     _focus.requestFocus();
   }
 
-  /// Puts a picture or table at the caret on a line of its own: the line the
+  void _insertPageBreak() {
+    _insertEmbed({NoteEmbed.pageBreakType: NoteEmbed.pageBreakData});
+    _focus.requestFocus();
+    final offset = _controller.selection.extentOffset;
+    if (_layoutPageHeight == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(offset));
+    } else {
+      _pageBreakCaret = offset;
+    }
+  }
+
+  /// Puts an embed at the caret on a line of its own: the line the
   /// caret is in is split around it, and a selection is replaced. The caret
   /// ends up on the line after it.
   void _insertEmbed(
@@ -550,6 +703,363 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     _dirty = true;
   }
 
+  // ---- Spelling & grammar ---------------------------------------------------
+
+  String get _proofLanguage =>
+      _view.proofLanguage ?? Localizations.localeOf(context).languageCode;
+
+  /// Checks the note again once typing has paused.
+  void _scheduleProof({Duration delay = const Duration(milliseconds: 600)}) {
+    _proofTimer?.cancel();
+    if (!_view.proofing) {
+      _proofRun++;
+      _proofAll = const [];
+      _showProof();
+      _proofChecking.value = false;
+      return;
+    }
+    _proofTimer = Timer(delay, _runProof);
+  }
+
+  Future<void> _runProof() async {
+    if (!mounted || !_view.proofing) return;
+    final run = ++_proofRun;
+    final language = _proofLanguage;
+    final text = _controller.document.toPlainText();
+    _proofChecking.value = true;
+    final List<ProofIssue> issues;
+    try {
+      issues = await _proofreader.check(
+        text,
+        language: language,
+        words: _view.proofWords.toSet(),
+        ignored: _proofIgnored,
+        skip: _proofSkips(),
+      );
+    } catch (_) {
+      if (mounted && run == _proofRun) _proofChecking.value = false;
+      return;
+    }
+    if (!mounted || run != _proofRun) return;
+    if (_controller.document.toPlainText() != text) {
+      // Edited while an asynchronous checker was busy: check again.
+      _scheduleProof();
+      return;
+    }
+    _proofChecking.value = false;
+    _proofAll = issues;
+    _showProof();
+    if (_proofDictionaryLanguage != language) {
+      _proofDictionaryLanguage = language;
+      final has = await _proofreader.hasDictionary(language);
+      if (!mounted) return;
+      setState(() {
+        _proofMissingDictionary = has
+            ? null
+            : _proofLanguages[language] ?? language;
+      });
+    }
+  }
+
+  /// Keeps the underlines on their words while typing moves them, until the
+  /// next check catches up.
+  void _carryProof(Delta change) {
+    if (_proofAll.isEmpty) {
+      _scheduleProof();
+      return;
+    }
+    _proofAll = carryProofIssues(
+      _proofAll,
+      _controller.document.toPlainText(),
+      (offset) => change.transformPosition(offset, force: false),
+    );
+    _showProof();
+    _scheduleProof();
+  }
+
+  /// Publishes what is underlined: everything except a misspelling the caret
+  /// sits right at the end of, which is still being typed.
+  void _showProof() {
+    final sel = _controller.selection;
+    final caret = sel.isValid && sel.isCollapsed ? sel.baseOffset : -1;
+    final visible = [
+      for (final issue in _proofAll)
+        if (!(issue.kind == ProofKind.spelling && issue.end == caret)) issue,
+    ];
+    if (!listEquals(visible, _proofIssues.value)) _proofIssues.value = visible;
+  }
+
+  /// The editor is built once and handed back unchanged (see [_editor]), so
+  /// new underlines are drawn by rebuilding its lines directly.
+  void _repaintProof() {
+    void repaint() {
+      final element = _editorKey.currentContext as Element?;
+      if (element != null && element.mounted) element.markNeedsBuild();
+    }
+
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => repaint());
+    } else {
+      repaint();
+    }
+  }
+
+  /// Code blocks, inline code and links are never checked.
+  List<ProofSkip> _proofSkips() {
+    final skips = <ProofSkip>[];
+    var offset = 0;
+    void visitLine(Line line, bool code) {
+      if (code || line.style.containsKey(Attribute.codeBlock.key)) {
+        skips.add((start: offset, end: offset + line.length));
+        offset += line.length;
+        return;
+      }
+      for (final leaf in line.children) {
+        final attrs = leaf.style.attributes;
+        if (attrs.containsKey(Attribute.inlineCode.key) ||
+            attrs.containsKey(Attribute.link.key)) {
+          skips.add((start: offset, end: offset + leaf.length));
+        }
+        offset += leaf.length;
+      }
+      offset += line.length - line.children.fold<int>(0, (s, l) => s + l.length);
+    }
+
+    for (final node in _controller.document.root.children) {
+      if (node is Line) {
+        visitLine(node, false);
+      } else if (node is Block) {
+        final code = node.style.containsKey(Attribute.codeBlock.key);
+        for (final child in node.children) {
+          if (child is Line) visitLine(child, code);
+        }
+      }
+    }
+    return skips;
+  }
+
+  /// Draws the editor's text with wavy underlines under the issues.
+  InlineSpan _proofSpan(
+    BuildContext context,
+    Node node,
+    int nodeOffset,
+    String text,
+    TextStyle? style,
+    GestureRecognizer? recognizer,
+  ) {
+    final issues = _proofIssues.value;
+    if (issues.isEmpty || text.isEmpty) {
+      return defaultSpanBuilder(
+        context,
+        node,
+        nodeOffset,
+        text,
+        style,
+        recognizer,
+      );
+    }
+    final start = node.documentOffset + nodeOffset;
+    final end = start + text.length;
+    var lo = 0;
+    var hi = issues.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (issues[mid].end <= start) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    if (lo >= issues.length || issues[lo].start >= end) {
+      return defaultSpanBuilder(
+        context,
+        node,
+        nodeOffset,
+        text,
+        style,
+        recognizer,
+      );
+    }
+    final cursor = recognizer != null ? SystemMouseCursors.click : null;
+    TextSpan piece(int from, int to, TextStyle? pieceStyle) => TextSpan(
+      text: text.substring(from - start, to - start),
+      style: pieceStyle,
+      recognizer: recognizer,
+      mouseCursor: cursor,
+    );
+    final children = <InlineSpan>[];
+    var at = start;
+    for (var i = lo; i < issues.length && issues[i].start < end; i++) {
+      final issue = issues[i];
+      final from = math.max(issue.start, at);
+      final to = math.min(issue.end, end);
+      if (from >= to) continue;
+      if (from > at) children.add(piece(at, from, style));
+      children.add(piece(from, to, _squiggle(style, issue.kind)));
+      at = to;
+    }
+    if (at < end) children.add(piece(at, end, style));
+    return TextSpan(children: children);
+  }
+
+  static TextStyle _squiggle(TextStyle? style, ProofKind kind) {
+    final base = style ?? const TextStyle();
+    final existing = base.decoration;
+    return base.copyWith(
+      decoration: existing == null || existing == TextDecoration.none
+          ? TextDecoration.underline
+          : TextDecoration.combine([existing, TextDecoration.underline]),
+      decorationStyle: TextDecorationStyle.wavy,
+      decorationColor: proofColor(kind),
+      decorationThickness: 1.3,
+    );
+  }
+
+  /// The issue under the caret or selection, if any.
+  ProofIssue? _issueAtSelection() {
+    final sel = _controller.selection;
+    if (!sel.isValid) return null;
+    for (final issue in _proofAll) {
+      if (sel.isCollapsed
+          ? issue.contains(sel.baseOffset)
+          : sel.start >= issue.start && sel.end <= issue.end ||
+                sel.start == issue.start && sel.end == issue.end) {
+        return issue;
+      }
+    }
+    return null;
+  }
+
+  /// The editor's right-click / long-press menu, with fixes for the issue
+  /// under the caret put first.
+  Widget _contextMenu(BuildContext context, QuillRawEditorState state) {
+    final items = [...state.contextMenuButtonItems];
+    final issue = _issueAtSelection();
+    if (issue != null) {
+      final t = L.of(context);
+      void run(VoidCallback action) {
+        state.hideToolbar();
+        action();
+      }
+
+      items.insertAll(0, [
+        for (final s in issue.suggestions.take(5))
+          ContextMenuButtonItem(
+            label: proofSuggestionLabel(t, s),
+            onPressed: () => run(() => _applyProof(issue, s)),
+          ),
+        ContextMenuButtonItem(
+          label: t.notesProofIgnore,
+          onPressed: () => run(() => _ignoreProof(issue)),
+        ),
+        if (issue.kind == ProofKind.spelling)
+          ContextMenuButtonItem(
+            label: t.notesProofAddToDictionary,
+            onPressed: () => run(() => _addProofWord(issue)),
+          ),
+      ]);
+    }
+    return TextFieldTapRegion(
+      child: AdaptiveTextSelectionToolbar.buttonItems(
+        buttonItems: items,
+        anchors: state.contextMenuAnchors,
+      ),
+    );
+  }
+
+  /// Puts [replacement] in place of the issue's text, in the formatting the
+  /// text had.
+  void _applyProof(ProofIssue issue, String replacement) {
+    final doc = _controller.document;
+    final plain = doc.toPlainText();
+    if (issue.end > plain.length ||
+        plain.substring(issue.start, issue.end) != issue.text) {
+      _scheduleProof(delay: Duration.zero);
+      return;
+    }
+    final ops = doc.toDelta().slice(issue.start, issue.end).toList();
+    final attrs = ops.isEmpty ? null : ops.first.attributes;
+    final delta = Delta()..retain(issue.start);
+    if (replacement.isNotEmpty) delta.insert(replacement, attrs);
+    delta.delete(issue.length);
+    _controller.compose(delta, _controller.selection, ChangeSource.local);
+    _controller.updateSelection(
+      TextSelection.collapsed(offset: issue.start + replacement.length),
+      ChangeSource.local,
+    );
+    _focus.requestFocus();
+  }
+
+  void _dropProof(String text) {
+    final key = text.toLowerCase();
+    _proofAll = [
+      for (final issue in _proofAll)
+        if (issue.text.toLowerCase() != key) issue,
+    ];
+    _showProof();
+  }
+
+  /// Skips this word or phrase everywhere in the note until Recheck.
+  void _ignoreProof(ProofIssue issue) {
+    _proofIgnored.add(issue.text.toLowerCase());
+    _dropProof(issue.text);
+  }
+
+  void _addProofWord(ProofIssue issue) {
+    final words = _view.proofWords;
+    if (!words.any((w) => w.toLowerCase() == issue.text.toLowerCase())) {
+      _setView(_view.copyWith(proofWords: [...words, issue.text]));
+    }
+    _dropProof(issue.text);
+  }
+
+  void _removeProofWord(String word) {
+    _setView(
+      _view.copyWith(
+        proofWords: [
+          for (final w in _view.proofWords)
+            if (w != word) w,
+        ],
+      ),
+    );
+  }
+
+  void _recheckProof() {
+    _proofIgnored.clear();
+    _proofDictionaryLanguage = null;
+    _scheduleProof(delay: Duration.zero);
+  }
+
+  void _toggleProofPane() {
+    setState(() {
+      _proofOpen = !_proofOpen;
+      if (_proofOpen) _aiOpen = false;
+    });
+    if (_proofOpen) _scheduleProof(delay: Duration.zero);
+  }
+
+  void _selectProof(ProofIssue issue) {
+    _controller.updateSelection(
+      TextSelection(baseOffset: issue.start, extentOffset: issue.end),
+      ChangeSource.local,
+    );
+    _focus.requestFocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(issue.start));
+  }
+
+  /// Rechecks when checking is turned on or off, or the language or the
+  /// dictionary changes, wherever that change came from.
+  void _watchProofSettings(NoteViewPrefs view) {
+    final key = (view.proofing, _proofLanguage, Object.hashAll(view.proofWords));
+    if (key == _proofKey) return;
+    final first = _proofKey == null;
+    _proofKey = key;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _scheduleProof(delay: first ? const Duration(milliseconds: 300) : Duration.zero);
+    });
+  }
+
   // ---- AI panel -------------------------------------------------------------
 
   void _readSelection() {
@@ -565,6 +1075,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     }
     if (_selectedText.value != text) _selectedText.value = text;
     _scheduleCaretPage();
+    _showProof();
   }
 
   // ---- Pages ----------------------------------------------------------------
@@ -575,9 +1086,98 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     widget.onPageSetup?.call(setup);
   }
 
+  Future<void> _showGoToPage() async {
+    final total = _pages.value.$2;
+    if (total == 0) return;
+    final t = L.of(context);
+    final formKey = GlobalKey<FormState>();
+    int? page;
+    final target = await showDialog<int>(
+      context: context,
+      builder: (context) {
+        void submit() {
+          if (formKey.currentState!.validate()) Navigator.pop(context, page);
+        }
+
+        return AlertDialog(
+          title: Text(t.notesEditorGoToPage),
+          content: Form(
+            key: formKey,
+            child: TextFormField(
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.go,
+              decoration: InputDecoration(labelText: t.notesEditorPageNumber),
+              onChanged: (value) => page = int.tryParse(value.trim()),
+              validator: (_) {
+                final number = page;
+                return number != null && number >= 1 && number <= total
+                    ? null
+                    : t.notesEditorGoToPageRange(total);
+              },
+              onFieldSubmitted: (_) => submit(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(t.commonCancel),
+            ),
+            FilledButton(onPressed: submit, child: Text(t.commonOk)),
+          ],
+        );
+      },
+    );
+    if (!mounted || target == null) return;
+
+    final pageHeight = _layoutPageHeight;
+    final render = _editorKey.currentState?.renderEditor;
+    if (pageHeight == null ||
+        render == null ||
+        !render.attached ||
+        !render.hasSize ||
+        !_scroll.hasClients) {
+      return;
+    }
+    final pageTop = pageHeight * (target.clamp(1, _pageCount) - 1);
+    final pageStart = pageTop - _layoutPadTop;
+    final editorBottom = math.max(0.0, render.size.height - 1);
+    TextPosition caretAt(double y) => render.getPositionForOffset(
+      render.localToGlobal(Offset(0, y.clamp(0.0, editorBottom).toDouble())),
+    );
+
+    var caret = caretAt(pageStart);
+    if (render.getLocalRectForCaret(caret).top < pageStart) {
+      // The boundary can fall on a line from the previous page or inside
+      // the space after a manual break. Look past the normal top margin.
+      caret = caretAt(pageTop + 8);
+    }
+    _controller.updateSelection(
+      TextSelection.collapsed(offset: caret.offset, affinity: caret.affinity),
+      ChangeSource.local,
+    );
+    _focus.requestFocus();
+
+    final viewport = RenderAbstractViewport.of(render);
+    final reveal = viewport.getOffsetToReveal(
+      render,
+      0,
+      rect: Rect.fromLTWH(0, pageStart, 1, 1),
+    );
+    final position = _scroll.position;
+    _scroll.jumpTo(
+      reveal.offset.clamp(position.minScrollExtent, position.maxScrollExtent),
+    );
+  }
+
   void _onPages(int count) {
     _pageCount = count;
     _updateCaretPage();
+    final offset = _pageBreakCaret;
+    _pageBreakCaret = null;
+    if (offset != null && _controller.selection.extentOffset == offset) {
+      _reveal(offset);
+    }
   }
 
   void _scheduleCaretPage() {
@@ -619,6 +1219,16 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     _focus.requestFocus();
     // ignore: experimental_member_use
     await _controller.clipboardPaste();
+  }
+
+  Future<void> _pasteTextOnly() async {
+    final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = clipboard?.text;
+    if (!mounted || _closed || text == null || text.isEmpty) return;
+    _insertText(
+      text.replaceAll('\r\n', '\n').replaceAll('\r', '\n'),
+      keepDestinationStyle: true,
+    );
   }
 
   /// Picks up the formatting at the caret, or puts the painter down again.
@@ -776,6 +1386,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     setState(() {
       _aiSession ??= NoteAiSession(ai, noteId: widget.note.id);
       _aiOpen = !_aiOpen;
+      if (_aiOpen) _proofOpen = false;
     });
   }
 
@@ -876,7 +1487,9 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
 
   Widget _withAiPanel(LumaPalette luma, Widget page) {
     final session = _aiSession;
-    final open = _aiOpen && session != null && widget.ai != null;
+    final aiOpen = _aiOpen && session != null && widget.ai != null;
+    final proofOpen = _proofOpen && !aiOpen;
+    final open = aiOpen || proofOpen;
     return LayoutBuilder(
       builder: (context, constraints) {
         final narrow = constraints.maxWidth < 720;
@@ -907,8 +1520,26 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
                     border: Border(left: BorderSide(color: luma.border)),
                   ),
                   child: TextFieldTapRegion(
-                    child: NoteAiPanel(
-                      session: session,
+                    child: proofOpen
+                        ? NoteProofPanel(
+                            issues: _proofIssues,
+                            checking: _proofChecking,
+                            enabled: _view.proofing,
+                            missingDictionary: _proofMissingDictionary,
+                            text: _controller.document.toPlainText,
+                            onSelect: (issue) {
+                              _selectProof(issue);
+                              if (narrow) setState(() => _proofOpen = false);
+                            },
+                            onApply: _applyProof,
+                            onIgnore: _ignoreProof,
+                            onAddWord: _addProofWord,
+                            onEnable: () =>
+                                _setView(_view.copyWith(proofing: true)),
+                            onClose: () => setState(() => _proofOpen = false),
+                          )
+                        : NoteAiPanel(
+                      session: session!,
                       noteContext: _aiContext,
                       selection: _selectedText,
                       onApply: (lines, mode) {
@@ -1024,7 +1655,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     _focus.requestFocus();
   }
 
-  /// Keeps every picture and table alone on its line. Typing right after
+  /// Keeps every embed alone on its line. Typing right after
   /// one, joining the next line onto it with Backspace, or a paste can put
   /// text beside it; the line is split again around the embed.
   void _keepEmbedsOnOwnLine() {
@@ -1174,7 +1805,12 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   List<int> _findMatches() {
     final query = _findText.text;
     if (query.isEmpty) return const [];
-    return RegExp(RegExp.escape(query), caseSensitive: _matchCase)
+    final escaped = RegExp.escape(query);
+    const wordCharacter = r'[\p{L}\p{M}\p{N}\p{Pc}]';
+    final pattern = _wholeWords
+        ? '(?<!$wordCharacter)$escaped(?!$wordCharacter)'
+        : escaped;
+    return RegExp(pattern, caseSensitive: _matchCase, unicode: _wholeWords)
         .allMatches(_controller.document.toPlainText())
         .map((m) => m.start)
         .toList();
@@ -1294,9 +1930,11 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     final t = L.of(context);
     final view = _view;
     final palette = NotePagePalette.of(view.page, luma);
+    _watchProofSettings(view);
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyS, control: true): _save,
+        const SingleActivator(LogicalKeyboardKey.f7): _toggleProofPane,
         const SingleActivator(LogicalKeyboardKey.keyF, control: true):
             _openFind,
         const SingleActivator(LogicalKeyboardKey.keyH, control: true): () =>
@@ -1345,6 +1983,10 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
                       onInsertText: _insertText,
                       onPicture: _insertPicture,
                       onTable: _insertTable,
+                      onPageBreak: _insertPageBreak,
+                      onWordCount: _showWordCount,
+                      pages: _pages,
+                      onGoToPage: _showGoToPage,
                       pageSetup: _pageSetup,
                       onPageSetup: _setPageSetup,
                       painterActive: _painter != null,
@@ -1352,8 +1994,14 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
                       onCut: () => _clipboard(copy: false),
                       onCopy: () => _clipboard(copy: true),
                       onPaste: _paste,
+                      onPasteTextOnly: _pasteTextOnly,
                       onChangeCase: _changeCase,
                       onFocusMode: () => setState(() => _focusMode = true),
+                      proofOpen: _proofOpen,
+                      proofLanguage: _proofLanguage,
+                      onProofPane: _toggleProofPane,
+                      onProofRecheck: _recheckProof,
+                      onProofRemoveWord: _removeProofWord,
                     ),
                   ),
                   if (_findOpen) ...[
@@ -1448,7 +2096,49 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     ),
   );
 
-  Widget _tabs(LumaPalette luma, L t) => Padding(
+  /// The status bar's spelling & grammar count; a tap opens the pane.
+  Widget _proofStatus(LumaPalette luma, L t) =>
+      ValueListenableBuilder<List<ProofIssue>>(
+        valueListenable: _proofIssues,
+        builder: (context, issues, _) {
+          final color = issues.isEmpty
+              ? luma.textMuted
+              : proofColor(
+                  issues.any((i) => i.kind == ProofKind.spelling)
+                      ? ProofKind.spelling
+                      : ProofKind.grammar,
+                );
+          return Tooltip(
+            message: t.notesProofSpellingGrammarTooltip,
+            waitDuration: const Duration(milliseconds: 400),
+            child: InkWell(
+              key: const ValueKey('noteProofStatus'),
+              onTap: _toggleProofPane,
+              borderRadius: BorderRadius.circular(4),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.spellcheck_rounded, size: 15, color: color),
+                    const SizedBox(width: 5),
+                    Text(
+                      // A phone's status bar has room for the number only.
+                      MediaQuery.sizeOf(context).width < 600
+                          ? '${issues.length}'
+                          : t.notesProofIssueCount(issues.length),
+                      style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+
+  Widget _tabs(LumaPalette luma, L t) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
     padding: const EdgeInsets.only(left: 8, top: 2),
     child: Row(
       children: [
@@ -1456,6 +2146,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
           (_RibbonTab.home, t.notesEditorTabHome),
           (_RibbonTab.insert, t.notesEditorTabInsert),
           (_RibbonTab.layout, t.notesEditorTabLayout),
+          (_RibbonTab.review, t.notesEditorTabReview),
           (_RibbonTab.view, t.notesEditorTabView),
         ])
           _TabLabel(
@@ -1561,7 +2252,18 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
               tooltip: t.notesEditorMatchCase,
               active: _matchCase,
               onTap: () {
-                setState(() => _matchCase = !_matchCase);
+                _matchCase = !_matchCase;
+                _replacedCount = null;
+                _search();
+              },
+            ),
+            _RibbonButton(
+              label: t.notesEditorWholeWords,
+              tooltip: t.notesEditorWholeWords,
+              active: _wholeWords,
+              onTap: () {
+                _wholeWords = !_wholeWords;
+                _replacedCount = null;
                 _search();
               },
             ),
@@ -1692,7 +2394,18 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
         final hadPages = _layoutPageHeight != null;
         _layoutPageHeight = framed ? pageHeight : null;
         _layoutPadTop = padding.top;
-        if (hadPages != framed) _scheduleCaretPage();
+        if (hadPages != framed) {
+          _scheduleCaretPage();
+          if (!framed) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted || _layoutPageHeight != null) return;
+              _pageBreakCaret = null;
+              for (final pageBreak in _pageBreaks) {
+                pageBreak.space = 0;
+              }
+            });
+          }
+        }
         final paperFill = view.page == NotePageColor.theme
             ? const BoxDecoration()
             : BoxDecoration(color: palette.paper);
@@ -1742,6 +2455,9 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
                         pageHeight: pageHeight,
                         line: palette.border,
                         label: palette.muted,
+                        footerInset: setup.showPageNumbers
+                            ? padding.bottom / 2
+                            : null,
                       ),
                     ),
                   ),
@@ -1749,6 +2465,8 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
               ),
               _PagedSheet(
                 pageHeight: pageHeight,
+                topMargin: padding.top,
+                pageBreaks: _pageBreaks,
                 onPages: _onPages,
                 child: content,
               ),
@@ -1839,28 +2557,55 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
           valueListenable: _pages,
           builder: (context, pages, _) => pages.$2 == 0
               ? const SizedBox.shrink()
-              : Padding(
-                  padding: const EdgeInsets.only(right: 14),
-                  child: Text(
-                    t.notesEditorPageOf(pages.$1, pages.$2),
-                    style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+              : Tooltip(
+                  message: t.notesEditorGoToPage,
+                  child: InkWell(
+                    onTap: _showGoToPage,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 14),
+                      child: Text(
+                        t.notesEditorPageOf(pages.$1, pages.$2),
+                        style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+                      ),
+                    ),
                   ),
                 ),
         ),
         Expanded(
           child: view.showWordCount
-              ? ValueListenableBuilder<(int, int)>(
-                  valueListenable: _counts,
-                  builder: (context, counts, _) => Text(
-                    '${t.notesEditorWordCount(counts.$1)}  ·  '
-                    '${t.notesEditorCharacterCount(counts.$2)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+              ? Tooltip(
+                  message: t.notesEditorDocumentStatistics,
+                  child: InkWell(
+                    onTap: _showWordCount,
+                    child: ValueListenableBuilder<_TextCounts>(
+                      valueListenable: _counts,
+                      builder: (context, counts, _) =>
+                          ValueListenableBuilder<String>(
+                            valueListenable: _selectedText,
+                            builder: (context, text, _) {
+                              final words = text.isEmpty
+                                  ? t.notesEditorWordCount(counts.words)
+                                  : t.notesEditorSelectedWords(
+                                      _countText(text).words,
+                                      counts.words,
+                                    );
+                              return Text(
+                                '$words  ·  ${t.notesEditorCharacterCount(counts.characters)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: luma.textMuted,
+                                  fontSize: 11.5,
+                                ),
+                              );
+                            },
+                          ),
+                    ),
                   ),
                 )
               : const SizedBox.shrink(),
         ),
+        if (view.proofing) _proofStatus(luma, t),
         _StatusIcon(
           icon: Icons.remove_rounded,
           tooltip: t.notesEditorZoomOut,
@@ -2078,6 +2823,10 @@ class _Ribbon extends StatefulWidget {
     required this.onInsertText,
     required this.onPicture,
     required this.onTable,
+    required this.onPageBreak,
+    required this.onWordCount,
+    required this.pages,
+    required this.onGoToPage,
     required this.pageSetup,
     required this.onPageSetup,
     required this.painterActive,
@@ -2085,8 +2834,14 @@ class _Ribbon extends StatefulWidget {
     required this.onCut,
     required this.onCopy,
     required this.onPaste,
+    required this.onPasteTextOnly,
     required this.onChangeCase,
     required this.onFocusMode,
+    required this.proofOpen,
+    required this.proofLanguage,
+    required this.onProofPane,
+    required this.onProofRecheck,
+    required this.onProofRemoveWord,
   });
 
   final QuillController controller;
@@ -2100,6 +2855,10 @@ class _Ribbon extends StatefulWidget {
   final ValueChanged<String> onInsertText;
   final VoidCallback onPicture;
   final void Function(int rows, int columns) onTable;
+  final VoidCallback onPageBreak;
+  final VoidCallback onWordCount;
+  final ValueListenable<(int, int)> pages;
+  final VoidCallback onGoToPage;
   final NotePageSetup pageSetup;
   final ValueChanged<NotePageSetup> onPageSetup;
   final bool painterActive;
@@ -2107,8 +2866,18 @@ class _Ribbon extends StatefulWidget {
   final VoidCallback onCut;
   final VoidCallback onCopy;
   final VoidCallback onPaste;
+  final VoidCallback onPasteTextOnly;
   final ValueChanged<NoteTextCase> onChangeCase;
   final VoidCallback onFocusMode;
+
+  /// Whether the Spelling & Grammar pane is open.
+  final bool proofOpen;
+
+  /// The language being checked right now (the app's when none is picked).
+  final String proofLanguage;
+  final VoidCallback onProofPane;
+  final VoidCallback onProofRecheck;
+  final ValueChanged<String> onProofRemoveWord;
 
   @override
   State<_Ribbon> createState() => _RibbonState();
@@ -2147,7 +2916,9 @@ class _RibbonState extends State<_Ribbon> {
         oldWidget.view != widget.view ||
         oldWidget.findOpen != widget.findOpen ||
         oldWidget.pageSetup != widget.pageSetup ||
-        oldWidget.painterActive != widget.painterActive) {
+        oldWidget.painterActive != widget.painterActive ||
+        oldWidget.proofOpen != widget.proofOpen ||
+        oldWidget.proofLanguage != widget.proofLanguage) {
       _built = null;
     }
   }
@@ -2256,6 +3027,7 @@ class _RibbonState extends State<_Ribbon> {
             _RibbonTab.home => _homeTab(context, t),
             _RibbonTab.insert => _insertTab(context, t),
             _RibbonTab.layout => _layoutTab(context, t),
+            _RibbonTab.review => _reviewTab(context, t),
             _RibbonTab.view => _viewTab(context, t),
           },
         ),
@@ -2310,6 +3082,11 @@ class _RibbonState extends State<_Ribbon> {
         icon: Icons.content_paste_rounded,
         tooltip: t.notesEditorPaste,
         onTap: widget.onPaste,
+      ),
+      _RibbonButton(
+        icon: Icons.text_snippet_outlined,
+        tooltip: t.notesEditorPasteTextOnly,
+        onTap: widget.onPasteTextOnly,
       ),
       _RibbonButton(
         icon: Icons.content_cut_rounded,
@@ -2599,6 +3376,23 @@ class _RibbonState extends State<_Ribbon> {
 
     return [
       _RibbonButton(
+        icon: Icons.insert_page_break_outlined,
+        label: t.notesEditorPageBreak,
+        tooltip: t.notesEditorPageBreak,
+        onTap: widget.onPageBreak,
+      ),
+      _RibbonButton(
+        icon: Icons.numbers_rounded,
+        label: t.notesEditorPageNumbers,
+        tooltip: t.notesEditorPageNumbers,
+        active: widget.pageSetup.showPageNumbers,
+        onTap: () => widget.onPageSetup(
+          widget.pageSetup.copyWith(
+            showPageNumbers: !widget.pageSetup.showPageNumbers,
+          ),
+        ),
+      ),
+      _RibbonButton(
         icon: Icons.image_outlined,
         label: t.notesEditorPicture,
         tooltip: t.notesEditorPictureTooltip,
@@ -2749,6 +3543,72 @@ class _RibbonState extends State<_Ribbon> {
         : '${measure(margins.top)} / ${measure(margins.left)}';
   }
 
+  List<Widget> _reviewTab(BuildContext context, L t) {
+    final view = widget.view;
+    final picked = view.proofLanguage;
+    final current = _proofLanguages[widget.proofLanguage] ??
+        widget.proofLanguage;
+    return [
+      _RibbonButton(
+        icon: Icons.spellcheck_rounded,
+        label: t.notesProofSpellingGrammar,
+        tooltip: t.notesProofSpellingGrammarTooltip,
+        active: widget.proofOpen,
+        onTap: widget.onProofPane,
+      ),
+      _RibbonButton(
+        icon: Icons.gesture_rounded,
+        label: t.notesProofCheckAsYouType,
+        tooltip: t.notesProofCheckAsYouTypeTooltip,
+        active: view.proofing,
+        onTap: () => widget.onView(view.copyWith(proofing: !view.proofing)),
+      ),
+      const _RibbonDivider(),
+      _RibbonCaption(t.notesProofLanguage),
+      _RibbonMenu(
+        tooltip: t.notesProofLanguage,
+        width: 130,
+        label: current,
+        items: [
+          _MenuEntry(
+            label: t.notesProofLanguageApp,
+            selected: picked == null,
+            onTap: () => widget.onView(view.copyWith(proofLanguage: () => null)),
+          ),
+          for (final MapEntry(key: code, value: name) in _proofLanguages.entries)
+            _MenuEntry(
+              label: name,
+              selected: picked == code,
+              onTap: () =>
+                  widget.onView(view.copyWith(proofLanguage: () => code)),
+            ),
+        ],
+      ),
+      const _RibbonDivider(),
+      _IconMenu(
+        icon: Icons.menu_book_rounded,
+        label: t.notesProofDictionary,
+        tooltip: t.notesProofDictionary,
+        items: () => view.proofWords.isEmpty
+            ? [_MenuEntry(label: t.notesProofDictionaryEmpty, onTap: () {})]
+            : [
+                for (final word in view.proofWords)
+                  _MenuEntry(
+                    label: t.notesProofDictionaryRemove(word),
+                    onTap: () => widget.onProofRemoveWord(word),
+                  ),
+              ],
+      ),
+      _RibbonButton(
+        icon: Icons.refresh_rounded,
+        label: t.notesProofRecheck,
+        tooltip: t.notesProofRecheckTooltip,
+        enabled: view.proofing,
+        onTap: widget.onProofRecheck,
+      ),
+    ];
+  }
+
   List<Widget> _viewTab(BuildContext context, L t) {
     final luma = context.luma;
     final view = widget.view;
@@ -2790,6 +3650,16 @@ class _RibbonState extends State<_Ribbon> {
         active: view.layout == NoteLayout.web,
         onTap: () => widget.onView(view.copyWith(layout: NoteLayout.web)),
       ),
+      ValueListenableBuilder<(int, int)>(
+        valueListenable: widget.pages,
+        builder: (context, pages, _) => _RibbonButton(
+          icon: Icons.find_in_page_outlined,
+          label: t.notesEditorGoToPage,
+          tooltip: t.notesEditorGoToPage,
+          enabled: pages.$2 > 0,
+          onTap: widget.onGoToPage,
+        ),
+      ),
       const _RibbonDivider(),
       _RibbonCaption(t.notesEditorZoom),
       _RibbonButton(
@@ -2819,8 +3689,13 @@ class _RibbonState extends State<_Ribbon> {
       ),
       const _RibbonDivider(),
       _RibbonButton(
+        icon: Icons.analytics_outlined,
+        label: t.notesEditorDocumentStatistics,
+        tooltip: t.notesEditorDocumentStatistics,
+        onTap: widget.onWordCount,
+      ),
+      _RibbonButton(
         icon: Icons.numbers_rounded,
-        label: t.notesEditorShowWordCount,
         tooltip: t.notesEditorShowWordCount,
         active: view.showWordCount,
         onTap: () =>
@@ -3550,40 +4425,150 @@ MenuStyle _menuStyle(LumaPalette luma) => MenuStyle(
   ),
 );
 
+class _PageBreakEmbedBuilder extends EmbedBuilder {
+  const _PageBreakEmbedBuilder(this.palette, this.pageBreaks, this.focus);
+
+  final NotePagePalette palette;
+  final Set<_RenderPageBreakSpace> pageBreaks;
+  final FocusNode focus;
+
+  @override
+  String get key => NoteEmbed.pageBreakType;
+
+  @override
+  bool get expanded => true;
+
+  @override
+  Widget build(BuildContext context, EmbedContext embedContext) {
+    final t = L.of(context);
+    return _PageBreakSpace(
+      pageBreaks: pageBreaks,
+      child: Row(
+        children: [
+          Expanded(child: Divider(color: palette.border)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(
+              t.notesEditorPageBreak,
+              style: TextStyle(color: palette.muted, fontSize: 11),
+            ),
+          ),
+          if (!embedContext.readOnly)
+            IconButton(
+              icon: const Icon(Icons.close_rounded),
+              iconSize: 14,
+              color: palette.muted,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+              tooltip: t.commonDelete,
+              onPressed: () {
+                final node = embedContext.node;
+                final controller = embedContext.controller;
+                if (node.parent == null) return;
+                final offset = node.documentOffset;
+                final leaf = controller.document.querySegmentLeafNode(offset).leaf;
+                if (!identical(leaf, node)) {
+                  return;
+                }
+                removeNoteEmbed(controller, offset);
+                focus.requestFocus();
+              },
+            ),
+          Expanded(child: Divider(color: palette.border)),
+        ],
+      ),
+    );
+  }
+}
+
+class _PageBreakSpace extends SingleChildRenderObjectWidget {
+  const _PageBreakSpace({required this.pageBreaks, required super.child});
+
+  final Set<_RenderPageBreakSpace> pageBreaks;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderPageBreakSpace(pageBreaks);
+}
+
+class _RenderPageBreakSpace extends RenderPadding {
+  _RenderPageBreakSpace(this._pageBreaks) : super(padding: EdgeInsets.zero);
+
+  final Set<_RenderPageBreakSpace> _pageBreaks;
+  double _space = 0;
+
+  double get space => _space;
+
+  set space(double value) {
+    _space = value;
+    padding = EdgeInsets.only(bottom: value);
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _pageBreaks.add(this);
+  }
+
+  @override
+  void detach() {
+    _pageBreaks.remove(this);
+    super.detach();
+  }
+}
+
 /// Sizes the page to whole sheets: as many [pageHeight]s as the text needs,
 /// at least one, and reports how many that is.
 class _PagedSheet extends SingleChildRenderObjectWidget {
   const _PagedSheet({
     required this.pageHeight,
+    required this.topMargin,
+    required this.pageBreaks,
     required this.onPages,
     super.child,
   });
 
   final double pageHeight;
+  final double topMargin;
+  final Set<_RenderPageBreakSpace> pageBreaks;
   final ValueChanged<int> onPages;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderPagedSheet(pageHeight, onPages);
+      _RenderPagedSheet(pageHeight, topMargin, pageBreaks, onPages);
 
   @override
   void updateRenderObject(BuildContext context, _RenderPagedSheet render) {
     render
       ..pageHeight = pageHeight
+      ..topMargin = topMargin
       ..onPages = onPages;
   }
 }
 
 class _RenderPagedSheet extends RenderProxyBox {
-  _RenderPagedSheet(this._pageHeight, this.onPages);
+  _RenderPagedSheet(
+    this._pageHeight,
+    this._topMargin,
+    this._pageBreaks,
+    this.onPages,
+  );
 
   double _pageHeight;
+  double _topMargin;
+  final Set<_RenderPageBreakSpace> _pageBreaks;
   ValueChanged<int> onPages;
   int _reported = 0;
 
   set pageHeight(double value) {
     if (value == _pageHeight) return;
     _pageHeight = value;
+    markNeedsLayout();
+  }
+
+  set topMargin(double value) {
+    if (value == _topMargin) return;
+    _topMargin = value;
     markNeedsLayout();
   }
 
@@ -3600,25 +4585,54 @@ class _RenderPagedSheet extends RenderProxyBox {
     );
     final pages = math.max(1, (child.size.height / _pageHeight - 0.001).ceil());
     size = constraints.constrain(Size(child.size.width, pages * _pageHeight));
-    if (pages != _reported) {
-      _reported = pages;
-      WidgetsBinding.instance.addPostFrameCallback((_) => onPages(pages));
+    if (pages != _reported || _pageBreaks.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!attached || _positionPageBreaks()) return;
+        _reported = pages;
+        onPages(pages);
+      });
     }
+  }
+
+  bool _positionPageBreaks() {
+    if (_pageBreaks.isEmpty) return false;
+    final positions = [
+      for (final pageBreak in _pageBreaks)
+        if (pageBreak.hasSize)
+          (pageBreak, pageBreak.localToGlobal(Offset.zero, ancestor: this).dy),
+    ]..sort((a, b) => a.$2.compareTo(b.$2));
+    var shift = 0.0;
+    var changed = false;
+    // Account for earlier breaks' new heights as we go so consecutive
+    // breaks and documents with many breaks settle in a single relayout.
+    for (final (pageBreak, top) in positions) {
+      final page = ((top + shift + 0.01) / _pageHeight).floor() + 1;
+      final target = page * _pageHeight + _topMargin;
+      final previous = pageBreak.space;
+      final bottom = top + shift + pageBreak.size.height - previous;
+      final next = math.max(0.0, target - bottom);
+      if ((next - previous).abs() < 0.01) continue;
+      shift += next - previous;
+      pageBreak.space = next;
+      changed = true;
+    }
+    return changed;
   }
 }
 
-/// Where one sheet ends and the next begins: a dashed rule across the page
-/// with the next page's number at its right end.
+/// Paints sheet boundaries and page numbers outside the editor's text column.
 class _PageBreakPainter extends CustomPainter {
   const _PageBreakPainter({
     required this.pageHeight,
     required this.line,
     required this.label,
+    this.footerInset,
   });
 
   final double pageHeight;
   final Color line;
   final Color label;
+  final double? footerInset;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -3627,32 +4641,38 @@ class _PageBreakPainter extends CustomPainter {
     final paint = Paint()
       ..color = line
       ..strokeWidth = 1;
-    for (var i = 1; i < pages; i++) {
-      final y = (i * pageHeight).roundToDouble() + 0.5;
-      for (var x = 0.0; x < size.width; x += 9) {
-        canvas.drawLine(
-          Offset(x, y),
-          Offset(math.min(x + 5, size.width), y),
-          paint,
-        );
+    final number = TextPainter(textDirection: TextDirection.ltr);
+    final numberStyle = TextStyle(color: label, fontSize: 10);
+    final inset = footerInset;
+    for (var page = 1; page <= pages; page++) {
+      final y = (page * pageHeight).roundToDouble() + 0.5;
+      if (page < pages) {
+        for (var x = 0.0; x < size.width; x += 9) {
+          canvas.drawLine(
+            Offset(x, y),
+            Offset(math.min(x + 5, size.width), y),
+            paint,
+          );
+        }
       }
-      final number = TextPainter(
-        text: TextSpan(
-          text: '${i + 1}',
-          style: TextStyle(color: label, fontSize: 10),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      number.paint(
-        canvas,
-        Offset(size.width - number.width - 8, y + 4),
+      if (inset == null && page == pages) continue;
+      number.text = TextSpan(
+        text: '${inset == null ? page + 1 : page}',
+        style: numberStyle,
       );
+      number.layout();
+      final top = inset == null ? y + 4 : y - inset - number.height / 2;
+      number.paint(canvas, Offset(size.width - number.width - 8, top));
     }
+    number.dispose();
   }
 
   @override
   bool shouldRepaint(_PageBreakPainter old) =>
-      old.pageHeight != pageHeight || old.line != line || old.label != label;
+      old.pageHeight != pageHeight ||
+      old.line != line ||
+      old.label != label ||
+      old.footerInset != footerInset;
 }
 
 /// Word's horizontal ruler: the page width with its margins shaded, counted

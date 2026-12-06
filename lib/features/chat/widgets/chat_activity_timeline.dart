@@ -340,10 +340,10 @@ enum _ToolKind {
   static _ToolKind of(String name) => switch (name) {
     'web_search' => web,
     'search_notes' => notes,
-    'read_office_file' => read,
+    'read_office_file' || 'review_powerpoint_deck' => read,
     'create_note' => note,
     'create_artifact' || 'create_office_file' => create,
-    'edit_office_file' => edit,
+    'edit_office_file' || 'edit_powerpoint_slides' => edit,
     'convert_file' => convert,
     'remember' => memory,
     'install_plugin' => plugin,
@@ -391,8 +391,11 @@ class _ToolRow extends StatelessWidget {
       t.assistantActivityCreateFile,
       Icons.note_add_outlined,
     ),
-    'edit_office_file' => (t.assistantActivityEditFile, Icons.edit_outlined),
-    'read_office_file' => (
+    'edit_office_file' || 'edit_powerpoint_slides' => (
+      t.assistantActivityEditFile,
+      Icons.edit_outlined,
+    ),
+    'read_office_file' || 'review_powerpoint_deck' => (
       t.assistantActivityReadFile,
       Icons.description_outlined,
     ),

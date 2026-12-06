@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'benchmark_generate.dart';
@@ -161,6 +162,174 @@ bool benchmarkNeedsContinuation(ChatStreamAccumulator acc) {
   return page != null && !benchmarkHtmlComplete(page);
 }
 
+/// Whether the reply in [acc] stopped on the output limit before any page
+/// began, with the budget spent reasoning: a model that thinks at length
+/// whatever effort it is asked for (DeepSeek-V3.2-Speciale) does this on a
+/// small quota's cap.
+bool benchmarkThoughtWithoutPage(ChatStreamAccumulator acc) {
+  if (acc.error != null || !benchmarkWasTruncated(acc)) return false;
+  if (extractBenchmarkHtml(acc.content) != null) return false;
+  return acc.reasoningChars > 0 || acc.content.trim().isEmpty;
+}
+
+/// The most handoffs one attempt sends: a model that plans again instead of
+/// writing gets one more chance, then the attempt ends.
+const kAzureMaxReasoningHandoffs = 2;
+
+/// The most trailing characters of the model's own reasoning a handoff
+/// carries back to it.
+const kAzureHandoffNotesChars = 9000;
+
+/// The longest summary of a model's earlier thinking a follow-up carries.
+const kBenchmarkThoughtSummaryChars = 4000;
+
+/// The most trailing reasoning characters sent to be summarized at once.
+const kBenchmarkThoughtInputChars = 12000;
+
+/// The output cap of the request that writes the summary.
+const kBenchmarkThoughtSummaryTokens = 4000;
+
+/// The message that asks a model to compact its own earlier thinking: the
+/// summary it already has ([previous]) plus the end of the reasoning since
+/// ([reasoning]), folded into one short set of notes. A follow-up request
+/// carries those notes instead of the raw reasoning, so the design decisions
+/// survive the output limit without spending the next budget on them.
+String benchmarkThoughtSummaryPrompt(String previous, String reasoning) {
+  final earlier = previous.trim().isEmpty
+      ? ''
+      : '''
+Summary of your thinking before that:
+
+<<<EARLIER SUMMARY
+${previous.trim()}
+EARLIER SUMMARY>>>
+''';
+  return '''You were writing a single-file HTML page for a benchmark and reached your output limit. Below is the end of your own reasoning so far.
+$earlier
+<<<YOUR REASONING
+${_tailFrom(reasoning.trim(), kBenchmarkThoughtInputChars)}
+YOUR REASONING>>>
+
+Compact this into a short summary (at most 250 words) that you can rely on to finish the page: the design decisions you settled on, the structure (main functions, objects, sections) and what you still meant to build. Use terse bullet points. Write no code, no greeting and no explanation; reply with only the summary.''';
+}
+
+/// The summary a model wrote for [benchmarkThoughtSummaryPrompt], with any
+/// reasoning tags or code fence dropped and cut to
+/// [kBenchmarkThoughtSummaryChars]; empty when nothing usable came back.
+String cleanBenchmarkThoughtSummary(String reply) {
+  var text = reply.replaceAll(
+      RegExp(r'<think>[\s\S]*?</think>', caseSensitive: false), '');
+  final thinkEnd = text.toLowerCase().lastIndexOf('</think>');
+  if (thinkEnd >= 0) text = text.substring(thinkEnd + '</think>'.length);
+  text = text
+      .replaceAll(RegExp(r'^```[A-Za-z0-9_-]*[ \t]*\r?\n?', multiLine: true), '')
+      .trim();
+  if (text.length > kBenchmarkThoughtSummaryChars) {
+    text = text.substring(0, kBenchmarkThoughtSummaryChars).trimRight();
+  }
+  return text;
+}
+
+/// The notes a follow-up carries when no summary could be written: the
+/// earlier summary plus the end of the newer reasoning with its blank runs
+/// squeezed out, together at most [kBenchmarkThoughtSummaryChars].
+String compactBenchmarkThoughts(String previous, String reasoning) {
+  final squeezed = reasoning
+      .replaceAll(RegExp(r'[ \t]+'), ' ')
+      .replaceAll(RegExp(r'\n\s*\n+'), '\n')
+      .trim();
+  final head = previous.trim();
+  final room = max(0, kBenchmarkThoughtSummaryChars - head.length - 1);
+  final tail = squeezed.length > room
+      ? squeezed.substring(squeezed.length - room)
+      : squeezed;
+  return [head, tail].where((s) => s.isNotEmpty).join('\n').trim();
+}
+
+/// The extra instruction a follow-up carries on compact attempt [attempt]
+/// (0 for the first chain), telling the model to finish shorter instead of
+/// starting over, and to think less when [overthought].
+String benchmarkContinueGuidance(int attempt, {bool overthought = false}) {
+  final lines = <String>[
+    if (attempt == 1)
+      'You have already run out of output more than once: write the rest '
+          'noticeably more compactly than before (reuse functions, loops '
+          'and procedural structures; no comments).',
+    if (attempt >= 2)
+      'This is the last chance to finish: write only what is needed to '
+          'complete the page, simplifying the remaining parts while keeping '
+          'the core requirements.',
+    if (overthought)
+      'You spent most of your earlier budget thinking. Keep any planning '
+          'brief and start writing code at once.',
+  ];
+  return lines.join(' ');
+}
+
+/// Plans the request after [reasoning], the end of a reply that thought its
+/// whole budget away without starting the page. It carries the brief and
+/// that reasoning back as notes and asks for the page straight away, so the
+/// planning already paid for isn't done again. The notes shrink before the
+/// output cap does, down to 1,500 characters; null when even then fewer
+/// than [kAzureMinContinuationTokens] would fit.
+///
+/// With no [tokensPerMinute] (a run that only hit the model's own output
+/// limit) nothing is fitted: the notes go as they are, capped at
+/// [kAzureHandoffNotesChars], and the request asks for [maxTokens].
+AzureContinuationPlan? planAzureReasoningHandoff({
+  required String prompt,
+  required String reasoning,
+  int? tokensPerMinute,
+  int maxTokens = 0,
+}) {
+  final notes = reasoning.trim();
+  var notesChars = min(notes.length, kAzureHandoffNotesChars);
+  if (tokensPerMinute == null) {
+    return AzureContinuationPlan(
+      carried: '',
+      prompt: azureReasoningHandoffPrompt(prompt, _tailFrom(notes, notesChars)),
+      maxTokens: maxTokens,
+      tailChars: notesChars,
+    );
+  }
+  for (;;) {
+    final message = azureReasoningHandoffPrompt(prompt, _tailFrom(notes, notesChars));
+    final room = tokensPerMinute -
+        kAzureQuotaReserve -
+        azurePromptTokens(message.length);
+    if (room >= kAzureMinContinuationTokens) {
+      return AzureContinuationPlan(
+        carried: '',
+        prompt: message,
+        maxTokens: room,
+        tailChars: min(notes.length, notesChars),
+      );
+    }
+    if (notesChars <= 1500) return null;
+    notesChars = max(1500, notesChars - (kAzureMinContinuationTokens - room) * 3);
+  }
+}
+
+/// The message after a reply that only planned: the brief, the end of that
+/// planning as notes, and the instruction to write the page now.
+String azureReasoningHandoffPrompt(String prompt, String notes) {
+  final carried = notes.isEmpty
+      ? ''
+      : '''
+The end of your planning is between the markers below. Treat it as settled design notes:
+
+<<<YOUR NOTES
+$notes
+YOUR NOTES>>>
+''';
+  return '''$prompt
+
+---
+Your previous reply spent its whole output budget planning and never started the page. The planning is done.
+$carried
+Do not plan, think out loud or explain again. Start your reply immediately with <!DOCTYPE html> and write the complete page, keeping it compact enough to finish, ending with </html>.''';
+}
+
 /// One follow-up request: the text already kept ([carried], the written
 /// reply cut back to its last whole line), the message that asks for the
 /// rest, and the output cap that keeps message plus cap inside the quota.
@@ -190,10 +359,19 @@ class AzureContinuationPlan {
 /// A last line cut off mid-way (up to 400 characters) is dropped, so the
 /// model starts on a fresh line, which it does far more reliably than
 /// finishing a half-written token.
+///
+/// [notes] is the compacted summary of the model's earlier thinking and
+/// [guidance] any extra instruction ([benchmarkContinueGuidance]). With no
+/// [tokensPerMinute] (a run that only hit the model's own output limit)
+/// nothing is fitted: the tail is [kAzureContinuationTailChars] at most and
+/// the request asks for [maxTokens].
 AzureContinuationPlan? planAzureContinuation({
   required String prompt,
   required String written,
-  required int tokensPerMinute,
+  int? tokensPerMinute,
+  int maxTokens = 0,
+  String notes = '',
+  String guidance = '',
 }) {
   var carried = written;
   final lastBreak = written.lastIndexOf('\n');
@@ -207,7 +385,15 @@ AzureContinuationPlan? planAzureContinuation({
     final outline = benchmarkWrittenOutline(
         carried.substring(0, carried.length - tail.length));
     final message = azureContinuationPrompt(prompt, tail,
-        outline: outline, midLine: midLine);
+        outline: outline, midLine: midLine, notes: notes, guidance: guidance);
+    if (tokensPerMinute == null) {
+      return AzureContinuationPlan(
+        carried: carried,
+        prompt: message,
+        maxTokens: maxTokens,
+        tailChars: tail.length,
+      );
+    }
     final room = tokensPerMinute -
         kAzureQuotaReserve -
         azurePromptTokens(message.length);
@@ -240,27 +426,41 @@ String _tailFrom(String text, int chars) {
 /// the names already defined before the excerpt ([outline]), then the
 /// excerpt itself ([tail], the end of what was written).
 String azureContinuationPrompt(String prompt, String tail,
-    {String outline = '', bool midLine = false}) {
+    {String outline = '',
+    bool midLine = false,
+    String notes = '',
+    String guidance = ''}) {
   final names = outline.isEmpty
       ? ''
       : '\nAlready defined earlier in the page (reuse them, never redefine '
           'them): $outline\n';
+  final plan = notes.trim().isEmpty
+      ? ''
+      : '''
+
+A summary of your earlier thinking is between the markers below. Follow it rather than planning again:
+
+<<<YOUR PLAN
+${notes.trim()}
+YOUR PLAN>>>
+''';
   final where = midLine
       ? 'starting with the very next character (its last line was cut off '
           'part-way)'
       : 'starting with the next line';
+  final extra = guidance.trim().isEmpty ? '' : ' ${guidance.trim()}';
   return '''$prompt
 
 ---
 Your previous reply reached its output limit before the page was finished. This request continues that same reply; everything you wrote is kept.
-$names
+$names$plan
 The end of what you wrote so far is between the markers below (its last ${tail.length} characters):
 
 <<<WRITTEN SO FAR
 $tail
 WRITTEN SO FAR>>>
 
-Continue the page from exactly where it stops, $where. Do not repeat anything above, do not start the page over, and add no code fence, greeting or explanation: reply with only the remaining code, ending with </html>.''';
+Continue the page from exactly where it stops, $where. Do not repeat anything above, do not start the page over, and add no code fence, greeting or explanation: reply with only the remaining code, ending with </html>.$extra''';
 }
 
 /// The top-level names and element ids declared in [written],
@@ -448,7 +648,9 @@ class ContinuedStreamAccumulator extends ChatStreamAccumulator {
     final kept = usage, wasDone = done;
     final err = error, code = errorCode, status = providerStatus;
     final limit = rateLimit, reasoning = reasoningChars;
+    final thoughts = this.reasoning;
     reset();
+    this.reasoning = thoughts;
     finishReason = finish;
     nativeFinishReason = nativeFinish;
     usage = kept;
@@ -475,25 +677,65 @@ class ContinuedStreamAccumulator extends ChatStreamAccumulator {
 /// return false to stop. A follow-up that fails or errors leaves [acc] as
 /// it was before it, truncated, and is reported to [onFailed]. Returns the
 /// last successful result.
+///
+/// When a reply instead thought its whole budget away before any page
+/// began, [handoff] (if given) plans a request from the end of that
+/// reasoning, at most [kAzureMaxReasoningHandoffs] times an attempt.
+///
+/// [resume] starts the attempt from a follow-up instead of a fresh request:
+/// a compact retry that keeps the page an earlier attempt already wrote
+/// (or, with nothing carried, hands its compacted planning back). It counts
+/// as the first continuation.
 Future<T> runBenchmarkContinuations<T>(
   ContinuedStreamAccumulator acc,
   Future<T> Function() request, {
   required bool Function(T result) succeeded,
   required bool Function() canContinue,
-  required AzureContinuationPlan? Function(String written) plan,
+  required FutureOr<AzureContinuationPlan?> Function(String written) plan,
   required Future<bool> Function(AzureContinuationPlan plan, int number)
       beforeContinue,
+  FutureOr<AzureContinuationPlan?> Function(String reasoning)? handoff,
   void Function(T result, int number)? onFailed,
+  AzureContinuationPlan? resume,
   int maxContinuations = kAzureMaxContinuations,
 }) async {
-  var result = await request();
-  for (var n = 1; n <= maxContinuations; n++) {
-    if (!succeeded(result) ||
-        !canContinue() ||
-        !benchmarkNeedsContinuation(acc)) {
+  var first = 1;
+  var handoffs = 0;
+  late T result;
+  if (resume != null && await beforeContinue(resume, 1)) {
+    acc
+      ..reset()
+      ..carry(resume.carried);
+    result = await request();
+    acc.pieces.add(acc.pieceContent);
+    if (!succeeded(result) || acc.error != null) return result;
+    final stitched =
+        stitchBenchmarkContinuation(resume.carried, acc.pieceContent);
+    acc.carry(stitched.text);
+    if (stitched.restarted ||
+        stitched.added < kAzureMinContinuationProgress &&
+            benchmarkNeedsContinuation(acc)) {
+      return result;
+    }
+    first = 2;
+    if (resume.carried.isEmpty) handoffs = 1;
+  } else {
+    result = await request();
+  }
+  var reasoning = acc.reasoning;
+  for (var n = first; n <= maxContinuations; n++) {
+    if (!succeeded(result) || !canContinue()) break;
+    AzureContinuationPlan? next;
+    if (benchmarkNeedsContinuation(acc)) {
+      next = await plan(acc.content);
+    } else if (handoff != null &&
+        handoffs < kAzureMaxReasoningHandoffs &&
+        benchmarkThoughtWithoutPage(acc)) {
+      next = await handoff(reasoning);
+      if (next != null) handoffs++;
+    } else {
       break;
     }
-    final next = plan(acc.content);
     if (next == null) break;
     if (acc.pieces.isEmpty) acc.pieces.add(acc.pieceContent);
     if (!await beforeContinue(next, n) || !canContinue()) break;
@@ -509,6 +751,7 @@ Future<T> runBenchmarkContinuations<T>(
       ..carry(next.carried);
     final attempt = await request();
     acc.pieces.add(acc.pieceContent);
+    if (acc.reasoning.isNotEmpty) reasoning = acc.reasoning;
     if (!succeeded(attempt) || acc.error != null) {
       onFailed?.call(attempt, n);
       final usage = acc.usage;

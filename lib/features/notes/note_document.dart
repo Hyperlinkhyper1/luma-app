@@ -9,23 +9,24 @@
 /// back in line by line with [NoteDocument.reconcile] instead of throwing the
 /// formatting away.
 ///
-/// Pictures and tables are embeds, and each one sits on a line of its own.
-/// In plain text that line reads `[image]` or `[table: a | b; c | d]`, so
-/// the line-for-line correspondence holds and the Assistant can still read a
-/// table's cells.
+/// Pictures, tables and page breaks are embeds, and each one sits on a line of
+/// its own. Their plain-text markers preserve the line-for-line correspondence
+/// and let the Assistant read a table's cells.
 library;
 
 import 'dart:convert';
 
 typedef DeltaOps = List<Map<String, Object?>>;
 
-/// A picture or table on its own line. [type] is the delta embed key
-/// (`image` or `note-table`); [data] is its validated payload string.
+/// A picture, table or page break on its own line. [type] is the delta embed
+/// key, and [data] is its validated payload string.
 class NoteEmbed {
   const NoteEmbed(this.type, this.data, [this.attributes = const {}]);
 
   static const imageType = 'image';
   static const tableType = 'note-table';
+  static const pageBreakType = 'note-page-break';
+  static const pageBreakData = 'page';
 
   /// Pictures are stored inside the note as data URIs so they sync with it.
   /// Remote addresses are refused: loading one would tell a third party when
@@ -43,6 +44,7 @@ class NoteEmbed {
 
   bool get isImage => type == imageType;
   bool get isTable => type == tableType;
+  bool get isPageBreak => type == pageBreakType;
 
   /// The image width as a percentage of the page, 100 when unset.
   int get widthPercent => widthOf(attributes['width']);
@@ -56,7 +58,11 @@ class NoteEmbed {
   NoteTable? get table => isTable ? NoteTable.tryParse(data) : null;
 
   /// The embed's one line of plain text.
-  String get plain => isImage ? '[image]' : '[table: ${table?.plain ?? ''}]';
+  String get plain => switch (type) {
+    imageType => '[image]',
+    pageBreakType => '[page break]',
+    _ => '[table: ${table?.plain ?? ''}]',
+  };
 
   Map<String, Object?> get insert => {type: data};
 
@@ -79,6 +85,9 @@ class NoteEmbed {
     if (type == tableType) {
       final table = NoteTable.tryParse(value);
       return table == null ? null : NoteEmbed(tableType, table.encode());
+    }
+    if (type == pageBreakType && value == pageBreakData) {
+      return const NoteEmbed(pageBreakType, pageBreakData);
     }
     return null;
   }
@@ -197,8 +206,7 @@ class NoteSpan {
 class NoteLine {
   const NoteLine(this.spans, [this.attributes = const {}]) : embed = null;
 
-  /// A line holding only a picture or table. Its block formatting is limited
-  /// to alignment.
+  /// A line holding only an embed. Images and tables can have alignment.
   const NoteLine.embed(NoteEmbed this.embed, [this.attributes = const {}])
     : spans = const [];
 
@@ -254,9 +262,8 @@ abstract final class NoteDocument {
     'blockquote',
   };
 
-  /// Splits delta ops into lines. Pictures and tables are moved onto lines of
-  /// their own, other embeds are dropped, and attribute values the editor
-  /// could not render are discarded.
+  /// Splits delta ops into lines, moves recognized embeds onto their own
+  /// lines, and drops unknown embeds and invalid attributes.
   static List<NoteLine> parse(List<Object?> ops) {
     final lines = <NoteLine>[];
     var spans = <NoteSpan>[];
@@ -270,7 +277,12 @@ abstract final class NoteDocument {
     void flushEmbed([Map<String, Object?> attrs = const {}]) {
       final pending = embed;
       if (pending == null) return;
-      lines.add(NoteLine.embed(pending, _pick(attrs, const {'align'})));
+      lines.add(
+        NoteLine.embed(
+          pending,
+          pending.isPageBreak ? const {} : _pick(attrs, const {'align'}),
+        ),
+      );
       embed = null;
     }
 
@@ -350,8 +362,8 @@ abstract final class NoteDocument {
 
   /// The same op sequence with unknown embeds removed and unrenderable
   /// attribute values dropped, without re-splitting lines. Used for pasted
-  /// fragments, which need not end in a newline. Pictures and tables copied
-  /// inside the editor survive; remote images in pasted HTML do not.
+  /// fragments, which need not end in a newline. Supported embeds copied
+  /// inside the editor survive, while remote images in pasted HTML are dropped.
   static DeltaOps cleanFragment(List<Object?> ops) => [
     for (final raw in ops)
       if (raw is Map && raw['insert'] is String && raw['insert'] != '')

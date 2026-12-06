@@ -54,6 +54,19 @@ class IconCompressor {
     return PreparedIcon(png, size.$1, size.$2);
   }
 
+  /// [bytes] (a JPEG, say) re-encoded as a PNG at full size, or null when
+  /// the downscaler can't read it.
+  static Future<Uint8List?> toPng(Uint8List bytes) async {
+    try {
+      return await DownscalerService.renderPng(
+        bytes,
+        const DownscaleParams(stripMetadata: true, pngRecompress: true),
+      );
+    } on FormatException {
+      return null;
+    }
+  }
+
   static Future<Uint8List> render(PreparedIcon icon, DownscaleParams params) =>
       DownscalerService.renderPng(icon.png, params);
 

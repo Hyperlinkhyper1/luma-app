@@ -69,6 +69,19 @@ void main() {
     expect(big.last.reduceColors, isTrue);
   });
 
+  test('a JPEG converts to a PNG icon', () async {
+    final jpeg = Uint8List.fromList(
+      img.encodeJpg(img.Image(width: 64, height: 48), quality: 90),
+    );
+    expect(isJpeg(jpeg), isTrue);
+    expect(checkPngIcon(jpeg), PngIconProblem.notPng);
+    final png = await IconCompressor.toPng(jpeg);
+    expect(png, isNotNull);
+    expect(isJpeg(png!), isFalse);
+    expect(checkPngIcon(png), isNull);
+    expect(IconCompressor.pngSize(png), (64, 48));
+  });
+
   test('something that is not a picture is refused', () async {
     expect(await IconCompressor.prepare(Uint8List.fromList([1, 2, 3])), isNull);
   });

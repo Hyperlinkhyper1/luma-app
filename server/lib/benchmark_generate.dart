@@ -652,9 +652,33 @@ class ChatStreamAccumulator {
   String get content => _content.toString();
   int get contentChars => _content.length;
 
+  /// The most recent reasoning characters kept as text, so a follow-up can
+  /// hand a model's own planning back to it. [reasoningChars] counts all.
+  static const reasoningTailChars = 16000;
+  String _reasoningTail = '';
+
+  /// The end of the reasoning streamed so far (at most [reasoningTailChars]).
+  String get reasoning => _reasoningTail;
+
+  /// Puts back a reasoning tail [reset] cleared, for an accumulator that
+  /// carries a finished piece's state forward.
+  set reasoning(String text) => _reasoningTail =
+      text.length > reasoningTailChars
+          ? text.substring(text.length - reasoningTailChars)
+          : text;
+
+  void _addReasoning(String text) {
+    reasoningChars += text.length;
+    final joined = _reasoningTail + text;
+    _reasoningTail = joined.length > reasoningTailChars
+        ? joined.substring(joined.length - reasoningTailChars)
+        : joined;
+  }
+
   void reset() {
     _content.clear();
     reasoningChars = 0;
+    _reasoningTail = '';
     finishReason = null;
     nativeFinishReason = null;
     usage = const AiCallUsage();
@@ -703,7 +727,7 @@ class ChatStreamAccumulator {
       if (c is String) _content.write(c);
       for (final k in const ['reasoning', 'reasoning_content']) {
         final r = delta[k];
-        if (r is String) reasoningChars += r.length;
+        if (r is String) _addReasoning(r);
       }
     }
     if (choice['native_finish_reason'] is String)
@@ -736,7 +760,7 @@ class ChatStreamAccumulator {
         if (c is String) _content.write(c);
         for (final k in const ['reasoning', 'reasoning_content']) {
           final r = message[k];
-          if (r is String) reasoningChars += r.length;
+          if (r is String) _addReasoning(r);
         }
       }
       if (choice['native_finish_reason'] is String)
@@ -764,7 +788,7 @@ class ChatStreamAccumulator {
       if (part is! Map || part['text'] is! String) continue;
       final text = part['text'] as String;
       if (part['thought'] == true) {
-        reasoningChars += text.length;
+        _addReasoning(text);
       } else {
         _content.write(text);
       }
@@ -987,23 +1011,47 @@ const kAzureDeploymentTokensPerMinute = {
   'phi-4-mini-instruct': 20000,
 };
 
+/// Azure deployments whose model refuses a `max_tokens` above its own output
+/// maximum (rather than clamping it), by deployment name in lower case.
+const kAzureDeploymentMaxOutputTokens = {
+  'cohere-command-a': 8192,
+};
+
+/// [requested] lowered to [deployment]'s output maximum on Azure, if it has
+/// one listed in [kAzureDeploymentMaxOutputTokens].
+int azureOutputCapped(String deployment, int requested) {
+  final most = kAzureDeploymentMaxOutputTokens[deployment.toLowerCase()];
+  return most == null ? requested : min(requested, most);
+}
+
 /// The output cap a run of [deployment] on Azure may ask for: [requested],
 /// lowered so the prompt (estimated at three characters a token) plus the
-/// cap stays under the deployment's per-minute quota. Null when the
-/// deployment has no such limit here.
+/// cap stays under the deployment's per-minute quota, and never above the
+/// model's own output maximum. Null when the deployment has no such limit
+/// here.
 int? azureRateCappedMaxTokens(
     String deployment, int requested, int promptChars) {
   final tpm = kAzureDeploymentTokensPerMinute[deployment.toLowerCase()];
   if (tpm == null) return null;
   final room = tpm - (promptChars / 3).ceil() - 500;
-  return min(requested, max(1000, room));
+  return azureOutputCapped(deployment, min(requested, max(1000, room)));
 }
 
 bool _isOpenAiChatModel(String id) {
   if (!RegExp(r'^(gpt-|o\d|chatgpt-)').hasMatch(id)) return false;
   const notChat = [
-    'audio', 'realtime', 'tts', 'transcribe', 'image', 'search', 'embedding',
-    'moderation', 'instruct', 'codex', 'deep-research', 'computer-use',
+    'audio',
+    'realtime',
+    'tts',
+    'transcribe',
+    'image',
+    'search',
+    'embedding',
+    'moderation',
+    'instruct',
+    'codex',
+    'deep-research',
+    'computer-use',
   ];
   if (notChat.any(id.contains)) return false;
   return !RegExp(r'-pro($|-)').hasMatch(id);

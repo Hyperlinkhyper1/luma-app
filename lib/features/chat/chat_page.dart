@@ -8,6 +8,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 
 import '../../account/plan.dart';
+import '../../app/server_account_gate.dart';
 import '../../app/widgets.dart';
 import '../../finance/finance_scope.dart';
 import '../../l10n/app_localizations.dart';
@@ -42,6 +43,8 @@ import 'memory/assistant_memory_scope.dart';
 import 'providers/ai_providers.dart';
 import 'providers/local_qwen_client.dart';
 import 'data/chat_repository.dart';
+import 'routines/assistant_routines_api.dart';
+import 'routines/assistant_routines_view.dart';
 import 'widgets/assistant_effort_menu.dart';
 import 'widgets/assistant_icons.dart';
 import 'widgets/assistant_model_selector.dart';
@@ -405,6 +408,7 @@ class _ChatLayoutState extends State<_ChatLayout> {
   bool _sidebarOpen = true;
   bool _detailsOpen = false;
   String _view = 'chat';
+  AssistantRoutinesApi? _routinesApi;
   int? _projectId;
   String? _artifactType;
   final List<AssistantAttachment> _attachments = [];
@@ -465,6 +469,31 @@ class _ChatLayoutState extends State<_ChatLayout> {
       _attachments.clear();
     });
   }
+
+  Widget _routines() => ListenableBuilder(
+    listenable: widget.syncService,
+    builder: (context, _) {
+      final sync = widget.syncService;
+      if (!sync.serverReady) {
+        _routinesApi = null;
+        final t = L.of(context);
+        return ServerAccountRequired(
+          title: t.assistantRoutinesTitle,
+          description: t.assistantRoutinesSubtitle,
+          icon: Icons.schedule_outlined,
+        );
+      }
+      if (_routinesApi?.belongsToCurrentSession != true) {
+        _routinesApi = AssistantRoutinesApi(syncService: sync);
+      }
+      final api = _routinesApi!;
+      return AssistantRoutinesView(
+        key: ObjectKey(api),
+        api: api,
+        serverReady: true,
+      );
+    },
+  );
 
   void _createArtifact(String type, String? prompt) {
     _selectionRevision++;
@@ -645,8 +674,12 @@ class _ChatLayoutState extends State<_ChatLayout> {
         final wide = constraints.maxWidth >= _wideBreakpoint;
         final touch = _isTouch(context);
         final activeId = widget.activeConversationId;
+        final workbench = widget.controller.workbench;
+        final showsFile = _view == 'chat'
+            ? workbench.showsIn(activeId)
+            : workbench.hasFile;
         final sidebar = AssistantSidebar(
-          activeConversationId: activeId,
+          activeConversationId: _view == 'routines' ? null : activeId,
           syncService: widget.syncService,
           onSelect: _select,
           onOpenPlugin: widget.onOpenPlugin,
@@ -656,6 +689,11 @@ class _ChatLayoutState extends State<_ChatLayout> {
           onArtifacts: () {
             _scaffoldKey.currentState?.closeDrawer();
             setState(() => _view = 'artifacts');
+          },
+          onRoutines: () {
+            _selectionRevision++;
+            _scaffoldKey.currentState?.closeDrawer();
+            setState(() => _view = 'routines');
           },
           selectedView: _view,
           onCollapse: wide
@@ -719,6 +757,8 @@ class _ChatLayoutState extends State<_ChatLayout> {
                     ? _createArtifact
                     : null,
               )
+            : _view == 'routines'
+            ? _routines()
             : widget.chatUnavailable ??
                   (activeId == null
                       ? _HomeView(
@@ -753,54 +793,60 @@ class _ChatLayoutState extends State<_ChatLayout> {
             _view == 'chat' &&
             activeId != null &&
             widget.chatUnavailable == null &&
-            !widget.controller.workbench.showsIn(activeId);
+            !showsFile;
 
-        final main = AssistantDropZone(
-          enabled:
-              _view == 'chat' &&
-              widget.chatUnavailable == null &&
-              assistantFilesAllowed(settings.selectedPlanId),
-          onFiles: _drop,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _TitleBar(
-                activeConversationId: _view == 'chat' ? activeId : null,
-                showSidebarButton: !wide || !_sidebarOpen,
-                showNewChatButton: !wide || !_sidebarOpen,
-                onToggleSidebar: wide
-                    ? () => setState(() => _sidebarOpen = true)
-                    : () => _scaffoldKey.currentState?.openDrawer(),
-                onSelect: _select,
-                detailsOpen: _detailsOpen,
-                onToggleDetails: showDetails
-                    ? () => setState(() => _detailsOpen = !_detailsOpen)
-                    : null,
-              ),
-              if (_view == 'chat' && _projectId != null && activeId != null)
-                StreamBuilder<List<ChatProjectRecord>>(
-                  stream: ChatScope.of(context).watchProjects(),
-                  builder: (context, snap) {
-                    final project = snap.data
-                        ?.where((p) => p.id == _projectId)
-                        .firstOrNull;
-                    return Align(
-                      alignment: Alignment.centerLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 16),
-                        child: TextButton.icon(
-                          onPressed: () => _openProjects(_projectId),
-                          icon: const Icon(Icons.folder_outlined, size: 16),
-                          label: Text(project?.name ?? 'Project'),
-                        ),
-                      ),
-                    );
-                  },
+        Widget chatPane({required bool sidePreview}) {
+          final main = AssistantDropZone(
+            enabled:
+                _view == 'chat' &&
+                widget.chatUnavailable == null &&
+                assistantFilesAllowed(settings.selectedPlanId),
+            onFiles: _drop,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _TitleBar(
+                  activeConversationId: _view == 'chat' ? activeId : null,
+                  showSidebarButton: !wide || !_sidebarOpen,
+                  showNewChatButton: !wide || !_sidebarOpen,
+                  onToggleSidebar: wide
+                      ? () => setState(() => _sidebarOpen = true)
+                      : () => _scaffoldKey.currentState?.openDrawer(),
+                  onSelect: _select,
+                  detailsOpen: _detailsOpen,
+                  onToggleDetails: showDetails
+                      ? () => setState(() => _detailsOpen = !_detailsOpen)
+                      : null,
+                  onOpenPreview: !sidePreview && showsFile
+                      ? () => showAssistantFilePreview(context, workbench)
+                      : null,
                 ),
-              Expanded(child: body),
-            ],
-          ),
-        );
+                if (_view == 'chat' && _projectId != null && activeId != null)
+                  StreamBuilder<List<ChatProjectRecord>>(
+                    stream: ChatScope.of(context).watchProjects(),
+                    builder: (context, snap) {
+                      final project = snap.data
+                          ?.where((p) => p.id == _projectId)
+                          .firstOrNull;
+                      return Align(
+                        alignment: Alignment.centerLeft,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 16),
+                          child: TextButton.icon(
+                            onPressed: () => _openProjects(_projectId),
+                            icon: const Icon(Icons.folder_outlined, size: 16),
+                            label: Text(project?.name ?? 'Project'),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                Expanded(child: body),
+              ],
+            ),
+          );
+          return AssistantFilePanelLayout(sidePanel: sidePreview, child: main);
+        }
 
         return Scaffold(
           key: _scaffoldKey,
@@ -835,12 +881,31 @@ class _ChatLayoutState extends State<_ChatLayout> {
                         child: sidebar,
                       ),
                     ),
-                    Expanded(child: main),
-                    AssistantFilePanelSlot(
-                      workbench: widget.controller.workbench,
-                      availableWidth: constraints.maxWidth,
-                      conversationId: activeId,
-                      anyConversation: _view != 'chat',
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, workspace) {
+                          final sidePreview =
+                              showDetails ||
+                              workspace.maxWidth >=
+                                  assistantFilePanelBreakpoint -
+                                      assistantSidebarWidth;
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: chatPane(sidePreview: sidePreview),
+                              ),
+                              if (sidePreview)
+                                AssistantFilePanelSlot(
+                                  workbench: workbench,
+                                  availableWidth: constraints.maxWidth,
+                                  conversationId: activeId,
+                                  anyConversation: _view != 'chat',
+                                ),
+                            ],
+                          );
+                        },
+                      ),
                     ),
                     if (showDetails)
                       AssistantSidebarTransition(
@@ -875,7 +940,7 @@ class _ChatLayoutState extends State<_ChatLayout> {
                       ),
                   ],
                 )
-              : main,
+              : chatPane(sidePreview: false),
         );
       },
     );
@@ -895,6 +960,7 @@ class AssistantSidebar extends StatefulWidget {
     required this.onProjects,
     required this.onOpenProject,
     required this.onArtifacts,
+    required this.onRoutines,
     required this.selectedView,
     this.selectedProjectId,
   });
@@ -908,6 +974,7 @@ class AssistantSidebar extends StatefulWidget {
   final ValueChanged<int> onOpenProject;
   final int? selectedProjectId;
   final VoidCallback onArtifacts;
+  final VoidCallback onRoutines;
   final String selectedView;
 
   @override
@@ -917,7 +984,7 @@ class AssistantSidebar extends StatefulWidget {
 class _SidebarState extends State<AssistantSidebar> {
   final _search = TextEditingController();
   String _query = '';
-  bool _moreOpen = false;
+  late bool _moreOpen = widget.selectedView == 'routines';
 
   @override
   void dispose() {
@@ -1013,10 +1080,16 @@ class _SidebarState extends State<AssistantSidebar> {
                   curve: Curves.easeOutCubic,
                   child: const AssistantIcon(AssistantGlyph.chevron),
                 ),
-                'More',
+                t.commonMore,
                 () => setState(() => _moreOpen = !_moreOpen),
               ),
               if (_moreOpen) ...[
+                _navigation(
+                  const Icon(Icons.schedule_outlined),
+                  t.assistantRoutinesTitle,
+                  widget.onRoutines,
+                  selected: widget.selectedView == 'routines',
+                ),
                 _navigation(
                   const AssistantIcon(AssistantGlyph.agents),
                   t.assistantMenuAgents,
@@ -1527,6 +1600,7 @@ class _TitleBar extends StatelessWidget {
     required this.onSelect,
     this.detailsOpen = false,
     this.onToggleDetails,
+    this.onOpenPreview,
   });
 
   final int? activeConversationId;
@@ -1537,6 +1611,7 @@ class _TitleBar extends StatelessWidget {
 
   /// Shows or hides the chat details panel; null when it doesn't fit.
   final VoidCallback? onToggleDetails;
+  final VoidCallback? onOpenPreview;
   final bool detailsOpen;
 
   @override
@@ -1640,6 +1715,12 @@ class _TitleBar extends StatelessWidget {
               )
             else
               const Spacer(),
+            if (onOpenPreview != null)
+              _IconAction(
+                icon: const Icon(Icons.preview_outlined),
+                tooltip: t.commonPreview,
+                onTap: onOpenPreview!,
+              ),
             if (onToggleDetails != null)
               _IconAction(
                 icon: const Icon(Icons.subject_rounded),

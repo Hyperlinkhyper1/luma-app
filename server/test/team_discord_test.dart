@@ -179,6 +179,200 @@ void main() {
     });
   });
 
+  group('spam', () {
+    DiscordSpamRule rule(String check, {int? limit, List<String>? allow}) =>
+        DiscordSpamRule(
+            id: check, check: check, limit: limit, allow: allow ?? const []);
+    String? hit(DiscordSpamRule r, String text,
+            [List<DiscordSeen> recent = const []]) =>
+        r.hit(text, recent, 100000);
+
+    test('invites and links', () {
+      expect(hit(rule('invites'), 'join discord.gg/abc123 now'),
+          'discord.gg/abc123');
+      expect(hit(rule('invites'), 'https://discord.com/invite/xyz'), isNotNull);
+      expect(hit(rule('invites'), 'we are on discord'), isNull);
+      final links = rule('links', allow: ['modrinth.com', 'github.com']);
+      expect(hit(links, 'get it at https://modrinth.com/mod/x'), isNull);
+      expect(hit(links, 'see https://cdn.modrinth.com/data/x.jar'), isNull);
+      expect(hit(links, 'https://www.github.com/me'), isNull);
+      expect(hit(links, 'free stuff http://evil.example/x'), 'evil.example');
+      expect(hit(links, 'https://modrinth.com.evil.example'),
+          'modrinth.com.evil.example');
+    });
+
+    test('mentions and caps', () {
+      final mentions = rule('mentions', limit: 2);
+      expect(hit(mentions, '<@1> <@!2>'), isNull);
+      expect(hit(mentions, '<@1> <@!2> <@&3>'), '3 mentions');
+      expect(hit(mentions, '@everyone @here <@1>'), isNotNull);
+      final caps = rule('caps');
+      expect(hit(caps, 'WHY IS THE GAME CRASHING'), 'caps');
+      expect(hit(caps, 'OK GG'), isNull, reason: 'too short to shout');
+      expect(hit(caps, 'The JEI mod and the REI mod clash'), isNull);
+    });
+
+    test('flood and repeat look at what the author sent lately', () {
+      final memory = DiscordSpamMemory();
+      List<DiscordSeen>? recent;
+      for (var i = 0; i < 6; i++) {
+        recent = memory.record('g:u', 'msg $i', 100000 + i * 500);
+      }
+      final flood = rule('flood', limit: 5);
+      expect(flood.hit('msg 5', recent!, 102500), '6 messages in 10 s');
+      expect(flood.hit('msg 5', recent, 120000), isNull);
+
+      final repeat = rule('repeat', limit: 2);
+      var said = <DiscordSeen>[];
+      for (var i = 0; i < 3; i++) {
+        said = memory.record('g:v', i == 1 ? 'BUY  now' : 'buy now', 100000);
+      }
+      expect(repeat.hit('buy now', said, 100000), 'sent 3 times');
+      said = memory.record('g:v', 'something else', 100000);
+      expect(repeat.hit('something else', said, 100000), isNull);
+    });
+
+    test('spam goes after automod and before replies', () {
+      final help = DiscordReplyRule(id: 'r', triggers: ['ip'], reply: 'x');
+      final action = decideDiscordAction('what is the ip discord.gg/abc',
+          automod: [], replies: [help], spam: [rule('invites')]);
+      expect(action, isA<DiscordSpamRemove>());
+      expect(
+          decideDiscordAction('',
+              automod: [],
+              replies: [],
+              spam: [rule('flood', limit: 2)],
+              recent: const [
+                DiscordSeen(99000, ''),
+                DiscordSeen(99500, ''),
+                DiscordSeen(100000, ''),
+              ],
+              nowMs: 100000),
+          isA<DiscordSpamRemove>(),
+          reason: 'a flood of pictures with no text still counts');
+    });
+
+    test('rules from the app are checked', () {
+      expect(DiscordSpamRule.fromJson({'check': 'flood'})!.limit, 5);
+      expect(DiscordSpamRule.fromJson({'check': 'flood', 'limit': 1}), isNull);
+      expect(DiscordSpamRule.fromJson({'check': 'everything'}), isNull);
+      final links = DiscordSpamRule.fromJson({
+        'check': 'links',
+        'allow': ['https://www.Modrinth.com/mods', '*.github.io'],
+      })!;
+      expect(links.allow, ['modrinth.com', 'github.io']);
+      expect(
+          DiscordSpamRule.fromJson({
+            'check': 'links',
+            'allow': ['not a domain'],
+          }),
+          isNull);
+    });
+  });
+
+  group('schedules', () {
+    // Wednesday 2026-12-09.
+    DiscordSchedule schedule({int offset = 0, List<int> days = const [3]}) =>
+        DiscordSchedule(
+            id: 's',
+            channelId: '1',
+            message: 'Playtest tonight!',
+            days: days,
+            minuteOfDay: 20 * 60,
+            utcOffsetMinutes: offset);
+
+    test('falls on the lead’s own clock time', () {
+      final s = schedule(offset: 60);
+      expect(s.lastOccurrence(DateTime.utc(2026, 12, 9, 19, 0)),
+          DateTime.utc(2026, 12, 9, 19, 0).millisecondsSinceEpoch);
+      expect(s.lastOccurrence(DateTime.utc(2026, 12, 9, 18, 59)),
+          DateTime.utc(2026, 12, 2, 19, 0).millisecondsSinceEpoch,
+          reason: 'not yet today, so last week');
+    });
+
+    test('posts once, and never long after the time', () {
+      final s = schedule();
+      final at = DateTime.utc(2026, 12, 9, 20, 0).millisecondsSinceEpoch;
+      expect(s.due(DateTime.utc(2026, 12, 9, 19, 59), 0), isNull);
+      expect(s.due(DateTime.utc(2026, 12, 9, 20, 1), 0), at);
+      expect(s.due(DateTime.utc(2026, 12, 9, 20, 2), at), isNull);
+      expect(s.due(DateTime.utc(2026, 12, 9, 20, 30), 0), isNull,
+          reason: 'past the grace period');
+      expect(
+          schedule(days: [4]).due(DateTime.utc(2026, 12, 9, 20, 1), 0), isNull);
+    });
+
+    test('schedules from the app are checked', () {
+      final ok = DiscordSchedule.fromJson({
+        'channelId': '12',
+        'message': ' hi ',
+        'days': [5, 1, 1],
+        'minuteOfDay': 600,
+      })!;
+      expect(ok.days, [1, 5]);
+      expect(ok.message, 'hi');
+      for (final bad in [
+        {'channelId': '12', 'message': 'hi', 'days': [], 'minuteOfDay': 1},
+        {
+          'channelId': '12',
+          'message': 'hi',
+          'days': [8],
+          'minuteOfDay': 1
+        },
+        {
+          'channelId': '12',
+          'message': '',
+          'days': [1],
+          'minuteOfDay': 1
+        },
+        {
+          'channelId': '12',
+          'message': 'hi',
+          'days': [1],
+          'minuteOfDay': 1440
+        },
+        {
+          'channelId': 'x',
+          'message': 'hi',
+          'days': [1],
+          'minuteOfDay': 1
+        },
+      ]) {
+        expect(DiscordSchedule.fromJson(bad), isNull, reason: '$bad');
+      }
+    });
+  });
+
+  group('board updates', () {
+    test('announcer rules are checked and filter by event and kind', () {
+      final a = DiscordAnnouncer.fromJson({
+        'channelId': '5',
+        'events': ['added', 'new'],
+        'kinds': ['bug'],
+      })!;
+      expect(a.events, ['new', 'added']);
+      expect(a.takes('new', 'bug'), isTrue);
+      expect(a.takes('new', 'model'), isFalse);
+      expect(a.takes('claimed', 'bug'), isFalse);
+      expect(
+          DiscordAnnouncer.fromJson({
+            'channelId': '5',
+            'events': ['new'],
+            'kinds': kTeamBoardKinds,
+          })!
+              .kinds,
+          isEmpty);
+      expect(
+          DiscordAnnouncer.fromJson({'channelId': '5', 'events': []}), isNull);
+      expect(
+          DiscordAnnouncer.fromJson({
+            'channelId': '5',
+            'events': ['deleted'],
+          }),
+          isNull);
+    });
+  });
+
   group('endpoints', () {
     late Directory dir;
     late Api api;
@@ -636,6 +830,172 @@ void main() {
       expect(metrics['settingsBytes'],
           File('${dir.path}/team_board/discord.json').lengthSync());
       expect(metrics['memoryBytes'], greaterThan(0));
+    });
+
+    test('board updates, scheduled messages and the spam filter', () async {
+      final lead = await register('lead@example.com', role: 'lead');
+      final posted = <String, List<Map>>{};
+      final calls = <String>[];
+      final bot = api.teamDiscord
+        ..rest = (token, method, path, {body, reason}) async {
+          calls.add('$method $path');
+          if (method == 'POST' && body is Map) {
+            posted.putIfAbsent(path, () => []).add(body);
+          }
+          return DiscordRestResult(200, {});
+        };
+      await call('PUT', '/api/v1/team-board/discord/token',
+          token: lead, json: {'token': _token});
+      await call('PUT', '/api/v1/team-board/me',
+          token: lead, json: {'name': 'Ana*'});
+      await bot.handleGatewayEvent('GUILD_CREATE', {
+        'id': '1',
+        'name': 'Mod Team',
+        'channels': [
+          {'id': '101', 'type': 0, 'name': 'general'},
+          {'id': '102', 'type': 5, 'name': 'changelog'},
+          {'id': '100', 'type': 15, 'name': 'bug-reports'},
+          {'id': '103', 'type': 2, 'name': 'voice'},
+        ],
+      });
+
+      final saved =
+          await call('PUT', '/api/v1/team-board/discord', token: lead, json: {
+        'announceOn': true,
+        'announcers': [
+          {
+            'channelId': '102',
+            'channelName': 'changelog',
+            'events': ['new', 'added', 'closed'],
+            'kinds': ['bug'],
+          },
+        ],
+        'spamOn': true,
+        'spam': [
+          {'check': 'invites', 'warn': 'No invite links here.'},
+          {'check': 'flood', 'limit': 3, 'timeoutMinutes': 10},
+        ],
+        'schedules': [
+          {
+            'channelId': '101',
+            'message': 'Weekly playtest!',
+            'days': [1, 2, 3, 4, 5, 6, 7],
+            'minuteOfDay': 0,
+          },
+        ],
+      });
+      expect(saved['httpStatus'], 200, reason: '$saved');
+      expect([for (final c in saved['channels'] as List) c['name']],
+          ['changelog', 'general']);
+      expect((saved['spam'] as List), hasLength(2));
+      expect(saved['scheduleOn'], isFalse);
+
+      Future<void> settle() async {
+        for (var i = 0; i < 20; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      }
+
+      final created = await call('POST', '/api/v1/team-board/entries',
+          token: lead,
+          json: {'kind': 'bug', 'title': 'Ruby *chest* crash', 'brief': ''});
+      final model = await call('POST', '/api/v1/team-board/entries',
+          token: lead, json: {'kind': 'model', 'title': 'Ruby sword'});
+      expect(model['httpStatus'], 201);
+      await settle();
+      final news = posted['/channels/102/messages']!;
+      expect(news, hasLength(1), reason: 'models are not announced here');
+      expect(news.single['content'],
+          '🆕 New bug **#1 Ruby \\*chest\\* crash**, filed by Ana\\*');
+      expect(news.single['allowed_mentions'], {'parse': []});
+
+      final id = created['id'];
+      await call('POST', '/api/v1/team-board/entries/$id/stage',
+          token: lead, json: {'stage': 'claimed'});
+      await call('POST', '/api/v1/team-board/entries/$id/stage',
+          token: lead, json: {'stage': 'added'});
+      await call('POST', '/api/v1/team-board/entries/$id/close',
+          token: lead, json: {'closed': true});
+      await settle();
+      expect([
+        for (final m in news) m['content']
+      ], [
+        contains('New bug'),
+        '🎉 **#1 Ruby \\*chest\\* crash** was fixed',
+        '🔒 **#1 Ruby \\*chest\\* crash** was closed',
+      ]);
+
+      await call('PUT', '/api/v1/team-board/discord',
+          token: lead, json: {'announceOn': false});
+      await call('POST', '/api/v1/team-board/entries',
+          token: lead, json: {'kind': 'bug', 'title': 'Quiet'});
+      await settle();
+      expect(news, hasLength(3), reason: 'the plugin is off');
+
+      // Scheduled messages: switching the plugin on never posts what it
+      // missed, and each time posts once.
+      await call('PUT', '/api/v1/team-board/discord',
+          token: lead, json: {'scheduleOn': true});
+      final midnight = DateTime.now().toUtc();
+      final today = DateTime.utc(midnight.year, midnight.month, midnight.day);
+      await bot.runSchedules(now: today.add(const Duration(minutes: 1)));
+      expect(posted['/channels/101/messages'], isNull);
+      final tomorrow = today.add(const Duration(days: 1, minutes: 2));
+      await bot.runSchedules(now: tomorrow);
+      await bot.runSchedules(now: tomorrow);
+      expect(posted['/channels/101/messages']!.single['content'],
+          'Weekly playtest!');
+      final reopened = TeamDiscordBot(dir.path);
+      expect(reopened.schedules.single.message, 'Weekly playtest!');
+      reopened
+        ..rest = bot.rest
+        ..board = api.teamBoard;
+      await reopened.runSchedules(now: tomorrow);
+      expect(posted['/channels/101/messages'], hasLength(1),
+          reason: 'a restart does not post it again');
+
+      // Spam filter.
+      calls.clear();
+      Future<void> say(String id, String text) =>
+          bot.handleGatewayEvent('MESSAGE_CREATE', {
+            'id': id,
+            'channel_id': '101',
+            'guild_id': '1',
+            'content': text,
+            'author': {'id': '42', 'username': 'steve'},
+          });
+      await say('1', 'join my server discord.gg/abc');
+      expect(calls, [
+        'DELETE /channels/101/messages/1',
+        'POST /channels/101/messages',
+      ]);
+      expect(posted['/channels/101/messages']!.last['content'],
+          '<@42> No invite links here.');
+      calls.clear();
+      await say('2', 'discord.gg/abc');
+      expect(calls, ['DELETE /channels/101/messages/2'],
+          reason: 'warned a moment ago, so only removed');
+      calls.clear();
+      await say('3', 'a');
+      expect(calls, isEmpty);
+      await say('4', 'b');
+      expect(calls,
+          ['DELETE /channels/101/messages/4', 'PATCH /guilds/1/members/42'],
+          reason: 'the fourth message in ten seconds is a flood');
+      final log =
+          (await call('GET', '/api/v1/team-board/discord', token: lead))['log']
+              as List;
+      expect(log.where((e) => e['kind'] == 'spam'), hasLength(3));
+      expect(log.where((e) => e['kind'] == 'board'), hasLength(3));
+      expect(log.where((e) => e['kind'] == 'schedule'), hasLength(1));
+
+      final bad =
+          await call('PUT', '/api/v1/team-board/discord', token: lead, json: {
+        'schedules': [
+          {'channelId': '101', 'message': 'x', 'days': [], 'minuteOfDay': 0}
+        ]
+      });
+      expect(bad['httpStatus'], 400);
     });
   });
 

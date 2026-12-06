@@ -19,13 +19,14 @@ import 'package:luma/l10n/app_localizations.dart';
 import 'package:luma/settings/settings_controller.dart';
 import 'package:luma/theme/luma_theme.dart';
 
-String _documentXml(String path) => utf8.decode(
-  ZipDecoder()
-          .decodeBytes(File(path).readAsBytesSync())
-          .findFile('word/document.xml')!
-          .content
-      as List<int>,
-);
+String _officeXml(String path, [String member = 'word/document.xml']) =>
+    utf8.decode(
+      ZipDecoder()
+              .decodeBytes(File(path).readAsBytesSync())
+              .findFile(member)!
+              .content
+          as List<int>,
+    );
 
 class _Keys implements AiKeyStore {
   @override
@@ -89,6 +90,43 @@ class _WritingClient extends AiClient {
       'content': '## Kernboodschap\n\n- Bellen en downloaden',
     });
     return const AiChatResult(text: 'Klaar');
+  }
+}
+
+class _MovingDeckClient extends AiClient {
+  _MovingDeckClient(this.fileId);
+
+  final int fileId;
+  var turns = 0;
+  String? status;
+
+  @override
+  Future<AiChatResult> chat({
+    required String apiKey,
+    required List<AiTurn> history,
+    required String systemPrompt,
+    required List<AiToolDefinition> tools,
+    required AiToolExecutor executeTool,
+    required AiToolMetadata metadataFor,
+    AiTextProgress? onText,
+    AiTextProgress? onCommentary,
+  }) async {
+    turns++;
+    expect(
+      tools.map((tool) => tool.name),
+      containsAll([
+        AssistantWorkbench.editSlidesTool,
+        AssistantWorkbench.reviewDeckTool,
+      ]),
+    );
+    final result = await executeTool(AssistantWorkbench.editSlidesTool, {
+      'file_id': fileId,
+      'action': 'move',
+      'index': 0,
+      'destination_index': 1,
+    });
+    status = result['status'] as String?;
+    return const AiChatResult(text: 'Deck updated.');
   }
 }
 
@@ -158,7 +196,7 @@ void main() {
       expect(edited['changed'], 'blocks 0-1');
       expect(workbench.focus?.activity, OfficeActivity.writing);
       expect((workbench.focus?.start, workbench.focus?.end), (0, 1));
-      expect(_documentXml(created['path']), contains('Twee &amp; drie'));
+      expect(_officeXml(created['path']), contains('Twee &amp; drie'));
 
       await workbench.execute(chat, AssistantWorkbench.readTool, {
         'file_id': id,
@@ -213,6 +251,150 @@ void main() {
       });
       expect(part['content'], '[1]\n# Punten\n- een');
       expect(part.containsKey('authoring_guidance'), isFalse);
+    });
+
+    test(
+      'PowerPoint moves and duplicates a range without rebuilding it',
+      () async {
+        final chat = await repo.createConversation();
+        final created = await workbench.execute(
+          chat,
+          AssistantWorkbench.createTool,
+          {'type': 'pptx', 'name': 'deck'},
+        );
+        final id = created['file_id'];
+        await workbench.execute(chat, AssistantWorkbench.editTool, {
+          'file_id': id,
+          'action': 'append',
+          'content':
+              '# Intro\n---\n'
+              '<!-- layout: content -->\n<!-- note: Give project context. -->\n'
+              '<!-- transition: fade -->\n# First point\n- Evidence\n---\n'
+              '# Second point\n- Implication\n---\n# Next steps\n- Decide',
+        });
+        final slides = workbench.session!.document.slides;
+        final original = slides[1].toJson();
+
+        final move = await workbench
+            .execute(chat, AssistantWorkbench.editSlidesTool, {
+              'file_id': id,
+              'action': 'move',
+              'index': 1,
+              'end_index': 2,
+              'destination_index': 2,
+            });
+        expect(move['status'], 'saved');
+        expect(slides.map((slide) => slide.title), [
+          'Intro',
+          'Next steps',
+          'First point',
+          'Second point',
+        ]);
+        expect((workbench.focus?.start, workbench.focus?.last), (2, 3));
+        expect(slides[2].toJson(), original);
+
+        final duplicate = await workbench
+            .execute(chat, AssistantWorkbench.editSlidesTool, {
+              'file_id': id,
+              'action': 'duplicate',
+              'index': 2,
+              'end_index': 3,
+              'destination_index': 4,
+            });
+        expect(duplicate['changed'], 'slides 4-5');
+        expect(slides.map((slide) => slide.title), [
+          'Intro',
+          'Next steps',
+          'First point',
+          'Second point',
+          'First point',
+          'Second point',
+        ]);
+        expect(slides[4].toJson(), original);
+        expect(slides[4], isNot(same(slides[2])));
+        expect(
+          _officeXml(created['path'] as String, 'ppt/slides/slide5.xml'),
+          contains('First point'),
+        );
+        expect(
+          _officeXml(
+            created['path'] as String,
+            'ppt/notesSlides/notesSlide5.xml',
+          ),
+          contains('Give project context.'),
+        );
+      },
+    );
+
+    test(
+      'PowerPoint slide edit rejects an invalid move without mutation',
+      () async {
+        final chat = await repo.createConversation();
+        final other = await repo.createConversation();
+        final deck = await workbench.execute(
+          chat,
+          AssistantWorkbench.createTool,
+          {'type': 'pptx', 'name': 'deck'},
+        );
+        final id = deck['file_id'];
+        await workbench.execute(chat, AssistantWorkbench.editTool, {
+          'file_id': id,
+          'action': 'append',
+          'content': '# Intro\n---\n# Next steps\n- Decide',
+        });
+        final revision = workbench.revision;
+        final move = {
+          'file_id': id,
+          'action': 'move',
+          'index': 0,
+          'destination_index': 1,
+        };
+        for (final (owner, input) in [
+          (chat, {...move, 'index': 0.5}),
+          (chat, {...move, 'end_index': 1}),
+          (other, move),
+        ]) {
+          final result = await workbench.execute(
+            owner,
+            AssistantWorkbench.editSlidesTool,
+            input,
+          );
+          expect(result['status'], 'invalid');
+        }
+        expect(workbench.revision, revision);
+        expect(workbench.session!.document.slides.first.title, 'Intro');
+      },
+    );
+
+    test('PowerPoint review reports the deck order and issues', () async {
+      final chat = await repo.createConversation();
+      final deck = await workbench.execute(
+        chat,
+        AssistantWorkbench.createTool,
+        {'type': 'pptx', 'name': 'deck'},
+      );
+      final id = deck['file_id'];
+      await workbench.execute(chat, AssistantWorkbench.editTool, {
+        'file_id': id,
+        'action': 'append',
+        'content': '# Intro\n---\n# Crowded slide\n${'- Short bullet\n' * 8}',
+      });
+      final result = await workbench.execute(
+        chat,
+        AssistantWorkbench.reviewDeckTool,
+        {'file_id': id},
+      );
+      expect(result['status'], 'ok');
+      expect(result['parts'], 2);
+      final outline = result['outline'] as List<Map<String, dynamic>>;
+      expect(outline.map((slide) => slide['title']), [
+        'Intro',
+        'Crowded slide',
+      ]);
+      expect(outline.map((slide) => slide['layout']), ['cover', 'content']);
+      expect(result['warning_count'], greaterThan(0));
+      expect(result['warnings'], anyElement(contains('Slide 1')));
+      expect(workbench.focus?.activity, OfficeActivity.writing);
     });
 
     test(
@@ -284,7 +466,7 @@ void main() {
         'content': 'Tweede versie',
       });
       expect(result['status'], 'saved');
-      expect(_documentXml(created['path']), contains('Tweede versie'));
+      expect(_officeXml(created['path']), contains('Tweede versie'));
       expect(later.file?.path, created['path'], reason: 'edits open the file');
     });
 
@@ -418,6 +600,50 @@ void main() {
     },
   );
 
+  test(
+    'a PowerPoint slide move links the existing artifact in the reply',
+    () async {
+      final settings = await SettingsController.load();
+      addTearDown(settings.dispose);
+      settings.setAiProviderId('google');
+      settings.setAdminPlan('nova');
+      final chat = await repo.createConversation();
+      final deck = await workbench.execute(
+        chat,
+        AssistantWorkbench.createTool,
+        {'type': 'pptx', 'name': 'deck'},
+      );
+      final id = deck['file_id'] as int;
+      await workbench.execute(chat, AssistantWorkbench.editTool, {
+        'file_id': id,
+        'action': 'append',
+        'content': '# Intro\n---\n# Context\n- A fact',
+      });
+      final client = _MovingDeckClient(id);
+      final controller = ChatController(
+        repository: repo,
+        keyStore: _Keys(),
+        tools: _Tools(),
+        settings: settings,
+        clientOverride: client,
+        workbench: workbench,
+      );
+      await controller.sendMessage(
+        chat,
+        'Move the first slide after the second',
+        artifactType: 'pptx',
+      );
+      expect(client.turns, 1);
+      expect(client.status, 'saved');
+      expect(workbench.session!.document.slides.first.title, 'Context');
+      final reply = (await repo.loadMessages(chat)).last;
+      final artifacts =
+          (jsonDecode(reply.metadataJson!) as Map)['artifacts'] as List;
+      expect((artifacts.single as Map)['file_id'], id);
+      expect((await repo.watchArtifacts().first).length, 1);
+    },
+  );
+
   group('panel', () {
     Future<void> pumpPanel(WidgetTester tester, {VoidCallback? onClose}) async {
       tester.view.physicalSize = const Size(900, 1400);
@@ -533,6 +759,96 @@ void main() {
         findsOneWidget,
         reason: 'named sheet gets a tab',
       );
+    });
+
+    testWidgets('opens the live deck on the right and follows a later edit', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 480);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final chat = await tester.runAsync(repo.createConversation);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LumaTheme.dark,
+          localizationsDelegates: L.localizationsDelegates,
+          supportedLocales: L.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: Row(
+              children: [
+                const Expanded(child: Center(child: Text('Chat'))),
+                AssistantFilePanelSlot(
+                  workbench: workbench,
+                  availableWidth: 1200,
+                  conversationId: chat,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(AssistantFilePanel), findsNothing);
+      workbench.modelActive = true;
+      final created = await tester.runAsync(
+        () => workbench.execute(chat!, AssistantWorkbench.createTool, {
+          'type': 'pptx',
+          'name': 'launch-plan',
+        }),
+      );
+      await tester.pumpAndSettle();
+      final panel = find.byType(AssistantFilePanel);
+      expect(tester.getTopRight(panel).dx, 1200);
+      expect(find.text('launch-plan.pptx'), findsOneWidget);
+
+      final deck = created!['file_id'];
+      await tester.runAsync(() async {
+        await workbench.execute(chat!, AssistantWorkbench.editTool, {
+          'file_id': deck,
+          'action': 'append',
+          'content': [
+            for (var index = 1; index <= 5; index++) '# Slide $index',
+          ].join('\n---\n'),
+        });
+      });
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await workbench.execute(chat!, AssistantWorkbench.editTool, {
+          'file_id': deck,
+          'action': 'append',
+          'content':
+              '<!-- layout: columns -->\n'
+              '<!-- note: Confirm capacity with the support team. -->\n'
+              '# Launch options\n- Pilot\n  - One city\n- Rollout\n  - Three cities',
+        });
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('Writing slide 6'), findsOneWidget);
+      final title = find.text('Launch options', findRichText: true);
+      expect(tester.getRect(panel).contains(tester.getCenter(title)), isTrue);
+      expect(
+        tester.getTopLeft(find.text('Pilot', findRichText: true)).dx,
+        lessThan(
+          tester.getTopLeft(find.text('Rollout', findRichText: true)).dx,
+        ),
+      );
+      await tester.tap(find.text('Notes'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Confirm capacity with the support team.',
+          findRichText: true,
+        ),
+        findsOneWidget,
+      );
+
+      workbench.modelActive = false;
+      await tester.pumpAndSettle();
+      expect(find.text('Writing slide 6'), findsNothing);
+      expect(find.text('launch-plan.pptx'), findsOneWidget);
     });
 
     testWidgets('the close button hands control back', (tester) async {

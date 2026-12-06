@@ -7,17 +7,25 @@ import 'dart:typed_data';
 import 'team_board.dart';
 import 'util.dart';
 
+part 'team_discord_board_updates.dart';
 part 'team_discord_forums.dart';
 part 'team_discord_metrics.dart';
+part 'team_discord_schedules.dart';
+part 'team_discord_spam.dart';
 
 /// The Team Clipboard's Discord bot: a bot the team's leads link from the
 /// app, which then sits in the team's Discord server and
 ///
 ///  * removes messages that use a banned word (automod), optionally warning
 ///    the author or putting them in timeout,
-///  * answers messages that mention a trigger word with a canned reply, and
+///  * removes spam: invite links, unwanted links, mass mentions, shouting,
+///    floods and repeats (`team_discord_spam.dart`),
+///  * answers messages that mention a trigger word with a canned reply,
 ///  * puts every new post in the forums it tracks on the board (see
-///    `team_discord_forums.dart`).
+///    `team_discord_forums.dart`),
+///  * tells a channel when something happens on the board
+///    (`team_discord_board_updates.dart`), and
+///  * posts scheduled messages every week (`team_discord_schedules.dart`).
 ///
 /// The bot has to be online while every app is closed, so it runs here on
 /// the server, over Discord's gateway. The app only edits its settings. The
@@ -231,22 +239,35 @@ class DiscordAnswer extends DiscordAction {
   final String trigger;
 }
 
-/// The bot's answer to a message saying [content]: automod goes first, and
-/// a removed message gets no reply. [replyReady] says whether a reply rule
-/// is off cooldown.
+/// The bot's answer to a message saying [content]: automod goes first,
+/// then the spam filter, and a removed message gets no reply. [recent] is
+/// what the author sent lately, ending with this message, at [nowMs].
+/// [replyReady] says whether a reply rule is off cooldown.
 DiscordAction? decideDiscordAction(
   String content, {
   required List<DiscordAutomodRule> automod,
   required List<DiscordReplyRule> replies,
+  List<DiscordSpamRule> spam = const [],
+  List<DiscordSeen> recent = const [],
+  int? nowMs,
   bool Function(DiscordReplyRule rule)? replyReady,
 }) {
   final text = content.toLowerCase();
-  if (text.trim().isEmpty) return null;
-  for (final rule in automod) {
-    if (!rule.enabled) continue;
-    final word = rule.match(text);
-    if (word != null) return DiscordRemove(rule, word);
+  final blank = text.trim().isEmpty;
+  if (!blank) {
+    for (final rule in automod) {
+      if (!rule.enabled) continue;
+      final word = rule.match(text);
+      if (word != null) return DiscordRemove(rule, word);
+    }
   }
+  final at = nowMs ?? DateTime.now().millisecondsSinceEpoch;
+  for (final rule in spam) {
+    if (!rule.enabled) continue;
+    final why = rule.hit(content, recent, at);
+    if (why != null) return DiscordSpamRemove(rule, why);
+  }
+  if (blank) return null;
   for (final rule in replies) {
     if (!rule.enabled) continue;
     final trigger = rule.matchIn(text);
@@ -263,7 +284,8 @@ class DiscordLogEntry {
       {this.guild = '', this.channel = '', this.user = ''})
       : atMs = DateTime.now().millisecondsSinceEpoch;
 
-  /// `automod`, `reply`, `error` or `info`.
+  /// `automod`, `spam`, `reply`, `forum`, `forum_done`, `board`,
+  /// `schedule`, `error` or `info`.
   final String kind;
   final String detail;
   final String guild;
@@ -325,6 +347,29 @@ class TeamDiscordBot {
       automodOn = raw['automodOn'] == true;
       repliesOn = raw['repliesOn'] == true;
       forumsOn = raw['forumsOn'] == true;
+      spamOn = raw['spamOn'] == true;
+      announceOn = raw['announceOn'] == true;
+      scheduleOn = raw['scheduleOn'] == true;
+      spam = (raw['spam'] as List? ?? const [])
+          .map(DiscordSpamRule.fromJson)
+          .whereType<DiscordSpamRule>()
+          .toList();
+      announcers = (raw['announcers'] as List? ?? const [])
+          .map(DiscordAnnouncer.fromJson)
+          .whereType<DiscordAnnouncer>()
+          .toList();
+      schedules = (raw['schedules'] as List? ?? const [])
+          .map(DiscordSchedule.fromJson)
+          .whereType<DiscordSchedule>()
+          .toList();
+      final sent = raw['scheduleSent'];
+      if (sent is Map) {
+        for (final e in sent.entries) {
+          if (e.key is String && e.value is int) {
+            _scheduleSent[e.key as String] = e.value as int;
+          }
+        }
+      }
       trackers = (raw['trackers'] as List? ?? const [])
           .map(DiscordForumTracker.fromJson)
           .whereType<DiscordForumTracker>()
@@ -348,6 +393,7 @@ class TeamDiscordBot {
   /// Counts what the bot alone costs: everything below runs in its zone.
   final DiscordBotMeter meter = DiscordBotMeter();
   Timer? _sampler;
+  Timer? _scheduler;
   int _settingsBytes = 0;
 
   String? _token;
@@ -359,9 +405,19 @@ class TeamDiscordBot {
   bool automodOn = false;
   bool repliesOn = false;
   bool forumsOn = false;
+  bool spamOn = false;
+  bool announceOn = false;
+  bool scheduleOn = false;
   List<DiscordAutomodRule> automod = [];
   List<DiscordReplyRule> replies = [];
   List<DiscordForumTracker> trackers = [];
+  List<DiscordSpamRule> spam = [];
+  List<DiscordAnnouncer> announcers = [];
+  List<DiscordSchedule> schedules = [];
+
+  /// When each schedule last posted (the occurrence it posted for), so a
+  /// restart never posts it twice.
+  final Map<String, int> _scheduleSent = {};
 
   /// Where tracked forum posts go. Set by the API; without it the forum
   /// plugin does nothing.
@@ -392,8 +448,11 @@ class TeamDiscordBot {
   final Map<String, String> _guilds = {};
   final Map<String, String> _channels = {};
   final Map<String, DiscordForum> _forums = {};
+  final Map<String, DiscordChannel> _textChannels = {};
   final List<DiscordLogEntry> _log = [];
   final Map<String, DateTime> _replyCooldown = {};
+  final Map<String, DateTime> _spamCooldown = {};
+  final DiscordSpamMemory _spamMemory = DiscordSpamMemory();
 
   /// Forum posts are handled one at a time, so a reply that arrives while
   /// its post is still being put on the board waits for the entry.
@@ -404,6 +463,15 @@ class TeamDiscordBot {
   /// The forum channels the bot can see right now, by name.
   List<DiscordForum> get forums => _forums.values.toList()
     ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+  /// The text channels the bot can post in right now, by server and name.
+  List<DiscordChannel> get textChannels => _textChannels.values.toList()
+    ..sort((a, b) {
+      final g = guildName(a.guildId)
+          .toLowerCase()
+          .compareTo(guildName(b.guildId).toLowerCase());
+      return g != 0 ? g : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
 
   /// The name of guild [id], once the bot has seen it.
   String guildName(String id) => _guilds[id] ?? '';
@@ -434,9 +502,16 @@ class TeamDiscordBot {
       'automodOn': automodOn,
       'repliesOn': repliesOn,
       'forumsOn': forumsOn,
+      'spamOn': spamOn,
+      'announceOn': announceOn,
+      'scheduleOn': scheduleOn,
       'automod': [for (final r in automod) r.toJson()],
       'replies': [for (final r in replies) r.toJson()],
       'trackers': [for (final t in trackers) t.toJson()],
+      'spam': [for (final r in spam) r.toJson()],
+      'announcers': [for (final a in announcers) a.toJson()],
+      'schedules': [for (final s in schedules) s.toJson()],
+      'scheduleSent': _scheduleSent,
     });
     await atomicWriteString(_path, text);
     _settingsBytes = discordUtf8Length(text);
@@ -452,6 +527,7 @@ class TeamDiscordBot {
           _guilds.clear();
           _channels.clear();
           _forums.clear();
+          _textChannels.clear();
           _note(DiscordLogEntry('info', 'Linked ${who.name}.'));
           await _save();
         });
@@ -466,6 +542,7 @@ class TeamDiscordBot {
           _guilds.clear();
           _channels.clear();
           _forums.clear();
+          _textChannels.clear();
           _note(DiscordLogEntry('info', 'Unlinked the bot.'));
           await _save();
         });
@@ -478,9 +555,15 @@ class TeamDiscordBot {
     bool? automodOn,
     bool? repliesOn,
     bool? forumsOn,
+    bool? spamOn,
+    bool? announceOn,
+    bool? scheduleOn,
     List<DiscordAutomodRule>? automod,
     List<DiscordReplyRule>? replies,
     List<DiscordForumTracker>? trackers,
+    List<DiscordSpamRule>? spam,
+    List<DiscordAnnouncer>? announcers,
+    List<DiscordSchedule>? schedules,
   }) =>
       meter.run(() async {
         final wasOn = this.enabled;
@@ -492,6 +575,30 @@ class TeamDiscordBot {
           if (automod != null) this.automod = automod;
           if (replies != null) this.replies = replies;
           if (trackers != null) this.trackers = trackers;
+          if (spamOn != null) this.spamOn = spamOn;
+          if (announceOn != null) this.announceOn = announceOn;
+          if (spam != null) this.spam = spam;
+          if (announcers != null) this.announcers = announcers;
+          final now = DateTime.now().millisecondsSinceEpoch;
+          if (schedules != null) {
+            // A new schedule, or one moved to another time, waits for its
+            // next time instead of posting for one that just went by.
+            final before = {for (final s in this.schedules) s.id: s};
+            _scheduleSent
+                .removeWhere((id, _) => !schedules.any((s) => s.id == id));
+            for (final s in schedules) {
+              final old = before[s.id];
+              if (old == null || !old.sameTiming(s)) _scheduleSent[s.id] = now;
+            }
+            this.schedules = schedules;
+          }
+          if (scheduleOn == true && !this.scheduleOn) {
+            // Switching the plugin on never posts what it missed while off.
+            for (final s in this.schedules) {
+              _scheduleSent[s.id] = max(_scheduleSent[s.id] ?? 0, now);
+            }
+          }
+          if (scheduleOn != null) this.scheduleOn = scheduleOn;
           await _save();
         });
         if (wasOn != this.enabled) _restart();
@@ -504,6 +611,8 @@ class TeamDiscordBot {
   void start() {
     _started = true;
     _sampler ??= Timer.periodic(kDiscordMeterEvery, (_) => takeSample());
+    _scheduler ??=
+        Timer.periodic(kDiscordScheduleEvery, (_) => unawaited(runSchedules()));
     meter.runSync(_restart);
   }
 
@@ -511,6 +620,8 @@ class TeamDiscordBot {
     _started = false;
     _sampler?.cancel();
     _sampler = null;
+    _scheduler?.cancel();
+    _scheduler = null;
     _restart();
   }
 
@@ -526,12 +637,19 @@ class TeamDiscordBot {
         _channels,
         for (final f in _forums.values)
           [f.id, f.guildId, f.name, for (final t in f.tags) t.toJson()],
+        for (final c in _textChannels.values) [c.id, c.guildId, c.name],
         for (final e in _log) e.toJson(),
         _replyCooldown,
+        _spamCooldown,
+        _scheduleSent,
         for (final r in automod) r.toJson(),
         for (final r in replies) r.toJson(),
         for (final t in trackers) t.toJson(),
-      ]);
+        for (final r in spam) r.toJson(),
+        for (final a in announcers) a.toJson(),
+        for (final s in schedules) s.toJson(),
+      ]) +
+      _spamMemory.approxBytes;
 
   /// Bytes of the attachments the bot copied onto the board.
   int get attachmentBytes => (board?.board() ?? const <TeamBoardEntry>[])
@@ -581,6 +699,8 @@ class TeamDiscordBot {
     _guilds.clear();
     _channels.clear();
     _forums.clear();
+    _textChannels.clear();
+    _spamMemory.clear();
     if (!_shouldRun) {
       status = 'off';
       statusReason = null;
@@ -759,20 +879,26 @@ class TeamDiscordBot {
           if (c is Map && c['id'] is String) {
             _channels[c['id'] as String] = c['name'] as String? ?? '';
             _seeForum(c, id);
+            _seeTextChannel(c, id);
           }
         }
       case 'GUILD_DELETE':
         if (d['unavailable'] != true) {
           _guilds.remove(d['id']);
           _forums.removeWhere((_, f) => f.guildId == d['id']);
+          _textChannels.removeWhere((_, c) => c.guildId == d['id']);
         }
       case 'CHANNEL_CREATE' || 'CHANNEL_UPDATE':
         if (d['id'] is String && d['name'] is String) {
           _channels[d['id'] as String] = d['name'] as String;
-          if (d['guild_id'] is String) _seeForum(d, d['guild_id'] as String);
+          if (d['guild_id'] is String) {
+            _seeForum(d, d['guild_id'] as String);
+            _seeTextChannel(d, d['guild_id'] as String);
+          }
         }
       case 'CHANNEL_DELETE':
         _forums.remove(d['id']);
+        _textChannels.remove(d['id']);
       case 'THREAD_CREATE':
         try {
           await _onThreadCreate(d, token);
@@ -797,16 +923,26 @@ class TeamDiscordBot {
     final messageId = d['id'] as String? ?? '';
     final userId = author['id'] as String? ?? '';
     final now = DateTime.now();
+    final content = d['content'] as String? ?? '';
+    final checksSpam = spamOn && spam.any((r) => r.enabled);
     final action = decideDiscordAction(
-      d['content'] as String? ?? '',
+      content,
       automod: automodOn ? automod : const [],
       replies: repliesOn ? replies : const [],
+      spam: checksSpam ? spam : const [],
+      recent: checksSpam
+          ? _spamMemory.record(
+              '$guildId:$userId', content, now.millisecondsSinceEpoch)
+          : const [],
+      nowMs: now.millisecondsSinceEpoch,
       replyReady: (rule) {
         final until = _replyCooldown['${rule.id}:$channelId'];
         return until == null || now.isAfter(until);
       },
     );
-    if (action is! DiscordRemove) await _onThreadMessage(d);
+    if (action is! DiscordRemove && action is! DiscordSpamRemove) {
+      await _onThreadMessage(d);
+    }
     if (action == null) return;
     final where = (
       guild: _guilds[guildId] ?? '',
@@ -842,6 +978,38 @@ class TeamDiscordBot {
               token, 'PATCH', '/guilds/$guildId/members/$userId',
               body: {'communication_disabled_until': until.toIso8601String()},
               reason: 'luma automod');
+          if (!timedOut.ok) fail('Could not time out the author', timedOut);
+        }
+      case DiscordSpamRemove(:final rule, :final reason):
+        final removed = await rest(
+            token, 'DELETE', '/channels/$channelId/messages/$messageId',
+            reason: 'luma spam filter');
+        if (!removed.ok) return fail('Could not remove a message', removed);
+        _note(DiscordLogEntry('spam', reason,
+            guild: where.guild, channel: where.channel, user: where.user));
+        final key = '${rule.id}:$guildId:$userId';
+        final quietUntil = _spamCooldown[key];
+        if (quietUntil != null && now.isBefore(quietUntil)) return;
+        _spamCooldown
+          ..removeWhere((_, until) => now.isAfter(until))
+          ..[key] = now.add(kDiscordSpamCooldown);
+        if (rule.warn.isNotEmpty) {
+          final warned =
+              await rest(token, 'POST', '/channels/$channelId/messages', body: {
+            'content': '<@$userId> ${rule.warn}',
+            'allowed_mentions': {
+              'parse': <String>[],
+              'users': [userId],
+            },
+          });
+          if (!warned.ok) fail('Could not post the warning', warned);
+        }
+        if (rule.timeoutMinutes > 0) {
+          final until = now.toUtc().add(Duration(minutes: rule.timeoutMinutes));
+          final timedOut = await rest(
+              token, 'PATCH', '/guilds/$guildId/members/$userId',
+              body: {'communication_disabled_until': until.toIso8601String()},
+              reason: 'luma spam filter');
           if (!timedOut.ok) fail('Could not time out the author', timedOut);
         }
       case DiscordAnswer(:final rule, :final trigger):

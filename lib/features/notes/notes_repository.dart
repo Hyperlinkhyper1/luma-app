@@ -16,6 +16,7 @@ class Note {
     required this.updatedAt,
     this.rich,
     this.page,
+    this.color,
   });
 
   final String id;
@@ -33,6 +34,10 @@ class Note {
   /// The paper the note is laid out on, or null for one made before notes
   /// had a page size (shown as [NotePageSetup]'s default, A4).
   NotePageSetup? page;
+
+  /// The card's colour key from [kNoteColors], `none` once a colour was
+  /// taken off again (so the removal syncs), or null if never coloured.
+  String? color;
   DateTime updatedAt;
 
   Map<String, dynamic> toJson() => {
@@ -42,6 +47,7 @@ class Note {
         'updatedAt': updatedAt.toIso8601String(),
         if (rich != null) 'rich': rich,
         if (page != null) 'page': page!.toJson(),
+        if (color != null) 'color': color,
       };
 
   /// Reads a stored or synced note. If its plain text was edited somewhere
@@ -57,6 +63,7 @@ class Note {
       updatedAt: DateTime.parse(json['updatedAt'] as String),
       rich: rich,
       page: json['page'] is Map ? NotePageSetup.fromJson(json['page']) : null,
+      color: json['color'] is String ? json['color'] as String : null,
     );
   }
 
@@ -161,9 +168,20 @@ class NotesRepository extends ChangeNotifier {
       updatedAt: DateTime.now(),
       rich: nextRich,
       page: page ?? current.page,
+      color: current.color,
     );
     _notes.removeAt(idx);
     _notes.insert(0, updated);
+    notifyListeners();
+    await _persist();
+  }
+
+  /// Colours a note's card ([color] null takes the colour off) without
+  /// moving it to the top: a colour is not an edit.
+  Future<void> setColor(String id, String? color) async {
+    final idx = _notes.indexWhere((n) => n.id == id);
+    if (idx == -1) return;
+    _notes[idx].color = color ?? 'none';
     notifyListeners();
     await _persist();
   }
@@ -206,6 +224,8 @@ class NotesRepository extends ChangeNotifier {
         if (json['rich'] == null && known?.rich != null) 'rich': known!.rich,
         if (json['page'] == null && known?.page != null)
           'page': known!.page!.toJson(),
+        if (json['color'] == null && known?.color != null)
+          'color': known!.color,
       });
     }).toList()
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));

@@ -139,6 +139,75 @@ void main() {
     expect(widthOf('Note 0'), gridWidth);
   });
 
+  testWidgets('a card is coloured from its menu and shows task progress', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(
+      () => NotesRepository.instance.importData([
+        Note(
+          id: 'a',
+          title: 'Shopping',
+          content: '[x] milk\n[ ] eggs\n[x] bread',
+          updatedAt: DateTime(2026, 1, 2),
+        ).toJson(),
+        Note(
+          id: 'b',
+          title: 'Older',
+          content: 'plain',
+          updatedAt: DateTime(2026, 1, 1),
+        ).toJson(),
+      ]),
+    );
+    await tester.pumpWidget(_app(const Size(1280, 800)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 notes'), findsOneWidget);
+    expect(find.text('2 of 3 tasks done'), findsOneWidget);
+    expect(find.text('2/3'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('note-color-teal')));
+    await tester.pumpAndSettle();
+
+    final notes = NotesRepository.instance.notes;
+    expect(notes.first.id, 'a');
+    expect(notes.first.color, 'teal');
+    expect(notes.first.updatedAt, DateTime(2026, 1, 2));
+
+    await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('note-color-none')));
+    await tester.pumpAndSettle();
+    expect(NotesRepository.instance.notes.first.color, 'none');
+    expect(tester.takeException(), isNull);
+  });
+
+  test('a synced copy without a colour keeps the local one', () async {
+    final repo = NotesRepository.instance;
+    await repo.importData([
+      Note(
+        id: 'c',
+        title: 'T',
+        content: 'x',
+        updatedAt: DateTime(2026, 1, 1),
+        color: 'pink',
+      ).toJson(),
+    ]);
+    await repo.importData([
+      {
+        'id': 'c',
+        'title': 'T',
+        'content': 'x',
+        'updatedAt': DateTime(2026, 1, 1).toIso8601String(),
+      },
+    ]);
+    expect(repo.notes.single.color, 'pink');
+  });
+
   testWidgets('opening a note shows the document editor with real checkboxes', (
     tester,
   ) async {
@@ -272,6 +341,60 @@ void main() {
     return tester.widget<QuillEditor>(find.byType(QuillEditor)).controller;
   }
 
+  testWidgets('Paste Text Only uses the selection and supports Ctrl+Shift+V', (
+    tester,
+  ) async {
+    final controller = await openNote(tester, 'Clipboard', 'Before END');
+    controller.formatText(0, 10, Attribute.bold);
+    controller.updateSelection(
+      const TextSelection(baseOffset: 7, extentOffset: 10),
+      ChangeSource.local,
+    );
+    final messenger = tester.binding.defaultBinaryMessenger;
+    String? clipboardText = 'new text\r\nsecond line';
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method != 'Clipboard.getData') return null;
+      expect(call.arguments, Clipboard.kTextPlain);
+      return clipboardText == null ? null : {'text': clipboardText};
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+
+    await tester.pump();
+    await tester.tap(find.byTooltip('Paste Text Only'));
+    await tester.pumpAndSettle();
+    expect(controller.document.toPlainText(), 'Before new text\nsecond line\n');
+    final lines = NoteDocument.parse(
+      controller.document.toDelta().toJson(),
+    );
+    expect(lines, hasLength(2));
+    for (final line in lines) {
+      expect(line.spans.single.attributes['bold'], isTrue);
+    }
+
+    Future<void> pasteWithShortcut() async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+    }
+
+    clipboardText = '!';
+    await pasteWithShortcut();
+    expect(controller.document.toPlainText(), 'Before new text\nsecond line!\n');
+
+    final end = controller.document.length - 1;
+    final selection = TextSelection(baseOffset: end - 1, extentOffset: end);
+    controller.updateSelection(selection, ChangeSource.local);
+    clipboardText = null;
+    await pasteWithShortcut();
+    expect(controller.document.toPlainText(), 'Before new text\nsecond line!\n');
+    expect(controller.selection, selection);
+  });
+
   testWidgets('the View tab puts the text on a white page', (tester) async {
     await openNote(tester, 'Paper', 'hello');
     Color? ink() => tester
@@ -308,8 +431,15 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('find and replace swaps every match', (tester) async {
-    await openNote(tester, 'Search me', 'alpha beta Alpha\nalpha');
+  testWidgets('find and replace respects whole words and match case', (
+    tester,
+  ) async {
+    const partialMatches = 'alphabet αalpha alpha2 alpha_name alpha\u0301';
+    await openNote(
+      tester,
+      'Search me',
+      'alpha beta Alpha\n(alpha) $partialMatches',
+    );
 
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
@@ -317,6 +447,10 @@ void main() {
     await tester.pump();
     await tester.pump();
     await tester.enterText(find.widgetWithText(TextField, 'Find'), 'alpha');
+    await tester.pump();
+    expect(find.text('1 of 8'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Whole words only'));
     await tester.pump();
     expect(find.text('1 of 3'), findsOneWidget);
 
@@ -338,7 +472,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       NotesRepository.instance.notes.single.content,
-      'omega beta Alpha\nomega',
+      'omega beta Alpha\n(omega) $partialMatches',
     );
   });
 
@@ -368,6 +502,176 @@ void main() {
     final spans = NoteDocument.parse(note.rich!).single.spans;
     final link = spans.firstWhere((s) => s.text == 'docs');
     expect(link.attributes['link'], 'https://example.com/docs');
+  });
+
+  testWidgets('manual page breaks move text to successive printed pages', (
+    tester,
+  ) async {
+    final controller = await openNote(tester, 'Paged note', 'BeforeAfter');
+    controller.updateSelection(
+      const TextSelection.collapsed(offset: 6),
+      ChangeSource.local,
+    );
+
+    await tester.tap(find.text('Insert'));
+    await tester.pump();
+    await tester.tap(find.text('Page break'));
+    await tester.pumpAndSettle();
+    expect(find.text('Page 2 of 2'), findsOneWidget);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(find.text('Page 3 of 3'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back to notes'));
+    await tester.pumpAndSettle();
+    final note = NotesRepository.instance.notes.single;
+    expect(note.content, 'Before\n[page break]\n[page break]\nAfter');
+
+    await tester.tap(find.text('Paged note'));
+    await tester.pumpAndSettle();
+    expect(find.text('Page 3 of 3'), findsOneWidget);
+
+    await tester.tap(find.text('View'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Web layout'));
+    await tester.pumpAndSettle();
+    expect(find.text('Page 3 of 3'), findsNothing);
+    final breaks = find.widgetWithText(Row, 'Page break');
+    expect(breaks, findsNWidgets(2));
+    expect(
+      (tester.getCenter(breaks.first).dy - tester.getCenter(breaks.last).dy).abs(),
+      lessThan(60),
+    );
+
+    final remove = find.descendant(
+      of: breaks.last,
+      matching: find.byTooltip('Delete'),
+    );
+    await tester.ensureVisible(remove);
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(breaks, findsOneWidget);
+    await tester.tap(find.text('Print layout'));
+    await tester.pumpAndSettle();
+    final reopened = tester.widget<QuillEditor>(find.byType(QuillEditor));
+    reopened.controller.moveCursorToEnd();
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Page 2 of 2'),
+      findsOneWidget,
+      reason: tester
+          .widgetList<Text>(find.textContaining(RegExp(r'^Page \d+ of \d+$')))
+          .map((text) => text.data)
+          .join(', '),
+    );
+  });
+
+  testWidgets('Word Count shows totals for the document and selection', (
+    tester,
+  ) async {
+    final controller = await openNote(tester, 'Counts', 'red green blue');
+    controller.updateSelection(
+      const TextSelection(baseOffset: 4, extentOffset: 9),
+      ChangeSource.local,
+    );
+    await tester.pump();
+    final status = find.text('1 of 3 words  ·  14 characters');
+    expect(status, findsOneWidget);
+    await tester.tap(status);
+    await tester.pumpAndSettle();
+
+    final dialog = find.byType(AlertDialog);
+    for (final label in ['Word Count', '3 words', '1 word', '5 characters']) {
+      expect(find.descendant(of: dialog, matching: find.text(label)), findsOneWidget);
+    }
+  });
+
+  testWidgets('Go to Page validates the range and jumps in both directions', (
+    tester,
+  ) async {
+    final controller = await openNote(tester, 'Go to note', 'First page');
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    final nextPage = controller.selection.extentOffset;
+    controller.replaceText(
+      nextPage,
+      0,
+      'Second page',
+      TextSelection.collapsed(offset: nextPage + 'Second page'.length),
+    );
+    await tester.pumpAndSettle();
+    final secondPageStatus = find.text('Page 2 of 2');
+    expect(secondPageStatus, findsOneWidget);
+
+    await tester.tap(secondPageStatus);
+    await tester.pumpAndSettle();
+    final field = find.widgetWithText(TextField, 'Page number');
+    await tester.enterText(field, '3');
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a page number from 1 to 2.'), findsOneWidget);
+
+    await tester.enterText(field, '1');
+    await tester.testTextInput.receiveAction(TextInputAction.go);
+    await tester.pumpAndSettle();
+    expect(find.text('Page 1 of 2'), findsOneWidget);
+    expect(controller.selection.extentOffset, 0);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyG);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    await tester.enterText(field, '2');
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(controller.selection.extentOffset, nextPage);
+    expect(secondPageStatus, findsOneWidget);
+  });
+
+  testWidgets('Insert page numbers saves the option on the current note', (
+    tester,
+  ) async {
+    await openNote(tester, 'Numbered note', 'Start of the note');
+    await tester.tap(find.text('Insert'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Page numbers'));
+    await tester.pumpAndSettle();
+    expect(NotesRepository.instance.notes.single.page?.showPageNumbers, isTrue);
+
+    await tester.tap(find.byTooltip('Back to notes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Numbered note'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Insert'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Page numbers'));
+    await tester.pumpAndSettle();
+    expect(NotesRepository.instance.notes.single.page?.showPageNumbers, isFalse);
+  });
+
+  testWidgets('Go to Page also navigates automatic page boundaries', (
+    tester,
+  ) async {
+    await openNote(
+      tester,
+      'Long note',
+      List.generate(120, (index) => 'Line ${index + 1}').join('\n'),
+    );
+    await tester.tap(find.text('View'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Go to Page'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Page number'), '2');
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining(RegExp(r'^Page 2 of \d+$')), findsOneWidget);
+    final editor = tester.widget<QuillEditor>(find.byType(QuillEditor));
+    expect(editor.scrollController.offset, greaterThan(900));
   });
 
   test('typed link addresses are made safe', () {

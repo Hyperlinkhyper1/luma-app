@@ -1021,6 +1021,12 @@ class NoteEmbedPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
+    if (embed.isPageBreak) {
+      return Text(
+        L.of(context).notesEditorPageBreak,
+        style: TextStyle(color: luma.textMuted, fontSize: 11),
+      );
+    }
     if (embed.isImage) {
       final bytes = NoteImages.bytesOf(embed.data);
       return Padding(

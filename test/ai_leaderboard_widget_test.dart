@@ -325,9 +325,51 @@ void main() {
       expect(find.text('Weights '), findsOneWidget);
       expect(find.text('Context cache '), findsOneWidget);
 
-      // A 1026B model at Q4 needs ~616 GB — nothing on the list runs it.
+      // A 1026B model at Q4 needs ~616 GB — nothing on the list runs it, so
+      // the card says how many 80 GB GPUs it takes instead of a smallest fit,
+      // and the identical "won't run" rows stay folded until asked for.
       expect(find.text('Runs well'), findsNothing);
-      expect(find.text('Won’t run'), findsWidgets);
+      expect(find.textContaining('80 GB GPUs'), findsOneWidget);
+      expect(find.textContaining('Smallest fit'), findsNothing);
+      expect(find.text('Won’t run'), findsNothing);
+      expect(find.text('17 devices won’t run it'), findsOneWidget);
+
+      await tester.tap(find.text('Show'));
+      await tester.pumpAndSettle();
+      expect(find.text('Won’t run'), findsNWidgets(17));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('lays out on a phone without overflowing', (tester) async {
+      tester.view.physicalSize = const Size(390, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(_wrap(const OpenSourceTab()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Show'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a typed-in card gets its own verdict', (tester) async {
+      _desktopSurface(tester);
+      await tester.pumpWidget(_wrap(const OpenSourceTab()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(DropdownButton<AiModel>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Qwen3 8B').last);
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Smallest fit'), findsOneWidget);
+
+      // 8B at Q4 with 8K context is ~7 GB: a 6 GB card spills, 12 runs well.
+      await tester.enterText(find.byType(TextField), '6');
+      await tester.pumpAndSettle();
+      expect(find.text('Spills to RAM'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('a small model runs comfortably on ordinary hardware', (

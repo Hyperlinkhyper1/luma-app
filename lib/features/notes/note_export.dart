@@ -24,9 +24,9 @@ enum NoteExportFormat {
 }
 
 /// Writes a note to a file of [format]. Word documents keep the note's paper
-/// size, orientation and margins, headings, lists, quotes, tables, pictures
-/// and bold/italic; Markdown keeps what Markdown can say; plain text is the
-/// note as the cards show it.
+/// size, orientation and margins, headings, lists, quotes, tables, pictures,
+/// page breaks, page numbers and bold/italic. Markdown and plain text use
+/// their respective text representations of the note.
 abstract final class NoteExport {
   static Uint8List encode(
     NoteExportFormat format, {
@@ -77,7 +77,9 @@ abstract final class NoteExport {
     for (final line in lines) {
       final embed = line.embed;
       if (embed != null) {
-        if (embed.isTable) {
+        if (embed.isPageBreak) {
+          blocks.add(const DocBlock(DocBlockType.pageBreak));
+        } else if (embed.isTable) {
           final table = embed.table;
           if (table != null) {
             blocks.add(DocBlock(DocBlockType.table, rows: table.rows));
@@ -131,6 +133,7 @@ abstract final class NoteExport {
         right: margins.right,
         bottom: margins.bottom,
         left: margins.left,
+        showPageNumbers: page.showPageNumbers,
       ),
     );
   }

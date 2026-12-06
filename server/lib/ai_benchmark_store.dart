@@ -131,6 +131,7 @@ class AiBenchmarkStore {
     'butterfly_knife',
     'weapon_skin',
     'motherboard_pcb',
+    'lego_scene',
   ];
 
   static final RegExp vendorPattern = RegExp(r'^[a-z0-9-]{0,40}$');
@@ -343,6 +344,8 @@ class AiBenchmarkStore {
     'weapon_skin': 'Original CS2 AWP weapon skin',
     'motherboard_pcb': 'Mini-ITX motherboard engineering workbench with '
         'analysis maps and heat prediction',
+    'lego_scene': 'Huge brick-built LEGO diorama with working mechanisms and '
+        'walking minifigures',
   };
 
   static const _efforts = {
@@ -418,6 +421,7 @@ class AiBenchmarkStore {
     'butterfly_knife',
     'weapon_skin',
     'motherboard_pcb',
+    'lego_scene',
   };
 
   static final RegExp _drawsOnCanvas = RegExp(

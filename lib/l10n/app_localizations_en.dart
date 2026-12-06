@@ -779,6 +779,207 @@ class LEn extends L {
       'Switch on what the bot should do in your Discord server.';
 
   @override
+  String get teamDiscordUtilities => 'Utilities';
+
+  @override
+  String get teamDiscordSpamTitle => 'Spam filter';
+
+  @override
+  String get teamDiscordSpamHint =>
+      'Removes invite links, unwanted links, mass mentions, shouting and floods.';
+
+  @override
+  String get teamDiscordBoardUpdatesTitle => 'Board updates';
+
+  @override
+  String get teamDiscordBoardUpdatesHint =>
+      'Posts in a channel when entries are filed, fixed or closed on the clipboard.';
+
+  @override
+  String get teamDiscordSchedulesTitle => 'Scheduled messages';
+
+  @override
+  String get teamDiscordSchedulesHint =>
+      'Posts a message in a channel on the days and at the time you pick, every week.';
+
+  @override
+  String get teamDiscordNoSpam =>
+      'No spam rules yet. Add one to start filtering.';
+
+  @override
+  String get teamDiscordNoAnnouncers => 'No channel gets board updates yet.';
+
+  @override
+  String get teamDiscordNoSchedules => 'No scheduled messages yet.';
+
+  @override
+  String get teamDiscordSpamInvites => 'Invite links';
+
+  @override
+  String get teamDiscordSpamLinks => 'Links';
+
+  @override
+  String get teamDiscordSpamMentions => 'Mass mentions';
+
+  @override
+  String get teamDiscordSpamCaps => 'Too many capitals';
+
+  @override
+  String get teamDiscordSpamFlood => 'Message flood';
+
+  @override
+  String get teamDiscordSpamRepeat => 'Repeated messages';
+
+  @override
+  String get teamDiscordSpamInvitesHint =>
+      'Removes invites to other Discord servers.';
+
+  @override
+  String get teamDiscordSpamLinksHint =>
+      'Removes links to sites that are not on the allow list.';
+
+  @override
+  String teamDiscordSpamMentionsHint(int limit) {
+    return 'Removes messages that mention more than $limit people or roles.';
+  }
+
+  @override
+  String teamDiscordSpamCapsHint(int limit) {
+    return 'Removes messages that are more than $limit% capitals.';
+  }
+
+  @override
+  String teamDiscordSpamFloodHint(int limit) {
+    return 'Removes messages past $limit in 10 seconds from one member.';
+  }
+
+  @override
+  String teamDiscordSpamRepeatHint(int limit) {
+    return 'Removes the same message sent more than $limit times in a row.';
+  }
+
+  @override
+  String teamDiscordAllowCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sites allowed',
+      one: '1 site allowed',
+      zero: 'No sites allowed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get teamDiscordNewSpam => 'New spam rule';
+
+  @override
+  String get teamDiscordEditSpam => 'Edit spam rule';
+
+  @override
+  String get teamDiscordSpamCheckLabel => 'Look for';
+
+  @override
+  String get teamDiscordSpamLimitLabel => 'Limit';
+
+  @override
+  String get teamDiscordAllowLabel => 'Allowed sites';
+
+  @override
+  String get teamDiscordAllowHint =>
+      'One per line, like modrinth.com. Subdomains count too.';
+
+  @override
+  String get teamDiscordNewAnnouncer => 'New board update';
+
+  @override
+  String get teamDiscordEditAnnouncer => 'Edit board update';
+
+  @override
+  String get teamDiscordChannelLabel => 'Channel';
+
+  @override
+  String get teamDiscordChannelRequired => 'Pick a channel.';
+
+  @override
+  String get teamDiscordNoChannelsSeen =>
+      'The bot can\'t see any text channels. Make sure it is online and invited to your server.';
+
+  @override
+  String get teamDiscordEventsLabel => 'Post when an entry';
+
+  @override
+  String get teamDiscordEventsRequired => 'Pick at least one.';
+
+  @override
+  String get teamDiscordEventNew => 'is filed';
+
+  @override
+  String get teamDiscordEventClaimed => 'is claimed';
+
+  @override
+  String get teamDiscordEventDone => 'is marked done';
+
+  @override
+  String get teamDiscordEventAdded => 'is fixed or added';
+
+  @override
+  String get teamDiscordEventClosed => 'is closed';
+
+  @override
+  String get teamDiscordKindsLabel => 'Kinds';
+
+  @override
+  String get teamDiscordKindsHint =>
+      'Leave them all off to post about every kind.';
+
+  @override
+  String get teamDiscordAllKinds => 'All kinds';
+
+  @override
+  String get teamDiscordNewSchedule => 'New scheduled message';
+
+  @override
+  String get teamDiscordEditSchedule => 'Edit scheduled message';
+
+  @override
+  String get teamDiscordDaysLabel => 'Days';
+
+  @override
+  String get teamDiscordDaysRequired => 'Pick at least one day.';
+
+  @override
+  String get teamDiscordTimeLabel => 'Time';
+
+  @override
+  String get teamDiscordTimeHint =>
+      'On your clock. The bot posts within a minute of it.';
+
+  @override
+  String get teamDiscordEveryDay => 'Every day';
+
+  @override
+  String get teamDiscordMessageLabel => 'Message';
+
+  @override
+  String get teamDiscordMessageRequired => 'Write a message.';
+
+  @override
+  String teamDiscordLogSpam(String user, String reason) {
+    return 'Removed spam from $user ($reason)';
+  }
+
+  @override
+  String teamDiscordLogBoard(String title) {
+    return 'Posted a board update for “$title”';
+  }
+
+  @override
+  String teamDiscordLogSchedule(String message) {
+    return 'Posted “$message”';
+  }
+
+  @override
   String get teamDiscordEssentials => 'Essentials';
 
   @override
@@ -2051,6 +2252,148 @@ class LEn extends L {
 
   @override
   String get assistantMenuSettings => 'Settings';
+
+  @override
+  String get assistantRoutinesTitle => 'Routines';
+
+  @override
+  String get assistantRoutinesSubtitle =>
+      'Schedule Assistant prompts and check their results here. Routines run even when the app is closed.';
+
+  @override
+  String get assistantRoutinesNew => 'New routine';
+
+  @override
+  String get assistantRoutinesEdit => 'Edit routine';
+
+  @override
+  String get assistantRoutinesEmpty => 'No routines yet';
+
+  @override
+  String get assistantRoutinesNews => 'Morning local news';
+
+  @override
+  String get assistantRoutinesNewsHint =>
+      'Get local headlines from the past 24 hours each morning.';
+
+  @override
+  String get assistantRoutinesLocation => 'City or region';
+
+  @override
+  String assistantRoutinesNewsPrompt(String location) {
+    return 'Summarize the most important news published in $location in the past 24 hours. Include links to sources and their publication times. Say if there are no verified recent stories.';
+  }
+
+  @override
+  String assistantRoutinesNewsQuery(String location) {
+    return '$location local news past 24 hours';
+  }
+
+  @override
+  String get assistantRoutinesPrompt => 'Prompt';
+
+  @override
+  String get assistantRoutinesWebSearch => 'Web search query (optional)';
+
+  @override
+  String get assistantRoutinesTimeZone => 'Time zone';
+
+  @override
+  String get assistantRoutinesRepeat => 'Repeat';
+
+  @override
+  String get assistantRoutinesDaily => 'Daily';
+
+  @override
+  String get assistantRoutinesWeekly => 'Weekly';
+
+  @override
+  String get assistantRoutinesDay => 'Day of the week';
+
+  @override
+  String get assistantRoutinesSignIn =>
+      'Sign in to an approved luma account to use routines.';
+
+  @override
+  String get assistantRoutinesPaused => 'Paused';
+
+  @override
+  String assistantRoutinesNextRun(String date) {
+    return 'Next run $date';
+  }
+
+  @override
+  String assistantRoutinesLastRun(String date) {
+    return 'Last run $date';
+  }
+
+  @override
+  String get assistantRoutinesResult => 'Latest result';
+
+  @override
+  String get assistantRoutinesRunFailed => 'The latest run failed.';
+
+  @override
+  String get assistantRoutinesLoadFailed => 'Could not load routines.';
+
+  @override
+  String get assistantRoutinesSaveFailed => 'Could not save the routine.';
+
+  @override
+  String get assistantRoutinesDeleteFailed => 'Could not delete the routine.';
+
+  @override
+  String get assistantRoutinesDeleteTitle => 'Delete routine?';
+
+  @override
+  String assistantRoutinesDeleteConfirm(String name) {
+    return '“$name” and its run history will be deleted.';
+  }
+
+  @override
+  String get assistantRoutinesHistory => 'Run history';
+
+  @override
+  String get assistantRoutinesNoRuns => 'This routine hasn’t run yet.';
+
+  @override
+  String get assistantRoutinesSearchUnavailable =>
+      'Web search is unavailable on this server.';
+
+  @override
+  String get assistantRoutinesSearchAllowance =>
+      'Routine searches count toward your plan’s web search allowance.';
+
+  @override
+  String get assistantRoutinesSearchPastDay =>
+      'Limit web results to the past 24 hours';
+
+  @override
+  String get assistantRoutinesFindZone => 'Search time zones';
+
+  @override
+  String assistantRoutinesScheduledFor(String date) {
+    return 'Scheduled for $date';
+  }
+
+  @override
+  String get assistantRoutinesLimit => 'You can save up to 10 routines.';
+
+  @override
+  String get assistantRoutinesUsageLimit =>
+      'This run reached your Assistant usage limit.';
+
+  @override
+  String get assistantRoutinesAssistantUnavailable =>
+      'The hosted Assistant was unavailable for this run.';
+
+  @override
+  String get assistantRoutinesInterrupted =>
+      'This run was interrupted before it finished.';
+
+  @override
+  String get assistantRoutinesEmptyResponse =>
+      'The Assistant returned an empty response.';
 
   @override
   String get assistantMenuAgents => 'Agents';
@@ -4567,7 +4910,7 @@ class LEn extends L {
 
   @override
   String get accountProfilePictureNote =>
-      'PNG, up to 350 KB. Only on this device. Nobody else sees it.';
+      'PNG or JPG, up to 350 KB. Only on this device. Nobody else sees it.';
 
   @override
   String get accountChangePhoto => 'Change photo';
@@ -9424,6 +9767,49 @@ class LEn extends L {
   String get notesViewCompact => 'Compact view';
 
   @override
+  String notesSummaryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes',
+      one: '1 note',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notesSummaryTasks(int done, int total) {
+    return '$done of $total tasks done';
+  }
+
+  @override
+  String get notesColorNone => 'No colour';
+
+  @override
+  String get notesColorRed => 'Red';
+
+  @override
+  String get notesColorOrange => 'Orange';
+
+  @override
+  String get notesColorYellow => 'Yellow';
+
+  @override
+  String get notesColorGreen => 'Green';
+
+  @override
+  String get notesColorTeal => 'Teal';
+
+  @override
+  String get notesColorBlue => 'Blue';
+
+  @override
+  String get notesColorPurple => 'Purple';
+
+  @override
+  String get notesColorPink => 'Pink';
+
+  @override
   String get notesListItem => 'List item';
 
   @override
@@ -9526,6 +9912,26 @@ class LEn extends L {
   }
 
   @override
+  String get notesEditorDocumentStatistics => 'Word Count';
+
+  @override
+  String notesEditorSelectedWords(int selected, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$selected of $total words',
+      one: '$selected of 1 word',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notesEditorCountDocument => 'Document';
+
+  @override
+  String get notesEditorCountSelection => 'Selection';
+
+  @override
   String get notesEditorTabHome => 'Home';
 
   @override
@@ -9580,6 +9986,9 @@ class LEn extends L {
   String get notesEditorMatchCase => 'Match case';
 
   @override
+  String get notesEditorWholeWords => 'Whole words only';
+
+  @override
   String notesEditorMatchCount(int current, int total) {
     return '$current of $total';
   }
@@ -9627,6 +10036,23 @@ class LEn extends L {
 
   @override
   String get notesEditorDateTime => 'Date & time';
+
+  @override
+  String get notesEditorPageBreak => 'Page break';
+
+  @override
+  String get notesEditorPageNumbers => 'Page numbers';
+
+  @override
+  String get notesEditorGoToPage => 'Go to Page';
+
+  @override
+  String get notesEditorPageNumber => 'Page number';
+
+  @override
+  String notesEditorGoToPageRange(int count) {
+    return 'Enter a page number from 1 to $count.';
+  }
 
   @override
   String get notesEditorSymbol => 'Symbol';
@@ -14010,6 +14436,44 @@ class LEn extends L {
   String get aiOsQuantIq2 => 'Heavy loss. Last resort to fit at all.';
 
   @override
+  String aiOsSmallestFit(String device) {
+    return 'Smallest fit: $device';
+  }
+
+  @override
+  String aiOsNeedsCluster(int count) {
+    return 'Too big for any single device listed. Plan on about $count × 80 GB GPUs.';
+  }
+
+  @override
+  String aiOsCanHoldIt(int runs, int total) {
+    return '$runs of $total can hold it';
+  }
+
+  @override
+  String aiOsHiddenWontRun(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count devices won’t run it',
+      one: '1 device won’t run it',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get aiOsShow => 'Show';
+
+  @override
+  String get aiOsHide => 'Hide';
+
+  @override
+  String get aiOsYourGpu => 'Your GPU';
+
+  @override
+  String get aiOsYourGpuHint => 'GB';
+
+  @override
   String aiBenchmarkServerFailed(String what, int status) {
     return 'The server could not return $what (HTTP $status).';
   }
@@ -14348,6 +14812,13 @@ class LEn extends L {
   @override
   String get aiTestMotherboardPcbBlurb =>
       'A Mini-ITX board design: datasheets, calculations, IR-drop and thermal maps, and a heat prediction.';
+
+  @override
+  String get aiTestLegoSceneTitle => 'LEGO Scene Test';
+
+  @override
+  String get aiTestLegoSceneBlurb =>
+      'A huge brick-built diorama of the model\'s own choosing, with working mechanisms and minifigures going about their day.';
 
   @override
   String get aiTestButterflyKnifeTitle => 'Butterfly Knife Test';
@@ -43798,6 +44269,12 @@ class LEn extends L {
   String get assistantProjectAddNote => 'Add note';
 
   @override
+  String get assistantProjectAddFromNotes => 'Add from Notes';
+
+  @override
+  String get assistantProjectImportNotesEmpty => 'There are no notes to add.';
+
+  @override
   String get assistantProjectNewNote => 'New note';
 
   @override
@@ -44904,6 +45381,9 @@ class LEn extends L {
   String get notesEditorPaste => 'Paste (Ctrl+V)';
 
   @override
+  String get notesEditorPasteTextOnly => 'Paste Text Only';
+
+  @override
   String get notesEditorFormatPainter =>
       'Format painter: pick up this formatting, then select text to apply it';
 
@@ -44976,10 +45456,10 @@ class LEn extends L {
   String get iconPngUpload => 'Upload PNG';
 
   @override
-  String get iconPngHint => 'PNG, up to 350 KB.';
+  String get iconPngHint => 'PNG or JPG, up to 350 KB.';
 
   @override
-  String get iconPngNotPng => 'That file isn\'t a PNG.';
+  String get iconPngNotPng => 'That file isn\'t a PNG or JPG.';
 
   @override
   String iconPngTooLarge(int kb) {
@@ -45784,4 +46264,127 @@ class LEn extends L {
   @override
   String get mailMicrosoftCancelled =>
       'Sign-in was cancelled, declined or the code ran out. Try again to get a new code.';
+
+  @override
+  String get notesEditorTabReview => 'Review';
+
+  @override
+  String get notesProofSpellingGrammar => 'Spelling & Grammar';
+
+  @override
+  String get notesProofSpellingGrammarTooltip =>
+      'Check spelling and grammar (F7)';
+
+  @override
+  String get notesProofCheckAsYouType => 'Check as you type';
+
+  @override
+  String get notesProofCheckAsYouTypeTooltip =>
+      'Underline mistakes while you type';
+
+  @override
+  String get notesProofLanguage => 'Proofing language';
+
+  @override
+  String get notesProofLanguageApp => 'Match app language';
+
+  @override
+  String get notesProofRecheck => 'Recheck';
+
+  @override
+  String get notesProofRecheckTooltip =>
+      'Forget ignored words and check the note again';
+
+  @override
+  String get notesProofDictionary => 'Dictionary';
+
+  @override
+  String get notesProofDictionaryEmpty => 'Words you add show up here.';
+
+  @override
+  String notesProofDictionaryRemove(String word) {
+    return 'Remove \"$word\"';
+  }
+
+  @override
+  String notesProofIssueCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count issues',
+      one: '1 issue',
+      zero: 'No issues',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notesProofChecking => 'Checking…';
+
+  @override
+  String get notesProofNoIssues => 'No spelling or grammar issues found.';
+
+  @override
+  String notesProofNoDictionary(String language) {
+    return 'No $language dictionary is installed on this device, so only common misspellings are caught. Add the language in your system settings for full spell checking.';
+  }
+
+  @override
+  String get notesProofOff => 'Check as you type is off.';
+
+  @override
+  String get notesProofTurnOn => 'Turn on';
+
+  @override
+  String get notesProofIgnore => 'Ignore';
+
+  @override
+  String get notesProofAddToDictionary => 'Add to dictionary';
+
+  @override
+  String get notesProofNoSuggestions => 'No suggestions';
+
+  @override
+  String get notesProofDelete => 'Delete';
+
+  @override
+  String get notesProofSpelling => 'Spelling';
+
+  @override
+  String get notesProofGrammar => 'Grammar';
+
+  @override
+  String get notesProofRuleSpelling => 'Possible misspelling';
+
+  @override
+  String get notesProofRuleRepeatedWord => 'Repeated word';
+
+  @override
+  String get notesProofRuleCapitalization =>
+      'A sentence starts with a capital letter';
+
+  @override
+  String get notesProofRuleLowercaseI => '\"I\" is always a capital';
+
+  @override
+  String get notesProofRuleArticle =>
+      'Use \"an\" before a vowel sound and \"a\" before a consonant sound';
+
+  @override
+  String get notesProofRuleDoubleSpace => 'Extra space between words';
+
+  @override
+  String get notesProofRuleSpaceBefore =>
+      'No space goes before this punctuation mark';
+
+  @override
+  String get notesProofRuleMissingSpace =>
+      'Add a space after this punctuation mark';
+
+  @override
+  String get notesProofRuleWordChoice => 'Possible word choice error';
+
+  @override
+  String get notesProofRuleAgreement =>
+      'The verb doesn\'t agree with its subject';
 }

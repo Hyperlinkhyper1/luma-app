@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../../app/png_icon_picker.dart';
 import '../../../app/widgets.dart';
 import '../../../theme/luma_theme.dart';
+import '../../notes/notes_repository.dart';
 import '../data/chat_repository.dart';
 import 'assistant_artifacts_view.dart';
 import 'package:luma/l10n/app_localizations.dart';
@@ -114,7 +115,8 @@ class AssistantProjectsView extends StatelessWidget {
                 children: [
                   _ProjectNotesCard(
                     project: project,
-                    onOpen: (note) => _editNote(context, project, note),
+                    onOpen: (note) => _editNote(context, project, note: note),
+                    onImport: () => _importNote(context, project),
                   ),
                   const SizedBox(height: 16),
                   _ProjectMemoryCard(
@@ -305,14 +307,27 @@ class AssistantProjectsView extends StatelessWidget {
     if (png != null) await repository.setProjectIcon(project.id, png);
   }
 
+  Future<void> _importNote(
+    BuildContext context,
+    ChatProjectRecord project,
+  ) async {
+    final source = await showDialog<Note>(
+      context: context,
+      builder: (context) => const _ProjectNotePicker(),
+    );
+    if (source == null || !context.mounted) return;
+    await _editNote(context, project, source: source);
+  }
+
   Future<void> _editNote(
     BuildContext context,
-    ChatProjectRecord project, [
+    ChatProjectRecord project, {
     ChatProjectNote? note,
-  ]) async {
+    Note? source,
+  }) async {
     final result = await showDialog<_NoteEdit>(
       context: context,
-      builder: (context) => _ProjectNoteDialog(note: note),
+      builder: (context) => _ProjectNoteDialog(note: note, source: source),
     );
     if (result == null) return;
     if (result.delete) {
@@ -1109,9 +1124,14 @@ class _EmptyChats extends StatelessWidget {
 }
 
 class _ProjectNotesCard extends StatelessWidget {
-  const _ProjectNotesCard({required this.project, required this.onOpen});
+  const _ProjectNotesCard({
+    required this.project,
+    required this.onOpen,
+    required this.onImport,
+  });
   final ChatProjectRecord project;
   final ValueChanged<ChatProjectNote?> onOpen;
+  final VoidCallback onImport;
 
   @override
   Widget build(BuildContext context) {
@@ -1126,14 +1146,6 @@ class _ProjectNotesCard extends StatelessWidget {
           _SectionTitle(
             icon: Icons.sticky_note_2_outlined,
             title: l.assistantProjectNotes,
-            trailing: notes.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: l.assistantProjectAddNote,
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () => onOpen(null),
-                    icon: const Icon(Icons.add_rounded, size: 20),
-                  ),
           ),
           const SizedBox(height: 10),
           if (notes.isEmpty) ...[
@@ -1142,15 +1154,25 @@ class _ProjectNotesCard extends StatelessWidget {
               style: TextStyle(color: luma.textSecondary, height: 1.4),
             ),
             const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
+          ],
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              OutlinedButton.icon(
                 onPressed: () => onOpen(null),
                 icon: const Icon(Icons.add_rounded, size: 18),
                 label: Text(l.assistantProjectAddNote),
               ),
-            ),
-          ] else
+              OutlinedButton.icon(
+                onPressed: onImport,
+                icon: const Icon(Icons.note_add_outlined, size: 18),
+                label: Text(l.assistantProjectAddFromNotes),
+              ),
+            ],
+          ),
+          if (notes.isNotEmpty) ...[
+            const SizedBox(height: 8),
             for (final note in notes)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -1213,6 +1235,7 @@ class _ProjectNotesCard extends StatelessWidget {
                   ),
                 ),
               ),
+          ],
           const SizedBox(height: 4),
           Text(
             l.assistantProjectNotesHint,
@@ -1220,6 +1243,94 @@ class _ProjectNotesCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ProjectNotePicker extends StatefulWidget {
+  const _ProjectNotePicker();
+
+  @override
+  State<_ProjectNotePicker> createState() => _ProjectNotePickerState();
+}
+
+class _ProjectNotePickerState extends State<_ProjectNotePicker> {
+  final _repository = NotesRepository.instance;
+  var _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    return AlertDialog(
+      title: Text(l.assistantProjectAddFromNotes),
+      content: SizedBox(
+        width: lumaDialogWidth(context, 480),
+        height: 320,
+        child: ListenableBuilder(
+          listenable: _repository,
+          builder: (context, _) {
+            final notes = _repository.notes.where((note) {
+              return note.title.trim().isNotEmpty ||
+                  note.content.trim().isNotEmpty;
+            });
+            if (notes.isEmpty) {
+              return Center(child: Text(l.assistantProjectImportNotesEmpty));
+            }
+            final matches = notes.where((note) {
+              return note.title.toLowerCase().contains(_query) ||
+                  note.content.toLowerCase().contains(_query);
+            }).toList();
+            return Column(
+              children: [
+                TextField(
+                  onChanged: (value) =>
+                      setState(() => _query = value.trim().toLowerCase()),
+                  decoration: InputDecoration(
+                    hintText: l.commonSearchHint,
+                    prefixIcon: const Icon(Icons.search_rounded),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: matches.isEmpty
+                      ? Center(child: Text(l.commonNoResults))
+                      : ListView.builder(
+                          itemCount: matches.length,
+                          itemBuilder: (context, index) {
+                            final note = matches[index];
+                            final title = note.title.trim();
+                            final body = note.content.trim();
+                            return ListTile(
+                              title: Text(
+                                title.isEmpty
+                                    ? l.assistantProjectNoteUntitled
+                                    : title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              subtitle: body.isEmpty
+                                  ? null
+                                  : Text(
+                                      body,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                              onTap: () => Navigator.pop(context, note),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.commonCancel),
+        ),
+      ],
     );
   }
 }
@@ -1232,16 +1343,21 @@ class _NoteEdit {
 }
 
 class _ProjectNoteDialog extends StatefulWidget {
-  const _ProjectNoteDialog({this.note});
+  const _ProjectNoteDialog({this.note, this.source});
   final ChatProjectNote? note;
+  final Note? source;
 
   @override
   State<_ProjectNoteDialog> createState() => _ProjectNoteDialogState();
 }
 
 class _ProjectNoteDialogState extends State<_ProjectNoteDialog> {
-  late final _title = TextEditingController(text: widget.note?.title);
-  late final _body = TextEditingController(text: widget.note?.body);
+  late final _title = TextEditingController(
+    text: widget.note?.title ?? widget.source?.title,
+  );
+  late final _body = TextEditingController(
+    text: widget.note?.body ?? widget.source?.content,
+  );
 
   @override
   void dispose() {
@@ -1267,7 +1383,7 @@ class _ProjectNoteDialogState extends State<_ProjectNoteDialog> {
             children: [
               TextField(
                 controller: _title,
-                autofocus: !existing,
+                autofocus: !existing && widget.source == null,
                 maxLength: ChatProjectNote.maxTitleLength,
                 decoration: InputDecoration(
                   labelText: l.assistantProjectNoteTitle,

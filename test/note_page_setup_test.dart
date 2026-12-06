@@ -44,8 +44,13 @@ void main() {
         size: NotePaperSize.b5,
         landscape: true,
         margins: NoteMargins.narrow,
+        showPageNumbers: true,
       );
       expect(NotePageSetup.fromJson(setup.toJson()), setup);
+      expect(setup.copyWith(landscape: false).showPageNumbers, isTrue);
+      final unnumbered = setup.copyWith(showPageNumbers: false);
+      expect(NotePageSetup.fromJson(unnumbered.toJson()), unnumbered);
+      expect(unnumbered, isNot(setup));
       expect(
         NotePageSetup.fromJson({'size': 'a9', 'margins': 7}),
         const NotePageSetup(),
@@ -98,9 +103,15 @@ void main() {
 
       await repo.update(
         note.id,
-        page: const NotePageSetup(size: NotePaperSize.legal, landscape: true),
+        page: const NotePageSetup(
+          size: NotePaperSize.legal,
+          landscape: true,
+          showPageNumbers: true,
+        ),
       );
       expect(repo.notes.single.page?.landscape, isTrue);
+      final synced = Note.fromJson(repo.notes.single.toJson());
+      expect(synced.page?.showPageNumbers, isTrue);
     });
 
     test('a note from before page sizes has none', () {
@@ -196,6 +207,81 @@ void main() {
       expect(xml, contains('<w:b/>'));
       expect(xml, contains('2∗3'));
       expect(xml, contains('<w:numId w:val="1"/>'));
+      expect(xml, isNot(contains('footerReference')));
+      expect(archive.findFile('word/footer1.xml'), isNull);
+    });
+
+    test('Word page numbers are native fields in a centered footer', () {
+      final bytes = NoteExport.docx(
+        title: '',
+        lines: lines,
+        page: const NotePageSetup(
+          showPageNumbers: true,
+          margins: NoteMargins.narrow,
+        ),
+      );
+      final archive = ZipDecoder().decodeBytes(bytes);
+      String xml(String path) =>
+          utf8.decode(archive.findFile(path)!.content as List<int>);
+
+      expect(
+        xml('word/document.xml'),
+        contains('<w:footerReference w:type="default" r:id="rIdPageNumbers"/>'),
+      );
+      expect(xml('word/document.xml'), contains('w:footer="360"'));
+      expect(
+        xml('word/_rels/document.xml.rels'),
+        contains('/relationships/footer" Target="footer1.xml"'),
+      );
+      expect(
+        xml('[Content_Types].xml'),
+        contains('word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"'),
+      );
+      final footer = xml('word/footer1.xml');
+      expect(footer, contains('<w:jc w:val="center"/>'));
+      expect(footer, contains('<w:fldSimple w:instr="PAGE"'));
+    });
+
+    test('manual page breaks survive normalization and export in order', () {
+      const page = NotePageSetup();
+      final ops = NoteDocument.normalize([
+        {'insert': 'First page\n'},
+        {
+          'insert': {NoteEmbed.pageBreakType: NoteEmbed.pageBreakData},
+        },
+        {'insert': '\n'},
+        {
+          'insert': {NoteEmbed.pageBreakType: NoteEmbed.pageBreakData},
+        },
+        {'insert': '\nThird page\n'},
+      ]);
+      final lines = NoteDocument.parse(ops);
+      expect(
+        lines.where((line) => line.embed?.isPageBreak ?? false),
+        hasLength(2),
+      );
+
+      final bytes = NoteExport.docx(title: '', lines: lines, page: page);
+      final archive = ZipDecoder().decodeBytes(bytes);
+      final xml = utf8.decode(
+        archive.findFile('word/document.xml')!.content as List<int>,
+      );
+      const breakParagraph = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+      expect(
+        xml,
+        contains(
+          'First page</w:t></w:r></w:p>'
+          '$breakParagraph$breakParagraph'
+          '<w:p><w:r><w:t xml:space="preserve">Third page',
+        ),
+      );
+
+      for (final format in [NoteExportFormat.text, NoteExportFormat.markdown]) {
+        final output = utf8.decode(
+          NoteExport.encode(format, title: '', lines: lines, page: page),
+        );
+        expect(output, 'First page\n[page break]\n[page break]\nThird page');
+      }
     });
 
     test('Markdown and text start with the title', () {

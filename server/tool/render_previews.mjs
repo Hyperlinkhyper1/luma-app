@@ -600,8 +600,8 @@ async function shootSvgScene(page) {
 }
 
 const SCENE_KINDS = ['engine', 'pc', 'cathedral', 'keyboard', 'cruise_ship', 'server_rack',
-  'sports_car', 'train_world', 'world_timeline', 'fluid_sim', 'galaxy', 'cruise_port', 'website_landing_page', 'butterfly_knife', 'weapon_skin', 'motherboard_pcb'];
-const CANVAS_SCENE_KINDS = new Set(['sports_car', 'train_world', 'fluid_sim', 'galaxy', 'cruise_port', 'butterfly_knife', 'weapon_skin', 'motherboard_pcb']);
+  'sports_car', 'train_world', 'world_timeline', 'fluid_sim', 'galaxy', 'cruise_port', 'website_landing_page', 'butterfly_knife', 'weapon_skin', 'motherboard_pcb', 'lego_scene'];
+const CANVAS_SCENE_KINDS = new Set(['sports_car', 'train_world', 'fluid_sim', 'galaxy', 'cruise_port', 'butterfly_knife', 'weapon_skin', 'motherboard_pcb', 'lego_scene']);
 
 async function shootWeaponSkin(page) {
   step(0.25, 'applying the skin');

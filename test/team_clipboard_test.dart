@@ -647,7 +647,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('team-discord-nav-plugins')));
     await tester.pumpAndSettle();
-    expect(find.text('Enable'), findsNWidgets(3));
+    expect(find.text('Enable'), findsNWidgets(6));
     await tester.tap(find.byKey(const ValueKey('team-discord-card-automod')));
     await tester.pumpAndSettle();
     final enable = board.requests.lastWhere(
@@ -743,6 +743,164 @@ void main() {
     await _unmount(tester);
   });
 
+  Map<String, dynamic> onlineBot() => {
+    'linked': true,
+    'status': 'online',
+    'bot': {'id': '1', 'name': 'ModBot'},
+    'channels': [
+      {'id': '101', 'name': 'general', 'guild': 'Mod Team'},
+      {'id': '102', 'name': 'changelog', 'guild': 'Mod Team'},
+    ],
+  };
+
+  Future<Map> lastDiscordPut(_FakeBoard board) async =>
+      jsonDecode(
+            board.requests
+                .lastWhere(
+                  (r) =>
+                      r.url.path == '/api/v1/team-board/discord' &&
+                      r.method == 'PUT',
+                )
+                .body,
+          )
+          as Map;
+
+  testWidgets('the plugin grid has an Essentials and a Utilities group', (
+    tester,
+  ) async {
+    final board = _FakeBoard(lead: true)..discord.addAll(onlineBot());
+    await _pump(tester, board);
+    await tester.tap(find.byKey(const ValueKey('team-clipboard-discord-tab')));
+    await tester.pumpAndSettle();
+    expect(find.text('Utilities'), findsWidgets);
+    for (final key in ['spam', 'announce', 'schedule']) {
+      expect(find.byKey(ValueKey('team-discord-card-$key')), findsOneWidget);
+      expect(find.byKey(ValueKey('team-discord-nav-$key')), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+    await _unmount(tester);
+  });
+
+  testWidgets('a lead sends board updates to a channel', (tester) async {
+    final board = _FakeBoard(lead: true)..discord.addAll(onlineBot());
+    await _pump(tester, board);
+    await tester.tap(find.byKey(const ValueKey('team-clipboard-discord-tab')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('team-discord-card-announce')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('team-discord-card-announce')));
+    await tester.pumpAndSettle();
+    expect(await lastDiscordPut(board), {'announceOn': true});
+    expect(find.text('Board updates'), findsWidgets);
+
+    await tester.tap(find.text('Add rule'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pick a channel.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('team-discord-channel')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('#changelog · Mod Team').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('team-discord-event-closed')));
+    await tester.tap(find.widgetWithText(FilterChip, 'Bug'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final rule =
+        ((await lastDiscordPut(board))['announcers'] as List).single as Map;
+    expect(rule['channelId'], '102');
+    expect(rule['channelName'], 'changelog');
+    expect(rule['events'], ['new', 'added', 'closed']);
+    expect(rule['kinds'], ['bug']);
+    expect(find.text('#changelog'), findsOneWidget);
+    expect(find.text('is closed'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _unmount(tester);
+  });
+
+  testWidgets('a lead schedules a weekly message', (tester) async {
+    final board = _FakeBoard(lead: true)
+      ..discord.addAll({...onlineBot(), 'scheduleOn': true});
+    await _pump(tester, board);
+    await tester.tap(find.byKey(const ValueKey('team-clipboard-discord-tab')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('team-discord-nav-schedule')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add rule'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('team-discord-day-1')));
+    await tester.tap(find.byKey(const ValueKey('team-discord-day-2')));
+    await tester.tap(find.byKey(const ValueKey('team-discord-day-3')));
+    await tester.tap(find.byKey(const ValueKey('team-discord-day-4')));
+    await tester.tap(find.byKey(const ValueKey('team-discord-day-5')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pick a channel.'), findsOneWidget);
+    expect(find.text('Pick at least one day.'), findsOneWidget);
+    expect(find.text('Write a message.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('team-discord-channel')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('#general · Mod Team').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('team-discord-day-6')));
+    await tester.enterText(
+      find.byKey(const ValueKey('team-discord-schedule-message')),
+      'Playtest tonight at 8!',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final rule =
+        ((await lastDiscordPut(board))['schedules'] as List).single as Map;
+    expect(rule['channelId'], '101');
+    expect(rule['days'], [6]);
+    expect(rule['minuteOfDay'], 20 * 60);
+    expect(rule['utcOffsetMinutes'], DateTime.now().timeZoneOffset.inMinutes);
+    expect(rule['message'], 'Playtest tonight at 8!');
+    expect(find.text('Playtest tonight at 8!'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _unmount(tester);
+  });
+
+  testWidgets('a lead adds a link filter with an allow list', (tester) async {
+    final board = _FakeBoard(lead: true)
+      ..discord.addAll({...onlineBot(), 'spamOn': true});
+    await _pump(tester, board);
+    await tester.tap(find.byKey(const ValueKey('team-clipboard-discord-tab')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('team-discord-nav-spam')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add rule'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Removes invites to other Discord servers.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('team-discord-spam-check')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Links').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('team-discord-allow')),
+      'https://www.modrinth.com/mods\ngithub.com, not a domain',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final rule = ((await lastDiscordPut(board))['spam'] as List).single as Map;
+    expect(rule['check'], 'links');
+    expect(rule['allow'], ['modrinth.com', 'github.com']);
+    expect(rule.containsKey('limit'), isFalse);
+    expect(find.textContaining('2 sites allowed'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _unmount(tester);
+  });
+
   testWidgets('an entry from Discord links back and says what it misses', (
     tester,
   ) async {
@@ -799,7 +957,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ModBot'), findsOneWidget);
     expect(find.text('Enable'), findsNothing);
-    expect(find.text('View'), findsNWidgets(3));
+    expect(find.text('View'), findsNWidgets(6));
     await tester.ensureVisible(
       find.byKey(const ValueKey('team-discord-card-replies')),
     );

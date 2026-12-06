@@ -740,6 +740,196 @@ class LZh extends L {
   String get teamDiscordPluginsHint => '开启你希望机器人在 Discord 服务器中执行的功能。';
 
   @override
+  String get teamDiscordUtilities => '实用工具';
+
+  @override
+  String get teamDiscordSpamTitle => '垃圾信息过滤';
+
+  @override
+  String get teamDiscordSpamHint => '删除邀请链接、不需要的链接、大量提及、全大写刷屏和消息洪流。';
+
+  @override
+  String get teamDiscordBoardUpdatesTitle => '看板动态';
+
+  @override
+  String get teamDiscordBoardUpdatesHint => '当剪贴板上的条目被提交、修复或关闭时，在频道中发帖。';
+
+  @override
+  String get teamDiscordSchedulesTitle => '定时消息';
+
+  @override
+  String get teamDiscordSchedulesHint => '每周在你选择的日期和时间，在频道中发送一条消息。';
+
+  @override
+  String get teamDiscordNoSpam => '还没有垃圾信息规则。添加一条即可开始过滤。';
+
+  @override
+  String get teamDiscordNoAnnouncers => '还没有频道接收看板动态。';
+
+  @override
+  String get teamDiscordNoSchedules => '还没有定时消息。';
+
+  @override
+  String get teamDiscordSpamInvites => '邀请链接';
+
+  @override
+  String get teamDiscordSpamLinks => '链接';
+
+  @override
+  String get teamDiscordSpamMentions => '大量提及';
+
+  @override
+  String get teamDiscordSpamCaps => '大写字母过多';
+
+  @override
+  String get teamDiscordSpamFlood => '消息洪流';
+
+  @override
+  String get teamDiscordSpamRepeat => '重复消息';
+
+  @override
+  String get teamDiscordSpamInvitesHint => '删除指向其他 Discord 服务器的邀请。';
+
+  @override
+  String get teamDiscordSpamLinksHint => '删除指向不在允许列表中网站的链接。';
+
+  @override
+  String teamDiscordSpamMentionsHint(int limit) {
+    return '删除提及超过 $limit 个人或身份组的消息。';
+  }
+
+  @override
+  String teamDiscordSpamCapsHint(int limit) {
+    return '删除大写字母超过 $limit% 的消息。';
+  }
+
+  @override
+  String teamDiscordSpamFloodHint(int limit) {
+    return '删除同一成员 10 秒内超过 $limit 条的消息。';
+  }
+
+  @override
+  String teamDiscordSpamRepeatHint(int limit) {
+    return '删除连续发送超过 $limit 次的相同消息。';
+  }
+
+  @override
+  String teamDiscordAllowCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已允许 $count 个网站',
+      zero: '未允许任何网站',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get teamDiscordNewSpam => '新建垃圾信息规则';
+
+  @override
+  String get teamDiscordEditSpam => '编辑垃圾信息规则';
+
+  @override
+  String get teamDiscordSpamCheckLabel => '检测';
+
+  @override
+  String get teamDiscordSpamLimitLabel => '上限';
+
+  @override
+  String get teamDiscordAllowLabel => '允许的网站';
+
+  @override
+  String get teamDiscordAllowHint => '每行一个，例如 modrinth.com。子域名也算在内。';
+
+  @override
+  String get teamDiscordNewAnnouncer => '新建看板动态';
+
+  @override
+  String get teamDiscordEditAnnouncer => '编辑看板动态';
+
+  @override
+  String get teamDiscordChannelLabel => '频道';
+
+  @override
+  String get teamDiscordChannelRequired => '请选择一个频道。';
+
+  @override
+  String get teamDiscordNoChannelsSeen => '机器人看不到任何文字频道。请确认它在线并已被邀请到你的服务器。';
+
+  @override
+  String get teamDiscordEventsLabel => '在条目以下情况时发帖';
+
+  @override
+  String get teamDiscordEventsRequired => '请至少选择一项。';
+
+  @override
+  String get teamDiscordEventNew => '被提交';
+
+  @override
+  String get teamDiscordEventClaimed => '被认领';
+
+  @override
+  String get teamDiscordEventDone => '被标记为完成';
+
+  @override
+  String get teamDiscordEventAdded => '被修复或添加';
+
+  @override
+  String get teamDiscordEventClosed => '被关闭';
+
+  @override
+  String get teamDiscordKindsLabel => '类型';
+
+  @override
+  String get teamDiscordKindsHint => '全部不选即可发布所有类型的动态。';
+
+  @override
+  String get teamDiscordAllKinds => '所有类型';
+
+  @override
+  String get teamDiscordNewSchedule => '新建定时消息';
+
+  @override
+  String get teamDiscordEditSchedule => '编辑定时消息';
+
+  @override
+  String get teamDiscordDaysLabel => '日期';
+
+  @override
+  String get teamDiscordDaysRequired => '请至少选择一天。';
+
+  @override
+  String get teamDiscordTimeLabel => '时间';
+
+  @override
+  String get teamDiscordTimeHint => '按你的时钟计算。机器人会在一分钟内发送。';
+
+  @override
+  String get teamDiscordEveryDay => '每天';
+
+  @override
+  String get teamDiscordMessageLabel => '消息';
+
+  @override
+  String get teamDiscordMessageRequired => '请输入消息。';
+
+  @override
+  String teamDiscordLogSpam(String user, String reason) {
+    return '已删除 $user 的垃圾信息（$reason）';
+  }
+
+  @override
+  String teamDiscordLogBoard(String title) {
+    return '已为“$title”发布看板动态';
+  }
+
+  @override
+  String teamDiscordLogSchedule(String message) {
+    return '已发送“$message”';
+  }
+
+  @override
   String get teamDiscordEssentials => '基础功能';
 
   @override
@@ -1965,6 +2155,138 @@ class LZh extends L {
 
   @override
   String get assistantMenuSettings => '设置';
+
+  @override
+  String get assistantRoutinesTitle => '例行任务';
+
+  @override
+  String get assistantRoutinesSubtitle => '为助手安排定时任务，并在此查看结果。即使应用已关闭，例行任务也会运行。';
+
+  @override
+  String get assistantRoutinesNew => '新建例行任务';
+
+  @override
+  String get assistantRoutinesEdit => '编辑例行任务';
+
+  @override
+  String get assistantRoutinesEmpty => '暂无例行任务';
+
+  @override
+  String get assistantRoutinesNews => '本地早间新闻';
+
+  @override
+  String get assistantRoutinesNewsHint => '每天早晨查看过去 24 小时的本地要闻。';
+
+  @override
+  String get assistantRoutinesLocation => '城市或地区';
+
+  @override
+  String assistantRoutinesNewsPrompt(String location) {
+    return '总结过去 24 小时内在$location发布的重要新闻。请附上来源链接和发布时间。如果没有可核实的近期新闻，请说明。';
+  }
+
+  @override
+  String assistantRoutinesNewsQuery(String location) {
+    return '$location 过去 24 小时本地新闻';
+  }
+
+  @override
+  String get assistantRoutinesPrompt => '提示词';
+
+  @override
+  String get assistantRoutinesWebSearch => '网页搜索词（可选）';
+
+  @override
+  String get assistantRoutinesTimeZone => '时区';
+
+  @override
+  String get assistantRoutinesRepeat => '重复';
+
+  @override
+  String get assistantRoutinesDaily => '每天';
+
+  @override
+  String get assistantRoutinesWeekly => '每周';
+
+  @override
+  String get assistantRoutinesDay => '星期几';
+
+  @override
+  String get assistantRoutinesSignIn => '请登录已获批准的 luma 账号以使用例行任务。';
+
+  @override
+  String get assistantRoutinesPaused => '已暂停';
+
+  @override
+  String assistantRoutinesNextRun(String date) {
+    return '下次运行 $date';
+  }
+
+  @override
+  String assistantRoutinesLastRun(String date) {
+    return '上次运行 $date';
+  }
+
+  @override
+  String get assistantRoutinesResult => '最新结果';
+
+  @override
+  String get assistantRoutinesRunFailed => '最近一次运行失败。';
+
+  @override
+  String get assistantRoutinesLoadFailed => '无法加载例行任务。';
+
+  @override
+  String get assistantRoutinesSaveFailed => '无法保存例行任务。';
+
+  @override
+  String get assistantRoutinesDeleteFailed => '无法删除例行任务。';
+
+  @override
+  String get assistantRoutinesDeleteTitle => '删除例行任务？';
+
+  @override
+  String assistantRoutinesDeleteConfirm(String name) {
+    return '“$name”及其运行记录将被删除。';
+  }
+
+  @override
+  String get assistantRoutinesHistory => '运行记录';
+
+  @override
+  String get assistantRoutinesNoRuns => '此例行任务尚未运行。';
+
+  @override
+  String get assistantRoutinesSearchUnavailable => '此服务器不支持网页搜索。';
+
+  @override
+  String get assistantRoutinesSearchAllowance => '例行任务发起的搜索会计入你的套餐网页搜索额度。';
+
+  @override
+  String get assistantRoutinesSearchPastDay => '仅搜索过去 24 小时的网页结果';
+
+  @override
+  String get assistantRoutinesFindZone => '搜索时区';
+
+  @override
+  String assistantRoutinesScheduledFor(String date) {
+    return '计划运行时间 $date';
+  }
+
+  @override
+  String get assistantRoutinesLimit => '最多可保存 10 个例行任务。';
+
+  @override
+  String get assistantRoutinesUsageLimit => '此次运行已达到你的助手使用限额。';
+
+  @override
+  String get assistantRoutinesAssistantUnavailable => '此次运行时，服务器上的助手不可用。';
+
+  @override
+  String get assistantRoutinesInterrupted => '此次运行在完成前中断。';
+
+  @override
+  String get assistantRoutinesEmptyResponse => '助手返回了空白回复。';
 
   @override
   String get assistantMenuAgents => '智能体';
@@ -4329,7 +4651,8 @@ class LZh extends L {
   String get accountProfilePicture => '头像';
 
   @override
-  String get accountProfilePictureNote => 'PNG，最大 350 KB。仅保存在此设备上，其他人看不到。';
+  String get accountProfilePictureNote =>
+      'PNG 或 JPG，最大 350 KB。仅保存在此设备上，其他人看不到。';
 
   @override
   String get accountChangePhoto => '更换照片';
@@ -8865,6 +9188,48 @@ class LZh extends L {
   String get notesViewCompact => '紧凑视图';
 
   @override
+  String notesSummaryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 条笔记',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notesSummaryTasks(int done, int total) {
+    return '已完成 $done/$total 项任务';
+  }
+
+  @override
+  String get notesColorNone => '无颜色';
+
+  @override
+  String get notesColorRed => '红色';
+
+  @override
+  String get notesColorOrange => '橙色';
+
+  @override
+  String get notesColorYellow => '黄色';
+
+  @override
+  String get notesColorGreen => '绿色';
+
+  @override
+  String get notesColorTeal => '青色';
+
+  @override
+  String get notesColorBlue => '蓝色';
+
+  @override
+  String get notesColorPurple => '紫色';
+
+  @override
+  String get notesColorPink => '粉色';
+
+  @override
   String get notesListItem => '列表项';
 
   @override
@@ -8965,6 +9330,20 @@ class LZh extends L {
   }
 
   @override
+  String get notesEditorDocumentStatistics => '字数统计';
+
+  @override
+  String notesEditorSelectedWords(int selected, int total) {
+    return '$selected / $total 个字';
+  }
+
+  @override
+  String get notesEditorCountDocument => '文档';
+
+  @override
+  String get notesEditorCountSelection => '选中内容';
+
+  @override
   String get notesEditorTabHome => '开始';
 
   @override
@@ -9019,6 +9398,9 @@ class LZh extends L {
   String get notesEditorMatchCase => '区分大小写';
 
   @override
+  String get notesEditorWholeWords => '全字匹配';
+
+  @override
   String notesEditorMatchCount(int current, int total) {
     return '$current / $total';
   }
@@ -9065,6 +9447,23 @@ class LZh extends L {
 
   @override
   String get notesEditorDateTime => '日期和时间';
+
+  @override
+  String get notesEditorPageBreak => '分页符';
+
+  @override
+  String get notesEditorPageNumbers => '页码';
+
+  @override
+  String get notesEditorGoToPage => '转到页面';
+
+  @override
+  String get notesEditorPageNumber => '页码';
+
+  @override
+  String notesEditorGoToPageRange(int count) {
+    return '请输入 1 到 $count 之间的页码。';
+  }
 
   @override
   String get notesEditorSymbol => '符号';
@@ -13207,6 +13606,43 @@ class LZh extends L {
   String get aiOsQuantIq2 => '损失严重。仅在实在放不下时才作为最后选择。';
 
   @override
+  String aiOsSmallestFit(String device) {
+    return '最小可用：$device';
+  }
+
+  @override
+  String aiOsNeedsCluster(int count) {
+    return '列表中没有任何单台设备装得下。大约需要 $count 块 80 GB GPU。';
+  }
+
+  @override
+  String aiOsCanHoldIt(int runs, int total) {
+    return '$total 台中有 $runs 台装得下';
+  }
+
+  @override
+  String aiOsHiddenWontRun(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 台设备无法运行',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get aiOsShow => '显示';
+
+  @override
+  String get aiOsHide => '隐藏';
+
+  @override
+  String get aiOsYourGpu => '你的 GPU';
+
+  @override
+  String get aiOsYourGpuHint => 'GB';
+
+  @override
   String aiBenchmarkServerFailed(String what, int status) {
     return '服务器无法返回$what（HTTP $status）。';
   }
@@ -13528,6 +13964,12 @@ class LZh extends L {
   @override
   String get aiTestMotherboardPcbBlurb =>
       'Mini-ITX 主板设计：数据手册、计算、压降与热分布图，以及发热预测。';
+
+  @override
+  String get aiTestLegoSceneTitle => '乐高场景测试';
+
+  @override
+  String get aiTestLegoSceneBlurb => '由模型自选主题的超大积木场景，带有可运转的机关和四处活动的人仔。';
 
   @override
   String get aiTestButterflyKnifeTitle => '蝴蝶刀测试';
@@ -41718,6 +42160,12 @@ class LZh extends L {
   String get assistantProjectAddNote => '添加笔记';
 
   @override
+  String get assistantProjectAddFromNotes => '从笔记添加';
+
+  @override
+  String get assistantProjectImportNotesEmpty => '没有可添加的笔记。';
+
+  @override
   String get assistantProjectNewNote => '新建笔记';
 
   @override
@@ -42780,6 +43228,9 @@ class LZh extends L {
   String get notesEditorPaste => '粘贴 (Ctrl+V)';
 
   @override
+  String get notesEditorPasteTextOnly => '仅粘贴文本';
+
+  @override
   String get notesEditorFormatPainter => '格式刷：复制此格式，然后选择文本以应用';
 
   @override
@@ -42849,10 +43300,10 @@ class LZh extends L {
   String get iconPngUpload => '上传 PNG';
 
   @override
-  String get iconPngHint => 'PNG，最大 350 KB。';
+  String get iconPngHint => 'PNG 或 JPG，最大 350 KB。';
 
   @override
-  String get iconPngNotPng => '该文件不是 PNG。';
+  String get iconPngNotPng => '该文件不是 PNG 或 JPG。';
 
   @override
   String iconPngTooLarge(int kb) {
@@ -43629,4 +44080,118 @@ class LZh extends L {
 
   @override
   String get mailMicrosoftCancelled => '登录已取消、被拒绝或代码已过期。请重试以获取新代码。';
+
+  @override
+  String get notesEditorTabReview => '审阅';
+
+  @override
+  String get notesProofSpellingGrammar => '拼写和语法';
+
+  @override
+  String get notesProofSpellingGrammarTooltip => '检查拼写和语法 (F7)';
+
+  @override
+  String get notesProofCheckAsYouType => '键入时检查';
+
+  @override
+  String get notesProofCheckAsYouTypeTooltip => '键入时在错误下方显示波浪线';
+
+  @override
+  String get notesProofLanguage => '校对语言';
+
+  @override
+  String get notesProofLanguageApp => '与应用语言相同';
+
+  @override
+  String get notesProofRecheck => '重新检查';
+
+  @override
+  String get notesProofRecheckTooltip => '忘记已忽略的词并重新检查笔记';
+
+  @override
+  String get notesProofDictionary => '词典';
+
+  @override
+  String get notesProofDictionaryEmpty => '你添加的词会显示在这里。';
+
+  @override
+  String notesProofDictionaryRemove(String word) {
+    return '移除\"$word\"';
+  }
+
+  @override
+  String notesProofIssueCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个问题',
+      zero: '没有问题',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notesProofChecking => '正在检查…';
+
+  @override
+  String get notesProofNoIssues => '未发现拼写或语法问题。';
+
+  @override
+  String notesProofNoDictionary(String language) {
+    return '此设备未安装$language词典，因此只能发现常见拼写错误。在系统设置中添加该语言即可进行完整的拼写检查。';
+  }
+
+  @override
+  String get notesProofOff => '键入时检查已关闭。';
+
+  @override
+  String get notesProofTurnOn => '开启';
+
+  @override
+  String get notesProofIgnore => '忽略';
+
+  @override
+  String get notesProofAddToDictionary => '添加到词典';
+
+  @override
+  String get notesProofNoSuggestions => '没有建议';
+
+  @override
+  String get notesProofDelete => '删除';
+
+  @override
+  String get notesProofSpelling => '拼写';
+
+  @override
+  String get notesProofGrammar => '语法';
+
+  @override
+  String get notesProofRuleSpelling => '可能的拼写错误';
+
+  @override
+  String get notesProofRuleRepeatedWord => '重复的词';
+
+  @override
+  String get notesProofRuleCapitalization => '句子应以大写字母开头';
+
+  @override
+  String get notesProofRuleLowercaseI => '英语中 \"I\" 始终大写';
+
+  @override
+  String get notesProofRuleArticle => '英语中元音前用 \"an\"，辅音前用 \"a\"';
+
+  @override
+  String get notesProofRuleDoubleSpace => '词之间有多余的空格';
+
+  @override
+  String get notesProofRuleSpaceBefore => '此标点前不应有空格';
+
+  @override
+  String get notesProofRuleMissingSpace => '在此标点后添加空格';
+
+  @override
+  String get notesProofRuleWordChoice => '可能用错了词';
+
+  @override
+  String get notesProofRuleAgreement => '动词与主语不一致';
 }

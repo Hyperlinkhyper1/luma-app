@@ -114,7 +114,7 @@ class PictureStudio {
 }
 
 /// Builds Word, PowerPoint and Excel files a few blocks at a time through
-/// three Assistant tools, and holds what the preview panel shows: the open
+/// the Assistant's Office tools, and holds what the preview panel shows: the open
 /// file, the document behind it and where the model is reading or writing.
 ///
 /// Each edit is written straight to disk, with a `.luma.json` sidecar that
@@ -141,7 +141,15 @@ class AssistantWorkbench extends ChangeNotifier {
   static const createTool = 'create_office_file';
   static const editTool = 'edit_office_file';
   static const readTool = 'read_office_file';
-  static const toolNames = {createTool, editTool, readTool};
+  static const editSlidesTool = 'edit_powerpoint_slides';
+  static const reviewDeckTool = 'review_powerpoint_deck';
+  static const editToolNames = {editTool, editSlidesTool};
+  static const toolNames = {
+    createTool,
+    ...editToolNames,
+    readTool,
+    reviewDeckTool,
+  };
 
   static String sidecarPath(String path) => '$path.luma.json';
 
@@ -443,8 +451,11 @@ class AssistantWorkbench extends ChangeNotifier {
           '![caption](image:…) lines read_office_file shows to keep existing pictures. '
           'PowerPoint: content is '
           'slides separated by --- lines, each with "# Title", an optional "## Subtitle" and '
-          '- bullets; the first slide without bullets is the cover. An optional first line such as '
-          '<!-- transition: morph 1.2s --> sets the transition into that slide. Actions append, insert '
+          '- bullets. Before the title, use <!-- layout: cover|statement|columns|content --> '
+          'to choose a layout. For columns, use two top-level heading bullets with indented '
+          'items under each. Repeat <!-- note: paragraph --> to add speaker notes, '
+          'and use an optional <!-- transition: morph 1.2s --> to set the transition into that slide. '
+          'Use edit_powerpoint_slides to move or duplicate existing slides. Actions append, insert '
           '(before index), replace (the block or slide at index) and delete use 0-based indices '
           'from read_office_file. Excel: give sheet, cell (top-left, e.g. A1) and rows (an '
           'array of rows of values; text, numbers, or formulas such as =SUM(B2:B9)); action '
@@ -501,6 +512,56 @@ class AssistantWorkbench extends ChangeNotifier {
         'required': [],
       },
     ),
+    const AiToolDefinition(
+      name: editSlidesTool,
+      description:
+          'Move or duplicate existing slides in a PowerPoint deck. '
+          'The slides keep their text, explicit layouts, transitions and speaker notes. '
+          'Use current 0-based slide indices from read_office_file or '
+          'review_powerpoint_deck. Use edit_office_file for new slide content.',
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'file_id': {'type': 'integer'},
+          'action': {
+            'type': 'string',
+            'enum': ['move', 'duplicate'],
+          },
+          'index': {
+            'type': 'integer',
+            'description': 'The first slide to move or duplicate, 0-based.',
+          },
+          'end_index': {
+            'type': 'integer',
+            'description':
+                'The last slide in the range, inclusive. Omit for one slide.',
+          },
+          'destination_index': {
+            'type': 'integer',
+            'description':
+                'The final 0-based index of the first moved slide or copy. '
+                'For move, count positions after removing the selected range. '
+                'For duplicate, count positions in the original deck.',
+          },
+        },
+        'required': ['file_id', 'action', 'index', 'destination_index'],
+      },
+    ),
+    const AiToolDefinition(
+      name: reviewDeckTool,
+      description:
+          'Review the complete current PowerPoint deck. Returns the slide '
+          'outline in order and detects issues such as overcrowded slides and '
+          'unfinished text. Run after generating or making substantial edits, '
+          'then fix relevant findings before reporting completion.',
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'file_id': {'type': 'integer'},
+        },
+        'required': ['file_id'],
+      },
+    ),
   ];
 
   /// Runs one of the [toolNames] for [conversationId]. The returned map is
@@ -515,6 +576,8 @@ class AssistantWorkbench extends ChangeNotifier {
         createTool => await _create(conversationId, input),
         editTool => await _edit(input),
         readTool => await _read(conversationId, input),
+        editSlidesTool => await _editSlides(conversationId, input),
+        reviewDeckTool => await _reviewDeck(conversationId, input),
         _ => {'status': 'error', 'message': 'Unknown tool "$name".'},
       };
     } on FormatException catch (e) {
@@ -523,8 +586,9 @@ class AssistantWorkbench extends ChangeNotifier {
       return {
         'status': 'invalid',
         'message':
-            'An argument had the wrong type. file_id, index and end_index are '
-            'whole numbers, content is text and rows is an array of arrays.',
+            'An argument had the wrong type. file_id, index, end_index and '
+            'destination_index are whole numbers, content is text and rows '
+            'is an array of arrays.',
       };
     }
   }
@@ -786,13 +850,26 @@ class AssistantWorkbench extends ChangeNotifier {
     );
   }
 
-  Future<OfficeSession> _sessionFor(Object? rawId) async {
+  Future<OfficeSession> _sessionFor(
+    Object? rawId, {
+    int? conversationId,
+  }) async {
     final id = rawId is num ? rawId.toInt() : int.tryParse('$rawId');
     if (id == null) throw const FormatException('file_id is required.');
     final cached = _sessions[id];
-    if (cached != null) return cached;
+    if (cached != null &&
+        (conversationId == null ||
+            cached.file.conversationId == conversationId)) {
+      return cached;
+    }
     final artifacts = await repository.watchArtifacts().first;
-    final record = artifacts.where((a) => a.id == id).firstOrNull;
+    final record = artifacts
+        .where(
+          (a) =>
+              a.id == id &&
+              (conversationId == null || a.conversationId == conversationId),
+        )
+        .firstOrNull;
     if (record == null || officeKindOf(record.name) == null) {
       throw FormatException('There is no Office file with id $id.');
     }
@@ -874,8 +951,111 @@ class AssistantWorkbench extends ChangeNotifier {
         content: content,
       );
     }
+    return _saveEdit(session, focus, pictures: pictures, missing: missing);
+  }
+
+  Future<OfficeSession> _deckSession(int conversationId, Object? fileId) async {
+    final session = await _sessionFor(fileId, conversationId: conversationId);
+    if (session.document.kind != OfficeKind.pptx) {
+      throw const FormatException('This tool needs a PowerPoint (.pptx) file.');
+    }
+    return session;
+  }
+
+  static int _slidePosition(Object? raw, String field, int min, int max) {
+    final number = raw is num ? raw : num.tryParse('$raw');
+    if (number == null ||
+        !number.isFinite ||
+        number < min ||
+        number > max ||
+        number.toInt() != number) {
+      throw FormatException(
+        '$field must be a whole number between $min and $max.',
+      );
+    }
+    return number.toInt();
+  }
+
+  Future<Map<String, dynamic>> _editSlides(
+    int conversationId,
+    Map<String, dynamic> input,
+  ) async {
+    final session = await _deckSession(conversationId, input['file_id']);
+    final slides = session.document.slides;
+    if (slides.isEmpty) throw const FormatException('The deck is still empty.');
+    final action = input['action'];
+    if (action != 'move' && action != 'duplicate') {
+      throw const FormatException('action must be move or duplicate.');
+    }
+    final first = _slidePosition(input['index'], 'index', 0, slides.length - 1);
+    final last = _slidePosition(
+      input['end_index'] ?? first,
+      'end_index',
+      first,
+      slides.length - 1,
+    );
+    final length = last - first + 1;
+    final moving = action == 'move';
+    final destination = _slidePosition(
+      input['destination_index'],
+      'destination_index',
+      0,
+      moving ? slides.length - length : slides.length,
+    );
+    final selected = slides.sublist(first, last + 1);
+    if (moving) {
+      slides.removeRange(first, last + 1);
+    }
+    slides.insertAll(
+      destination,
+      moving
+          ? selected
+          : selected.map((slide) => OfficeSlide.fromJson(slide.toJson())),
+    );
+    return _saveEdit(
+      session,
+      OfficeFocus(
+        activity: OfficeActivity.writing,
+        start: destination,
+        end: length > 1 ? destination + length - 1 : null,
+      ),
+    );
+  }
+
+  Future<Map<String, dynamic>> _reviewDeck(
+    int conversationId,
+    Map<String, dynamic> input,
+  ) async {
+    final session = await _deckSession(conversationId, input['file_id']);
+    final document = session.document;
+    final warnings = powerPointDeckWarnings(document);
+    if (!identical(_session, session)) {
+      _show(
+        session,
+        const OfficeFocus(activity: OfficeActivity.reading, start: -1),
+      );
+    }
+    return {
+      'status': 'ok',
+      'file_id': session.file.artifactId,
+      'title': document.title,
+      'parts': document.partCount,
+      'outline': document.outline(),
+      'warning_count': warnings.length,
+      'warnings': warnings.take(12).toList(),
+      ..._guidanceFor(OfficeKind.pptx),
+    };
+  }
+
+  Future<Map<String, dynamic>> _saveEdit(
+    OfficeSession session,
+    OfficeFocus focus, {
+    List<Map<String, String>> pictures = const [],
+    List<String> missing = const [],
+  }) async {
     await _save(session);
     _show(session, focus);
+    final document = session.document;
     final warnings = [...missing, ...officeQualityWarnings(document, focus)];
     return {
       'status': session.saveError == null ? 'saved' : 'saved_in_luma_only',

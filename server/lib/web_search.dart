@@ -11,7 +11,22 @@ class WebSearch {
   final Uri baseUrl;
   final HttpClient _client;
 
-  Future<List<Map<String, String>>> search(String query) async {
+  static Uri? configuredBase(String? configured) {
+    final uri = Uri.tryParse(configured?.trim() ?? '');
+    if (uri == null ||
+        !uri.hasAuthority ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        uri.hasQuery ||
+        uri.hasFragment) {
+      return null;
+    }
+    return uri;
+  }
+
+  Future<List<Map<String, String>>> search(
+    String query, {
+    ({DateTime start, DateTime end})? publicationWindow,
+  }) async {
     final path = '${baseUrl.path.replaceAll(RegExp(r'/+$'), '')}/search';
     final uri = baseUrl.replace(path: path);
     final request =
@@ -19,8 +34,9 @@ class WebSearch {
     request.followRedirects = false;
     request.headers.contentType =
         ContentType('application', 'x-www-form-urlencoded', charset: 'utf-8');
-    request.write(
-        'q=${Uri.encodeQueryComponent(query)}&format=json&categories=general');
+    final timeRange = publicationWindow == null ? '' : '&time_range=day';
+    request.write('q=${Uri.encodeQueryComponent(query)}'
+        '&format=json&categories=general$timeRange');
     final response = await request.close().timeout(const Duration(seconds: 8));
     if (response.statusCode != 200) {
       await response.drain<void>();
@@ -49,7 +65,23 @@ class WebSearch {
           !_isWebUrl(url)) {
         continue;
       }
-      results.add({'title': title, 'url': url, 'snippet': snippet});
+      final rawDate = raw['publishedDate'];
+      final publishedAt = publicationWindow != null && rawDate is String
+          ? DateTime.tryParse(rawDate)
+          : null;
+      if (publicationWindow != null &&
+          publishedAt != null &&
+          (publishedAt.isBefore(publicationWindow.start) ||
+              publishedAt.isAfter(publicationWindow.end))) {
+        continue;
+      }
+      results.add({
+        'title': title,
+        'url': url,
+        'snippet': snippet,
+        if (publishedAt != null)
+          'publishedAt': publishedAt.toUtc().toIso8601String(),
+      });
       if (results.length == 5) break;
     }
     return results;

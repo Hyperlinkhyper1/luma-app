@@ -783,6 +783,207 @@ class LNl extends L {
       'Zet aan wat de bot in je Discord-server moet doen.';
 
   @override
+  String get teamDiscordUtilities => 'Hulpmiddelen';
+
+  @override
+  String get teamDiscordSpamTitle => 'Spamfilter';
+
+  @override
+  String get teamDiscordSpamHint =>
+      'Verwijdert uitnodigingslinks, ongewenste links, massavermeldingen, geschreeuw en floods.';
+
+  @override
+  String get teamDiscordBoardUpdatesTitle => 'Bordupdates';
+
+  @override
+  String get teamDiscordBoardUpdatesHint =>
+      'Plaatst een bericht in een kanaal als items op het klembord worden ingediend, opgelost of gesloten.';
+
+  @override
+  String get teamDiscordSchedulesTitle => 'Geplande berichten';
+
+  @override
+  String get teamDiscordSchedulesHint =>
+      'Plaatst elke week een bericht in een kanaal op de dagen en het tijdstip die je kiest.';
+
+  @override
+  String get teamDiscordNoSpam =>
+      'Nog geen spamregels. Voeg er een toe om te beginnen.';
+
+  @override
+  String get teamDiscordNoAnnouncers => 'Nog geen kanaal krijgt bordupdates.';
+
+  @override
+  String get teamDiscordNoSchedules => 'Nog geen geplande berichten.';
+
+  @override
+  String get teamDiscordSpamInvites => 'Uitnodigingslinks';
+
+  @override
+  String get teamDiscordSpamLinks => 'Links';
+
+  @override
+  String get teamDiscordSpamMentions => 'Massavermeldingen';
+
+  @override
+  String get teamDiscordSpamCaps => 'Te veel hoofdletters';
+
+  @override
+  String get teamDiscordSpamFlood => 'Berichtenflood';
+
+  @override
+  String get teamDiscordSpamRepeat => 'Herhaalde berichten';
+
+  @override
+  String get teamDiscordSpamInvitesHint =>
+      'Verwijdert uitnodigingen naar andere Discord-servers.';
+
+  @override
+  String get teamDiscordSpamLinksHint =>
+      'Verwijdert links naar sites die niet op de toegestane lijst staan.';
+
+  @override
+  String teamDiscordSpamMentionsHint(int limit) {
+    return 'Verwijdert berichten die meer dan $limit mensen of rollen vermelden.';
+  }
+
+  @override
+  String teamDiscordSpamCapsHint(int limit) {
+    return 'Verwijdert berichten die voor meer dan $limit% uit hoofdletters bestaan.';
+  }
+
+  @override
+  String teamDiscordSpamFloodHint(int limit) {
+    return 'Verwijdert berichten boven $limit in 10 seconden van één lid.';
+  }
+
+  @override
+  String teamDiscordSpamRepeatHint(int limit) {
+    return 'Verwijdert hetzelfde bericht als het meer dan $limit keer achter elkaar wordt gestuurd.';
+  }
+
+  @override
+  String teamDiscordAllowCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sites toegestaan',
+      one: '1 site toegestaan',
+      zero: 'Geen sites toegestaan',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get teamDiscordNewSpam => 'Nieuwe spamregel';
+
+  @override
+  String get teamDiscordEditSpam => 'Spamregel bewerken';
+
+  @override
+  String get teamDiscordSpamCheckLabel => 'Zoeken naar';
+
+  @override
+  String get teamDiscordSpamLimitLabel => 'Limiet';
+
+  @override
+  String get teamDiscordAllowLabel => 'Toegestane sites';
+
+  @override
+  String get teamDiscordAllowHint =>
+      'Eén per regel, zoals modrinth.com. Subdomeinen tellen ook.';
+
+  @override
+  String get teamDiscordNewAnnouncer => 'Nieuwe bordupdate';
+
+  @override
+  String get teamDiscordEditAnnouncer => 'Bordupdate bewerken';
+
+  @override
+  String get teamDiscordChannelLabel => 'Kanaal';
+
+  @override
+  String get teamDiscordChannelRequired => 'Kies een kanaal.';
+
+  @override
+  String get teamDiscordNoChannelsSeen =>
+      'De bot ziet geen tekstkanalen. Zorg dat hij online is en in je server is uitgenodigd.';
+
+  @override
+  String get teamDiscordEventsLabel => 'Bericht plaatsen als een item';
+
+  @override
+  String get teamDiscordEventsRequired => 'Kies er minstens één.';
+
+  @override
+  String get teamDiscordEventNew => 'wordt ingediend';
+
+  @override
+  String get teamDiscordEventClaimed => 'wordt geclaimd';
+
+  @override
+  String get teamDiscordEventDone => 'klaar is gemeld';
+
+  @override
+  String get teamDiscordEventAdded => 'is opgelost of toegevoegd';
+
+  @override
+  String get teamDiscordEventClosed => 'wordt gesloten';
+
+  @override
+  String get teamDiscordKindsLabel => 'Soorten';
+
+  @override
+  String get teamDiscordKindsHint =>
+      'Laat ze allemaal uit om over elke soort te berichten.';
+
+  @override
+  String get teamDiscordAllKinds => 'Alle soorten';
+
+  @override
+  String get teamDiscordNewSchedule => 'Nieuw gepland bericht';
+
+  @override
+  String get teamDiscordEditSchedule => 'Gepland bericht bewerken';
+
+  @override
+  String get teamDiscordDaysLabel => 'Dagen';
+
+  @override
+  String get teamDiscordDaysRequired => 'Kies minstens één dag.';
+
+  @override
+  String get teamDiscordTimeLabel => 'Tijd';
+
+  @override
+  String get teamDiscordTimeHint =>
+      'Volgens jouw klok. De bot plaatst het binnen een minuut.';
+
+  @override
+  String get teamDiscordEveryDay => 'Elke dag';
+
+  @override
+  String get teamDiscordMessageLabel => 'Bericht';
+
+  @override
+  String get teamDiscordMessageRequired => 'Schrijf een bericht.';
+
+  @override
+  String teamDiscordLogSpam(String user, String reason) {
+    return 'Spam van $user verwijderd ($reason)';
+  }
+
+  @override
+  String teamDiscordLogBoard(String title) {
+    return 'Bordupdate geplaatst voor “$title”';
+  }
+
+  @override
+  String teamDiscordLogSchedule(String message) {
+    return '“$message” geplaatst';
+  }
+
+  @override
   String get teamDiscordEssentials => 'Basis';
 
   @override
@@ -2063,6 +2264,152 @@ class LNl extends L {
 
   @override
   String get assistantMenuSettings => 'Instellingen';
+
+  @override
+  String get assistantRoutinesTitle => 'Routines';
+
+  @override
+  String get assistantRoutinesSubtitle =>
+      'Plan opdrachten voor de Assistent en bekijk hier de resultaten. Routines worden ook uitgevoerd als de app gesloten is.';
+
+  @override
+  String get assistantRoutinesNew => 'Nieuwe routine';
+
+  @override
+  String get assistantRoutinesEdit => 'Routine bewerken';
+
+  @override
+  String get assistantRoutinesEmpty => 'Nog geen routines';
+
+  @override
+  String get assistantRoutinesNews => 'Lokaal ochtendnieuws';
+
+  @override
+  String get assistantRoutinesNewsHint =>
+      'Ontvang elke ochtend lokaal nieuws van de afgelopen 24 uur.';
+
+  @override
+  String get assistantRoutinesLocation => 'Stad of regio';
+
+  @override
+  String assistantRoutinesNewsPrompt(String location) {
+    return 'Vat het belangrijkste nieuws samen dat de afgelopen 24 uur in $location is gepubliceerd. Vermeld links naar de bronnen en de publicatietijden. Geef aan als er geen geverifieerd recent nieuws is.';
+  }
+
+  @override
+  String assistantRoutinesNewsQuery(String location) {
+    return '$location lokaal nieuws afgelopen 24 uur';
+  }
+
+  @override
+  String get assistantRoutinesPrompt => 'Opdracht';
+
+  @override
+  String get assistantRoutinesWebSearch =>
+      'Zoekopdracht op het web (optioneel)';
+
+  @override
+  String get assistantRoutinesTimeZone => 'Tijdzone';
+
+  @override
+  String get assistantRoutinesRepeat => 'Herhalen';
+
+  @override
+  String get assistantRoutinesDaily => 'Dagelijks';
+
+  @override
+  String get assistantRoutinesWeekly => 'Wekelijks';
+
+  @override
+  String get assistantRoutinesDay => 'Dag van de week';
+
+  @override
+  String get assistantRoutinesSignIn =>
+      'Meld je aan met een goedgekeurd luma-account om routines te gebruiken.';
+
+  @override
+  String get assistantRoutinesPaused => 'Gepauzeerd';
+
+  @override
+  String assistantRoutinesNextRun(String date) {
+    return 'Volgende uitvoering $date';
+  }
+
+  @override
+  String assistantRoutinesLastRun(String date) {
+    return 'Laatste uitvoering $date';
+  }
+
+  @override
+  String get assistantRoutinesResult => 'Laatste resultaat';
+
+  @override
+  String get assistantRoutinesRunFailed => 'De laatste uitvoering is mislukt.';
+
+  @override
+  String get assistantRoutinesLoadFailed =>
+      'Routines konden niet worden geladen.';
+
+  @override
+  String get assistantRoutinesSaveFailed =>
+      'De routine kon niet worden opgeslagen.';
+
+  @override
+  String get assistantRoutinesDeleteFailed =>
+      'De routine kon niet worden verwijderd.';
+
+  @override
+  String get assistantRoutinesDeleteTitle => 'Routine verwijderen?';
+
+  @override
+  String assistantRoutinesDeleteConfirm(String name) {
+    return '‘$name’ en de uitvoeringsgeschiedenis worden verwijderd.';
+  }
+
+  @override
+  String get assistantRoutinesHistory => 'Uitvoeringsgeschiedenis';
+
+  @override
+  String get assistantRoutinesNoRuns => 'Deze routine is nog niet uitgevoerd.';
+
+  @override
+  String get assistantRoutinesSearchUnavailable =>
+      'Zoeken op het web is niet beschikbaar op deze server.';
+
+  @override
+  String get assistantRoutinesSearchAllowance =>
+      'Zoekopdrachten van routines tellen mee voor je zoeklimiet.';
+
+  @override
+  String get assistantRoutinesSearchPastDay =>
+      'Beperk zoekresultaten tot de afgelopen 24 uur';
+
+  @override
+  String get assistantRoutinesFindZone => 'Tijdzones zoeken';
+
+  @override
+  String assistantRoutinesScheduledFor(String date) {
+    return 'Gepland voor $date';
+  }
+
+  @override
+  String get assistantRoutinesLimit => 'Je kunt maximaal 10 routines opslaan.';
+
+  @override
+  String get assistantRoutinesUsageLimit =>
+      'Bij deze uitvoering is je Assistent-limiet bereikt.';
+
+  @override
+  String get assistantRoutinesAssistantUnavailable =>
+      'De Assistent op de server was niet beschikbaar voor deze uitvoering.';
+
+  @override
+  String get assistantRoutinesInterrupted =>
+      'Deze uitvoering is voortijdig onderbroken.';
+
+  @override
+  String get assistantRoutinesEmptyResponse =>
+      'De Assistent heeft een leeg antwoord teruggestuurd.';
 
   @override
   String get assistantMenuAgents => 'Agents';
@@ -4596,7 +4943,7 @@ class LNl extends L {
 
   @override
   String get accountProfilePictureNote =>
-      'PNG, maximaal 350 KB. Alleen op dit apparaat. Niemand anders ziet het.';
+      'PNG of JPG, maximaal 350 KB. Alleen op dit apparaat. Niemand anders ziet het.';
 
   @override
   String get accountChangePhoto => 'Foto wijzigen';
@@ -9489,6 +9836,49 @@ class LNl extends L {
   String get notesViewCompact => 'Compacte weergave';
 
   @override
+  String notesSummaryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notities',
+      one: '1 notitie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notesSummaryTasks(int done, int total) {
+    return '$done van $total taken klaar';
+  }
+
+  @override
+  String get notesColorNone => 'Geen kleur';
+
+  @override
+  String get notesColorRed => 'Rood';
+
+  @override
+  String get notesColorOrange => 'Oranje';
+
+  @override
+  String get notesColorYellow => 'Geel';
+
+  @override
+  String get notesColorGreen => 'Groen';
+
+  @override
+  String get notesColorTeal => 'Turquoise';
+
+  @override
+  String get notesColorBlue => 'Blauw';
+
+  @override
+  String get notesColorPurple => 'Paars';
+
+  @override
+  String get notesColorPink => 'Roze';
+
+  @override
   String get notesListItem => 'Lijstitem';
 
   @override
@@ -9591,6 +9981,26 @@ class LNl extends L {
   }
 
   @override
+  String get notesEditorDocumentStatistics => 'Woorden tellen';
+
+  @override
+  String notesEditorSelectedWords(int selected, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$selected van $total woorden',
+      one: '$selected van 1 woord',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notesEditorCountDocument => 'Document';
+
+  @override
+  String get notesEditorCountSelection => 'Selectie';
+
+  @override
   String get notesEditorTabHome => 'Start';
 
   @override
@@ -9645,6 +10055,9 @@ class LNl extends L {
   String get notesEditorMatchCase => 'Hoofdlettergevoelig';
 
   @override
+  String get notesEditorWholeWords => 'Alleen hele woorden';
+
+  @override
   String notesEditorMatchCount(int current, int total) {
     return '$current van $total';
   }
@@ -9693,6 +10106,23 @@ class LNl extends L {
 
   @override
   String get notesEditorDateTime => 'Datum en tijd';
+
+  @override
+  String get notesEditorPageBreak => 'Pagina-einde';
+
+  @override
+  String get notesEditorPageNumbers => 'Paginanummers';
+
+  @override
+  String get notesEditorGoToPage => 'Ga naar pagina';
+
+  @override
+  String get notesEditorPageNumber => 'Paginanummer';
+
+  @override
+  String notesEditorGoToPageRange(int count) {
+    return 'Voer een paginanummer tussen 1 en $count in.';
+  }
 
   @override
   String get notesEditorSymbol => 'Symbool';
@@ -14109,6 +14539,44 @@ class LNl extends L {
       'Zwaar kwaliteitsverlies. Laatste redmiddel om het überhaupt te laten passen.';
 
   @override
+  String aiOsSmallestFit(String device) {
+    return 'Kleinste die past: $device';
+  }
+
+  @override
+  String aiOsNeedsCluster(int count) {
+    return 'Te groot voor elk apparaat in de lijst. Reken op ongeveer $count × 80 GB-GPU’s.';
+  }
+
+  @override
+  String aiOsCanHoldIt(int runs, int total) {
+    return '$runs van $total kunnen het aan';
+  }
+
+  @override
+  String aiOsHiddenWontRun(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count apparaten kunnen het niet draaien',
+      one: '1 apparaat kan het niet draaien',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get aiOsShow => 'Tonen';
+
+  @override
+  String get aiOsHide => 'Verbergen';
+
+  @override
+  String get aiOsYourGpu => 'Jouw GPU';
+
+  @override
+  String get aiOsYourGpuHint => 'GB';
+
+  @override
   String aiBenchmarkServerFailed(String what, int status) {
     return 'De server kon $what niet teruggeven (HTTP $status).';
   }
@@ -14450,6 +14918,13 @@ class LNl extends L {
   @override
   String get aiTestMotherboardPcbBlurb =>
       'Een Mini-ITX-bordontwerp: datasheets, berekeningen, spanningsval- en warmtekaarten, en een warmtevoorspelling.';
+
+  @override
+  String get aiTestLegoSceneTitle => 'LEGO-scènetest';
+
+  @override
+  String get aiTestLegoSceneBlurb =>
+      'Een enorm diorama van bouwstenen naar eigen keuze van het model, met werkende mechanismen en minifiguren die hun dag doorbrengen.';
 
   @override
   String get aiTestButterflyKnifeTitle => 'Vlindermestest';
@@ -44110,6 +44585,13 @@ class LNl extends L {
   String get assistantProjectAddNote => 'Notitie toevoegen';
 
   @override
+  String get assistantProjectAddFromNotes => 'Toevoegen vanuit Notities';
+
+  @override
+  String get assistantProjectImportNotesEmpty =>
+      'Er zijn geen notities om toe te voegen.';
+
+  @override
   String get assistantProjectNewNote => 'Nieuwe notitie';
 
   @override
@@ -45225,6 +45707,9 @@ class LNl extends L {
   String get notesEditorPaste => 'Plakken (Ctrl+V)';
 
   @override
+  String get notesEditorPasteTextOnly => 'Alleen tekst plakken';
+
+  @override
   String get notesEditorFormatPainter =>
       'Opmaak kopiëren: neem deze opmaak over en selecteer daarna tekst om hem toe te passen';
 
@@ -45298,10 +45783,10 @@ class LNl extends L {
   String get iconPngUpload => 'PNG uploaden';
 
   @override
-  String get iconPngHint => 'PNG, maximaal 350 KB.';
+  String get iconPngHint => 'PNG of JPG, maximaal 350 KB.';
 
   @override
-  String get iconPngNotPng => 'Dat bestand is geen PNG.';
+  String get iconPngNotPng => 'Dat bestand is geen PNG of JPG.';
 
   @override
   String iconPngTooLarge(int kb) {
@@ -46121,4 +46606,128 @@ class LNl extends L {
   @override
   String get mailMicrosoftCancelled =>
       'Inloggen is geannuleerd, geweigerd of de code is verlopen. Probeer het opnieuw voor een nieuwe code.';
+
+  @override
+  String get notesEditorTabReview => 'Controleren';
+
+  @override
+  String get notesProofSpellingGrammar => 'Spelling en grammatica';
+
+  @override
+  String get notesProofSpellingGrammarTooltip =>
+      'Spelling en grammatica controleren (F7)';
+
+  @override
+  String get notesProofCheckAsYouType => 'Controleren tijdens typen';
+
+  @override
+  String get notesProofCheckAsYouTypeTooltip =>
+      'Fouten onderstrepen terwijl je typt';
+
+  @override
+  String get notesProofLanguage => 'Taal voor controle';
+
+  @override
+  String get notesProofLanguageApp => 'Zelfde als app-taal';
+
+  @override
+  String get notesProofRecheck => 'Opnieuw controleren';
+
+  @override
+  String get notesProofRecheckTooltip =>
+      'Genegeerde woorden vergeten en de notitie opnieuw controleren';
+
+  @override
+  String get notesProofDictionary => 'Woordenlijst';
+
+  @override
+  String get notesProofDictionaryEmpty =>
+      'Woorden die je toevoegt verschijnen hier.';
+
+  @override
+  String notesProofDictionaryRemove(String word) {
+    return '\"$word\" verwijderen';
+  }
+
+  @override
+  String notesProofIssueCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count problemen',
+      one: '1 probleem',
+      zero: 'Geen problemen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notesProofChecking => 'Bezig met controleren…';
+
+  @override
+  String get notesProofNoIssues => 'Geen spel- of grammaticafouten gevonden.';
+
+  @override
+  String notesProofNoDictionary(String language) {
+    return 'Er is geen woordenboek voor $language op dit apparaat, dus alleen veelgemaakte spelfouten worden gevonden. Voeg de taal toe in je systeeminstellingen voor volledige spellingcontrole.';
+  }
+
+  @override
+  String get notesProofOff => 'Controleren tijdens typen staat uit.';
+
+  @override
+  String get notesProofTurnOn => 'Aanzetten';
+
+  @override
+  String get notesProofIgnore => 'Negeren';
+
+  @override
+  String get notesProofAddToDictionary => 'Toevoegen aan woordenlijst';
+
+  @override
+  String get notesProofNoSuggestions => 'Geen suggesties';
+
+  @override
+  String get notesProofDelete => 'Verwijderen';
+
+  @override
+  String get notesProofSpelling => 'Spelling';
+
+  @override
+  String get notesProofGrammar => 'Grammatica';
+
+  @override
+  String get notesProofRuleSpelling => 'Mogelijke spelfout';
+
+  @override
+  String get notesProofRuleRepeatedWord => 'Herhaald woord';
+
+  @override
+  String get notesProofRuleCapitalization =>
+      'Een zin begint met een hoofdletter';
+
+  @override
+  String get notesProofRuleLowercaseI =>
+      '\"I\" is in het Engels altijd een hoofdletter';
+
+  @override
+  String get notesProofRuleArticle =>
+      'Gebruik \"an\" voor een klinkerklank en \"a\" voor een medeklinkerklank';
+
+  @override
+  String get notesProofRuleDoubleSpace => 'Extra spatie tussen woorden';
+
+  @override
+  String get notesProofRuleSpaceBefore =>
+      'Voor dit leesteken hoort geen spatie';
+
+  @override
+  String get notesProofRuleMissingSpace => 'Zet een spatie na dit leesteken';
+
+  @override
+  String get notesProofRuleWordChoice => 'Mogelijk verkeerd woord';
+
+  @override
+  String get notesProofRuleAgreement =>
+      'Het werkwoord past niet bij het onderwerp';
 }

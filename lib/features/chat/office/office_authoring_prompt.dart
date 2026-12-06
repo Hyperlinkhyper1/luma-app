@@ -25,8 +25,19 @@ Excel workbook
   OfficeKind.pptx =>
     '''
 PowerPoint deck
-- Give the deck a clear opening, a logical story for the audience, and a closing takeaway or next step. For a new deck with a cover, use a short first-slide title and optional subtitle with no bullets. Give each content slide one message and a title that states its takeaway. Use short, parallel bullets with concrete evidence, examples, or figures and units where relevant.
-- Aim for three to five short bullets on a typical content slide, fewer when that is enough. Avoid deep nesting and dense paragraphs. Split crowded slides at a meaningful point, and check that titles, subtitles, and bullets fit the fixed layouts. Use the actual slide elements supported by the tool.
+- Plan the deck around who will see it, what they need to understand or decide, and how it will be used. Follow the requested slide count, language, and tone. Open with the point of the presentation, order the evidence so it builds toward the conclusion, and end with the takeaway or a concrete next step. Each slide should have one message, with a specific title that states the takeaway wherever possible.
+- Choose a layout to suit each slide. In edit_office_file, start the slide with <!-- layout: cover -->, <!-- layout: statement -->, <!-- layout: columns -->, or <!-- layout: content -->. Use cover for the opening title and context. Use statement for a section divider, a major finding, a key number with its unit and context, or a decisive close. Cover and statement take a title and optional subtitle. Use columns for a meaningful side-by-side comparison. Write exactly two top-level heading bullets, each followed by one or more items indented by two spaces. Use content for a short set of evidence, steps, or recommendations. Vary layouts when the story calls for it and keep comparable slides consistent.
+- Give each slide a # Title, an optional ## Subtitle, then any - bullets. Place directives before the title and separate slides with a line containing only ---. Keep titles short, subtitles to one line, and typical content to three to five short bullets when needed. Use parallel wording, limit nesting, and use bold sparingly to emphasize key figures or terms. Split a crowded slide or move detail into speaker notes. The layout, text and notes are editable in PowerPoint. Use the supported layouts for visual structure. Markdown tables, image links, and chart code appear as literal text.
+- A comparison slide can use this structure.
+<!-- layout: columns -->
+<!-- note: The estimates use the same staffing assumptions. -->
+# A staged launch reduces launch-day risk
+- All at once
+  - One launch date for everyone
+- Staged rollout
+  - Pilot feedback before wider release
+- Write speaker notes when they help the presenter explain the slide, credit a supplied source, qualify a figure, or transition to the next point. Add one <!-- note: … --> line per paragraph before the title. Keep notes distinct from the visible slide and use real source names, dates, units and caveats from the material available. Keep information the audience must see on the slide itself.
+- For a new deck or a substantial revision, call review_powerpoint_deck with file_id after writing to check the full slide order and layout warnings in one call. Fix issues that affect the requested output. Use edit_office_file to revise a slide and carry over its layout, transition, and speaker-note directives when the request keeps them. Use edit_powerpoint_slides to move or duplicate intact slides. For a small edit, check the warnings returned by that edit.
 $slideTransitionSkill''',
 };
 
@@ -38,15 +49,9 @@ Stock photos
 - Use one photo per section or fewer, never two in a row, and at most $maxStockImagesPerCall per call. Search for concrete, photographable subjects, not abstract ideas or text. Never write other image links or invent photo sources. If a photo is reported as left out, carry on without it and tell the user.
 ''';
 
-/// The transition skill: how to choreograph motion between slides rather
-/// than sprinkling effects. Luma names the title, subtitle, accent rule and
-/// content box the same on every slide (`!!Title`, …), which is what lets
-/// Morph carry them from one slide to the next.
+/// Motion guidance for a live presentation.
 const slideTransitionSkill = '''
 Slide transitions
-- Give every slide of a new deck a deliberate transition, written as the slide's first line: <!-- transition: TYPE [OPTION] [SECONDS]s -->. It plays while the deck moves into that slide. Types and options, default first: morph (object, word, char); fade (smooth, black); push, wipe, cover, uncover (left, right, up, down: the direction the motion travels, so push left brings the next slide in from the right); split (out, in); zoom (in, out); cut (plain, black); none.
-- Morph is the backbone of a seamless deck. Luma keeps the title, subtitle, accent rule and content box as the same named objects on every slide, so Morph glides the title from the cover's centre up to the header, slides the accent rule in, and cross-fades the body in place, with nothing popping on or off. Use morph 1.4s into the first content slide and morph 0.9s to 1.1s between content slides.
-- Choreograph with the words. When consecutive titles share words ("Revenue grew 12%" then "Revenue grew 18% in Q4"), use morph word so the shared words hold still and only the new ones travel. Use morph char when one number or short label changes. Keep a recurring title phrase identical across a run of slides, and build a list across slides by repeating the earlier bullets word for word and adding one, so Morph reveals each new point while the rest stays put.
-- Use motion to show structure. Open the cover with fade smooth 1s. Go into a section divider, and into the closing slide, with fade black 0.8s to 1s. Use push left for a sequence that steps forward (timeline, process steps, before and after) and push right only to go back, keeping one direction for the whole sequence. Use cut for an instant reveal, such as an answer after its question.
-- Restraint is what makes it look flawless: besides morph, use at most two other transition types in a deck, never a different effect per slide, zoom or split at most once, matching durations within a section, and nothing over 2s. Keep existing transitions when editing unless the user asks to change them; read_office_file shows them as the same comment line.
+- When motion helps the live presentation, put a directive such as <!-- transition: fade smooth 0.6s --> before the title. It plays as the deck enters that slide. Use brief, consistent fades for pacing, Morph between related slides with matching objects, or a consistent push direction for a sequence. Use morph word or morph char for a meaningful word or figure change. Leave transitions out of a static handout, and preserve existing ones on edits unless the user asks to change them.
+- Supported transition types and options include morph (object, word, char), fade (smooth, black), push, wipe, cover, uncover (left, right, up, down), split (out, in), zoom (in, out), cut (plain, black), and none.
 ''';

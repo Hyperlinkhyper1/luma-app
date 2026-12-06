@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'assistant_files.dart';
+import 'assistant_routines.dart';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as c;
@@ -79,6 +80,7 @@ import 'web_search.dart';
 import 'wiki_flags.dart';
 
 part 'api_ai_chat_stream.dart';
+part 'api_assistant_routines.dart';
 part 'api_benchmark_generate.dart';
 part 'api_benchmark_votes.dart';
 part 'api_promo_models.dart';
@@ -619,6 +621,9 @@ class Api {
   final RecipeStore recipeStore;
   final AiModelCatalogStore aiCatalog;
   final AiBenchmarkStore aiBenchmarks;
+  late final _assistantRoutines = AssistantRoutineStore.open(config.dataDir);
+  Timer? _routineTimer;
+  bool _runningRoutines = false;
   late final _cs2Datasets = Cs2DatasetStore(config.dataDir);
   late final _cs2Heatmaps = Cs2HeatmapStore(config.dataDir);
   late final _cs2ReplayImporter = Cs2ReplayImporter(
@@ -862,6 +867,10 @@ class Api {
       ..post('/api/v1/ai/google/chat', _requireAuth(_googleChatProxy))
       ..post('/api/v1/ai/image', _requireAuth(_aiImage))
       ..post('/api/v1/ai/web-search', _requireAuth(_webSearch))
+      ..get('/api/v1/ai/routines', _requireAuth(_listAssistantRoutines))
+      ..post('/api/v1/ai/routines', _requireAuth(_saveAssistantRoutine))
+      ..put('/api/v1/ai/routines/<id>', _requireAuth(_saveAssistantRoutine))
+      ..delete('/api/v1/ai/routines/<id>', _requireAuth(_deleteAssistantRoutine))
       ..post('/api/v1/ai/detect', _requireAuth(_aiDetect))
       ..post('/api/v1/ai/book-review', _requireAuth(_aiBookReview))
       ..post('/api/v1/ai/meal-chef', _requireAuth(_aiMealChef))
@@ -3378,6 +3387,7 @@ class Api {
     await store.deleteUserData(user.id);
     await store.userTraffic.flush();
     await cs2OfflineStore?.deleteForUser(user.id);
+    await (await _assistantRoutines).deleteUser(user.id);
     await familyStore.deleteUser(user.id, user.email);
     await chatStore.deleteUser(user.id, user.email);
     await recipeStore.deleteUser(user.id);
@@ -4267,6 +4277,14 @@ class Api {
     } on FormatException {
       return errorResponse(400, 'bad_request', 'Malformed request.');
     }
+    return _assistantChat(user, body);
+  }
+
+  Future<Response> _assistantChat(
+    StoredUser user,
+    Map<String, dynamic> body, {
+    bool routine = false,
+  }) async {
     if (body['messages'] is! List) {
       return errorResponse(400, 'bad_request', 'messages is required.');
     }
@@ -4368,15 +4386,27 @@ class Api {
           final decoded = jsonDecode(responseBody) as Map<String, dynamic>;
           tokens = (decoded['usage']?['total_tokens'] as num?)?.toInt() ?? 0;
         } catch (_) {}
-        // Interrupted streams and responses without usage get the same floor.
-        await aiUsage.charge(
-            user.id, tokens > 0 ? tokens : 500, meteredMode, budget,
-            effortTenths: effort.weightTenths);
-        await _logAiCall(
-            user,
-            'Assistant · ${aiModeRoutes.displayName(meteredMode)}',
-            route,
-            responseBody);
+        Future<void> recordUsage() async {
+          // Interrupted streams and responses without usage get the same floor.
+          await aiUsage.charge(
+              user.id, tokens > 0 ? tokens : 500, meteredMode, budget,
+              effortTenths: effort.weightTenths);
+          await _logAiCall(
+              user,
+              routine
+                  ? 'Assistant · Routine'
+                  : 'Assistant · ${aiModeRoutes.displayName(meteredMode)}',
+              route,
+              responseBody);
+        }
+
+        if (routine) {
+          await store.lock.synchronized(() async {
+            if (store.usersById.containsKey(user.id)) await recordUsage();
+          });
+        } else {
+          await recordUsage();
+        }
         await _recordAiPaid(candidate.key, route, responseBody);
       });
     }
@@ -5533,13 +5563,8 @@ class Api {
 
   /// Sends one validated query to the operator's private SearXNG service.
   Future<Response> _webSearch(Request request, StoredUser user) async {
-    final configured = config.searxngUrl?.trim() ?? '';
-    final base = Uri.tryParse(configured);
-    if (base == null ||
-        !base.hasAuthority ||
-        (base.scheme != 'http' && base.scheme != 'https') ||
-        base.hasQuery ||
-        base.hasFragment) {
+    final base = WebSearch.configuredBase(config.searxngUrl);
+    if (base == null) {
       return errorResponse(503, 'not_configured', 'Web search is not configured on this server.');
     }
     Map<String, dynamic> body;
@@ -16045,6 +16070,7 @@ window.lumaAskReason = function (form, message) {
     'butterfly_knife': 'Butterfly Knife (.html)',
     'weapon_skin': 'Weapon Skin (.html)',
     'motherboard_pcb': 'Motherboard PCB (.html)',
+    'lego_scene': 'LEGO Scene (.html)',
     'cathedral': 'Cathedral (3D model, .glb)',
   };
 
@@ -16079,6 +16105,7 @@ window.lumaAskReason = function (form, message) {
     'butterfly_knife': 'Butterfly Knife',
     'weapon_skin': 'Weapon Skin',
     'motherboard_pcb': 'Motherboard PCB',
+    'lego_scene': 'LEGO Scene',
     'cathedral': 'Cathedral',
   };
 
@@ -16613,7 +16640,7 @@ window.lumaAskReason = function (form, message) {
   let idEdited = false;
   let maxBytes = 60 * 1024 * 1024;
   let entries = [];
-  const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', motherboard_pcb: 'Motherboard PCB' };
+  const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene' };
 
   function editing() {
     return entries.find(function (e) { return e.id === entryPick.value; }) || null;
@@ -17627,7 +17654,7 @@ window.lumaAskReason = function (form, message) {
     const selCount = $('bnSelCount');
     const renderSel = $('bnRenderSelected');
     const countLine = $('bnCatalogCount');
-    const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', motherboard_pcb: 'Motherboard PCB' };
+    const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene' };
     let scenes = [];
     let kind = 'all';
     const selected = new Set();

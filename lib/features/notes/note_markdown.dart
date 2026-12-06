@@ -50,14 +50,12 @@ abstract final class NoteMarkdown {
       final embed = line.embed;
       if (embed != null) {
         counters.clear();
-        if (embed.type == NoteEmbed.tableType) {
-          final table = NoteTable.tryParse(embed.data);
-          if (table != null) {
-            out.addAll(_tableMarkdown(table));
-            continue;
-          }
+        final table = embed.table;
+        if (table != null) {
+          out.addAll(_tableMarkdown(table));
+        } else {
+          out.add(embed.plain);
         }
-        out.add('[image]');
         continue;
       }
       final text = _spansMarkdown(line.spans);

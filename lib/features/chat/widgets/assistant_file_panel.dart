@@ -18,6 +18,28 @@ import 'chat_markdown.dart';
 /// full screen instead.
 const assistantFilePanelBreakpoint = 1000.0;
 
+/// Shares the chat's layout decision with file links inside the chat. The
+/// chat's available width can be smaller than the window's MediaQuery width.
+class AssistantFilePanelLayout extends InheritedWidget {
+  const AssistantFilePanelLayout({
+    super.key,
+    required this.sidePanel,
+    required super.child,
+  });
+
+  final bool sidePanel;
+
+  static bool usesSidePanel(BuildContext context) =>
+      context
+          .getInheritedWidgetOfExactType<AssistantFilePanelLayout>()
+          ?.sidePanel ??
+      MediaQuery.sizeOf(context).width >= assistantFilePanelBreakpoint;
+
+  @override
+  bool updateShouldNotify(AssistantFilePanelLayout oldWidget) =>
+      sidePanel != oldWidget.sidePanel;
+}
+
 /// Shows [path] in luma's own preview: the side panel when the window is
 /// wide enough, a full-screen page otherwise. Falls back to the system's
 /// default app when no workbench is in scope.
@@ -36,24 +58,30 @@ Future<void> openAssistantFile(BuildContext context, String path) async {
     await openAssistantFileExternally(context, path);
     return;
   }
-  await workbench.openPath(path);
+  if (workbench.file?.path != path) await workbench.openPath(path);
   if (!context.mounted) return;
-  if (MediaQuery.sizeOf(context).width < assistantFilePanelBreakpoint) {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          body: SafeArea(
-            child: AssistantFilePanel(
-              workbench: workbench,
-              onClose: () => Navigator.of(context).maybePop(),
-            ),
-          ),
-        ),
-      ),
-    );
-    workbench.close();
+  if (!AssistantFilePanelLayout.usesSidePanel(context)) {
+    await showAssistantFilePreview(context, workbench);
   }
 }
+
+/// Presents the current session on a narrow screen without reloading it or
+/// interrupting the Assistant's work.
+Future<void> showAssistantFilePreview(
+  BuildContext context,
+  AssistantWorkbench workbench,
+) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (context) => Scaffold(
+      body: SafeArea(
+        child: AssistantFilePanel(
+          workbench: workbench,
+          onClose: () => Navigator.of(context).maybePop(),
+        ),
+      ),
+    ),
+  ),
+);
 
 /// Hands [path] to the system. When nothing is registered for its type
 /// (ShellExecute's SE_ERR_NOASSOC, "HINSTANCE=31"), Windows is asked to show
@@ -127,9 +155,7 @@ class AssistantFilePanelSlot extends StatelessWidget {
       final visible = anyConversation
           ? workbench.hasFile
           : workbench.showsIn(conversationId);
-      if (!visible || availableWidth < assistantFilePanelBreakpoint) {
-        return const SizedBox.shrink();
-      }
+      if (!visible) return const SizedBox.shrink();
       return SizedBox(
         width: assistantFilePanelWidth(availableWidth),
         child: DecoratedBox(
@@ -996,6 +1022,8 @@ class _SlidesViewState extends State<_SlidesView> with _FollowsFocus {
                         _slideFrame(i, slide, focus),
                         if (slide.transition != null)
                           _TransitionChip(transition: slide.transition!),
+                        if (slide.notes.isNotEmpty)
+                          _SlideNotes(notes: slide.notes),
                       ],
                     ),
                   ),
@@ -1028,15 +1056,44 @@ class _SlidesViewState extends State<_SlidesView> with _FollowsFocus {
               child: SizedBox(
                 width: 960,
                 height: 540,
-                child: _SlideCanvas(
-                  slide: slide,
-                  cover: i == 0 && slide.bullets.isEmpty,
+                child: MediaQuery.withNoTextScaling(
+                  child: _SlideCanvas(slide: slide, first: i == 0),
                 ),
               ),
             ),
           ),
         ),
       );
+}
+
+class _SlideNotes extends StatelessWidget {
+  const _SlideNotes({required this.notes});
+
+  final List<String> notes;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    child: ExpansionTile(
+      dense: true,
+      tilePadding: const EdgeInsets.symmetric(horizontal: 8),
+      childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      title: Text(L.of(context).commonNotes),
+      children: [
+        for (final note in notes)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text.rich(
+              _inlineSpan(
+                note,
+                TextStyle(color: context.luma.textSecondary, fontSize: 13),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 /// The transition into a slide, under its thumbnail: which effect and how
@@ -1083,132 +1140,206 @@ class _TransitionChip extends StatelessWidget {
 /// A slide drawn on a 960×540 canvas with the same geometry the exporter
 /// writes, so the preview matches PowerPoint.
 class _SlideCanvas extends StatelessWidget {
-  const _SlideCanvas({required this.slide, required this.cover});
+  const _SlideCanvas({required this.slide, required this.first});
   final OfficeSlide slide;
-  final bool cover;
+  final bool first;
+
+  static const _accent = Color(0xff2563eb);
 
   @override
   Widget build(BuildContext context) {
-    if (cover) {
+    final layout = slide.effectiveLayout(first: first);
+    final cover = layout == OfficeSlideLayout.cover;
+    final statement = layout == OfficeSlideLayout.statement;
+    if (cover || statement) {
       return ColoredBox(
-        color: _heading,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 66),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Spacer(flex: 5),
-              Text.rich(
-                _inlineSpan(
-                  slide.title,
-                  const TextStyle(
-                    color: Colors.white,
-                    fontSize: 44,
-                    fontWeight: FontWeight.w700,
-                    height: 1.1,
+        color: cover ? _heading : const Color(0xffeff6ff),
+        child: Stack(
+          children: [
+            if (statement) _ruleAt(left: 66, top: 150),
+            _SlideBox(
+              left: 66,
+              top: 180,
+              width: 828,
+              height: 108,
+              alignment: Alignment.bottomLeft,
+              child: _title(
+                fontSize: cover ? 44 : 42,
+                color: cover ? Colors.white : _heading,
+              ),
+            ),
+            if (slide.subtitle.isNotEmpty)
+              _SlideBox(
+                left: 66,
+                top: 300,
+                width: 828,
+                height: 90,
+                child: Text.rich(
+                  _inlineSpan(
+                    slide.subtitle,
+                    TextStyle(
+                      color: cover ? const Color(0xffdbeafe) : _inkSoft,
+                      fontSize: 22,
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
-              Text.rich(
-                _inlineSpan(
-                  slide.subtitle,
-                  const TextStyle(color: Color(0xffdbeafe), fontSize: 22),
-                ),
-              ),
-              const Spacer(flex: 4),
-            ],
-          ),
+          ],
         ),
       );
     }
+
+    final hasSubtitle = slide.subtitle.isNotEmpty;
+    final bodyTop = hasSubtitle ? 169.2 : 129.6;
+    final groups = layout == OfficeSlideLayout.columns ? slide.columns : null;
     return ColoredBox(
       color: Colors.white,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(54, 36, 54, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              height: 72,
-              child: Align(
-                alignment: Alignment.bottomLeft,
-                child: Text.rich(
-                  _inlineSpan(
-                    slide.title,
-                    const TextStyle(
-                      color: _heading,
-                      fontSize: 32,
-                      fontWeight: FontWeight.w700,
-                      height: 1.1,
-                    ),
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+      child: Stack(
+        children: [
+          _SlideBox(
+            left: 54,
+            top: 36,
+            width: 852,
+            height: 72,
+            alignment: Alignment.bottomLeft,
+            child: _title(fontSize: 32, color: _heading),
+          ),
+          _ruleAt(left: 54, top: 111.6),
+          if (hasSubtitle)
+            _SlideBox(
+              left: 54,
+              top: 126,
+              width: 852,
+              height: 39.6,
+              child: Text.rich(
+                _inlineSpan(
+                  slide.subtitle,
+                  const TextStyle(color: _inkSoft, fontSize: 20),
                 ),
               ),
             ),
-            const SizedBox(height: 10),
-            Container(width: 108, height: 3, color: const Color(0xff2563eb)),
-            const SizedBox(height: 14),
-            Expanded(
-              child: ClipRect(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (slide.subtitle.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text.rich(
-                          _inlineSpan(
-                            slide.subtitle,
-                            const TextStyle(color: _inkSoft, fontSize: 20),
-                          ),
-                        ),
-                      ),
-                    for (final bullet in slide.bullets)
-                      Padding(
-                        padding: EdgeInsets.only(
-                          left: 27.0 * bullet.level,
-                          top: 9,
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(
-                              width: 22,
-                              child: Text(
-                                bullet.level == 0 ? '•' : '–',
-                                style: const TextStyle(
-                                  color: Color(0xff2563eb),
-                                  fontSize: 20,
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: Text.rich(
-                                _inlineSpan(
-                                  bullet.text,
-                                  TextStyle(
-                                    color: _ink,
-                                    fontSize: bullet.level == 0 ? 20 : 17,
-                                    height: 1.3,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
+          if (groups == null)
+            _SlideBox(
+              left: 54,
+              top: bodyTop,
+              width: 852,
+              height: 489.6 - bodyTop,
+              child: _bullets(slide.bullets),
+            )
+          else
+            for (final (index, group) in groups.indexed)
+              _SlideBox(
+                left: index == 0 ? 54 : 504,
+                top: bodyTop,
+                width: 402,
+                height: 489.6 - bodyTop,
+                child: _bullets(group.skip(1), heading: group.first.text),
               ),
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }
+
+  Widget _title({required double fontSize, required Color color}) => Text.rich(
+    _inlineSpan(
+      slide.title,
+      TextStyle(
+        color: color,
+        fontSize: fontSize,
+        fontWeight: FontWeight.w700,
+        height: 1.1,
+      ),
+    ),
+  );
+
+  Widget _ruleAt({required double left, required double top}) => Positioned(
+    left: left,
+    top: top,
+    width: 108,
+    height: 3,
+    child: const ColoredBox(color: _accent),
+  );
+
+  Widget _bullets(Iterable<SlideBullet> bullets, {String? heading}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      if (heading != null)
+        Text.rich(
+          _inlineSpan(
+            heading,
+            const TextStyle(
+              color: _heading,
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      for (final bullet in bullets) _bullet(bullet, column: heading != null),
+    ],
+  );
+
+  Widget _bullet(SlideBullet bullet, {required bool column}) {
+    final level = column ? bullet.level - 1 : bullet.level;
+    final fontSize = column
+        ? (level == 0 ? 18.0 : 16.0)
+        : (level == 0 ? 20.0 : 17.0);
+    return Padding(
+      padding: EdgeInsets.only(left: 27.0 * level, top: 9),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 22,
+            child: Text(
+              level == 0 ? '•' : '–',
+              style: TextStyle(color: _accent, fontSize: fontSize),
+            ),
+          ),
+          Expanded(
+            child: Text.rich(
+              _inlineSpan(
+                bullet.text,
+                TextStyle(color: _ink, fontSize: fontSize, height: 1.3),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Wrap text at the same width as its exported text box and let it shrink
+/// to the available height if a long edit needs more lines.
+class _SlideBox extends StatelessWidget {
+  const _SlideBox({
+    required this.left,
+    required this.top,
+    required this.width,
+    required this.height,
+    required this.child,
+    this.alignment = Alignment.topLeft,
+  });
+
+  final double left;
+  final double top;
+  final double width;
+  final double height;
+  final Alignment alignment;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    left: left,
+    top: top,
+    width: width,
+    height: height,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: alignment,
+      child: SizedBox(width: width, child: child),
+    ),
+  );
 }
 
 // ------------------------------------------------------------ sheet

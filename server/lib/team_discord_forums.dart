@@ -375,6 +375,7 @@ extension _DiscordForums on TeamDiscordBot {
         fail('Could not ask for the missing file: ${sent.describe()}');
       }
     }
+    await _announce('new', entry);
   }
 
   /// A reply in a thread that became an entry: into the entry's chat, with

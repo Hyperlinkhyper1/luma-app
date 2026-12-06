@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../app/widgets.dart';
@@ -13,8 +14,11 @@ import '../team_clipboard_models.dart';
 import '../team_discord_models.dart';
 import 'team_clipboard_style.dart';
 
+part 'team_discord_page_editors.dart';
+
 /// The Team Clipboard's Discord tab: link the team's bot, then manage its
-/// automod, auto replies and tracked forums. The bot runs on the luma server; this page
+/// automod, spam filter, auto replies, tracked forums, board updates and
+/// scheduled messages. The bot runs on the luma server; this page
 /// only reads and saves its settings. Everyone on the team sees it, and only
 /// leads get the controls.
 class TeamDiscordPage extends StatefulWidget {
@@ -101,13 +105,62 @@ class _TeamDiscordPageState extends State<TeamDiscordPage> {
   Future<void> _saveTrackers(List<TeamForumTracker> rules) =>
       _apply((api) => api.saveDiscord(trackers: rules));
 
+  Future<void> _saveSpam(List<TeamSpamRule> rules) =>
+      _apply((api) => api.saveDiscord(spam: rules));
+
+  Future<void> _saveAnnouncers(List<TeamAnnouncer> rules) =>
+      _apply((api) => api.saveDiscord(announcers: rules));
+
+  Future<void> _saveSchedules(List<TeamSchedule> rules) =>
+      _apply((api) => api.saveDiscord(schedules: rules));
+
   Future<void> _setPlugin(_Section plugin, bool on) => _apply(
     (api) => switch (plugin) {
       _Section.automod => api.saveDiscord(automodOn: on),
       _Section.forums => api.saveDiscord(forumsOn: on),
+      _Section.spam => api.saveDiscord(spamOn: on),
+      _Section.announce => api.saveDiscord(announceOn: on),
+      _Section.schedule => api.saveDiscord(scheduleOn: on),
       _ => api.saveDiscord(repliesOn: on),
     },
   );
+
+  /// A plugin's page: its header with the on switch, then its rules.
+  Widget _pluginPage(
+    BuildContext context,
+    TeamDiscordState state, {
+    required _Section section,
+    required String empty,
+    required VoidCallback onAdd,
+    required List<Widget> tiles,
+  }) {
+    final t = L.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _PluginHeader(
+          section: section,
+          hint: _sectionHint(t, section),
+          on: _pluginOn(state, section),
+          lead: state.canManage,
+          busy: _busy,
+          onBack: () => _go(_Section.plugins),
+          onToggle: (on) => _setPlugin(section, on),
+        ),
+        const SizedBox(height: 20),
+        _RulesCard(
+          key: ValueKey('team-discord-${section.name}'),
+          icon: Icons.rule_rounded,
+          title: t.teamDiscordRules,
+          empty: empty,
+          lead: state.canManage,
+          busy: _busy,
+          onAdd: onAdd,
+          tiles: tiles,
+        ),
+      ],
+    );
+  }
 
   void _go(_Section section) => setState(() => _section = section);
 
@@ -380,6 +433,121 @@ class _TeamDiscordPageState extends State<TeamDiscordPage> {
             ),
           ],
         );
+      case _Section.spam:
+        return _pluginPage(
+          context,
+          state,
+          section: _Section.spam,
+          empty: t.teamDiscordNoSpam,
+          onAdd: () async {
+            final rule = await _editSpam(context, null);
+            if (rule != null) await _saveSpam([...state.spam, rule]);
+          },
+          tiles: [
+            for (final (i, rule) in state.spam.indexed)
+              _RuleTile(
+                words: [_spamCheckLabel(t, rule.check)],
+                summary: _spamSummary(t, rule),
+                enabled: rule.enabled,
+                lead: lead,
+                busy: _busy,
+                onEnabled: (on) => _saveSpam([
+                  for (final r in state.spam)
+                    r == rule ? r.copyWith(enabled: on) : r,
+                ]),
+                onEdit: () async {
+                  final edited = await _editSpam(context, rule);
+                  if (edited != null) {
+                    await _saveSpam([...state.spam]..[i] = edited);
+                  }
+                },
+                onDelete: () => _saveSpam([...state.spam]..removeAt(i)),
+              ),
+          ],
+        );
+      case _Section.announce:
+        return _pluginPage(
+          context,
+          state,
+          section: _Section.announce,
+          empty: t.teamDiscordNoAnnouncers,
+          onAdd: () async {
+            final rule = await _editAnnouncer(context, state, null);
+            if (rule != null) {
+              await _saveAnnouncers([...state.announcers, rule]);
+            }
+          },
+          tiles: [
+            for (final (i, rule) in state.announcers.indexed)
+              _RuleTile(
+                words: [
+                  '#${_channelName(state, rule.channelId, rule.channelName)}',
+                  for (final e in TeamBoardEvent.values)
+                    if (rule.events.contains(e)) _boardEventLabel(t, e),
+                ],
+                summary: rule.kinds.isEmpty
+                    ? t.teamDiscordAllKinds
+                    : [
+                        for (final k in TeamEntryKind.values)
+                          if (rule.kinds.contains(k)) teamKindLabel(t, k),
+                      ].join(' · '),
+                enabled: rule.enabled,
+                lead: lead,
+                busy: _busy,
+                onEnabled: (on) => _saveAnnouncers([
+                  for (final r in state.announcers)
+                    r == rule ? r.copyWith(enabled: on) : r,
+                ]),
+                onEdit: () async {
+                  final edited = await _editAnnouncer(context, state, rule);
+                  if (edited != null) {
+                    await _saveAnnouncers([...state.announcers]..[i] = edited);
+                  }
+                },
+                onDelete: () =>
+                    _saveAnnouncers([...state.announcers]..removeAt(i)),
+              ),
+          ],
+        );
+      case _Section.schedule:
+        return _pluginPage(
+          context,
+          state,
+          section: _Section.schedule,
+          empty: t.teamDiscordNoSchedules,
+          onAdd: () async {
+            final rule = await _editSchedule(context, state, null);
+            if (rule != null) {
+              await _saveSchedules([...state.schedules, rule]);
+            }
+          },
+          tiles: [
+            for (final (i, rule) in state.schedules.indexed)
+              _RuleTile(
+                words: [
+                  '#${_channelName(state, rule.channelId, rule.channelName)}',
+                  _scheduleDays(context, rule.days),
+                  _scheduleTime(context, rule),
+                ],
+                summary: rule.message,
+                enabled: rule.enabled,
+                lead: lead,
+                busy: _busy,
+                onEnabled: (on) => _saveSchedules([
+                  for (final r in state.schedules)
+                    r == rule ? r.copyWith(enabled: on) : r,
+                ]),
+                onEdit: () async {
+                  final edited = await _editSchedule(context, state, rule);
+                  if (edited != null) {
+                    await _saveSchedules([...state.schedules]..[i] = edited);
+                  }
+                },
+                onDelete: () =>
+                    _saveSchedules([...state.schedules]..removeAt(i)),
+              ),
+          ],
+        );
       case _Section.bot:
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -408,26 +576,61 @@ class _TeamDiscordPageState extends State<TeamDiscordPage> {
 
 /// Where the Discord tab is: the plugin grid, one plugin, the bot's own
 /// settings, its activity or what it costs the server.
-enum _Section { plugins, automod, replies, forums, bot, activity, usage }
+enum _Section {
+  plugins,
+  automod,
+  spam,
+  replies,
+  forums,
+  announce,
+  schedule,
+  bot,
+  activity,
+  usage,
+}
 
-bool _isPlugin(_Section s) =>
-    s == _Section.automod || s == _Section.replies || s == _Section.forums;
+/// The plugin cards, in the groups the overview and sidebar show them in.
+const _essentials = [
+  _Section.automod,
+  _Section.spam,
+  _Section.replies,
+  _Section.forums,
+];
+const _utilities = [_Section.announce, _Section.schedule];
+
+bool _isPlugin(_Section s) => _essentials.contains(s) || _utilities.contains(s);
 
 String _sectionLabel(L t, _Section s) => switch (s) {
   _Section.plugins => t.teamDiscordPlugins,
   _Section.automod => t.teamDiscordAutomodTitle,
+  _Section.spam => t.teamDiscordSpamTitle,
   _Section.replies => t.teamDiscordRepliesTitle,
   _Section.forums => t.teamDiscordForumsTitle,
+  _Section.announce => t.teamDiscordBoardUpdatesTitle,
+  _Section.schedule => t.teamDiscordSchedulesTitle,
   _Section.bot => t.teamDiscordBotSettings,
   _Section.activity => t.teamDiscordActivity,
   _Section.usage => t.teamDiscordUsage,
 };
 
+String _sectionHint(L t, _Section s) => switch (s) {
+  _Section.automod => t.teamDiscordAutomodHint,
+  _Section.spam => t.teamDiscordSpamHint,
+  _Section.replies => t.teamDiscordRepliesHint,
+  _Section.forums => t.teamDiscordForumsHint,
+  _Section.announce => t.teamDiscordBoardUpdatesHint,
+  _Section.schedule => t.teamDiscordSchedulesHint,
+  _ => '',
+};
+
 IconData _sectionIcon(_Section s) => switch (s) {
   _Section.plugins => Icons.grid_view_rounded,
   _Section.automod => Icons.shield_rounded,
+  _Section.spam => Icons.block_rounded,
   _Section.replies => Icons.quickreply_rounded,
   _Section.forums => Icons.forum_rounded,
+  _Section.announce => Icons.campaign_rounded,
+  _Section.schedule => Icons.schedule_rounded,
   _Section.bot => Icons.settings_rounded,
   _Section.activity => Icons.history_rounded,
   _Section.usage => Icons.monitor_heart_outlined,
@@ -436,8 +639,83 @@ IconData _sectionIcon(_Section s) => switch (s) {
 bool _pluginOn(TeamDiscordState state, _Section s) => switch (s) {
   _Section.automod => state.automodOn,
   _Section.forums => state.forumsOn,
+  _Section.spam => state.spamOn,
+  _Section.announce => state.announceOn,
+  _Section.schedule => state.scheduleOn,
   _ => state.repliesOn,
 };
+
+int _ruleCount(TeamDiscordState state, _Section s) => switch (s) {
+  _Section.automod => state.automod.length,
+  _Section.spam => state.spam.length,
+  _Section.replies => state.replies.length,
+  _Section.forums => state.trackers.length,
+  _Section.announce => state.announcers.length,
+  _Section.schedule => state.schedules.length,
+  _ => 0,
+};
+
+/// A channel's name as the bot sees it now, or as it was saved.
+String _channelName(TeamDiscordState state, String id, String saved) =>
+    state.channels.where((c) => c.id == id).firstOrNull?.name ?? saved;
+
+String _spamCheckLabel(L t, TeamSpamCheck check) => switch (check) {
+  TeamSpamCheck.invites => t.teamDiscordSpamInvites,
+  TeamSpamCheck.links => t.teamDiscordSpamLinks,
+  TeamSpamCheck.mentions => t.teamDiscordSpamMentions,
+  TeamSpamCheck.caps => t.teamDiscordSpamCaps,
+  TeamSpamCheck.flood => t.teamDiscordSpamFlood,
+  TeamSpamCheck.repeat => t.teamDiscordSpamRepeat,
+};
+
+/// What [check] removes, with [limit] filled in.
+String _spamCheckHint(L t, TeamSpamCheck check, int limit) => switch (check) {
+  TeamSpamCheck.invites => t.teamDiscordSpamInvitesHint,
+  TeamSpamCheck.links => t.teamDiscordSpamLinksHint,
+  TeamSpamCheck.mentions => t.teamDiscordSpamMentionsHint(limit),
+  TeamSpamCheck.caps => t.teamDiscordSpamCapsHint(limit),
+  TeamSpamCheck.flood => t.teamDiscordSpamFloodHint(limit),
+  TeamSpamCheck.repeat => t.teamDiscordSpamRepeatHint(limit),
+};
+
+String _spamSummary(L t, TeamSpamRule rule) => [
+  _spamCheckHint(t, rule.check, rule.limit),
+  if (rule.check == TeamSpamCheck.links)
+    t.teamDiscordAllowCount(rule.allow.length),
+  if (rule.warn.isNotEmpty) t.teamDiscordWarns,
+  if (rule.timeoutMinutes > 0)
+    t.teamDiscordTimeoutShort(_durationLabel(t, rule.timeoutMinutes)),
+].join(' · ');
+
+String _boardEventLabel(L t, TeamBoardEvent e) => switch (e) {
+  TeamBoardEvent.created => t.teamDiscordEventNew,
+  TeamBoardEvent.claimed => t.teamDiscordEventClaimed,
+  TeamBoardEvent.done => t.teamDiscordEventDone,
+  TeamBoardEvent.added => t.teamDiscordEventAdded,
+  TeamBoardEvent.closed => t.teamDiscordEventClosed,
+};
+
+/// "Mon" for 1 through "Sun" for 7, in the app's language.
+String _weekdayShort(BuildContext context, int weekday) => DateFormat.E(
+  Localizations.localeOf(context).toString(),
+).format(DateTime(2024, 1, weekday));
+
+String _scheduleDays(BuildContext context, Set<int> days) {
+  if (days.length == 7) return L.of(context).teamDiscordEveryDay;
+  return [
+    for (var d = 1; d <= 7; d++)
+      if (days.contains(d)) _weekdayShort(context, d),
+  ].join(', ');
+}
+
+/// When [rule] posts, on this device's clock.
+String _scheduleTime(BuildContext context, TeamSchedule rule) {
+  final minute = rule.minuteOn(DateTime.now().timeZoneOffset.inMinutes);
+  return MaterialLocalizations.of(context).formatTimeOfDay(
+    TimeOfDay(hour: minute ~/ 60, minute: minute % 60),
+    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+  );
+}
 
 /// A tracked forum's name as the bot sees it now, or as it was saved.
 String _forumName(TeamDiscordState state, TeamForumTracker rule) =>
@@ -707,21 +985,24 @@ class _Sidebar extends StatelessWidget {
           item(_Section.bot),
           item(_Section.activity),
           item(_Section.usage),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 18, 12, 8),
-            child: Text(
-              t.teamDiscordEssentials.toUpperCase(),
-              style: TextStyle(
-                color: luma.textPrimary,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.9,
+          for (final (title, group) in [
+            (t.teamDiscordEssentials, _essentials),
+            (t.teamDiscordUtilities, _utilities),
+          ]) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 18, 12, 8),
+              child: Text(
+                title.toUpperCase(),
+                style: TextStyle(
+                  color: luma.textPrimary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.9,
+                ),
               ),
             ),
-          ),
-          item(_Section.automod, nested: true),
-          item(_Section.replies, nested: true),
-          item(_Section.forums, nested: true),
+            for (final s in group) item(s, nested: true),
+          ],
         ],
       ),
     );
@@ -749,11 +1030,55 @@ class _PluginsOverview extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = L.of(context);
     final luma = context.luma;
-    final plugins = [
-      (_Section.automod, t.teamDiscordAutomodHint, state.automod.length),
-      (_Section.replies, t.teamDiscordRepliesHint, state.replies.length),
-      (_Section.forums, t.teamDiscordForumsHint, state.trackers.length),
-    ];
+    Widget heading(String title) => Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        padding: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: luma.textSecondary, width: 1.5),
+          ),
+        ),
+        child: Text(
+          title,
+          style: TextStyle(
+            color: luma.textPrimary,
+            fontSize: 19,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+    Widget grid(List<_Section> plugins) => LayoutBuilder(
+      builder: (context, box) {
+        const gap = 20.0;
+        final columns = ((box.maxWidth + gap) / (300 + gap)).floor().clamp(
+          1,
+          4,
+        );
+        final width = (box.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final section in plugins)
+              SizedBox(
+                width: width,
+                child: _PluginCard(
+                  section: section,
+                  hint: _sectionHint(t, section),
+                  ruleCount: _ruleCount(state, section),
+                  on: _pluginOn(state, section),
+                  lead: state.canManage,
+                  busy: busy,
+                  onOpen: () => onOpen(section),
+                  onEnable: () => onEnable(section),
+                ),
+              ),
+          ],
+        );
+      },
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -792,56 +1117,13 @@ class _PluginsOverview extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 28),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Container(
-            padding: const EdgeInsets.only(bottom: 10),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: luma.textSecondary, width: 1.5),
-              ),
-            ),
-            child: Text(
-              t.teamDiscordEssentials,
-              style: TextStyle(
-                color: luma.textPrimary,
-                fontSize: 19,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ),
+        heading(t.teamDiscordEssentials),
         const SizedBox(height: 22),
-        LayoutBuilder(
-          builder: (context, box) {
-            const gap = 20.0;
-            final columns = ((box.maxWidth + gap) / (300 + gap)).floor().clamp(
-              1,
-              4,
-            );
-            final width = (box.maxWidth - gap * (columns - 1)) / columns;
-            return Wrap(
-              spacing: gap,
-              runSpacing: gap,
-              children: [
-                for (final (section, hint, count) in plugins)
-                  SizedBox(
-                    width: width,
-                    child: _PluginCard(
-                      section: section,
-                      hint: hint,
-                      ruleCount: count,
-                      on: _pluginOn(state, section),
-                      lead: state.canManage,
-                      busy: busy,
-                      onOpen: () => onOpen(section),
-                      onEnable: () => onEnable(section),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
+        grid(_essentials),
+        const SizedBox(height: 36),
+        heading(t.teamDiscordUtilities),
+        const SizedBox(height: 22),
+        grid(_utilities),
       ],
     );
   }
@@ -1610,16 +1892,22 @@ class _ActivityCard extends StatelessWidget {
                     Icon(
                       switch (e.kind) {
                         'automod' => Icons.shield_outlined,
+                        'spam' => Icons.block_rounded,
                         'reply' => Icons.quickreply_outlined,
                         'forum' => Icons.forum_outlined,
                         'forum_done' => Icons.task_alt_rounded,
+                        'board' => Icons.campaign_outlined,
+                        'schedule' => Icons.schedule_rounded,
                         'error' => Icons.error_outline_rounded,
                         _ => Icons.info_outline_rounded,
                       },
                       size: 16,
                       color: switch (e.kind) {
-                        'automod' => luma.warning,
-                        'reply' || 'forum' => luma.accent,
+                        'automod' || 'spam' => luma.warning,
+                        'reply' ||
+                        'forum' ||
+                        'board' ||
+                        'schedule' => luma.accent,
                         'forum_done' => luma.success,
                         'error' => luma.danger,
                         _ => luma.textMuted,
@@ -1637,6 +1925,9 @@ class _ActivityCard extends StatelessWidget {
                             'reply' => t.teamDiscordLogReply(e.user, e.detail),
                             'forum' => t.teamDiscordLogForum(e.user, e.detail),
                             'forum_done' => t.teamDiscordLogForumDone(e.detail),
+                            'spam' => t.teamDiscordLogSpam(e.user, e.detail),
+                            'board' => t.teamDiscordLogBoard(e.detail),
+                            'schedule' => t.teamDiscordLogSchedule(e.detail),
                             _ => e.detail,
                           },
                           if (e.channel.isNotEmpty) '#${e.channel}',

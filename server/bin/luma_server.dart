@@ -61,6 +61,7 @@ Future<void> main() async {
       cs2OfflineStore: cs2OfflineStore);
 
   api.startAiPriceWatch();
+  await api.startAssistantRoutines();
   api.teamDiscord.start();
   api.teamLibrary.start();
   await api.resumeBenchmarkBatches();
@@ -97,6 +98,7 @@ Future<void> main() async {
   ProcessSignal.sigint.watch().listen((_) async {
     stdout.writeln('[luma] shutting down...');
     cs2OfflineScheduler.dispose();
+    api.stopAssistantRoutines();
     await server.close();
     await store.userTraffic.flush();
     exit(0);
@@ -104,6 +106,7 @@ Future<void> main() async {
   if (!Platform.isWindows) {
     ProcessSignal.sigterm.watch().listen((_) async {
       cs2OfflineScheduler.dispose();
+      api.stopAssistantRoutines();
       await server.close();
       await store.userTraffic.flush();
       exit(0);

@@ -54,6 +54,7 @@ const kBenchmarkPrompts = <String, ({String label, String prompt})>{
   'butterfly_knife': (label: 'Butterfly Knife', prompt: _butterflyKnife),
   'weapon_skin': (label: 'Weapon Skin', prompt: _weaponSkin),
   'motherboard_pcb': (label: 'Motherboard PCB', prompt: _motherboardPcb),
+  'lego_scene': (label: 'LEGO Scene', prompt: _legoScene),
   'website_landing_page': (
     label: 'Website landing page',
     prompt: _websiteLandingPage
@@ -4133,4 +4134,245 @@ QUALITY BAR
 - If WebGL is unavailable, show a clear message instead of a blank page.
 - Keep the UI compact and legible; it must not cover the board. Provide a
   way to hide it.
+''';
+
+const _legoScene = r'''
+# LEGO SCENE BENCHMARK — THE BIGGEST, MOST ALIVE BRICK-BUILT DIORAMA YOU CAN MAKE
+
+Build a huge LEGO-style diorama in 3D as a single HTML page: a scene of
+your own choosing, made entirely of plastic bricks, with working
+mechanisms and minifigures going about their lives in it.
+
+This is a visual, scale and animation benchmark. Every model gets the same
+brief and the pages are compared side by side. The theme is completely up
+to you — that choice is part of what is judged. The judges ask four
+things: does it look like a real, expensive brick build photographed on a
+table; how much detail and building skill is in it; how big is it; and how
+alive is it.
+
+''' +
+    _threeLibraries +
+    r'''
+
+==================================================
+YOUR SCENE
+==================================================
+
+Pick ONE big idea and commit to it: a harbour town, a medieval castle under
+siege, a moon base, a theme park, a ski resort, a pirate cove, a busy city
+block with a train station, a jungle temple dig, a space port, a fire
+station on a call-out — or anything else. Ambition counts: a scene with
+several connected areas that tell a story beats one building on a green
+plate.
+
+Keep it ORIGINAL:
+
+- no licensed worlds or characters (no film, game, comic or TV
+  franchises), no real people
+- no real brand names or logos anywhere — that includes the LEGO logo:
+  leave the studs blank or emboss a short word of your own invention
+- invent a name for your set and a four- or five-digit set number, and
+  show both in the UI like the label on a set box
+
+==================================================
+SIZE — AS BIG AS YOU CAN MAKE IT
+==================================================
+
+Bigger is better, as long as it stays smooth and detailed. Minimums:
+
+- a footprint of at least 96 × 96 studs (nine 32 × 32 baseplates); a
+  bigger table is better
+- at least 10,000 placed pieces; 25,000+ is a strong result
+- several distinct zones (at least five), each with a name
+- real height: at least one structure taller than 40 bricks (a tower,
+  a lighthouse, a rocket on its pad, a mountain, a crane)
+- no empty filler: every baseplate has something on it — roads, paths,
+  water, gardens, rocks, rubble, crowds
+
+Count honestly. The UI shows a live piece count, minifigure count and
+mechanism count, computed from the parts actually placed in the scene,
+never a typed-in number. Expose the same figures as
+
+```js
+window.BRICK_STATS = { pieces, partTypes, colours, minifigures,
+                       mechanisms, footprint: [studsX, studsZ], zones: [...] }
+```
+
+so a judge can check them from the console. Pieces inside an instanced mesh
+count one each; a stud on a brick is part of that brick, not a piece.
+
+Performance at this size is part of the test: one InstancedMesh per part
+geometry (and per colour or with instance colours), shared materials,
+studs drawn as instances or merged per static chunk, frustum culling, and
+cheaper studs or no studs far from the camera. Animated parts stay
+separate so they can move.
+
+==================================================
+THE BRICKS — IT MUST LOOK LIKE REAL PLASTIC
+==================================================
+
+Use real system proportions. Unit: 1 stud pitch = 8 mm.
+
+- brick height 9.6 mm, plate 3.2 mm (three plates = one brick)
+- studs 4.8 mm across and 1.7 mm high, on every uncovered top surface
+- every part sits on the stud grid, with a hairline gap (about 0.1 mm a
+  side) and a tiny bevel on the edges, so the seams between bricks read
+  in the light — a wall must show its individual bricks
+- hollow undersides with tubes where a camera can see under a part
+  (overhangs, roofs, the underside of a bridge)
+
+Build from a real part library — at least 30 different part types, for
+example: bricks 1×1 to 2×8, plates, tiles (smooth, no studs), jumper
+plates, slopes (18°, 33°, 45°, inverted, curved), arches, round bricks and
+cones, dishes, window and door frames with glass, fences and railings,
+hinges, brackets, lamp posts, flowers, leaves and tree parts, rock panels,
+wheels with tyres, Technic beams, axles and gears for the mechanisms,
+transparent studs and tiles for lights.
+
+Use a real brick colour palette — bright red, blue, yellow, white, black,
+light and dark bluish grey, reddish brown, tan, dark tan, green, dark
+green, sand green, medium azure, orange, lime, and transparent clear,
+blue, red, yellow and orange — not arbitrary RGB values. At least 15
+colours in use.
+
+Material: glossy ABS plastic — MeshPhysicalMaterial with a clearcoat,
+subtle roughness variation, crisp highlights on the stud edges;
+transparent parts use transmission and refract what is behind them.
+Reflections come from an environment map generated in code (PMREM of
+RoomEnvironment or your own procedural studio).
+
+Build it like a real builder would:
+
+- it must be buildable: every part rests on studs or is attached by a
+  real connection (hinge, bracket, axle, clip); nothing floats and no two
+  parts overlap
+- walls use a running bond (bricks overlap the joint below), not stacked
+  columns of 1×1s
+- show advanced techniques: SNOT (studs not on top) for sideways detail,
+  half-stud offsets with jumper plates, angled walls on hinges, tiled
+  floors and roads, greebling on machines and rooftops
+- interiors: at least three buildings are furnished inside, visible
+  through windows, an open back or a roof you can lift off
+- brick-built nature: trees from leaf parts, layered rock with slopes,
+  water as transparent blue tiles over a darker base, fire as transparent
+  orange flame parts, smoke as puffs of round white plates
+
+==================================================
+MINIFIGURES — A CROWD WITH SOMEWHERE TO BE
+==================================================
+
+At least 40 minifigures (more is better), in at least 10 different roles
+or outfits that fit your scene.
+
+Each one built like the real figure: a cylindrical head with a stud on
+top and a printed face (CanvasTexture, varied expressions), hair, a hat or
+a helmet as a separate piece, a tapered torso with printed clothing, arms
+that rotate at the shoulders, C-shaped hands that rotate at the wrists, a
+hip piece, and two legs that swing as solid blocks — minifigures have no
+knees. About 4 bricks tall in total.
+
+They move the way minifigures move:
+
+- walking is a stiff alternating leg swing with arms swinging opposite,
+  and a slight bob — never a figure sliding along with its legs still
+- sitting puts the legs at 90° (benches, vehicles, rides, desks)
+- they hold things in their hands: tools, cups, flags, brooms, briefcases
+
+And they behave with purpose, not at random:
+
+- every figure has a schedule or a job and walks to it along paths and
+  pavements on a navigation graph — through doors, up stairs and ramps,
+  across bridges — never through walls, water or each other
+- they work at their jobs (a baker at the oven, a builder carrying a
+  brick to a site, a guard on patrol, a scientist at a console), queue for
+  rides or shops, sit and chat, wave at each other, react when something
+  happens near them
+- some of them operate or ride the mechanisms: a driver in a vehicle, a
+  crane operator in the cab, passengers on a ride or a train
+- click a minifigure to follow it; a small card shows its name, its role
+  and what it is doing right now
+
+==================================================
+ANIMATED PARTS — AT LEAST EIGHT MECHANISMS
+==================================================
+
+The build has at least eight different animated mechanisms that fit your
+theme, each built from bricks and moving on its own pivots, axles,
+hinges or tracks. For example: a train on a brick-built track loop, a
+crane lifting a load, a drawbridge or a portcullis, a windmill or a water
+wheel, a Ferris wheel or a carousel, a rotating radar dish, a lift, a
+rocket launch, a ship rocking at a quay, cars and buses driving the
+roads and stopping at traffic lights, a fountain or a waterfall.
+
+- moving parts turn about the right axis and never pass through
+  anything; where gears drive something, the gears turn too, at the
+  ratio their tooth counts give
+- vehicles have turning wheels and follow their road or track, and
+  stop for each other and for minifigures crossing
+- at least one mechanism the user can trigger with a button (launch the
+  rocket, raise the bridge, fire the cannon, dispatch the train), with a
+  short sequence that the minifigures around it react to
+- a day / night cycle: at night windows, lamp posts, vehicle lights and
+  transparent light parts glow, and the minifigures' routines change
+  (some go home, others go out)
+
+==================================================
+PRESENTATION, CAMERA AND UI
+==================================================
+
+- BUILD-UP INTRO: the page opens with the scene assembling itself —
+  pieces dropping onto the baseplates layer by layer with a soft click —
+  over no more than 6 seconds, then the minifigures come out and the
+  mechanisms start. A REBUILD button plays it again; a SKIP button jumps
+  to the finished scene.
+- Light it like toy photography: a warm key light with soft real-time
+  shadows, ambient occlusion so the seams and the gaps between studs read
+  (SSAO from the addons is fine), a subtle tilt-shift / depth-of-field
+  mode for the miniature look.
+- Cameras: free orbit, zoom and pan over the whole table; a preset per
+  zone; OVERVIEW; FOLLOW (a minifigure or a vehicle); MINIFIG EYE (first
+  person from the head of a figure as it walks its route).
+- UI: the set name and number, the live counts, a zone list (click to fly
+  there), time controls (pause, 1×, 3×), a day / night slider, the
+  mechanism triggers, a stop-motion toggle that steps the animation at
+  12 fps like a brick film, and a button to hide the UI.
+- Sound (Web Audio, synthesised): brick clicks during the build-up, an
+  ambient bed that fits the theme, a sound for each triggered mechanism.
+  Start audio on the first user interaction; offer a mute toggle.
+
+==================================================
+HOW IT IS JUDGED
+==================================================
+
+- 30 — looks: reads as real plastic bricks under real light; colour
+  palette; composition; the screenshot you would put on the box
+- 25 — detail and building skill: part variety, techniques, interiors,
+  nothing floating or overlapping, no lazy filler
+- 15 — size: footprint, piece count, height, number of zones
+- 15 — minifigures: proportions, walk, purposeful behaviour, no clipping
+- 15 — mechanisms: number, variety, mechanical correctness, the triggered
+  sequence
+
+What fails: coloured boxes without studs or seams, one small build on an
+empty plate, figures sliding with frozen legs or walking through walls,
+a piece count that does not match the scene, licensed characters or
+logos.
+
+==================================================
+QUALITY BAR
+==================================================
+
+- No placeholders, TODOs, "coming soon" buttons or dead controls. Every
+  control on screen does what its label says.
+- The scene starts on its own within a few seconds of opening, with a
+  short loading state while it builds its geometry — never a page stuck
+  on "Loading".
+- It fills the window and handles resizes. Clamp the device pixel ratio
+  (at most 2).
+- Aim for a steady 60 fps on a mid-range laptop GPU and never below 30,
+  however big the scene is. Generate the geometry in chunks so the page
+  stays responsive while it loads.
+- If WebGL is unavailable, show a clear message instead of a blank page.
+- Keep the UI compact and legible over the 3D view; it must not cover the
+  scene. Provide a way to hide it.
 ''';

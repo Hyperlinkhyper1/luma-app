@@ -185,6 +185,64 @@ void main() {
       );
     });
 
+    test('flags wrapping and literal markup on the affected slides', () {
+      final doc = OfficeDocument(OfficeKind.pptx);
+      final longSubtitle = List.filled(14, 'supporting').join(' ');
+      final line = List.filled(18, 'details').join(' ');
+      final focus = doc.edit(
+        action: 'append',
+        content:
+            '# Project status\n## $longSubtitle\n'
+            '${List.filled(6, '- $line').join('\n')}\n---\n'
+            '# Chart\n- ![A chart](chart.png)',
+      );
+      expect(
+        officeQualityWarnings(doc, focus),
+        containsAll([
+          contains('subtitle of slide 0'),
+          contains('Slide 0 may overflow'),
+          contains('Slide 1 contains markup'),
+        ]),
+      );
+    });
+
+    test('checks supported column layouts for fit and structure', () {
+      final doc = OfficeDocument(OfficeKind.pptx);
+      final line = List.filled(18, 'details').join(' ');
+      final focus = doc.edit(
+        action: 'append',
+        content:
+            '<!-- layout: columns -->\n# Current and proposed\n'
+            '- Current\n${List.filled(5, '  - $line').join('\n')}\n'
+            '- Proposed\n  - Short item\n---\n'
+            '<!-- layout: columns -->\n# A missing column\n'
+            '- One heading\n  - An item',
+      );
+      expect(
+        officeQualityWarnings(doc, focus),
+        containsAll([
+          contains('column on slide 0 may overflow'),
+          contains('Slide 1 needs exactly two top-level heading bullets'),
+        ]),
+      );
+    });
+
+    test('deck review distinguishes repeated titles from staged builds', () {
+      final doc = OfficeDocument(OfficeKind.pptx);
+      expect(powerPointDeckWarnings(doc), contains(contains('no slides')));
+      doc.edit(
+        action: 'append',
+        content:
+            '# Next steps\n- Check the data\n---\n'
+            '# Next steps\n- Check the data\n- Confirm the deadline\n---\n'
+            '# Results\n- Second place\n---\n'
+            '# **Next steps**\n- Send the complete report',
+      );
+      expect(powerPointDeckWarnings(doc), [
+        contains('Slide 3 repeats the title of slide 1'),
+      ]);
+    });
+
     test('flags text numbers and formulas over empty cells in Excel', () {
       final doc = OfficeDocument(OfficeKind.xlsx);
       final focus = doc.writeCells(

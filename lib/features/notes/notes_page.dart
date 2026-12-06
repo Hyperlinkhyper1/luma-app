@@ -1,3 +1,5 @@
+import 'dart:ui' show PointMode;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -6,6 +8,7 @@ import '../../settings/settings_controller.dart';
 import '../../settings/settings_scope.dart';
 import '../../theme/luma_theme.dart';
 import 'note_ai.dart';
+import 'note_colors.dart';
 import 'note_document.dart';
 import 'note_editor.dart';
 import 'note_embeds.dart';
@@ -213,7 +216,12 @@ class _NotesPageState extends State<NotesPage> {
         );
         final newNoteIcon = const Icon(Icons.note_add_outlined, size: 19);
 
-        return CustomScrollView(
+        final dotted = CustomPaint(
+          painter: _BoardBackdropPainter(
+            dot: luma.textMuted.withValues(alpha: 0.13),
+            glow: luma.accent.withValues(alpha: 0.09),
+          ),
+          child: CustomScrollView(
           slivers: [
             SliverPadding(
               padding: EdgeInsets.fromLTRB(
@@ -232,19 +240,28 @@ class _NotesPageState extends State<NotesPage> {
                         Row(
                           children: [
                             Expanded(
-                              child: Semantics(
-                                header: true,
-                                child: Text(
-                                  t.navNotes,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineSmall
-                                      ?.copyWith(
-                                        color: luma.textPrimary,
-                                        fontSize: narrow ? 24 : 30,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Semantics(
+                                    header: true,
+                                    child: Text(
+                                      t.navNotes,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .headlineSmall
+                                          ?.copyWith(
+                                            color: luma.textPrimary,
+                                            fontSize: narrow ? 24 : 30,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                  ),
+                                  if (notes.isNotEmpty) ...[
+                                    const SizedBox(height: 6),
+                                    _BoardSummary(notes: notes),
+                                  ],
+                                ],
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -342,6 +359,7 @@ class _NotesPageState extends State<NotesPage> {
                             compact: compact,
                             onTap: () => _openNote(note),
                             onDelete: () => _repo.delete(note.id),
+                            onColor: (c) => _repo.setColor(note.id, c),
                             onToggleLine: (i) => _toggleChecklistLine(note, i),
                           ),
                         ),
@@ -351,7 +369,9 @@ class _NotesPageState extends State<NotesPage> {
                 ),
               ),
           ],
+          ),
         );
+        return dotted;
       },
     );
   }
@@ -409,6 +429,11 @@ class _MasonryGrid extends StatelessWidget {
       height += line.isEmpty ? 6 : wrapped * (compact ? 17 : 20);
     }
     if (lines.length > maxLines) height += 16;
+    if (!compact) {
+      height += 22;
+    } else if (lines.any(_checklistRegex.hasMatch)) {
+      height += 18;
+    }
     return height;
   }
 
@@ -641,6 +666,7 @@ class _NoteCard extends StatefulWidget {
     required this.note,
     required this.onTap,
     required this.onDelete,
+    required this.onColor,
     required this.onToggleLine,
     this.maxLines = maxPreviewLines,
     this.compact = false,
@@ -655,6 +681,7 @@ class _NoteCard extends StatefulWidget {
   final bool compact;
   final VoidCallback onTap;
   final VoidCallback onDelete;
+  final ValueChanged<String?> onColor;
   final ValueChanged<int> onToggleLine;
 
   @override
@@ -691,21 +718,42 @@ class _NoteCardState extends State<_NoteCard> {
         lines.single.attributes.isEmpty &&
         !_checklistRegex.hasMatch(content);
 
+    final hue = noteHue(note.color);
+    final tone = hue == null ? luma.accent : noteInk(luma, hue);
+    final tasks = lines.where((line) => line.isChecklist).length;
+    final tasksDone = lines.where((line) => line.isChecked).length;
+    final showFooter = !compact || tasks > 0;
+
     final shape = decor.cardShape();
+    final fill = hue != null
+        ? noteTint(luma, hue, hover: _hovering)
+        : _hovering
+        ? Color.lerp(luma.surface, luma.surfaceHover, 0.6)!
+        : luma.surface;
+    final edge = hue != null
+        ? Color.lerp(luma.border, hue, _hovering ? 0.7 : 0.4)!
+        : _hovering
+        ? Color.lerp(luma.border, luma.accent, 0.38)!
+        : luma.border;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 140),
+      duration: const Duration(milliseconds: 160),
+      curve: Curves.easeOutCubic,
+      transform: Matrix4.translationValues(0, _hovering ? -3 : 0, 0),
       decoration: ShapeDecoration(
-        color: _hovering
-            ? Color.lerp(luma.surface, luma.surfaceHover, 0.6)
-            : luma.surface,
+        color: fill,
         shape: decor.cardShape(
-          side: BorderSide(
-            color: _hovering
-                ? Color.lerp(luma.border, luma.accent, 0.38)!
-                : luma.border,
-            width: decor.borderWidth,
-          ),
+          side: BorderSide(color: edge, width: decor.borderWidth),
         ),
+        shadows: [
+          BoxShadow(
+            color: (hue ?? Colors.black).withValues(
+              alpha: _hovering ? 0.22 : 0.0,
+            ),
+            blurRadius: 22,
+            spreadRadius: -6,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -719,6 +767,7 @@ class _NoteCardState extends State<_NoteCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (hue != null) Container(height: 3, color: hue),
               Padding(
                 padding: compact
                     ? const EdgeInsetsDirectional.fromSTEB(10, 5, 4, 0)
@@ -729,8 +778,8 @@ class _NoteCardState extends State<_NoteCard> {
                       width: compact ? 25 : 28,
                       height: compact ? 25 : 28,
                       decoration: ShapeDecoration(
-                        color: hasChecklist
-                            ? luma.accentSubtle
+                        color: hue != null || hasChecklist
+                            ? tone.withValues(alpha: 0.2)
                             : luma.background,
                         shape: decor.buttonShape(),
                       ),
@@ -739,7 +788,9 @@ class _NoteCardState extends State<_NoteCard> {
                             ? Icons.checklist_rounded
                             : Icons.notes_rounded,
                         size: compact ? 15 : 17,
-                        color: hasChecklist ? luma.accent : luma.textSecondary,
+                        color: hue != null || hasChecklist
+                            ? tone
+                            : luma.textSecondary,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -771,6 +822,11 @@ class _NoteCardState extends State<_NoteCard> {
                       ),
                       onSelected: (action) => action(),
                       itemBuilder: (context) => [
+                        _ColorMenuEntry(
+                          selected: hue == null ? null : note.color,
+                          onPick: widget.onColor,
+                        ),
+                        const PopupMenuDivider(),
                         PopupMenuItem(
                           value: widget.onDelete,
                           child: Row(
@@ -796,18 +852,27 @@ class _NoteCardState extends State<_NoteCard> {
               if (content.isNotEmpty)
                 Padding(
                   padding: compact
-                      ? const EdgeInsets.fromLTRB(10, 3, 10, 10)
-                      : const EdgeInsets.fromLTRB(14, 5, 14, 14),
+                      ? EdgeInsets.fromLTRB(10, 3, 10, showFooter ? 6 : 10)
+                      : const EdgeInsets.fromLTRB(14, 5, 14, 10),
                   child: _NotePreview(
                     lines: lines,
                     big: bigText,
                     small: compact,
+                    tone: tone,
                     maxLines: widget.maxLines,
                     onToggleLine: widget.onToggleLine,
                   ),
                 )
               else
                 SizedBox(height: compact ? 4 : 6),
+              if (showFooter)
+                _CardFooter(
+                  updatedAt: compact ? null : note.updatedAt,
+                  tasks: tasks,
+                  tasksDone: tasksDone,
+                  tone: tone,
+                  compact: compact,
+                ),
             ],
           ),
         ),
@@ -822,6 +887,7 @@ class _NotePreview extends StatelessWidget {
   const _NotePreview({
     required this.lines,
     required this.onToggleLine,
+    required this.tone,
     this.maxLines,
     this.big = false,
     this.small = false,
@@ -829,6 +895,10 @@ class _NotePreview extends StatelessWidget {
 
   final List<NoteLine> lines;
   final ValueChanged<int> onToggleLine;
+
+  /// Colour for ticked boxes and quote bars: the card's colour, or the
+  /// theme accent on an uncoloured card.
+  final Color tone;
   final int? maxLines;
   final bool big;
   final bool small;
@@ -934,7 +1004,7 @@ class _NotePreview extends StatelessWidget {
                   ? Icons.check_box_rounded
                   : Icons.check_box_outline_blank_rounded,
               size: small ? 15 : 17,
-              color: checked ? luma.accent : luma.textSecondary,
+              color: checked ? tone : luma.textSecondary,
             ),
           ),
         ),
@@ -965,7 +1035,7 @@ class _NotePreview extends StatelessWidget {
       text = Container(
         padding: const EdgeInsets.only(left: 8),
         decoration: BoxDecoration(
-          border: Border(left: BorderSide(color: luma.accent, width: 2)),
+          border: Border(left: BorderSide(color: tone, width: 2)),
         ),
         child: text,
       );
@@ -1002,6 +1072,277 @@ class _NotePreview extends StatelessWidget {
           : null,
     );
   }
+}
+
+/// "12 notes · 3 of 9 tasks done" under the board's title.
+class _BoardSummary extends StatelessWidget {
+  const _BoardSummary({required this.notes});
+
+  final List<Note> notes;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    var tasks = 0;
+    var done = 0;
+    for (final note in notes) {
+      for (final line in note.content.split('\n')) {
+        final match = _checklistRegex.firstMatch(line);
+        if (match == null) continue;
+        tasks++;
+        if (match.group(1)!.toLowerCase() == 'x') done++;
+      }
+    }
+    final style = TextStyle(color: luma.textSecondary, fontSize: 13.5);
+    return Wrap(
+      spacing: 14,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        _SummaryChip(
+          icon: Icons.sticky_note_2_outlined,
+          label: t.notesSummaryCount(notes.length),
+          style: style,
+          color: luma.accent,
+        ),
+        if (tasks > 0)
+          _SummaryChip(
+            icon: Icons.task_alt_rounded,
+            label: t.notesSummaryTasks(done, tasks),
+            style: style,
+            color: luma.success,
+          ),
+      ],
+    );
+  }
+}
+
+class _SummaryChip extends StatelessWidget {
+  const _SummaryChip({
+    required this.icon,
+    required this.label,
+    required this.style,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final TextStyle style;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 15, color: color),
+      const SizedBox(width: 6),
+      Flexible(child: Text(label, style: style)),
+    ],
+  );
+}
+
+/// The bottom strip of a card: when it was last edited, and how far along
+/// its checklist is.
+class _CardFooter extends StatelessWidget {
+  const _CardFooter({
+    required this.updatedAt,
+    required this.tasks,
+    required this.tasksDone,
+    required this.tone,
+    required this.compact,
+  });
+
+  final DateTime? updatedAt;
+  final int tasks;
+  final int tasksDone;
+  final Color tone;
+  final bool compact;
+
+  static String ago(BuildContext context, DateTime time) {
+    final t = L.of(context);
+    final diff = DateTime.now().difference(time);
+    if (diff.inMinutes < 1) return t.commonJustNow;
+    if (diff.inHours < 1) return t.commonMinutesAgo(diff.inMinutes);
+    if (diff.inDays < 1) return t.commonHoursAgo(diff.inHours);
+    if (diff.inDays < 7) return t.commonDaysAgo(diff.inDays);
+    return MaterialLocalizations.of(context).formatShortMonthDay(time);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final muted = TextStyle(
+      color: luma.textMuted,
+      fontSize: compact ? 10.5 : 11.5,
+      fontWeight: FontWeight.w500,
+    );
+    final time = updatedAt;
+    final allDone = tasks > 0 && tasksDone == tasks;
+    return Padding(
+      padding: compact
+          ? const EdgeInsets.fromLTRB(10, 0, 10, 8)
+          : const EdgeInsets.fromLTRB(14, 0, 14, 10),
+      child: Row(
+        children: [
+          if (time != null) ...[
+            Icon(Icons.schedule_rounded, size: 12, color: luma.textMuted),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                ago(context, time),
+                style: muted,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ] else
+            const Spacer(),
+          if (tasks > 0) ...[
+            SizedBox(
+              width: compact ? 30 : 38,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: LinearProgressIndicator(
+                  value: tasksDone / tasks,
+                  minHeight: 4,
+                  color: allDone ? luma.success : tone,
+                  backgroundColor: tone.withValues(alpha: 0.16),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '$tasksDone/$tasks',
+              style: muted.copyWith(
+                color: allDone ? luma.success : luma.textSecondary,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A row of colour swatches at the top of a card's menu.
+class _ColorMenuEntry extends PopupMenuEntry<VoidCallback> {
+  const _ColorMenuEntry({required this.selected, required this.onPick});
+
+  final String? selected;
+  final ValueChanged<String?> onPick;
+
+  @override
+  double get height => 48;
+
+  @override
+  bool represents(VoidCallback? value) => false;
+
+  @override
+  State<_ColorMenuEntry> createState() => _ColorMenuEntryState();
+}
+
+class _ColorMenuEntryState extends State<_ColorMenuEntry> {
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    Widget swatch(String? key) {
+      final hue = noteHue(key);
+      final active = widget.selected == key;
+      return Tooltip(
+        message: noteColorName(t, key ?? 'none'),
+        child: Semantics(
+          button: true,
+          selected: active,
+          label: noteColorName(t, key ?? 'none'),
+          child: InkResponse(
+            key: ValueKey('note-color-${key ?? 'none'}'),
+            radius: 16,
+            onTap: () => Navigator.of(context).pop<VoidCallback>(
+              () => widget.onPick(key),
+            ),
+            child: Container(
+              width: 22,
+              height: 22,
+              margin: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: hue ?? luma.surface,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: active ? luma.textPrimary : luma.border,
+                  width: active ? 2 : 1,
+                ),
+              ),
+              child: hue == null
+                  ? Icon(
+                      Icons.format_color_reset_outlined,
+                      size: 13,
+                      color: luma.textSecondary,
+                    )
+                  : active
+                  ? const Icon(Icons.check_rounded, size: 14, color: Colors.black87)
+                  : null,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: (kNoteColors.length + 1) * 28),
+        child: Wrap(
+          children: [swatch(null), for (final key in kNoteColors.keys) swatch(key)],
+        ),
+      ),
+    );
+  }
+}
+
+/// Faint dot-grid paper behind the board, with a soft accent glow under
+/// the header so the page has some depth.
+class _BoardBackdropPainter extends CustomPainter {
+  _BoardBackdropPainter({required this.dot, required this.glow});
+
+  final Color dot;
+  final Color glow;
+
+  static const double _spacing = 22;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final glowRect = Rect.fromCenter(
+      center: Offset(size.width / 2, 0),
+      width: size.width * 1.2,
+      height: 520,
+    );
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [glow, glow.withValues(alpha: 0)],
+        ).createShader(glowRect),
+    );
+    final points = <Offset>[
+      for (var y = _spacing / 2; y < size.height; y += _spacing)
+        for (var x = _spacing / 2; x < size.width; x += _spacing) Offset(x, y),
+    ];
+    canvas.drawPoints(
+      PointMode.points,
+      points,
+      Paint()
+        ..color = dot
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BoardBackdropPainter old) =>
+      old.dot != dot || old.glow != glow;
 }
 
 class _EmptyState extends StatelessWidget {

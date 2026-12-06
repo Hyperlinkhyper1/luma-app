@@ -336,6 +336,134 @@ void main() {
     });
   });
 
+  group('handing planning back', () {
+    const prompt = 'Build a sports car.';
+    void think(ChatStreamAccumulator acc, String text) =>
+        acc.addLine('data: ${jsonEncode({
+              'choices': [
+                {
+                  'delta': {'reasoning_content': text}
+                }
+              ]
+            })}');
+    AzureContinuationPlan? handoff(String reasoning) =>
+        planAzureReasoningHandoff(
+            prompt: prompt, reasoning: reasoning, tokensPerMinute: 20000);
+
+    test('a reply that only planned is recognised, a started page is not', () {
+      final acc = ContinuedStreamAccumulator();
+      think(acc, 'Body panels first, then the wheels.');
+      _stream(acc, '', 'length', output: 17000);
+      expect(benchmarkThoughtWithoutPage(acc), isTrue);
+      expect(benchmarkNeedsContinuation(acc), isFalse);
+      expect(acc.reasoning, 'Body panels first, then the wheels.');
+      acc.restartChain();
+      _stream(acc, '<html><body>', 'length');
+      expect(benchmarkThoughtWithoutPage(acc), isFalse);
+      acc.restartChain();
+      think(acc, 'plan');
+      _stream(acc, '<html></html>', 'stop');
+      expect(benchmarkThoughtWithoutPage(acc), isFalse);
+    });
+
+    test('the accumulator keeps only the end of a long reasoning', () {
+      final acc = ChatStreamAccumulator();
+      think(acc, 'a' * 10000);
+      think(acc, 'b' * 10000);
+      expect(acc.reasoningChars, 20000);
+      expect(acc.reasoning.length, ChatStreamAccumulator.reasoningTailChars);
+      expect(acc.reasoning.endsWith('b' * 10000), isTrue);
+      acc.reset();
+      expect(acc.reasoning, isEmpty);
+    });
+
+    test('the handoff carries the notes and fits the quota', () {
+      final p = handoff('x' * 20000)!;
+      expect(p.carried, isEmpty);
+      expect(p.prompt, startsWith(prompt));
+      expect(p.prompt, contains('<<<YOUR NOTES'));
+      expect(p.prompt, contains('Start your reply immediately with <!DOCTYPE html>'));
+      expect(p.tailChars, kAzureHandoffNotesChars);
+      expect(p.quotaTokens, lessThanOrEqualTo(20000 - kAzureQuotaReserve));
+      expect(p.maxTokens, greaterThanOrEqualTo(kAzureMinContinuationTokens));
+      expect(
+          planAzureReasoningHandoff(
+              prompt: 'p' * 60000, reasoning: 'x', tokensPerMinute: 20000),
+          isNull);
+    });
+
+    test('a handoff that writes the page ends the chain complete', () async {
+      final acc = ContinuedStreamAccumulator();
+      var sent = 0;
+      final prompts = <String>[];
+      await runBenchmarkContinuations<int>(
+        acc,
+        () async {
+          if (sent == 0) {
+            think(acc, 'Use a low wedge body and four torus wheels.');
+            _stream(acc, '', 'length', output: 17000);
+          } else {
+            _stream(acc, '<!DOCTYPE html><html><body>car</body></html>', 'stop');
+          }
+          sent++;
+          return 200;
+        },
+        succeeded: (r) => r == 200,
+        canContinue: () => true,
+        plan: (w) => null,
+        handoff: handoff,
+        beforeContinue: (p, n) async {
+          prompts.add(p.prompt);
+          return true;
+        },
+      );
+      expect(sent, 2);
+      expect(prompts.single, contains('four torus wheels'));
+      expect(benchmarkHtmlComplete(extractBenchmarkHtml(acc.content)!), isTrue);
+      expect(benchmarkThoughtWithoutPage(acc), isFalse);
+    });
+
+    test('a model that keeps planning gets two handoffs, then stops', () async {
+      final acc = ContinuedStreamAccumulator();
+      var sent = 0;
+      await runBenchmarkContinuations<int>(
+        acc,
+        () async {
+          think(acc, 'still planning $sent');
+          _stream(acc, '', 'length', output: 17000);
+          sent++;
+          return 200;
+        },
+        succeeded: (r) => r == 200,
+        canContinue: () => true,
+        plan: (w) => null,
+        handoff: handoff,
+        beforeContinue: (_, __) async => true,
+      );
+      expect(sent, 1 + kAzureMaxReasoningHandoffs);
+      expect(benchmarkThoughtWithoutPage(acc), isTrue);
+    });
+
+    test('without a handoff a planning-only reply is left alone', () async {
+      final acc = ContinuedStreamAccumulator();
+      var sent = 0;
+      await runBenchmarkContinuations<int>(
+        acc,
+        () async {
+          think(acc, 'planning');
+          _stream(acc, '', 'length');
+          sent++;
+          return 200;
+        },
+        succeeded: (r) => r == 200,
+        canContinue: () => true,
+        plan: (w) => null,
+        beforeContinue: (_, __) async => true,
+      );
+      expect(sent, 1);
+    });
+  });
+
   group('the accumulator', () {
     test('keeps earlier pieces across a reset of the current one', () {
       final acc = ContinuedStreamAccumulator();
@@ -348,6 +476,147 @@ void main() {
       expect(acc.content, '<html>\n');
       acc.restartChain();
       expect(acc.content, isEmpty);
+    });
+
+    test('carrying a piece keeps its reasoning for the summary', () {
+      final acc = ContinuedStreamAccumulator();
+      acc.addLine('data: ${jsonEncode({
+            'choices': [
+              {
+                'delta': {'reasoning_content': 'Roof first, then lanterns.'}
+              }
+            ]
+          })}');
+      _stream(acc, '<html>\n', 'length');
+      acc.carry(acc.content);
+      expect(acc.reasoning, 'Roof first, then lanterns.');
+      acc.reset();
+      expect(acc.reasoning, isEmpty);
+    });
+  });
+
+  group('compacting earlier thinking', () {
+    test('the summary request carries the earlier summary and the reasoning',
+        () {
+      final prompt = benchmarkThoughtSummaryPrompt(
+          '- five-tier pagoda', 'x' * 20000 + '\nUse instanced lanterns.');
+      expect(prompt, contains('<<<EARLIER SUMMARY\n- five-tier pagoda'));
+      expect(prompt, contains('Use instanced lanterns.'));
+      expect(prompt.length, lessThan(kBenchmarkThoughtInputChars + 2000));
+      expect(benchmarkThoughtSummaryPrompt('', 'plan'),
+          isNot(contains('EARLIER SUMMARY')));
+    });
+
+    test('a written summary is cleaned and capped', () {
+      expect(
+          cleanBenchmarkThoughtSummary(
+              '<think>hmm</think>```markdown\n- roof\n- lanterns\n```'),
+          '- roof\n- lanterns');
+      expect(cleanBenchmarkThoughtSummary('  '), isEmpty);
+      expect(cleanBenchmarkThoughtSummary('y' * 9000).length,
+          kBenchmarkThoughtSummaryChars);
+    });
+
+    test('without a summary the squeezed reasoning tail is kept', () {
+      final notes = compactBenchmarkThoughts(
+          '- earlier', 'old ' * 3000 + '\n\n\n   newest   decision');
+      expect(notes, startsWith('- earlier\n'));
+      expect(notes, endsWith('newest decision'));
+      expect(notes.length, lessThanOrEqualTo(kBenchmarkThoughtSummaryChars));
+      expect(compactBenchmarkThoughts('', ''), isEmpty);
+    });
+
+    test('compact attempts ask to finish shorter, not to start over', () {
+      expect(benchmarkContinueGuidance(0), isEmpty);
+      expect(benchmarkContinueGuidance(1), contains('compactly'));
+      expect(benchmarkContinueGuidance(2), contains('last chance'));
+      expect(benchmarkContinueGuidance(0, overthought: true),
+          contains('planning brief'));
+    });
+  });
+
+  group('continuing past the model\'s own output limit', () {
+    final written = '<!doctype html><html><script>\n'
+        'function buildRoof() {}\n${_lines('g', 2000)}\n';
+
+    test('a plan with no quota keeps the page and carries the notes', () {
+      final plan = planAzureContinuation(
+        prompt: 'Build a pagoda.',
+        written: written,
+        maxTokens: 64000,
+        notes: '- roof has five tiers',
+        guidance: benchmarkContinueGuidance(1),
+      )!;
+      expect(plan.carried, written);
+      expect(plan.maxTokens, 64000);
+      expect(plan.tailChars, lessThanOrEqualTo(kAzureContinuationTailChars));
+      expect(plan.prompt, contains('<<<YOUR PLAN\n- roof has five tiers'));
+      expect(plan.prompt, contains('buildRoof'));
+      expect(plan.prompt, contains('compactly'));
+      expect(
+          planAzureContinuation(prompt: 'p', written: written, maxTokens: 1)!
+              .prompt,
+          isNot(contains('YOUR PLAN')));
+    });
+
+    test('a handoff with no quota sends the notes as they are', () {
+      final plan = planAzureReasoningHandoff(
+          prompt: 'Build a car.', reasoning: '- wedge body', maxTokens: 32000)!;
+      expect(plan.carried, isEmpty);
+      expect(plan.maxTokens, 32000);
+      expect(plan.prompt, contains('- wedge body'));
+    });
+
+    test('a compact retry resumes from the kept page and finishes it',
+        () async {
+      final acc = ContinuedStreamAccumulator();
+      final resume = planAzureContinuation(
+          prompt: 'Build a pagoda.', written: written, maxTokens: 64000)!;
+      final numbers = <int>[];
+      var sent = 0;
+      final result = await runBenchmarkContinuations<int>(
+        acc,
+        () async {
+          sent++;
+          _stream(acc, sent == 1 ? '${_lines('h', 30)}\n' : '</script></html>',
+              sent == 1 ? 'length' : 'stop');
+          return 200;
+        },
+        succeeded: (r) => r == 200,
+        canContinue: () => true,
+        resume: resume,
+        plan: (w) async => planAzureContinuation(
+            prompt: 'Build a pagoda.', written: w, maxTokens: 64000),
+        beforeContinue: (p, n) async {
+          numbers.add(n);
+          return true;
+        },
+      );
+      expect(result, 200);
+      expect(sent, 2);
+      expect(numbers, [1, 2]);
+      final page = extractBenchmarkHtml(acc.content)!;
+      expect(page, startsWith(written));
+      expect(page, contains('const h29 = makeThing(29);'));
+      expect(benchmarkHtmlComplete(page), isTrue);
+      expect(acc.finishReason, 'stop');
+    });
+
+    test('a failed resume returns its failure', () async {
+      final acc = ContinuedStreamAccumulator();
+      final resume = planAzureContinuation(
+          prompt: 'p', written: written, maxTokens: 1000)!;
+      final result = await runBenchmarkContinuations<int>(
+        acc,
+        () async => 503,
+        succeeded: (r) => r == 200,
+        canContinue: () => true,
+        resume: resume,
+        plan: (w) => fail('no follow-up after a failed resume'),
+        beforeContinue: (_, __) async => true,
+      );
+      expect(result, 503);
+      expect(acc.content, written);
     });
   });
 

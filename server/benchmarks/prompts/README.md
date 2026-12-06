@@ -25,4 +25,5 @@ so a reply to it can be uploaded to the same test.
 | Butterfly Knife | `butterfly_knife` | [butterfly_knife.md](butterfly_knife.md) |
 | Weapon Skin | `weapon_skin` | [weapon_skin.md](weapon_skin.md) |
 | Motherboard PCB | `motherboard_pcb` | [motherboard_pcb.md](motherboard_pcb.md) |
+| LEGO Scene | `lego_scene` | [lego_scene.md](lego_scene.md) |
 | Website landing page | `website_landing_page` | [website_landing_page.md](website_landing_page.md) |

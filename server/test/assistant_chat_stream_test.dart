@@ -6,6 +6,7 @@ import 'package:luma_sync_server/ai_benchmark_store.dart';
 import 'package:luma_sync_server/ai_model_catalog.dart';
 import 'package:luma_sync_server/ai_usage_store.dart';
 import 'package:luma_sync_server/api.dart';
+import 'package:luma_sync_server/assistant_routines.dart';
 import 'package:luma_sync_server/chat_store.dart';
 import 'package:luma_sync_server/family_store.dart';
 import 'package:luma_sync_server/mail.dart';
@@ -16,6 +17,120 @@ import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:test/test.dart';
 
 void main() {
+  test('a due web routine uses the Assistant route and persists its result',
+      () async {
+    final dir = await Directory.systemTemp.createTemp('assistant-routine-call');
+    addTearDown(() => dir.delete(recursive: true));
+    final accounts = await Store.open(dir.path);
+    accounts.usersById['alice'] = StoredUser(
+      id: 'alice',
+      email: 'alice@example.test',
+      authHash: '',
+      authSalt: '',
+      kdfSalt: '',
+      kdfIterations: 210000,
+      quotaBytes: 1024,
+      createdAtMs: 0,
+    );
+    final routines = await AssistantRoutineStore.open(dir.path);
+    await routines.create(
+      'alice',
+      RoutineSettings.fromJson({
+        'title': 'Morning news',
+        'prompt': 'Summarize Rotterdam news from the last 24 hours.',
+        'hour': 8,
+        'minute': 0,
+        'timeZone': 'UTC',
+        'enabled': true,
+        'searchQuery': 'Rotterdam local news',
+        'searchPastDay': true,
+      }),
+      DateTime.utc(2026, 12, 5, 7),
+    );
+    final upstream = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => upstream.close(force: true));
+    final local = Uri.parse('http://127.0.0.1:${upstream.port}');
+    final paths = <String>[];
+    final received = <String, String>{};
+    final published = DateTime.now().toUtc().subtract(const Duration(hours: 2));
+    upstream.listen((request) async {
+      final path = request.uri.path;
+      paths.add(path);
+      received[path] = await utf8.decoder.bind(request).join();
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(jsonEncode(path == '/search'
+          ? {
+              'results': [
+                {
+                  'title': 'New bike lane opens',
+                  'url': 'https://example.test/rotterdam',
+                  'publishedDate': published.toIso8601String(),
+                },
+              ],
+            }
+          : {
+              'choices': [
+                {
+                  'message': {
+                    'content': 'A new bike lane opened in Rotterdam.'
+                  },
+                },
+              ],
+              'usage': {
+                'prompt_tokens': 8,
+                'completion_tokens': 2,
+                'total_tokens': 10,
+              },
+            }));
+      await request.response.close();
+    });
+
+    final api = Api(
+      accounts,
+      ServerConfig.fromEnvironment({
+        'LUMA_DATA_DIR': dir.path,
+        'LUMA_GOOGLE_API_KEY': 'fake-upstream-key',
+        'LUMA_SEARXNG_URL': local.toString(),
+      }),
+      Mailer(MailConfig.fromEnvironment(const {})),
+      await FamilyStore.open(dir.path),
+      await ChatStore.open(dir.path),
+      await AiUsageStore.open(dir.path),
+      await SubwayStore.open(dir.path),
+      await RecipeStore.open(dir.path),
+      await AiModelCatalogStore.open(dir.path),
+      await AiBenchmarkStore.open(dir.path),
+    );
+    final realHttpZone = Zone.current;
+    await HttpOverrides.runZoned(
+      () => api.runDueAssistantRoutines(now: DateTime.utc(2026, 12, 5, 8)),
+      createHttpClient: (_) =>
+          _LocalUpstreamClient(local, realHttpZone.run(HttpClient.new)),
+    );
+
+    const completion = '/v1beta/openai/chat/completions';
+    expect(paths, ['/search', completion]);
+    expect(received['/search'], contains('q=Rotterdam+local+news'));
+    expect(received['/search'], contains('time_range=day'));
+    final modelInput = jsonDecode(received[completion]!) as Map;
+    expect(modelInput['model'], 'gemini-flash-lite-latest');
+    final messages = modelInput['messages'] as List;
+    final query = jsonDecode(messages.last['content'] as String) as Map;
+    expect(
+        query['request'], 'Summarize Rotterdam news from the last 24 hours.');
+    expect(
+        query['webSources'].single['publishedAt'], published.toIso8601String());
+    expect(query['webSources'].single['url'], 'https://example.test/rotterdam');
+
+    final saved = await AssistantRoutineStore.open(dir.path);
+    final run = saved.forUser('alice').single.runs.single;
+    expect(run['text'], 'A new bike lane opened in Rotterdam.');
+    expect(run['error'], isNull);
+    final usage = await AiUsageStore.open(dir.path);
+    expect(usage.webSearchesUsed('alice'), 1);
+    expect(usage.tokensUsed('alice', const Duration(hours: 1)), 10);
+  });
+
   test('Assistant relays text before the upstream ends and records usage',
       () async {
     final dir = await Directory.systemTemp.createTemp('assistant-chat-stream');

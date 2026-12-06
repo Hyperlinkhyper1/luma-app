@@ -264,12 +264,16 @@ class DeckTransition {
   int get hashCode => Object.hash(type, effectiveOption, durationMs);
 }
 
+enum OfficeSlideLayout { auto, cover, statement, columns, content }
+
 class OfficeSlide {
   const OfficeSlide({
     this.title = '',
     this.subtitle = '',
     this.bullets = const [],
     this.transition,
+    this.layout = OfficeSlideLayout.auto,
+    this.notes = const [],
   });
   final String title;
   final String subtitle;
@@ -277,6 +281,35 @@ class OfficeSlide {
 
   /// The transition into this slide; null for none.
   final DeckTransition? transition;
+  final OfficeSlideLayout layout;
+  final List<String> notes;
+
+  /// Two headings with at least one nested bullet under each heading.
+  List<List<SlideBullet>>? get columns {
+    final headings = [
+      for (final (index, bullet) in bullets.indexed)
+        if (bullet.level == 0) index,
+    ];
+    if (headings.length != 2 ||
+        headings.first != 0 ||
+        headings.last < 2 ||
+        headings.last >= bullets.length - 1) {
+      return null;
+    }
+    return [bullets.sublist(0, headings.last), bullets.sublist(headings.last)];
+  }
+
+  OfficeSlideLayout effectiveLayout({required bool first}) => switch (layout) {
+    OfficeSlideLayout.auto =>
+      first && bullets.isEmpty
+          ? OfficeSlideLayout.cover
+          : OfficeSlideLayout.content,
+    OfficeSlideLayout.cover || OfficeSlideLayout.statement =>
+      bullets.isEmpty ? layout : OfficeSlideLayout.content,
+    OfficeSlideLayout.columns =>
+      columns == null ? OfficeSlideLayout.content : layout,
+    OfficeSlideLayout.content => layout,
+  };
 
   Map<String, dynamic> toJson() => {
     'title': title,
@@ -285,6 +318,8 @@ class OfficeSlide {
       for (final b in bullets) [b.level, b.text],
     ],
     if (transition != null) 'transition': transition!.toJson(),
+    if (layout != OfficeSlideLayout.auto) 'layout': layout.name,
+    if (notes.isNotEmpty) 'notes': notes,
   };
 
   factory OfficeSlide.fromJson(Map<String, dynamic> json) => OfficeSlide(
@@ -295,10 +330,16 @@ class OfficeSlide {
         SlideBullet((b as List)[1].toString(), (b[0] as num).toInt()),
     ],
     transition: DeckTransition.fromJson(json['transition']),
+    layout:
+        OfficeSlideLayout.values.asNameMap()[json['layout']] ??
+        OfficeSlideLayout.auto,
+    notes: (json['notes'] as List?)?.whereType<String>().toList() ?? const [],
   );
 
   String toMarkdown() => [
     if (transition != null) transition!.toDirective(),
+    if (layout != OfficeSlideLayout.auto) '<!-- layout: ${layout.name} -->',
+    for (final note in notes) '<!-- note: $note -->',
     if (title.isNotEmpty) '# $title',
     if (subtitle.isNotEmpty) '## $subtitle',
     for (final b in bullets) '${'  ' * b.level}- ${b.text}',
@@ -437,6 +478,8 @@ class OfficeDocument {
           'index': i,
           'title': s.title,
           'bullets': s.bullets.length,
+          'layout': s.effectiveLayout(first: i == 0).name,
+          if (s.notes.isNotEmpty) 'notes': s.notes.length,
           if (s.transition != null) 'transition': s.transition!.spec,
         },
     ],
@@ -729,13 +772,18 @@ List<DocBlock> parseDocMarkdown(String source) {
 
 /// Parses slides separated by `---` lines. In each: `# Title`,
 /// `## Subtitle`, `-` bullets (indent two spaces per level) and an optional
-/// `<!-- transition: morph 1.2s -->` line; any other line becomes a bullet.
+/// `<!-- transition: morph 1.2s -->`, `<!-- layout: columns -->` or
+/// `<!-- note: Speaker paragraph -->` line; any other line becomes a bullet.
 ///
 /// A second `# Title` in one chunk starts a new slide, since that is what a
 /// model that forgot the `---` separators meant, and a deeper `###` heading
 /// becomes a bold bullet instead of a bullet that starts with hashes.
 List<OfficeSlide> parseSlideMarkdown(String source) {
   final slides = <OfficeSlide>[];
+  final directive = RegExp(
+    r'^<!--\s*(layout|note)\s*:\s*(.*?)\s*-->$',
+    caseSensitive: false,
+  );
   for (final chunk
       in source
           .replaceAll('\r\n', '\n')
@@ -744,6 +792,8 @@ List<OfficeSlide> parseSlideMarkdown(String source) {
     var subtitle = '';
     var bullets = <SlideBullet>[];
     DeckTransition? transition;
+    var layout = OfficeSlideLayout.auto;
+    var notes = <String>[];
     void finish() {
       if (title.isNotEmpty || subtitle.isNotEmpty || bullets.isNotEmpty) {
         slides.add(
@@ -752,6 +802,8 @@ List<OfficeSlide> parseSlideMarkdown(String source) {
             subtitle: subtitle,
             bullets: bullets,
             transition: transition,
+            layout: layout,
+            notes: notes,
           ),
         );
       }
@@ -759,6 +811,8 @@ List<OfficeSlide> parseSlideMarkdown(String source) {
       subtitle = '';
       bullets = <SlideBullet>[];
       transition = null;
+      layout = OfficeSlideLayout.auto;
+      notes = <String>[];
     }
 
     for (final rawLine in chunk.split('\n')) {
@@ -768,6 +822,20 @@ List<OfficeSlide> parseSlideMarkdown(String source) {
       if (transitionSpec != null) {
         if (bullets.isNotEmpty) finish();
         transition = DeckTransition.parse(transitionSpec);
+        continue;
+      }
+      final metadata = directive.firstMatch(line);
+      if (metadata != null) {
+        final value = metadata.group(2)!;
+        if (metadata.group(1)!.toLowerCase() == 'layout') {
+          layout =
+              OfficeSlideLayout.values.asNameMap()[value.toLowerCase()] ??
+              (throw FormatException(
+                'Unknown slide layout "$value". Use auto, cover, statement, columns or content.',
+              ));
+        } else if (value.isNotEmpty) {
+          notes.add(value);
+        }
         continue;
       }
       final depth = ((rawLine.length - rawLine.trimLeft().length) ~/ 2).clamp(

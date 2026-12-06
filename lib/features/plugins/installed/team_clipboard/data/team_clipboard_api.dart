@@ -270,18 +270,32 @@ class TeamClipboardApi {
     bool? automodOn,
     bool? repliesOn,
     bool? forumsOn,
+    bool? spamOn,
+    bool? announceOn,
+    bool? scheduleOn,
     List<TeamAutomodRule>? automod,
     List<TeamReplyRule>? replies,
     List<TeamForumTracker>? trackers,
+    List<TeamSpamRule>? spam,
+    List<TeamAnnouncer>? announcers,
+    List<TeamSchedule>? schedules,
   }) async => TeamDiscordState.fromJson(
     await _send('PUT', '/discord', {
       'enabled': ?enabled,
       'automodOn': ?automodOn,
       'repliesOn': ?repliesOn,
       'forumsOn': ?forumsOn,
+      'spamOn': ?spamOn,
+      'announceOn': ?announceOn,
+      'scheduleOn': ?scheduleOn,
       if (automod != null) 'automod': [for (final r in automod) r.toJson()],
       if (replies != null) 'replies': [for (final r in replies) r.toJson()],
       if (trackers != null) 'trackers': [for (final r in trackers) r.toJson()],
+      if (spam != null) 'spam': [for (final r in spam) r.toJson()],
+      if (announcers != null)
+        'announcers': [for (final a in announcers) a.toJson()],
+      if (schedules != null)
+        'schedules': [for (final s in schedules) s.toJson()],
     }),
   );
 

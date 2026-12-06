@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import '../../theme/luma_theme.dart';
@@ -27,6 +28,9 @@ class NoteViewPrefs {
     this.showRuler = false,
     this.showNavigation = false,
     this.newPage = const NotePageSetup(),
+    this.proofing = true,
+    this.proofLanguage,
+    this.proofWords = const [],
   });
 
   static const zoomSteps = [0.5, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0];
@@ -44,6 +48,16 @@ class NoteViewPrefs {
   /// The page size picked for the last new note, offered first next time.
   final NotePageSetup newPage;
 
+  /// Spelling and grammar are underlined while typing.
+  final bool proofing;
+
+  /// The language notes are checked in (`en`, `nl`, …); null follows the
+  /// app's language.
+  final String? proofLanguage;
+
+  /// Words added to the dictionary from the editor, kept on this device.
+  final List<String> proofWords;
+
   factory NoteViewPrefs.fromJson(Map<String, Object?> json) {
     T pick<T extends Enum>(List<T> values, Object? raw, T fallback) =>
         values.where((v) => v.name == raw).firstOrNull ?? fallback;
@@ -59,6 +73,15 @@ class NoteViewPrefs {
       showRuler: json['ruler'] == true,
       showNavigation: json['navigation'] == true,
       newPage: NotePageSetup.fromJson(json['newPage']),
+      proofing: json['proof'] != false,
+      proofLanguage: json['proofLang'] is String
+          ? json['proofLang'] as String
+          : null,
+      proofWords: [
+        if (json['proofWords'] case final List<Object?> words)
+          for (final w in words)
+            if (w is String) w,
+      ],
     );
   }
 
@@ -71,6 +94,9 @@ class NoteViewPrefs {
     'ruler': showRuler,
     'navigation': showNavigation,
     'newPage': newPage.toJson(),
+    'proof': proofing,
+    'proofLang': ?proofLanguage,
+    'proofWords': proofWords,
   };
 
   NoteViewPrefs copyWith({
@@ -82,6 +108,9 @@ class NoteViewPrefs {
     bool? showRuler,
     bool? showNavigation,
     NotePageSetup? newPage,
+    bool? proofing,
+    String? Function()? proofLanguage,
+    List<String>? proofWords,
   }) => NoteViewPrefs(
     page: page ?? this.page,
     layout: layout ?? this.layout,
@@ -91,6 +120,9 @@ class NoteViewPrefs {
     showRuler: showRuler ?? this.showRuler,
     showNavigation: showNavigation ?? this.showNavigation,
     newPage: newPage ?? this.newPage,
+    proofing: proofing ?? this.proofing,
+    proofLanguage: proofLanguage == null ? this.proofLanguage : proofLanguage(),
+    proofWords: proofWords ?? this.proofWords,
   );
 
   /// The next zoom step in [direction] (+1 in, -1 out) from the current one.
@@ -117,7 +149,10 @@ class NoteViewPrefs {
       other.board == board &&
       other.showRuler == showRuler &&
       other.showNavigation == showNavigation &&
-      other.newPage == newPage;
+      other.newPage == newPage &&
+      other.proofing == proofing &&
+      other.proofLanguage == proofLanguage &&
+      listEquals(other.proofWords, proofWords);
 
   @override
   int get hashCode => Object.hash(
@@ -129,6 +164,9 @@ class NoteViewPrefs {
     showRuler,
     showNavigation,
     newPage,
+    proofing,
+    proofLanguage,
+    Object.hashAll(proofWords),
   );
 }
 

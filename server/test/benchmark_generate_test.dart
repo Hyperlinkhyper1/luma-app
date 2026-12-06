@@ -198,8 +198,8 @@ void main() {
 
     test('an Azure endpoint becomes the resource\'s OpenAI v1 base', () {
       const base = 'https://luma-res.services.ai.azure.com/openai/v1';
-      expect(azureFoundryBaseUrl('https://luma-res.services.ai.azure.com'),
-          base);
+      expect(
+          azureFoundryBaseUrl('https://luma-res.services.ai.azure.com'), base);
       expect(
           azureFoundryBaseUrl(
               ' https://Luma-Res.services.ai.azure.com/api/projects/p1/ '),
@@ -239,17 +239,21 @@ void main() {
       expect(azureRateCappedMaxTokens('kimi-k2.6', 8000, 3000), 8000);
       expect(azureRateCappedMaxTokens('Kimi-K2.6', 64000, 90000), 1000);
       expect(azureRateCappedMaxTokens('gpt-4.1-mini', 64000, 3000), isNull);
+      // Cohere refuses a cap over its own 8,192-token output maximum.
+      expect(azureRateCappedMaxTokens('cohere-command-a', 64000, 3000), 8192);
+      expect(azureRateCappedMaxTokens('cohere-command-a', 4000, 3000), 4000);
+      expect(azureOutputCapped('Cohere-Command-A', 18469), 8192);
+      expect(azureOutputCapped('gpt-4.1-mini', 18469), 18469);
     });
 
     test('Azure deployments name their company', () {
       const known = {'openai', 'deepseek', 'x-ai', 'microsoft'};
-      expect(benchmarkVendorFor(AiUpstream.azure, 'gpt-5-mini', known),
-          'openai');
+      expect(
+          benchmarkVendorFor(AiUpstream.azure, 'gpt-5-mini', known), 'openai');
       expect(benchmarkVendorFor(AiUpstream.azure, 'DeepSeek-R1', known),
           'deepseek');
       expect(benchmarkVendorFor(AiUpstream.azure, 'grok-4', known), 'x-ai');
-      expect(benchmarkVendorFor(AiUpstream.azure, 'Phi-4', known),
-          'microsoft');
+      expect(benchmarkVendorFor(AiUpstream.azure, 'Phi-4', known), 'microsoft');
       expect(benchmarkVendorFor(AiUpstream.azure, 'my-deploy', known), '');
     });
 
@@ -491,6 +495,7 @@ void main() {
         'cruise_port',
         'butterfly_knife',
         'motherboard_pcb',
+        'lego_scene',
       ]) {
         expect(benchmarkPromptFor(kind), contains('three@0.160.0'));
         expect(

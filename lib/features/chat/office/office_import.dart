@@ -90,7 +90,7 @@ class _Package {
       (throw FormatException('The file is missing its $path part.'));
 
   /// Relationship id → package path, for the part at [partPath].
-  Map<String, String> relationships(String partPath) {
+  Map<String, String> relationships(String partPath, {String? type}) {
     final slash = partPath.lastIndexOf('/');
     final dir = slash < 0 ? '' : partPath.substring(0, slash);
     final file = partPath.substring(slash + 1);
@@ -98,7 +98,9 @@ class _Package {
     if (rels == null) return const {};
     return {
       for (final rel in rels.findAllElements('Relationship'))
-        if (rel.getAttribute('TargetMode') != 'External')
+        if (rel.getAttribute('TargetMode') != 'External' &&
+            (type == null ||
+                (rel.getAttribute('Type')?.endsWith('/$type') ?? false)))
           rel.getAttribute('Id') ?? '': _resolve(
             dir,
             rel.getAttribute('Target') ?? '',
@@ -410,10 +412,16 @@ OfficeImport _importPptx(_Package package, String title) {
       break;
     }
     final path = rels[_relId(id)];
-    final slide = path == null ? null : package.xml(path);
+    if (path == null) continue;
+    final slide = package.xml(path);
     if (slide == null) continue;
     if (_attr(slide.rootElement, 'show') == '0') continue;
-    slides.add(_slide(slide));
+    final notesPath = package
+        .relationships(path, type: 'notesSlide')
+        .values
+        .firstOrNull;
+    final notes = notesPath == null ? null : package.xml(notesPath);
+    slides.add(_slide(slide, notes == null ? const [] : _slideNotes(notes)));
   }
   if (title.isEmpty && slides.isNotEmpty) {
     title = slides.first.title.replaceAll('*', '');
@@ -430,7 +438,31 @@ String _unwrapBold(String text) {
   return match?.group(1) ?? text;
 }
 
-OfficeSlide _slide(XmlDocument slide) {
+List<String> _slideNotes(XmlDocument notes) {
+  return [
+    for (final shape in _descendants(notes, 'sp'))
+      if (_attr(_descendants(shape, 'ph').firstOrNull, 'type') == 'body')
+        for (final paragraph in _descendants(shape, 'p'))
+          if (_noteText(paragraph) case final text when text.isNotEmpty) text,
+  ];
+}
+
+String _noteText(XmlElement paragraph) => paragraph.childElements
+    .map(
+      (element) => element.name.local == 'br'
+          ? ' '
+          : _child(element, 't')?.innerText ?? '',
+    )
+    .join()
+    .replaceAll(RegExp(r'[\r\n]+'), ' ')
+    .trim();
+
+OfficeSlide _slide(XmlDocument slide, List<String> notes) {
+  final name = _attr(_child(slide.rootElement, 'cSld'), 'name');
+  final layout = name != null && name.startsWith('Luma:')
+      ? OfficeSlideLayout.values.asNameMap()[name.substring(5)] ??
+            OfficeSlideLayout.auto
+      : OfficeSlideLayout.auto;
   var title = '';
   var subtitle = '';
   final bullets = <SlideBullet>[];
@@ -478,6 +510,12 @@ OfficeSlide _slide(XmlDocument slide) {
       title = joined;
     } else if (type == 'subTitle' && subtitle.isEmpty) {
       subtitle = joined;
+    } else if (layout == OfficeSlideLayout.columns &&
+        shapeName.startsWith('column ')) {
+      bullets.add(SlideBullet(_unwrapBold(paragraphs.first.$1)));
+      for (final (text, level) in paragraphs.skip(1)) {
+        bullets.add(SlideBullet(text, (level + 1).clamp(1, 2)));
+      }
     } else {
       for (final (text, level) in paragraphs) {
         bullets.add(SlideBullet(text, level.clamp(0, 2)));
@@ -503,6 +541,8 @@ OfficeSlide _slide(XmlDocument slide) {
     subtitle: subtitle,
     bullets: bullets,
     transition: _slideTransition(slide.rootElement),
+    layout: layout,
+    notes: notes,
   );
 }
 

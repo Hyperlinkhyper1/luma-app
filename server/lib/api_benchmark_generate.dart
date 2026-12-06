@@ -169,6 +169,20 @@ class BenchmarkGenJob {
   int continuations = 0;
   int? continuationCap;
 
+  /// The model's earlier thinking compacted into short notes, which every
+  /// follow-up carries instead of the raw reasoning; how many times it was
+  /// written; and the reasoning it last summarized, so the same text is
+  /// never summarized twice.
+  String thoughtSummary = '';
+  int thoughtSummaries = 0;
+  String _summarizedReasoning = '';
+
+  /// The page a compact retry continues from instead of starting over, set
+  /// when the previous attempt ran out with a page begun; and how many
+  /// characters of written page compact retries kept in all.
+  String? resumeFrom;
+  int keptChars = 0;
+
   /// The `reasoning_effort` values the upstream listed when it refused the
   /// one sent (empty: it refuses the field), or null before any refusal.
   List<String>? acceptedEfforts;
@@ -223,6 +237,9 @@ class BenchmarkGenJob {
         'continuations': continuations,
         'continuationLimit': kAzureMaxContinuations,
         'continuationCap': continuationCap,
+        'thoughtSummaries': thoughtSummaries,
+        if (thoughtSummary.isNotEmpty) 'thoughtSummary': thoughtSummary,
+        'keptChars': keptChars,
         'error': error,
         'hasOutput': hasOutput,
         'batch': batch,
@@ -362,8 +379,8 @@ Future<List<(String, String?)>> azureFoundryDeployments(
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
   try {
     final origin = base.substring(0, base.length - '/openai/v1'.length);
-    final req = await client.getUrl(
-        Uri.parse('$origin/openai/deployments?api-version=2022-12-01'));
+    final req = await client
+        .getUrl(Uri.parse('$origin/openai/deployments?api-version=2022-12-01'));
     final auth = config.aiUpstreamAuthHeader(AiUpstream.azure);
     req.headers.set(auth.key, auth.value);
     final res = await req.close().timeout(const Duration(seconds: 8));
@@ -799,8 +816,11 @@ extension BenchmarkGenerateApi on Api {
             ? azureRateCappedMaxTokens(model, maxTokens, fullPrompt.length)
             : null;
         final jobAuto = auto && rateCap == null;
-        // Such a run continues past its cap first; a compact retry from
-        // scratch is the last resort when the continuations run out.
+        // Every streamed run continues past its cap first. When the
+        // continuations run out, an automatically sized one (or one on a
+        // small quota) gets a compact retry that keeps the page written so
+        // far and continues it more compactly; one with a typed-in cap ends
+        // there, its page kept.
         jobs.add(BenchmarkGenJob(
           id: (idBase + jobs.length).toRadixString(36),
           kind: k,
@@ -1102,109 +1122,160 @@ extension BenchmarkGenerateApi on Api {
     }
 
     Future<(int, String)> stream() => retryBenchmarkStream(
-        acc,
-        () async {
-          httpFailure = null;
-          var result = await send(withMaxTokens: job.outputCapSent);
-          // An Azure model that refuses the reasoning effort lists what it
-          // takes; the nearest of those (or none) gets one more try.
-          if (result.$1 == HttpStatus.badRequest &&
-              job.route.upstream == AiUpstream.azure &&
-              job.acceptedEfforts == null &&
-              !job.stopRequested) {
-            final choices = reasoningEffortChoicesFromError(result.$2);
-            if (choices != null) {
-              final sent = _benchmarkWireEffort(job);
-              job.acceptedEfforts = choices;
-              final next = _benchmarkWireEffort(job);
-              if (next != sent) {
-                stderr.writeln('[luma] benchmark ${job.sceneId}: '
-                    'reasoning_effort $sent refused, retrying with '
-                    '${next ?? 'none sent'}');
-                result = await send(withMaxTokens: job.outputCapSent);
+          acc,
+          () async {
+            httpFailure = null;
+            var result = await send(withMaxTokens: job.outputCapSent);
+            // An Azure model that refuses the reasoning effort lists what it
+            // takes; the nearest of those (or none) gets one more try.
+            if (result.$1 == HttpStatus.badRequest &&
+                job.route.upstream == AiUpstream.azure &&
+                job.acceptedEfforts == null &&
+                !job.stopRequested) {
+              final choices = reasoningEffortChoicesFromError(result.$2);
+              if (choices != null) {
+                final sent = _benchmarkWireEffort(job);
+                job.acceptedEfforts = choices;
+                final next = _benchmarkWireEffort(job);
+                if (next != sent) {
+                  stderr.writeln('[luma] benchmark ${job.sceneId}: '
+                      'reasoning_effort $sent refused, retrying with '
+                      '${next ?? 'none sent'}');
+                  result = await send(withMaxTokens: job.outputCapSent);
+                }
               }
             }
-          }
-          // Some models cap output below what was asked and refuse the request
-          // outright; their own maximum is the next best thing.
-          if (result.$1 == HttpStatus.badRequest &&
-              acc.contentChars == acc.carriedChars &&
-              RegExp(r'max[_ ]?(output[_ ]?)?tokens|max_completion',
-                      caseSensitive: false)
-                  .hasMatch(result.$2) &&
-              !job.stopRequested) {
-            result = await send(withMaxTokens: false);
-          }
-          if (result.$1 != HttpStatus.ok) {
-            httpFailure = _benchmarkUpstreamError(job, result.$1, result.$2);
-          }
-          return result;
-        },
-        canRetry: () => !job.stopRequested && DateTime.now().isBefore(deadline),
-        failedTransiently: (result) =>
-            result.$1 != HttpStatus.ok &&
-            benchmarkFailureIsTransient(
-                httpStatus: result.$1,
-                error: providerErrorMessage(result.$2) ?? result.$2),
-        waitFor: (attempt, planned) => benchmarkRetryWait(
-          attempt: attempt,
-          planned: planned,
-          rateLimited: rateLimited(),
-          rateLimit: job.rateLimit ?? acc.rateLimit,
-        ),
-        onRetry: (retry, wait) {
-          job.client?.close(force: true);
-          job.client = null;
-          job.upstreamRetries = retry;
-          job.retryReason = acc.error ??
-              httpFailure ??
-              'The stream stopped before the reply finished';
-          job.retryReasons = [...job.retryReasons, job.retryReason!];
-          job.retryAtMs = DateTime.now().add(wait).millisecondsSinceEpoch;
-          job.phase = rateLimited() ? 'rate_limited' : 'retrying';
-          stderr.writeln('[luma] benchmark ${job.sceneId}: upstream failed '
-              '(${job.retryReason}); retry $retry in ${wait.inSeconds}s');
-        },
-        beforeRetry: () async {
-          job.client?.close(force: true);
-          job.client = null;
-          await _saveBenchmarkGenOutput(job, acc.content);
-          try {
-            await recordBenchmarkGenerationUsage(
-                aiUsage, store.userIdByEmail, job.route, acc.usage);
-          } catch (error) {
-            stderr.writeln('[luma] benchmark usage recording failed: $error');
-          }
-          job.priorInputTokens += acc.usage.inputTokens;
-          job.priorOutputTokens += acc.usage.outputTokens;
-          job.priorTotalTokens += acc.usage.totalTokens;
-          job.chars = acc.carriedChars;
-          job.reasoningChars = 0;
-          job.tokens = job.priorTotalTokens;
-          job.outputTokens = job.priorOutputTokens;
-          job.httpStatus = null;
-        },
-      );
+            // Some models cap output below what was asked and refuse the request
+            // outright; their own maximum is the next best thing.
+            if (result.$1 == HttpStatus.badRequest &&
+                acc.contentChars == acc.carriedChars &&
+                RegExp(r'max[_ ]?(output[_ ]?)?tokens|max_completion',
+                        caseSensitive: false)
+                    .hasMatch(result.$2) &&
+                !job.stopRequested) {
+              result = await send(withMaxTokens: false);
+            }
+            if (result.$1 != HttpStatus.ok) {
+              httpFailure = _benchmarkUpstreamError(job, result.$1, result.$2);
+            }
+            return result;
+          },
+          canRetry: () =>
+              !job.stopRequested && DateTime.now().isBefore(deadline),
+          failedTransiently: (result) =>
+              result.$1 != HttpStatus.ok &&
+              benchmarkFailureIsTransient(
+                  httpStatus: result.$1,
+                  error: providerErrorMessage(result.$2) ?? result.$2),
+          waitFor: (attempt, planned) => benchmarkRetryWait(
+            attempt: attempt,
+            planned: planned,
+            rateLimited: rateLimited(),
+            rateLimit: job.rateLimit ?? acc.rateLimit,
+          ),
+          onRetry: (retry, wait) {
+            job.client?.close(force: true);
+            job.client = null;
+            job.upstreamRetries = retry;
+            job.retryReason = acc.error ??
+                httpFailure ??
+                'The stream stopped before the reply finished';
+            job.retryReasons = [...job.retryReasons, job.retryReason!];
+            job.retryAtMs = DateTime.now().add(wait).millisecondsSinceEpoch;
+            job.phase = rateLimited() ? 'rate_limited' : 'retrying';
+            stderr.writeln('[luma] benchmark ${job.sceneId}: upstream failed '
+                '(${job.retryReason}); retry $retry in ${wait.inSeconds}s');
+          },
+          beforeRetry: () async {
+            job.client?.close(force: true);
+            job.client = null;
+            await _saveBenchmarkGenOutput(job, acc.content);
+            try {
+              await recordBenchmarkGenerationUsage(
+                  aiUsage, store.userIdByEmail, job.route, acc.usage);
+            } catch (error) {
+              stderr.writeln('[luma] benchmark usage recording failed: $error');
+            }
+            job.priorInputTokens += acc.usage.inputTokens;
+            job.priorOutputTokens += acc.usage.outputTokens;
+            job.priorTotalTokens += acc.usage.totalTokens;
+            job.chars = acc.carriedChars;
+            job.reasoningChars = 0;
+            job.tokens = job.priorTotalTokens;
+            job.outputTokens = job.priorOutputTokens;
+            job.httpStatus = null;
+          },
+        );
 
-    // Past a small quota's cap the reply is continued in follow-up requests
-    // rather than started over; each attempt begins a fresh chain.
+    // Past the output limit (a small quota's cap, the cap typed in the
+    // dialog, which each follow-up asks for again, or the model's own
+    // maximum on an automatically sized run) the reply is continued in
+    // follow-up requests rather than started over. Each follow-up carries
+    // what was written plus the model's earlier thinking compacted into a
+    // short summary. A model that only planned gets that summary handed
+    // back once or twice; if the chain still never started a page, a
+    // compact retry would only plan again on the same budget, so none is
+    // made. A compact retry after a chain that did start a page keeps it
+    // and continues from there instead of starting over.
+    var onlyPlanned = false;
+    AzureContinuationPlan? planNext(String written) => planAzureContinuation(
+          prompt: job.prompt,
+          written: written,
+          tokensPerMinute: quota?.tokensPerMinute,
+          maxTokens: job.maxTokens,
+          notes: job.thoughtSummary,
+          guidance: benchmarkContinueGuidance(job.compactAttempt,
+              overthought: job.overthought),
+        );
+    AzureContinuationPlan? planHandoff() => planAzureReasoningHandoff(
+          prompt: job.prompt,
+          reasoning: job.thoughtSummary,
+          tokensPerMinute: quota?.tokensPerMinute,
+          maxTokens: job.maxTokens,
+        );
     Future<(int, String)> attempt() async {
-      if (quota == null) return stream();
       job.continuation = null;
       job.continuations = 0;
       job.continuationCap = null;
+      final keep = job.resumeFrom;
+      job.resumeFrom = null;
       acc.restartChain();
-      return runBenchmarkContinuations(
+      AzureContinuationPlan? resume;
+      if (keep != null) {
+        resume = planNext(keep);
+        if (resume != null) {
+          job.keptChars += resume.carried.length;
+          stderr.writeln('[luma] benchmark ${job.sceneId}: compact retry '
+              '${job.compactAttempt} keeps ${resume.carried.length} chars of '
+              'page and continues from there');
+        }
+      } else if (job.compactAttempt > 0 && job.thoughtSummary.isNotEmpty) {
+        resume = planHandoff();
+      }
+      var handedOff = resume != null && resume.carried.isEmpty;
+      final result = await runBenchmarkContinuations(
         acc,
         stream,
         succeeded: (result) => result.$1 == HttpStatus.ok,
         canContinue: canGo,
-        plan: (written) => planAzureContinuation(
-          prompt: benchmarkAutoCompactPrompt(job.prompt, job.compactAttempt,
-              overthought: job.overthought),
-          written: written,
-          tokensPerMinute: quota.tokensPerMinute,
-        ),
+        resume: resume,
+        plan: (written) async {
+          await _compactBenchmarkThoughts(job, acc.reasoning, canGo);
+          return planNext(written);
+        },
+        handoff: (reasoning) async {
+          handedOff = true;
+          await _compactBenchmarkThoughts(job, reasoning, canGo);
+          if (job.thoughtSummary.isEmpty) {
+            return planAzureReasoningHandoff(
+              prompt: job.prompt,
+              reasoning: reasoning,
+              tokensPerMinute: quota?.tokensPerMinute,
+              maxTokens: job.maxTokens,
+            );
+          }
+          return planHandoff();
+        },
         beforeContinue: (plan, number) async {
           job.client?.close(force: true);
           job.client = null;
@@ -1220,16 +1291,19 @@ extension BenchmarkGenerateApi on Api {
           job.priorTotalTokens += acc.usage.totalTokens;
           job.continuation = plan;
           job.continuations = number;
-          job.continuationCap = plan.maxTokens;
+          job.continuationCap =
+              quota != null || job.outputCapSent ? plan.maxTokens : null;
           job.chars = plan.carried.length;
           job.reasoningChars = 0;
           job.tokens = job.priorTotalTokens;
           job.outputTokens = job.priorOutputTokens;
           job.httpStatus = null;
-          stderr.writeln('[luma] benchmark ${job.sceneId}: output limit with '
-              'the page open; continuation $number with a '
-              '${plan.maxTokens}-token cap and ${plan.tailChars} chars of '
-              'context');
+          stderr.writeln('[luma] benchmark ${job.sceneId}: output limit '
+              '${plan.carried.isEmpty ? 'before any page; planning handed back' : 'with the page open'}'
+              '; continuation $number with '
+              '${job.continuationCap == null ? 'no cap' : 'a ${plan.maxTokens}-token cap'}, '
+              '${plan.tailChars} chars of context and a '
+              '${job.thoughtSummary.length}-char summary of its thinking');
           return true;
         },
         onFailed: (result, number) {
@@ -1240,6 +1314,20 @@ extension BenchmarkGenerateApi on Api {
           ];
         },
       );
+      onlyPlanned = handedOff &&
+          result.$1 == HttpStatus.ok &&
+          benchmarkThoughtWithoutPage(acc);
+      if (onlyPlanned) {
+        job.retryReasons = [
+          ...job.retryReasons,
+          'Spent every request planning and never started the page, even '
+              'with its planning handed back. ${job.route.model} thinks '
+              'longer than '
+              '${quota == null ? 'its output limit' : '${quota.tokensPerMinute} tokens a minute'} '
+              'allows, so no compact retry was made.',
+        ];
+      }
+      return result;
     }
 
     final (status, errorBody) = await retryBenchmarkCompacted(
@@ -1247,7 +1335,10 @@ extension BenchmarkGenerateApi on Api {
       attempt,
       autoCompact: job.autoCompact,
       attempt: () => job.compactAttempt,
-      canRetry: () => !job.stopRequested && DateTime.now().isBefore(deadline),
+      canRetry: () =>
+          !onlyPlanned &&
+          !job.stopRequested &&
+          DateTime.now().isBefore(deadline),
       isSuccess: (result) => result.$1 == HttpStatus.ok,
       beforeRetry: () async {
         await _prepareCompactRetry(job, acc);
@@ -1269,8 +1360,11 @@ extension BenchmarkGenerateApi on Api {
     }
   }
 
-  /// Starts a fresh request only for automatically sized runs that hit a
+  /// Prepares the next attempt, only for automatically sized runs that hit a
   /// provider output limit. Each attempt is billed and recorded separately.
+  /// A streamed run that ran out with a page begun keeps that page: the
+  /// next attempt continues it (see [BenchmarkGenJob.resumeFrom]) with the
+  /// thinking so far compacted into a summary. A batch starts over.
   Future<bool> _prepareCompactRetry(
       BenchmarkGenJob job, ChatStreamAccumulator acc) async {
     if (!job.autoCompact ||
@@ -1278,6 +1372,15 @@ extension BenchmarkGenerateApi on Api {
         job.prompt.isEmpty ||
         job.stopRequested) return false;
     await _saveBenchmarkGenOutput(job, acc.content);
+    final written = !job.batch && benchmarkNeedsContinuation(acc)
+        ? acc.content
+        : null;
+    if (!job.batch) {
+      final deadline = DateTime.fromMillisecondsSinceEpoch(job.startedAtMs)
+          .add(_totalTimeout);
+      await _compactBenchmarkThoughts(job, acc.reasoning,
+          () => !job.stopRequested && DateTime.now().isBefore(deadline));
+    }
     try {
       await recordBenchmarkGenerationUsage(
           aiUsage, store.userIdByEmail, job.route, acc.usage);
@@ -1303,7 +1406,8 @@ extension BenchmarkGenerateApi on Api {
           '${job.effort ?? 'default'} reasoning');
     }
     job.phase = 'compacting';
-    job.chars = 0;
+    job.resumeFrom = written;
+    job.chars = written?.length ?? 0;
     job.reasoningChars = 0;
     job.tokens = job.priorTotalTokens;
     job.outputTokens = job.priorOutputTokens;
@@ -1312,13 +1416,145 @@ extension BenchmarkGenerateApi on Api {
     return true;
   }
 
+  /// Folds [reasoning], the end of the thinking the model just did, into
+  /// [BenchmarkGenJob.thoughtSummary]: the same model, thinking as little as
+  /// it allows, rewrites its earlier summary plus that reasoning as short
+  /// notes. When that request fails or comes back empty, the notes are the
+  /// earlier summary plus the squeezed end of the reasoning instead. Its
+  /// tokens are recorded like any other request's.
+  Future<void> _compactBenchmarkThoughts(
+      BenchmarkGenJob job, String reasoning, bool Function() canGo) async {
+    final input = reasoning.trim();
+    if (input.isEmpty || input == job._summarizedReasoning || !canGo()) return;
+    job._summarizedReasoning = input;
+    final previous = job.thoughtSummary;
+    final phase = job.phase;
+    job.phase = 'summarizing';
+    String summary = '';
+    try {
+      summary = await _requestThoughtSummary(
+          job, benchmarkThoughtSummaryPrompt(previous, input), canGo);
+    } catch (error) {
+      stderr.writeln('[luma] benchmark ${job.sceneId}: thought summary '
+          'failed ($error); keeping the squeezed reasoning instead');
+    }
+    job.phase = phase;
+    job.thoughtSummary =
+        summary.isEmpty ? compactBenchmarkThoughts(previous, input) : summary;
+    job.thoughtSummaries++;
+  }
+
+  /// One non-streamed request asking [job]'s model to summarize its own
+  /// thinking ([message]); the cleaned summary, or empty. On a small-quota
+  /// Azure deployment it waits for room in the minute like any request.
+  Future<String> _requestThoughtSummary(
+      BenchmarkGenJob job, String message, bool Function() canGo) async {
+    final route = job.route;
+    final quota = route.upstream == AiUpstream.azure
+        ? azureTokenWindow(route.model)
+        : null;
+    final cap = route.upstream == AiUpstream.azure
+        ? azureOutputCapped(route.model, kBenchmarkThoughtSummaryTokens)
+        : kBenchmarkThoughtSummaryTokens;
+    if (quota != null) {
+      final tokens = azurePromptTokens(message.length) + cap;
+      var wait = quota.waitFor(tokens, DateTime.now());
+      while (canGo() && wait > Duration.zero) {
+        await Future<void>.delayed(wait < const Duration(seconds: 1)
+            ? wait
+            : const Duration(seconds: 1));
+        wait = quota.waitFor(tokens, DateTime.now());
+      }
+      if (!canGo()) return '';
+      quota.charge(tokens, DateTime.now());
+    }
+    final openAiCap = route.upstream == AiUpstream.openai ||
+        route.upstream == AiUpstream.azure && isOpenAiModelName(route.model);
+    Map<String, dynamic> body({required bool withEffort}) {
+      final String? effort = !withEffort
+          ? null
+          : route.upstream == AiUpstream.azure
+              ? azureReasoningEffort(route.model, 'none',
+                  accepted: job.acceptedEfforts)
+              : route.upstream == AiUpstream.openrouter
+                  ? 'none'
+                  : job.effort == null
+                      ? null
+                      : azureContinuationEffort(job.effort);
+      return {
+        'model': route.model,
+        'messages': [
+          {'role': 'user', 'content': message},
+        ],
+        openAiCap ? 'max_completion_tokens' : 'max_tokens': cap,
+        if (effort != null && route.upstream == AiUpstream.openrouter)
+          'reasoning': {'enabled': false},
+        if (effort != null && route.upstream != AiUpstream.openrouter)
+          'reasoning_effort': effort,
+        if (job.provider != null)
+          'provider': benchmarkProviderRouting(job.provider!),
+      };
+    }
+
+    Future<(int, String)> send(Map<String, dynamic> payload) async {
+      final client = HttpClient()
+        ..connectionTimeout = const Duration(seconds: 30);
+      try {
+        final req = await client
+            .postUrl(Uri.parse(config.aiUpstreamEndpoint(route.upstream)));
+        final auth = config.aiUpstreamAuthHeader(route.upstream);
+        req.headers.set(auth.key, auth.value);
+        if (route.upstream == AiUpstream.openrouter) {
+          openRouterAttributionHeaders().forEach(req.headers.set);
+        }
+        req.headers.contentType = ContentType.json;
+        req.add(utf8.encode(jsonEncode(payload)));
+        final res = await req.close().timeout(const Duration(minutes: 3));
+        final text = await res
+            .transform(utf8.decoder)
+            .join()
+            .timeout(const Duration(minutes: 3));
+        return (res.statusCode, text);
+      } finally {
+        client.close(force: true);
+      }
+    }
+
+    // A model that can't turn reasoning off refuses the field; asking again
+    // without it costs one short request.
+    var (status, text) = await send(body(withEffort: true));
+    if (status == HttpStatus.badRequest && canGo()) {
+      (status, text) = await send(body(withEffort: false));
+    }
+    if (status != HttpStatus.ok) {
+      throw HttpException('HTTP $status');
+    }
+    final decoded = jsonDecode(text);
+    if (decoded is! Map) return '';
+    final reply = ChatStreamAccumulator()..addCompletion(decoded);
+    try {
+      await recordBenchmarkGenerationUsage(
+          aiUsage, store.userIdByEmail, route, reply.usage);
+    } catch (error) {
+      stderr.writeln('[luma] benchmark usage recording failed: $error');
+    }
+    job.priorInputTokens += reply.usage.inputTokens;
+    job.priorOutputTokens += reply.usage.outputTokens;
+    job.priorTotalTokens += reply.usage.totalTokens;
+    job.tokens = job.priorTotalTokens;
+    job.outputTokens = job.priorOutputTokens;
+    return cleanBenchmarkThoughtSummary(reply.content);
+  }
+
   /// The chat completion body for [job]'s one request, streamed or, for a
   /// batch, not.
   Map<String, dynamic> _benchmarkRequestBody(BenchmarkGenJob job,
       {required bool stream, required bool withMaxTokens}) {
     final route = job.route;
     final effort = route.upstream == AiUpstream.openrouter
-        ? job.effort
+        ? job.continuation == null || job.effort == null
+            ? job.effort
+            : azureContinuationEffort(job.effort)
         : _benchmarkWireEffort(job);
     final piece = job.continuation;
     return {
@@ -1344,7 +1580,10 @@ extension BenchmarkGenerateApi on Api {
                 route.upstream == AiUpstream.azure &&
                     isOpenAiModelName(route.model)
             ? 'max_completion_tokens'
-            : 'max_tokens': piece?.maxTokens ?? job.maxTokens,
+            : 'max_tokens': route.upstream ==
+                AiUpstream.azure
+            ? azureOutputCapped(route.model, piece?.maxTokens ?? job.maxTokens)
+            : piece?.maxTokens ?? job.maxTokens,
       if (effort != null && route.upstream == AiUpstream.openrouter)
         'reasoning': effort == 'none' ? {'enabled': false} : {'effort': effort},
       if (effort != null && route.upstream != AiUpstream.openrouter)
@@ -1356,10 +1595,16 @@ extension BenchmarkGenerateApi on Api {
 
   /// The `reasoning_effort` [job]'s next request sends on a key other than
   /// OpenRouter's, or null to leave it out. An Azure deployment gets the
-  /// nearest value it accepts, and a follow-up request thinks at low.
+  /// nearest value it accepts, and a follow-up request thinks at low (on
+  /// other keys only when an effort was picked, since a model left at its
+  /// default may not take the field at all).
   String? _benchmarkWireEffort(BenchmarkGenJob job) {
     final route = job.route;
-    if (route.upstream != AiUpstream.azure) return job.effort;
+    if (route.upstream != AiUpstream.azure) {
+      return job.continuation == null || job.effort == null
+          ? job.effort
+          : azureContinuationEffort(job.effort);
+    }
     final effort = job.continuation == null
         ? job.effort
         : azureContinuationEffort(job.effort);
@@ -1385,8 +1630,9 @@ extension BenchmarkGenerateApi on Api {
           '${wait.inSeconds}s for room in ${job.route.model}\'s '
           '${window.tokensPerMinute} tokens a minute');
       while (canGo() && wait > Duration.zero) {
-        await Future<void>.delayed(
-            wait < const Duration(seconds: 1) ? wait : const Duration(seconds: 1));
+        await Future<void>.delayed(wait < const Duration(seconds: 1)
+            ? wait
+            : const Duration(seconds: 1));
         wait = window.waitFor(tokens, DateTime.now());
       }
       job.retryAtMs = null;
@@ -1918,9 +2164,10 @@ String _bgDialogHtml(
     '<label class="bm-field"><span>Max output tokens</span>'
     '<input id="bgMaxTokens" class="bn-input" type="number" min="1000" '
     'max="256000" step="1000" inputmode="numeric" placeholder="Automatic">'
-    '<span class="muted">Clear for no cap: the model writes up to its own '
-    'maximum and retries more compactly if it still runs out. Retries can '
-    'add cost.</span></label>'
+    '<span class="muted">The cap applies to each request: a page that runs '
+    'past it is continued in follow-ups, keeping what was written. Clear '
+    'for no cap: the model writes up to its own maximum, and if it still '
+    'runs out it finishes more compactly. Follow-ups can add cost.</span></label>'
     '</div>'
     '<div class="bg-preview" aria-live="polite"><span id="bgPreviewLabel" '
     'class="muted">New entry</span> <strong id="bgPreviewName">—</strong> <span id="bgPreviewVendor" '
@@ -2170,10 +2417,14 @@ const _bgScript = r'''
       : t.pageTokens * (1 + (cm.thinking[r] != null ? cm.thinking[r] : cm.thinking.medium));
     out = Math.round(out / 100) * 100;
     const cap = Number(maxTokens.value) || 0;
-    const capped = cap > 0 && out > cap;
+    const over = cap > 0 && out > cap;
+    // A streamed run carries on past its cap in follow-up requests, each
+    // resending the brief; only a batch really stops at the cap.
+    const capped = over && isBatch(m.id);
     if (capped) out = cap;
+    const continued = over && !capped;
     const p = priceOf(m);
-    return { input, out, capped, ref: !!(p && p.ref),
+    return { input, out, capped, continued, ref: !!(p && p.ref),
       cost: p ? (input * p.input + out * p.output) / 1e6 : null };
   }
   function currentTest() { return state && state.costModel ? state.tests.find((x) => x.kind === kind) : null; }
@@ -2229,13 +2480,14 @@ const _bgScript = r'''
     }
     const pairs = multiPairs();
     if (!pairs.length) return null;
-    const sum = { input: 0, out: 0, cost: 0, capped: false, ref: false };
+    const sum = { input: 0, out: 0, cost: 0, capped: false, continued: false, ref: false };
     pairs.forEach((p) => {
       const e = estimate(m, p.eff, p.t);
       sum.input += e.input;
       sum.out += e.out;
       sum.cost = sum.cost == null || e.cost == null ? null : sum.cost + e.cost;
       sum.capped = sum.capped || e.capped;
+      sum.continued = sum.continued || e.continued;
       sum.ref = sum.ref || e.ref;
     });
     return sum;
@@ -2367,6 +2619,8 @@ const _bgScript = r'''
     if (!thinks(model)) parts.push('<span class="muted">Lists no reasoning, so effort changes nothing</span>');
     if (e.capped) parts.push('<span class="bg-cost-warn">' + (multi ? 'Some runs reach the output cap; their pages may be cut off'
       : 'Reaches the ' + kfmt(e.out) + ' output cap; the page may be cut off') + '</span>');
+    if (e.continued) parts.push('<span class="muted">' + (multi ? 'Some runs go' : 'Goes')
+      + ' past the output cap and continue in follow-up requests, which resend the brief</span>');
     if (e.ref) parts.push('<span class="muted">OpenRouter price for the same model</span>');
     if (prov) parts.push('<span class="muted">on ' + esc(prov.name) + '’s prices</span>');
     if (prov && prov.maxOutput && (Number(maxTokens.value) || 0) > prov.maxOutput) {
@@ -2929,7 +3183,7 @@ const _bgScript = r'''
     }).catch(() => { start.disabled = false; status.textContent = 'Could not start the run (network error).'; });
   });
 
-  const PHASE = { connecting: 'Connecting', thinking: 'Thinking', writing: 'Writing', saving: 'Saving', compacting: 'Retrying more compactly',
+  const PHASE = { connecting: 'Connecting', thinking: 'Thinking', writing: 'Writing', saving: 'Saving', compacting: 'Continuing more compactly', summarizing: 'Summarizing its thinking',
     retrying: 'Upstream failed, retrying', rate_limited: 'Rate limited, waiting to retry',
     pacing: 'Waiting for the per-minute quota',
     submitting: 'Submitting', queued: 'Queued', generating: 'In batch' };
@@ -2974,7 +3228,9 @@ const _bgScript = r'''
         const out = Math.min(j.outputTokens || 0, j.tokens);
         bits.push('Cost ≈ ' + usd(((j.tokens - out) * jp.input + out * jp.output) / 1e6));
       }
-      if (j.autoCompact) bits.push('Automatic compact retry: ' + j.compactAttempt + ' / 2');
+      if (j.autoCompact) bits.push('Automatic compact retry: ' + j.compactAttempt + ' / 2'
+        + (j.keptChars ? ' (kept ' + kfmt(j.keptChars) + ' chars written)' : ''));
+      if (j.thoughtSummaries) bits.push('Thinking summarized: ' + j.thoughtSummaries + '×');
       if (j.upstreamRetries) bits.push('Upstream retries: ' + j.upstreamRetries + ' / ' + (j.upstreamRetryLimit || 2));
       if (running && j.retryAtMs) bits.push((j.phase === 'pacing' ? 'Next request in ' : 'Retry in ') + elapsed(Math.max(0, j.retryAtMs - Date.now())));
       bits.push('Output cap: ' + (j.outputCapSent === false ? (j.autoCompact ? 'none (model maximum)' : 'provider default (requested ' + kfmt(j.maxTokens) + ')') : kfmt(j.maxTokens))

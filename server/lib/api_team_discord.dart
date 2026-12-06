@@ -21,6 +21,9 @@ extension TeamDiscordApi on Api {
       'automodOn': bot.automodOn,
       'repliesOn': bot.repliesOn,
       'forumsOn': bot.forumsOn,
+      'spamOn': bot.spamOn,
+      'announceOn': bot.announceOn,
+      'scheduleOn': bot.scheduleOn,
       'status': bot.status,
       'statusReason': bot.statusReason,
       if (bot.identity != null)
@@ -37,6 +40,13 @@ extension TeamDiscordApi on Api {
       'automod': [for (final r in bot.automod) r.toJson()],
       'replies': [for (final r in bot.replies) r.toJson()],
       'trackers': [for (final t in bot.trackers) t.toJson()],
+      'spam': [for (final r in bot.spam) r.toJson()],
+      'announcers': [for (final a in bot.announcers) a.toJson()],
+      'schedules': [for (final s in bot.schedules) s.toJson()],
+      'channels': [
+        for (final c in bot.textChannels)
+          {'id': c.id, 'name': c.name, 'guild': bot.guildName(c.guildId)}
+      ],
       'forums': [
         for (final f in bot.forums)
           {
@@ -57,9 +67,10 @@ extension TeamDiscordApi on Api {
     return jsonResponse(200, _teamDiscordJson(user));
   }
 
-  /// Saves `enabled`, `automodOn`, `repliesOn`, `forumsOn`, `automod`,
-  /// `replies` and/or `trackers`. A list replaces the whole list, and one
-  /// bad rule refuses the lot.
+  /// Saves `enabled`, a plugin's on switch (`automodOn`, `repliesOn`,
+  /// `forumsOn`, `spamOn`, `announceOn`, `scheduleOn`) and/or its rules
+  /// (`automod`, `replies`, `trackers`, `spam`, `announcers`, `schedules`).
+  /// A list replaces the whole list, and one bad rule refuses the lot.
   Future<Response> _teamDiscordUpdate(Request request, StoredUser user) async {
     final refused = _teamDiscordSettingsOnly(user);
     if (refused != null) return refused;
@@ -71,8 +82,18 @@ extension TeamDiscordApi on Api {
     final automodOn = body['automodOn'];
     final repliesOn = body['repliesOn'];
     final forumsOn = body['forumsOn'];
-    if ([enabled, automodOn, repliesOn, forumsOn]
-        .any((v) => v != null && v is! bool)) {
+    final spamOn = body['spamOn'];
+    final announceOn = body['announceOn'];
+    final scheduleOn = body['scheduleOn'];
+    if ([
+      enabled,
+      automodOn,
+      repliesOn,
+      forumsOn,
+      spamOn,
+      announceOn,
+      scheduleOn
+    ].any((v) => v != null && v is! bool)) {
       return errorResponse(400, 'bad_request', 'Say whether the bot is on.');
     }
     List<T>? rules<T>(String key, T? Function(Object?) parse,
@@ -116,14 +137,49 @@ extension TeamDiscordApi on Api {
           'Each tracked forum needs a forum, a kind and messages of at most '
               '$kDiscordMaxReplyChars characters.');
     }
+    final spam = body.containsKey('spam')
+        ? rules('spam', DiscordSpamRule.fromJson, max: kDiscordMaxSpamRules)
+        : null;
+    if (body.containsKey('spam') && spam == null) {
+      return errorResponse(
+          400,
+          'bad_rule',
+          'Each spam rule needs a check, a limit in its range and a warning '
+              'of at most $kDiscordMaxWarnChars characters.');
+    }
+    final announcers = body.containsKey('announcers')
+        ? rules('announcers', DiscordAnnouncer.fromJson,
+            max: kDiscordMaxAnnouncers)
+        : null;
+    if (body.containsKey('announcers') && announcers == null) {
+      return errorResponse(400, 'bad_rule',
+          'Each board update needs a channel and at least one event.');
+    }
+    final schedules = body.containsKey('schedules')
+        ? rules('schedules', DiscordSchedule.fromJson,
+            max: kDiscordMaxSchedules)
+        : null;
+    if (body.containsKey('schedules') && schedules == null) {
+      return errorResponse(
+          400,
+          'bad_rule',
+          'Each scheduled message needs a channel, a day, a time and a '
+              'message of at most $kDiscordMaxReplyChars characters.');
+    }
     await teamDiscord.configure(
         enabled: enabled as bool?,
         automodOn: automodOn as bool?,
         repliesOn: repliesOn as bool?,
         forumsOn: forumsOn as bool?,
+        spamOn: spamOn as bool?,
+        announceOn: announceOn as bool?,
+        scheduleOn: scheduleOn as bool?,
         automod: automod,
         replies: replies,
-        trackers: trackers);
+        trackers: trackers,
+        spam: spam,
+        announcers: announcers,
+        schedules: schedules);
     return jsonResponse(200, _teamDiscordJson(user));
   }
 

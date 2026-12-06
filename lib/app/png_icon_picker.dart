@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../features/converter/icon_compressor.dart';
 import '../features/converter/tools/icon_compress_dialog.dart';
 import '../l10n/app_localizations.dart';
 import 'png_icon.dart';
@@ -11,7 +12,7 @@ import 'png_icon.dart';
 export 'png_icon.dart';
 
 /// Lets the user pick a PNG of at most [kMaxIconPngBytes] and returns its
-/// bytes. A bigger PNG opens the converter's compress dialog, which shrinks
+/// bytes. A JPEG is converted to PNG on this device first. A bigger PNG opens the converter's compress dialog, which shrinks
 /// it on this device and returns the result once the user takes it. Anything
 /// else is refused through [onRefused] (a snackbar when it is null) and null
 /// comes back, as it does when the picker or the dialog is cancelled.
@@ -23,7 +24,7 @@ Future<Uint8List?> pickPngIcon(
   final l = L.of(context);
   final result = await FilePicker.pickFiles(
     type: FileType.custom,
-    allowedExtensions: const ['png'],
+    allowedExtensions: const ['png', 'jpg', 'jpeg'],
     withData: true,
   );
   final file = result?.files.singleOrNull;
@@ -42,6 +43,13 @@ Future<Uint8List?> pickPngIcon(
   if (bytes == null) {
     refuse(l.iconPngUnreadable);
     return null;
+  }
+  if (isJpeg(bytes)) {
+    bytes = await IconCompressor.toPng(bytes);
+    if (bytes == null) {
+      refuse(l.iconPngUnreadable);
+      return null;
+    }
   }
   switch (checkPngIcon(bytes)) {
     case PngIconProblem.notPng:

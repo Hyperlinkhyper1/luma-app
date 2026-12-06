@@ -755,7 +755,7 @@ class ChatController extends ChangeNotifier {
           final result = await workbench.execute(conversationId, name, input);
           if (result['status'] == 'created') {
             generated.add(Map.of(result)..remove('authoring_guidance'));
-          } else if (name == AssistantWorkbench.editTool &&
+          } else if (AssistantWorkbench.editToolNames.contains(name) &&
               '${result['status']}'.startsWith('saved') &&
               result['file_id'] is int &&
               !edited.any((f) => f['file_id'] == result['file_id'])) {
