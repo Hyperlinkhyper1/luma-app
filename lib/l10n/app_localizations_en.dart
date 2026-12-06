@@ -4625,6 +4625,34 @@ class LEn extends L {
   String get marketplaceRemovePlugin => 'Remove plugin';
 
   @override
+  String get marketplacePreinstalled => 'Preinstalled';
+
+  @override
+  String marketplaceBuiltInRemoved(String name) {
+    return '$name removed. Its data stays on this device, so downloading it again brings everything back.';
+  }
+
+  @override
+  String get builtInConverterDescription =>
+      'Convert images, documents, audio, video and more between formats, right on this device.';
+
+  @override
+  String get builtInFinanceDescription =>
+      'Budgets, pots, recurring payments, debts, reports and stocks, all in one place.';
+
+  @override
+  String get builtInPasswordsDescription =>
+      'An encrypted vault for your logins, with a breach check and one-time codes.';
+
+  @override
+  String get builtInNotesDescription =>
+      'A full note editor with formatting, pictures, tables and proofing.';
+
+  @override
+  String get builtInAssistantDescription =>
+      'Chat with luma\'s AI assistant: ask questions, write, plan and work with files.';
+
+  @override
   String get marketplaceUpdateAvailable => 'Update available';
 
   @override
@@ -31302,6 +31330,25 @@ class LEn extends L {
   @override
   String get financeDebtsEmptySubtitle =>
       'Add a student loan, a mortgage, or money a friend owes you to see when it\'s paid off.';
+
+  @override
+  String get financeDebtsNet => 'Net position';
+
+  @override
+  String financeDebtsDebtFreeBy(String date) {
+    return 'Debt-free by $date';
+  }
+
+  @override
+  String get financeDebtsDebtFree => 'Debt-free';
+
+  @override
+  String financeDebtsOpenSummary(int open, int percent) {
+    return '$open open · $percent% paid back';
+  }
+
+  @override
+  String get financeDebtsSettledSection => 'Settled';
 
   @override
   String get financePaidOff => 'Paid off';

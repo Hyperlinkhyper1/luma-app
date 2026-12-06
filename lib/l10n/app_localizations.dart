@@ -7967,6 +7967,48 @@ abstract class L {
   /// **'Remove plugin'**
   String get marketplaceRemovePlugin;
 
+  /// No description provided for @marketplacePreinstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Preinstalled'**
+  String get marketplacePreinstalled;
+
+  /// No description provided for @marketplaceBuiltInRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed. Its data stays on this device, so downloading it again brings everything back.'**
+  String marketplaceBuiltInRemoved(String name);
+
+  /// No description provided for @builtInConverterDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert images, documents, audio, video and more between formats, right on this device.'**
+  String get builtInConverterDescription;
+
+  /// No description provided for @builtInFinanceDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Budgets, pots, recurring payments, debts, reports and stocks, all in one place.'**
+  String get builtInFinanceDescription;
+
+  /// No description provided for @builtInPasswordsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'An encrypted vault for your logins, with a breach check and one-time codes.'**
+  String get builtInPasswordsDescription;
+
+  /// No description provided for @builtInNotesDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A full note editor with formatting, pictures, tables and proofing.'**
+  String get builtInNotesDescription;
+
+  /// No description provided for @builtInAssistantDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat with luma\'s AI assistant: ask questions, write, plan and work with files.'**
+  String get builtInAssistantDescription;
+
   /// No description provided for @marketplaceUpdateAvailable.
   ///
   /// In en, this message translates to:
@@ -50649,6 +50691,36 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Add a student loan, a mortgage, or money a friend owes you to see when it\'s paid off.'**
   String get financeDebtsEmptySubtitle;
+
+  /// No description provided for @financeDebtsNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net position'**
+  String get financeDebtsNet;
+
+  /// No description provided for @financeDebtsDebtFreeBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt-free by {date}'**
+  String financeDebtsDebtFreeBy(String date);
+
+  /// No description provided for @financeDebtsDebtFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt-free'**
+  String get financeDebtsDebtFree;
+
+  /// No description provided for @financeDebtsOpenSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{open} open · {percent}% paid back'**
+  String financeDebtsOpenSummary(int open, int percent);
+
+  /// No description provided for @financeDebtsSettledSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled'**
+  String get financeDebtsSettledSection;
 
   /// No description provided for @financePaidOff.
   ///

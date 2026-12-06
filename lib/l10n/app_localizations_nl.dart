@@ -4657,6 +4657,34 @@ class LNl extends L {
   String get marketplaceRemovePlugin => 'Plugin verwijderen';
 
   @override
+  String get marketplacePreinstalled => 'Vooraf geïnstalleerd';
+
+  @override
+  String marketplaceBuiltInRemoved(String name) {
+    return '$name verwijderd. De gegevens blijven op dit apparaat, dus als je het opnieuw downloadt, is alles terug.';
+  }
+
+  @override
+  String get builtInConverterDescription =>
+      'Zet afbeeldingen, documenten, audio, video en meer om naar andere formaten, gewoon op dit apparaat.';
+
+  @override
+  String get builtInFinanceDescription =>
+      'Budgetten, potjes, vaste lasten, schulden, rapporten en aandelen op één plek.';
+
+  @override
+  String get builtInPasswordsDescription =>
+      'Een versleutelde kluis voor je inloggegevens, met lekcontrole en eenmalige codes.';
+
+  @override
+  String get builtInNotesDescription =>
+      'Een volwaardige notitie-editor met opmaak, afbeeldingen, tabellen en spellingcontrole.';
+
+  @override
+  String get builtInAssistantDescription =>
+      'Chat met de AI-assistent van luma: stel vragen, schrijf, plan en werk met bestanden.';
+
+  @override
   String get marketplaceUpdateAvailable => 'Update beschikbaar';
 
   @override
@@ -31540,6 +31568,25 @@ class LNl extends L {
   @override
   String get financeDebtsEmptySubtitle =>
       'Voeg een studieschuld, een hypotheek of geld dat een vriend je schuldig is toe om te zien wanneer het is afbetaald.';
+
+  @override
+  String get financeDebtsNet => 'Netto';
+
+  @override
+  String financeDebtsDebtFreeBy(String date) {
+    return 'Schuldenvrij in $date';
+  }
+
+  @override
+  String get financeDebtsDebtFree => 'Schuldenvrij';
+
+  @override
+  String financeDebtsOpenSummary(int open, int percent) {
+    return '$open open · $percent% afbetaald';
+  }
+
+  @override
+  String get financeDebtsSettledSection => 'Afgelost';
 
   @override
   String get financePaidOff => 'Afbetaald';

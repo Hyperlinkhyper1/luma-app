@@ -103,6 +103,20 @@ class BenchmarkGenJob {
   String? retryEffort;
   bool overthought = false;
 
+  /// Set once a reply thought its whole budget away and its planning was
+  /// handed back: every Azure follow-up after that runs with reasoning off.
+  bool planningHandedBack = false;
+
+  /// Set when the deployment refused a handoff's prefilled reply
+  /// ([kBenchmarkPagePrefill]); later handoffs go without one.
+  bool prefillRefused = false;
+
+  /// Whether the next request starts the model's reply for it.
+  bool get sendsPrefill =>
+      route.upstream == AiUpstream.azure &&
+      !prefillRefused &&
+      (continuation?.prefill.isNotEmpty ?? false);
+
   /// The effort the next request asks for.
   String? get effort => retryEffort ?? route.reasoningEffort;
   int? batchStartedAtMs;
@@ -1145,6 +1159,17 @@ extension BenchmarkGenerateApi on Api {
                 }
               }
             }
+            // A deployment that won't take a prefilled reply gets the plain
+            // handoff, here and for the rest of the run.
+            if (result.$1 == HttpStatus.badRequest &&
+                job.sendsPrefill &&
+                !job.stopRequested) {
+              job.prefillRefused = true;
+              stderr.writeln('[luma] benchmark ${job.sceneId}: prefilled '
+                  'reply refused (${providerErrorMessage(result.$2) ?? result.$2}); '
+                  'handing the planning back without it');
+              result = await send(withMaxTokens: job.outputCapSent);
+            }
             // Some models cap output below what was asked and refuse the request
             // outright; their own maximum is the next best thing.
             if (result.$1 == HttpStatus.badRequest &&
@@ -1252,7 +1277,7 @@ extension BenchmarkGenerateApi on Api {
       } else if (job.compactAttempt > 0 && job.thoughtSummary.isNotEmpty) {
         resume = planHandoff();
       }
-      var handedOff = resume != null && resume.carried.isEmpty;
+      var handedOff = resume != null && resume.handoff;
       final result = await runBenchmarkContinuations(
         acc,
         stream,
@@ -1290,6 +1315,7 @@ extension BenchmarkGenerateApi on Api {
           job.priorOutputTokens += acc.usage.outputTokens;
           job.priorTotalTokens += acc.usage.totalTokens;
           job.continuation = plan;
+          if (plan.handoff) job.planningHandedBack = true;
           job.continuations = number;
           job.continuationCap =
               quota != null || job.outputCapSent ? plan.maxTokens : null;
@@ -1299,7 +1325,7 @@ extension BenchmarkGenerateApi on Api {
           job.outputTokens = job.priorOutputTokens;
           job.httpStatus = null;
           stderr.writeln('[luma] benchmark ${job.sceneId}: output limit '
-              '${plan.carried.isEmpty ? 'before any page; planning handed back' : 'with the page open'}'
+              '${plan.handoff ? 'before any page; planning handed back${job.sendsPrefill ? ' with the reply started as the page' : ''}' : 'with the page open'}'
               '; continuation $number with '
               '${job.continuationCap == null ? 'no cap' : 'a ${plan.maxTokens}-token cap'}, '
               '${plan.tailChars} chars of context and a '
@@ -1566,7 +1592,12 @@ extension BenchmarkGenerateApi on Api {
               benchmarkAutoCompactPrompt(job.prompt, job.compactAttempt,
                   overthought: job.overthought)
         },
+        if (job.sendsPrefill) {'role': 'assistant', 'content': piece!.prefill},
       ],
+      // vLLM and sglang's names for "continue the last assistant message";
+      // Azure forwards them with the `extra-parameters` header.
+      if (job.sendsPrefill) 'continue_final_message': true,
+      if (job.sendsPrefill) 'add_generation_prompt': false,
       if (stream) 'stream': true,
       if (stream) 'stream_options': {'include_usage': true},
       // OpenAI's reasoning models refuse `max_tokens` outright, on Azure too.
@@ -1595,9 +1626,10 @@ extension BenchmarkGenerateApi on Api {
 
   /// The `reasoning_effort` [job]'s next request sends on a key other than
   /// OpenRouter's, or null to leave it out. An Azure deployment gets the
-  /// nearest value it accepts, and a follow-up request thinks at low (on
-  /// other keys only when an effort was picked, since a model left at its
-  /// default may not take the field at all).
+  /// nearest value it accepts, a follow-up request thinks at low (on other
+  /// keys only when an effort was picked, since a model left at its default
+  /// may not take the field at all), and an Azure handoff of planning runs
+  /// with reasoning off ([azureFollowUpEffort]).
   String? _benchmarkWireEffort(BenchmarkGenJob job) {
     final route = job.route;
     if (route.upstream != AiUpstream.azure) {
@@ -1605,9 +1637,11 @@ extension BenchmarkGenerateApi on Api {
           ? job.effort
           : azureContinuationEffort(job.effort);
     }
-    final effort = job.continuation == null
+    final piece = job.continuation;
+    final effort = piece == null
         ? job.effort
-        : azureContinuationEffort(job.effort);
+        : azureFollowUpEffort(job.effort,
+            reasoningOff: piece.handoff || job.planningHandedBack);
     return azureReasoningEffort(route.model, effort,
         accepted: job.acceptedEfforts);
   }
@@ -1867,6 +1901,8 @@ extension BenchmarkGenerateApi on Api {
     if (route.upstream == AiUpstream.openrouter) {
       openRouterAttributionHeaders().forEach(req.headers.set);
     }
+    if (job.sendsPrefill) req.headers.set('extra-parameters', 'pass-through');
+    acc.reasoningMayBePage = job.sendsPrefill;
     req.headers.contentType = ContentType.json;
     req.add(utf8.encode(jsonEncode(body)));
     final res = await req.close().timeout(_idleTimeout);
@@ -2431,11 +2467,15 @@ const _bgScript = r'''
   function multiTests() { return state ? state.tests.filter((t) => pickedKinds.has(t.kind) && !t.manual) : []; }
   function effortsInOrder() { return state ? state.efforts.map((e) => e.value).filter((v) => pickedEfforts.has(v)) : [...pickedEfforts]; }
   // Tests the roster or a run already has, keyed like benchmarkTestedKey on
-  // the server: "kind|entry name", the name trimmed and in lower case.
+  // the server: "kind|entry name", the name in lower case with every run of
+  // anything but letters, digits and dots turned into one space.
+  function testedKey(k, name) {
+    return k + '|' + String(name || '').toLowerCase().replace(/[^\p{L}\p{N}.]+/gu, ' ').trim();
+  }
   function testedKeys() {
     const keys = new Set(state && Array.isArray(state.tested) ? state.tested : []);
     lastJobs.forEach((j) => {
-      if (j.status === 'running' || j.status === 'done') keys.add(j.kind + '|' + String(j.name || '').trim().toLowerCase());
+      if (j.status === 'running' || j.status === 'done') keys.add(testedKey(j.kind, j.name));
     });
     return keys;
   }
@@ -2443,7 +2483,7 @@ const _bgScript = r'''
     const n = nameBox.value.trim();
     return (ENTRY_EFFORT[eff] ? n + ' (' + ENTRY_EFFORT[eff] + ')' : n).slice(0, 80).trim();
   }
-  function isTested(keys, k, eff) { return keys.has(k + '|' + entryNameAt(eff).toLowerCase()); }
+  function isTested(keys, k, eff) { return keys.has(testedKey(k, entryNameAt(eff))); }
   // Every test × reasoning level pairing Start would queue, less the ones
   // already tested while "Skip tests this model already has" is on.
   function multiPairs() {

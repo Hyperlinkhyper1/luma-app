@@ -8,6 +8,9 @@ import '../../app/widgets.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/luma_theme.dart';
 import '../../settings/ai_features.dart';
+import '../../settings/settings_controller.dart';
+import '../../settings/settings_scope.dart';
+import 'builtin_plugins.dart';
 import 'plugin_catalog_service.dart';
 import 'plugin_icons.dart';
 import 'plugin_l10n.dart';
@@ -26,12 +29,17 @@ class PluginsPage extends StatefulWidget {
   const PluginsPage({
     super.key,
     required this.onOpenPlugin,
+    this.onOpenSection,
     this.focusRequest,
     @visibleForTesting this.catalogService,
   });
 
   /// Called with a plugin id when the user opens an already-installed plugin.
   final ValueChanged<String> onOpenPlugin;
+
+  /// Called with a shell section index when the user opens a built-in
+  /// plugin ([kBuiltInPlugins]).
+  final ValueChanged<int>? onOpenSection;
 
   /// A plugin id whose detail page should open, e.g. from a home-screen
   /// widget for a plugin that isn't installed yet. Cleared once handled.
@@ -146,12 +154,30 @@ class _PluginsPageState extends State<PluginsPage> {
   @override
   Widget build(BuildContext context) {
     final repo = PluginScope.of(context);
+    final settings = SettingsScope.of(context);
     final t = L.of(context);
+    final aiEnabled = aiFeaturesEnabled(context);
+    final builtIns = [
+      for (final plugin in kBuiltInPlugins)
+        if (aiEnabled || plugin.sectionIndex != kAssistantSectionIndex)
+          plugin.toCatalogEntry(t),
+    ];
+    final builtInEpoch = DateTime.fromMillisecondsSinceEpoch(0);
 
     return StreamBuilder<List<InstalledPluginRecord>>(
       stream: repo.watchInstalled(),
       builder: (context, installedSnap) {
         final installedById = {
+          for (final entry in builtIns)
+            if (!settings.removedBuiltIns.contains(entry.id))
+              entry.id: InstalledPluginRecord(
+                pluginId: entry.id,
+                name: entry.name,
+                icon: entry.icon,
+                version: entry.version,
+                installedAt: builtInEpoch,
+                downloadCount: 0,
+              ),
           for (final p in installedSnap.data ?? const <InstalledPluginRecord>[])
             p.pluginId: p,
         };
@@ -168,22 +194,11 @@ class _PluginsPageState extends State<PluginsPage> {
                 ),
               );
             }
-            if (snap.hasError) {
-              return LumaEmptyState(
-                icon: Icons.cloud_off_rounded,
-                title: t.marketplaceLoadFailed,
-                subtitle: t.marketplaceLoadFailedDetail,
-                action: LumaGhostButton(
-                  label: t.commonRetry,
-                  icon: Icons.refresh_rounded,
-                  onTap: () =>
-                      setState(() => _catalog = _service.fetchCatalog()),
-                ),
-              );
-            }
             final allPlugins = [
-              for (final entry in snap.data ?? const <PluginCatalogEntry>[])
-                if (aiFeaturesEnabled(context) || !isAiPlugin(entry.id)) entry,
+              ...builtIns,
+              if (!snap.hasError)
+                for (final entry in snap.data ?? const <PluginCatalogEntry>[])
+                  if (aiEnabled || !isAiPlugin(entry.id)) entry,
             ];
             if (allPlugins.isEmpty) {
               return LumaEmptyState(
@@ -198,6 +213,19 @@ class _PluginsPageState extends State<PluginsPage> {
 
             final plugins = _applyFilters(t, allPlugins);
             final detailEntry = _detailEntry;
+            final catalogError = snap.hasError
+                ? LumaEmptyState(
+                    icon: Icons.cloud_off_rounded,
+                    title: t.marketplaceLoadFailed,
+                    subtitle: t.marketplaceLoadFailedDetail,
+                    action: LumaGhostButton(
+                      label: t.commonRetry,
+                      icon: Icons.refresh_rounded,
+                      onTap: () =>
+                          setState(() => _catalog = _service.fetchCatalog()),
+                    ),
+                  )
+                : null;
 
             return AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),
@@ -217,6 +245,8 @@ class _PluginsPageState extends State<PluginsPage> {
                       allTags: allTags,
                       installedById: installedById,
                       repo: repo,
+                      settings: settings,
+                      catalogError: catalogError,
                     ),
             );
           },
@@ -231,6 +261,8 @@ class _PluginsPageState extends State<PluginsPage> {
     required List<String> allTags,
     required Map<String, InstalledPluginRecord> installedById,
     required PluginRepository repo,
+    required SettingsController settings,
+    Widget? catalogError,
   }) {
     final t = L.of(context);
     // A single scrollable (instead of a pinned header Column next to a
@@ -355,17 +387,46 @@ class _PluginsPageState extends State<PluginsPage> {
               separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (context, i) {
                 final entry = plugins[i];
+                final builtIn = builtInPluginById(entry.id);
+                if (builtIn != null) {
+                  final installed = installedById.containsKey(entry.id);
+                  void open() => widget.onOpenSection?.call(builtIn.sectionIndex);
+                  return _PluginTile(
+                    entry: entry,
+                    record: installedById[entry.id],
+                    builtIn: true,
+                    onInstall: () async =>
+                        settings.setBuiltInInstalled(entry.id, true),
+                    onRemove: () => _removeBuiltIn(settings, builtIn),
+                    onOpen: open,
+                    onOpenDetail: installed ? open : () {},
+                  );
+                }
                 return _PluginTile(
                   entry: entry,
                   record: installedById[entry.id],
-                  repo: repo,
+                  onInstall: () => repo.install(entry),
+                  onRemove: () => repo.uninstall(entry.id),
                   onOpen: () => widget.onOpenPlugin(entry.id),
                   onOpenDetail: () => setState(() => _detailEntry = entry),
                 );
               },
             ),
           ),
+        if (catalogError != null)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+            sliver: SliverToBoxAdapter(child: catalogError),
+          ),
       ],
+    );
+  }
+
+  void _removeBuiltIn(SettingsController settings, BuiltInPlugin plugin) {
+    settings.setBuiltInInstalled(plugin.id, false);
+    final t = L.of(context);
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(content: Text(t.marketplaceBuiltInRemoved(plugin.name(t)))),
     );
   }
 }
@@ -594,9 +655,11 @@ class _PluginTile extends StatefulWidget {
   const _PluginTile({
     required this.entry,
     required this.record,
-    required this.repo,
+    required this.onInstall,
+    required this.onRemove,
     required this.onOpen,
     required this.onOpenDetail,
+    this.builtIn = false,
   });
 
   final PluginCatalogEntry entry;
@@ -604,8 +667,12 @@ class _PluginTile extends StatefulWidget {
   /// Non-null when the plugin is installed on this device; carries the
   /// installed version so the tile can offer a per-plugin update.
   final InstalledPluginRecord? record;
-  final PluginRepository repo;
+  final Future<void> Function() onInstall;
+  final VoidCallback onRemove;
   final VoidCallback onOpen;
+
+  /// Whether this is one of luma's own sections ([kBuiltInPlugins]).
+  final bool builtIn;
 
   /// Opens the plugin's full detail page (tapping anywhere on the tile
   /// except the action buttons).
@@ -640,8 +707,7 @@ class _PluginTileState extends State<_PluginTile> {
     // mounted while its animation runs even after the install record lands.
     final actionButton = (!installed || hasUpdate || _actionBusy)
         ? _PluginActionButton(
-            entry: entry,
-            repo: widget.repo,
+            onInstall: widget.onInstall,
             isUpdate: installed,
             onError: (e) {
               if (mounted) setState(() => _error = e);
@@ -660,7 +726,7 @@ class _PluginTileState extends State<_PluginTile> {
           color: luma.textMuted,
           size: 20,
         ),
-        onPressed: () => widget.repo.uninstall(entry.id),
+        onPressed: widget.onRemove,
       ),
     );
 
@@ -719,6 +785,11 @@ class _PluginTileState extends State<_PluginTile> {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
+                            if (widget.builtIn)
+                              _CategoryChip(
+                                label: t.marketplacePreinstalled,
+                                luma: luma,
+                              ),
                             for (final tag in entry.tags.take(2))
                               _CategoryChip(
                                 label: pluginTagLabel(t, tag),
@@ -827,15 +898,14 @@ enum _ActionPhase { idle, busy, done }
 /// this button mounted even after the installed record has already landed.
 class _PluginActionButton extends StatefulWidget {
   const _PluginActionButton({
-    required this.entry,
-    required this.repo,
+    required this.onInstall,
     required this.isUpdate,
     required this.onError,
     required this.onBusyChanged,
   });
 
-  final PluginCatalogEntry entry;
-  final PluginRepository repo;
+  /// Does the actual install or update.
+  final Future<void> Function() onInstall;
 
   /// True when the plugin is already installed, making this an update.
   final bool isUpdate;
@@ -879,7 +949,7 @@ class _PluginActionButtonState extends State<_PluginActionButton>
     _loop.repeat();
     try {
       await Future.wait([
-        widget.repo.install(widget.entry),
+        widget.onInstall(),
         Future<void>.delayed(_minBusyTime),
       ]);
       if (mounted) {
@@ -1357,8 +1427,7 @@ class _PluginDetailViewState extends State<_PluginDetailView> {
             : openOnly;
         final installButton = (!installed || hasUpdate || _actionBusy)
             ? _PluginActionButton(
-                entry: entry,
-                repo: widget.repo,
+                onInstall: () => widget.repo.install(entry),
                 isUpdate: installed,
                 onError: (e) {
                   if (mounted) setState(() => _error = e);

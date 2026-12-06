@@ -331,10 +331,14 @@ const kBenchmarkEfforts = <String, String>{
 };
 
 /// What makes two runs the same contestant's test: the test and the entry's
-/// name, ignoring case and spacing at the ends. The dashboard builds the same
-/// key to tell which tests a model still lacks.
+/// name, ignoring case and anything that is not a letter, digit or dot, so
+/// `GPT-4.1 Mini`, `gpt-4.1-mini` and `GPT 4.1 mini` are one model and
+/// `(XHigh)` matches `Xhigh`. The dashboard builds the same key to tell which
+/// tests a model still lacks.
 String benchmarkTestedKey(String kind, String name) =>
-    '$kind|${name.trim().toLowerCase()}';
+    '$kind|${name.toLowerCase().replaceAll(_testedKeyGaps, ' ').trim()}';
+
+final _testedKeyGaps = RegExp(r'[^\p{L}\p{N}.]+', unicode: true);
 
 /// The most runs one multi-test request may queue.
 const kBenchmarkMultiMaxRuns = 120;
@@ -667,6 +671,25 @@ class ChatStreamAccumulator {
           ? text.substring(text.length - reasoningTailChars)
           : text;
 
+  /// Set for a request whose reply was started as the page: a backend whose
+  /// reasoning parser expects every reply to open thinking can file the
+  /// rest of that page as reasoning. When the "reasoning" of such a reply
+  /// opens on a tag, it is taken as the page instead.
+  bool reasoningMayBePage = false;
+  bool? _reasoningIsPage;
+
+  void _addStreamedReasoning(String text) {
+    if (reasoningMayBePage && _reasoningIsPage == null) {
+      final lead = text.trimLeft();
+      if (lead.isNotEmpty) _reasoningIsPage = lead.startsWith('<');
+    }
+    if (_reasoningIsPage == true) {
+      _content.write(text);
+    } else {
+      _addReasoning(text);
+    }
+  }
+
   void _addReasoning(String text) {
     reasoningChars += text.length;
     final joined = _reasoningTail + text;
@@ -679,6 +702,7 @@ class ChatStreamAccumulator {
     _content.clear();
     reasoningChars = 0;
     _reasoningTail = '';
+    _reasoningIsPage = null;
     finishReason = null;
     nativeFinishReason = null;
     usage = const AiCallUsage();
@@ -727,7 +751,7 @@ class ChatStreamAccumulator {
       if (c is String) _content.write(c);
       for (final k in const ['reasoning', 'reasoning_content']) {
         final r = delta[k];
-        if (r is String) _addReasoning(r);
+        if (r is String) _addStreamedReasoning(r);
       }
     }
     if (choice['native_finish_reason'] is String)
@@ -1073,9 +1097,10 @@ bool _isOpenAiChatModel(String id) {
 ///   -argon) no pattern can tell apart; an unknown new model counts as paid.
 /// - Mistral: the free Experiment plan leaves out the frontier models, the
 ///   Large and Medium lines.
-/// - OpenAI: no free tier; these are the models in the bigger daily pool of
-///   complimentary tokens for traffic shared with OpenAI (2.5M a day on
-///   usage tiers 1-2), help.openai.com/en/articles/10306912.
+/// - OpenAI: no free tier; these are the models in the daily pools of
+///   complimentary tokens for traffic shared with OpenAI (2.5M a day on the
+///   mini/nano models, 250K on the larger ones),
+///   help.openai.com/en/articles/10306912.
 bool? benchmarkModelIsFree(AiUpstream upstream, String modelId) {
   final id = modelId.toLowerCase();
   switch (upstream) {
@@ -1113,10 +1138,10 @@ const _googleFreeTier = {
   'gemini-robotics-er-2-preview',
 };
 
-/// OpenAI's bigger complimentary-token pool, by model without its date.
+/// The models in either of OpenAI's complimentary-token pools for traffic
+/// shared with OpenAI, by model without its date, as the organization's
+/// Data controls → Sharing page lists them (December 2026).
 const _openAiComplimentary = {
-  'gpt-5.6-terra',
-  'gpt-5.6-luna',
   'gpt-5.4-mini',
   'gpt-5.4-nano',
   'gpt-5-mini',
@@ -1124,6 +1149,15 @@ const _openAiComplimentary = {
   'gpt-4.1-mini',
   'gpt-4.1-nano',
   'gpt-4o-mini',
+  'o3-mini',
   'o4-mini',
   'o1-mini',
+  'gpt-5.4',
+  'gpt-5.2',
+  'gpt-5.1',
+  'gpt-5',
+  'gpt-4.1',
+  'gpt-4o',
+  'o1',
+  'o3',
 };

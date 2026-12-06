@@ -68,6 +68,7 @@ import '../features/plugins/installed/worth_counter/worth_counter_page.dart';
 import '../features/plugins/installed/media_downloader/media_downloader_page.dart';
 import '../features/plugins/installed/recipe_book/recipe_book_page.dart';
 import '../features/plugins/installed/team_clipboard/team_clipboard_page.dart';
+import '../features/plugins/builtin_plugins.dart';
 import '../features/plugins/plugin_icons.dart';
 import '../features/plugins/plugin_l10n.dart';
 import '../features/plugins/plugin_repository.dart';
@@ -481,6 +482,7 @@ class _AppShellState extends State<AppShell> {
 
   void _selectFixed(int i) {
     if (i == kAssistantSectionIndex && !aiFeaturesEnabled(context)) return;
+    if (hiddenSections(SettingsScope.of(context)).contains(i)) return;
     if (_selectedIndex == i && _selectedPluginId == null) return;
     setState(() {
       _pushHistory();
@@ -574,7 +576,7 @@ class _AppShellState extends State<AppShell> {
     final pluginRepo = PluginScope.of(context);
     final pet = PetScope.of(context);
     var index = _selectedIndex ?? _startIndex(settings.startScreen);
-    if (settings.noAi && index == kAssistantSectionIndex) index = 0;
+    if (hiddenSections(settings).contains(index)) index = 0;
     final titles = _titles(t);
 
     final mq = MediaQuery.of(context);
@@ -693,6 +695,7 @@ class _AppShellState extends State<AppShell> {
                       ),
                       PluginsPage(
                         onOpenPlugin: _selectPlugin,
+                        onOpenSection: _selectFixed,
                         focusRequest: _pluginsFocus,
                       ),
                       SettingsPage(
@@ -887,10 +890,12 @@ class _AppShellState extends State<AppShell> {
   /// knows how to open both.
   List<PetTarget> _petTargets(L t, List<InstalledPluginRecord> installed) {
     final titles = _titles(t);
-    final avatarPath = SettingsScope.of(context).avatarPath;
+    final settings = SettingsScope.of(context);
+    final avatarPath = settings.avatarPath;
+    final hidden = hiddenSections(settings);
     return [
       for (var i = 0; i < titles.length; i++)
-        if (i != kAssistantSectionIndex || aiFeaturesEnabled(context))
+        if (!hidden.contains(i))
         PetTarget(
           id: 'section:$i',
           label: titles[i],

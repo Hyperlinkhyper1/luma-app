@@ -100,6 +100,7 @@ class SettingsController extends ChangeNotifier {
     required List<String> visitedCountries,
     required bool useAmericanGpaScale,
     bool noAi = false,
+    Set<String> removedBuiltIns = const {},
     required bool includeCs2InInvestments,
     bool trackBackendAiUsage = false,
     Map<String, Object?> noteView = const {},
@@ -130,6 +131,7 @@ class SettingsController extends ChangeNotifier {
        _visitedCountries = visitedCountries,
        _useAmericanGpaScale = useAmericanGpaScale,
        _noAi = noAi,
+       _removedBuiltIns = removedBuiltIns,
        _includeCs2InInvestments = includeCs2InInvestments,
        _trackBackendAiUsage = trackBackendAiUsage,
        _noteView = noteView,
@@ -190,6 +192,10 @@ class SettingsController extends ChangeNotifier {
   List<String> _visitedCountries;
   bool _useAmericanGpaScale;
   bool _noAi;
+
+  /// Built-in sections the user removed from the Plugins page (ids from
+  /// `kBuiltInPlugins`). Local to this device, like downloaded plugins.
+  Set<String> _removedBuiltIns;
   bool _includeCs2InInvestments;
   bool _trackBackendAiUsage;
   bool get trackBackendAiUsage => _trackBackendAiUsage;
@@ -254,6 +260,20 @@ class SettingsController extends ChangeNotifier {
   /// When true, every AI-powered feature is hidden: the Assistant, the AI
   /// plugins, and the AI buttons inside other pages (see ai_features.dart).
   bool get noAi => _noAi;
+
+  /// Ids of the built-in sections removed on this device.
+  Set<String> get removedBuiltIns => _removedBuiltIns;
+
+  /// Removes ([installed] false) or adds back a built-in section.
+  void setBuiltInInstalled(String id, bool installed) {
+    if (installed != _removedBuiltIns.contains(id)) return;
+    _removedBuiltIns = Set.unmodifiable(
+      installed
+          ? (_removedBuiltIns.toSet()..remove(id))
+          : {..._removedBuiltIns, id},
+    );
+    _changed();
+  }
   bool get includeCs2InInvestments => _includeCs2InInvestments;
 
   /// Number of days a redeemed plan code grants before reverting to Core.
@@ -654,6 +674,7 @@ class SettingsController extends ChangeNotifier {
     _visitedCountries = const [];
     _useAmericanGpaScale = false;
     _noAi = false;
+    _removedBuiltIns = const {};
     _includeCs2InInvestments = true;
     _trackBackendAiUsage = false;
     _noteView = const {};
@@ -767,6 +788,7 @@ class SettingsController extends ChangeNotifier {
           'visitedCountries': _visitedCountries,
           'useAmericanGpaScale': _useAmericanGpaScale,
           'noAi': _noAi,
+          'removedBuiltIns': _removedBuiltIns.toList(),
           'includeCs2InInvestments': _includeCs2InInvestments,
         }),
       );
@@ -835,6 +857,9 @@ class SettingsController extends ChangeNotifier {
       visitedCountries: _parseStringList(data['visitedCountries']),
       useAmericanGpaScale: data['useAmericanGpaScale'] == true,
       noAi: data['noAi'] == true,
+      removedBuiltIns: Set.unmodifiable(
+        _parseStringList(data['removedBuiltIns']),
+      ),
       includeCs2InInvestments: data['includeCs2InInvestments'] != false,
       trackBackendAiUsage: data['trackBackendAiUsage'] == true,
       noteView: data['noteView'] is Map

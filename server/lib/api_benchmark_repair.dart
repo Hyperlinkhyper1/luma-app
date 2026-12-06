@@ -155,12 +155,12 @@ extension BenchmarkRepairApi on Api {
       throw _RepairRefusal(
           'source_size', 'There is no HTML source for this test.');
     }
-    if (scene.bytes.length > 200000) {
-      throw _RepairRefusal(
-          'source_size',
-          'The source is ${(scene.bytes.length / 1000).round()} kB, over the '
-              '200 kB limit for model repairs: it would not fit a model\'s '
-              'context along with the fix.');
+    if (repairSourceTooLarge(scene.bytes.length,
+            contextTokens: _repairContextTokens(route),
+            maxOutputTokens: benchmarkRepairSettings.maxOutputTokens,
+            model: route.model)
+        case final tooLarge?) {
+      throw _RepairRefusal('source_size', tooLarge);
     }
     final entry = matches.first;
     final syntax = await previewRenders.findSyntaxError(scene.bytes);
@@ -180,6 +180,24 @@ extension BenchmarkRepairApi on Api {
       scene: scene,
       diagnostic: diagnostic,
     );
+  }
+
+  /// The repair model's context window from the model catalogue, or null when
+  /// the catalogue doesn't list it.
+  int? _repairContextTokens(AiModeRoute route) {
+    final model = benchmarkBatchBaseModel(route.model);
+    final ids = [
+      model,
+      if (route.upstream == AiUpstream.google) 'google/$model',
+      if (route.upstream == AiUpstream.mistral) 'mistralai/$model',
+    ];
+    for (final id in ids) {
+      final found = aiCatalog.routingModelById(id) ?? aiCatalog.byId(id);
+      if (found?.contextTokens case final tokens? when tokens > 0) {
+        return tokens;
+      }
+    }
+    return null;
   }
 
   void _registerRepairJob(BenchmarkRepairJob job) {
@@ -618,6 +636,7 @@ extension BenchmarkRepairApi on Api {
             StateError(:final message) => message,
             FormatException(:final message) =>
               '$message The live test was kept.',
+            ArgumentError(:final message) => '$message',
             _ => '$e',
           });
     }

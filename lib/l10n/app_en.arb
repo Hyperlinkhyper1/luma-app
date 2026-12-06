@@ -2334,6 +2334,20 @@
     }
   },
   "marketplaceRemovePlugin": "Remove plugin",
+  "marketplacePreinstalled": "Preinstalled",
+  "marketplaceBuiltInRemoved": "{name} removed. Its data stays on this device, so downloading it again brings everything back.",
+  "@marketplaceBuiltInRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "builtInConverterDescription": "Convert images, documents, audio, video and more between formats, right on this device.",
+  "builtInFinanceDescription": "Budgets, pots, recurring payments, debts, reports and stocks, all in one place.",
+  "builtInPasswordsDescription": "An encrypted vault for your logins, with a breach check and one-time codes.",
+  "builtInNotesDescription": "A full note editor with formatting, pictures, tables and proofing.",
+  "builtInAssistantDescription": "Chat with luma's AI assistant: ask questions, write, plan and work with files.",
   "marketplaceUpdateAvailable": "Update available",
   "marketplaceUpdating": "Updating…",
   "marketplaceDownloading": "Downloading…",
@@ -19851,6 +19865,28 @@
   "financeAddDebt": "Add debt",
   "financeDebtsEmpty": "No debts tracked",
   "financeDebtsEmptySubtitle": "Add a student loan, a mortgage, or money a friend owes you to see when it's paid off.",
+  "financeDebtsNet": "Net position",
+  "financeDebtsDebtFreeBy": "Debt-free by {date}",
+  "@financeDebtsDebtFreeBy": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "financeDebtsDebtFree": "Debt-free",
+  "financeDebtsOpenSummary": "{open} open · {percent}% paid back",
+  "@financeDebtsOpenSummary": {
+    "placeholders": {
+      "open": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "financeDebtsSettledSection": "Settled",
   "financePaidOff": "Paid off",
   "financeFullyRepaid": "Fully repaid",
   "financeRepaid": "Repaid",

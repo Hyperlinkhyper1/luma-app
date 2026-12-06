@@ -41,113 +41,392 @@ class _DebtsBody extends StatelessWidget {
   final List<Debt> debts;
   final List<DebtPayment> payments;
 
+  void _add(BuildContext context, [DebtDirection? direction]) =>
+      showFinanceDialog<void>(
+        context,
+        _DebtEditor(repo: repo, initialDirection: direction),
+      );
+
   @override
   Widget build(BuildContext context) {
-    final luma = context.luma;
-    var owe = 0, owed = 0;
+    final t = L.of(context);
+    final now = DateTime.now();
+    final owe = _SideTotals(), owed = _SideTotals();
+    DateTime? debtFreeBy;
+    var payoffKnown = true;
+    final open = <Debt>[], settled = <Debt>[];
+    final balances = <int, int>{};
     for (final d in debts) {
       final balance = debtBalanceCents(d, payments);
-      if (balance <= 0) continue;
-      if (d.direction == DebtDirection.owe) {
-        owe += balance;
-      } else {
-        owed += balance;
+      balances[d.id] = balance;
+      final side = d.direction == DebtDirection.owe ? owe : owed;
+      side.add(d.principalCents, balance);
+      if (balance <= 0) {
+        settled.add(d);
+        continue;
+      }
+      open.add(d);
+      if (d.direction != DebtDirection.owe) continue;
+      final p = d.monthlyPaymentCents <= 0
+          ? null
+          : projectPayoff(
+              balanceCents: balance,
+              interestBps: d.interestBps,
+              monthlyPaymentCents: d.monthlyPaymentCents,
+              from: now,
+            );
+      if (p == null) {
+        payoffKnown = false;
+      } else if (debtFreeBy == null || p.payoffDate.isAfter(debtFreeBy)) {
+        debtFreeBy = p.payoffDate;
       }
     }
-    // Open debts first, biggest first; settled ones sink to the bottom.
-    final sorted = [...debts]
-      ..sort((a, b) {
-        final ba = debtBalanceCents(a, payments);
-        final bb = debtBalanceCents(b, payments);
-        if ((ba <= 0) != (bb <= 0)) return ba <= 0 ? 1 : -1;
-        return bb.compareTo(ba);
-      });
+    open.sort((a, b) => balances[b.id]!.compareTo(balances[a.id]!));
+
+    final String? netFooter;
+    if (owe.count == 0) {
+      netFooter = null;
+    } else if (owe.open == 0) {
+      netFooter = t.financeDebtsDebtFree;
+    } else if (payoffKnown && debtFreeBy != null) {
+      netFooter = t.financeDebtsDebtFreeBy(monthYear(debtFreeBy));
+    } else {
+      netFooter = null;
+    }
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: 40),
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              Wrap(
-                spacing: 16,
-                children: [
-                  _Total(
-                    label: L.of(context).financeYouOwe,
-                    cents: owe,
-                    color: luma.danger,
-                  ),
-                  _Total(
-                    label: L.of(context).financeOwedToYou,
-                    cents: owed,
-                    color: luma.success,
-                  ),
-                ],
-              ),
-              LumaPrimaryButton(
-                label: L.of(context).financeAddDebt,
-                icon: Icons.add_rounded,
-                onTap: () =>
-                    showFinanceDialog<void>(context, _DebtEditor(repo: repo)),
-              ),
-            ],
+          _DebtsSummaryBar(
+            owe: owe,
+            owed: owed,
+            netFooter: netFooter,
+            onAdd: () => _add(context),
           ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: debts.isEmpty
-                ? LumaEmptyState(
-                    icon: Icons.handshake_rounded,
-                    title: L.of(context).financeDebtsEmpty,
-                    subtitle:
-                        L.of(context).financeDebtsEmptySubtitle,
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.only(bottom: 40),
-                    itemCount: sorted.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, i) => _DebtCard(
-                      repo: repo,
-                      debt: sorted[i],
-                      payments: payments
-                          .where((p) => p.debtId == sorted[i].id)
-                          .toList(),
+          const SizedBox(height: 20),
+          if (debts.isEmpty)
+            SizedBox(
+              height: 360,
+              child: LumaEmptyState(
+                icon: Icons.handshake_rounded,
+                title: t.financeDebtsEmpty,
+                subtitle: t.financeDebtsEmptySubtitle,
+                action: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    LumaGhostButton(
+                      label: t.financeDebtsIOwe,
+                      icon: Icons.account_balance_rounded,
+                      onTap: () => _add(context, DebtDirection.owe),
                     ),
-                  ),
-          ),
+                    LumaGhostButton(
+                      label: t.financeDebtsOwedToMe,
+                      icon: Icons.volunteer_activism_rounded,
+                      onTap: () => _add(context, DebtDirection.owed),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else ...[
+            _DebtGrid(repo: repo, debts: open, payments: payments),
+            if (settled.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              _SectionLabel(
+                label: t.financeDebtsSettledSection,
+                count: settled.length,
+              ),
+              const SizedBox(height: 10),
+              _DebtGrid(repo: repo, debts: settled, payments: payments),
+            ],
+          ],
         ],
       ),
     );
   }
 }
 
-class _Total extends StatelessWidget {
-  const _Total({required this.label, required this.cents, required this.color});
-  final String label;
-  final int cents;
-  final Color color;
+/// Running totals for one direction (what you owe, or what's owed to you).
+class _SideTotals {
+  int count = 0, open = 0, principal = 0, outstanding = 0;
+
+  void add(int principalCents, int balanceCents) {
+    count++;
+    principal += principalCents;
+    if (balanceCents > 0) {
+      open++;
+      outstanding += balanceCents;
+    }
+  }
+
+  double get paidFraction => principal <= 0
+      ? 0
+      : (1 - outstanding / principal).clamp(0.0, 1.0).toDouble();
+}
+
+class _DebtsSummaryBar extends StatelessWidget {
+  const _DebtsSummaryBar({
+    required this.owe,
+    required this.owed,
+    required this.netFooter,
+    required this.onAdd,
+  });
+
+  final _SideTotals owe;
+  final _SideTotals owed;
+  final String? netFooter;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final t = L.of(context);
+    final net = owed.outstanding - owe.outstanding;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 640;
+        final tiles = [
+          _SummaryTile(
+            label: t.financeYouOwe,
+            value: formatCents(owe.outstanding),
+            icon: Icons.account_balance_rounded,
+            accent: luma.danger,
+            valueColor: owe.outstanding > 0 ? luma.danger : null,
+            totals: owe,
+          ),
+          _SummaryTile(
+            label: t.financeOwedToYou,
+            value: formatCents(owed.outstanding),
+            icon: Icons.volunteer_activism_rounded,
+            accent: luma.success,
+            valueColor: owed.outstanding > 0 ? luma.success : null,
+            totals: owed,
+          ),
+          _SummaryTile(
+            label: t.financeDebtsNet,
+            value: net == 0 ? formatCents(0) : formatSignedCents(net),
+            icon: Icons.balance_rounded,
+            accent: luma.accent,
+            valueColor: net == 0
+                ? null
+                : (net > 0 ? luma.success : luma.danger),
+            note: netFooter,
+          ),
+        ];
+        final button = LumaPrimaryButton(
+          label: t.financeAddDebt,
+          icon: Icons.add_rounded,
+          expand: narrow,
+          onTap: onAdd,
+        );
+        if (narrow) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final tile in tiles) ...[tile, const SizedBox(height: 10)],
+              button,
+            ],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final tile in tiles) ...[
+                Expanded(child: tile),
+                const SizedBox(width: 12),
+              ],
+              Align(alignment: Alignment.topCenter, child: button),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _SummaryTile extends StatelessWidget {
+  const _SummaryTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.accent,
+    this.valueColor,
+    this.totals,
+    this.note,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color accent;
+  final Color? valueColor;
+  final _SideTotals? totals;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final side = totals;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: luma.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: luma.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              LumaIconBadge(icon: icon, color: accent, size: 26),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: luma.textMuted, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: valueColor ?? luma.textPrimary,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          if (side != null && side.count > 0) ...[
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: side.paidFraction,
+                minHeight: 5,
+                backgroundColor: luma.surfaceHover,
+                valueColor: AlwaysStoppedAnimation(accent),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              t.financeDebtsOpenSummary(
+                side.open,
+                (side.paidFraction * 100).floor(),
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: luma.textMuted, fontSize: 11),
+            ),
+          ],
+          if (note != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(Icons.event_available_rounded, size: 14, color: accent),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    note!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: luma.textSecondary, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel({required this.label, required this.count});
+  final String label;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return Row(
       children: [
-        Text(label, style: TextStyle(color: luma.textMuted, fontSize: 12)),
         Text(
-          formatCents(cents),
+          label,
           style: TextStyle(
-            color: cents == 0 ? luma.textPrimary : color,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            color: luma.textSecondary,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
           ),
         ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+          decoration: BoxDecoration(
+            color: luma.surfaceHover,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            '$count',
+            style: TextStyle(color: luma.textMuted, fontSize: 11),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(child: Divider(color: luma.border, height: 1)),
       ],
+    );
+  }
+}
+
+/// Debt cards laid out in as many columns as fit, so a wide window doesn't
+/// stretch one card across the whole screen.
+class _DebtGrid extends StatelessWidget {
+  const _DebtGrid({
+    required this.repo,
+    required this.debts,
+    required this.payments,
+  });
+
+  final FinanceRepository repo;
+  final List<Debt> debts;
+  final List<DebtPayment> payments;
+
+  @override
+  Widget build(BuildContext context) {
+    const spacing = 12.0;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = (constraints.maxWidth / 460).floor().clamp(1, 3);
+        final width =
+            (constraints.maxWidth - spacing * (columns - 1)) / columns;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: [
+            for (final d in debts)
+              SizedBox(
+                width: width,
+                child: _DebtCard(
+                  repo: repo,
+                  debt: d,
+                  payments: payments.where((p) => p.debtId == d.id).toList(),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -404,9 +683,10 @@ String _centsText(int cents) =>
     cents == 0 ? '' : (cents / 100).toStringAsFixed(2).replaceAll('.', ',');
 
 class _DebtEditor extends StatefulWidget {
-  const _DebtEditor({required this.repo, this.debt});
+  const _DebtEditor({required this.repo, this.debt, this.initialDirection});
   final FinanceRepository repo;
   final Debt? debt;
+  final DebtDirection? initialDirection;
 
   @override
   State<_DebtEditor> createState() => _DebtEditorState();
@@ -426,7 +706,10 @@ class _DebtEditorState extends State<_DebtEditor> {
     text: _centsText(widget.debt?.monthlyPaymentCents ?? 0),
   );
   late final _note = TextEditingController(text: widget.debt?.note ?? '');
-  late DebtDirection _direction = widget.debt?.direction ?? DebtDirection.owe;
+  late DebtDirection _direction =
+      widget.debt?.direction ??
+      widget.initialDirection ??
+      DebtDirection.owe;
   late DateTime _start = widget.debt?.startDate ?? DateTime.now();
   String? _error;
 

@@ -108,8 +108,7 @@ String? azureReasoningEffort(String deployment, String? effort,
   return nearestReasoningEffort(effort, values);
 }
 
-final _effortField =
-    RegExp(r'reasoning[_. ]effort', caseSensitive: false);
+final _effortField = RegExp(r'reasoning[_. ]effort', caseSensitive: false);
 final _effortListStart = RegExp(
     r'input should be|supported values (are|include)|must be one of|'
     r'expected( one of)?|valid values (are)?|allowed values (are)?|'
@@ -153,6 +152,15 @@ List<String>? reasoningEffortChoicesFromError(String body) {
 /// drops to `low`.
 String azureContinuationEffort(String? effort) =>
     const ['none', 'minimal', 'low'].contains(effort) ? effort! : 'low';
+
+/// The effort a follow-up runs at. Once a reply has thought its whole
+/// budget away and had its planning handed back ([reasoningOff]), asking
+/// again at `low` only plans again (Kimi-K2.6 does, on a 20k-a-minute
+/// quota), so that handoff and every follow-up after it run with reasoning
+/// off: the design is already settled in the notes they carry. Any other
+/// follow-up runs at [azureContinuationEffort].
+String azureFollowUpEffort(String? effort, {required bool reasoningOff}) =>
+    reasoningOff ? 'none' : azureContinuationEffort(effort);
 
 /// Whether the reply in [acc] stopped on the output limit with a page
 /// begun but not closed, so a follow-up can finish it.
@@ -222,7 +230,8 @@ String cleanBenchmarkThoughtSummary(String reply) {
   final thinkEnd = text.toLowerCase().lastIndexOf('</think>');
   if (thinkEnd >= 0) text = text.substring(thinkEnd + '</think>'.length);
   text = text
-      .replaceAll(RegExp(r'^```[A-Za-z0-9_-]*[ \t]*\r?\n?', multiLine: true), '')
+      .replaceAll(
+          RegExp(r'^```[A-Za-z0-9_-]*[ \t]*\r?\n?', multiLine: true), '')
       .trim();
   if (text.length > kBenchmarkThoughtSummaryChars) {
     text = text.substring(0, kBenchmarkThoughtSummaryChars).trimRight();
@@ -290,23 +299,29 @@ AzureContinuationPlan? planAzureReasoningHandoff({
       prompt: azureReasoningHandoffPrompt(prompt, _tailFrom(notes, notesChars)),
       maxTokens: maxTokens,
       tailChars: notesChars,
+      handoff: true,
+      prefill: kBenchmarkPagePrefill,
     );
   }
   for (;;) {
-    final message = azureReasoningHandoffPrompt(prompt, _tailFrom(notes, notesChars));
+    final message =
+        azureReasoningHandoffPrompt(prompt, _tailFrom(notes, notesChars));
     final room = tokensPerMinute -
         kAzureQuotaReserve -
-        azurePromptTokens(message.length);
+        azurePromptTokens(message.length + kBenchmarkPagePrefill.length);
     if (room >= kAzureMinContinuationTokens) {
       return AzureContinuationPlan(
         carried: '',
         prompt: message,
         maxTokens: room,
         tailChars: min(notes.length, notesChars),
+        handoff: true,
+        prefill: kBenchmarkPagePrefill,
       );
     }
     if (notesChars <= 1500) return null;
-    notesChars = max(1500, notesChars - (kAzureMinContinuationTokens - room) * 3);
+    notesChars =
+        max(1500, notesChars - (kAzureMinContinuationTokens - room) * 3);
   }
 }
 
@@ -339,6 +354,8 @@ class AzureContinuationPlan {
     required this.prompt,
     required this.maxTokens,
     required this.tailChars,
+    this.handoff = false,
+    this.prefill = '',
   });
 
   final String carried;
@@ -346,8 +363,42 @@ class AzureContinuationPlan {
   final int maxTokens;
   final int tailChars;
 
+  /// Whether this request hands a reply's planning back
+  /// ([planAzureReasoningHandoff]) rather than continuing a written page.
+  final bool handoff;
+
+  /// The start of the model's own reply, sent as an assistant message it
+  /// continues ([kBenchmarkPagePrefill]); empty for none.
+  final String prefill;
+
   /// What Azure counts against the minute for this request.
-  int get quotaTokens => azurePromptTokens(prompt.length) + maxTokens;
+  int get quotaTokens =>
+      azurePromptTokens(prompt.length + prefill.length) + maxTokens;
+}
+
+/// The reply a handoff starts for the model. A model that thinks whatever
+/// effort it is asked for (DeepSeek-V3.2-Speciale has no way to turn
+/// reasoning off) spends every request's whole cap planning, and Azure
+/// counts that cap against the minute before a single token is written, so
+/// no amount of pacing gives one reply more room. Starting the reply as the
+/// page instead puts the model past its thinking: the chat template closes
+/// the think block of an assistant turn it is handed, and the model carries
+/// on writing code. A backend that ignores the prefill simply answers anew.
+const kBenchmarkPagePrefill = '<!DOCTYPE html>\n';
+
+/// Joins a handoff's raw reply ([piece]) onto its [prefill]. A reply that
+/// continued the prefilled page (it opens on a tag other than the doctype)
+/// gets the prefill put back in front; one that started the page itself, or
+/// a backend that ignored the prefill, is kept as it came, with reasoning
+/// and any code-fence preamble dropped.
+BenchmarkStitch stitchBenchmarkHandoff(String prefill, String piece) {
+  final clean = _cleanPiece(piece);
+  final lead = clean.trimLeft();
+  final continued = prefill.isNotEmpty &&
+      lead.startsWith('<') &&
+      !RegExp(r'^<!doctype', caseSensitive: false).hasMatch(lead);
+  final text = continued ? prefill + lead : clean;
+  return (text: text, added: text.length, restarted: false);
 }
 
 /// Plans the follow-up to [written], the reply so far, for a run whose
@@ -480,7 +531,8 @@ String benchmarkWrittenOutline(String written, {int maxChars = 1200}) {
       .allMatches(written)) {
     add(m.group(1)!);
   }
-  for (final m in RegExp(r'''\bid=["']([\w-]{1,40})["']''').allMatches(written)) {
+  for (final m
+      in RegExp(r'''\bid=["']([\w-]{1,40})["']''').allMatches(written)) {
     add('#${m.group(1)}');
   }
   for (final m in RegExp(r'^[ \t]{0,4}(?:const|let|var)\s+([A-Za-z_$][\w$]*)',
@@ -514,7 +566,11 @@ BenchmarkStitch stitchBenchmarkContinuation(String before, String piece) {
       extractBenchmarkHtml(before) != null) {
     final page = extractBenchmarkHtml(clean);
     if (page != null && benchmarkHtmlComplete(page)) {
-      return (text: clean, added: clean.length - before.length, restarted: true);
+      return (
+        text: clean,
+        added: clean.length - before.length,
+        restarted: true
+      );
     }
     return (text: before, added: 0, restarted: true);
   }
@@ -578,9 +634,8 @@ int? _lineOverlapStart(String before, String piece) {
   final first = pieceLines.indexWhere((l) => l.trim().isNotEmpty);
   if (first < 0 || pieceLines[first].trim().length < 16) return null;
   final anchor = pieceLines[first].trim();
-  final window = before.length > 6000
-      ? before.substring(before.length - 6000)
-      : before;
+  final window =
+      before.length > 6000 ? before.substring(before.length - 6000) : before;
   final windowStart = before.length - window.length;
   final lines = window.split('\n');
   if (lines.isNotEmpty && lines.last.isEmpty) lines.removeLast();
@@ -709,8 +764,7 @@ Future<T> runBenchmarkContinuations<T>(
     result = await request();
     acc.pieces.add(acc.pieceContent);
     if (!succeeded(result) || acc.error != null) return result;
-    final stitched =
-        stitchBenchmarkContinuation(resume.carried, acc.pieceContent);
+    final stitched = _stitchPiece(resume, acc.pieceContent);
     acc.carry(stitched.text);
     if (stitched.restarted ||
         stitched.added < kAzureMinContinuationProgress &&
@@ -718,7 +772,7 @@ Future<T> runBenchmarkContinuations<T>(
       return result;
     }
     first = 2;
-    if (resume.carried.isEmpty) handoffs = 1;
+    if (resume.handoff) handoffs = 1;
   } else {
     result = await request();
   }
@@ -766,7 +820,7 @@ Future<T> runBenchmarkContinuations<T>(
       break;
     }
     result = attempt;
-    final stitched = stitchBenchmarkContinuation(next.carried, acc.pieceContent);
+    final stitched = _stitchPiece(next, acc.pieceContent);
     acc.carry(stitched.text);
     if (stitched.restarted ||
         stitched.added < kAzureMinContinuationProgress &&
@@ -776,6 +830,11 @@ Future<T> runBenchmarkContinuations<T>(
   }
   return result;
 }
+
+BenchmarkStitch _stitchPiece(AzureContinuationPlan plan, String piece) =>
+    plan.handoff
+        ? stitchBenchmarkHandoff(plan.prefill, piece)
+        : stitchBenchmarkContinuation(plan.carried, piece);
 
 /// The tokens one deployment's requests counted against its per-minute
 /// quota recently. Azure charges a request's prompt plus its whole output

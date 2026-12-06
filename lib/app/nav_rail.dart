@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../account/plan.dart';
+import '../features/plugins/builtin_plugins.dart';
 import '../features/plugins/plugin_icons.dart';
 import '../features/plugins/plugin_l10n.dart';
 import '../features/plugins/plugin_repository.dart';
 import '../l10n/app_localizations.dart';
-import '../settings/ai_features.dart';
 import '../settings/settings_scope.dart';
 import '../theme/luma_theme.dart';
 import 'account_avatar.dart';
@@ -118,7 +118,7 @@ class _NavRailState extends State<NavRail> {
         _reconcileOrder(
       settings.navOrder,
       destinations.length,
-      hideAssistant: settings.noAi,
+      hidden: hiddenSections(settings),
     );
     final items = [
       for (final id in effectiveOrder)
@@ -219,11 +219,11 @@ class _NavRailState extends State<NavRail> {
   List<String> _reconcileOrder(
     List<String> saved,
     int fixedCount, {
-    bool hideAssistant = false,
+    Set<int> hidden = const {},
   }) {
     final fixedIds = [
       for (var i = 0; i < fixedCount; i++)
-        if (!hideAssistant || i != kAssistantSectionIndex) 'fixed:$i',
+        if (!hidden.contains(i)) 'fixed:$i',
     ];
     final pluginIds = [
       for (final p in widget.installedPlugins) 'plugin:${p.pluginId}',

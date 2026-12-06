@@ -4656,6 +4656,34 @@ class LEs extends L {
   String get marketplaceRemovePlugin => 'Quitar plugin';
 
   @override
+  String get marketplacePreinstalled => 'Preinstalado';
+
+  @override
+  String marketplaceBuiltInRemoved(String name) {
+    return '$name quitado. Sus datos se quedan en este dispositivo, así que al descargarlo de nuevo vuelve todo.';
+  }
+
+  @override
+  String get builtInConverterDescription =>
+      'Convierte imágenes, documentos, audio, vídeo y más entre formatos, en este mismo dispositivo.';
+
+  @override
+  String get builtInFinanceDescription =>
+      'Presupuestos, huchas, pagos recurrentes, deudas, informes y acciones, todo en un sitio.';
+
+  @override
+  String get builtInPasswordsDescription =>
+      'Una bóveda cifrada para tus accesos, con comprobación de filtraciones y códigos de un solo uso.';
+
+  @override
+  String get builtInNotesDescription =>
+      'Un editor de notas completo con formato, imágenes, tablas y corrección.';
+
+  @override
+  String get builtInAssistantDescription =>
+      'Chatea con el asistente de IA de luma: pregunta, escribe, planifica y trabaja con archivos.';
+
+  @override
   String get marketplaceUpdateAvailable => 'Actualización disponible';
 
   @override
@@ -31606,6 +31634,25 @@ class LEs extends L {
   @override
   String get financeDebtsEmptySubtitle =>
       'Añade un préstamo estudiantil, una hipoteca o dinero que un amigo te debe para ver cuándo estará pagado.';
+
+  @override
+  String get financeDebtsNet => 'Saldo neto';
+
+  @override
+  String financeDebtsDebtFreeBy(String date) {
+    return 'Sin deudas en $date';
+  }
+
+  @override
+  String get financeDebtsDebtFree => 'Sin deudas';
+
+  @override
+  String financeDebtsOpenSummary(int open, int percent) {
+    return '$open abiertas · $percent % devuelto';
+  }
+
+  @override
+  String get financeDebtsSettledSection => 'Saldadas';
 
   @override
   String get financePaidOff => 'Pagado';

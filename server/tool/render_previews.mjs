@@ -722,14 +722,19 @@ async function shootPc(page) {
       }
       return false;
     });
-  const isOnline = `(() => { const t = document.body.innerText; return t.includes('ONLINE') || t.includes('RUNNING') || t.includes('SYSTEM ON'); })()`;
+  const isOnline = () => /\b(?:online|running|system on)\b/i.test(document.body.innerText) ||
+    Boolean(document.querySelector('button[aria-label^="System online"]'));
   await clickPower();
   await sleep(4000);
   const online = await page
     .waitForFunction(isOnline, { timeout: 8000, polling: 500 })
     .then(() => true)
     .catch(() => false);
-  if (!online) {
+  const poweringOn = await page.evaluate(() =>
+    ['#pwr', '#powerBtn', '#power-btn', '#btnPower', '#power'].some((selector) =>
+      document.querySelector(selector)?.getAttribute('aria-pressed') === 'true'),
+  );
+  if (!online && !poweringOn) {
     await clickPower();
   }
   await page.waitForFunction(isOnline, { timeout: 60000, polling: 500 }).catch(() => {});
@@ -827,10 +832,10 @@ function cathedralViewerHtml(base64Glb) {
     const binary = atob('${base64Glb}'), bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
     new GLTFLoader().parse(bytes.buffer, '', (gltf) => {
-      try { frameInterior(gltf.scene); } catch (e) { fail(e && e.message || e); }
+      try { frameInterior(gltf.scene, gltf.cameras); } catch (e) { fail(e && e.message || e); }
     }, (e) => fail('GLB load failed: ' + (e && e.message || e)));
 
-    function frameInterior(root) {
+    function frameInterior(root, cameras) {
       scene.add(root);
       root.updateMatrixWorld(true);
       const meshes = [];
@@ -884,19 +889,87 @@ function cathedralViewerHtml(base64Glb) {
           }
         }
       }
-      if (!best) return fail('no enclosed interior found to shoot from inside');
       const maxDim = Math.max(size.x, size.y, size.z);
-      const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, maxDim * 0.0005, maxDim * 10);
-      camera.position.copy(best.eye);
-      const target = best.eye.clone().addScaledVector(best.dir, best.fwd * 0.8);
-      target.y = best.room.floor + best.room.gap * 0.42;
-      camera.lookAt(target);
+      let camera, eye, target;
+      if (best) {
+        eye = best.eye;
+        target = eye.clone().addScaledVector(best.dir, best.fwd * 0.8);
+        target.y = best.room.floor + best.room.gap * 0.42;
+      } else {
+        const down = up.clone().negate();
+        for (const authored of cameras) {
+          if (!authored.isPerspectiveCamera) continue;
+          const position = authored.getWorldPosition(new THREE.Vector3());
+          if (!box.containsPoint(position)) continue;
+          const direction = authored.getWorldDirection(new THREE.Vector3());
+          const side = new THREE.Vector3().crossVectors(direction, up).normalize();
+          const floor = hit(position, down).dist;
+          const ceiling = hit(position, up).dist;
+          const hasWalls = side.lengthSq() > 0
+            && Number.isFinite(hit(position, side).dist)
+            && Number.isFinite(hit(position, side.clone().negate()).dist);
+          if (!Number.isFinite(ceiling) || !(floor < height * 0.15 || hasWalls)) continue;
+          camera = authored.clone();
+          camera.quaternion.copy(authored.getWorldQuaternion(new THREE.Quaternion()));
+          eye = position;
+          target = eye.clone().addScaledVector(direction, maxDim * 0.1);
+          break;
+        }
+        // Some GLBs include deep chasms and exterior terrain in their bounds.
+        // Look for a walkable level above that base, along either horizontal axis.
+        if (!camera) {
+          let fallback = null;
+          for (const [direction, cross, span, breadth] of [
+            [axis, across, length, width], [across, axis, width, length],
+          ]) {
+            for (let t = -0.42; t <= 0.4201; t += 0.084) {
+              for (const s of [0, -0.07, 0.07, -0.14, 0.14]) {
+                const position = centre.clone().addScaledVector(direction, t * span)
+                  .addScaledVector(cross, s * breadth);
+                for (const fraction of [0.035, 0.075, 0.12, 0.19, 0.28]) {
+                  position.y = box.min.y + height * fraction;
+                  const floor = hit(position, down).dist;
+                  if (floor <= eps * 0.1 || floor >= height * 0.15) continue;
+                  const roof = hit(position, up).dist;
+                  if (!Number.isFinite(roof) || roof < minRoom * 0.6) continue;
+                  const left = hit(position, cross).dist;
+                  const right = hit(position, cross.clone().negate()).dist;
+                  if (!Number.isFinite(left + right)) continue;
+                  for (const sign of [1, -1]) {
+                    const aim = direction.clone().multiplyScalar(sign);
+                    const forward = hit(position, aim).dist;
+                    if (!Number.isFinite(forward) || forward < span * 0.12) continue;
+                    const score = forward / length + 0.6 * roof / height
+                      - 2 * floor / height - 0.8 * Math.abs(s);
+                    if (!fallback || score > fallback.score) {
+                      fallback = { score, eye: position.clone(), aim, forward, roof };
+                    }
+                  }
+                }
+              }
+            }
+          }
+          if (!fallback) return fail('no enclosed interior found to shoot from inside');
+          eye = fallback.eye;
+          target = eye.clone().addScaledVector(fallback.aim, fallback.forward * 0.8);
+          target.y += Math.min(fallback.roof * 0.12, fallback.forward * 0.25);
+        }
+      }
+      if (!camera) {
+        camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, maxDim * 0.0005, maxDim * 10);
+        camera.position.copy(eye);
+        camera.lookAt(target);
+      } else {
+        camera.position.copy(eye);
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+      }
       let frames = 0;
       const tick = () => {
         renderer.render(scene, camera);
         if (++frames === 4) {
           const r = (v) => v.toArray().map((n) => +n.toFixed(2)).join(',');
-          window.__lumaCathedral = { loaded: true, eye: r(best.eye), target: r(target) };
+          window.__lumaCathedral = { loaded: true, eye: r(eye), target: r(target) };
         } else requestAnimationFrame(tick);
       };
       tick();

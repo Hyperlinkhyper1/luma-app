@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../account/plan.dart';
+import '../features/plugins/builtin_plugins.dart';
 import '../features/plugins/plugin_icons.dart';
 import '../features/plugins/plugin_l10n.dart';
 import '../features/plugins/plugin_repository.dart';
@@ -55,7 +56,13 @@ class BottomNav extends StatelessWidget {
     final decor = context.lumaDecor;
     final coffee = decor.style == LumaDecor.coffee.style;
     final t = L.of(context);
-    final primary = _primary(t);
+    final hidden = hiddenSections(SettingsScope.of(context));
+    final allPrimary = _primary(t);
+    final primary = [
+      for (var i = 0; i < allPrimary.length; i++)
+        if (!hidden.contains(_primaryTargets[i]))
+          (destination: allPrimary[i], target: _primaryTargets[i]),
+    ];
     return SafeArea(
       top: false,
       child: Container(
@@ -94,13 +101,12 @@ class BottomNav extends StatelessWidget {
               ),
         child: Row(
           children: [
-            for (var i = 0; i < primary.length; i++)
+            for (final item in primary)
               Expanded(
                 child: _BottomNavButton(
-                  destination: primary[i],
-                  selected:
-                      !_moreSelected && selectedIndex == _primaryTargets[i],
-                  onTap: () => onSelect(_primaryTargets[i]),
+                  destination: item.destination,
+                  selected: !_moreSelected && selectedIndex == item.target,
+                  onTap: () => onSelect(item.target),
                 ),
               ),
             Expanded(
@@ -119,7 +125,9 @@ class BottomNav extends StatelessWidget {
 
   void _openMoreSheet(BuildContext context) {
     final t = L.of(context);
-    final plan = planById(SettingsScope.of(context).selectedPlanId);
+    final settings = SettingsScope.of(context);
+    final plan = planById(settings.selectedPlanId);
+    final hidden = hiddenSections(settings);
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: context.luma.surface,
@@ -144,15 +152,16 @@ class BottomNav extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _MoreRow(
-                  icon: Icons.sticky_note_2_rounded,
-                  label: t.navNotes,
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    onSelect(4);
-                  },
-                ),
-                if (!SettingsScope.of(context).noAi)
+                if (!hidden.contains(4))
+                  _MoreRow(
+                    icon: Icons.sticky_note_2_rounded,
+                    label: t.navNotes,
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      onSelect(4);
+                    },
+                  ),
+                if (!hidden.contains(5))
                 _MoreRow(
                   icon: Icons.smart_toy_rounded,
                   label: t.navAssistant,

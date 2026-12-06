@@ -27,9 +27,9 @@ void _stream(ChatStreamAccumulator acc, String content, String finish,
   acc.addLine('data: [DONE]');
 }
 
-String _lines(String prefix, int count) =>
-    [for (var i = 0; i < count; i++) '  const $prefix$i = makeThing($i);']
-        .join('\n');
+String _lines(String prefix, int count) => [
+      for (var i = 0; i < count; i++) '  const $prefix$i = makeThing($i);'
+    ].join('\n');
 
 void main() {
   group('reasoning effort on Azure', () {
@@ -51,8 +51,7 @@ void main() {
           azureReasoningEffort('gpt-5-mini', 'xhigh',
               accepted: ['low', 'medium', 'high']),
           'high');
-      expect(
-          azureReasoningEffort('DeepSeek-V4', 'high', accepted: const []),
+      expect(azureReasoningEffort('DeepSeek-V4', 'high', accepted: const []),
           isNull);
       expect(nearestReasoningEffort('auto', ['low', 'high']), isNull);
       expect(nearestReasoningEffort('High', ['low', 'high']), 'high');
@@ -91,8 +90,8 @@ void main() {
               "{'type': 'extra_forbidden', 'loc': ('body', 'reasoning_effort'),"
               " 'msg': 'Extra inputs are not permitted'}"),
           isEmpty);
-      expect(reasoningEffortChoicesFromError('max_tokens is too large'),
-          isNull);
+      expect(
+          reasoningEffortChoicesFromError('max_tokens is too large'), isNull);
     });
 
     test('follow-up requests think at low at most', () {
@@ -104,13 +103,30 @@ void main() {
       expect(azureReasoningEffort('kimi-k2.6', azureContinuationEffort(null)),
           'low');
     });
+
+    test('after planning was handed back, follow-ups run with reasoning off',
+        () {
+      expect(azureFollowUpEffort('low', reasoningOff: true), 'none');
+      expect(azureFollowUpEffort(null, reasoningOff: true), 'none');
+      expect(azureFollowUpEffort('high', reasoningOff: false), 'low');
+      expect(
+          azureReasoningEffort(
+              'Kimi-K2.6', azureFollowUpEffort('low', reasoningOff: true)),
+          'none');
+      expect(
+          azureReasoningEffort(
+              'Kimi-K2.6', azureFollowUpEffort('low', reasoningOff: true),
+              accepted: ['low', 'medium', 'high']),
+          'low');
+    });
   });
 
   group('stitching a continuation', () {
     test('appends a clean continuation as is', () {
       final r = stitchBenchmarkContinuation(
           '<!doctype html><html><body>\n<p>one</p>\n', '<p>two</p>\n</html>');
-      expect(r.text, '<!doctype html><html><body>\n<p>one</p>\n<p>two</p>\n</html>');
+      expect(r.text,
+          '<!doctype html><html><body>\n<p>one</p>\n<p>two</p>\n</html>');
       expect(r.restarted, isFalse);
       expect(r.added, '<p>two</p>\n</html>'.length);
     });
@@ -180,7 +196,9 @@ void main() {
       expect(plan.prompt, contains('starting with the next line'));
       expect(plan.prompt, contains('buildRoof, Lantern'));
       expect(plan.prompt, contains('#hud'));
-      expect(plan.carried.endsWith(plan.prompt.split('<<<WRITTEN SO FAR\n')[1]
+      expect(
+          plan.carried.endsWith(plan.prompt
+              .split('<<<WRITTEN SO FAR\n')[1]
               .split('\nWRITTEN SO FAR>>>')[0]),
           isTrue);
     });
@@ -246,9 +264,11 @@ void main() {
       expect(page, contains('const d39 = makeThing(39);\n  const e0'));
       expect(acc.finishReason, 'stop');
       expect(acc.pieces, hasLength(3));
-      expect(benchmarkGenerationResult(
-              reply: acc.content, finishReason: acc.finishReason)
-          .status, 'PASS');
+      expect(
+          benchmarkGenerationResult(
+                  reply: acc.content, finishReason: acc.finishReason)
+              .status,
+          'PASS');
     });
 
     test('stops after the most continuations and stays truncated', () async {
@@ -380,9 +400,18 @@ void main() {
     test('the handoff carries the notes and fits the quota', () {
       final p = handoff('x' * 20000)!;
       expect(p.carried, isEmpty);
+      expect(p.handoff, isTrue);
+      expect(
+          planAzureContinuation(
+                  prompt: prompt,
+                  written: '<html>\n<body>\n',
+                  tokensPerMinute: 20000)!
+              .handoff,
+          isFalse);
       expect(p.prompt, startsWith(prompt));
       expect(p.prompt, contains('<<<YOUR NOTES'));
-      expect(p.prompt, contains('Start your reply immediately with <!DOCTYPE html>'));
+      expect(p.prompt,
+          contains('Start your reply immediately with <!DOCTYPE html>'));
       expect(p.tailChars, kAzureHandoffNotesChars);
       expect(p.quotaTokens, lessThanOrEqualTo(20000 - kAzureQuotaReserve));
       expect(p.maxTokens, greaterThanOrEqualTo(kAzureMinContinuationTokens));
@@ -403,7 +432,8 @@ void main() {
             think(acc, 'Use a low wedge body and four torus wheels.');
             _stream(acc, '', 'length', output: 17000);
           } else {
-            _stream(acc, '<!DOCTYPE html><html><body>car</body></html>', 'stop');
+            _stream(
+                acc, '<!DOCTYPE html><html><body>car</body></html>', 'stop');
           }
           sent++;
           return 200;
@@ -421,6 +451,98 @@ void main() {
       expect(prompts.single, contains('four torus wheels'));
       expect(benchmarkHtmlComplete(extractBenchmarkHtml(acc.content)!), isTrue);
       expect(benchmarkThoughtWithoutPage(acc), isFalse);
+    });
+
+    test('the handoff starts the reply as the page', () {
+      final p = handoff('plan')!;
+      expect(p.prefill, kBenchmarkPagePrefill);
+      expect(p.quotaTokens,
+          azurePromptTokens(p.prompt.length + p.prefill.length) + p.maxTokens);
+      expect(p.quotaTokens, lessThanOrEqualTo(20000 - kAzureQuotaReserve));
+      expect(
+          planAzureContinuation(
+                  prompt: prompt,
+                  written: '<html>\n<body>\n',
+                  tokensPerMinute: 20000)!
+              .prefill,
+          isEmpty);
+    });
+
+    test('a handoff reply is joined onto the prefill only when it continues it',
+        () {
+      expect(
+          stitchBenchmarkHandoff(
+                  kBenchmarkPagePrefill, '<html lang="en"><body></body></html>')
+              .text,
+          '<!DOCTYPE html>\n<html lang="en"><body></body></html>');
+      expect(
+          stitchBenchmarkHandoff(
+                  kBenchmarkPagePrefill, '<!DOCTYPE html><html></html>')
+              .text,
+          '<!DOCTYPE html><html></html>');
+      expect(
+          stitchBenchmarkHandoff(kBenchmarkPagePrefill,
+                  'Here it is:\n```html\n<!DOCTYPE html><html></html>')
+              .text,
+          '<!DOCTYPE html><html></html>');
+      expect(
+          stitchBenchmarkHandoff(kBenchmarkPagePrefill,
+                  '<think>more plans</think><html></html>')
+              .text,
+          '<!DOCTYPE html>\n<html></html>');
+      final s = stitchBenchmarkHandoff('', '<html></html>');
+      expect(s.text, '<html></html>');
+      expect(s.restarted, isFalse);
+    });
+
+    test('a prefilled handoff that continues the page ends the chain complete',
+        () async {
+      final acc = ContinuedStreamAccumulator();
+      var sent = 0;
+      await runBenchmarkContinuations<int>(
+        acc,
+        () async {
+          if (sent == 0) {
+            think(acc, 'Tiered roofs, red pillars.');
+            _stream(acc, '', 'length', output: 17000);
+          } else {
+            _stream(acc, '<html><body>pagoda</body></html>', 'stop');
+          }
+          sent++;
+          return 200;
+        },
+        succeeded: (r) => r == 200,
+        canContinue: () => true,
+        plan: (w) => null,
+        handoff: handoff,
+        beforeContinue: (_, __) async => true,
+      );
+      expect(sent, 2);
+      expect(acc.content, '<!DOCTYPE html>\n<html><body>pagoda</body></html>');
+      expect(benchmarkHtmlComplete(extractBenchmarkHtml(acc.content)!), isTrue);
+    });
+
+    test('a prefilled page filed as reasoning is taken as the page', () {
+      final acc = ChatStreamAccumulator()..reasoningMayBePage = true;
+      think(acc, '\n');
+      think(acc, '<html><body>');
+      think(acc, 'pagoda</body></html>');
+      expect(acc.content, '<html><body>pagoda</body></html>');
+      expect(acc.reasoningChars, 1);
+
+      final thinking = ChatStreamAccumulator()..reasoningMayBePage = true;
+      think(thinking, 'Let me plan the roofs. <div> later.');
+      expect(thinking.content, isEmpty);
+      expect(thinking.reasoning, contains('plan the roofs'));
+
+      final plain = ChatStreamAccumulator();
+      think(plain, '<html>');
+      expect(plain.content, isEmpty);
+      expect(plain.reasoning, '<html>');
+
+      acc.reset();
+      think(acc, 'Thinking again.');
+      expect(acc.content, isEmpty);
     });
 
     test('a model that keeps planning gets two handoffs, then stops', () async {
@@ -623,8 +745,7 @@ void main() {
   group('the per-minute window', () {
     final t0 = DateTime(2026, 12, 5, 12);
 
-    test('lets requests through while they fit, then waits for the oldest',
-        () {
+    test('lets requests through while they fit, then waits for the oldest', () {
       final w = AzureTokenWindow(20000);
       expect(w.waitFor(18600, t0), Duration.zero);
       w.charge(18600, t0);
@@ -651,7 +772,8 @@ void main() {
       final w = AzureTokenWindow(20000);
       w.charge(15000, t0).tokens = 19000;
       expect(w.used(t0), 19000);
-      expect(azureTokenWindow('Kimi-K2.6'), same(azureTokenWindow('kimi-k2.6')));
+      expect(
+          azureTokenWindow('Kimi-K2.6'), same(azureTokenWindow('kimi-k2.6')));
       expect(azureTokenWindow('gpt-5-mini'), isNull);
     });
   });

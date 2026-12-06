@@ -153,6 +153,17 @@ void main() {
       expect(benchmarkDisplayName('Grok 5', 'none'), 'Grok 5');
     });
 
+    test('tested key ignores case, hyphens, spacing and brackets', () {
+      final key = benchmarkTestedKey('pagoda', 'GPT-4.1 Mini');
+      expect(benchmarkTestedKey('pagoda', 'gpt-4.1-mini'), key);
+      expect(benchmarkTestedKey('pagoda', ' GPT 4.1  mini '), key);
+      expect(benchmarkTestedKey('pagoda', 'GPT 5.6 Sol (XHigh)'),
+          benchmarkTestedKey('pagoda', 'gpt 5.6 sol xhigh'));
+      expect(benchmarkTestedKey('pagoda', 'GPT-4.1 Nano'), isNot(key));
+      expect(benchmarkTestedKey('lego', 'GPT-4.1 Mini'), isNot(key));
+      expect(benchmarkTestedKey('pagoda', 'GPT 41 Mini'), isNot(key));
+    });
+
     test('vendor comes from the key or the OpenRouter id', () {
       const known = {'anthropic', 'google', 'mistralai', 'x-ai'};
       expect(benchmarkVendorFor(AiUpstream.openrouter, 'x-ai/grok-5', known),
@@ -335,12 +346,18 @@ void main() {
       expect(free(AiUpstream.openai, 'gpt-5-mini'), isTrue);
       expect(free(AiUpstream.openai, 'gpt-4.1-nano-2025-04-14'), isTrue);
       expect(free(AiUpstream.openai, 'o4-mini'), isTrue);
-      expect(free(AiUpstream.openai, 'gpt-5.6-terra'), isTrue);
+      expect(free(AiUpstream.openai, 'gpt-5.6-terra'), isFalse);
+      expect(free(AiUpstream.openai, 'gpt-5.6-luna'), isFalse);
       expect(free(AiUpstream.openai, 'gpt-5.4-mini-2026-03-17'), isTrue);
-      expect(free(AiUpstream.openai, 'gpt-5.1'), isFalse);
+      expect(free(AiUpstream.openai, 'o3-mini'), isTrue);
+      expect(free(AiUpstream.openai, 'gpt-5.1'), isTrue);
+      expect(free(AiUpstream.openai, 'gpt-5.4-2026-03-05'), isTrue);
+      expect(free(AiUpstream.openai, 'gpt-4o'), isTrue);
+      expect(free(AiUpstream.openai, 'o3'), isTrue);
       expect(free(AiUpstream.openai, 'gpt-5.1-mini'), isFalse);
+      expect(free(AiUpstream.openai, 'gpt-5.5'), isFalse);
       expect(free(AiUpstream.openai, 'gpt-6.1-sol'), isFalse);
-      expect(free(AiUpstream.openai, 'o3'), isFalse);
+      expect(free(AiUpstream.openai, 'o3-pro'), isFalse);
 
       // Ollama lists every model: no free/paid split.
       expect(free(AiUpstream.ollama, 'gpt-oss:20b'), isNull);

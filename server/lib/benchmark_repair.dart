@@ -602,6 +602,39 @@ String? repairStreamProblem(ChatStreamAccumulator acc,
   return null;
 }
 
+/// The largest source a repair sends when the model's context is unknown;
+/// past it the provider would refuse the request anyway.
+const kRepairMaxSourceBytes = 1000000;
+
+/// Room in the context for the instructions, the error facts and the lines
+/// around the error, on top of the source itself.
+const kRepairPromptOverheadTokens = 8000;
+
+/// Tokens a page's source takes up. Markup and code average more than three
+/// UTF-8 bytes a token, so this errs high.
+int repairSourceTokens(int bytes) => (bytes / 3).ceil();
+
+/// Why a source of [bytes] can't go to a model whose context window is
+/// [contextTokens] (null when unknown) along with [maxOutputTokens] of
+/// answer, or null when it fits.
+String? repairSourceTooLarge(int bytes,
+    {int? contextTokens, required int maxOutputTokens, String? model}) {
+  final kb = (bytes / 1000).round();
+  if (contextTokens == null) {
+    if (bytes <= kRepairMaxSourceBytes) return null;
+    return 'The source is $kb kB, over the '
+        '${kRepairMaxSourceBytes ~/ 1000} kB limit for model repairs.';
+  }
+  final source = repairSourceTokens(bytes);
+  final needed = source + kRepairPromptOverheadTokens + maxOutputTokens;
+  if (needed <= contextTokens) return null;
+  String k(int tokens) => '${(tokens / 1000).round()}k';
+  return 'The source is $kb kB (about ${k(source)} tokens). With '
+      '${k(maxOutputTokens)} output tokens that is over the ${k(contextTokens)}-token '
+      'context of ${model ?? 'the repair model'}. Pick a model with a larger '
+      'context in the cog, or lower its maximum output tokens.';
+}
+
 /// Conservative input bound: one token per UTF-8 byte plus message overhead.
 /// Output includes reasoning and is capped at the provider request boundary.
 int repairOutputLimit(String messagesJson, AiPrice price, double maxCostUsd,
@@ -613,12 +646,22 @@ int repairOutputLimit(String messagesJson, AiPrice price, double maxCostUsd,
   final inputCost =
       (utf8.encode(messagesJson).length + 4096) * price.input! / 1000000;
   final remaining = maxCostUsd - inputCost;
-  if (remaining <= 0) throw ArgumentError('Input exceeds the price guard.');
+  String usd(double v) => '\$${v.toStringAsFixed(v < .01 ? 4 : 2)}';
+  final cost = usd(inputCost);
+  final cap = usd(maxCostUsd);
+  if (remaining <= 0) {
+    throw ArgumentError('The price guard stopped this repair: sending the '
+        'source could cost up to $cost a call, over the $cap repair limit. '
+        'Raise the limit in the cog or pick a cheaper model.');
+  }
   final output = price.output == 0
       ? maxTokens
       : (remaining * 1000000 / price.output!).floor().clamp(0, maxTokens);
   if (output < 512) {
-    throw ArgumentError('The price guard leaves too few output tokens.');
+    throw ArgumentError('The price guard stopped this repair: sending the '
+        'source could cost up to $cost a call, which leaves too little of '
+        'the $cap repair limit for an answer. Raise the limit in the cog or '
+        'pick a cheaper model.');
   }
   return output;
 }

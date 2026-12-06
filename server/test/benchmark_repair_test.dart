@@ -242,8 +242,7 @@ const s = "y";
     ].join('\n');
     expect(applyBenchmarkRepair(page, reply), contains('let v59 = 60;'));
   });
-  test('bad edits are refused with what to change, and no-ops are skipped',
-      () {
+  test('bad edits are refused with what to change, and no-ops are skipped', () {
     final page = 'one\nconst s = "x";\nthree\n${'// unchanged\n' * 20}';
     Matcher says(String text) => throwsA(isA<FormatException>()
         .having((e) => e.message, 'message', contains(text)));
@@ -359,7 +358,8 @@ const s = "y";
   });
 
   test('typographic quotes in code are straightened without a model', () {
-    const page = '<html><head><style>body{font:13px system-ui,”Segoe UI”,sans-serif}</style>\n'
+    const page =
+        '<html><head><style>body{font:13px system-ui,”Segoe UI”,sans-serif}</style>\n'
         '<script type="importmap">{“imports”:{“three”:”https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>\n'
         '</head><body><p>“Prose” stays</p><script type="module">\n'
         'import * as THREE from ‘three’;\n'
@@ -387,7 +387,8 @@ const s = "y";
         contains('[hidden]{display:none!important}\n</style>'));
     expect(knownRepair(page, 'ReferenceError: x'), isNull);
     expect(
-        knownRepair('<style>#nogl{color:red}</style><div id="nogl" hidden></div>',
+        knownRepair(
+            '<style>#nogl{color:red}</style><div id="nogl" hidden></div>',
             error),
         isNull);
   });
@@ -407,10 +408,10 @@ const s = "y";
         '<<<<<<< SEARCH\nthree\n=======\ntres\n>>>>>>> REPLACE';
     expect(applyBenchmarkRepair(page, reply), startsWith('uno\ntwo\ntres\n'));
     expect(
-        () => applyBenchmarkRepair(
-            page, '<<<<<<< SEARCH\ntwo\n>>>>>>> REPLACE'),
-        throwsA(isA<FormatException>().having(
-            (e) => e.message, 'message', contains('without its'))));
+        () =>
+            applyBenchmarkRepair(page, '<<<<<<< SEARCH\ntwo\n>>>>>>> REPLACE'),
+        throwsA(isA<FormatException>()
+            .having((e) => e.message, 'message', contains('without its'))));
   });
 
   test('a block of lines can be rewritten, and the page cannot be replaced',
@@ -725,7 +726,9 @@ const s = "y";
     }
 
     Future<void> save(
-        {double limit = .25, String? effort, String model = 'test/model'}) async {
+        {double limit = .25,
+        String? effort,
+        String model = 'test/model'}) async {
       final response = await request(
           'PUT', '/admin/benchmark-banners/repair/settings',
           body: {
@@ -979,22 +982,70 @@ const s = "y";
           utf8.decode(utf8.encode(original)).split('\n')[0].trimRight());
       expect(api.benchmarkRepairJobs['pagoda_demo']!.state, 'done');
     });
-    test('an oversized source says how big it is', () async {
+    Future<void> saveBigScene(int scriptBytes) => scenes.saveUpload(
+        kind: 'pagoda',
+        id: 'pagoda_demo',
+        model: 'Original model',
+        vendor: 'openai',
+        description: 'Original description',
+        bytes: utf8.encode('<html><body><canvas></canvas><script>'
+            'broken();${'a' * scriptBytes}</script></body></html>'));
+    Future<void> listModel(int contextTokens) => api.aiCatalog.updatePrices([
+          AiModel(
+              id: 'test/model',
+              slug: 'model',
+              name: 'Test model',
+              vendor: 'test',
+              vendorName: 'Test',
+              updatedAtMs: 1,
+              contextTokens: contextTokens),
+        ]);
+    test('a source too big for the model\'s context says how big it is',
+        () async {
       await save();
-      await scenes.saveUpload(
-          kind: 'pagoda',
-          id: 'pagoda_demo',
-          model: 'Original model',
-          vendor: 'openai',
-          description: 'Original description',
-          bytes: utf8.encode(
-              '<html><body><canvas></canvas><script>${'a' * 250000}</script></body></html>'));
+      await listModel(128000);
+      await saveBigScene(377000);
       final result =
           await request('POST', '/admin/benchmark-banners/repair/pagoda_demo');
       expect(result['httpStatus'], 409);
       expect(result['error'], 'source_size');
-      expect(result['message'], contains('250 kB'));
-      expect(result['message'], contains('200 kB'));
+      expect(result['message'], contains('377 kB'));
+      expect(result['message'], contains('128k-token context of test/model'));
+      expect(calls, 0);
+    });
+    test('a source over 200 kB is repaired when the model\'s context fits it',
+        () async {
+      await save(limit: 5);
+      await listModel(1000000);
+      await saveBigScene(377000);
+      final result =
+          await request('POST', '/admin/benchmark-banners/repair/pagoda_demo');
+      expect(result['httpStatus'], 202, reason: '$result');
+      await finished();
+      expect(calls, greaterThan(0));
+    });
+    test('an unlisted model still has an outer size limit', () async {
+      await save();
+      await saveBigScene(kRepairMaxSourceBytes + 1000);
+      final result =
+          await request('POST', '/admin/benchmark-banners/repair/pagoda_demo');
+      expect(result['httpStatus'], 409);
+      expect(result['error'], 'source_size');
+      expect(result['message'], contains('1000 kB limit'));
+      expect(calls, 0);
+    });
+    test('a source that costs more than the limit to send says so', () async {
+      await save();
+      await listModel(1000000);
+      await saveBigScene(377000);
+      final result =
+          await request('POST', '/admin/benchmark-banners/repair/pagoda_demo');
+      expect(result['httpStatus'], 202, reason: '$result');
+      await finished();
+      final job = api.benchmarkRepairJobs['pagoda_demo']!;
+      expect(job.state, 'failed');
+      expect(job.detail, contains(r'over the $0.25 repair limit'));
+      expect(job.detail, isNot(contains('Invalid argument')));
       expect(calls, 0);
     });
     test('a missing import map is added without asking the model', () async {
@@ -1144,7 +1195,8 @@ const s = "y";
         expect(message['content'], contains('160×130 voxels'));
         expect(message['content'], contains('sea of clouds'));
         expect(message['content'], contains('five-story pagoda'));
-        expect(message['content'], contains('Spring / Summer / Autumn / Winter'));
+        expect(
+            message['content'], contains('Spring / Summer / Autumn / Winter'));
 
         Map result = {};
         final deadline = DateTime.now().add(const Duration(seconds: 5));

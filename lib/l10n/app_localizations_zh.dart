@@ -4368,6 +4368,29 @@ class LZh extends L {
   String get marketplaceRemovePlugin => '移除插件';
 
   @override
+  String get marketplacePreinstalled => '预装';
+
+  @override
+  String marketplaceBuiltInRemoved(String name) {
+    return '已移除$name。其数据仍保留在此设备上，重新下载即可恢复一切。';
+  }
+
+  @override
+  String get builtInConverterDescription => '在本设备上直接转换图片、文档、音频、视频等格式。';
+
+  @override
+  String get builtInFinanceDescription => '预算、储蓄罐、定期付款、债务、报表和股票，集中在一处。';
+
+  @override
+  String get builtInPasswordsDescription => '加密保管你的登录信息，附带泄露检查和一次性验证码。';
+
+  @override
+  String get builtInNotesDescription => '功能完整的笔记编辑器，支持格式、图片、表格和校对。';
+
+  @override
+  String get builtInAssistantDescription => '与 luma 的 AI 助手聊天：提问、写作、规划并处理文件。';
+
+  @override
   String get marketplaceUpdateAvailable => '有可用更新';
 
   @override
@@ -29737,6 +29760,25 @@ class LZh extends L {
 
   @override
   String get financeDebtsEmptySubtitle => '添加学生贷款、房贷或朋友欠你的钱，即可查看何时还清。';
+
+  @override
+  String get financeDebtsNet => '净额';
+
+  @override
+  String financeDebtsDebtFreeBy(String date) {
+    return '预计 $date 无债';
+  }
+
+  @override
+  String get financeDebtsDebtFree => '已无债务';
+
+  @override
+  String financeDebtsOpenSummary(int open, int percent) {
+    return '$open 笔未结 · 已还 $percent%';
+  }
+
+  @override
+  String get financeDebtsSettledSection => '已结清';
 
   @override
   String get financePaidOff => '已还清';

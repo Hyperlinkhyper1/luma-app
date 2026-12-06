@@ -107,6 +107,12 @@ IconData pluginIconFor(String? name) {
       return Icons.map_rounded;
     case 'lightbulb':
       return Icons.lightbulb_rounded;
+    case 'account_balance_wallet':
+      return Icons.account_balance_wallet_rounded;
+    case 'lock':
+      return Icons.lock_rounded;
+    case 'sticky_note_2':
+      return Icons.sticky_note_2_rounded;
     default:
       return Icons.extension_rounded;
   }
