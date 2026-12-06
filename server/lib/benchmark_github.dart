@@ -76,11 +76,34 @@ class BenchmarkGithubPublisher {
     required String fileName,
     required List<int>? bytes,
   }) {
-    final result = _queue.then((_) => _publish(
-          entry: entry,
+    return _enqueue(() => _publish(
+          entries: [entry],
           fileName: fileName,
           bytes: bytes,
+          message: 'benchmarks: ${bytes == null ? 'edit' : 'add'} '
+              '${entry['model']} (${entry['id']}) from the admin dashboard '
+              '[skip ci]',
         ));
+  }
+
+  /// Adds [entries] to the manifest in one commit, for scene files already in
+  /// the repository that it does not list yet. Returns the commit's web URL.
+  Future<String> addManifestEntries(List<Map<String, dynamic>> entries) {
+    return _enqueue(() => _publish(
+          entries: entries,
+          fileName: null,
+          bytes: null,
+          message: entries.length == 1
+              ? 'benchmarks: list ${entries.single['model']} '
+                  '(${entries.single['id']}) in manifest.json from the admin '
+                  'dashboard [skip ci]'
+              : 'benchmarks: list ${entries.length} scenes in manifest.json '
+                  'from the admin dashboard [skip ci]',
+        ));
+  }
+
+  Future<String> _enqueue(Future<String> Function() commit) {
+    final result = _queue.then((_) => commit());
     _queue = result.then<void>((_) {}, onError: (Object _) {});
     return result;
   }
@@ -91,9 +114,10 @@ class BenchmarkGithubPublisher {
   Future<void> _queue = Future<void>.value();
 
   Future<String> _publish({
-    required Map<String, dynamic> entry,
-    required String fileName,
+    required List<Map<String, dynamic>> entries,
+    required String? fileName,
     required List<int>? bytes,
+    required String message,
   }) async {
     if (setupProblem case final problem?) {
       throw GithubPublishException(problem);
@@ -111,13 +135,13 @@ class BenchmarkGithubPublisher {
       final baseTree = (commit['tree'] as Map)['sha'] as String;
       final manifest = await _raw('/contents/$manifestPath?ref=$headSha');
       final manifestBlob = await _post('/git/blobs', {
-        'content': upsertManifest(manifest, entry),
+        'content': entries.fold(manifest, upsertManifest),
         'encoding': 'utf-8',
       });
       final tree = await _post('/git/trees', {
         'base_tree': baseTree,
         'tree': [
-          if (sceneBlob != null)
+          if (sceneBlob != null && fileName != null)
             {
               'path': '$scenesPath/$fileName',
               'mode': '100644',
@@ -133,9 +157,7 @@ class BenchmarkGithubPublisher {
         ],
       });
       final created = await _post('/git/commits', {
-        'message':
-            'benchmarks: ${bytes == null ? 'edit' : 'add'} ${entry['model']} '
-                '(${entry['id']}) from the admin dashboard [skip ci]',
+        'message': message,
         'tree': tree['sha'],
         'parents': [headSha],
       });

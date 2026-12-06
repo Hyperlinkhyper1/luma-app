@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -8,6 +9,44 @@ import 'util.dart';
 
 const benchmarkRepairOwner = 'aydenjue@outlook.com';
 
+/// One model "Repair all" hands scenes to: its route, the price the owner
+/// accepted for it, and how many scenes it repairs side by side. Several of
+/// these, on different providers, spread a run over separate rate limits.
+/// A model's identity for "Repair all"'s bookkeeping.
+String repairRouteKey(AiModeRoute route) =>
+    '${route.upstream.name}/${route.model}';
+
+class RepairWorkerRoute {
+  const RepairWorkerRoute(this.route, this.acceptedPrice,
+      {this.workers = kDefaultRepairWorkers});
+
+  final AiModeRoute route;
+  final AiPrice acceptedPrice;
+  final int workers;
+
+  /// The same model and provider, whatever the effort or worker count.
+  bool sameModel(AiModeRoute other) =>
+      route.upstream == other.upstream && route.model == other.model;
+
+  Map<String, dynamic> toJson() => {
+        'route': route.toJson(),
+        'acceptedPrice': acceptedPrice.toJson(),
+        'workers': workers,
+      };
+
+  static RepairWorkerRoute? fromJson(Object? raw, {int? workers}) {
+    if (raw is! Map) return null;
+    final route = AiModeRoute.fromJson(raw['route']);
+    final price = AiPrice.fromJson(raw['acceptedPrice']);
+    if (route == null || !completeRepairPrice(price)) return null;
+    final n = raw['workers'];
+    return RepairWorkerRoute(route, price!,
+        workers: n is int && BenchmarkRepairSettings.validWorkers(n)
+            ? n
+            : workers ?? kDefaultRepairWorkers);
+  }
+}
+
 /// Settings never schedule work. Only an explicit repair request uses them.
 class BenchmarkRepairSettings {
   BenchmarkRepairSettings(String dataDir)
@@ -16,8 +55,6 @@ class BenchmarkRepairSettings {
       if (!_file.existsSync()) return;
       final raw = jsonDecode(_file.readAsStringSync());
       if (raw is! Map) return;
-      route = AiModeRoute.fromJson(raw['route']);
-      acceptedPrice = AiPrice.fromJson(raw['acceptedPrice']);
       final limit = raw['maxCostUsd'];
       if (limit is num && validLimit(limit.toDouble())) {
         maxCostUsd = limit.toDouble();
@@ -27,17 +64,33 @@ class BenchmarkRepairSettings {
         maxOutputTokens = tokens;
       }
       final workers = raw['workers'];
-      if (workers is int && validWorkers(workers)) repairWorkers = workers;
+      final legacyWorkers =
+          workers is int && validWorkers(workers) ? workers : null;
+      final list = raw['routes'];
+      if (list is List) {
+        routes = [
+          for (final r in list)
+            if (RepairWorkerRoute.fromJson(r) case final worker?) worker,
+        ];
+      } else if (RepairWorkerRoute.fromJson(raw, workers: legacyWorkers)
+          case final single?) {
+        // Written before several repair models could be chosen.
+        routes = [single];
+      }
     } catch (_) {
-      route = null;
-      acceptedPrice = null;
+      routes = const [];
     }
   }
 
   final File _file;
-  AiModeRoute? route;
-  AiPrice? acceptedPrice;
+
+  /// Every model "Repair all" spreads its scenes over, the first being the
+  /// one a single Repair uses.
+  List<RepairWorkerRoute> routes = const [];
   double maxCostUsd = 0.25;
+
+  AiModeRoute? get route => routes.firstOrNull?.route;
+  AiPrice? get acceptedPrice => routes.firstOrNull?.acceptedPrice;
 
   /// The most output tokens (reasoning included) one model call may produce.
   int maxOutputTokens = kRepairMaxOutputTokens;
@@ -45,8 +98,10 @@ class BenchmarkRepairSettings {
   static bool validLimit(double value) =>
       value.isFinite && value > 0 && value <= 10;
 
-  /// How many scenes "Repair all" repairs side by side.
-  int repairWorkers = kDefaultRepairWorkers;
+  /// How many scenes "Repair all" repairs side by side, over every model.
+  int get repairWorkers => routes.isEmpty
+      ? kDefaultRepairWorkers
+      : routes.fold(0, (sum, r) => sum + r.workers);
 
   static bool validOutputTokens(int value) => value >= 512 && value <= 200000;
 
@@ -54,54 +109,41 @@ class BenchmarkRepairSettings {
       value >= kMinRepairWorkers && value <= kMaxRepairWorkers;
 
   Future<void> save(AiModeRoute selected, AiPrice price, double limit,
+          [int? outputTokens]) =>
+      saveAll([
+        RepairWorkerRoute(selected, price,
+            workers: routes.firstOrNull?.workers ?? kDefaultRepairWorkers)
+      ], limit, outputTokens);
+
+  Future<void> saveAll(List<RepairWorkerRoute> selected, double limit,
       [int? outputTokens]) async {
     final tokens = outputTokens ?? kRepairMaxOutputTokens;
-    if (!validLimit(limit) || !completeRepairPrice(price)) {
-      throw ArgumentError('A valid price and spending limit are required.');
+    if (selected.isEmpty ||
+        selected.length > kMaxRepairModels ||
+        !validLimit(limit) ||
+        selected.any((r) =>
+            !completeRepairPrice(r.acceptedPrice) ||
+            !validWorkers(r.workers))) {
+      throw ArgumentError(
+          'Valid prices, worker counts and a spending limit are required.');
     }
     if (!validOutputTokens(tokens)) {
       throw ArgumentError('The output token limit is not valid.');
     }
-    await _write(
-        route: selected,
-        price: price,
-        limit: limit,
-        tokens: tokens,
-        workers: repairWorkers);
-    route = selected;
-    acceptedPrice = price;
+    await _write(selected, limit, tokens);
+    routes = List.unmodifiable(selected);
     maxCostUsd = limit;
     maxOutputTokens = tokens;
   }
 
-  /// Applies from the next "Repair all"; a run already going keeps its count.
-  Future<void> setWorkers(int n) async {
-    if (!validWorkers(n)) {
-      throw ArgumentError('The repair worker count is not valid.');
-    }
-    await _write(
-        route: route,
-        price: acceptedPrice,
-        limit: maxCostUsd,
-        tokens: maxOutputTokens,
-        workers: n);
-    repairWorkers = n;
-  }
-
   Future<void> _write(
-          {required AiModeRoute? route,
-          required AiPrice? price,
-          required double limit,
-          required int tokens,
-          required int workers}) =>
+          List<RepairWorkerRoute> routes, double limit, int tokens) =>
       atomicWriteString(
           _file.path,
           jsonEncode({
-            if (route != null) 'route': route.toJson(),
-            if (price != null) 'acceptedPrice': price.toJson(),
+            'routes': [for (final r in routes) r.toJson()],
             'maxCostUsd': limit,
             'maxOutputTokens': tokens,
-            'workers': workers,
           }));
 }
 
@@ -121,6 +163,13 @@ const kRepairMaxOutputTokens = 16384;
 const kMinRepairWorkers = 1;
 const kMaxRepairWorkers = 16;
 const kDefaultRepairWorkers = 3;
+
+/// How many models "Repair all" may spread one run over.
+const kMaxRepairModels = 8;
+
+/// How long a model that stayed rate-limited through every retry sits out
+/// before its workers take another scene, while the other models carry on.
+const kRepairBusyCooldown = Duration(seconds: 60);
 
 /// How much a model may reason, in characters, before it has written a word
 /// of its answer. A repair is a small patch: a model still thinking past this
@@ -1165,9 +1214,12 @@ String applyBenchmarkRepair(String source, String reply) {
 }
 
 class BenchmarkRepairJob {
-  BenchmarkRepairJob(this.id, {this.name = '', this.kind = ''})
+  BenchmarkRepairJob(this.id, {this.name = '', this.kind = '', this.model})
       : startedAtMs = DateTime.now().millisecondsSinceEpoch;
   final String id;
+
+  /// Which repair model is working on it, as `{upstream, model}` labels.
+  final Map<String, String>? model;
 
   /// The test's model name and kind, for the dashboard's run cards.
   final String name;
@@ -1203,6 +1255,7 @@ class BenchmarkRepairJob {
         'startedAtMs': startedAtMs,
         'finishedAtMs': finishedAtMs,
         'hasReplies': replies.isNotEmpty,
+        if (model != null) 'model': model,
       };
 }
 
@@ -1214,6 +1267,31 @@ class BenchmarkRepairJob {
 class BenchmarkRepairAll {
   /// How many repairs this run has side by side, fixed when it starts.
   int workers = kDefaultRepairWorkers;
+
+  /// The models this run spreads its scenes over, fixed when it starts.
+  List<RepairWorkerRoute> routes = const [];
+
+  /// Each scene a model handed back after staying rate-limited, with the
+  /// models that already gave up on it, so another model picks it up.
+  final Map<String, Set<String>> busyOn = {};
+
+  /// Until when each model (by [repairRouteKey]) sits out after a rate limit.
+  final Map<String, DateTime> coolingUntil = {};
+
+  /// Scenes a worker is repairing right now.
+  int inFlight = 0;
+
+  var _signal = Completer<void>();
+
+  /// Completes the next time a scene settles, is handed back, or the run is
+  /// stopped, so idle workers look at the queue again.
+  Future<void> get changed => _signal.future;
+
+  void notify() {
+    final done = _signal;
+    _signal = Completer<void>();
+    done.complete();
+  }
 
   bool running = false;
   bool stopped = false;
@@ -1227,8 +1305,13 @@ class BenchmarkRepairAll {
   final List<({String id, String diagnostic})> queue = [];
 
   void begin(Iterable<({String id, String diagnostic})> scenes,
-      {int workers = kDefaultRepairWorkers}) {
+      {int workers = kDefaultRepairWorkers,
+      List<RepairWorkerRoute> routes = const []}) {
     this.workers = workers;
+    this.routes = routes;
+    busyOn.clear();
+    coolingUntil.clear();
+    inFlight = 0;
     queue
       ..clear()
       ..addAll(scenes);
@@ -1246,6 +1329,9 @@ class BenchmarkRepairAll {
 
   void reset() {
     queue.clear();
+    routes = const [];
+    busyOn.clear();
+    coolingUntil.clear();
     total = 0;
     stopped = false;
     startedAtMs = null;
@@ -1257,6 +1343,17 @@ class BenchmarkRepairAll {
         'stopped': stopped,
         'total': total,
         'workers': workers,
+        'models': [
+          for (final r in routes)
+            {
+              'upstream': r.route.upstream.label,
+              'model': r.route.model,
+              'workers': r.workers,
+              if (coolingUntil[repairRouteKey(r.route)] case final until?
+                  when until.isAfter(DateTime.now()))
+                'coolingUntilMs': until.millisecondsSinceEpoch,
+            }
+        ],
         'startedAtMs': startedAtMs,
         'finishedAtMs': finishedAtMs,
         'queued': [for (final q in queue) q.id],

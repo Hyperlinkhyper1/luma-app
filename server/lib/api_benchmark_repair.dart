@@ -7,9 +7,17 @@ class _RepairRefusal implements Exception {
   final String message;
 }
 
+/// A provider that stayed busy before anything was billed, while another
+/// repair model is still free to try the scene from the start.
+class _RepairHandOff extends StateError {
+  _RepairHandOff(super.message);
+}
+
 typedef _RepairPlan = ({
   BenchmarkRepairJob job,
   AiModeRoute route,
+  AiPrice accepted,
+  String model,
   String ownerId,
   Map<String, dynamic> entry,
   ({List<int> bytes, String etag}) scene,
@@ -17,10 +25,43 @@ typedef _RepairPlan = ({
 });
 
 extension BenchmarkRepairApi on Api {
-  Future<AiPrice?> _repairPrice(AiModeRoute route) async {
+  Set<AiUpstream> get _repairUpstreams => {
+        ...config.configuredAiUpstreams,
+        for (final upstream in const [AiUpstream.openai, AiUpstream.azure])
+          if (config.aiUpstreamKey(upstream)?.isNotEmpty ?? false) upstream,
+      };
+
+  /// The chosen repair models whose server key is still configured.
+  List<RepairWorkerRoute> get _usableRepairRoutes => [
+        for (final r in benchmarkRepairSettings.routes)
+          if (_repairUpstreams.contains(r.route.upstream)) r,
+      ];
+
+  Future<String> _repairModel(AiModeRoute route) async {
+    if (route.upstream == AiUpstream.azure) {
+      for (final (name, model) in await azureFoundryDeployments(config)) {
+        if (name == route.model) return model ?? name;
+      }
+    }
+    return route.model;
+  }
+
+  AiModel? _repairCatalogModel(AiModeRoute route, String model) {
+    if (route.upstream != AiUpstream.azure) {
+      return catalogModelFor(aiCatalog, route);
+    }
+    final id = azureOpenRouterPriceId(model);
+    return id == null ? null : aiCatalog.routingModelById(id);
+  }
+
+  Future<AiPrice?> _repairPrice(AiModeRoute route, String model) async {
     if (benchmarkRepairPrice != null) return benchmarkRepairPrice!(route);
-    if (route.upstream != AiUpstream.openrouter)
-      return priceFor(aiCatalog, route);
+    if (route.upstream != AiUpstream.openrouter) {
+      final entry = _repairCatalogModel(route, model);
+      return entry == null
+          ? null
+          : AiPrice(entry.inputPricePerM, entry.outputPricePerM);
+    }
     final batch = isBenchmarkBatchModel(route.upstream, route.model);
     if (batch) {
       if (priceFor(aiCatalog, route) case final listed?
@@ -43,15 +84,28 @@ extension BenchmarkRepairApi on Api {
   }
 
   Future<Response> _adminRepairSettings(Request request) async {
+    final upstreams = _repairUpstreams;
+    final openAiModels = benchmarkUpstreamModels(config, AiUpstream.openai);
+    final azureDeployments = azureFoundryDeployments(config);
     return jsonResponse(200, {
       'route': benchmarkRepairSettings.route?.toJson(),
       'acceptedPrice': benchmarkRepairSettings.acceptedPrice?.toJson(),
+      'routes': [
+        for (final r in benchmarkRepairSettings.routes)
+          {
+            ...r.route.toJson(),
+            'workers': r.workers,
+            'acceptedPrice': r.acceptedPrice.toJson(),
+          }
+      ],
+      'maxModels': kMaxRepairModels,
+      'workerMin': kMinRepairWorkers,
+      'workerMax': kMaxRepairWorkers,
       'maxCostUsd': benchmarkRepairSettings.maxCostUsd,
       'maxOutputTokens': benchmarkRepairSettings.maxOutputTokens,
       'owner': benchmarkRepairOwner,
       'keys': [
-        for (final key in config.configuredAiUpstreams)
-          {'upstream': key.name, 'label': key.label}
+        for (final key in upstreams) {'upstream': key.name, 'label': key.label}
       ],
       'models': {
         'openrouter': [
@@ -62,6 +116,8 @@ extension BenchmarkRepairApi on Api {
         ],
         'google': await _googleModelIdsForSuggestions(),
         'mistral': await _mistralModelIdsForSuggestions(),
+        'openai': await openAiModels,
+        'azure': [for (final (name, _) in await azureDeployments) name],
       },
     });
   }
@@ -76,21 +132,55 @@ extension BenchmarkRepairApi on Api {
           'Wait for the repair to finish before changing settings.');
     }
     final body = await Api._readJson(request);
-    final rawRoute = body['route'];
-    final route = rawRoute is Map &&
-            rawRoute['upstream'] is String &&
-            rawRoute['model'] is String
-        ? AiModeRoute.fromJson(rawRoute)
-        : null;
-    final limit = body['maxCostUsd'];
-    if (route == null ||
-        route.model.endsWith(kBenchmarkBatchSuffix) &&
-            !isBenchmarkBatchModel(route.upstream, route.model) ||
-        !config.configuredAiUpstreams.contains(route.upstream) ||
-        limit is! num ||
-        !BenchmarkRepairSettings.validLimit(limit.toDouble())) {
+    // `routes` lists every repair model; a lone `route` is the older form.
+    final rawRoutes = switch ((body['routes'], body['route'])) {
+      (final List list, _) => list,
+      (null, final Object single) => [single],
+      _ => const [],
+    };
+    final picked = <({AiModeRoute route, int workers})>[];
+    for (final raw in rawRoutes) {
+      final route =
+          raw is Map && raw['upstream'] is String && raw['model'] is String
+              ? AiModeRoute.fromJson(raw)
+              : null;
+      if (route == null ||
+          route.model.endsWith(kBenchmarkBatchSuffix) &&
+              !isBenchmarkBatchModel(route.upstream, route.model) ||
+          !_repairUpstreams.contains(route.upstream)) {
+        return errorResponse(400, 'bad_settings',
+            'Choose a server key and a chat model for every repair model.');
+      }
+      final rawWorkers = (raw as Map)['workers'];
+      final kept = benchmarkRepairSettings.routes
+          .where((r) => r.sameModel(route))
+          .firstOrNull
+          ?.workers;
+      final workers = rawWorkers == null
+          ? kept ?? kDefaultRepairWorkers
+          : rawWorkers is num && rawWorkers == rawWorkers.toInt()
+              ? rawWorkers.toInt()
+              : 0;
+      if (!BenchmarkRepairSettings.validWorkers(workers)) {
+        return errorResponse(400, 'bad_repair_workers',
+            'Workers for ${route.model} must be a whole number from $kMinRepairWorkers to $kMaxRepairWorkers.');
+      }
+      if (picked.any((p) =>
+          p.route.upstream == route.upstream && p.route.model == route.model)) {
+        return errorResponse(400, 'bad_settings',
+            '${route.model} on ${route.upstream.label} is listed twice.');
+      }
+      picked.add((route: route, workers: workers));
+    }
+    if (picked.isEmpty || picked.length > kMaxRepairModels) {
       return errorResponse(400, 'bad_settings',
-          r'Choose a server key, a chat model and a limit above $0 and at most $10.');
+          'Choose from 1 to $kMaxRepairModels repair models.');
+    }
+    final limit = body['maxCostUsd'];
+    if (limit is! num ||
+        !BenchmarkRepairSettings.validLimit(limit.toDouble())) {
+      return errorResponse(
+          400, 'bad_settings', r'Choose a limit above $0 and at most $10.');
     }
     if (benchmarkRepairStarting ||
         benchmarkRepairJobs.values.any((j) => j.state == 'running')) {
@@ -109,15 +199,28 @@ extension BenchmarkRepairApi on Api {
     }
     benchmarkRepairStarting = true;
     try {
-      final price = await _repairPrice(route);
-      if (!completeRepairPrice(price)) {
-        return errorResponse(409, 'unknown_price',
-            'Both input and output prices must be known. Refresh model data or choose another model.');
+      final routes = <RepairWorkerRoute>[];
+      for (final p in picked) {
+        final price = await _repairPrice(p.route, await _repairModel(p.route));
+        if (!completeRepairPrice(price)) {
+          return errorResponse(409, 'unknown_price',
+              'Both input and output prices must be known for ${p.route.model}. Refresh model data or choose another model.');
+        }
+        routes.add(RepairWorkerRoute(p.route, price!, workers: p.workers));
       }
-      await benchmarkRepairSettings.save(
-          route, price!, limit.toDouble(), tokens);
-      return jsonResponse(
-          200, {'saved': true, 'acceptedPrice': price.toJson()});
+      await benchmarkRepairSettings.saveAll(routes, limit.toDouble(), tokens);
+      return jsonResponse(200, {
+        'saved': true,
+        'acceptedPrice': routes.first.acceptedPrice.toJson(),
+        'routes': [
+          for (final r in routes)
+            {
+              ...r.route.toJson(),
+              'workers': r.workers,
+              'acceptedPrice': r.acceptedPrice.toJson(),
+            }
+        ],
+      });
     } finally {
       benchmarkRepairStarting = false;
     }
@@ -126,13 +229,15 @@ extension BenchmarkRepairApi on Api {
   /// Everything a repair needs before its first model call: the chosen model,
   /// the usage account, the test's entry and source, and a job to report on.
   /// Throws [_RepairRefusal] when this scene cannot be repaired.
-  Future<_RepairPlan> _planRepair(String id, String? diagnostic) async {
-    final route = benchmarkRepairSettings.route;
-    if (route == null ||
-        !config.configuredAiUpstreams.contains(route.upstream)) {
+  /// [worker] is the model to use; null means the first usable one.
+  Future<_RepairPlan> _planRepair(String id, String? diagnostic,
+      [RepairWorkerRoute? worker]) async {
+    worker ??= _usableRepairRoutes.firstOrNull;
+    if (worker == null || !_repairUpstreams.contains(worker.route.upstream)) {
       throw _RepairRefusal(
           'no_model', 'Choose a repair model using the cog first.');
     }
+    final route = worker.route;
     final ownerId = store.userIdByEmail[benchmarkRepairOwner];
     if (ownerId == null) {
       throw _RepairRefusal('no_owner',
@@ -155,8 +260,9 @@ extension BenchmarkRepairApi on Api {
       throw _RepairRefusal(
           'source_size', 'There is no HTML source for this test.');
     }
+    final model = await _repairModel(route);
     if (repairSourceTooLarge(scene.bytes.length,
-            contextTokens: _repairContextTokens(route),
+            contextTokens: _repairContextTokens(route, model),
             maxOutputTokens: benchmarkRepairSettings.maxOutputTokens,
             model: route.model)
         case final tooLarge?) {
@@ -171,10 +277,13 @@ extension BenchmarkRepairApi on Api {
     diagnostic = explainRenderError(utf8.decode(scene.bytes), diagnostic);
     final job = BenchmarkRepairJob(id,
         name: entry['model'] as String? ?? id,
-        kind: entry['kind'] as String? ?? '');
+        kind: entry['kind'] as String? ?? '',
+        model: {'upstream': route.upstream.label, 'model': route.model});
     return (
       job: job,
       route: route,
+      accepted: worker.acceptedPrice,
+      model: model,
       ownerId: ownerId,
       entry: entry,
       scene: scene,
@@ -184,8 +293,12 @@ extension BenchmarkRepairApi on Api {
 
   /// The repair model's context window from the model catalogue, or null when
   /// the catalogue doesn't list it.
-  int? _repairContextTokens(AiModeRoute route) {
-    final model = benchmarkBatchBaseModel(route.model);
+  int? _repairContextTokens(AiModeRoute route, String model) {
+    model = benchmarkBatchBaseModel(model);
+    if (_repairCatalogModel(route, model)?.contextTokens case final tokens?
+        when tokens > 0) {
+      return tokens;
+    }
     final ids = [
       model,
       if (route.upstream == AiUpstream.google) 'google/$model',
@@ -236,8 +349,7 @@ extension BenchmarkRepairApi on Api {
     try {
       final plan = await _planRepair(id, previewRenders.failureFor(id));
       _registerRepairJob(plan.job);
-      unawaited(_runRepair(plan.job, plan.route, plan.ownerId, plan.entry,
-          plan.scene, plan.diagnostic));
+      unawaited(_runRepair(plan));
       return jsonResponse(202, {'started': true, 'job': plan.job.toJson()});
     } on _RepairRefusal catch (e) {
       return errorResponse(409, e.code, e.message);
@@ -259,9 +371,8 @@ extension BenchmarkRepairApi on Api {
       return errorResponse(
           409, 'busy', 'Wait for the current render or repair to finish.');
     }
-    final route = benchmarkRepairSettings.route;
-    if (route == null ||
-        !config.configuredAiUpstreams.contains(route.upstream)) {
+    final routes = _usableRepairRoutes;
+    if (routes.isEmpty) {
       return errorResponse(
           409, 'no_model', 'Choose a repair model using the cog first.');
     }
@@ -271,12 +382,13 @@ extension BenchmarkRepairApi on Api {
           'No failed scenes to repair. Render the banners first; repairs need a recorded render error.');
     }
     benchmarkRepairAll.begin(failed,
-        workers: benchmarkRepairSettings.repairWorkers);
+        workers: routes.fold(0, (sum, r) => sum + r.workers), routes: routes);
     unawaited(_runRepairAll());
     return jsonResponse(202, {
       'started': true,
       'count': failed.length,
       'workers': benchmarkRepairAll.workers,
+      'models': routes.length,
     });
   }
 
@@ -292,29 +404,68 @@ extension BenchmarkRepairApi on Api {
     ];
   }
 
+  /// Every chosen model gets its own workers, all taking scenes from one
+  /// queue. A model that is rate-limited before anything was billed hands
+  /// the scene back for a model that hasn't tried it, and sits out
+  /// [benchmarkRepairBusyCooldown] while the others carry on.
   Future<void> _runRepairAll() async {
     final all = benchmarkRepairAll;
-    Future<void> worker() async {
-      while (!all.stopped && all.queue.isNotEmpty) {
-        final next = all.queue.removeAt(0);
+    Future<void> worker(RepairWorkerRoute model) async {
+      final key = repairRouteKey(model.route);
+      bool triedBy(String id, String who) =>
+          all.busyOn[id]?.contains(who) ?? false;
+      while (!all.stopped) {
+        final now = DateTime.now();
+        if (all.coolingUntil[key] case final until? when until.isAfter(now)) {
+          await Future.any(
+              [Future<void>.delayed(until.difference(now)), all.changed]);
+          continue;
+        }
+        final index = all.queue.indexWhere((q) => !triedBy(q.id, key));
+        if (index < 0) {
+          // Nothing this model may take. Scenes still being repaired may
+          // yet be handed back to it; once none are, it is done.
+          if (all.inFlight == 0) return;
+          await all.changed;
+          continue;
+        }
+        final next = all.queue.removeAt(index);
+        all.inFlight++;
         try {
-          final plan = await _planRepair(next.id, next.diagnostic);
+          final others = [
+            for (final r in all.routes)
+              if (repairRouteKey(r.route) != key &&
+                  !triedBy(next.id, repairRouteKey(r.route)))
+                r
+          ];
+          final plan = await _planRepair(next.id, next.diagnostic, model);
           _registerRepairJob(plan.job);
-          await _runRepair(plan.job, plan.route, plan.ownerId, plan.entry,
-              plan.scene, plan.diagnostic);
+          if (await _runRepair(plan, canHandOff: others.isNotEmpty)) {
+            all.busyOn.putIfAbsent(next.id, () => {}).add(key);
+            all.coolingUntil[key] =
+                DateTime.now().add(benchmarkRepairBusyCooldown);
+            if (identical(benchmarkRepairJobs[next.id], plan.job)) {
+              benchmarkRepairJobs.remove(next.id);
+            }
+            if (!all.stopped) all.queue.insert(0, next);
+          }
         } on _RepairRefusal catch (e) {
           _registerRepairJob(
               BenchmarkRepairJob(next.id)..finish('failed', e.message));
         } catch (e) {
           _registerRepairJob(
               BenchmarkRepairJob(next.id)..finish('failed', '$e'));
+        } finally {
+          all.inFlight--;
+          all.notify();
         }
       }
     }
 
     try {
       await Future.wait([
-        for (var i = 0; i < all.workers; i++) worker(),
+        for (final model in all.routes)
+          for (var i = 0; i < model.workers; i++) worker(model),
       ]);
     } finally {
       all.end();
@@ -330,6 +481,7 @@ extension BenchmarkRepairApi on Api {
     if (!all.running) return jsonResponse(200, {'stopped': false});
     all.stopped = true;
     all.queue.clear();
+    all.notify();
     return jsonResponse(200, {'stopped': true});
   }
 
@@ -357,22 +509,34 @@ extension BenchmarkRepairApi on Api {
     return jsonResponse(200, {'dismissed': true});
   }
 
-  Future<void> _runRepair(
-      BenchmarkRepairJob job,
-      AiModeRoute route,
-      String ownerId,
-      Map<String, dynamic> entry,
-      ({List<int> bytes, String etag}) scene,
-      String diagnostic) async {
-    final accepted = benchmarkRepairSettings.acceptedPrice;
+  /// Repairs one scene and settles its job. Returns true only when
+  /// [canHandOff] allowed giving the scene to another model because this
+  /// one was too busy to answer before anything was billed; the job is then
+  /// left for the caller to drop.
+  Future<bool> _runRepair(_RepairPlan plan, {bool canHandOff = false}) async {
+    final (
+      :job,
+      :route,
+      :accepted,
+      :model,
+      :ownerId,
+      :entry,
+      :scene,
+      :diagnostic
+    ) = plan;
+    final direct = route.upstream == AiUpstream.openai ||
+        route.upstream == AiUpstream.azure;
+    final openAiChat = route.upstream == AiUpstream.openai ||
+        route.upstream == AiUpstream.azure && isOpenAiModelName(model);
+    final directCatalog = direct ? _repairCatalogModel(route, model) : null;
     final limit = benchmarkRepairSettings.maxCostUsd;
     try {
-      final current = await _repairPrice(route);
+      final current = await _repairPrice(route, model);
       if (!completeRepairPrice(accepted) || !completeRepairPrice(current)) {
         throw StateError(
             'Price guard: current pricing is unavailable. No model call was made.');
       }
-      if (current!.risesAbove(accepted!)) {
+      if (current!.risesAbove(accepted)) {
         throw StateError(
             'Price guard: the model price increased. Review and save settings to accept the current price.');
       }
@@ -431,8 +595,10 @@ extension BenchmarkRepairApi on Api {
         late final int maxTokens;
         try {
           if (remaining <= 0) throw ArgumentError('Spent.');
-          maxTokens = repairOutputLimit(jsonEncode(messages), accepted,
+          final tokens = repairOutputLimit(jsonEncode(messages), accepted,
               remaining, benchmarkRepairSettings.maxOutputTokens);
+          final cap = directCatalog?.maxOutputTokens;
+          maxTokens = cap != null && cap > 0 ? math.min(tokens, cap) : tokens;
         } on ArgumentError {
           if (attempt == 1) rethrow;
           throw StateError('Gave up after ${attempt - 1} '
@@ -443,10 +609,10 @@ extension BenchmarkRepairApi on Api {
         final body = <String, dynamic>{
           'model': route.model,
           'messages': messages,
-          'max_tokens': maxTokens,
+          (openAiChat ? 'max_completion_tokens' : 'max_tokens'): maxTokens,
           'stream': true,
           'stream_options': {'include_usage': true},
-          ..._repairReasoning(route),
+          ..._repairReasoning(route, model, directCatalog),
           if (route.upstream == AiUpstream.openrouter &&
               !isBenchmarkBatchModel(route.upstream, route.model))
             'provider': {
@@ -476,14 +642,29 @@ extension BenchmarkRepairApi on Api {
             thrown = e;
             trace = st;
           } finally {
-            spent += acc.usage.costUsd ?? 0;
+            var usage = acc.usage;
+            if (direct && usage.costUsd == null && usage.totalTokens > 0) {
+              // Direct APIs report tokens without a cost. Charge cached input
+              // at the full reference rate when computing the remaining budget.
+              usage = AiCallUsage(
+                inputTokens: usage.inputTokens,
+                outputTokens: usage.outputTokens,
+                cacheReadTokens: usage.cacheReadTokens,
+                totalTokens: usage.totalTokens,
+                model: usage.model,
+                costUsd: (usage.inputTokens * accepted.input! +
+                        usage.outputTokens * accepted.output!) /
+                    1000000,
+              );
+            }
+            spent += usage.costUsd ?? 0;
             job.costUsd = spent;
-            if (acc.usage.totalTokens > 0 || acc.usage.costUsd != null) {
+            if (usage.totalTokens > 0 || usage.costUsd != null) {
               await aiUsage.recordCall(ownerId,
                   feature: 'Benchmark render repair',
                   upstream: route.upstream.label,
                   model: route.model,
-                  usage: acc.usage,
+                  usage: usage,
                   includeInUsage: true);
             }
           }
@@ -496,6 +677,11 @@ extension BenchmarkRepairApi on Api {
               : thrown is StateError
                   ? thrown.message
                   : '$thrown';
+          if (canHandOff && attempt == 1 && spent == 0) {
+            // Another model can start this scene afresh right away, which
+            // beats waiting out this one's rate limit.
+            throw _RepairHandOff('${route.model} was busy: $why');
+          }
           if (retry >= kRepairBusyRetries) {
             const kept = 'The live test was kept.';
             throw StateError('The provider stayed busy through '
@@ -548,7 +734,7 @@ extension BenchmarkRepairApi on Api {
               'Renders as it is: the recorded failure did not happen again, '
                   'so nothing was changed. Banner: '
                   '${render == null ? 'started' : render == 'queued' ? 'queued' : render}.');
-          return;
+          return false;
         }
         String? problem;
         String? candidate;
@@ -629,6 +815,9 @@ extension BenchmarkRepairApi on Api {
               '${modelAttempts == 0 ? '' : ' on attempt $modelAttempts'}; '
               'original backed up. Banner: ${published['render'] ?? 'queued'}.'
               '${published['github'] == 'failed' ? ' GitHub: ${published['githubError']}' : ''}');
+    } on _RepairHandOff catch (e) {
+      job.finish('failed', '${e.message}; handed to another repair model.');
+      return true;
     } catch (e) {
       job.finish(
           'failed',
@@ -640,17 +829,45 @@ extension BenchmarkRepairApi on Api {
             _ => '$e',
           });
     }
+    return false;
   }
 
   /// The reasoning setting for a repair's request, spelled the way the
   /// upstream wants it. Left unset a reasoning model thinks for as long as it
   /// likes, which is what made repairs slow and cut off.
-  Map<String, dynamic> _repairReasoning(AiModeRoute route) {
+  Map<String, dynamic> _repairReasoning(
+      AiModeRoute route, String model, AiModel? catalog) {
     final effort = route.reasoningEffort ?? kRepairDefaultEffort;
     if (route.upstream == AiUpstream.openrouter) {
       return {
         'reasoning': effort == 'none' ? {'enabled': false} : {'effort': effort},
       };
+    }
+    if (route.upstream == AiUpstream.openai ||
+        route.upstream == AiUpstream.azure) {
+      final name = model.toLowerCase();
+      if (effort == 'none' &&
+          (catalog?.defaultEffort == 'none' ||
+              RegExp(r'^gpt-5\.[1-9]\d*(?:-|$)').hasMatch(name) &&
+                  !name.contains('-codex') &&
+                  !name.contains('-chat'))) {
+        return {'reasoning_effort': 'none'};
+      }
+      final known = catalog?.supportedEfforts ?? const [];
+      final efforts = known.isNotEmpty
+          ? known
+          : route.upstream == AiUpstream.azure
+              ? azureAcceptedEfforts(name)
+              : null;
+      final wire = efforts != null
+          ? nearestReasoningEffort(effort, efforts)
+          : RegExp(r'^(gpt-[56]|o[134](?:-|$))').hasMatch(name) &&
+                  !name.contains('-chat') &&
+                  !name.startsWith('o1-mini') &&
+                  !name.startsWith('o1-preview')
+              ? (effort == 'none' ? kRepairDefaultEffort : effort)
+              : null;
+      return {if (wire != null) 'reasoning_effort': wire};
     }
     return {'reasoning_effort': effort};
   }
@@ -713,9 +930,10 @@ extension BenchmarkRepairApi on Api {
 
     stillAlive();
     try {
-      final req = await client.postUrl(Uri.parse(route.upstream.endpoint));
-      req.headers.set(HttpHeaders.authorizationHeader,
-          'Bearer ${config.aiUpstreamKey(route.upstream)}');
+      final req = await client
+          .postUrl(Uri.parse(config.aiUpstreamEndpoint(route.upstream)));
+      final auth = config.aiUpstreamAuthHeader(route.upstream);
+      req.headers.set(auth.key, auth.value);
       req.headers.contentType = ContentType.json;
       req.headers.set(HttpHeaders.acceptHeader, 'text/event-stream');
       if (route.upstream == AiUpstream.openrouter) {
@@ -726,12 +944,14 @@ extension BenchmarkRepairApi on Api {
       if (res.statusCode != HttpStatus.ok) {
         throw RepairHttpStatus(res.statusCode, await _errorMessageOf(res));
       }
+      final maxTokens =
+          (body['max_completion_tokens'] ?? body['max_tokens']) as int;
       await for (final line
           in res.transform(utf8.decoder).transform(const LineSplitter())) {
         stillAlive();
         acc.addLine(line);
-        final problem = repairStreamProblem(acc,
-            reasoningBudget: (body['max_tokens'] as int) * 3);
+        final problem =
+            repairStreamProblem(acc, reasoningBudget: maxTokens * 3);
         if (problem != null) throw StateError(problem);
         if (acc.done) break;
       }

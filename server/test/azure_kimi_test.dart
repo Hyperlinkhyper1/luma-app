@@ -94,6 +94,30 @@ void main() {
           reasoningEffortChoicesFromError('max_tokens is too large'), isNull);
     });
 
+    test('a 422 refusal falls back like a 400 one', () {
+      const bare = '{"error":{"code":"Invalid input",'
+          '"message":"invalid input error","status":422}}';
+      expect(benchmarkRequestRefused(400), isTrue);
+      expect(benchmarkRequestRefused(422), isTrue);
+      expect(benchmarkRequestRefused(429), isFalse);
+      expect(benchmarkRequestRefused(500), isFalse);
+      expect(azureEffortFallback(422, bare, effortSent: true), isEmpty);
+      expect(azureEffortFallback(422, bare, effortSent: false), isNull);
+      expect(azureEffortFallback(400, bare, effortSent: true), isNull);
+      expect(azureEffortFallback(429, bare, effortSent: true), isNull);
+      expect(
+          azureEffortFallback(
+              422,
+              "{'type': 'literal_error', 'loc': ('body', 'reasoning_effort'), "
+              "'msg': \"Input should be 'low', 'medium' or 'high'\"}",
+              effortSent: true),
+          ['low', 'medium', 'high']);
+      expect(
+          azureReasoningEffort('Phi-4-mini-reasoning', 'xhigh',
+              accepted: azureEffortFallback(422, bare, effortSent: true)),
+          isNull);
+    });
+
     test('follow-up requests think at low at most', () {
       expect(azureContinuationEffort('xhigh'), 'low');
       expect(azureContinuationEffort('high'), 'low');

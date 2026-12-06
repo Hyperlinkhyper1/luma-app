@@ -84,6 +84,147 @@ class BenchmarkRepoSync {
   Future<BenchmarkRepoPull> pull() =>
       _running ??= _pull().whenComplete(() => _running = null);
 
+  /// A pull that starts after this call, so it sees a commit made just now
+  /// even while an older pull is still running.
+  Future<BenchmarkRepoPull> pullFresh() async {
+    final running = _running;
+    if (running != null) await running;
+    return pull();
+  }
+
+  static const _entriesDir = '_claude_runs/entries';
+  static final RegExp _effortId =
+      RegExp(r'^(.*?)_(minimal|low|medium|high|xhigh|max|ultra)$');
+  static final RegExp _effortName = RegExp(r'^(.*?)\s*\(([^)]*)\)$');
+
+  /// "Add to manifest": lists [ids], scene files already in the repository
+  /// that its manifest does not, so the next pull brings them onto the server.
+  ///
+  /// Each stanza takes its fields from `_claude_runs/entries/<id>.json` when
+  /// the repository has one; otherwise from the same model's entry on another
+  /// test (`pagoda_x_low` names `lego_scene_x_low`), switching the effort in
+  /// brackets when only another effort exists; otherwise from the id itself.
+  /// "Edit test…" fixes a name that came out wrong.
+  Future<({List<String> added, Map<String, String> skipped, String? commitUrl})>
+      addToManifest(List<String> ids) async {
+    final added = <Map<String, dynamic>>[];
+    final skipped = <String, String>{};
+    final commit = await _github.headCommit();
+    final snapshot = await _github.snapshot(commit);
+    final listed = _manifestEntries(snapshot.manifest);
+    final known = <String, ({String model, String vendor})>{
+      for (final e in await _store.list())
+        if (e.model.trim().isNotEmpty && e.id.startsWith('${e.kind}_'))
+          e.id.substring(e.kind.length + 1): (model: e.model, vendor: e.vendor),
+    };
+    for (final MapEntry(key: id, value: e) in listed.entries) {
+      final kind = AiBenchmarkStore.kindOfId(id);
+      final model = _string(e['model'], '');
+      if (kind == null || model.isEmpty) continue;
+      known[id.substring(kind.length + 1)] =
+          (model: model, vendor: _vendor(e['vendor']));
+    }
+    for (final id in {...ids}) {
+      final kind = AiBenchmarkStore.kindOfId(id);
+      if (kind == null) {
+        skipped[id] = 'not a benchmark id';
+        continue;
+      }
+      if (listed.containsKey(id)) {
+        skipped[id] = 'already in manifest.json';
+        continue;
+      }
+      final path = 'scenes/$id.${AiBenchmarkStore.extForKind(kind)}';
+      if (!snapshot.blobs.containsKey(path)) {
+        skipped[id] = 'no $path in the repository';
+        continue;
+      }
+      final rest = id.substring(kind.length + 1);
+      final named =
+          await _runEntry(snapshot.blobs, id, kind) ?? _sibling(known, rest);
+      final model = named?.model ?? _modelFromId(rest);
+      added.add({
+        'id': id,
+        'kind': kind,
+        'model': model,
+        'vendor': named?.vendor ?? '',
+        'description':
+            AiBenchmarkStore.describe(kind, model, named?.description ?? ''),
+      });
+    }
+    if (added.isEmpty) {
+      return (added: const <String>[], skipped: skipped, commitUrl: null);
+    }
+    final url = await _github.addManifestEntries(added);
+    return (
+      added: [for (final e in added) e['id'] as String],
+      skipped: skipped,
+      commitUrl: url,
+    );
+  }
+
+  /// The fields a Claude run wrote for [id], when they are usable.
+  Future<({String model, String vendor, String description})?> _runEntry(
+      Map<String, String> blobs, String id, String kind) async {
+    final sha = blobs['$_entriesDir/$id.json'];
+    if (sha == null) return null;
+    try {
+      final decoded = jsonDecode(utf8.decode(await _github.blob(sha)));
+      if (decoded is! Map || decoded['id'] != id) return null;
+      if (decoded['kind'] != null && decoded['kind'] != kind) return null;
+      final model = _string(decoded['model'], '');
+      if (model.isEmpty) return null;
+      return (
+        model: model,
+        vendor: _vendor(decoded['vendor']),
+        description: _description(decoded['description']),
+      );
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// The same model on another test: the exact run, or another effort of it.
+  static ({String model, String vendor, String description})? _sibling(
+      Map<String, ({String model, String vendor})> known, String rest) {
+    if (known[rest] case final hit?) {
+      return (model: hit.model, vendor: hit.vendor, description: '');
+    }
+    final want = _effortId.firstMatch(rest);
+    if (want == null) return null;
+    for (final MapEntry(key: other, value: hit) in known.entries) {
+      final have = _effortId.firstMatch(other);
+      if (have == null || have[1] != want[1]) continue;
+      final base = (_effortName.firstMatch(hit.model)?[1] ?? hit.model).trim();
+      if (base.isEmpty) continue;
+      return (
+        model: '$base (${_effortLabel(want[2]!)})',
+        vendor: hit.vendor,
+        description: '',
+      );
+    }
+    return null;
+  }
+
+  static String _effortLabel(String effort) =>
+      effort[0].toUpperCase() + effort.substring(1);
+
+  /// `gpt_61_terra_low` → "GPT 61 Terra (Low)": a readable start for a
+  /// model nothing else names.
+  static String _modelFromId(String rest) {
+    final effort = _effortId.firstMatch(rest);
+    final words =
+        (effort?[1] ?? rest).split('_').where((w) => w.isNotEmpty).toList();
+    final name = [
+      for (final w in words)
+        w == 'gpt' || w == 'glm'
+            ? w.toUpperCase()
+            : w[0].toUpperCase() + w.substring(1),
+    ].join(' ');
+    final label = name.isEmpty ? rest : name;
+    return effort == null ? label : '$label (${_effortLabel(effort[2]!)})';
+  }
+
   Future<BenchmarkRepoPull> _pull() async {
     final atMs = DateTime.now().millisecondsSinceEpoch;
     final pulled = <String>[];

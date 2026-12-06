@@ -149,7 +149,7 @@ Map<String, dynamic> parseWeaponSkinRecipe(List<int> submission,
           continue;
         }
         throw ArgumentError(
-            'Use up to 30,000 characters of SVG for "$zone.$field".');
+            'Use a nonempty SVG string of up to 30,000 characters for "$zone.$field".');
       }
       throw ArgumentError('Unknown Weapon Skin property "$zone.$field".');
     }

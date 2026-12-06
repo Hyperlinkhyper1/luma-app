@@ -118,15 +118,21 @@ class _DebtsBody extends StatelessWidget {
                   spacing: 10,
                   runSpacing: 10,
                   children: [
-                    LumaGhostButton(
-                      label: t.financeDebtsIOwe,
-                      icon: Icons.account_balance_rounded,
-                      onTap: () => _add(context, DebtDirection.owe),
+                    // The ghost button centers its label, which makes it fill
+                    // whatever width it is given; size it to the label.
+                    IntrinsicWidth(
+                      child: LumaGhostButton(
+                        label: t.financeDebtsIOwe,
+                        icon: Icons.account_balance_rounded,
+                        onTap: () => _add(context, DebtDirection.owe),
+                      ),
                     ),
-                    LumaGhostButton(
-                      label: t.financeDebtsOwedToMe,
-                      icon: Icons.volunteer_activism_rounded,
-                      onTap: () => _add(context, DebtDirection.owed),
+                    IntrinsicWidth(
+                      child: LumaGhostButton(
+                        label: t.financeDebtsOwedToMe,
+                        icon: Icons.volunteer_activism_rounded,
+                        onTap: () => _add(context, DebtDirection.owed),
+                      ),
                     ),
                   ],
                 ),

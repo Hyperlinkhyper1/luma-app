@@ -14,6 +14,9 @@ class _FakeRepo {
   var manifest = <Map<String, dynamic>>[];
   String? manifestText;
   final calls = <String>[];
+  final _written = <String, String>{};
+  List<dynamic> _tree = const [];
+  final commitMessages = <String>[];
 
   String sha(String path) => BenchmarkRepoSync.gitBlobSha(files[path]!);
 
@@ -71,6 +74,34 @@ class _FakeRepo {
               body: jsonEncode(
                   {'content': base64Encode(files[file]!), 'encoding': 'base64'})
             );
+          }
+          final sent = body == null ? null : jsonDecode(body) as Map;
+          if (method == 'POST' && path == '/git/blobs') {
+            final sha = 'w${_written.length}';
+            _written[sha] = sent!['encoding'] == 'base64'
+                ? utf8.decode(base64Decode(sent['content'] as String))
+                : sent['content'] as String;
+            return (status: 201, body: jsonEncode({'sha': sha}));
+          }
+          if (method == 'POST' && path == '/git/trees') {
+            _tree = sent!['tree'] as List;
+            return (status: 201, body: jsonEncode({'sha': 't-new'}));
+          }
+          if (method == 'POST' && path == '/git/commits') {
+            commitMessages.add(sent!['message'] as String);
+            return (status: 201, body: jsonEncode({'sha': 'c-new'}));
+          }
+          if (method == 'PATCH' && path == '/git/refs/heads/main') {
+            for (final e in _tree) {
+              final text = _written[(e as Map)['sha']]!;
+              if (e['path'] == 'manifest.json') {
+                manifestText = text;
+              } else {
+                files[e['path'] as String] = utf8.encode(text);
+              }
+            }
+            head = 'c${calls.length}-committed';
+            return (status: 200, body: '{}');
           }
           return (status: 404, body: '{"message":"Not Found"}');
         },
@@ -313,6 +344,94 @@ void main() {
     final result = await broken.pull();
 
     expect(result.error, contains('401'));
+  });
+
+  group('add to manifest', () {
+    List<dynamic> listed() =>
+        (jsonDecode(repo.manifestText!) as Map)['benchmarks'] as List;
+
+    test('lists waiting scenes in one commit and the next pull brings them',
+        () async {
+      repo
+        ..push('scenes/lego_scene_gpt_61_terra_low.html', page('lego'))
+        ..push('scenes/engine_gpt_61_terra_low.html', page('engine'))
+        ..manifest = [
+          {
+            'id': 'pagoda_gpt_61_terra_ultra',
+            'kind': 'pagoda',
+            'model': 'GPT 6.1 Terra (Ultra)',
+            'vendor': 'openai',
+          }
+        ];
+      final before = await sync.pull();
+      expect(before.unlisted, hasLength(2));
+
+      final result = await sync.addToManifest(before.unlisted);
+
+      expect(result.added, unorderedEquals(before.unlisted));
+      expect(result.commitUrl, contains('/commit/c-new'));
+      expect(repo.commitMessages, [
+        'benchmarks: list 2 scenes in manifest.json from the admin '
+            'dashboard [skip ci]'
+      ]);
+      final lego = listed()
+          .firstWhere((e) => e['id'] == 'lego_scene_gpt_61_terra_low') as Map;
+      expect(lego['model'], 'GPT 6.1 Terra (Low)');
+      expect(lego['vendor'], 'openai');
+      expect(lego['kind'], 'lego_scene');
+      expect(lego['description'], contains('at low reasoning effort'));
+
+      final after = await sync.pullFresh();
+      expect(after.pulled, unorderedEquals(before.unlisted));
+      expect(after.unlisted, isEmpty);
+      expect(await served('lego_scene_gpt_61_terra_low'), page('lego'));
+      expect((await store.rosterEntry('lego_scene_gpt_61_terra_low'))?.model,
+          'GPT 6.1 Terra (Low)');
+    });
+
+    test('prefers the Claude run entry, else names the model from the id',
+        () async {
+      repo
+        ..push('scenes/keyboard_opus_55_ultra.html', page('kb'))
+        ..push(
+            '_claude_runs/entries/keyboard_opus_55_ultra.json',
+            jsonEncode({
+              'id': 'keyboard_opus_55_ultra',
+              'kind': 'keyboard',
+              'model': 'Opus 5.5 (Ultra)',
+              'vendor': 'anthropic',
+              'description': 'From a Claude thread.',
+            }))
+        ..push('scenes/galaxy_mystery_9_xhigh.html', page('g'));
+
+      final result = await sync
+          .addToManifest(['keyboard_opus_55_ultra', 'galaxy_mystery_9_xhigh']);
+
+      expect(result.added, hasLength(2));
+      final byId = {for (final e in listed().cast<Map>()) e['id']: e};
+      expect(byId['keyboard_opus_55_ultra']!['model'], 'Opus 5.5 (Ultra)');
+      expect(byId['keyboard_opus_55_ultra']!['vendor'], 'anthropic');
+      expect(byId['keyboard_opus_55_ultra']!['description'],
+          'From a Claude thread.');
+      expect(byId['galaxy_mystery_9_xhigh']!['model'], 'Mystery 9 (Xhigh)');
+    });
+
+    test('skips listed ids, missing files and non-benchmark ids', () async {
+      repo
+        ..push('scenes/pagoda_done.html', page('p'))
+        ..manifest = [
+          {'id': 'pagoda_done', 'kind': 'pagoda', 'model': 'Done'}
+        ];
+
+      final result =
+          await sync.addToManifest(['pagoda_done', 'pagoda_gone', 'nonsense']);
+
+      expect(result.added, isEmpty);
+      expect(result.commitUrl, isNull);
+      expect(result.skipped.keys,
+          unorderedEquals(['pagoda_done', 'pagoda_gone', 'nonsense']));
+      expect(repo.commitMessages, isEmpty);
+    });
   });
 
   test('git blob ids match what GitHub reports', () {

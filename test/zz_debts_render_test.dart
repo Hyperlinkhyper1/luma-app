@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as imgl;
 
 import 'package:luma/finance/data/database.dart';
 import 'package:luma/finance/finance_repository.dart';
@@ -32,8 +33,11 @@ void main() {
     ('empty', false, const Size(1600, 820)),
     ('filled', true, const Size(1600, 820)),
     ('phone', true, const Size(390, 900)),
+
+
   ]) {
     testWidgets('render $name', (tester) async {
+      debugPrint('step');
       await tester.runAsync(() async {
         await load('Roboto', ['roboto-regular.ttf', 'roboto-medium.ttf', 'roboto-bold.ttf', 'roboto-black.ttf']);
         await load('MaterialIcons', ['materialicons-regular.otf']);
@@ -57,6 +61,7 @@ void main() {
           await repo.addDebtPayment(debt: sd, amountCents: 6000, date: now, bookInLedger: false);
         });
       }
+      debugPrint('pump');
       final key = GlobalKey();
       await tester.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -70,12 +75,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
       }
-      await tester.runAsync(() async {
-        final b = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
-        final img = await b.toImage();
-        final png = await img.toByteData(format: ui.ImageByteFormat.png);
-        File('$out\debts_$name.png').writeAsBytesSync(png!.buffer.asUint8List());
-      });
+      await expectLater(find.byKey(key), matchesGoldenFile('zz_shots/debts_$name.png'));
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(db.close);
     });

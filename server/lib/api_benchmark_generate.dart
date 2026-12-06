@@ -67,6 +67,7 @@ class BenchmarkGenJob {
     )
       ..retryEffort = j['retryEffort'] as String?
       ..overthought = j['overthought'] == true
+      ..compactFeedback = j['compactFeedback'] as String?
       ..status = j['status'] == 'failed' || j['status'] == 'stopped'
           ? j['status'] as String
           : 'running'
@@ -102,6 +103,7 @@ class BenchmarkGenJob {
   /// attempt thought its whole output budget away, and whether it did.
   String? retryEffort;
   bool overthought = false;
+  String? compactFeedback;
 
   /// Set once a reply thought its whole budget away and its planning was
   /// handed back: every Azure follow-up after that runs with reasoning off.
@@ -172,8 +174,7 @@ class BenchmarkGenJob {
   String? retryReason;
   int? retryAtMs;
 
-  /// Every upstream failure that made the run start over, oldest first, so
-  /// a run that finally gives up still says what went wrong before.
+  /// Failures that triggered recovery attempts, oldest first.
   List<String> retryReasons = [];
 
   /// The follow-up request the next stream sends on a small-quota Azure
@@ -281,6 +282,7 @@ class BenchmarkGenJob {
         'compactAttempt': compactAttempt,
         'retryEffort': retryEffort,
         'overthought': overthought,
+        'compactFeedback': compactFeedback,
         'prompt': prompt,
         'batchStartedAtMs': batchStartedAtMs,
         'priorInputTokens': priorInputTokens,
@@ -433,7 +435,6 @@ Future<List<AzureFoundryModel>> azureFoundryModels(ServerConfig config) async {
 }
 
 extension BenchmarkGenerateApi on Api {
-  static const _maxRunning = 3;
   static const _keepJobs = 20;
   static const _defaultMaxTokens = 64000;
   static const _maxPromptChars = 200000;
@@ -508,39 +509,25 @@ extension BenchmarkGenerateApi on Api {
     await _benchmarkStateWrite;
   }
 
+  /// One worker per model, at most [kBenchmarkMaxWorkers] at once: runs of
+  /// one model wait for each other, different models run side by side. That
+  /// also keeps a free OpenRouter route or a small-quota Azure deployment to
+  /// one request at a time, as their limits need.
   void _scheduleBenchmarkGen() {
-    bool usesFreeRoute(BenchmarkGenJob job) =>
-        job.route.upstream == AiUpstream.openrouter &&
-        job.route.model.endsWith(':free');
-    final active = _benchmarkGenJobs.where((j) => j.active);
-    var available = _maxRunning - active.length;
-    final activeFreeModels = <String>{
-      for (final job in active)
-        if (usesFreeRoute(job)) job.route.model,
-    };
-    // A small-quota Azure deployment runs one job at a time: two would
-    // share one minute's allowance and stall each other's continuations.
-    String? quotaKey(BenchmarkGenJob job) =>
-        job.route.upstream == AiUpstream.azure &&
-                azureTokenWindow(job.route.model) != null
-            ? job.route.model.toLowerCase()
-            : null;
-    final activeQuotaModels = <String>{
-      for (final job in active)
-        if (quotaKey(job) != null) quotaKey(job)!,
-    };
-    for (final job in _benchmarkGenJobs) {
-      if (available <= 0) break;
-      if (job.status != 'running' || job.active) continue;
-      if (usesFreeRoute(job) && !activeFreeModels.add(job.route.model))
-        continue;
-      final quota = quotaKey(job);
-      if (quota != null && !activeQuotaModels.add(quota)) continue;
+    final queue = [
+      for (final j in _benchmarkGenJobs)
+        if (j.status == 'running' || j.active) j,
+    ];
+    final start = benchmarkRunsToStart([
+      for (final j in queue)
+        (worker: benchmarkWorkerKey(j.route.upstream, j.route.model), active: j.active),
+    ]);
+    for (final i in start) {
+      final job = queue[i];
       job.active = true;
       if (job.batchId == null) {
         job.startedAtMs = DateTime.now().millisecondsSinceEpoch;
       }
-      available--;
       unawaited(_runBenchmarkGen(job));
     }
     unawaited(_saveBenchmarkBatches());
@@ -806,8 +793,7 @@ extension BenchmarkGenerateApi on Api {
           }
         : const <String>{};
     var skipped = 0;
-    // An empty max output sends no cap at all: the model writes up to its
-    // own maximum, and only then do compact retries start.
+    // An empty max output uses the model's own maximum and allows retries.
     final auto = rawMax is! num && existingBatch.isEmpty;
     final idBase = DateTime.now().microsecondsSinceEpoch;
     final jobs = <BenchmarkGenJob>[];
@@ -1141,27 +1127,34 @@ extension BenchmarkGenerateApi on Api {
             httpFailure = null;
             var result = await send(withMaxTokens: job.outputCapSent);
             // An Azure model that refuses the reasoning effort lists what it
-            // takes; the nearest of those (or none) gets one more try.
-            if (result.$1 == HttpStatus.badRequest &&
+            // takes; the nearest of those (or none) gets one more try. A bare
+            // 422 `Invalid input` lists nothing, so the field is left out.
+            if (benchmarkRequestRefused(result.$1) &&
                 job.route.upstream == AiUpstream.azure &&
                 job.acceptedEfforts == null &&
                 !job.stopRequested) {
-              final choices = reasoningEffortChoicesFromError(result.$2);
+              final sent = _benchmarkWireEffort(job);
+              final choices = azureEffortFallback(result.$1, result.$2,
+                  effortSent: sent != null);
               if (choices != null) {
-                final sent = _benchmarkWireEffort(job);
+                final guessed =
+                    reasoningEffortChoicesFromError(result.$2) == null;
                 job.acceptedEfforts = choices;
                 final next = _benchmarkWireEffort(job);
                 if (next != sent) {
                   stderr.writeln('[luma] benchmark ${job.sceneId}: '
-                      'reasoning_effort $sent refused, retrying with '
-                      '${next ?? 'none sent'}');
+                      'reasoning_effort $sent refused (HTTP ${result.$1}), '
+                      'retrying with ${next ?? 'none sent'}');
                   result = await send(withMaxTokens: job.outputCapSent);
+                  if (guessed && benchmarkRequestRefused(result.$1)) {
+                    job.acceptedEfforts = null;
+                  }
                 }
               }
             }
             // A deployment that won't take a prefilled reply gets the plain
             // handoff, here and for the rest of the run.
-            if (result.$1 == HttpStatus.badRequest &&
+            if (benchmarkRequestRefused(result.$1) &&
                 job.sendsPrefill &&
                 !job.stopRequested) {
               job.prefillRefused = true;
@@ -1172,7 +1165,7 @@ extension BenchmarkGenerateApi on Api {
             }
             // Some models cap output below what was asked and refuse the request
             // outright; their own maximum is the next best thing.
-            if (result.$1 == HttpStatus.badRequest &&
+            if (benchmarkRequestRefused(result.$1) &&
                 acc.contentChars == acc.carriedChars &&
                 RegExp(r'max[_ ]?(output[_ ]?)?tokens|max_completion',
                         caseSensitive: false)
@@ -1359,16 +1352,12 @@ extension BenchmarkGenerateApi on Api {
     final (status, errorBody) = await retryBenchmarkCompacted(
       acc,
       attempt,
+      kind: job.kind,
       autoCompact: job.autoCompact,
       attempt: () => job.compactAttempt,
-      canRetry: () =>
-          !onlyPlanned &&
-          !job.stopRequested &&
-          DateTime.now().isBefore(deadline),
+      canRetry: () => !onlyPlanned && canGo(),
       isSuccess: (result) => result.$1 == HttpStatus.ok,
-      beforeRetry: () async {
-        await _prepareCompactRetry(job, acc);
-      },
+      beforeRetry: (failure) => _prepareCompactRetry(job, acc, failure),
     );
     await _saveBenchmarkGenOutput(job, acc.content);
     job.httpStatus = status;
@@ -1386,22 +1375,31 @@ extension BenchmarkGenerateApi on Api {
     }
   }
 
-  /// Prepares the next attempt, only for automatically sized runs that hit a
-  /// provider output limit. Each attempt is billed and recorded separately.
-  /// A streamed run that ran out with a page begun keeps that page: the
-  /// next attempt continues it (see [BenchmarkGenJob.resumeFrom]) with the
-  /// thinking so far compacted into a summary. A batch starts over.
-  Future<bool> _prepareCompactRetry(
-      BenchmarkGenJob job, ChatStreamAccumulator acc) async {
+  /// Records each attempt's usage. Streamed replies that reach an output
+  /// limit can keep their page and planning. Validation retries start fresh
+  /// with the validator's feedback.
+  Future<bool> _prepareCompactRetry(BenchmarkGenJob job,
+      ChatStreamAccumulator acc, BenchmarkGenerationResult failure) async {
     if (!job.autoCompact ||
         job.compactAttempt >= 2 ||
         job.prompt.isEmpty ||
         job.stopRequested) return false;
     await _saveBenchmarkGenOutput(job, acc.content);
-    final written = !job.batch && benchmarkNeedsContinuation(acc)
+    final limited = failure.status == 'TRUNCATED';
+    final written = !job.batch && limited && benchmarkNeedsContinuation(acc)
         ? acc.content
         : null;
-    if (!job.batch) {
+    if (!limited) {
+      final feedback = failure.validation == 'Missing closing </html>'
+          ? failure.validation
+          : failure.reason;
+      final shortFeedback = feedback.substring(0, math.min(320, feedback.length));
+      job.compactFeedback = shortFeedback;
+      job.retryReasons = [...job.retryReasons, shortFeedback];
+      job.thoughtSummary = '';
+      job._summarizedReasoning = '';
+      job.planningHandedBack = false;
+    } else if (!job.batch) {
       final deadline = DateTime.fromMillisecondsSinceEpoch(job.startedAtMs)
           .add(_totalTimeout);
       await _compactBenchmarkThoughts(job, acc.reasoning,
@@ -1419,7 +1417,8 @@ extension BenchmarkGenerateApi on Api {
     job.compactAttempt++;
     // A model that reasons through its whole output budget does the same on
     // a shorter brief; only thinking less leaves room for the page.
-    job.overthought = benchmarkReasoningAteBudget(
+    if (limited) job.compactFeedback = null;
+    job.overthought = limited && benchmarkReasoningAteBudget(
       contentChars: acc.contentChars,
       reasoningChars: acc.reasoningChars,
       outputTokens: acc.usage.outputTokens,
@@ -1549,7 +1548,7 @@ extension BenchmarkGenerateApi on Api {
     // A model that can't turn reasoning off refuses the field; asking again
     // without it costs one short request.
     var (status, text) = await send(body(withEffort: true));
-    if (status == HttpStatus.badRequest && canGo()) {
+    if (benchmarkRequestRefused(status) && canGo()) {
       (status, text) = await send(body(withEffort: false));
     }
     if (status != HttpStatus.ok) {
@@ -1590,7 +1589,8 @@ extension BenchmarkGenerateApi on Api {
           'role': 'user',
           'content': piece?.prompt ??
               benchmarkAutoCompactPrompt(job.prompt, job.compactAttempt,
-                  overthought: job.overthought)
+                  overthought: job.overthought,
+                  validationFeedback: job.compactFeedback)
         },
         if (job.sendsPrefill) {'role': 'assistant', 'content': piece!.prefill},
       ],
@@ -1703,7 +1703,7 @@ extension BenchmarkGenerateApi on Api {
       if (job.autoCompact &&
           job.outputCapSent &&
           !job.stopRequested &&
-          status == HttpStatus.badRequest &&
+          benchmarkRequestRefused(status) &&
           RegExp(r'max[_ ]?(output[_ ]?)?tokens|max_completion',
                   caseSensitive: false)
               .hasMatch(body is String ? body : jsonEncode(body))) {
@@ -1794,10 +1794,10 @@ extension BenchmarkGenerateApi on Api {
             await _runBenchmarkBatch(job, acc);
             return;
           }
-          if (why == null &&
-              acc.error == null &&
-              benchmarkWasTruncated(acc) &&
-              await _prepareCompactRetry(job, acc)) {
+          final retry = why == null && job.autoCompact && job.compactAttempt < 2
+              ? benchmarkCompactRetryFailure(acc, kind: job.kind)
+              : null;
+          if (retry != null && await _prepareCompactRetry(job, acc, retry)) {
             job.batchId = null;
             job.batchStatus = null;
             job.batchStartedAtMs = null;
@@ -1983,6 +1983,7 @@ extension BenchmarkGenerateApi on Api {
     final page = extractBenchmarkHtml(acc.content);
     final result = benchmarkGenerationResult(
       reply: acc.content,
+      kind: job.kind,
       finishReason: acc.finishReason,
       nativeFinishReason: acc.nativeFinishReason,
       error: acc.error,
@@ -2201,9 +2202,9 @@ String _bgDialogHtml(
     '<input id="bgMaxTokens" class="bn-input" type="number" min="1000" '
     'max="256000" step="1000" inputmode="numeric" placeholder="Automatic">'
     '<span class="muted">The cap applies to each request: a page that runs '
-    'past it is continued in follow-ups, keeping what was written. Clear '
-    'for no cap: the model writes up to its own maximum, and if it still '
-    'runs out it finishes more compactly. Follow-ups can add cost.</span></label>'
+    'past it is continued in follow-ups, keeping what was written. Leave '
+    'blank for automatic sizing and compact retries on output limits or '
+    'validation failures. Extra requests can add cost.</span></label>'
     '</div>'
     '<div class="bg-preview" aria-live="polite"><span id="bgPreviewLabel" '
     'class="muted">New entry</span> <strong id="bgPreviewName">—</strong> <span id="bgPreviewVendor" '
@@ -2382,7 +2383,7 @@ const _bgScript = r'''
   let baseName = '';
   let timer = null;
   // Multi-test: every test in pickedKinds at every effort in pickedEfforts,
-  // each queued as a run of its own (the server runs 3 at a time).
+  // each queued as a run of its own (the server runs one per model, up to 5 models at once).
   let multi = false;
   const pickedKinds = new Set(), pickedEfforts = new Set();
   const runModeBox = $('bgRunMode'), effortsBox = $('bgEfforts');
@@ -2811,7 +2812,7 @@ const _bgScript = r'''
     multi = (v === true || v === 'multi') && !replace;
     radio(runModeBox, multi ? 'multi' : 'single');
     $('bgRunModeHint').textContent = multi
-      ? 'Every picked test at every picked reasoning level, queued and run 3 at a time'
+      ? 'Every picked test at every picked reasoning level, queued and run one after another'
       : 'One model, one test, one reasoning level';
     if (multi) {
       if (!pickedEfforts.size) pickedEfforts.add(effort.value);
@@ -3001,7 +3002,7 @@ const _bgScript = r'''
       $('bgPreviewName').textContent = count + ' run' + (count === 1 ? '' : 's');
       $('bgPreviewVendor').textContent = [names.length ? 'as ' + names.join(', ') : '', by,
         skipped ? skipped + ' already tested, skipped' : '',
-        count > 3 ? '3 at a time, the rest wait in the queue' : ''].filter(Boolean).join(' · ');
+        count > 1 ? 'one at a time, the rest wait in the queue' : ''].filter(Boolean).join(' · ');
       markTested();
       $('bgPreviewId').textContent = '';
     } else {
@@ -3223,7 +3224,7 @@ const _bgScript = r'''
     }).catch(() => { start.disabled = false; status.textContent = 'Could not start the run (network error).'; });
   });
 
-  const PHASE = { connecting: 'Connecting', thinking: 'Thinking', writing: 'Writing', saving: 'Saving', compacting: 'Continuing more compactly', summarizing: 'Summarizing its thinking',
+  const PHASE = { connecting: 'Connecting', thinking: 'Thinking', writing: 'Writing', saving: 'Saving', compacting: 'Preparing compact retry', summarizing: 'Summarizing its thinking',
     retrying: 'Upstream failed, retrying', rate_limited: 'Rate limited, waiting to retry',
     pacing: 'Waiting for the per-minute quota',
     submitting: 'Submitting', queued: 'Queued', generating: 'In batch' };
@@ -3249,7 +3250,7 @@ const _bgScript = r'''
     const queued = lastJobs.filter((j) => j.waiting && !j.batchId).length;
     const going = lastJobs.filter((j) => j.status === 'running' && !j.waiting).length;
     const head = queued ? '<div class="bg-queue"><span><b>' + going + '</b> running · <b>' + queued + '</b> queued'
-      + ' · up to 3 run at a time</span><button type="button" class="btn btn-ghost btn-sm" data-queue="cancel">Cancel queued</button></div>' : '';
+      + ' · one per model, up to 5 at a time</span><button type="button" class="btn btn-ghost btn-sm" data-queue="cancel">Cancel queued</button></div>' : '';
     runsBox.innerHTML = head + lastJobs.map((j) => {
       const running = j.status === 'running';
       const took = elapsed((j.finishedAtMs || Date.now()) - j.startedAtMs);

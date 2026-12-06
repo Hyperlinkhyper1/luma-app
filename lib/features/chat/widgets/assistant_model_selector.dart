@@ -392,7 +392,21 @@ class _AssistantModelSelectorState extends State<AssistantModelSelector> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      label,
+                      if (promo != null)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(child: label),
+                            const SizedBox(width: 5),
+                            Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 11,
+                              color: usedUp ? luma.textMuted : luma.accent,
+                            ),
+                          ],
+                        )
+                      else
+                        label,
                       if (apiModel)
                         Text(
                           aiProviderById(choice.providerId).displayName,
@@ -403,13 +417,8 @@ class _AssistantModelSelectorState extends State<AssistantModelSelector> {
                     ],
                   ),
                 ),
-                if (promo != null) ...[
-                  Icon(
-                    Icons.auto_awesome_rounded,
-                    size: 12,
-                    color: usedUp ? luma.textMuted : luma.accent,
-                  ),
-                  const SizedBox(width: 4),
+                const SizedBox(width: 10),
+                if (promo != null)
                   Text(
                     usedUp
                         ? t.assistantPromoUsedUp
@@ -417,8 +426,8 @@ class _AssistantModelSelectorState extends State<AssistantModelSelector> {
                             _compactTokens(promo.tokensRemaining),
                           ),
                     style: captionStyle,
-                  ),
-                ] else if (!apiModel)
+                  )
+                else if (!apiModel)
                   Text(
                     count == 0
                         ? t.assistantModelUnused

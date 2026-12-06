@@ -696,6 +696,8 @@ const s = "y";
     late int calls;
     late bool failCall;
     late List<Object> busy;
+    late List<String> callModels;
+    late Set<String> busyModels;
     late String finish;
     late List<String> replies;
     late double callCost;
@@ -728,12 +730,13 @@ const s = "y";
     Future<void> save(
         {double limit = .25,
         String? effort,
-        String model = 'test/model'}) async {
+        String model = 'test/model',
+        String upstream = 'openrouter'}) async {
       final response = await request(
           'PUT', '/admin/benchmark-banners/repair/settings',
           body: {
             'route': {
-              'upstream': 'openrouter',
+              'upstream': upstream,
               'model': model,
               if (effort != null) 'reasoningEffort': effort,
             },
@@ -768,6 +771,92 @@ const s = "y";
           'Failed to resolve module specifier "three". Relative references must start with either "/", "./", or "../".');
     }
 
+    Future<Api> createApi({bool directProviders = false}) async {
+      return Api(
+          accounts,
+          ServerConfig(
+            port: 0,
+            dataDir: dir.path,
+            allowRegistration: true,
+            maxBlobBytes: 1024 * 1024,
+            tokenTtl: const Duration(days: 30),
+            corsOrigin: '*',
+            trustProxy: false,
+            verificationTtl: const Duration(hours: 24),
+            maxVerificationEmailsPerHour: 50,
+            approvalMode: ApprovalMode.open,
+            adminKey: 'test-admin-key',
+            mistralApiKey: null,
+            googleApiKey: null,
+            openRouterApiKey: 'fake-test-key',
+            openAiApiKey: directProviders ? 'test-openai-key' : null,
+            ollamaApiKey: directProviders ? 'test-ollama-key' : null,
+            azureFoundryApiKey: directProviders ? 'test-azure-key' : null,
+            azureFoundryEndpoint: directProviders
+                ? 'https://repair-foundry.example/openai/v1'
+                : null,
+            itadApiKey: null,
+            groceriesUrl: '',
+            groceriesAdminKey: null,
+            artificialAnalysisKey: null,
+            repoPath: null,
+            wikiDir: null,
+            publicUrl: 'http://localhost',
+            oauthProviders: const {},
+          ),
+          Mailer(MailConfig.fromEnvironment(const {})),
+          await FamilyStore.open(dir.path),
+          await ChatStore.open(dir.path),
+          usage,
+          await SubwayStore.open(dir.path),
+          await RecipeStore.open(dir.path),
+          await AiModelCatalogStore.open(dir.path),
+          scenes,
+          previewRenders: renderer,
+          benchmarkRepairPrice: directProviders ? null : (_) async => price,
+          benchmarkRepairCall: directProviders
+              ? null
+              : (route, body, acc) async {
+                  calls++;
+                  sent = body;
+                  callModels.add(route.model);
+                  if (hold != null) await hold!.future;
+                  if (busyModels.contains(route.model)) {
+                    throw RepairHttpStatus(429, 'Rate limited');
+                  }
+                  if (busy.isNotEmpty) {
+                    final next = busy.removeAt(0);
+                    if (next is String) {
+                      acc.addLine('data: ${jsonEncode({
+                            'error': {'message': next, 'code': 502}
+                          })}');
+                      return;
+                    }
+                    throw next;
+                  }
+                  acc.addLine('data: ${jsonEncode({
+                        'model': 'actual/model',
+                        'usage': {
+                          'prompt_tokens': 120,
+                          'completion_tokens': 80,
+                          'cost': callCost
+                        },
+                        'choices': [
+                          {
+                            'delta': {
+                              'content': replies.isNotEmpty
+                                  ? replies.removeAt(0)
+                                  : reply
+                            },
+                            'finish_reason': finish
+                          }
+                        ]
+                      })}');
+                  if (failCall) throw const HttpException('Connection failed');
+                  acc.addLine('data: [DONE]');
+                });
+    }
+
     setUp(() async {
       dir = await Directory.systemTemp.createTemp('luma_repair_test');
       accounts = RepairAccounts();
@@ -788,86 +877,116 @@ const s = "y";
       calls = 0;
       failCall = false;
       busy = [];
+      callModels = [];
+      busyModels = {};
       finish = 'stop';
       replies = [];
       callCost = .001;
       hold = null;
-      api = Api(
-          accounts,
-          ServerConfig(
-            port: 0,
-            dataDir: dir.path,
-            allowRegistration: true,
-            maxBlobBytes: 1024 * 1024,
-            tokenTtl: const Duration(days: 30),
-            corsOrigin: '*',
-            trustProxy: false,
-            verificationTtl: const Duration(hours: 24),
-            maxVerificationEmailsPerHour: 50,
-            approvalMode: ApprovalMode.open,
-            adminKey: 'test-admin-key',
-            mistralApiKey: null,
-            googleApiKey: null,
-            openRouterApiKey: 'fake-test-key',
-            itadApiKey: null,
-            groceriesUrl: '',
-            groceriesAdminKey: null,
-            artificialAnalysisKey: null,
-            repoPath: null,
-            wikiDir: null,
-            publicUrl: 'http://localhost',
-            oauthProviders: const {},
-          ),
-          Mailer(MailConfig.fromEnvironment(const {})),
-          await FamilyStore.open(dir.path),
-          await ChatStore.open(dir.path),
-          usage,
-          await SubwayStore.open(dir.path),
-          await RecipeStore.open(dir.path),
-          await AiModelCatalogStore.open(dir.path),
-          scenes,
-          previewRenders: renderer,
-          benchmarkRepairPrice: (_) async => price,
-          benchmarkRepairCall: (route, body, acc) async {
-            calls++;
-            sent = body;
-            if (hold != null) await hold!.future;
-            if (busy.isNotEmpty) {
-              final next = busy.removeAt(0);
-              if (next is String) {
-                acc.addLine('data: ${jsonEncode({
-                      'error': {'message': next, 'code': 502}
-                    })}');
-                return;
-              }
-              throw next;
-            }
-            acc.addLine('data: ${jsonEncode({
-                  'model': 'actual/model',
-                  'usage': {
-                    'prompt_tokens': 120,
-                    'completion_tokens': 80,
-                    'cost': callCost
-                  },
-                  'choices': [
-                    {
-                      'delta': {
-                        'content':
-                            replies.isNotEmpty ? replies.removeAt(0) : reply
-                      },
-                      'finish_reason': finish
-                    }
-                  ]
-                })}');
-            if (failCall) throw const HttpException('Connection failed');
-            acc.addLine('data: [DONE]');
-          });
+      api = await createApi();
       api.benchmarkRepairBusyBackoff = (_) => Duration.zero;
+      api.benchmarkRepairBusyCooldown = const Duration(milliseconds: 20);
     });
     tearDown(() async {
       await finished();
       await dir.delete(recursive: true);
     });
+
+    for (final (provider, model, deployedModel, host, header, auth) in [
+      (
+        'openai',
+        'gpt-4.1',
+        'gpt-4.1',
+        'api.openai.com',
+        'authorization',
+        'Bearer test-openai-key'
+      ),
+      (
+        'azure',
+        'scene-repair',
+        'gpt-5.2',
+        'repair-foundry.example',
+        'api-key',
+        'test-azure-key'
+      ),
+    ]) {
+      test('$provider settings and repairs use the server key and catalogue',
+          () async {
+        api = await createApi(directProviders: true);
+        await api.aiCatalog.updatePrices([
+          AiModel(
+            id: 'openai/$deployedModel',
+            slug: deployedModel,
+            name: deployedModel,
+            vendor: 'openai',
+            vendorName: 'OpenAI',
+            updatedAtMs: 0,
+            inputPricePerM: 1,
+            outputPricePerM: 2,
+            maxOutputTokens: 4096,
+            supportedEfforts: [
+              if (provider == 'azure') ...['none', 'low', 'high'],
+            ],
+          ),
+        ]);
+        final upstream = _BenchmarkPromptRequest(
+          respond: (_) => _BenchmarkPromptResponse(
+            HttpStatus.ok,
+            'data: ${jsonEncode({
+                  'model': deployedModel,
+                  'choices': [
+                    {
+                      'delta': {'content': reply},
+                      'finish_reason': 'stop'
+                    }
+                  ],
+                })}\n\n'
+            'data: ${jsonEncode({
+                  'model': deployedModel,
+                  'choices': [],
+                  'usage': {'prompt_tokens': 120, 'completion_tokens': 80},
+                })}\n\n'
+            'data: [DONE]\n\n',
+          ),
+        );
+        await HttpOverrides.runZoned(() async {
+          const settingsUrl = '/admin/benchmark-banners/repair/settings';
+          final settings = await request('GET', settingsUrl);
+          expect((settings['keys'] as List).map((key) => key['upstream']),
+              ['openrouter', 'openai', 'azure']);
+          expect(settings['models'][provider], [model]);
+          await save(upstream: provider, model: model, effort: 'high');
+          expect(upstream.body.isCompleted, isFalse);
+          final saved = await request('GET', settingsUrl);
+          expect(saved['route']['model'], model);
+          expect(saved['acceptedPrice'], {'input': 1.0, 'output': 2.0});
+
+          final started = await request(
+              'POST', '/admin/benchmark-banners/repair/pagoda_demo');
+          expect(started['httpStatus'], 202);
+          await finished();
+          final job = api.benchmarkRepairJobs['pagoda_demo']!;
+          expect(job.state, 'done', reason: job.detail);
+          expect(job.costUsd, closeTo(.00028, 1e-10));
+          expect(upstream.postedTo?.host, host);
+          expect(
+              upstream.postedTo?.path,
+              provider == 'azure'
+                  ? '/openai/v1/chat/completions'
+                  : '/v1/chat/completions');
+          expect(upstream.headers.value(header), auth);
+          final body = await upstream.body.future;
+          expect(body['model'], model);
+          expect(body['max_completion_tokens'], 4096);
+          expect(body, isNot(contains('max_tokens')));
+          expect(body['reasoning_effort'], provider == 'azure' ? 'high' : null);
+        },
+            createHttpClient: (_) => _BenchmarkPromptClient(upstream,
+                read: (uri) => uri.host == 'api.openai.com'
+                    ? '{"data":[{"id":"gpt-4.1"}]}'
+                    : '{"data":[{"id":"scene-repair","model":"gpt-5.2"}]}'));
+      });
+    }
 
     test(
         'settings persist without calls and price increases stop before spending',
@@ -1208,6 +1327,61 @@ const s = "y";
         } while (DateTime.now().isBefore(deadline));
         expect(result['httpStatus'], 200, reason: '$result');
       }, createHttpClient: (_) => _BenchmarkPromptClient(upstream));
+    });
+    test('Azure Phi retries a stopped partial page and saves the valid scene',
+        () async {
+      api = await createApi(directProviders: true);
+      const path = '/admin/benchmarks/generate';
+      final prompts = <String>[];
+      HttpClientResponse respond(Map<String, dynamic> body) {
+        final message = (body['messages'] as List).single as Map;
+        prompts.add(message['content'] as String);
+        final completion = jsonEncode({
+          'choices': [
+            {
+              'delta': {
+                'content': prompts.length == 1 ? '<html><body>' : original,
+              },
+              'finish_reason': 'stop',
+            },
+          ],
+        });
+        return _BenchmarkPromptResponse(
+            HttpStatus.ok, 'data: $completion\n\ndata: [DONE]\n\n');
+      }
+
+      await HttpOverrides.runZoned(() async {
+        final run = await request('POST', path, body: {
+          'upstream': 'azure',
+          'model': 'Phi-4-mini-instruct',
+          'kind': 'pagoda',
+          'name': 'Phi-4-mini-instruct (Low)',
+          'vendor': 'microsoft',
+          'effort': 'low',
+          'maxTokens': 2000,
+        });
+        expect(run['httpStatus'], 200, reason: '$run');
+        Map result = {};
+        final deadline = DateTime.now().add(const Duration(seconds: 5));
+        do {
+          result = await request('GET', '$path/${run['id']}/result');
+          if (result['httpStatus'] == 200) break;
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        } while (DateTime.now().isBefore(deadline));
+
+        expect(result['httpStatus'], 200, reason: '$result');
+        expect(result['resultStatus'], 'PASS');
+        expect(result['finishReason'], 'stop');
+        expect(result['compactAttempt'], 1);
+        expect(result['continuations'], 0);
+        expect(prompts, hasLength(2));
+        expect(prompts.first, benchmarkPromptFor('pagoda'));
+        expect(prompts.last, contains('Missing closing </html>'));
+        final scene = await scenes.readScene(run['sceneId'] as String);
+        expect(scene?.bytes, utf8.encode(original));
+      },
+          createHttpClient: (_) => _BenchmarkPromptClient(
+              _BenchmarkPromptRequest(respond: respond)));
     });
     test('Ling Pagoda efforts wait for the same free route and its reset',
         () async {
@@ -1775,6 +1949,167 @@ const s = "y";
         expect(usage.usageCalls('owner'), hasLength(5));
       });
 
+      Future<Map<String, dynamic>> saveModels(List<Map<String, dynamic>> routes,
+              {double limit = .25}) =>
+          request('PUT', '/admin/benchmark-banners/repair/settings',
+              body: {'routes': routes, 'maxCostUsd': limit});
+
+      test('several repair models are saved, each with its own workers',
+          () async {
+        final saved = await saveModels([
+          {'upstream': 'openrouter', 'model': 'test/model', 'workers': 2},
+          {
+            'upstream': 'openrouter',
+            'model': 'other/model',
+            'reasoningEffort': 'high',
+            'workers': 5
+          },
+        ]);
+        expect(saved['httpStatus'], 200, reason: '$saved');
+        expect([for (final r in saved['routes']) r['workers']], [2, 5]);
+        final settings =
+            await request('GET', '/admin/benchmark-banners/repair/settings');
+        expect([for (final r in settings['routes']) r['model']],
+            ['test/model', 'other/model']);
+        expect(settings['routes'][1]['reasoningEffort'], 'high');
+        expect(
+            settings['routes'][1]['acceptedPrice'], {'input': 1, 'output': 2});
+        expect(settings['route']['model'], 'test/model');
+        expect(settings['maxModels'], kMaxRepairModels);
+        final status = await request('GET', '/admin/benchmark-banners/status');
+        expect(status['repairModel']['workers'], 7);
+        expect(status['repairModels'], hasLength(2));
+
+        // The settings survive a restart.
+        final reread = BenchmarkRepairSettings(dir.path);
+        expect(reread.routes.map((r) => (r.route.model, r.workers)),
+            [('test/model', 2), ('other/model', 5)]);
+
+        // The older one-route form keeps that model's worker count.
+        await save();
+        expect(api.benchmarkRepairSettings.routes.single.workers, 2);
+
+        for (final (bad, why) in [
+          (<Map<String, dynamic>>[], 'none'),
+          (
+            [
+              {'upstream': 'openrouter', 'model': 'test/model'},
+              {'upstream': 'openrouter', 'model': 'test/model'},
+            ],
+            'twice'
+          ),
+          (
+            [
+              {'upstream': 'openrouter', 'model': 'test/model', 'workers': 0}
+            ],
+            'workers'
+          ),
+          (
+            [
+              {'upstream': 'openrouter', 'model': 'test/model', 'workers': 2.5}
+            ],
+            'fraction'
+          ),
+          (
+            [
+              {'upstream': 'google', 'model': 'gemini-pro'}
+            ],
+            'no key'
+          ),
+          (
+            [
+              for (var n = 0; n <= kMaxRepairModels; n++)
+                {'upstream': 'openrouter', 'model': 'test/model$n'}
+            ],
+            'too many'
+          ),
+        ]) {
+          expect((await saveModels(bad))['httpStatus'], 400, reason: why);
+        }
+        expect(api.benchmarkRepairSettings.routes.single.route.model,
+            'test/model');
+      });
+
+      test('a run spreads its scenes over every model and its workers',
+          () async {
+        await saveModels([
+          {'upstream': 'openrouter', 'model': 'test/model', 'workers': 2},
+          {'upstream': 'openrouter', 'model': 'other/model', 'workers': 1},
+        ]);
+        await failScenes(4);
+        hold = Completer<void>();
+        final started =
+            await request('POST', '/admin/benchmark-banners/repair-all');
+        expect(started['workers'], 3);
+        expect(started['models'], 2);
+        await until(() => calls == 3);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(calls, 3);
+        expect(callModels.where((m) => m == 'test/model'), hasLength(2));
+        expect(callModels.where((m) => m == 'other/model'), hasLength(1));
+        final status = await request('GET', '/admin/benchmark-banners/status');
+        expect([for (final m in status['repairAll']['models']) m['workers']],
+            [2, 1]);
+        expect({
+          for (final j in status['repairs'] as List)
+            if (j['state'] == 'running') j['model']['model']
+        }, {
+          'test/model',
+          'other/model'
+        });
+        hold!.complete();
+        await allDone();
+        expect(calls, 5);
+        expect(api.benchmarkRepairJobs.values.map((j) => j.state).toSet(),
+            {'done'});
+      });
+
+      test('a rate-limited model hands its scene to another and sits out',
+          () async {
+        await saveModels([
+          {'upstream': 'openrouter', 'model': 'test/model', 'workers': 1},
+          {'upstream': 'openrouter', 'model': 'other/model', 'workers': 1},
+        ]);
+        final ids = await failScenes(2);
+        busyModels = {'test/model'};
+        await request('POST', '/admin/benchmark-banners/repair-all');
+        await allDone();
+        expect([
+          for (final j in api.benchmarkRepairJobs.values)
+            if (j.state != 'done') '${j.id}: ${j.state} ${j.detail}'
+        ], isEmpty);
+        expect(api.benchmarkRepairJobs.keys.toSet(), ids.toSet());
+        expect(
+            {for (final j in api.benchmarkRepairJobs.values) j.model!['model']},
+            {'other/model'});
+        // Handed off at the first refusal rather than retried: no scene
+        // waited out test/model's rate limit.
+        expect(callModels.where((m) => m == 'test/model').length,
+            lessThanOrEqualTo(ids.length));
+        expect(renderer.rendered.toSet(), ids.toSet());
+      });
+
+      test('when every model is rate-limited the scene fails as before',
+          () async {
+        await saveModels([
+          {'upstream': 'openrouter', 'model': 'test/model', 'workers': 1},
+          {'upstream': 'openrouter', 'model': 'other/model', 'workers': 1},
+        ]);
+        renderer.recordFailure('cathedral_glb', 'invalid GLB');
+        busyModels = {'test/model', 'other/model'};
+        await request('POST', '/admin/benchmark-banners/repair-all');
+        await allDone();
+        final job = api.benchmarkRepairJobs['pagoda_demo']!;
+        expect(job.state, 'failed');
+        expect(job.detail,
+            contains('stayed busy through ${kRepairBusyRetries + 1} tries'));
+        expect(callModels.where((m) => m == 'test/model'), hasLength(1));
+        expect(callModels.where((m) => m == 'other/model'),
+            hasLength(kRepairBusyRetries + 1));
+        expect(utf8.decode((await scenes.readScene('pagoda_demo'))!.bytes),
+            original);
+      });
+
       test(
           'a scene that never renders gets all its attempts, then the run moves on',
           () async {
@@ -1871,12 +2206,17 @@ class _OfflineHttp extends HttpOverrides {
 }
 
 class _BenchmarkPromptClient implements HttpClient {
-  _BenchmarkPromptClient(this.request);
+  _BenchmarkPromptClient(this.request, {this.read});
 
   final _BenchmarkPromptRequest request;
+  final String Function(Uri)? read;
 
   @override
-  Future<HttpClientRequest> postUrl(Uri url) async => request;
+  Future<HttpClientRequest> getUrl(Uri url) async => _BenchmarkPromptRequest(
+      respond: (_) => _BenchmarkPromptResponse(HttpStatus.ok, read!(url)));
+
+  @override
+  Future<HttpClientRequest> postUrl(Uri url) async => request..postedTo = url;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
@@ -1887,6 +2227,7 @@ class _BenchmarkPromptRequest implements HttpClientRequest {
 
   final HttpClientResponse Function(Map<String, dynamic>)? respond;
   final body = Completer<Map<String, dynamic>>();
+  Uri? postedTo;
 
   @override
   final HttpHeaders headers = _BenchmarkPromptHeaders();
@@ -1898,13 +2239,24 @@ class _BenchmarkPromptRequest implements HttpClientRequest {
 
   @override
   Future<HttpClientResponse> close() async =>
-      respond?.call(await body.future) ?? _BenchmarkPromptResponse();
+      respond?.call(body.isCompleted ? await body.future : {}) ??
+      _BenchmarkPromptResponse();
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
 class _BenchmarkPromptHeaders implements HttpHeaders {
+  final _values = <String, String>{};
+
+  @override
+  void set(String name, Object value, {bool preserveHeaderCase = false}) {
+    _values[name.toLowerCase()] = value.toString();
+  }
+
+  @override
+  String? value(String name) => _values[name.toLowerCase()];
+
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }

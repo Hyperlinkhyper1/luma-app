@@ -269,9 +269,8 @@ class ServerConfig {
         if (mistralKeyConfigured) AiUpstream.mistral,
       };
 
-  /// LUMA_OPENAI_API_KEY and LUMA_OLLAMA_API_KEY (Ollama Cloud): only the
-  /// admin's Add benchmark dialog runs on these. They never serve a mode,
-  /// so they stay out of [configuredAiUpstreams].
+  /// LUMA_OPENAI_API_KEY and LUMA_OLLAMA_API_KEY (Ollama Cloud): admin
+  /// benchmark keys, kept out of [configuredAiUpstreams].
   final String? openAiApiKey;
   final String? ollamaApiKey;
 
@@ -642,6 +641,10 @@ class Api {
   /// The wait before a repair re-sends a call the provider was too busy
   /// for. Tests shorten it.
   Duration Function(int retry) benchmarkRepairBusyBackoff = repairBusyBackoff;
+
+  /// How long a rate-limited model sits out of a "Repair all" run while the
+  /// other models carry on. Tests shorten it.
+  Duration benchmarkRepairBusyCooldown = kRepairBusyCooldown;
   final Future<AiPrice?> Function(AiModeRoute)? benchmarkRepairPrice;
   final Future<void> Function(
           AiModeRoute, Map<String, dynamic>, ChatStreamAccumulator)?
@@ -1219,6 +1222,8 @@ class Api {
           _requireAdmin(_adminBenchmarkUploadStatus))
       ..get('/admin/benchmarks/pull', _requireAdmin(_adminBenchmarkPullStatus))
       ..post('/admin/benchmarks/pull', _requireAdmin(_adminBenchmarkPull))
+      ..post('/admin/benchmarks/manifest',
+          _requireAdmin(_adminBenchmarkAddToManifest))
       ..get('/admin/benchmarks/entries',
           _requireAdmin(_adminBenchmarkEntries))
       ..get('/admin/benchmarks/generate',
@@ -3622,9 +3627,12 @@ class Api {
 
   void stopBenchmarkRepoSync() => _benchmarkRepoTimer?.cancel();
 
-  /// One pull; every scene it replaced gets a fresh banner.
-  Future<BenchmarkRepoPull> pullBenchmarkRepo() async {
-    final result = await benchmarkRepoSync.pull();
+  /// One pull; every scene it replaced gets a fresh banner. [fresh] waits
+  /// out a pull already running so this one sees the latest commit.
+  Future<BenchmarkRepoPull> pullBenchmarkRepo({bool fresh = false}) async {
+    final result = await (fresh
+        ? benchmarkRepoSync.pullFresh()
+        : benchmarkRepoSync.pull());
     if (result.error != null) {
       stderr.writeln('[luma] benchmark repo pull failed: ${result.error}');
     }
@@ -6210,41 +6218,24 @@ class Api {
         'workers': previewRenders.workers,
         'min': kMinPreviewWorkers,
         'max': kMaxPreviewWorkers,
-        'repairWorkers': benchmarkRepairSettings.repairWorkers,
-        'repairMin': kMinRepairWorkers,
-        'repairMax': kMaxRepairWorkers,
       });
 
-  /// Saves the render worker count, the repair worker count, or both; each
-  /// key is optional, but at least one must be sent.
+  /// Saves the render worker count. Repair workers are set per repair model,
+  /// in the repair settings.
   Future<Response> _adminBannerSettingsSave(Request request) async {
     if (!_sameOrigin(request)) {
       return errorResponse(403, 'bad_origin', 'Cross-origin request rejected.');
     }
     final body = await Api._readJson(request);
     final workers = body['workers'];
-    final repairWorkers = body['repairWorkers'];
-    if (workers == null && repairWorkers == null ||
-        workers != null &&
-            (workers is! int || !PreviewRenderService.validWorkers(workers))) {
+    if (workers is! int || !PreviewRenderService.validWorkers(workers)) {
       return errorResponse(400, 'bad_workers',
           'Workers must be a whole number from $kMinPreviewWorkers to $kMaxPreviewWorkers.');
     }
-    if (repairWorkers != null &&
-        (repairWorkers is! int ||
-            !BenchmarkRepairSettings.validWorkers(repairWorkers))) {
-      return errorResponse(400, 'bad_repair_workers',
-          'Repair workers must be a whole number from $kMinRepairWorkers to $kMaxRepairWorkers.');
-    }
-    if (workers is int) await previewRenders.setWorkers(workers);
-    if (repairWorkers is int) {
-      await benchmarkRepairSettings.setWorkers(repairWorkers);
-    }
+    await previewRenders.setWorkers(workers);
     return jsonResponse(200, {
       'workers': previewRenders.workers,
-      'repairWorkers': benchmarkRepairSettings.repairWorkers,
       'running': previewRenders.status.running,
-      'repairRunning': benchmarkRepairAll.running,
     });
   }
 
@@ -6263,9 +6254,18 @@ class Api {
             'upstream': route.upstream.label,
             'model': route.model,
             'maxCostUsd': benchmarkRepairSettings.maxCostUsd,
+            'workers': benchmarkRepairSettings.repairWorkers,
           },
         null => null,
       },
+      'repairModels': [
+        for (final r in benchmarkRepairSettings.routes)
+          {
+            'upstream': r.route.upstream.label,
+            'model': r.route.model,
+            'workers': r.workers,
+          }
+      ],
       'sceneCount': coverage.scenes,
       'missingCount': coverage.missing,
       'failures': await _bannerFailureList(),
@@ -6423,6 +6423,52 @@ class Api {
     }
     final result = await pullBenchmarkRepo();
     return jsonResponse(200, {'last': result.toJson()});
+  }
+
+  /// "Add to manifest": lists scene files the benchmarks repository has but
+  /// its manifest.json does not (every one the last pull found, or the
+  /// posted `ids`), then pulls them onto this server.
+  Future<Response> _adminBenchmarkAddToManifest(Request request) async {
+    if (!_sameOrigin(request)) {
+      return errorResponse(403, 'bad_origin', 'Cross-origin request rejected.');
+    }
+    if (benchmarkGithub.setupProblem case final problem?) {
+      return errorResponse(409, 'github_off', problem);
+    }
+    List<String> ids;
+    try {
+      final text = await request.readAsString();
+      final body = text.trim().isEmpty ? null : jsonDecode(text);
+      final posted = body is Map ? body['ids'] : null;
+      ids = posted is List
+          ? posted.whereType<String>().toList()
+          : [...?benchmarkRepoSync.last?.unlisted];
+    } on FormatException {
+      return errorResponse(400, 'bad_request', 'Send JSON: {"ids": [...]}.');
+    }
+    if (ids.isEmpty) {
+      return errorResponse(
+          400, 'bad_request', 'No scenes are waiting for manifest.json.');
+    }
+    if (ids.length > 500) {
+      return errorResponse(400, 'bad_request', 'At most 500 scenes at once.');
+    }
+    final ({List<String> added, Map<String, String> skipped, String? commitUrl})
+        result;
+    try {
+      result = await benchmarkRepoSync.addToManifest(ids);
+    } catch (e) {
+      return errorResponse(502, 'github_failed', '$e');
+    }
+    final pull = result.added.isEmpty
+        ? benchmarkRepoSync.last
+        : await pullBenchmarkRepo(fresh: true);
+    return jsonResponse(200, {
+      'added': result.added,
+      'skipped': result.skipped,
+      if (result.commitUrl case final url?) 'commitUrl': url,
+      if (pull != null) 'last': pull.toJson(),
+    });
   }
 
   /// Every test with its roster fields, for the dashboard's edit picker.
@@ -13007,7 +13053,11 @@ syncToolbar();
         '<div id="bmPullStatus" class="maint-status" aria-live="polite"></div>'
         '<details id="bmPullUnlisted" hidden>'
         '<summary>Scenes missing from manifest.json</summary>'
-        '<div id="bmPullUnlistedIds" class="maint-status"></div></details>'
+        '<div id="bmPullUnlistedIds" class="bm-unlisted"></div>'
+        '<div class="maint-actions"><button id="bmManifestAllBtn" type="button" '
+        'class="btn btn-primary btn-sm">Add all to manifest</button></div>'
+        '<div id="bmManifestStatus" class="maint-status" aria-live="polite">'
+        '</div></details>'
         '<div id="bmUploadSummary" class="maint-status"></div>'
         '<div id="bgRuns" class="bg-runs" aria-live="polite"></div>'
         '<div id="bgRepairs" class="bg-runs" aria-live="polite"></div>'
@@ -14140,6 +14190,10 @@ syncToolbar();
 .card-ico.warn{background:rgba(224,200,126,.10);border-color:rgba(224,200,126,.22);color:#e0c87e}
 .card-ico.danger{background:rgba(224,126,126,.10);border-color:rgba(224,126,126,.24);color:#ec9a9a}
 .card{transition:border-color .15s}
+#bmPullUnlisted summary{cursor:pointer;color:#c9c3dd;font-size:13px;margin:4px 0}
+.bm-unlisted{display:flex;flex-direction:column;gap:4px;margin:6px 0 8px;max-height:260px;overflow:auto}
+.bm-unlisted-row{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:4px 8px;border-radius:8px;background:rgba(138,126,224,.06)}
+.bm-unlisted-row code{font-size:12.5px;color:#d8d2ee;overflow-wrap:anywhere}
 .maint-grid .card:hover,.ai-sec .card:hover{border-color:#2f2748}
 .card.card-danger{border-color:#3a2430;background:linear-gradient(180deg,#1a1220,#151122 60%)}
 .card.card-danger:hover{border-color:#4d2c3a}
@@ -16581,11 +16635,31 @@ window.lumaAskReason = function (form, message) {
   function list(ids) {
     return ids.length > 6 ? ids.slice(0, 6).join(', ') + ' and ' + (ids.length - 6) + ' more' : ids.join(', ');
   }
+  const allBtn = document.getElementById('bmManifestAllBtn');
+  const manifestLine = document.getElementById('bmManifestStatus');
+  let adding = false;
   function show(j) {
     const ids = j && j.last && j.last.unlisted || [];
     if (unlisted && unlistedIds) {
       unlisted.hidden = !ids.length;
-      unlistedIds.textContent = ids.join(', ');
+      unlistedIds.replaceChildren.apply(unlistedIds, ids.map(function (id) {
+        const row = document.createElement('div');
+        row.className = 'bm-unlisted-row';
+        const code = document.createElement('code');
+        code.textContent = id;
+        const add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'btn btn-ghost btn-sm';
+        add.textContent = 'Add to manifest';
+        add.disabled = adding;
+        add.addEventListener('click', function () { addToManifest([id]); });
+        row.append(code, add);
+        return row;
+      }));
+      if (allBtn) {
+        allBtn.disabled = adding;
+        allBtn.textContent = ids.length > 1 ? 'Add all ' + ids.length + ' to manifest' : 'Add to manifest';
+      }
     }
     if (!j || j.enabled === false) {
       line.textContent = (j && j.problem) || '';
@@ -16610,6 +16684,37 @@ window.lumaAskReason = function (form, message) {
       if (j.running) setTimeout(checkStatus, 2000);
     }).catch(function () {});
   }
+  function addToManifest(ids) {
+    if (adding) return;
+    adding = true;
+    unlisted.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+    manifestLine.textContent = 'Committing manifest.json and pulling ' + (ids ? ids.join(', ') : 'every scene') + '…';
+    fetch('/admin/benchmarks/manifest', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(ids ? { ids: ids } : {}),
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.error) { manifestLine.textContent = 'Not added: ' + (j.error.message || j.message || j.error); return; }
+      const parts = [];
+      if (j.added && j.added.length) parts.push('Added ' + list(j.added) + ' to manifest.json');
+      const skipped = Object.keys(j.skipped || {});
+      if (skipped.length) parts.push('skipped ' + skipped.map(function (id) { return id + ' (' + j.skipped[id] + ')'; }).join(', '));
+      manifestLine.textContent = parts.join(' · ') || 'Nothing to add.';
+      if (j.commitUrl) {
+        const a = document.createElement('a');
+        a.href = j.commitUrl; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = 'View commit';
+        manifestLine.append(' ', a);
+      }
+      if (j.last) show(j);
+    }).catch(function (e) {
+      manifestLine.textContent = 'Not added: ' + e;
+    }).finally(function () {
+      adding = false;
+      unlisted.querySelectorAll('button').forEach(function (b) { b.disabled = false; });
+    });
+  }
+  if (allBtn && unlisted) allBtn.addEventListener('click', function () { addToManifest(null); });
   checkStatus();
   btn.addEventListener('click', function () {
     btn.disabled = true;
@@ -17025,19 +17130,18 @@ window.lumaAskReason = function (form, message) {
       <h3 class="bn-dlg-sec">Speed</h3>
       <label class="bn-field">Render workers<input id="bnWorkers" class="bn-input" type="number" min="1" max="6" step="1" value="2" required></label>
       <p class="muted">Scenes rendered side by side, each in a browser of its own. More is faster only while the GPU has room; if banners come out dark or blank, lower it. Applies to the next render.</p>
-      <label class="bn-field">Repair workers<input id="bnRepairWorkers" class="bn-input" type="number" min="1" max="16" step="1" value="3" required></label>
-      <p class="muted">Scenes Repair all fixes side by side, each one its own model call. More finishes sooner but spends the same per scene; free models may rate-limit you. Applies to the next Repair all.</p>
+      <p class="muted">Repair workers are set per repair model, below.</p>
       <div><button id="bnWorkersSave" type="submit" class="btn btn-primary">Save workers</button></div>
       <div id="bnWorkersNote" role="status" class="muted"></div>
     </form>
     <hr class="bn-rule" style="margin:4px 22px 0">
     <form id="bnRepairForm">
       <div class="bn-dlg-body" style="padding-top:16px">
-        <h3 class="bn-dlg-sec">Repair model</h3>
+        <h3 class="bn-dlg-sec">Repair models</h3>
         <p class="muted">Repairs run only when you click <strong>Repair</strong> on a failed scene (or Repair all). The model fixes what stops the scene rendering, rewriting broken sections where needed, and tries up to three times, each time shown what is still wrong. The cost limit below covers all attempts for one scene. Saving settings does not run anything.</p>
-        <label class="bn-field">Server API key<select id="bnRepairKey" class="bn-input" required></select></label>
-        <label class="bn-field">Model<input id="bnRepairModel" class="bn-input" list="bnRepairModels" required maxlength="200" autocomplete="off"><datalist id="bnRepairModels"></datalist></label>
-        <label class="bn-field">Reasoning effort<select id="bnRepairEffort" class="bn-input"><option value="">Default (low)</option><option value="none">Off</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+        <p class="muted">Add models from several providers to repair more at once: Repair all gives each model its own workers, all taking from one queue. A model that is rate-limited before anything was billed hands its scene to another model and sits out a minute. A single Repair uses the first model.</p>
+        <div id="bnRepairRoutes"></div>
+        <div><button type="button" id="bnRepairAdd" class="btn btn-ghost btn-sm">+ Add model</button></div>
         <label class="bn-field">Maximum cost per scene, all attempts together (USD)<input id="bnRepairLimit" class="bn-input" type="number" min="0.001" max="10" step="0.001" value="0.25" required></label>
         <label class="bn-field">Maximum output tokens per model call<input id="bnRepairOutCap" class="bn-input" type="number" min="512" max="200000" step="1" value="16384" required></label>
         <p class="muted">The most tokens one call may write, reasoning included. Lower it to stop a model that rambles; the cost limit can still lower it further.</p>
@@ -17103,10 +17207,75 @@ window.lumaAskReason = function (form, message) {
   const repairDialog = $('bnRepairSettings');
   wireClose(repairDialog);
   const repairNote = $('bnRepairNote');
-  function repairModels() {
-    const ids = repairSettings && repairSettings.models[$('bnRepairKey').value] || [];
-    $('bnRepairModels').innerHTML = ids.map((id) => '<option value="' + esc(id) + '"></option>').join('');
+  // One row per repair model: { upstream, model, reasoningEffort, workers }.
+  let repairRoutes = [];
+  const EFFORTS = [['', 'Default (low)'], ['none', 'Off'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']];
+  function repairModels(i) {
+    const key = $('bnRepairKey' + i).value;
+    const ids = repairSettings && repairSettings.models[key] || [];
+    $('bnRepairModelLabel' + i).textContent = key === 'azure' ? 'Deployment name' : 'Model';
+    $('bnRepairReferencePrice' + i).hidden = key !== 'openai' && key !== 'azure';
+    $('bnRepairModels' + i).innerHTML = ids.map((id) => '<option value="' + esc(id) + '"></option>').join('');
   }
+  // Reads what is typed into the rows back into repairRoutes.
+  function readRepairRows() {
+    repairRoutes = repairRoutes.map((_, i) => ({
+      upstream: $('bnRepairKey' + i).value,
+      model: String($('bnRepairModel' + i).value || '').trim(),
+      reasoningEffort: $('bnRepairEffort' + i).value,
+      workers: Number($('bnRepairWorkers' + i).value),
+    }));
+    return repairRoutes;
+  }
+  function drawRepairRows() {
+    const keys = (repairSettings && repairSettings.keys) || [];
+    const max = (repairSettings && repairSettings.workerMax) || 16;
+    const min = (repairSettings && repairSettings.workerMin) || 1;
+    const one = repairRoutes.length === 1;
+    $('bnRepairRoutes').innerHTML = repairRoutes.map((r, i) =>
+      '<fieldset class="bn-repair-route" style="border:1px solid #2d2645;border-radius:10px;padding:10px 12px;margin:0 0 10px;display:grid;gap:8px">'
+      + '<legend class="muted" style="padding:0 6px">' + (i === 0 ? 'Model 1 · also used by a single Repair' : 'Model ' + (i + 1)) + '</legend>'
+      + '<label class="bn-field">Server API key<select id="bnRepairKey' + i + '" class="bn-input" required>'
+      + keys.map((k) => '<option value="' + esc(k.upstream) + '">' + esc(k.label) + '</option>').join('') + '</select></label>'
+      + '<label class="bn-field"><span id="bnRepairModelLabel' + i + '">Model</span><input id="bnRepairModel' + i + '" class="bn-input" list="bnRepairModels' + i
+      + '" required maxlength="200" autocomplete="off"><datalist id="bnRepairModels' + i + '"></datalist></label>'
+      + '<p id="bnRepairReferencePrice' + i + '" class="muted" hidden>Cost limits for this provider use catalogue estimates. Your provider\'s billed rates may vary.</p>'
+      + '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">'
+      + '<label class="bn-field" style="flex:1 1 140px">Reasoning effort<select id="bnRepairEffort' + i + '" class="bn-input">'
+      + EFFORTS.map(([v, l]) => '<option value="' + v + '">' + l + '</option>').join('') + '</select></label>'
+      + '<label class="bn-field" style="flex:0 1 110px">Workers<input id="bnRepairWorkers' + i + '" class="bn-input" type="number" min="' + min + '" max="' + max + '" step="1" required></label>'
+      + '<button type="button" class="btn btn-ghost btn-sm" data-repair-remove="' + i + '"' + (one ? ' disabled' : '') + '>Remove</button>'
+      + '</div>'
+      + (r.acceptedPrice ? '<p class="muted" style="margin:0">Accepted USD / million tokens: input ' + esc(r.acceptedPrice.input) + ' · output ' + esc(r.acceptedPrice.output) + '</p>' : '')
+      + '</fieldset>').join('');
+    repairRoutes.forEach((r, i) => {
+      if (r.upstream) $('bnRepairKey' + i).value = r.upstream;
+      $('bnRepairModel' + i).value = r.model || '';
+      $('bnRepairEffort' + i).value = r.reasoningEffort || '';
+      $('bnRepairWorkers' + i).value = r.workers || 3;
+      repairModels(i);
+      $('bnRepairKey' + i).addEventListener('change', () => { $('bnRepairModel' + i).value = ''; repairModels(i); });
+    });
+    const max2 = (repairSettings && repairSettings.maxModels) || 8;
+    $('bnRepairAdd').disabled = !keys.length || repairRoutes.length >= max2;
+  }
+  $('bnRepairRoutes').addEventListener('click', (event) => {
+    const button = event.target.closest && event.target.closest('[data-repair-remove]');
+    if (!button || repairRoutes.length < 2) return;
+    readRepairRows();
+    repairRoutes.splice(Number(button.dataset.repairRemove), 1);
+    drawRepairRows();
+  });
+  $('bnRepairAdd').addEventListener('click', () => {
+    readRepairRows();
+    const keys = (repairSettings && repairSettings.keys) || [];
+    // A new row starts on a provider not used yet, since spreading over
+    // providers is what avoids their rate limits.
+    const used = new Set(repairRoutes.map((r) => r.upstream));
+    const fresh = keys.find((k) => !used.has(k.upstream)) || keys[0];
+    repairRoutes.push({ upstream: fresh ? fresh.upstream : '', model: '', reasoningEffort: '', workers: 3 });
+    drawRepairRows();
+  });
   $('bannersRepairSettingsBtn').addEventListener('click', async () => {
     repairDialog.showModal();
     loadWorkers();
@@ -17116,16 +17285,15 @@ window.lumaAskReason = function (form, message) {
       const result = await json('/admin/benchmark-banners/repair/settings');
       if (!result.ok) throw new Error(result.body.message || 'Could not load settings.');
       repairSettings = result.body;
-      $('bnRepairKey').innerHTML = repairSettings.keys.map((k) => '<option value="' + esc(k.upstream) + '">' + esc(k.label) + '</option>').join('');
-      if (repairSettings.route) $('bnRepairKey').value = repairSettings.route.upstream;
-      $('bnRepairModel').value = repairSettings.route ? repairSettings.route.model : '';
+      const saved = repairSettings.routes && repairSettings.routes.length ? repairSettings.routes
+        : repairSettings.route ? [Object.assign({ acceptedPrice: repairSettings.acceptedPrice }, repairSettings.route)] : [];
+      repairRoutes = saved.length ? saved.map((r) => Object.assign({ workers: 3 }, r))
+        : [{ upstream: repairSettings.keys.length ? repairSettings.keys[0].upstream : '', model: '', reasoningEffort: '', workers: 3 }];
       $('bnRepairLimit').value = repairSettings.maxCostUsd;
       $('bnRepairOutCap').value = repairSettings.maxOutputTokens;
-      $('bnRepairEffort').value = (repairSettings.route && repairSettings.route.reasoningEffort) || '';
-      repairModels();
-      const price = repairSettings.acceptedPrice;
+      drawRepairRows();
       repairNote.textContent = !repairSettings.keys.length ? 'No server API keys are configured.'
-        : price ? 'Accepted USD / million tokens: input ' + price.input + ' · output ' + price.output : 'Choose a model; saving checks and accepts its current price.';
+        : saved.length ? 'Saved prices are shown under each model.' : 'Choose a model; saving checks and accepts its current price.';
       $('bnRepairSave').disabled = !repairSettings.keys.length;
     } catch (e) { repairNote.textContent = e.message; }
   });
@@ -17138,13 +17306,9 @@ window.lumaAskReason = function (form, message) {
       workersInput.min = result.body.min;
       workersInput.max = result.body.max;
       workersInput.value = result.body.workers;
-      repairWorkersInput.min = result.body.repairMin;
-      repairWorkersInput.max = result.body.repairMax;
-      repairWorkersInput.value = result.body.repairWorkers;
       workersNote.textContent = '';
     } catch (e) { workersNote.textContent = 'Could not load the worker count.'; }
   }
-  const repairWorkersInput = $('bnRepairWorkers');
   $('bnWorkersForm').addEventListener('submit', async (event) => {
     event.preventDefault();
     const n = Number(workersInput.value);
@@ -17152,40 +17316,46 @@ window.lumaAskReason = function (form, message) {
       workersNote.textContent = 'Render workers: use a whole number from ' + workersInput.min + ' to ' + workersInput.max + '.';
       return;
     }
-    const r = Number(repairWorkersInput.value);
-    if (!Number.isInteger(r) || r < Number(repairWorkersInput.min) || r > Number(repairWorkersInput.max)) {
-      workersNote.textContent = 'Repair workers: use a whole number from ' + repairWorkersInput.min + ' to ' + repairWorkersInput.max + '.';
-      return;
-    }
     $('bnWorkersSave').disabled = true;
     workersNote.textContent = 'Saving…';
     try {
       const result = await json('/admin/benchmark-banners/settings', {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ workers: n, repairWorkers: r }),
+        body: JSON.stringify({ workers: n }),
       });
       if (!result.ok) throw new Error(result.body.message || 'Could not save.');
-      const busy = result.body.running || result.body.repairRunning;
-      workersNote.textContent = 'Saved: ' + n + ' render, ' + r + ' repair'
-        + (r === 1 ? ' worker' : ' workers')
-        + (busy ? ' — takes effect on the next run.' : '.');
+      workersNote.textContent = 'Saved: ' + n + ' render' + (n === 1 ? ' worker' : ' workers')
+        + (result.body.running ? ' — takes effect on the next run.' : '.');
     } catch (e) { workersNote.textContent = e.message; }
     finally { $('bnWorkersSave').disabled = false; }
   });
   $('bnRepairClose').addEventListener('click', () => repairDialog.close());
-  $('bnRepairKey').addEventListener('change', () => { $('bnRepairModel').value = ''; repairModels(); });
   $('bnRepairForm').addEventListener('submit', async (event) => {
     event.preventDefault();
+    const routes = readRepairRows().map((r) => ({ upstream: r.upstream, model: r.model, reasoningEffort: r.reasoningEffort, workers: r.workers }));
+    const min = (repairSettings && repairSettings.workerMin) || 1;
+    const max = (repairSettings && repairSettings.workerMax) || 16;
+    const badWorkers = routes.findIndex((r) => !Number.isInteger(r.workers) || r.workers < min || r.workers > max);
+    if (badWorkers >= 0) {
+      repairNote.textContent = 'Model ' + (badWorkers + 1) + ': workers must be a whole number from ' + min + ' to ' + max + '.';
+      return;
+    }
     $('bnRepairSave').disabled = true;
     repairNote.textContent = 'Checking current pricing…';
     try {
       const result = await json('/admin/benchmark-banners/repair/settings', {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ route: { upstream: $('bnRepairKey').value, model: $('bnRepairModel').value.trim(), reasoningEffort: $('bnRepairEffort').value }, maxCostUsd: Number($('bnRepairLimit').value), maxOutputTokens: Number($('bnRepairOutCap').value) }),
+        body: JSON.stringify({ routes, maxCostUsd: Number($('bnRepairLimit').value), maxOutputTokens: Number($('bnRepairOutCap').value) }),
       });
       if (!result.ok) throw new Error(result.body.message || 'Could not save settings.');
-      const price = result.body.acceptedPrice;
-      repairNote.textContent = 'Saved. Price guard accepted USD / million tokens: input ' + price.input + ' · output ' + price.output + '. No repair was started.';
+      const savedRoutes = result.body.routes || [];
+      if (savedRoutes.length === repairRoutes.length) {
+        repairRoutes = savedRoutes.map((r) => Object.assign({}, r));
+        drawRepairRows();
+      }
+      const total = routes.reduce((sum, r) => sum + r.workers, 0);
+      repairNote.textContent = 'Saved ' + routes.length + (routes.length === 1 ? ' model' : ' models') + ', ' + total
+        + ' repair' + (total === 1 ? ' worker' : ' workers') + ' in all. Price guard accepted the prices shown under each model. No repair was started.';
     } catch (e) { repairNote.textContent = e.message; }
     finally { $('bnRepairSave').disabled = false; }
   });
@@ -17279,7 +17449,14 @@ window.lumaAskReason = function (form, message) {
     const failedN = jobs.filter((j) => j.state === 'failed').length;
     const workingN = jobs.filter((j) => j.state === 'running').length;
     const waitingN = (all.queued || []).length;
-    const repairLabel = model ? esc(model.upstream) + ' · <code>' + esc(model.model) + '</code>' : '';
+    const label = (m) => m ? esc(m.upstream) + ' · <code>' + esc(m.model) + '</code>' : '';
+    const repairLabel = label(model);
+    const runModels = (all.models && all.models.length ? all.models : data.repairModels) || [];
+    const now = Date.now();
+    const modelsLabel = runModels.length > 1
+      ? runModels.map((m) => label(m) + ' ×' + esc(m.workers)
+        + (m.coolingUntilMs > now ? ' <span class="badge warn">rate-limited</span>' : '')).join(', ')
+      : repairLabel;
     let head = '';
     if (all.startedAtMs) {
       const settled = doneN + failedN;
@@ -17292,7 +17469,7 @@ window.lumaAskReason = function (form, message) {
       const took = duration((all.finishedAtMs || Date.now()) - all.startedAtMs);
       head = '<div class="bg-run is-' + (live ? 'running' : failedN ? 'failed' : 'done') + '" data-repair-head="1">'
         + '<div><div class="bg-run-name">Repair all ' + badge + '</div>'
-        + '<div class="bg-run-meta">' + repairLabel + ' · ' + (all.workers || 3) + ' at a time</div></div>'
+        + '<div class="bg-run-meta">' + modelsLabel + ' · ' + (all.workers || 3) + ' at a time</div></div>'
         + '<div class="bg-run-actions">'
         + (live ? '<button type="button" class="btn btn-ghost btn-sm" data-repair-act="stop">Stop</button>'
           : '<button type="button" class="btn btn-ghost btn-sm" data-repair-act="dismiss">Dismiss</button>')
@@ -17314,7 +17491,7 @@ window.lumaAskReason = function (form, message) {
       return '<div class="bg-run is-' + esc(j.state) + '" data-id="' + esc(j.id) + '">'
         + '<div><div class="bg-run-name">' + esc(j.name || j.id)
         + (j.kind ? ' <span class="badge">' + esc(j.kind) + '</span>' : '') + badge + '</div>'
-        + '<div class="bg-run-meta">' + repairLabel + (repairLabel ? ' → ' : '') + '<code>' + esc(j.id) + '</code></div></div>'
+        + '<div class="bg-run-meta">' + (j.model ? label(j.model) : repairLabel) + ((j.model || repairLabel) ? ' → ' : '') + '<code>' + esc(j.id) + '</code></div></div>'
         + '<div class="bg-run-actions">'
         + (!running && j.hasReplies
           ? '<a class="btn btn-ghost btn-sm" href="/admin/benchmark-banners/repair/' + encodeURIComponent(j.id)
@@ -17355,8 +17532,11 @@ window.lumaAskReason = function (form, message) {
     }
     const n = Number(repairAllBtn.dataset.count) || 0;
     const cap = n * Number(model.maxCostUsd);
-    if (!confirm('Repair ' + n + ' failed scene' + (n === 1 ? '' : 's') + ' with ' + model.model + '?\n\n'
-      + 'Three at a time, up to three attempts each. Each scene is capped at $' + model.maxCostUsd
+    const models = (last.repairModels && last.repairModels.length) ? last.repairModels : [model];
+    const workers = Number(model.workers) || models.reduce((sum, m) => sum + (Number(m.workers) || 0), 0) || 3;
+    const names = models.map((m) => m.model + (models.length > 1 ? ' (' + m.workers + ')' : '')).join(', ');
+    if (!confirm('Repair ' + n + ' failed scene' + (n === 1 ? '' : 's') + ' with ' + names + '?\n\n'
+      + workers + ' at a time, up to three attempts each. Each scene is capped at $' + model.maxCostUsd
       + ', so this costs at most $' + cap.toFixed(2) + '. Each scene gets up to three attempts, each shown what the last left wrong.')) return;
     repairAllBtn.disabled = true;
     const { ok, body } = await json('/admin/benchmark-banners/repair-all', { method: 'POST' });

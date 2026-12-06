@@ -65,13 +65,14 @@ void main() {
       startedAtMs: 100,
       autoCompact: true,
       compactAttempt: 1,
-    );
+    )..compactFeedback = 'Missing closing </html>';
     final restored = BenchmarkGenJob.fromState(
         jsonDecode(jsonEncode(job.toState())) as Map<String, dynamic>);
     expect(restored, isNotNull);
     expect(restored!.batchId, isNull);
     expect(restored.autoCompact, isTrue);
     expect(restored.compactAttempt, 1);
+    expect(restored.compactFeedback, 'Missing closing </html>');
     expect(restored.prompt, job.prompt);
   });
 }

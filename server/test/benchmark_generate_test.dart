@@ -622,4 +622,30 @@ void main() {
           'The batch ended expired.');
     });
   });
+  group('benchmarkRunsToStart', () {
+    List<({String worker, bool active})> runs(List<String> spec) => [
+          for (final s in spec)
+            (worker: s.replaceFirst('*', ''), active: s.startsWith('*')),
+        ];
+
+    test('runs of one model go one at a time', () {
+      expect(benchmarkRunsToStart(runs(['a', 'a', 'a'])), [0]);
+      expect(benchmarkRunsToStart(runs(['*a', 'a', 'a'])), isEmpty);
+    });
+
+    test('different models run side by side, five at most', () {
+      expect(benchmarkRunsToStart(runs(['a', 'b', 'a', 'c', 'd', 'e', 'f'])),
+          [0, 1, 3, 4, 5]);
+      expect(
+          benchmarkRunsToStart(runs(['*a', '*b', '*c', '*d', 'e', 'f'])), [4]);
+      expect(benchmarkRunsToStart(runs(['*a', 'a', 'b'])), [2]);
+    });
+
+    test('the worker is the upstream and the model, case ignored', () {
+      expect(benchmarkWorkerKey(AiUpstream.openrouter, 'X/Model '),
+          benchmarkWorkerKey(AiUpstream.openrouter, 'x/model'));
+      expect(benchmarkWorkerKey(AiUpstream.openrouter, 'x/model'),
+          isNot(benchmarkWorkerKey(AiUpstream.openrouter, 'x/model:batch')));
+    });
+  });
 }

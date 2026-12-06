@@ -6,31 +6,30 @@ import 'dart:math';
 import 'ai_mode_routing.dart';
 import 'ai_usage_store.dart';
 import 'azure_foundry_models.dart';
+import 'weapon_skin_scene.dart';
 
-/// Restarts an automatically sized generation after the provider reports an
-/// output limit, allowing the caller to request a more compact response.
+/// Retries an automatically sized generation after an output limit or a
+/// validation failure in a page whose generation ended with `stop`.
 /// The caller records each attempt and resets [acc] in [beforeRetry].
 Future<T> retryBenchmarkCompacted<T>(
   ChatStreamAccumulator acc,
   Future<T> Function() request, {
+  required String kind,
   required int Function() attempt,
   required bool autoCompact,
   required bool Function() canRetry,
   required bool Function(T) isSuccess,
-  required Future<void> Function() beforeRetry,
+  required Future<bool> Function(BenchmarkGenerationResult failure) beforeRetry,
 }) async {
   while (true) {
     final result = await request();
-    if (!autoCompact ||
-        attempt() >= 2 ||
-        !canRetry() ||
-        !isSuccess(result) ||
-        acc.error != null ||
-        !benchmarkWasTruncated(acc)) {
+    if (!autoCompact || attempt() >= 2 || !canRetry() || !isSuccess(result)) {
       return result;
     }
-    await beforeRetry();
-    if (!canRetry()) return result;
+    final failure = benchmarkCompactRetryFailure(acc, kind: kind);
+    if (failure == null || !await beforeRetry(failure) || !canRetry()) {
+      return result;
+    }
   }
 }
 
@@ -383,16 +382,21 @@ int? _pageStart(String s) {
 bool benchmarkHtmlComplete(String page) =>
     page.toLowerCase().trimRight().endsWith('</html>');
 
-/// Instructions for a fresh attempt after the provider cut off a response.
-/// A retry starts over rather than appending two independently generated pages.
+/// Instructions for a fresh attempt after a limit or a validation failure.
 /// [overthought] says the cut-off attempt spent its budget reasoning.
 String benchmarkAutoCompactPrompt(String prompt, int attempt,
-    {bool overthought = false}) {
+    {bool overthought = false, String? validationFeedback}) {
   if (attempt <= 0) return prompt;
   final guidance = attempt == 1
       ? 'Make the implementation substantially shorter than usual.'
       : 'Make the implementation as compact as necessary to finish, '
           'simplifying details while retaining the core requirements.';
+  if (validationFeedback != null) {
+    return '''$prompt
+
+The previous attempt failed validation. Correct this issue: $validationFeedback
+$guidance Return a complete HTML document ending with </html>.''';
+  }
   final thinking = overthought
       ? '\nIt spent nearly all of that budget thinking and never finished '
           'the page. Keep your planning brief and start writing the HTML '
@@ -432,7 +436,7 @@ String? benchmarkCompactRetryEffort(String? effort, int attempt) {
   return _kBenchmarkEffortLadder[i - 1 < cap ? i - 1 : cap];
 }
 
-/// Only a provider-reported output limit justifies a compact retry.
+/// Whether the provider reported an output limit.
 bool benchmarkWasTruncated(ChatStreamAccumulator acc) =>
     benchmarkGenerationResult(
       reply: acc.content,
@@ -449,8 +453,33 @@ typedef BenchmarkGenerationResult = ({
   String validation
 });
 
+BenchmarkGenerationResult? benchmarkCompactRetryFailure(
+  ChatStreamAccumulator acc, {
+  required String kind,
+}) {
+  final httpStatus = acc.errorCode ?? acc.providerStatus;
+  if (acc.error != null ||
+      (httpStatus != null && httpStatus != HttpStatus.ok)) {
+    return null;
+  }
+  final result = benchmarkGenerationResult(
+    reply: acc.content,
+    kind: kind,
+    finishReason: acc.finishReason,
+    nativeFinishReason: acc.nativeFinishReason,
+  );
+  if (result.status == 'TRUNCATED' ||
+      result.status == 'INVALID_OUTPUT' &&
+          acc.finishReason?.trim().toUpperCase() == 'STOP' &&
+          result.validation != 'No HTML page') {
+    return result;
+  }
+  return null;
+}
+
 BenchmarkGenerationResult benchmarkGenerationResult({
   required String reply,
+  String? kind,
   String? finishReason,
   String? nativeFinishReason,
   int? httpStatus,
@@ -537,6 +566,17 @@ BenchmarkGenerationResult benchmarkGenerationResult({
       reason: 'Provider ended generation: $finishReason',
       validation: validation
     );
+  }
+  if (kind == 'weapon_skin') {
+    try {
+      parseWeaponSkinRecipe(utf8.encode(page));
+    } on ArgumentError catch (e) {
+      return (
+        status: 'INVALID_OUTPUT',
+        reason: '${e.message}',
+        validation: validation
+      );
+    }
   }
   return (
     status: 'PASS',
@@ -666,8 +706,8 @@ class ChatStreamAccumulator {
 
   /// Puts back a reasoning tail [reset] cleared, for an accumulator that
   /// carries a finished piece's state forward.
-  set reasoning(String text) => _reasoningTail =
-      text.length > reasoningTailChars
+  set reasoning(String text) =>
+      _reasoningTail = text.length > reasoningTailChars
           ? text.substring(text.length - reasoningTailChars)
           : text;
 
@@ -1161,3 +1201,34 @@ const _openAiComplimentary = {
   'o1',
   'o3',
 };
+
+/// How many "Add benchmark" runs the server works on at once.
+const kBenchmarkMaxWorkers = 5;
+
+/// The worker a run belongs to: one per model, so five runs of one model go
+/// one after another while five different models run side by side.
+String benchmarkWorkerKey(AiUpstream upstream, String model) =>
+    '${upstream.name}|${model.trim().toLowerCase()}';
+
+/// Which of [runs] to start now, as indexes into it, oldest first.
+///
+/// [runs] are in queue order; `active` ones already hold a worker. A waiting
+/// run starts only while fewer than [maxWorkers] are busy and no other run of
+/// its model is.
+List<int> benchmarkRunsToStart(
+  List<({String worker, bool active})> runs, {
+  int maxWorkers = kBenchmarkMaxWorkers,
+}) {
+  final busy = {
+    for (final r in runs)
+      if (r.active) r.worker
+  };
+  final start = <int>[];
+  for (var i = 0; i < runs.length; i++) {
+    if (busy.length >= maxWorkers) break;
+    final run = runs[i];
+    if (run.active || !busy.add(run.worker)) continue;
+    start.add(i);
+  }
+  return start;
+}

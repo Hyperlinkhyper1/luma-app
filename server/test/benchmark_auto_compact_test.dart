@@ -95,46 +95,92 @@ void main() {
     }
   });
 
-  test('a truncated response is replaced by a compact complete response',
-      () async {
-    final acc = ChatStreamAccumulator();
-    var attempt = 0;
-    final prompts = <String>[];
-    final recorded = <String>[];
-    final result = await retryBenchmarkCompacted<int>(
-        acc,
+  const partial = '<html>unfinished';
+  const complete = '<html>complete</html>';
+  String skin(String art) => '<html><body>'
+      '<script type="application/json" id="weapon-skin">'
+      '{"name":"Demo","materials":{"scope":{"art":$art}}}'
+      '</script></body></html>';
+
+  final cases = [
+    (
+      kind: 'pagoda',
+      finish: 'length',
+      first: partial,
+      next: complete,
+      feedback: null,
+    ),
+    (
+      kind: 'pagoda',
+      finish: 'stop',
+      first: partial,
+      next: complete,
+      feedback: 'Missing closing </html>',
+    ),
+    (
+      kind: 'weapon_skin',
+      finish: 'stop',
+      first: skin('[]'),
+      next: skin('"<rect width=\\"8\\" height=\\"8\\"/>"'),
+      feedback:
+          'Use a nonempty SVG string of up to 30,000 characters for "scope.art".',
+    ),
+  ];
+  for (final scenario in cases) {
+    test('${scenario.kind} with finish reason ${scenario.finish} is retried',
         () async {
-          prompts.add(benchmarkAutoCompactPrompt('Build a scene.', attempt));
-          acc.addCompletion({
-            'choices': [
-              {
-                'message': {
-                  'content': attempt == 0
-                      ? '<html>unfinished'
-                      : '<html>complete</html>'
-                },
-                'finish_reason': attempt == 0 ? 'length' : 'stop',
-              }
-            ]
+      final acc = ChatStreamAccumulator();
+      var attempt = 0;
+      String? feedback;
+      final prompts = <String>[];
+      final recorded = <String>[];
+      final result = await retryBenchmarkCompacted<int>(
+          acc,
+          () async {
+            prompts.add(benchmarkAutoCompactPrompt('Build a scene.', attempt,
+                validationFeedback: feedback));
+            acc.addCompletion({
+              'choices': [
+                {
+                  'message': {
+                    'content': attempt == 0 ? scenario.first : scenario.next,
+                  },
+                  'finish_reason': attempt == 0 ? scenario.finish : 'stop',
+                }
+              ]
+            });
+            return 200;
+          },
+          kind: scenario.kind,
+          attempt: () => attempt,
+          autoCompact: true,
+          canRetry: () => true,
+          isSuccess: (status) => status == 200,
+          beforeRetry: (failure) async {
+            expect(failure.status,
+                scenario.finish == 'length' ? 'TRUNCATED' : 'INVALID_OUTPUT');
+            if (failure.status == 'INVALID_OUTPUT') {
+              feedback = scenario.kind == 'weapon_skin'
+                  ? failure.reason
+                  : failure.validation;
+            }
+            recorded.add(acc.content);
+            attempt++;
+            acc.reset();
+            return true;
           });
-          return 200;
-        },
-        attempt: () => attempt,
-        autoCompact: true,
-        canRetry: () => true,
-        isSuccess: (status) => status == 200,
-        beforeRetry: () async {
-          recorded.add(acc.content);
-          attempt++;
-          acc.reset();
-        });
-    expect(result, 200);
-    expect(prompts, hasLength(2));
-    expect(prompts.first, 'Build a scene.');
-    expect(prompts.last, contains('Build a scene.'));
-    expect(recorded, ['<html>unfinished']);
-    expect(acc.content, '<html>complete</html>');
-  });
+      expect(result, 200);
+      expect(prompts, hasLength(2));
+      expect(prompts.first, 'Build a scene.');
+      expect(prompts.last, contains('Build a scene.'));
+      expect(prompts.last, contains(scenario.feedback ?? 'output limit'));
+      if (scenario.feedback != null) {
+        expect(prompts.last, isNot(contains('reached the model')));
+      }
+      expect(recorded, [scenario.first]);
+      expect(acc.content, scenario.next);
+    });
+  }
 
   test('retries stop at the automatic attempt limit', () async {
     final acc = ChatStreamAccumulator();
@@ -147,50 +193,66 @@ void main() {
           acc.addCompletion({
             'choices': [
               {
-                'message': {'content': 'attempt $attempt'},
-                'finish_reason': 'length',
+                'message': {'content': '<html>attempt $attempt'},
+                'finish_reason': 'stop',
               }
             ]
           });
           return 200;
         },
+        kind: 'pagoda',
         attempt: () => attempt,
         autoCompact: true,
         canRetry: () => true,
         isSuccess: (status) => status == 200,
-        beforeRetry: () async {
+        beforeRetry: (_) async {
           attempt++;
           acc.reset();
+          return true;
         });
     expect(requests, 3);
-    expect(acc.content, 'attempt 2');
+    expect(acc.content, '<html>attempt 2');
   });
 
-  test('explicit caps, errors and stops never launch a compact retry',
-      () async {
-    for (final condition in ['explicit', 'http', 'error', 'stop', 'normal']) {
+  test('only eligible, incomplete pages launch a validation retry', () async {
+    for (final condition in [
+      'explicit',
+      'http',
+      'error',
+      'cancelled',
+      'complete',
+      'no page',
+      'filtered',
+    ]) {
       final acc = ChatStreamAccumulator();
       var requests = 0;
+      final output = switch (condition) {
+        'complete' => complete,
+        'no page' => 'Sorry.',
+        _ => partial,
+      };
       await retryBenchmarkCompacted<int>(acc, () async {
         requests++;
         acc.addCompletion({
           if (condition == 'error') 'error': {'message': 'Provider failed'},
           'choices': [
             {
-              'message': {'content': 'original output'},
-              'finish_reason': condition == 'normal' ? 'stop' : 'length',
+              'message': {'content': output},
+              'finish_reason': 'stop',
+              if (condition == 'filtered') 'native_finish_reason': 'SAFETY',
             }
           ]
         });
         return condition == 'http' ? 503 : 200;
       },
+          kind: 'pagoda',
           attempt: () => 0,
           autoCompact: condition != 'explicit',
-          canRetry: () => condition != 'stop',
+          canRetry: () => condition != 'cancelled',
           isSuccess: (status) => status == 200,
-          beforeRetry: () async => fail('unexpected retry: $condition'));
+          beforeRetry: (_) async => fail('unexpected retry: $condition'));
       expect(requests, 1, reason: condition);
-      expect(acc.content, 'original output', reason: condition);
+      expect(acc.content, output, reason: condition);
     }
   });
 }

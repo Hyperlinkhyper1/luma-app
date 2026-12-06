@@ -146,6 +146,27 @@ List<String>? reasoningEffortChoicesFromError(String body) {
   return _effortFieldRefused.hasMatch(body) ? const [] : null;
 }
 
+/// Whether [status] is an upstream turning down the request itself (a
+/// parameter or value it won't take) rather than failing to answer it.
+/// Azure AI Foundry's serverless models report that as 422 `Invalid input`
+/// where OpenAI-compatible servers send 400.
+bool benchmarkRequestRefused(int status) => status == 400 || status == 422;
+
+/// The `reasoning_effort` values to fall back to after an Azure refusal
+/// with [status] and [body]: what the body lists ([reasoningEffortChoicesFromError]),
+/// or, for a bare 422 `Invalid input` that names no field while an effort
+/// was sent ([effortSent]), an empty list, so the retry leaves the field out
+/// (Phi-4-mini-reasoning answers an effort it doesn't take that way). Null
+/// when the refusal isn't about the effort.
+List<String>? azureEffortFallback(int status, String body,
+    {required bool effortSent}) {
+  if (!benchmarkRequestRefused(status)) return null;
+  final listed = reasoningEffortChoicesFromError(body);
+  if (listed != null) return listed;
+  if (status == 422 && effortSent) return const [];
+  return null;
+}
+
 /// The effort a follow-up request runs at. Picking up half-written code
 /// needs little thought, and every reasoning token comes out of the same
 /// small output budget, so anything above `low` (and the model's default)

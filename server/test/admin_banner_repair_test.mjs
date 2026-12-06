@@ -25,11 +25,21 @@ test('banner settings and status never start repairs; only Repair does', async (
     window: { addEventListener() {} },
     setTimeout() {}, clearTimeout() {}, setInterval() {}, clearInterval() {},
     fetch: async (url, init) => {
-      requests.push([url, init.method || 'GET']);
+      requests.push([url, init.method || 'GET', init.body]);
       let body;
       if (url.endsWith('/repair/settings')) {
-        body = init.method === 'PUT' ? { saved: true, acceptedPrice: { input: 1, output: 2 } }
-          : { route: { upstream: 'openrouter', model: 'test/model' }, keys: [{ upstream: 'openrouter', label: 'OpenRouter' }], models: { openrouter: ['test/model'] }, maxCostUsd: .25 };
+        body = init.method === 'PUT' ? { saved: true, acceptedPrice: { input: 1, output: 2 },
+            routes: JSON.parse(init.body).routes.map((r) => Object.assign({ acceptedPrice: { input: 1, output: 2 } }, r)) }
+          : {
+              route: { upstream: 'openrouter', model: 'test/model' },
+              keys: [
+                { upstream: 'openrouter', label: 'OpenRouter' },
+                { upstream: 'openai', label: 'OpenAI' },
+                { upstream: 'azure', label: 'Azure AI Foundry' },
+              ],
+              models: { openrouter: ['test/model'], openai: ['gpt-4.1'], azure: ['scene-repair'] },
+              maxCostUsd: .25,
+            };
       } else if (url.includes('/repair/')) {
         repairing = true;
         body = { started: true };
@@ -47,8 +57,48 @@ test('banner settings and status never start repairs; only Repair does', async (
   assert.equal(requests.filter(([, method]) => method === 'POST').length, 0);
   await element('bannersRepairSettingsBtn').listeners.click();
   assert.equal(element('bnRepairSettings').open, true);
-  assert.equal(element('bnRepairModel').value, 'test/model');
+  assert.equal(element('bnRepairModel0').value, 'test/model');
+  assert.equal(element('bnRepairWorkers0').value, 3);
+  const key = element('bnRepairKey0');
+  for (const [provider, model, label] of [
+    ['openai', 'gpt-4.1', 'Model'],
+    ['azure', 'scene-repair', 'Deployment name'],
+  ]) {
+    assert.match(element('bnRepairRoutes').innerHTML, new RegExp('value="' + provider + '"'));
+    key.value = provider;
+    key.listeners.change();
+    assert.equal(element('bnRepairModelLabel0').textContent, label);
+    assert.equal(element('bnRepairReferencePrice0').hidden, false);
+    assert.match(element('bnRepairModels0').innerHTML, new RegExp('value="' + model + '"'));
+    assert.equal(element('bnRepairModel0').value, '');
+    element('bnRepairModel0').value = model;
+    await element('bnRepairForm').listeners.submit({ preventDefault() {} });
+    const [, method, body] = requests.at(-1);
+    assert.equal(method, 'PUT');
+    assert.equal(JSON.parse(body).routes.length, 1);
+    assert.equal(JSON.parse(body).routes[0].upstream, provider);
+    assert.equal(JSON.parse(body).routes[0].model, model);
+  }
+
+  // A second model starts on a provider the first doesn't use, and both are
+  // saved with their own worker counts.
+  element('bnRepairAdd').listeners.click();
+  assert.equal(element('bnRepairKey1').value, 'openrouter');
+  element('bnRepairModel1').value = 'test/model';
+  element('bnRepairWorkers1').value = '5';
   await element('bnRepairForm').listeners.submit({ preventDefault() {} });
+  const routes = JSON.parse(requests.at(-1)[2]).routes;
+  assert.deepEqual(routes.map((r) => [r.upstream, r.model, r.workers]),
+    [['azure', 'scene-repair', 3], ['openrouter', 'test/model', 5]]);
+  element('bnRepairWorkers1').value = '0';
+  const before = requests.length;
+  await element('bnRepairForm').listeners.submit({ preventDefault() {} });
+  assert.equal(requests.length, before);
+  assert.match(element('bnRepairNote').textContent, /Model 2: workers/);
+  element('bnRepairWorkers1').value = '5';
+  element('bnRepairRoutes').listeners.click({ target: { closest: () => ({ dataset: { repairRemove: '1' } }) } });
+  await element('bnRepairForm').listeners.submit({ preventDefault() {} });
+  assert.equal(JSON.parse(requests.at(-1)[2]).routes.length, 1);
   assert.equal(requests.filter(([, method]) => method === 'POST').length, 0);
   assert.match(element('bnRepairNote').textContent, /No repair was started/);
   const button = { dataset: { repairScene: 'pagoda_demo' }, disabled: false };
