@@ -1507,7 +1507,7 @@ const s = "y";
       hold!.complete();
       await finished();
     });
-    test('multi-test queues every test at every effort, 3 running at once',
+    test('multi-test queues every test at every effort, one run per model',
         () async {
       final previous = HttpOverrides.current;
       HttpOverrides.global = _OfflineHttp();
@@ -1561,8 +1561,9 @@ const s = "y";
         // No max output given: no cap is sent, and compact retries are on.
         expect([for (final j in jobs) j['outputCapSent']], everyElement(false));
         expect([for (final j in jobs) j['autoCompact']], everyElement(true));
+        // One worker per model: all six share one, so only the first runs.
         expect([for (final j in jobs) j['waiting']],
-            [false, false, false, true, true, true]);
+            [false, true, true, true, true, true]);
 
         final cancelled =
             await request('POST', '/admin/benchmarks/generate/cancel-queued');
