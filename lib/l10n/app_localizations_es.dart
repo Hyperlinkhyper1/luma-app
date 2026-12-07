@@ -14715,6 +14715,12 @@ class LEs extends L {
       'La prueba de la catedral requiere un escritorio Windows. El soporte para móvil y Linux llegará pronto.';
 
   @override
+  String get aiCathedralViewOutside => 'Exterior';
+
+  @override
+  String get aiCathedralViewInside => 'Interior';
+
+  @override
   String get aiCruiseTitle => 'Prueba del crucero';
 
   @override
@@ -20298,6 +20304,103 @@ class LEs extends L {
 
   @override
   String get groceriesSale => 'Oferta';
+
+  @override
+  String get groceriesBudget => 'Presupuesto';
+
+  @override
+  String get groceriesLinkPot => 'Vincular un bote';
+
+  @override
+  String get groceriesLinkPotHint =>
+      'Vincula un bote de Finanzas para dar a esta lista un presupuesto semanal o mensual.';
+
+  @override
+  String get groceriesBudgetDialogTitle => 'Bote y presupuesto';
+
+  @override
+  String get groceriesBudgetPot => 'Bote';
+
+  @override
+  String get groceriesBudgetAmount => 'Importe del presupuesto';
+
+  @override
+  String get groceriesBudgetPerWeek => 'Por semana';
+
+  @override
+  String get groceriesBudgetPerMonth => 'Por mes';
+
+  @override
+  String get groceriesBudgetNoPots =>
+      'Aún no tienes botes. Crea uno primero en Finanzas → Botes.';
+
+  @override
+  String get groceriesBudgetUnlink => 'Desvincular';
+
+  @override
+  String groceriesBudgetAmountWeek(String amount) {
+    return '$amount por semana';
+  }
+
+  @override
+  String groceriesBudgetAmountMonth(String amount) {
+    return '$amount al mes';
+  }
+
+  @override
+  String groceriesBudgetShortWeek(String amount) {
+    return '$amount/sem.';
+  }
+
+  @override
+  String groceriesBudgetShortMonth(String amount) {
+    return '$amount/mes';
+  }
+
+  @override
+  String get groceriesBudgetSpentWeek => 'Gastado esta semana';
+
+  @override
+  String get groceriesBudgetSpentMonth => 'Gastado este mes';
+
+  @override
+  String get groceriesBudgetThisList => 'Esta lista';
+
+  @override
+  String get groceriesBudgetLeftAfter => 'Queda tras esta lista';
+
+  @override
+  String get groceriesBudgetOverLabel => 'Supera el presupuesto en';
+
+  @override
+  String groceriesBudgetInPot(String pot, String amount) {
+    return 'En $pot: $amount';
+  }
+
+  @override
+  String get groceriesBudgetPotMissing =>
+      'El bote vinculado ya no existe. Elige otro.';
+
+  @override
+  String get groceriesBudgetBook => 'Pagar con el bote';
+
+  @override
+  String groceriesBudgetBookTitle(String amount, String pot) {
+    return '¿Pagar $amount con $pot?';
+  }
+
+  @override
+  String get groceriesBudgetBookBody =>
+      'Registra el total de la lista como gasto en Finanzas, pagado con el bote, y cuenta para el presupuesto de este periodo.';
+
+  @override
+  String groceriesBudgetBooked(String amount, String pot) {
+    return '$amount pagado con $pot';
+  }
+
+  @override
+  String get groceriesBudgetInvalidAmount =>
+      'Introduce un importe mayor que cero.';
 
   @override
   String get mlTabCreatureLab => 'Laboratorio de criaturas';
@@ -31383,7 +31486,24 @@ class LEs extends L {
 
   @override
   String get financeImportIntro =>
-      'Selecciona tu banco y un extracto exportado. Revisa las transacciones antes de añadirlas.';
+      'Selecciona tu banco y un extracto exportado.';
+
+  @override
+  String get financeImportStart => 'Importar transacciones';
+
+  @override
+  String get financeImportComplete => 'Importación completada';
+
+  @override
+  String financeImportAutomaticHelp(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se han encontrado $count transacciones.',
+      one: 'Se ha encontrado 1 transacción.',
+    );
+    return '$_temp0 Las asignaciones a huchas se guardan automáticamente a partir del 75 % de confianza. Después revisarás las asignaciones dudosas y las posibles coincidencias.';
+  }
 
   @override
   String financeImportWrongFileType(String fileType, String bank) {
@@ -44345,6 +44465,58 @@ class LEs extends L {
   @override
   String get mealChefUnreachable =>
       'No se pudo contactar con el chef. Revisa tu conexión e inténtalo de nuevo.';
+
+  @override
+  String recipePlannedCount(int planned, int total) {
+    return '$planned de $total días planificados';
+  }
+
+  @override
+  String recipeMealsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count comidas',
+      one: '1 comida',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recipePlanDayWithAi => 'Planificar este día con IA';
+
+  @override
+  String get mealChefIntroTitle => '¿Qué hay de cena?';
+
+  @override
+  String get mealChefIntroBody =>
+      'Responde unas preguntas rápidas — eso es gratis. Solo preparar la comida usa tu límite de IA.';
+
+  @override
+  String mealChefStepOf(int current, int total) {
+    return 'Paso $current de $total';
+  }
+
+  @override
+  String get mealChefStepAllergies => 'Alergias';
+
+  @override
+  String get mealChefStepPeople => 'Personas';
+
+  @override
+  String get mealChefStepDeals => 'Ofertas';
+
+  @override
+  String get mealChefStepStores => 'Tiendas';
+
+  @override
+  String get mealChefStepNotes => 'Notas';
+
+  @override
+  String get mealChefStepMeal => 'Tu comida';
+
+  @override
+  String get mealChefPickAbove => 'Elige una opción arriba';
 
   @override
   String get pluginNameWiki => 'Wiki';

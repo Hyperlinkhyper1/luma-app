@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -139,4 +140,21 @@ void main() {
       expect(viewer.name, 'Model Viewer');
     },
   );
+
+  test('every plugin folder is listed in the registry', () {
+    final registry =
+        jsonDecode(File('plugins/registry.json').readAsStringSync())
+            as Map<String, dynamic>;
+    final listed = {
+      for (final entry in registry['plugins'] as List)
+        (entry as Map<String, dynamic>)['id'] as String,
+    };
+    final folders = Directory('plugins')
+        .listSync()
+        .whereType<Directory>()
+        .where((dir) => File('${dir.path}/manifest.json').existsSync())
+        .map((dir) => dir.uri.pathSegments.where((s) => s.isNotEmpty).last)
+        .toSet();
+    expect(folders.difference(listed), isEmpty);
+  });
 }

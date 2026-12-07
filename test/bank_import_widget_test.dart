@@ -94,6 +94,93 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('statement import books confident entries before pot review', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final travel = (await tester.runAsync(
+      () => repo.createPot(name: 'Travel', colorValue: 0, iconCodepoint: 0),
+    ))!;
+    final groceries = (await tester.runAsync(
+      () => repo.createPot(name: 'Groceries', colorValue: 0, iconCodepoint: 0),
+    ))!;
+    final pots = (await tester.runAsync(repo.allPots))!;
+    final date = DateTime(2026, 12, 1);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        theme: LumaTheme.dark,
+        home: Scaffold(
+          body: ImportReviewDialog(
+            repo: repo,
+            automatic: true,
+            entries: [
+              ParsedBankEntry(
+                date: date,
+                description: 'ACME reimbursement',
+                isIncome: true,
+                amountCents: 500,
+              ),
+              ParsedBankEntry(
+                date: date,
+                description: 'Travel refund',
+                isIncome: true,
+                amountCents: 2000,
+              ),
+              ParsedBankEntry(
+                date: date,
+                description: 'Example supermarket',
+                categorySuggestion: 'Groceries',
+                isIncome: false,
+                amountCents: 1200,
+              ),
+            ],
+            pots: pots,
+            merchants: const [],
+            categories: const [],
+          ),
+        ),
+      ),
+    );
+    expect(
+      await tester.runAsync(() => repo.watchTransactions().first),
+      isEmpty,
+    );
+    await tester.tap(find.text('Import transactions'));
+    await settle(tester);
+
+    expect(find.text('ACME reimbursement'), findsOneWidget);
+    expect(find.text('2 saved · 0 skipped'), findsOneWidget);
+    final automatic = (await tester.runAsync(
+      () => repo.watchTransactions().first,
+    ))!;
+    expect(
+      {for (final row in automatic) row.note: (row.kind, row.potId)},
+      {
+        'Travel refund': (TxnKind.income, travel),
+        'Example supermarket': (TxnKind.expense, groceries),
+      },
+    );
+    await tester.tap(find.text('To main balance'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Travel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add & next'));
+    await settle(tester);
+
+    expect(find.text('Import complete'), findsOneWidget);
+    expect(find.text('3 saved · 0 skipped'), findsOneWidget);
+    final saved = (await tester.runAsync(
+      () => repo.watchTransactions().first,
+    ))!;
+    expect(saved.firstWhere((row) => row.amountCents == 500).potId, travel);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('all seven banks are reachable in the 320px picker', (
     tester,
   ) async {
@@ -223,11 +310,14 @@ void main() {
         await tester.tap(find.text(bank.name));
         await settle(tester);
         expect(picks, 1);
-        expect(find.text('Review entry'), findsOneWidget);
+        expect(find.text('Import transactions'), findsOneWidget);
         expect(
           await tester.runAsync(() => repo.watchTransactions().first),
           isEmpty,
         );
+        await tester.tap(find.text('Import transactions'));
+        await settle(tester);
+        expect(find.text('Review entry'), findsOneWidget);
         expect(find.text('Income'), findsOneWidget);
         expect(find.text('Example Employer'), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -255,6 +345,9 @@ void main() {
         expect(pots.single.name, 'Main');
         expect(saved[1].potId, pots.single.id);
         expect(find.text('Review entry'), findsNothing);
+        expect(find.text('Import complete'), findsOneWidget);
+        await tester.tap(find.text('Done'));
+        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       },
     );

@@ -5,6 +5,8 @@ import 'package:drift/drift.dart';
 import '../l10n/current_l.dart';
 import '../storage/storage_guard.dart';
 import 'data/database.dart';
+import 'import/import_models.dart';
+import 'import/statement_pot_model.dart';
 import 'logic/finance_logic.dart';
 import 'logic/holding_value.dart';
 import 'logic/insights.dart';
@@ -20,6 +22,14 @@ class FinanceImportMatch {
   String get name =>
       transaction?.note ?? rule?.name ?? currentL.financeExistingTransaction;
 }
+
+typedef StatementImportResult = ({
+  int savedCount,
+  List<ParsedBankEntry> toReview,
+  Map<ParsedBankEntry, int?> suggestedPotIds,
+  List<Pot> pots,
+  int? defaultExpensePotId,
+});
 
 /// Application-facing API over the drift database: reactive reads, commands,
 /// and the engine that applies due recurring rules and allocations.
@@ -132,6 +142,7 @@ class FinanceRepository {
     StorageGuard.instance.scheduleRefresh();
     return id;
   }
+
   Future<List<Merchant>> allMerchants() => (db.select(
     db.merchants,
   )..orderBy([(m) => OrderingTerm(expression: m.name)])).get();
@@ -140,6 +151,73 @@ class FinanceRepository {
   )..orderBy([(p) => OrderingTerm(expression: p.sortOrder)])).get();
 
   // ---- Transactions ---------------------------------------------------------
+
+  /// Books confident assignments together and returns entries that still need
+  /// review. Reconciliation candidates always require confirmation.
+  Future<StatementImportResult> importConfidentStatementEntries(
+    List<ParsedBankEntry> entries, {
+    required ({String name, int colorValue, int iconCodepoint}) defaultPot,
+  }) => db.transaction(() async {
+    var pots = await allPots();
+    int? defaultExpensePotId;
+    if (pots.isEmpty && entries.any((entry) => !entry.isIncome)) {
+      defaultExpensePotId = await createPot(
+        name: defaultPot.name,
+        colorValue: defaultPot.colorValue,
+        iconCodepoint: defaultPot.iconCodepoint,
+      );
+      pots = await allPots();
+    }
+
+    final categories = await allCategories();
+    final merchants = await allMerchants();
+    final history = await (db.select(
+      db.financeTransactions,
+    )..where((t) => t.kind.equalsValue(TxnKind.allocation).not())).get();
+    final model = StatementPotModel(pots, history);
+    final toReview = <ParsedBankEntry>[];
+    final suggestedPotIds = <ParsedBankEntry, int?>{};
+    var savedCount = 0;
+    for (final entry in entries) {
+      final fields = statementImportFields(entry, merchants, categories);
+      final decision = model.decide(
+        entry,
+        merchantId: fields.merchant?.id,
+        categoryName: fields.category?.name,
+      );
+      if (decision.confidence < StatementPotModel.automaticThreshold) {
+        toReview.add(entry);
+        continue;
+      }
+      final matches = await findImportMatches(
+        kind: entry.kind,
+        amountCents: entry.amountCents,
+        date: entry.date,
+      );
+      if (matches.isNotEmpty) {
+        toReview.add(entry);
+        suggestedPotIds[entry] = decision.potId;
+        continue;
+      }
+      await addTransaction(
+        kind: entry.kind,
+        amountCents: entry.amountCents,
+        date: entry.date,
+        note: entry.description,
+        potId: decision.potId,
+        merchantId: fields.merchant?.id,
+        categoryId: fields.category?.id,
+      );
+      savedCount++;
+    }
+    return (
+      savedCount: savedCount,
+      toReview: toReview,
+      suggestedPotIds: suggestedPotIds,
+      pots: pots,
+      defaultExpensePotId: defaultExpensePotId,
+    );
+  });
 
   /// Suggestions require confirmation: two payments can share an amount/date.
   Future<List<FinanceImportMatch>> findImportMatches({

@@ -1,4 +1,6 @@
 import '../../l10n/current_l.dart';
+import '../data/database.dart';
+import '../data/seed_data.dart';
 
 /// A parsed transaction entry from a bank statement, before it is mapped to
 /// the app's [FinanceTransaction] schema.
@@ -22,6 +24,8 @@ class ParsedBankEntry {
   final bool isIncome;
   final int amountCents;
   final String? categorySuggestion;
+
+  TxnKind get kind => isIncome ? TxnKind.income : TxnKind.expense;
 
   /// Human-readable summary of the transaction type.
   String get typeLabel =>
@@ -50,6 +54,36 @@ class ParsedBankEntry {
   }
 }
 
+({Merchant? merchant, Category? category}) statementImportFields(
+  ParsedBankEntry entry,
+  Iterable<Merchant> merchants,
+  Iterable<Category> categories,
+) {
+  final merchantName = entry.merchantName?.toLowerCase();
+  final merchant = merchants
+      .where((m) => m.name.toLowerCase() == merchantName)
+      .firstOrNull;
+  final defaultCategory = merchant?.defaultCategoryId;
+  if (defaultCategory != null) {
+    return (
+      merchant: merchant,
+      category: categories.where((c) => c.id == defaultCategory).firstOrNull,
+    );
+  }
+  final suggestion = entry.categorySuggestion;
+  if (suggestion == null) return (merchant: merchant, category: null);
+  final names = {
+    suggestion.toLowerCase(),
+    seedCategoryName(suggestion).toLowerCase(),
+  };
+  return (
+    merchant: merchant,
+    category: categories
+        .where((c) => names.contains(c.name.toLowerCase()))
+        .firstOrNull,
+  );
+}
+
 /// Describes a supported bank and the file type it expects.
 class SupportedBank {
   const SupportedBank({
@@ -68,9 +102,8 @@ class SupportedBank {
   final String icon; // emoji or simple identifier
 
   /// Human-readable description of the accepted file types, e.g. ".xlsx or .csv".
-  String get fileTypeLabel => allowedExtensions
-      .map((e) => '.$e')
-      .join(' ${currentL.financeImportOr} ');
+  String get fileTypeLabel =>
+      allowedExtensions.map((e) => '.$e').join(' ${currentL.financeImportOr} ');
 
   /// How to get the export from the bank, shown under the bank's name.
   String? get exportHint => switch (id) {
@@ -114,12 +147,7 @@ const supportedBanks = [
     allowedExtensions: ['csv'],
     icon: '🌈',
   ),
-  SupportedBank(
-    id: 'sns',
-    name: 'SNS',
-    allowedExtensions: ['csv'],
-    icon: '🏦',
-  ),
+  SupportedBank(id: 'sns', name: 'SNS', allowedExtensions: ['csv'], icon: '🏦'),
   SupportedBank(
     id: 'knab',
     name: 'Knab',

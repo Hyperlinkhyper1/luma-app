@@ -8863,6 +8863,8 @@
   "aiCathedralEmptyNone": "No cathedral models have been added yet.",
   "aiCathedralUnsupportedTitle": "Not available on this platform",
   "aiCathedralUnsupportedBody": "The Cathedral Test requires a Windows desktop. Mobile and Linux support are coming soon.",
+  "aiCathedralViewOutside": "Outside",
+  "aiCathedralViewInside": "Inside",
   "aiCruiseTitle": "Cruise Ship Test",
   "aiCruiseIntro": "Explore an empty cruise ship at human scale, from the lifeboat promenade to the open upper decks.",
   "aiCruiseGptDescription": "MSC Virtuosa at sea: walk the exterior decks and Deck 7 lifeboat promenade, with a day/night cycle, weather and tender views.",
@@ -12303,6 +12305,90 @@
   "groceriesCategories": "Categories",
   "groceriesOnlyDeals": "Only deals",
   "groceriesSale": "Sale",
+  "groceriesBudget": "Budget",
+  "groceriesLinkPot": "Link a pot",
+  "groceriesLinkPotHint": "Link a Finance pot to give this list a weekly or monthly budget.",
+  "groceriesBudgetDialogTitle": "Pot & budget",
+  "groceriesBudgetPot": "Pot",
+  "groceriesBudgetAmount": "Budget amount",
+  "groceriesBudgetPerWeek": "Per week",
+  "groceriesBudgetPerMonth": "Per month",
+  "groceriesBudgetNoPots": "You have no pots yet. Create one under Finance → Pots first.",
+  "groceriesBudgetUnlink": "Unlink",
+  "groceriesBudgetAmountWeek": "{amount} per week",
+  "@groceriesBudgetAmountWeek": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groceriesBudgetAmountMonth": "{amount} per month",
+  "@groceriesBudgetAmountMonth": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groceriesBudgetShortWeek": "{amount}/wk",
+  "@groceriesBudgetShortWeek": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groceriesBudgetShortMonth": "{amount}/mo",
+  "@groceriesBudgetShortMonth": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groceriesBudgetSpentWeek": "Spent this week",
+  "groceriesBudgetSpentMonth": "Spent this month",
+  "groceriesBudgetThisList": "This list",
+  "groceriesBudgetLeftAfter": "Left after this list",
+  "groceriesBudgetOverLabel": "Over budget by",
+  "groceriesBudgetInPot": "In {pot}: {amount}",
+  "@groceriesBudgetInPot": {
+    "placeholders": {
+      "pot": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groceriesBudgetPotMissing": "The linked pot no longer exists. Pick another one.",
+  "groceriesBudgetBook": "Pay from pot",
+  "groceriesBudgetBookTitle": "Pay {amount} from {pot}?",
+  "@groceriesBudgetBookTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "pot": {
+        "type": "String"
+      }
+    }
+  },
+  "groceriesBudgetBookBody": "This books the list's total as an expense in Finance, paid from the pot, and counts it toward this period's budget.",
+  "groceriesBudgetBooked": "Paid {amount} from {pot}",
+  "@groceriesBudgetBooked": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "pot": {
+        "type": "String"
+      }
+    }
+  },
+  "groceriesBudgetInvalidAmount": "Enter an amount above zero.",
   "mlTabCreatureLab": "Creature Lab",
   "mlTabHowItWorks": "How it works",
   "mlSubtitle": "Draw a body, let evolution find the movement.",
@@ -19746,7 +19832,17 @@
     }
   },
   "financeImportTitle": "Import data",
-  "financeImportIntro": "Select your bank and an exported statement. Review transactions before adding them.",
+  "financeImportIntro": "Select your bank and an exported statement.",
+  "financeImportStart": "Import transactions",
+  "financeImportComplete": "Import complete",
+  "financeImportAutomaticHelp": "{count, plural, =1{1 transaction found.} other{{count} transactions found.}} Pot assignments at 75% confidence or higher are saved automatically. You’ll review uncertain assignments and possible payment matches afterward.",
+  "@financeImportAutomaticHelp": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "financeImportWrongFileType": "Select a {fileType} export from {bank}.",
   "@financeImportWrongFileType": {
     "placeholders": {
@@ -26700,6 +26796,46 @@
   "mealChefRetry": "Try again",
   "mealChefSignInError": "Sign in with an approved account to use the meal chef.",
   "mealChefUnreachable": "Couldn't reach the chef. Check your connection and try again.",
+  "recipePlannedCount": "{planned} of {total} days planned",
+  "@recipePlannedCount": {
+    "placeholders": {
+      "planned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeMealsCount": "{count, plural, =1{1 meal} other{{count} meals}}",
+  "@recipeMealsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipePlanDayWithAi": "Plan this day with AI",
+  "mealChefIntroTitle": "What's for dinner?",
+  "mealChefIntroBody": "Answer a few quick questions — that part is free. Only cooking the meal uses your AI limit.",
+  "mealChefStepOf": "Step {current} of {total}",
+  "@mealChefStepOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mealChefStepAllergies": "Allergies",
+  "mealChefStepPeople": "People",
+  "mealChefStepDeals": "Deals",
+  "mealChefStepStores": "Stores",
+  "mealChefStepNotes": "Notes",
+  "mealChefStepMeal": "Your meal",
+  "mealChefPickAbove": "Pick an option above",
   "pluginNameWiki": "Wiki",
   "wikiForward": "Forward",
   "wikiHome": "Wiki home",

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -16,6 +17,7 @@ import '../../groceries/groceries_repository.dart';
 import '../../groceries/groceries_scope.dart';
 import '../recipe_book_controller.dart';
 import '../recipe_models.dart';
+import '../recipe_widgets.dart';
 import 'meal_chef_api.dart';
 import 'meal_chef_groceries.dart';
 import 'meal_chef_models.dart';
@@ -64,6 +66,7 @@ class _MealChefPageState extends State<MealChefPage> {
   final _messages = <_Msg>[];
   final _input = TextEditingController();
   final _scroll = ScrollController();
+  final _focus = FocusNode();
 
   _Stage _stage = _Stage.allergies;
   String? _busyLabel;
@@ -80,6 +83,18 @@ class _MealChefPageState extends State<MealChefPage> {
   ChefMeal? _meal;
   LocalRecipe? _savedRecipe;
   bool _groceryPending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _input.addListener(_onInputChanged);
+    _focus.addListener(_onInputChanged);
+  }
+
+  /// Repaints the send button and the composer's focus ring.
+  void _onInputChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void didChangeDependencies() {
@@ -99,6 +114,7 @@ class _MealChefPageState extends State<MealChefPage> {
   void dispose() {
     _input.dispose();
     _scroll.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -372,6 +388,30 @@ class _MealChefPageState extends State<MealChefPage> {
 
   // ---- UI -----------------------------------------------------------------
 
+  /// The questions this conversation asks, in order, ending with the meal.
+  /// The two deal questions only exist for Dutch shoppers.
+  List<_Stage> get _steps => [
+        _Stage.allergies,
+        _Stage.people,
+        if (_inNetherlands == true) ...[_Stage.deals, _Stage.stores],
+        _Stage.notes,
+        _Stage.meal,
+      ];
+
+  int get _stepIndex => switch (_stage) {
+        _Stage.cooking || _Stage.failed || _Stage.meal => _steps.length - 1,
+        final s => _steps.indexOf(s),
+      };
+
+  String _stepName(L t, _Stage s) => switch (s) {
+        _Stage.allergies => t.mealChefStepAllergies,
+        _Stage.people => t.mealChefStepPeople,
+        _Stage.deals => t.mealChefStepDeals,
+        _Stage.stores => t.mealChefStepStores,
+        _Stage.notes => t.mealChefStepNotes,
+        _ => t.mealChefStepMeal,
+      };
+
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
@@ -403,8 +443,8 @@ class _MealChefPageState extends State<MealChefPage> {
     } else {
       body = Column(
         children: [
+          _progress(luma, t),
           Expanded(child: _chat(luma, t)),
-          _quickReplies(luma, t),
           _inputBar(luma, t),
         ],
       );
@@ -415,6 +455,7 @@ class _MealChefPageState extends State<MealChefPage> {
       appBar: AppBar(
         backgroundColor: luma.background,
         elevation: 0,
+        scrolledUnderElevation: 0,
         titleSpacing: 0,
         iconTheme: IconThemeData(color: luma.textSecondary),
         title: Column(
@@ -450,23 +491,103 @@ class _MealChefPageState extends State<MealChefPage> {
     );
   }
 
-  Widget _chat(LumaPalette luma, L t) {
-    return ListView(
-      controller: _scroll,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      children: [
-        for (final m in _messages)
-          if (m.meal != null)
-            _MealCard(meal: m.meal!)
-          else
-            _Bubble(msg: m),
-        if (_busyLabel != null) _TypingBubble(label: _busyLabel!),
-      ],
+  /// A segmented bar under the app bar: how far through the questions the
+  /// conversation is, and what is being asked now.
+  Widget _progress(LumaPalette luma, L t) {
+    final steps = _steps;
+    final index = _stepIndex;
+    final done = _stage == _Stage.meal;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(t.mealChefStepOf(index + 1, steps.length),
+                  style: TextStyle(
+                      color: luma.textMuted,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600)),
+              Text('  ·  ',
+                  style: TextStyle(color: luma.textMuted, fontSize: 11.5)),
+              Flexible(
+                child: Text(_stepName(t, steps[index]),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        color: luma.textPrimary,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          Row(
+            children: [
+              for (var i = 0; i < steps.length; i++)
+                Expanded(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    height: 4,
+                    margin: EdgeInsets.only(
+                        right: i == steps.length - 1 ? 0 : 4),
+                    decoration: BoxDecoration(
+                      color: i < index || done
+                          ? luma.accent
+                          : (i == index
+                              ? luma.accent.withValues(alpha: 0.45)
+                              : luma.border),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _quickReplies(LumaPalette luma, L t) {
-    if (_busy) return const SizedBox.shrink();
+  Widget _chat(LumaPalette luma, L t) {
+    final items = <Widget>[const _Intro()];
+    for (var i = 0; i < _messages.length; i++) {
+      final m = _messages[i];
+      final next = i + 1 < _messages.length ? _messages[i + 1] : null;
+      final Widget child;
+      if (m.meal != null) {
+        child = _MealCard(meal: m.meal!);
+      } else {
+        final lastOfRun = m.user ||
+            (next == null ? !_busy : next.user);
+        child = _Bubble(msg: m, showAvatar: lastOfRun, tight: !lastOfRun);
+      }
+      items.add(_Appear(key: ValueKey('msg$i'), child: child));
+    }
+    if (_busyLabel != null) {
+      items.add(_Appear(
+          key: ValueKey('busy${_messages.length}'),
+          child: _TypingBubble(label: _busyLabel!)));
+    }
+    final chips = _quickReplies(t);
+    if (chips.isNotEmpty) {
+      items.add(_Appear(
+        key: ValueKey('chips${_messages.length}'),
+        child: Padding(
+          padding: const EdgeInsets.only(left: 40, top: 2, bottom: 8),
+          child: Wrap(spacing: 8, runSpacing: 8, children: chips),
+        ),
+      ));
+    }
+    return ListView(
+      controller: _scroll,
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      children: items,
+    );
+  }
+
+  List<Widget> _quickReplies(L t) {
+    if (_busy) return const [];
     final chips = <Widget>[];
     switch (_stage) {
       case _Stage.allergies:
@@ -496,6 +617,7 @@ class _MealChefPageState extends State<MealChefPage> {
         chips.add(_Chip(
           label: t.mealChefContinue,
           primary: true,
+          icon: Icons.arrow_forward_rounded,
           onTap: _stores.isEmpty ? null : _confirmStores,
         ));
       case _Stage.notes:
@@ -504,7 +626,10 @@ class _MealChefPageState extends State<MealChefPage> {
             onTap: () => _answerNotes(t.mealChefNoNotes, '')));
       case _Stage.failed:
         chips.add(_Chip(
-            label: t.mealChefRetry, primary: true, onTap: () => _cook()));
+            label: t.mealChefRetry,
+            primary: true,
+            icon: Icons.refresh_rounded,
+            onTap: () => _cook()));
       case _Stage.meal:
         if (_groceryPending) {
           chips
@@ -522,9 +647,8 @@ class _MealChefPageState extends State<MealChefPage> {
               onTap: _addToPlanner))
           ..add(_Chip(
               label: t.mealChefSaveRecipe,
-              icon: _savedRecipe != null
-                  ? Icons.check_rounded
-                  : Icons.bookmark_add_outlined,
+              selected: _savedRecipe != null,
+              icon: Icons.bookmark_add_outlined,
               onTap: _saveRecipe))
           ..add(_Chip(
               label: t.mealChefAnother,
@@ -534,14 +658,7 @@ class _MealChefPageState extends State<MealChefPage> {
       case _Stage.cooking:
         break;
     }
-    if (chips.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Wrap(spacing: 8, runSpacing: 8, children: chips),
-      ),
-    );
+    return chips;
   }
 
   Widget _inputBar(LumaPalette luma, L t) {
@@ -550,23 +667,33 @@ class _MealChefPageState extends State<MealChefPage> {
             _stage == _Stage.people ||
             _stage == _Stage.notes ||
             _stage == _Stage.meal);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: luma.border)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: luma.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: luma.border),
-              ),
+    final canSend = enabled && _input.text.trim().isNotEmpty;
+    final hint = switch (_stage) {
+      _Stage.meal => t.mealChefFeedbackHint,
+      _Stage.deals || _Stage.stores || _Stage.failed => t.mealChefPickAbove,
+      _ => t.mealChefInputHint,
+    };
+    final focused = _focus.hasFocus && enabled;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.fromLTRB(18, 4, 6, 4),
+        decoration: BoxDecoration(
+          color: enabled ? luma.surface : luma.background,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: focused ? luma.accent.withValues(alpha: 0.7) : luma.border,
+            width: focused ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
               child: TextField(
                 controller: _input,
+                focusNode: _focus,
                 enabled: enabled,
                 maxLength: 600,
                 minLines: 1,
@@ -578,11 +705,12 @@ class _MealChefPageState extends State<MealChefPage> {
                 onSubmitted: (_) => _submitText(),
                 style: TextStyle(color: luma.textPrimary, fontSize: 14),
                 decoration: InputDecoration(
-                  hintText: _stage == _Stage.meal
-                      ? t.mealChefFeedbackHint
-                      : t.mealChefInputHint,
+                  hintText: hint,
                   hintStyle: TextStyle(color: luma.textMuted, fontSize: 14),
                   border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
                   filled: false,
                   counterText: '',
                   isDense: true,
@@ -590,17 +718,109 @@ class _MealChefPageState extends State<MealChefPage> {
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          IconButton.filled(
-            tooltip: t.mealChefSend,
-            onPressed: enabled ? _submitText : null,
-            style: IconButton.styleFrom(
-              backgroundColor: luma.accent,
-              foregroundColor: luma.onAccent,
-              disabledBackgroundColor: luma.surface,
+            const SizedBox(width: 6),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Tooltip(
+                message: t.mealChefSend,
+                child: MouseRegion(
+                  cursor: canSend
+                      ? SystemMouseCursors.click
+                      : SystemMouseCursors.basic,
+                  child: GestureDetector(
+                    onTap: canSend ? _submitText : null,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: canSend ? luma.accent : luma.surfaceHover,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(Icons.arrow_upward_rounded,
+                          size: 20,
+                          color: canSend ? luma.onAccent : luma.textMuted),
+                    ),
+                  ),
+                ),
+              ),
             ),
-            icon: const Icon(Icons.arrow_upward_rounded),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Fades and lifts a chat item in the first time it is built.
+class _Appear extends StatelessWidget {
+  const _Appear({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+      builder: (context, v, child) => Opacity(
+        opacity: v,
+        child: Transform.translate(
+            offset: Offset(0, 8 * (1 - v)), child: child),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// The header at the top of the conversation: what the chef does and what
+/// it costs.
+class _Intro extends StatelessWidget {
+  const _Intro();
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 18, 8, 26),
+      child: Column(
+        children: [
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [luma.accent, luma.accent.withValues(alpha: 0.65)],
+              ),
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [
+                BoxShadow(
+                  color: luma.accent.withValues(alpha: 0.35),
+                  blurRadius: 22,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Icon(Icons.restaurant_menu_rounded,
+                size: 28, color: luma.onAccent),
+          ),
+          const SizedBox(height: 14),
+          Text(t.mealChefIntroTitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  color: luma.textPrimary,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Text(t.mealChefIntroBody,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: luma.textSecondary, fontSize: 13, height: 1.45)),
           ),
         ],
       ),
@@ -609,8 +829,14 @@ class _MealChefPageState extends State<MealChefPage> {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.msg});
+  const _Bubble({required this.msg, this.showAvatar = true, this.tight = false});
   final _Msg msg;
+
+  /// Only the last of several bot messages in a row carries the avatar.
+  final bool showAvatar;
+
+  /// Pulls the next bubble of the same run closer.
+  final bool tight;
 
   @override
   Widget build(BuildContext context) {
@@ -626,10 +852,10 @@ class _Bubble extends StatelessWidget {
                 ? luma.danger.withValues(alpha: 0.1)
                 : luma.surface),
         borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(14),
-          topRight: const Radius.circular(14),
-          bottomLeft: Radius.circular(user ? 14 : 4),
-          bottomRight: Radius.circular(user ? 4 : 14),
+          topLeft: const Radius.circular(16),
+          topRight: const Radius.circular(16),
+          bottomLeft: Radius.circular(user || !showAvatar ? 16 : 5),
+          bottomRight: Radius.circular(user ? 5 : 16),
         ),
         border: user
             ? null
@@ -638,22 +864,41 @@ class _Bubble extends StatelessWidget {
                     ? luma.danger.withValues(alpha: 0.4)
                     : luma.border),
       ),
-      child: SelectableText(msg.text,
-          style: TextStyle(
-              color: user
-                  ? luma.onAccent
-                  : (msg.error ? luma.danger : luma.textPrimary),
-              fontSize: 14,
-              height: 1.35)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (msg.error) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(Icons.error_outline_rounded,
+                  size: 16, color: luma.danger),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Flexible(
+            child: SelectableText(msg.text,
+                style: TextStyle(
+                    color: user
+                        ? luma.onAccent
+                        : (msg.error ? luma.danger : luma.textPrimary),
+                    fontSize: 14,
+                    height: 1.4)),
+          ),
+        ],
+      ),
     );
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.only(bottom: tight ? 4 : 12, left: user ? 48 : 0),
       child: Row(
         mainAxisAlignment:
             user ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          if (!user) ...[const _ChefAvatar(), const SizedBox(width: 8)],
+          if (!user) ...[
+            showAvatar ? const _ChefAvatar() : const SizedBox(width: 30),
+            const SizedBox(width: 10),
+          ],
           Flexible(child: bubble),
         ],
       ),
@@ -671,57 +916,107 @@ class _ChefAvatar extends StatelessWidget {
       width: 30,
       height: 30,
       decoration: BoxDecoration(
-        color: luma.accentSubtle,
-        borderRadius: BorderRadius.circular(9),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [luma.accent, luma.accent.withValues(alpha: 0.65)],
+        ),
+        borderRadius: BorderRadius.circular(10),
       ),
-      child: Icon(Icons.auto_awesome_rounded, size: 16, color: luma.accent),
+      child: Icon(Icons.auto_awesome_rounded, size: 15, color: luma.onAccent),
     );
   }
 }
 
-class _TypingBubble extends StatelessWidget {
+/// Three pulsing dots and what the chef is busy with.
+class _TypingBubble extends StatefulWidget {
   const _TypingBubble({required this.label});
   final String label;
+
+  @override
+  State<_TypingBubble> createState() => _TypingBubbleState();
+}
+
+class _TypingBubbleState extends State<_TypingBubble>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           const _ChefAvatar(),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: luma.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: luma.border),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(
-                      strokeWidth: 2, color: luma.accent),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              decoration: BoxDecoration(
+                color: luma.surface,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(16),
+                  topRight: Radius.circular(16),
+                  bottomLeft: Radius.circular(5),
+                  bottomRight: Radius.circular(16),
                 ),
-                const SizedBox(width: 10),
-                Text(label,
-                    style:
-                        TextStyle(color: luma.textSecondary, fontSize: 13)),
-              ],
+                border: Border.all(color: luma.border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedBuilder(
+                    animation: _pulse,
+                    builder: (context, _) => Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (var i = 0; i < 3; i++) _dot(luma, i),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(widget.label,
+                        style: TextStyle(
+                            color: luma.textSecondary, fontSize: 13)),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
       ),
     );
   }
+
+  Widget _dot(LumaPalette luma, int i) {
+    final phase = (_pulse.value - i * 0.18) % 1.0;
+    final lift = phase < 0.5 ? math.sin(phase * 2 * math.pi) : 0.0;
+    return Container(
+      width: 6,
+      height: 6,
+      margin: EdgeInsets.only(right: i == 2 ? 0 : 4, bottom: 3 * lift),
+      decoration: BoxDecoration(
+        color: luma.accent.withValues(alpha: 0.4 + 0.6 * lift),
+        shape: BoxShape.circle,
+      ),
+    );
+  }
 }
 
-class _Chip extends StatelessWidget {
+class _Chip extends StatefulWidget {
   const _Chip({
     required this.label,
     required this.onTap,
@@ -737,40 +1032,58 @@ class _Chip extends StatelessWidget {
   final IconData? icon;
 
   @override
+  State<_Chip> createState() => _ChipState();
+}
+
+class _ChipState extends State<_Chip> {
+  bool _hover = false;
+
+  @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    final enabled = onTap != null;
-    final filled = primary || selected;
+    final enabled = widget.onTap != null;
+    final primary = widget.primary;
+    final selected = widget.selected;
     final fg = !enabled
         ? luma.textMuted
-        : (primary ? luma.onAccent : (selected ? luma.accent : luma.textPrimary));
+        : (primary
+            ? luma.onAccent
+            : (selected ? luma.accent : luma.textPrimary));
+    final bg = !enabled
+        ? luma.surface
+        : (primary
+            ? (_hover ? luma.accentHover : luma.accent)
+            : (selected
+                ? luma.accentSubtle
+                : (_hover ? luma.surfaceHover : luma.surface)));
+    final border = !enabled
+        ? luma.border
+        : (primary || selected
+            ? luma.accent
+            : (_hover ? luma.accent.withValues(alpha: 0.5) : luma.border));
+    final icon = selected && !primary ? Icons.check_rounded : widget.icon;
     return MouseRegion(
       cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: BoxDecoration(
-            color: !enabled
-                ? luma.surface
-                : (primary
-                    ? luma.accent
-                    : (selected ? luma.accentSubtle : luma.surface)),
+            color: bg,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-                color: filled && enabled ? luma.accent : luma.border),
+            border: Border.all(color: border),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (selected && !primary) ...[
-                Icon(Icons.check_rounded, size: 15, color: fg),
-                const SizedBox(width: 5),
-              ] else if (icon != null) ...[
+              if (icon != null) ...[
                 Icon(icon, size: 15, color: fg),
-                const SizedBox(width: 5),
+                const SizedBox(width: 6),
               ],
-              Text(label,
+              Text(widget.label,
                   style: TextStyle(
                       color: fg, fontSize: 13, fontWeight: FontWeight.w600)),
             ],
@@ -791,119 +1104,197 @@ class _MealCard extends StatelessWidget {
     final t = L.of(context);
     final color = recipeCategoryColor(meal.category, luma);
     return Container(
-      margin: const EdgeInsets.only(bottom: 12, left: 38),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 14, left: 40),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: luma.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: luma.border),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(meal.title,
-              style: TextStyle(
-                  color: luma.textPrimary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800)),
-          if (meal.description.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(meal.description,
-                style: TextStyle(
-                    color: luma.textSecondary, fontSize: 13, height: 1.35)),
-          ],
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              _pill(luma, localizedRecipeCategory(t, meal.category), color),
-              if (meal.totalMinutes > 0)
-                _pill(luma, formatRecipeTime(meal.totalMinutes, t),
-                    luma.textSecondary,
-                    icon: Icons.schedule_rounded),
-              _pill(luma, t.recipeServingsCount(meal.servings),
-                  luma.textSecondary,
-                  icon: Icons.people_alt_outlined),
-            ],
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  color.withValues(alpha: 0.16),
+                  color.withValues(alpha: 0),
+                ],
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LumaIconBadge(
+                    icon: recipeCategoryIcon(meal.category),
+                    color: color,
+                    size: 46),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(meal.title,
+                          style: TextStyle(
+                              color: luma.textPrimary,
+                              fontSize: 18,
+                              height: 1.25,
+                              fontWeight: FontWeight.w800)),
+                      if (meal.description.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(meal.description,
+                            style: TextStyle(
+                                color: luma.textSecondary,
+                                fontSize: 13,
+                                height: 1.4)),
+                      ],
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          _pill(luma, localizedRecipeCategory(t, meal.category),
+                              color),
+                          if (meal.totalMinutes > 0)
+                            _pill(luma, formatRecipeTime(meal.totalMinutes, t),
+                                luma.textSecondary,
+                                icon: Icons.schedule_rounded),
+                          _pill(luma, t.recipeServingsCount(meal.servings),
+                              luma.textSecondary,
+                              icon: Icons.people_alt_outlined),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-          if (meal.allergyNote.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: luma.warning.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-                border:
-                    Border.all(color: luma.warning.withValues(alpha: 0.35)),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.health_and_safety_outlined,
-                      size: 16, color: luma.warning),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(meal.allergyNote,
-                        style: TextStyle(
-                            color: luma.textPrimary,
-                            fontSize: 12.5,
-                            height: 1.35)),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 14),
-          _heading(luma, t.mealChefIngredients),
-          const SizedBox(height: 6),
-          for (final i in meal.ingredients) _ingredientRow(luma, t, i),
-          const SizedBox(height: 12),
-          _heading(luma, t.mealChefSteps),
-          const SizedBox(height: 6),
-          for (final (index, step) in meal.steps.indexed)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (meal.allergyNote.isNotEmpty) ...[
                   Container(
-                    width: 22,
-                    height: 22,
-                    alignment: Alignment.center,
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: luma.accentSubtle,
-                      borderRadius: BorderRadius.circular(7),
+                      color: luma.warning.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                          color: luma.warning.withValues(alpha: 0.35)),
                     ),
-                    child: Text('${index + 1}',
-                        style: TextStyle(
-                            color: luma.accent,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800)),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.health_and_safety_outlined,
+                            size: 16, color: luma.warning),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(meal.allergyNote,
+                              style: TextStyle(
+                                  color: luma.textPrimary,
+                                  fontSize: 12.5,
+                                  height: 1.35)),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(step,
-                        style: TextStyle(
-                            color: luma.textPrimary,
-                            fontSize: 13.5,
-                            height: 1.4)),
-                  ),
+                  const SizedBox(height: 14),
                 ],
-              ),
+                _heading(luma, t.mealChefIngredients, meal.ingredients.length),
+                const SizedBox(height: 8),
+                LayoutBuilder(builder: (context, constraints) {
+                  final rows = [
+                    for (final i in meal.ingredients) _ingredientRow(luma, t, i),
+                  ];
+                  if (constraints.maxWidth < 500) {
+                    return Column(children: rows);
+                  }
+                  final half = (constraints.maxWidth - 20) / 2;
+                  return Wrap(
+                    spacing: 20,
+                    children: [
+                      for (final r in rows) SizedBox(width: half, child: r),
+                    ],
+                  );
+                }),
+                const SizedBox(height: 10),
+                Divider(height: 1, color: luma.border),
+                const SizedBox(height: 14),
+                _heading(luma, t.mealChefSteps, meal.steps.length),
+                const SizedBox(height: 10),
+                for (final (index, step) in meal.steps.indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 24,
+                          height: 24,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: luma.accentSubtle,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text('${index + 1}',
+                              style: TextStyle(
+                                  color: luma.accent,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800)),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(step,
+                                style: TextStyle(
+                                    color: luma.textPrimary,
+                                    fontSize: 13.5,
+                                    height: 1.45)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _heading(LumaPalette luma, String text) => Text(text.toUpperCase(),
-      style: TextStyle(
-          color: luma.textMuted,
-          fontSize: 11,
-          letterSpacing: 0.8,
-          fontWeight: FontWeight.w800));
+  Widget _heading(LumaPalette luma, String text, int count) => Row(
+        children: [
+          Text(text.toUpperCase(),
+              style: TextStyle(
+                  color: luma.textMuted,
+                  fontSize: 11,
+                  letterSpacing: 0.8,
+                  fontWeight: FontWeight.w800)),
+          const SizedBox(width: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            decoration: BoxDecoration(
+              color: luma.background,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: luma.border),
+            ),
+            child: Text('$count',
+                style: TextStyle(
+                    color: luma.textSecondary,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700)),
+          ),
+        ],
+      );
 
   Widget _pill(LumaPalette luma, String text, Color color, {IconData? icon}) =>
       Container(
@@ -930,12 +1321,12 @@ class _MealCard extends StatelessWidget {
     final unit = i.unit.isEmpty ? '' : localizedRecipeUnit(t, i.unit);
     final quantity = [i.amount, unit].where((s) => s.isNotEmpty).join(' ');
     return Padding(
-      padding: const EdgeInsets.only(bottom: 5),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           Container(
-            width: 5,
-            height: 5,
+            width: 6,
+            height: 6,
             decoration: BoxDecoration(
               color: i.pantry ? luma.textMuted : luma.accent,
               shape: BoxShape.circle,
@@ -952,6 +1343,8 @@ class _MealCard extends StatelessWidget {
           ],
           Expanded(
             child: Text(i.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                     color: i.pantry ? luma.textSecondary : luma.textPrimary,
                     fontSize: 13.5)),

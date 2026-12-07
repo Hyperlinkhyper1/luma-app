@@ -14760,6 +14760,12 @@ class LFr extends L {
       'Le test de la cathédrale nécessite un ordinateur Windows. La prise en charge mobile et Linux arrive bientôt.';
 
   @override
+  String get aiCathedralViewOutside => 'Extérieur';
+
+  @override
+  String get aiCathedralViewInside => 'Intérieur';
+
+  @override
   String get aiCruiseTitle => 'Test du paquebot';
 
   @override
@@ -20354,6 +20360,103 @@ class LFr extends L {
 
   @override
   String get groceriesSale => 'Promo';
+
+  @override
+  String get groceriesBudget => 'Budget';
+
+  @override
+  String get groceriesLinkPot => 'Lier une cagnotte';
+
+  @override
+  String get groceriesLinkPotHint =>
+      'Liez une cagnotte de Finances pour donner à cette liste un budget hebdomadaire ou mensuel.';
+
+  @override
+  String get groceriesBudgetDialogTitle => 'Cagnotte et budget';
+
+  @override
+  String get groceriesBudgetPot => 'Cagnotte';
+
+  @override
+  String get groceriesBudgetAmount => 'Montant du budget';
+
+  @override
+  String get groceriesBudgetPerWeek => 'Par semaine';
+
+  @override
+  String get groceriesBudgetPerMonth => 'Par mois';
+
+  @override
+  String get groceriesBudgetNoPots =>
+      'Vous n\'avez pas encore de cagnotte. Créez-en une d\'abord dans Finances → Cagnottes.';
+
+  @override
+  String get groceriesBudgetUnlink => 'Délier';
+
+  @override
+  String groceriesBudgetAmountWeek(String amount) {
+    return '$amount par semaine';
+  }
+
+  @override
+  String groceriesBudgetAmountMonth(String amount) {
+    return '$amount par mois';
+  }
+
+  @override
+  String groceriesBudgetShortWeek(String amount) {
+    return '$amount/sem.';
+  }
+
+  @override
+  String groceriesBudgetShortMonth(String amount) {
+    return '$amount/mois';
+  }
+
+  @override
+  String get groceriesBudgetSpentWeek => 'Dépensé cette semaine';
+
+  @override
+  String get groceriesBudgetSpentMonth => 'Dépensé ce mois-ci';
+
+  @override
+  String get groceriesBudgetThisList => 'Cette liste';
+
+  @override
+  String get groceriesBudgetLeftAfter => 'Reste après cette liste';
+
+  @override
+  String get groceriesBudgetOverLabel => 'Dépassement de';
+
+  @override
+  String groceriesBudgetInPot(String pot, String amount) {
+    return 'Dans $pot : $amount';
+  }
+
+  @override
+  String get groceriesBudgetPotMissing =>
+      'La cagnotte liée n\'existe plus. Choisissez-en une autre.';
+
+  @override
+  String get groceriesBudgetBook => 'Payer avec la cagnotte';
+
+  @override
+  String groceriesBudgetBookTitle(String amount, String pot) {
+    return 'Payer $amount avec $pot ?';
+  }
+
+  @override
+  String get groceriesBudgetBookBody =>
+      'Le total de la liste est enregistré comme dépense dans Finances, payée avec la cagnotte, et compte dans le budget de la période.';
+
+  @override
+  String groceriesBudgetBooked(String amount, String pot) {
+    return '$amount payé avec $pot';
+  }
+
+  @override
+  String get groceriesBudgetInvalidAmount =>
+      'Saisissez un montant supérieur à zéro.';
 
   @override
   String get mlTabCreatureLab => 'Laboratoire de créatures';
@@ -31452,7 +31555,24 @@ class LFr extends L {
 
   @override
   String get financeImportIntro =>
-      'Sélectionnez votre banque et un relevé exporté. Vérifiez les transactions avant de les ajouter.';
+      'Sélectionnez votre banque et un relevé exporté.';
+
+  @override
+  String get financeImportStart => 'Importer les transactions';
+
+  @override
+  String get financeImportComplete => 'Importation terminée';
+
+  @override
+  String financeImportAutomaticHelp(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transactions trouvées.',
+      one: '1 transaction trouvée.',
+    );
+    return '$_temp0 Les affectations aux enveloppes sont enregistrées automatiquement à partir de 75 % de confiance. Vous vérifierez ensuite les affectations incertaines et les correspondances possibles.';
+  }
 
   @override
   String financeImportWrongFileType(String fileType, String bank) {
@@ -44432,6 +44552,58 @@ class LFr extends L {
   @override
   String get mealChefUnreachable =>
       'Impossible de joindre le chef. Vérifiez votre connexion et réessayez.';
+
+  @override
+  String recipePlannedCount(int planned, int total) {
+    return '$planned jours sur $total planifiés';
+  }
+
+  @override
+  String recipeMealsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count repas',
+      one: '1 repas',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recipePlanDayWithAi => 'Planifier ce jour avec l’IA';
+
+  @override
+  String get mealChefIntroTitle => 'Qu’est-ce qu’on mange ?';
+
+  @override
+  String get mealChefIntroBody =>
+      'Répondez à quelques questions rapides — c’est gratuit. Seule la préparation du repas utilise votre limite d’IA.';
+
+  @override
+  String mealChefStepOf(int current, int total) {
+    return 'Étape $current sur $total';
+  }
+
+  @override
+  String get mealChefStepAllergies => 'Allergies';
+
+  @override
+  String get mealChefStepPeople => 'Personnes';
+
+  @override
+  String get mealChefStepDeals => 'Promos';
+
+  @override
+  String get mealChefStepStores => 'Magasins';
+
+  @override
+  String get mealChefStepNotes => 'Remarques';
+
+  @override
+  String get mealChefStepMeal => 'Votre repas';
+
+  @override
+  String get mealChefPickAbove => 'Choisissez une option ci-dessus';
 
   @override
   String get pluginNameWiki => 'Wiki';

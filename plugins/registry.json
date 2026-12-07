@@ -1256,6 +1256,146 @@
           "description": "像 Outlook 一样收发邮件：文件夹、邮件列表和阅读窗格并排显示。每台设备都要单独登录你的邮件服务商，密码只保存在该设备上。没有 JavaScript，没有跟踪图片，也不经过 luma。"
         }
       }
+    },
+    {
+      "id": "free-sketch",
+      "name": "Free Sketch",
+      "description": "A full painting studio. 37 pressure-sensitive brushes on layers with blend modes, clipping masks and alpha lock — exported to PNG, JPEG, Photoshop PSD or OpenRaster.",
+      "icon": "brush",
+      "category": "Creativity",
+      "tags": ["Creativity", "Drawing", "Art"],
+      "free": true,
+      "version": "1.0.0",
+      "i18n": {
+        "nl": {
+          "name": "Vrij schetsen",
+          "description": "Een volwaardige schildersstudio. 37 drukgevoelige penselen op lagen met mengmodi, uitknipmaskers en alfavergrendeling, geëxporteerd naar PNG, JPEG, Photoshop PSD of OpenRaster."
+        },
+        "fr": {
+          "name": "Croquis libre",
+          "description": "Un véritable studio de peinture. 37 pinceaux sensibles à la pression, sur des calques avec modes de fusion, masques d'écrêtage et verrouillage alpha, exportés en PNG, JPEG, Photoshop PSD ou OpenRaster."
+        },
+        "es": {
+          "name": "Boceto libre",
+          "description": "Un estudio de pintura completo. 37 pinceles sensibles a la presión en capas con modos de fusión, máscaras de recorte y bloqueo alfa, exportados a PNG, JPEG, Photoshop PSD u OpenRaster."
+        },
+        "zh": {
+          "name": "自由速写",
+          "description": "完整的绘画工作室。37 种压感画笔，支持图层、混合模式、剪贴蒙版和保留透明度，可导出为 PNG、JPEG、Photoshop PSD 或 OpenRaster。"
+        }
+      }
+    },
+    {
+      "id": "machine-learning",
+      "name": "Machine Learning",
+      "description": "Draw a shape and watch it teach itself to walk 50 metres. Nothing to set up, nothing leaves your device.",
+      "icon": "psychology",
+      "category": "Utility",
+      "tags": ["Utility", "Data"],
+      "free": true,
+      "version": "1.0.0",
+      "i18n": {
+        "nl": {
+          "name": "Machine learning",
+          "description": "Teken een vorm en kijk hoe die zichzelf leert 50 meter lopen. Niets in te stellen, niets verlaat je apparaat."
+        },
+        "fr": {
+          "name": "Apprentissage automatique",
+          "description": "Dessinez une forme et regardez-la apprendre seule à marcher 50 mètres. Rien à configurer, rien ne quitte votre appareil."
+        },
+        "es": {
+          "name": "Aprendizaje automático",
+          "description": "Dibuja una forma y mírala aprender sola a caminar 50 metros. Sin nada que configurar, nada sale de tu dispositivo."
+        },
+        "zh": {
+          "name": "机器学习",
+          "description": "画一个形状，看它自学走完 50 米。无需任何设置，数据也不会离开你的设备。"
+        }
+      }
+    },
+    {
+      "id": "mind-map",
+      "name": "Mind Map",
+      "description": "Get the mess out of your head. Start in the middle, hit Tab for a new branch, Enter for the next thought. No dragging boxes around.",
+      "icon": "hub",
+      "category": "Productivity",
+      "tags": ["Productivity", "Notes"],
+      "free": true,
+      "version": "1.0.0",
+      "i18n": {
+        "nl": {
+          "name": "Mindmap",
+          "description": "Haal de rommel uit je hoofd. Begin in het midden, druk op Tab voor een nieuwe tak en op Enter voor de volgende gedachte. Geen vakjes meer over het scherm slepen."
+        },
+        "fr": {
+          "name": "Carte mentale",
+          "description": "Videz votre tête. Partez du centre, Tab pour une nouvelle branche, Entrée pour l'idée suivante. Pas besoin de faire glisser des cadres."
+        },
+        "es": {
+          "name": "Mapa mental",
+          "description": "Saca el lío de tu cabeza. Empieza en el centro, pulsa Tab para una nueva rama y Enter para la siguiente idea. Nada de arrastrar cuadros."
+        },
+        "zh": {
+          "name": "思维导图",
+          "description": "把脑子里的乱麻理出来。从中心开始，按 Tab 新建分支，按 Enter 写下下一个想法。无需拖动方框。"
+        }
+      }
+    },
+    {
+      "id": "small-games",
+      "name": "Small Games",
+      "description": "Play BINGO, card games, Mine Field, Snake, Memory Match, and Four in a Row.",
+      "icon": "sports_esports",
+      "category": "Games",
+      "tags": ["Games", "BINGO", "Card Games"],
+      "free": true,
+      "version": "1.2.0",
+      "i18n": {
+        "nl": {
+          "name": "Kleine spellen",
+          "description": "Speel BINGO, kaartspellen, Mijnenveld, Slang, Memory en Vier op een rij."
+        },
+        "fr": {
+          "name": "Petits jeux",
+          "description": "Jouez au BINGO, aux jeux de cartes, au Champ de mines, au Serpent, à Mémoire et à Quatre à la suite."
+        },
+        "es": {
+          "name": "Juegos pequeños",
+          "description": "Juega al BINGO, a juegos de cartas, a Campo minado, Serpiente, Memoria y Cuatro en raya."
+        },
+        "zh": {
+          "name": "小游戏",
+          "description": "玩 BINGO、纸牌游戏、雷区、贪吃蛇、记忆配对和四子连珠。"
+        }
+      }
+    },
+    {
+      "id": "smart-home",
+      "name": "Smart Home",
+      "description": "Control IKEA smart lamps and save one-tap lighting presets through a DIRIGERA hub on your home network.",
+      "icon": "lightbulb",
+      "category": "Utility",
+      "tags": ["Utility", "Home"],
+      "free": true,
+      "version": "1.0.0",
+      "i18n": {
+        "nl": {
+          "name": "Slimme woning",
+          "description": "Bedien IKEA-slimme lampen en bewaar verlichtingspresets die je met één tik activeert, via een DIRIGERA-hub op je thuisnetwerk."
+        },
+        "fr": {
+          "name": "Maison connectée",
+          "description": "Contrôlez les lampes connectées IKEA et enregistrez des préréglages d'éclairage à un seul geste, via un hub DIRIGERA sur votre réseau domestique."
+        },
+        "es": {
+          "name": "Casa inteligente",
+          "description": "Controla las lámparas inteligentes de IKEA y guarda ajustes de iluminación de un toque a través de un hub DIRIGERA en tu red doméstica."
+        },
+        "zh": {
+          "name": "智能家居",
+          "description": "通过家庭网络中的 DIRIGERA 网关控制宜家智能灯，并保存一键照明预设。"
+        }
+      }
     }
   ]
 }

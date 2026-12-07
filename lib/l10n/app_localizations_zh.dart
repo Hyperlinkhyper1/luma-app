@@ -13766,6 +13766,12 @@ class LZh extends L {
       '大教堂测试需要 Windows 桌面版。移动端和 Linux 支持即将推出。';
 
   @override
+  String get aiCathedralViewOutside => '外部';
+
+  @override
+  String get aiCathedralViewInside => '内部';
+
+  @override
   String get aiCruiseTitle => '游轮测试';
 
   @override
@@ -19092,6 +19098,98 @@ class LZh extends L {
 
   @override
   String get groceriesSale => '促销';
+
+  @override
+  String get groceriesBudget => '预算';
+
+  @override
+  String get groceriesLinkPot => '关联存钱罐';
+
+  @override
+  String get groceriesLinkPotHint => '关联一个财务存钱罐，为此清单设置每周或每月预算。';
+
+  @override
+  String get groceriesBudgetDialogTitle => '存钱罐与预算';
+
+  @override
+  String get groceriesBudgetPot => '存钱罐';
+
+  @override
+  String get groceriesBudgetAmount => '预算金额';
+
+  @override
+  String get groceriesBudgetPerWeek => '每周';
+
+  @override
+  String get groceriesBudgetPerMonth => '每月';
+
+  @override
+  String get groceriesBudgetNoPots => '你还没有存钱罐。请先在 财务 → 存钱罐 中创建一个。';
+
+  @override
+  String get groceriesBudgetUnlink => '取消关联';
+
+  @override
+  String groceriesBudgetAmountWeek(String amount) {
+    return '每周 $amount';
+  }
+
+  @override
+  String groceriesBudgetAmountMonth(String amount) {
+    return '每月 $amount';
+  }
+
+  @override
+  String groceriesBudgetShortWeek(String amount) {
+    return '$amount/周';
+  }
+
+  @override
+  String groceriesBudgetShortMonth(String amount) {
+    return '$amount/月';
+  }
+
+  @override
+  String get groceriesBudgetSpentWeek => '本周已花费';
+
+  @override
+  String get groceriesBudgetSpentMonth => '本月已花费';
+
+  @override
+  String get groceriesBudgetThisList => '此清单';
+
+  @override
+  String get groceriesBudgetLeftAfter => '购买此清单后剩余';
+
+  @override
+  String get groceriesBudgetOverLabel => '超出预算';
+
+  @override
+  String groceriesBudgetInPot(String pot, String amount) {
+    return '$pot 中：$amount';
+  }
+
+  @override
+  String get groceriesBudgetPotMissing => '关联的存钱罐已不存在，请另选一个。';
+
+  @override
+  String get groceriesBudgetBook => '从存钱罐支付';
+
+  @override
+  String groceriesBudgetBookTitle(String amount, String pot) {
+    return '从 $pot 支付 $amount？';
+  }
+
+  @override
+  String get groceriesBudgetBookBody => '这会将清单总额记为财务中的一笔支出（从存钱罐支付），并计入本期预算。';
+
+  @override
+  String groceriesBudgetBooked(String amount, String pot) {
+    return '已从 $pot 支付 $amount';
+  }
+
+  @override
+  String get groceriesBudgetInvalidAmount => '请输入大于零的金额。';
 
   @override
   String get mlTabCreatureLab => '生物实验室';
@@ -29517,7 +29615,18 @@ class LZh extends L {
   String get financeImportTitle => '导入数据';
 
   @override
-  String get financeImportIntro => '选择您的银行和导出的对账单。添加前请先检查交易。';
+  String get financeImportIntro => '选择您的银行和导出的对账单。';
+
+  @override
+  String get financeImportStart => '导入交易';
+
+  @override
+  String get financeImportComplete => '导入完成';
+
+  @override
+  String financeImportAutomaticHelp(int count) {
+    return '找到 $count 笔交易。置信度达到 75% 的资金罐分配将自动保存。之后请检查不确定的分配和可能匹配的付款。';
+  }
 
   @override
   String financeImportWrongFileType(String fileType, String bank) {
@@ -41810,6 +41919,56 @@ class LZh extends L {
 
   @override
   String get mealChefUnreachable => '无法连接到大厨。请检查网络连接后重试。';
+
+  @override
+  String recipePlannedCount(int planned, int total) {
+    return '已计划 $planned/$total 天';
+  }
+
+  @override
+  String recipeMealsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 餐',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recipePlanDayWithAi => '用 AI 规划这一天';
+
+  @override
+  String get mealChefIntroTitle => '今天吃什么？';
+
+  @override
+  String get mealChefIntroBody => '回答几个简单的问题——这部分免费。只有生成餐食才会消耗你的 AI 额度。';
+
+  @override
+  String mealChefStepOf(int current, int total) {
+    return '第 $current 步，共 $total 步';
+  }
+
+  @override
+  String get mealChefStepAllergies => '过敏';
+
+  @override
+  String get mealChefStepPeople => '人数';
+
+  @override
+  String get mealChefStepDeals => '优惠';
+
+  @override
+  String get mealChefStepStores => '超市';
+
+  @override
+  String get mealChefStepNotes => '备注';
+
+  @override
+  String get mealChefStepMeal => '你的餐食';
+
+  @override
+  String get mealChefPickAbove => '请在上方选择一个选项';
 
   @override
   String get pluginNameWiki => 'Wiki';

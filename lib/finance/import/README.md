@@ -1,8 +1,11 @@
 # Bank statement imports
 
-Finance → Transactions → Import data opens the bank picker, reads the selected
-local file, and passes entries to the existing review dialog. Each entry is saved
-only when the user chooses **Add & next**. No banking API or PSD2 provider is used.
+Finance → Transactions → Import data opens the bank picker and reads the selected
+local file. After the user chooses **Import transactions**, a local decision model
+looks for pot names in the notes, consistent past assignments, and matching
+spending categories. It saves credits and debits with confidence scores of 75%
+or higher and sends uncertain assignments or possible payment matches to review.
+Statement notes stay on the device.
 
 | Bank | Supported transaction export |
 | --- | --- |

@@ -7,6 +7,8 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../theme/luma_theme.dart';
 import 'groceries_repository.dart';
 import 'groceries_scope.dart';
+import 'grocery_budget.dart';
+import 'grocery_budget_ui.dart';
 import 'market_style.dart';
 
 String _euro(double amount) => '€${amount.toStringAsFixed(2)}';
@@ -52,6 +54,7 @@ class GroceryListDetailPage extends StatelessWidget {
     final t = L.of(context);
     final phone = context.isPhoneWidth;
     final side = phone ? 12.0 : 24.0;
+    final finance = groceryFinanceOf(context);
 
     return StreamData<List<GroceryListItemRecord>>(
       stream: itemsStream,
@@ -101,6 +104,21 @@ class GroceryListDetailPage extends StatelessWidget {
                               onShare: () =>
                                   _shareOnWhatsApp(context, name, groups),
                             ),
+                            if (finance != null) ...[
+                              const SizedBox(height: 12),
+                              GroceryBudgetCard(
+                                listId: listId,
+                                listName: name,
+                                listCents: euroToCents(
+                                  groups.fold<double>(
+                                    0,
+                                    (sum, g) => sum + g.subtotal,
+                                  ),
+                                ),
+                                repo: repo,
+                                finance: finance,
+                              ),
+                            ],
                             const SizedBox(height: 16),
                             for (final group in groups) ...[
                               _MarketSection(

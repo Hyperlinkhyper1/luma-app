@@ -3,6 +3,7 @@
 import '../../../../storage/storage_guard.dart';
 import 'data/groceries_database.dart';
 import 'groceries_api.dart';
+import 'grocery_budget.dart';
 
 /// A shopping list with its item count and running total pre-aggregated, so
 /// the overview page doesn't need to load every item to show a summary.
@@ -15,7 +16,11 @@ class GroceryListRecord {
     required this.itemCount,
     required this.total,
     this.markets = const [],
+    this.budget,
   });
+
+  /// The Finance pot and per-period cap this list is linked to, if any.
+  final GroceryBudget? budget;
 
   final int id;
   final String name;
@@ -80,7 +85,9 @@ class GroceriesRepository {
       'SELECT gl.id AS id, gl.name AS name, gl.created_at AS created_at, '
       'gl.updated_at AS updated_at, COUNT(gli.id) AS item_count, '
       'COALESCE(SUM(gli.price * gli.quantity), 0) AS total, '
-      'GROUP_CONCAT(DISTINCT gli.market) AS markets '
+      'GROUP_CONCAT(DISTINCT gli.market) AS markets, '
+      'gl.pot_id AS pot_id, gl.budget_cents AS budget_cents, '
+      'gl.budget_period AS budget_period '
       'FROM grocery_lists gl '
       'LEFT JOIN grocery_list_items gli ON gli.list_id = gl.id '
       'GROUP BY gl.id '
@@ -97,6 +104,11 @@ class GroceriesRepository {
                     itemCount: row.read<int>('item_count'),
                     total: row.read<double>('total'),
                     markets: _splitMarkets(row.readNullable<String>('markets')),
+                    budget: GroceryBudget.fromColumns(
+                      row.readNullable<int>('pot_id'),
+                      row.readNullable<int>('budget_cents'),
+                      row.readNullable<String>('budget_period'),
+                    ),
                   ))
               .toList(growable: false),
         );
@@ -107,6 +119,33 @@ class GroceriesRepository {
   Stream<String?> watchListName(int id) {
     final query = _db.select(_db.groceryLists)..where((t) => t.id.equals(id));
     return query.watchSingleOrNull().map((row) => row?.name);
+  }
+
+  /// Streams the list's pot link and budget, null while it has none.
+  Stream<GroceryBudget?> watchBudget(int id) {
+    final query = _db.select(_db.groceryLists)..where((t) => t.id.equals(id));
+    return query.watchSingleOrNull().map(
+          (row) => row == null
+              ? null
+              : GroceryBudget.fromColumns(
+                  row.potId,
+                  row.budgetCents,
+                  row.budgetPeriod,
+                ),
+        );
+  }
+
+  /// Links the list to a Finance pot with a budget per period, or unlinks
+  /// it when [budget] is null.
+  Future<void> setBudget(int id, GroceryBudget? budget) {
+    return (_db.update(_db.groceryLists)..where((t) => t.id.equals(id))).write(
+      GroceryListsCompanion(
+        potId: Value(budget?.potId),
+        budgetCents: Value(budget?.budgetCents),
+        budgetPeriod: Value(budget?.period.name),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
   }
 
   Future<int> createList(String name) async {

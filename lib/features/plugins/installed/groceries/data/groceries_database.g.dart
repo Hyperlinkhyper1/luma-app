@@ -59,8 +59,47 @@ class $GroceryListsTable extends GroceryLists
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _potIdMeta = const VerificationMeta('potId');
   @override
-  List<GeneratedColumn> get $columns => [id, name, createdAt, updatedAt];
+  late final GeneratedColumn<int> potId = GeneratedColumn<int>(
+    'pot_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _budgetCentsMeta = const VerificationMeta(
+    'budgetCents',
+  );
+  @override
+  late final GeneratedColumn<int> budgetCents = GeneratedColumn<int>(
+    'budget_cents',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _budgetPeriodMeta = const VerificationMeta(
+    'budgetPeriod',
+  );
+  @override
+  late final GeneratedColumn<String> budgetPeriod = GeneratedColumn<String>(
+    'budget_period',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    createdAt,
+    updatedAt,
+    potId,
+    budgetCents,
+    budgetPeriod,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -96,6 +135,30 @@ class $GroceryListsTable extends GroceryLists
         updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
       );
     }
+    if (data.containsKey('pot_id')) {
+      context.handle(
+        _potIdMeta,
+        potId.isAcceptableOrUnknown(data['pot_id']!, _potIdMeta),
+      );
+    }
+    if (data.containsKey('budget_cents')) {
+      context.handle(
+        _budgetCentsMeta,
+        budgetCents.isAcceptableOrUnknown(
+          data['budget_cents']!,
+          _budgetCentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('budget_period')) {
+      context.handle(
+        _budgetPeriodMeta,
+        budgetPeriod.isAcceptableOrUnknown(
+          data['budget_period']!,
+          _budgetPeriodMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -121,6 +184,18 @@ class $GroceryListsTable extends GroceryLists
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      potId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pot_id'],
+      ),
+      budgetCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}budget_cents'],
+      ),
+      budgetPeriod: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}budget_period'],
+      ),
     );
   }
 
@@ -135,11 +210,23 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
   final String name;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// Id of the Finance pot this list's shopping is paid from, or null.
+  final int? potId;
+
+  /// How much may be spent from that pot per [budgetPeriod], in cents.
+  final int? budgetCents;
+
+  /// 'week' or 'month'.
+  final String? budgetPeriod;
   const GroceryList({
     required this.id,
     required this.name,
     required this.createdAt,
     required this.updatedAt,
+    this.potId,
+    this.budgetCents,
+    this.budgetPeriod,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -148,6 +235,15 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
     map['name'] = Variable<String>(name);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || potId != null) {
+      map['pot_id'] = Variable<int>(potId);
+    }
+    if (!nullToAbsent || budgetCents != null) {
+      map['budget_cents'] = Variable<int>(budgetCents);
+    }
+    if (!nullToAbsent || budgetPeriod != null) {
+      map['budget_period'] = Variable<String>(budgetPeriod);
+    }
     return map;
   }
 
@@ -157,6 +253,15 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
       name: Value(name),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      potId: potId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(potId),
+      budgetCents: budgetCents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(budgetCents),
+      budgetPeriod: budgetPeriod == null && nullToAbsent
+          ? const Value.absent()
+          : Value(budgetPeriod),
     );
   }
 
@@ -170,6 +275,9 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
       name: serializer.fromJson<String>(json['name']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      potId: serializer.fromJson<int?>(json['potId']),
+      budgetCents: serializer.fromJson<int?>(json['budgetCents']),
+      budgetPeriod: serializer.fromJson<String?>(json['budgetPeriod']),
     );
   }
   @override
@@ -180,6 +288,9 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
       'name': serializer.toJson<String>(name),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'potId': serializer.toJson<int?>(potId),
+      'budgetCents': serializer.toJson<int?>(budgetCents),
+      'budgetPeriod': serializer.toJson<String?>(budgetPeriod),
     };
   }
 
@@ -188,11 +299,17 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
     String? name,
     DateTime? createdAt,
     DateTime? updatedAt,
+    Value<int?> potId = const Value.absent(),
+    Value<int?> budgetCents = const Value.absent(),
+    Value<String?> budgetPeriod = const Value.absent(),
   }) => GroceryList(
     id: id ?? this.id,
     name: name ?? this.name,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    potId: potId.present ? potId.value : this.potId,
+    budgetCents: budgetCents.present ? budgetCents.value : this.budgetCents,
+    budgetPeriod: budgetPeriod.present ? budgetPeriod.value : this.budgetPeriod,
   );
   GroceryList copyWithCompanion(GroceryListsCompanion data) {
     return GroceryList(
@@ -200,6 +317,13 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
       name: data.name.present ? data.name.value : this.name,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      potId: data.potId.present ? data.potId.value : this.potId,
+      budgetCents: data.budgetCents.present
+          ? data.budgetCents.value
+          : this.budgetCents,
+      budgetPeriod: data.budgetPeriod.present
+          ? data.budgetPeriod.value
+          : this.budgetPeriod,
     );
   }
 
@@ -209,13 +333,24 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('potId: $potId, ')
+          ..write('budgetCents: $budgetCents, ')
+          ..write('budgetPeriod: $budgetPeriod')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, createdAt, updatedAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    createdAt,
+    updatedAt,
+    potId,
+    budgetCents,
+    budgetPeriod,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -223,7 +358,10 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
           other.id == this.id &&
           other.name == this.name &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.potId == this.potId &&
+          other.budgetCents == this.budgetCents &&
+          other.budgetPeriod == this.budgetPeriod);
 }
 
 class GroceryListsCompanion extends UpdateCompanion<GroceryList> {
@@ -231,29 +369,44 @@ class GroceryListsCompanion extends UpdateCompanion<GroceryList> {
   final Value<String> name;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<int?> potId;
+  final Value<int?> budgetCents;
+  final Value<String?> budgetPeriod;
   const GroceryListsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.potId = const Value.absent(),
+    this.budgetCents = const Value.absent(),
+    this.budgetPeriod = const Value.absent(),
   });
   GroceryListsCompanion.insert({
     this.id = const Value.absent(),
     required String name,
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.potId = const Value.absent(),
+    this.budgetCents = const Value.absent(),
+    this.budgetPeriod = const Value.absent(),
   }) : name = Value(name);
   static Insertable<GroceryList> custom({
     Expression<int>? id,
     Expression<String>? name,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<int>? potId,
+    Expression<int>? budgetCents,
+    Expression<String>? budgetPeriod,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (potId != null) 'pot_id': potId,
+      if (budgetCents != null) 'budget_cents': budgetCents,
+      if (budgetPeriod != null) 'budget_period': budgetPeriod,
     });
   }
 
@@ -262,12 +415,18 @@ class GroceryListsCompanion extends UpdateCompanion<GroceryList> {
     Value<String>? name,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
+    Value<int?>? potId,
+    Value<int?>? budgetCents,
+    Value<String?>? budgetPeriod,
   }) {
     return GroceryListsCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      potId: potId ?? this.potId,
+      budgetCents: budgetCents ?? this.budgetCents,
+      budgetPeriod: budgetPeriod ?? this.budgetPeriod,
     );
   }
 
@@ -286,6 +445,15 @@ class GroceryListsCompanion extends UpdateCompanion<GroceryList> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (potId.present) {
+      map['pot_id'] = Variable<int>(potId.value);
+    }
+    if (budgetCents.present) {
+      map['budget_cents'] = Variable<int>(budgetCents.value);
+    }
+    if (budgetPeriod.present) {
+      map['budget_period'] = Variable<String>(budgetPeriod.value);
+    }
     return map;
   }
 
@@ -295,7 +463,10 @@ class GroceryListsCompanion extends UpdateCompanion<GroceryList> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('potId: $potId, ')
+          ..write('budgetCents: $budgetCents, ')
+          ..write('budgetPeriod: $budgetPeriod')
           ..write(')'))
         .toString();
   }
@@ -1020,6 +1191,9 @@ typedef $$GroceryListsTableCreateCompanionBuilder =
       required String name,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
+      Value<int?> potId,
+      Value<int?> budgetCents,
+      Value<String?> budgetPeriod,
     });
 typedef $$GroceryListsTableUpdateCompanionBuilder =
     GroceryListsCompanion Function({
@@ -1027,6 +1201,9 @@ typedef $$GroceryListsTableUpdateCompanionBuilder =
       Value<String> name,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
+      Value<int?> potId,
+      Value<int?> budgetCents,
+      Value<String?> budgetPeriod,
     });
 
 final class $$GroceryListsTableReferences
@@ -1085,6 +1262,21 @@ class $$GroceryListsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get potId => $composableBuilder(
+    column: $table.potId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get budgetCents => $composableBuilder(
+    column: $table.budgetCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get budgetPeriod => $composableBuilder(
+    column: $table.budgetPeriod,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> groceryListItemsRefs(
     Expression<bool> Function($$GroceryListItemsTableFilterComposer f) f,
   ) {
@@ -1139,6 +1331,21 @@ class $$GroceryListsTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get potId => $composableBuilder(
+    column: $table.potId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get budgetCents => $composableBuilder(
+    column: $table.budgetCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get budgetPeriod => $composableBuilder(
+    column: $table.budgetPeriod,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$GroceryListsTableAnnotationComposer
@@ -1161,6 +1368,19 @@ class $$GroceryListsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get potId =>
+      $composableBuilder(column: $table.potId, builder: (column) => column);
+
+  GeneratedColumn<int> get budgetCents => $composableBuilder(
+    column: $table.budgetCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get budgetPeriod => $composableBuilder(
+    column: $table.budgetPeriod,
+    builder: (column) => column,
+  );
 
   Expression<T> groceryListItemsRefs<T extends Object>(
     Expression<T> Function($$GroceryListItemsTableAnnotationComposer a) f,
@@ -1222,11 +1442,17 @@ class $$GroceryListsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<int?> potId = const Value.absent(),
+                Value<int?> budgetCents = const Value.absent(),
+                Value<String?> budgetPeriod = const Value.absent(),
               }) => GroceryListsCompanion(
                 id: id,
                 name: name,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                potId: potId,
+                budgetCents: budgetCents,
+                budgetPeriod: budgetPeriod,
               ),
           createCompanionCallback:
               ({
@@ -1234,11 +1460,17 @@ class $$GroceryListsTableTableManager
                 required String name,
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<int?> potId = const Value.absent(),
+                Value<int?> budgetCents = const Value.absent(),
+                Value<String?> budgetPeriod = const Value.absent(),
               }) => GroceryListsCompanion.insert(
                 id: id,
                 name: name,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                potId: potId,
+                budgetCents: budgetCents,
+                budgetPeriod: budgetPeriod,
               ),
           withReferenceMapper: (p0) => p0
               .map(

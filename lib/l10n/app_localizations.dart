@@ -23772,6 +23772,18 @@ abstract class L {
   /// **'The Cathedral Test requires a Windows desktop. Mobile and Linux support are coming soon.'**
   String get aiCathedralUnsupportedBody;
 
+  /// No description provided for @aiCathedralViewOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside'**
+  String get aiCathedralViewOutside;
+
+  /// No description provided for @aiCathedralViewInside.
+  ///
+  /// In en, this message translates to:
+  /// **'Inside'**
+  String get aiCathedralViewInside;
+
   /// No description provided for @aiCruiseTitle.
   ///
   /// In en, this message translates to:
@@ -32882,6 +32894,162 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sale'**
   String get groceriesSale;
+
+  /// No description provided for @groceriesBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get groceriesBudget;
+
+  /// No description provided for @groceriesLinkPot.
+  ///
+  /// In en, this message translates to:
+  /// **'Link a pot'**
+  String get groceriesLinkPot;
+
+  /// No description provided for @groceriesLinkPotHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Link a Finance pot to give this list a weekly or monthly budget.'**
+  String get groceriesLinkPotHint;
+
+  /// No description provided for @groceriesBudgetDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pot & budget'**
+  String get groceriesBudgetDialogTitle;
+
+  /// No description provided for @groceriesBudgetPot.
+  ///
+  /// In en, this message translates to:
+  /// **'Pot'**
+  String get groceriesBudgetPot;
+
+  /// No description provided for @groceriesBudgetAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget amount'**
+  String get groceriesBudgetAmount;
+
+  /// No description provided for @groceriesBudgetPerWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Per week'**
+  String get groceriesBudgetPerWeek;
+
+  /// No description provided for @groceriesBudgetPerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Per month'**
+  String get groceriesBudgetPerMonth;
+
+  /// No description provided for @groceriesBudgetNoPots.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no pots yet. Create one under Finance → Pots first.'**
+  String get groceriesBudgetNoPots;
+
+  /// No description provided for @groceriesBudgetUnlink.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get groceriesBudgetUnlink;
+
+  /// No description provided for @groceriesBudgetAmountWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} per week'**
+  String groceriesBudgetAmountWeek(String amount);
+
+  /// No description provided for @groceriesBudgetAmountMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} per month'**
+  String groceriesBudgetAmountMonth(String amount);
+
+  /// No description provided for @groceriesBudgetShortWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount}/wk'**
+  String groceriesBudgetShortWeek(String amount);
+
+  /// No description provided for @groceriesBudgetShortMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount}/mo'**
+  String groceriesBudgetShortMonth(String amount);
+
+  /// No description provided for @groceriesBudgetSpentWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent this week'**
+  String get groceriesBudgetSpentWeek;
+
+  /// No description provided for @groceriesBudgetSpentMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent this month'**
+  String get groceriesBudgetSpentMonth;
+
+  /// No description provided for @groceriesBudgetThisList.
+  ///
+  /// In en, this message translates to:
+  /// **'This list'**
+  String get groceriesBudgetThisList;
+
+  /// No description provided for @groceriesBudgetLeftAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Left after this list'**
+  String get groceriesBudgetLeftAfter;
+
+  /// No description provided for @groceriesBudgetOverLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Over budget by'**
+  String get groceriesBudgetOverLabel;
+
+  /// No description provided for @groceriesBudgetInPot.
+  ///
+  /// In en, this message translates to:
+  /// **'In {pot}: {amount}'**
+  String groceriesBudgetInPot(String pot, String amount);
+
+  /// No description provided for @groceriesBudgetPotMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The linked pot no longer exists. Pick another one.'**
+  String get groceriesBudgetPotMissing;
+
+  /// No description provided for @groceriesBudgetBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay from pot'**
+  String get groceriesBudgetBook;
+
+  /// No description provided for @groceriesBudgetBookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount} from {pot}?'**
+  String groceriesBudgetBookTitle(String amount, String pot);
+
+  /// No description provided for @groceriesBudgetBookBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This books the list\'s total as an expense in Finance, paid from the pot, and counts it toward this period\'s budget.'**
+  String get groceriesBudgetBookBody;
+
+  /// No description provided for @groceriesBudgetBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {amount} from {pot}'**
+  String groceriesBudgetBooked(String amount, String pot);
+
+  /// No description provided for @groceriesBudgetInvalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount above zero.'**
+  String get groceriesBudgetInvalidAmount;
 
   /// No description provided for @mlTabCreatureLab.
   ///
@@ -50221,8 +50389,26 @@ abstract class L {
   /// No description provided for @financeImportIntro.
   ///
   /// In en, this message translates to:
-  /// **'Select your bank and an exported statement. Review transactions before adding them.'**
+  /// **'Select your bank and an exported statement.'**
   String get financeImportIntro;
+
+  /// No description provided for @financeImportStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Import transactions'**
+  String get financeImportStart;
+
+  /// No description provided for @financeImportComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Import complete'**
+  String get financeImportComplete;
+
+  /// No description provided for @financeImportAutomaticHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 transaction found.} other{{count} transactions found.}} Pot assignments at 75% confidence or higher are saved automatically. You’ll review uncertain assignments and possible payment matches afterward.'**
+  String financeImportAutomaticHelp(int count);
 
   /// No description provided for @financeImportWrongFileType.
   ///
@@ -71872,6 +72058,84 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Couldn\'t reach the chef. Check your connection and try again.'**
   String get mealChefUnreachable;
+
+  /// No description provided for @recipePlannedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{planned} of {total} days planned'**
+  String recipePlannedCount(int planned, int total);
+
+  /// No description provided for @recipeMealsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 meal} other{{count} meals}}'**
+  String recipeMealsCount(int count);
+
+  /// No description provided for @recipePlanDayWithAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan this day with AI'**
+  String get recipePlanDayWithAi;
+
+  /// No description provided for @mealChefIntroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s for dinner?'**
+  String get mealChefIntroTitle;
+
+  /// No description provided for @mealChefIntroBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer a few quick questions — that part is free. Only cooking the meal uses your AI limit.'**
+  String get mealChefIntroBody;
+
+  /// No description provided for @mealChefStepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total}'**
+  String mealChefStepOf(int current, int total);
+
+  /// No description provided for @mealChefStepAllergies.
+  ///
+  /// In en, this message translates to:
+  /// **'Allergies'**
+  String get mealChefStepAllergies;
+
+  /// No description provided for @mealChefStepPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get mealChefStepPeople;
+
+  /// No description provided for @mealChefStepDeals.
+  ///
+  /// In en, this message translates to:
+  /// **'Deals'**
+  String get mealChefStepDeals;
+
+  /// No description provided for @mealChefStepStores.
+  ///
+  /// In en, this message translates to:
+  /// **'Stores'**
+  String get mealChefStepStores;
+
+  /// No description provided for @mealChefStepNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get mealChefStepNotes;
+
+  /// No description provided for @mealChefStepMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Your meal'**
+  String get mealChefStepMeal;
+
+  /// No description provided for @mealChefPickAbove.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an option above'**
+  String get mealChefPickAbove;
 
   /// No description provided for @pluginNameWiki.
   ///

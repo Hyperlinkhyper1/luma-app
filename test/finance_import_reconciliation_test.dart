@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/finance/data/database.dart';
 import 'package:luma/finance/finance_repository.dart';
+import 'package:luma/finance/import/import_models.dart';
 import 'package:luma/storage/storage_guard.dart';
 
 void main() {
@@ -178,6 +179,75 @@ void main() {
     expect(await repo.applyDue(DateTime(2026, 10, 5)), 0);
     expect(await repo.currentNetWorthCents(), -90000);
   });
+
+  test(
+    'batch learns from notes and defers conflicts and possible matches',
+    () async {
+      final travel = await repo.createPot(
+        name: 'Travel',
+        colorValue: 0,
+        iconCodepoint: 0,
+      );
+      final other = await repo.createPot(
+        name: 'Other',
+        colorValue: 0,
+        iconCodepoint: 0,
+      );
+      final date = DateTime(2026, 12, 1);
+      await repo.addTransaction(
+        kind: TxnKind.income,
+        amountCents: 500,
+        date: DateTime(2026, 11, 1),
+        potId: travel,
+        note: 'ACME — Reimbursement',
+      );
+      await repo.addTransaction(
+        kind: TxnKind.income,
+        amountCents: 700,
+        date: DateTime(2026, 11, 1),
+        potId: other,
+        note: 'Travel adjustment',
+      );
+      await repo.addTransaction(
+        kind: TxnKind.income,
+        amountCents: 2000,
+        date: date,
+        potId: travel,
+        note: 'Travel refund',
+      );
+      final learned = ParsedBankEntry(
+        date: date,
+        description: 'acme: reimbursement',
+        isIncome: true,
+        amountCents: 500,
+      );
+      final conflict = ParsedBankEntry(
+        date: date,
+        description: 'Travel adjustment',
+        isIncome: true,
+        amountCents: 700,
+      );
+      final duplicate = ParsedBankEntry(
+        date: date,
+        description: 'Travel refund',
+        isIncome: true,
+        amountCents: 2000,
+      );
+      final result = await repo.importConfidentStatementEntries(
+        [conflict, duplicate, learned],
+        defaultPot: (name: 'Main', colorValue: 0, iconCodepoint: 0),
+      );
+      expect(result.savedCount, 1);
+      expect(result.toReview, [conflict, duplicate]);
+      expect(result.suggestedPotIds, {duplicate: travel});
+      final rows = await repo.watchTransactions().first;
+      expect(rows, hasLength(4));
+      expect(
+        rows.firstWhere((row) => row.note == learned.description).potId,
+        travel,
+      );
+    },
+  );
 }
 
 class _TestStorageGuard extends StorageGuardService {

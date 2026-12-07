@@ -47,6 +47,7 @@ class _RecipePlannerScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: luma.background,
         elevation: 0,
+        scrolledUnderElevation: 0,
         titleSpacing: 0,
         iconTheme: IconThemeData(color: luma.textSecondary),
         title: Text(t.recipePlannerTitle,
@@ -54,13 +55,17 @@ class _RecipePlannerScreen extends StatelessWidget {
                 color: luma.textPrimary,
                 fontSize: 18,
                 fontWeight: FontWeight.w800)),
+        actions: [
+          _WeekStartMenu(controller: controller),
+          const SizedBox(width: 12),
+        ],
       ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
               child: RecipePlannerView(controller: controller),
             ),
           ),
@@ -70,9 +75,100 @@ class _RecipePlannerScreen extends StatelessWidget {
   }
 }
 
+/// The week-start setting, tucked into the app bar: it is set once, so it
+/// doesn't need a row of its own above the days.
+class _WeekStartMenu extends StatelessWidget {
+  const _WeekStartMenu({required this.controller});
+  final RecipeBookController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) {
+        final current = controller.weekStartsOn;
+        return PopupMenuButton<int>(
+          tooltip: t.recipeWeekStartsOn,
+          initialValue: current,
+          color: luma.surface,
+          position: PopupMenuPosition.under,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: luma.border),
+          ),
+          onSelected: (v) => controller.setWeekStartsOn(v),
+          itemBuilder: (_) => [
+            PopupMenuItem<int>(
+              enabled: false,
+              height: 32,
+              child: Text(t.recipeWeekStartsOn.toUpperCase(),
+                  style: TextStyle(
+                      color: luma.textMuted,
+                      fontSize: 11,
+                      letterSpacing: 0.6,
+                      fontWeight: FontWeight.w800)),
+            ),
+            for (var d = 1; d <= 7; d++)
+              PopupMenuItem<int>(
+                value: d,
+                height: 40,
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 24,
+                      child: d == current
+                          ? Icon(Icons.check_rounded,
+                              size: 16, color: luma.accent)
+                          : null,
+                    ),
+                    Text(_weekdayName(d, t.localeName),
+                        style: TextStyle(
+                            color: luma.textPrimary,
+                            fontSize: 13,
+                            fontWeight: d == current
+                                ? FontWeight.w700
+                                : FontWeight.w500)),
+                  ],
+                ),
+              ),
+          ],
+          child: Container(
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: luma.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: luma.border),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.first_page_rounded,
+                    size: 16, color: luma.textSecondary),
+                const SizedBox(width: 6),
+                Text(_weekdayShort(current, t.localeName),
+                    style: TextStyle(
+                        color: luma.textPrimary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600)),
+                const SizedBox(width: 2),
+                Icon(Icons.expand_more_rounded,
+                    size: 16, color: luma.textMuted),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// The meal planner body: a navigable week (prev/next) whose days each hold
-/// their own plan, a week-start selector, and the day cards. Kept separate so
-/// it can be embedded anywhere; [showRecipePlanner] wraps it in a full screen.
+/// their own plan, with a strip that shows which days are filled in. Kept
+/// separate so it can be embedded anywhere; [showRecipePlanner] wraps it in a
+/// full screen and adds the week-start menu.
 class RecipePlannerView extends StatefulWidget {
   const RecipePlannerView({super.key, required this.controller});
   final RecipeBookController controller;
@@ -83,13 +179,44 @@ class RecipePlannerView extends StatefulWidget {
 
 class _RecipePlannerViewState extends State<RecipePlannerView> {
   late DateTime _weekStart;
+  late int _startsOn;
+  final _dayKeys = List.generate(7, (_) => GlobalKey());
 
   RecipeBookController get _controller => widget.controller;
 
   @override
   void initState() {
     super.initState();
-    _weekStart = _weekStartContaining(DateTime.now(), _controller.weekStartsOn);
+    _startsOn = _controller.weekStartsOn;
+    _weekStart = _weekStartContaining(DateTime.now(), _startsOn);
+    _controller.addListener(_onControllerChanged);
+  }
+
+  @override
+  void didUpdateWidget(RecipePlannerView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_onControllerChanged);
+      widget.controller.addListener(_onControllerChanged);
+      _onControllerChanged();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onControllerChanged);
+    super.dispose();
+  }
+
+  /// The week start can change from the app bar menu or from a sync; keep
+  /// the shown week anchored on the same days when it does.
+  void _onControllerChanged() {
+    final startsOn = _controller.weekStartsOn;
+    if (startsOn == _startsOn) return;
+    setState(() {
+      _startsOn = startsOn;
+      _weekStart = _weekStartContaining(_weekStart, startsOn);
+    });
   }
 
   /// The start date of the week that contains [day], for a given start weekday.
@@ -106,7 +233,16 @@ class _RecipePlannerViewState extends State<RecipePlannerView> {
 
   void _goToThisWeek() {
     setState(() =>
-        _weekStart = _weekStartContaining(DateTime.now(), _controller.weekStartsOn));
+        _weekStart = _weekStartContaining(DateTime.now(), _startsOn));
+  }
+
+  void _scrollToDay(int index) {
+    final target = _dayKeys[index].currentContext;
+    if (target == null) return;
+    Scrollable.ensureVisible(target,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+        alignment: 0.15);
   }
 
   @override
@@ -114,34 +250,33 @@ class _RecipePlannerViewState extends State<RecipePlannerView> {
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {
-        final luma = context.luma;
-        final t = L.of(context);
         final now = DateTime.now();
         final today = DateTime(now.year, now.month, now.day);
-        final weekEnd =
-            DateTime(_weekStart.year, _weekStart.month, _weekStart.day + 6);
-        final showsToday =
-            !today.isBefore(_weekStart) && !today.isAfter(weekEnd);
+        final days = [
+          for (var i = 0; i < 7; i++)
+            DateTime(_weekStart.year, _weekStart.month, _weekStart.day + i),
+        ];
+        final planned = [
+          for (final d in days) _controller.plannedForDate(d).isNotEmpty,
+        ];
+        final ai = aiFeaturesEnabled(context);
         return ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
-            if (aiFeaturesEnabled(context)) ...[
+            if (ai) ...[
               _MealChefBanner(controller: _controller),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
             ],
-            _weekNav(t, luma, weekEnd, showsToday),
-            const SizedBox(height: 10),
-            _weekStartRow(t, luma),
-            const SizedBox(height: 14),
+            _weekHeader(context, days, planned, today),
+            const SizedBox(height: 16),
             for (var i = 0; i < 7; i++)
               _DayCard(
+                key: _dayKeys[i],
                 controller: _controller,
-                date: DateTime(
-                    _weekStart.year, _weekStart.month, _weekStart.day + i),
-                isToday: _isSameDay(
-                    DateTime(_weekStart.year, _weekStart.month,
-                        _weekStart.day + i),
-                    today),
+                date: days[i],
+                isToday: _isSameDay(days[i], today),
+                isPast: days[i].isBefore(today),
+                aiEnabled: ai,
               ),
           ],
         );
@@ -149,43 +284,114 @@ class _RecipePlannerViewState extends State<RecipePlannerView> {
     );
   }
 
-  Widget _weekNav(L t, LumaPalette luma, DateTime weekEnd, bool showsToday) {
+  Widget _weekHeader(BuildContext context, List<DateTime> days,
+      List<bool> planned, DateTime today) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final showsToday = days.any((d) => _isSameDay(d, today));
+    final plannedCount = planned.where((p) => p).length;
+    final muted = TextStyle(color: luma.textMuted, fontSize: 12);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      padding: const EdgeInsets.fromLTRB(8, 10, 8, 14),
       decoration: BoxDecoration(
-        color: luma.background,
-        borderRadius: BorderRadius.circular(12),
+        color: luma.surface,
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: luma.border),
       ),
-      child: Row(
+      child: Column(
         children: [
-          _navArrow(luma, Icons.chevron_left_rounded, () => _shiftWeek(-1)),
-          Expanded(
-            child: Column(
+          Row(
+            children: [
+              _navArrow(luma, Icons.chevron_left_rounded, () => _shiftWeek(-1)),
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(_rangeLabel(days.first, days.last, t.localeName),
+                        style: TextStyle(
+                            color: luma.textPrimary,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 3),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (showsToday)
+                          Text(t.recipeThisWeek, style: muted)
+                        else
+                          MouseRegion(
+                            cursor: SystemMouseCursors.click,
+                            child: GestureDetector(
+                              onTap: _goToThisWeek,
+                              child: Text(t.recipeJumpToThisWeek,
+                                  style: TextStyle(
+                                      color: luma.accent,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700)),
+                            ),
+                          ),
+                        Text('  ·  ', style: muted),
+                        Text(t.recipePlannedCount(plannedCount, days.length),
+                            style: muted),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              _navArrow(luma, Icons.chevron_right_rounded, () => _shiftWeek(1)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Row(
               children: [
-                Text(_rangeLabel(_weekStart, weekEnd, t.localeName),
-                    style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800)),
-                const SizedBox(height: 2),
-                showsToday
-                    ? Text(t.recipeThisWeek,
-                        style:
-                            TextStyle(color: luma.textMuted, fontSize: 12))
-                    : GestureDetector(
-                        onTap: _goToThisWeek,
-                        child: Text(t.recipeJumpToThisWeek,
-                            style: TextStyle(
-                                color: luma.accent,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600)),
-                      ),
+                for (var i = 0; i < days.length; i++)
+                  Expanded(
+                    child: _stripDay(luma, t, days[i], planned[i],
+                        _isSameDay(days[i], today), () => _scrollToDay(i)),
+                  ),
               ],
             ),
           ),
-          _navArrow(luma, Icons.chevron_right_rounded, () => _shiftWeek(1)),
         ],
+      ),
+    );
+  }
+
+  Widget _stripDay(LumaPalette luma, L t, DateTime day, bool planned,
+      bool isToday, VoidCallback onTap) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: Column(
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(_weekdayShort(day.weekday, t.localeName),
+                    maxLines: 1,
+                    style: TextStyle(
+                        color: isToday ? luma.accent : luma.textMuted,
+                        fontSize: 11,
+                        fontWeight:
+                            isToday ? FontWeight.w800 : FontWeight.w600)),
+              ),
+              const SizedBox(height: 6),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                height: 6,
+                decoration: BoxDecoration(
+                  color: planned ? luma.accent : luma.border,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -199,7 +405,7 @@ class _RecipePlannerViewState extends State<RecipePlannerView> {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: luma.surface,
+            color: luma.background,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: luma.border),
           ),
@@ -208,69 +414,20 @@ class _RecipePlannerViewState extends State<RecipePlannerView> {
       ),
     );
   }
-
-  Widget _weekStartRow(L t, LumaPalette luma) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: luma.background,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: luma.border),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.first_page_rounded, size: 18, color: luma.textSecondary),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(t.recipeWeekStartsOn,
-                style: TextStyle(
-                    color: luma.textPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600)),
-          ),
-          Container(
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: luma.surface,
-              borderRadius: BorderRadius.circular(9),
-              border: Border.all(color: luma.border),
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<int>(
-                value: _controller.weekStartsOn,
-                dropdownColor: luma.surface,
-                iconEnabledColor: luma.textMuted,
-                style: TextStyle(color: luma.textPrimary, fontSize: 13),
-                items: [
-                  for (var d = 1; d <= 7; d++)
-                    DropdownMenuItem(
-                      value: d,
-                      child: Text(_weekdayName(d, t.localeName),
-                          style: TextStyle(
-                              color: luma.textPrimary, fontSize: 13)),
-                    ),
-                ],
-                onChanged: (v) {
-                  if (v == null) return;
-                  _controller.setWeekStartsOn(v);
-                  setState(() =>
-                      _weekStart = _weekStartContaining(_weekStart, v));
-                },
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Opens the meal chef. Shown to every plan; free plans see the upgrade
 /// prompt once inside.
-class _MealChefBanner extends StatelessWidget {
+class _MealChefBanner extends StatefulWidget {
   const _MealChefBanner({required this.controller});
   final RecipeBookController controller;
+
+  @override
+  State<_MealChefBanner> createState() => _MealChefBannerState();
+}
+
+class _MealChefBannerState extends State<_MealChefBanner> {
+  bool _hover = false;
 
   @override
   Widget build(BuildContext context) {
@@ -279,28 +436,39 @@ class _MealChefBanner extends StatelessWidget {
     final paid = planAtLeast(SettingsScope.of(context).selectedPlanId, 'orbit');
     return MouseRegion(
       cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
-        onTap: () => showMealChef(context, controller),
-        child: Container(
+        onTap: () => showMealChef(context, widget.controller),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: luma.accentSubtle,
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [
+                luma.accent.withValues(alpha: _hover ? 0.30 : 0.22),
+                luma.accent.withValues(alpha: _hover ? 0.12 : 0.06),
+              ],
+            ),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: luma.accent.withValues(alpha: 0.35)),
+            border: Border.all(
+                color: luma.accent.withValues(alpha: _hover ? 0.6 : 0.35)),
           ),
           child: Row(
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                   color: luma.accent,
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(Icons.auto_awesome_rounded,
                     size: 22, color: luma.onAccent),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,7 +485,12 @@ class _MealChefBanner extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: luma.accent),
+              AnimatedSlide(
+                duration: const Duration(milliseconds: 160),
+                offset: Offset(_hover ? 0.15 : 0, 0),
+                child: Icon(Icons.arrow_forward_rounded,
+                    size: 20, color: luma.accent),
+              ),
             ],
           ),
         ),
@@ -333,51 +506,71 @@ String _rangeLabel(DateTime start, DateTime end, String locale) {
   return '${_formatDate(start, locale)} – ${_formatDate(end, locale)}';
 }
 
-class _DayCard extends StatelessWidget {
+/// One day of the week. An empty day is a single compact row that opens the
+/// recipe picker anywhere you tap it; a planned day lists its meals below.
+class _DayCard extends StatefulWidget {
   const _DayCard({
+    super.key,
     required this.controller,
     required this.date,
     required this.isToday,
+    required this.isPast,
+    required this.aiEnabled,
   });
   final RecipeBookController controller;
   final DateTime date;
   final bool isToday;
+  final bool isPast;
+  final bool aiEnabled;
 
-  int get weekday => date.weekday;
+  @override
+  State<_DayCard> createState() => _DayCardState();
+}
+
+class _DayCardState extends State<_DayCard> {
+  bool _hover = false;
+
+  RecipeBookController get controller => widget.controller;
+  DateTime get date => widget.date;
+
+  Future<void> _pick() async {
+    final pick = await _showRecipePicker(context, controller);
+    if (pick == null) return;
+    if (pick.local != null) {
+      await controller.addLocalToPlan(date, pick.local!);
+    } else if (pick.public != null) {
+      await controller.addPublicToPlan(date, pick.public!);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
     final meals = controller.plannedForDate(date);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
+    final empty = meals.isEmpty;
+    final isToday = widget.isToday;
+
+    final card = AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.fromLTRB(12, 12, 12, empty ? 12 : 4),
       decoration: BoxDecoration(
-        color: luma.background,
+        color: _hover && empty ? luma.surfaceHover : luma.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: isToday ? luma.accent : luma.border),
+        border: Border.all(
+          color: isToday
+              ? luma.accent.withValues(alpha: 0.75)
+              : (_hover ? luma.accent.withValues(alpha: 0.35) : luma.border),
+          width: isToday ? 1.5 : 1,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: luma.accentSubtle,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Center(
-                  child: Text(_weekdayShort(weekday, t.localeName),
-                      style: TextStyle(
-                          color: luma.accent,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800)),
-                ),
-              ),
+              _DateBadge(date: date, highlighted: isToday),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -385,11 +578,15 @@ class _DayCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text(_weekdayName(weekday, t.localeName),
-                            style: TextStyle(
-                                color: luma.textPrimary,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700)),
+                        Flexible(
+                          child: Text(_weekdayName(date.weekday, t.localeName),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  color: luma.textPrimary,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700)),
+                        ),
                         if (isToday) ...[
                           const SizedBox(width: 8),
                           Container(
@@ -409,48 +606,90 @@ class _DayCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 2),
-                    Text(_formatDate(date, t.localeName),
+                    Text(
+                        empty
+                            ? t.recipeNothingPlanned
+                            : t.recipeMealsCount(meals.length),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style:
                             TextStyle(color: luma.textMuted, fontSize: 12)),
                   ],
                 ),
               ),
-              _addButton(context, L.of(context)),
+              if (widget.aiEnabled) ...[
+                _iconAction(
+                  luma,
+                  icon: Icons.auto_awesome_rounded,
+                  tooltip: t.recipePlanDayWithAi,
+                  onTap: () => showMealChef(context, controller, day: date),
+                ),
+                const SizedBox(width: 6),
+              ],
+              _addButton(luma, t),
             ],
           ),
-          if (meals.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            ...meals.map((m) => _MealRow(
-                  controller: controller,
-                  meal: m,
-                  onRemove: () => controller.removeFromPlan(date, m.id),
-                )),
-          ] else ...[
+          if (!empty) ...[
             const SizedBox(height: 10),
-            Text(t.recipeNothingPlanned,
-                style: TextStyle(color: luma.textMuted, fontSize: 12)),
+            for (final m in meals)
+              _MealRow(
+                controller: controller,
+                meal: m,
+                onRemove: () => controller.removeFromPlan(date, m.id),
+              ),
           ],
         ],
       ),
     );
+
+    return MouseRegion(
+      cursor: empty ? SystemMouseCursors.click : MouseCursor.defer,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        onTap: empty ? _pick : null,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 150),
+          opacity: widget.isPast && !_hover ? 0.6 : 1,
+          child: card,
+        ),
+      ),
+    );
   }
 
-  Widget _addButton(BuildContext context, L t) {
-    final luma = context.luma;
+  Widget _iconAction(LumaPalette luma,
+      {required IconData icon,
+      required String tooltip,
+      required VoidCallback onTap}) {
+    return Tooltip(
+      message: tooltip,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: luma.background,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: luma.border),
+            ),
+            child: Icon(icon, size: 16, color: luma.accent),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _addButton(LumaPalette luma, L t) {
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
-        onTap: () async {
-          final pick = await _showRecipePicker(context, controller);
-          if (pick == null) return;
-          if (pick.local != null) {
-            await controller.addLocalToPlan(date, pick.local!);
-          } else if (pick.public != null) {
-            await controller.addPublicToPlan(date, pick.public!);
-          }
-        },
+        onTap: _pick,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: luma.accentSubtle,
             borderRadius: BorderRadius.circular(9),
@@ -468,6 +707,52 @@ class _DayCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A tear-off calendar tile: month on top, day number below. Filled with the
+/// accent for today.
+class _DateBadge extends StatelessWidget {
+  const _DateBadge({required this.date, required this.highlighted});
+  final DateTime date;
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    return Container(
+      width: 44,
+      height: 48,
+      decoration: BoxDecoration(
+        color: highlighted ? luma.accent : luma.accentSubtle,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+                DateFormat.MMM(t.localeName).format(date).toUpperCase(),
+                maxLines: 1,
+                style: TextStyle(
+                    color: highlighted
+                        ? luma.onAccent.withValues(alpha: 0.85)
+                        : luma.accent,
+                    fontSize: 9.5,
+                    letterSpacing: 0.6,
+                    fontWeight: FontWeight.w800)),
+          ),
+          Text('${date.day}',
+              style: TextStyle(
+                  color: highlighted ? luma.onAccent : luma.textPrimary,
+                  fontSize: 18,
+                  height: 1.15,
+                  fontWeight: FontWeight.w800)),
+        ],
       ),
     );
   }
@@ -491,8 +776,8 @@ class _MealRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: luma.surface,
-        borderRadius: BorderRadius.circular(10),
+        color: luma.background,
+        borderRadius: BorderRadius.circular(11),
         border: Border.all(color: luma.border),
       ),
       child: Row(
@@ -500,8 +785,8 @@ class _MealRow extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: SizedBox(
-              width: 40,
-              height: 40,
+              width: 44,
+              height: 44,
               child: meal.isLocal
                   ? LocalRecipeImage(
                       path: meal.localPhotoPath,
@@ -514,7 +799,7 @@ class _MealRow extends StatelessWidget {
                       iconSize: 18),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -524,26 +809,47 @@ class _MealRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                         color: luma.textPrimary,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600)),
-                const SizedBox(height: 2),
-                Text(
-                    meal.isLocal
-                        ? localizedRecipeCategory(t, meal.category)
-                        : t.recipeCategoryPublic(
-                            localizedRecipeCategory(t, meal.category)),
-                    style: TextStyle(color: luma.textMuted, fontSize: 11)),
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700)),
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: recipeCategoryColor(meal.category, luma),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                          meal.isLocal
+                              ? localizedRecipeCategory(t, meal.category)
+                              : t.recipeCategoryPublic(
+                                  localizedRecipeCategory(t, meal.category)),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              color: luma.textMuted, fontSize: 11.5)),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
-          MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(
-              onTap: onRemove,
-              child: Padding(
-                padding: const EdgeInsets.all(6),
-                child: Icon(Icons.close_rounded,
-                    size: 16, color: luma.textMuted),
+          Tooltip(
+            message: t.commonRemove,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: onRemove,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Icon(Icons.close_rounded,
+                      size: 16, color: luma.textMuted),
+                ),
               ),
             ),
           ),

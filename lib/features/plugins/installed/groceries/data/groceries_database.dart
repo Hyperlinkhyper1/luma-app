@@ -10,6 +10,15 @@ class GroceryLists extends Table {
   TextColumn get name => text().withLength(min: 1, max: 120)();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  /// Id of the Finance pot this list's shopping is paid from, or null.
+  IntColumn get potId => integer().nullable()();
+
+  /// How much may be spent from that pot per [budgetPeriod], in cents.
+  IntColumn get budgetCents => integer().nullable()();
+
+  /// 'week' or 'month'.
+  TextColumn get budgetPeriod => text().nullable()();
 }
 
 /// One product added to a list. Price/name/image are snapshotted at add
@@ -48,5 +57,16 @@ class GroceriesDatabase extends _$GroceriesDatabase {
             ));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.addColumn(groceryLists, groceryLists.potId);
+            await m.addColumn(groceryLists, groceryLists.budgetCents);
+            await m.addColumn(groceryLists, groceryLists.budgetPeriod);
+          }
+        },
+      );
 }

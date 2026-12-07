@@ -2,16 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../../app/widgets.dart';
 import '../../l10n/app_localizations.dart';
+import '../../theme/luma_theme.dart';
 import '../data/database.dart';
-import '../data/seed_data.dart';
 import '../finance_repository.dart';
 import '../logic/money.dart';
-import '../../theme/luma_theme.dart';
 import '../ui/finance_pickers.dart';
 import 'import_models.dart';
 
-/// Second step of the import flow: review each parsed entry one-by-one,
-/// choose a pot (and optionally category / merchant), then save it.
+/// Imports a statement and lets the user confirm the remaining entries.
+/// Reconciliation can also open this dialog in manual review mode.
 class ImportReviewDialog extends StatefulWidget {
   const ImportReviewDialog({
     super.key,
@@ -20,6 +19,7 @@ class ImportReviewDialog extends StatefulWidget {
     required this.pots,
     required this.categories,
     required this.merchants,
+    this.automatic = false,
   });
 
   final FinanceRepository repo;
@@ -27,12 +27,18 @@ class ImportReviewDialog extends StatefulWidget {
   final List<Pot> pots;
   final List<Category> categories;
   final List<Merchant> merchants;
+  final bool automatic;
 
   @override
   State<ImportReviewDialog> createState() => _ImportReviewDialogState();
 }
 
 class _ImportReviewDialogState extends State<ImportReviewDialog> {
+  late List<ParsedBankEntry> _entries = widget.entries;
+  late List<Pot> _pots = widget.pots;
+  Map<ParsedBankEntry, int?> _suggestedPotIds = const {};
+  bool _started = false;
+  int? _defaultExpensePotId;
   int _index = 0;
   int? _potId;
   int? _categoryId;
@@ -46,21 +52,75 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
   bool _loadingMatches = true;
   String? _error;
 
-  ParsedBankEntry get _current => widget.entries[_index];
+  ParsedBankEntry get _current => _entries[_index];
 
   @override
   void initState() {
     super.initState();
-    _potId = widget.pots.isNotEmpty ? widget.pots.first.id : null;
-    _autofillFromExisting();
-    _loadMatches();
+    if (!widget.automatic && _entries.isNotEmpty) {
+      _defaultExpensePotId = _pots.firstOrNull?.id;
+      _prepareCurrent();
+      _loadMatches();
+    }
+  }
+
+  Future<void> _startImport() async {
+    if (_saving) return;
+    final t = L.of(context);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final result = await widget.repo.importConfidentStatementEntries(
+        widget.entries,
+        defaultPot: (
+          name: t.financeMainPotName,
+          colorValue: 0xFF7C5AD9,
+          iconCodepoint: Icons.savings_rounded.codePoint,
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _started = true;
+        _saving = false;
+        _savedCount = result.savedCount;
+        _entries = result.toReview;
+        _pots = result.pots;
+        _suggestedPotIds = result.suggestedPotIds;
+        _defaultExpensePotId = result.defaultExpensePotId;
+        if (_entries.isNotEmpty) _prepareCurrent();
+      });
+      if (_entries.isNotEmpty) await _loadMatches();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = '$error';
+      });
+    }
+  }
+
+  void _prepareCurrent() {
+    final entry = _current;
+    final fields = statementImportFields(entry, widget.merchants, _categories);
+    _potId = _suggestedPotIds.containsKey(entry)
+        ? _suggestedPotIds[entry]
+        : (entry.isIncome ? null : _defaultExpensePotId);
+    _merchant = fields.merchant;
+    _categoryId = fields.category?.id;
+    _saving = false;
+    _matches = [];
+    _match = null;
+    _error = null;
+    _loadingMatches = true;
   }
 
   Future<void> _loadMatches() async {
     final index = _index;
     try {
       final matches = await widget.repo.findImportMatches(
-        kind: _current.isIncome ? TxnKind.income : TxnKind.expense,
+        kind: _current.kind,
         amountCents: _current.amountCents,
         date: _current.date,
       );
@@ -78,51 +138,17 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
     }
   }
 
-  void _autofillFromExisting() {
-    final entry = _current;
-
-    // Try to match merchant by name.
-    if (entry.merchantName != null) {
-      final match = widget.merchants
-          .where(
-            (m) => m.name.toLowerCase() == entry.merchantName!.toLowerCase(),
-          )
-          .firstOrNull;
-      if (match != null) {
-        _merchant = match;
-        if (match.defaultCategoryId != null) {
-          _categoryId = match.defaultCategoryId;
-        }
-      }
-    }
-
-    // Try to match category by suggestion.
-    // Suggestions are English category keys; they also match the category's
-    // label in the user's language.
-    if (_categoryId == null && entry.categorySuggestion != null) {
-      final suggestion = entry.categorySuggestion!;
-      final wanted = {
-        suggestion.toLowerCase(),
-        (seedCategoryLabel(suggestion) ?? suggestion).toLowerCase(),
-      };
-      final match = _categories
-          .where((c) => wanted.contains(c.name.toLowerCase()))
-          .firstOrNull;
-      if (match != null) _categoryId = match.id;
-    }
-  }
-
   Future<void> _saveCurrent() async {
     if (_saving || _loadingMatches) return;
     setState(() => _saving = true);
 
     try {
       await widget.repo.importTransaction(
-        kind: _current.isIncome ? TxnKind.income : TxnKind.expense,
+        kind: _current.kind,
         amountCents: _current.amountCents,
         date: _current.date,
         note: _current.description,
-        potId: _current.isIncome ? null : _potId,
+        potId: _potId,
         merchantId: _merchant?.id,
         categoryId: _categoryId,
         match: _match,
@@ -151,31 +177,77 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
   }
 
   void _nextEntry() {
-    if (_index + 1 >= widget.entries.length) {
+    if (!widget.automatic && _index + 1 >= _entries.length) {
       Navigator.of(context).pop();
       return;
     }
     setState(() {
       _index++;
-      _potId = widget.pots.isNotEmpty ? widget.pots.first.id : null;
-      _categoryId = null;
-      _merchant = null;
       _saving = false;
-      _matches = [];
-      _match = null;
-      _error = null;
-      _loadingMatches = true;
+      if (_index < _entries.length) _prepareCurrent();
     });
-    _autofillFromExisting();
-    _loadMatches();
+    if (_index < _entries.length) _loadMatches();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_saving,
+    child: widget.automatic && (!_started || _index >= _entries.length)
+        ? _buildSummary(context)
+        : _buildReview(context),
+  );
+
+  Widget _buildSummary(BuildContext context) {
+    final t = L.of(context);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(22),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            _started ? t.financeImportComplete : t.financeImportTitle,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _started
+                ? t.financeReviewSavedSkipped(_savedCount, _skippedCount)
+                : t.financeImportAutomaticHelp(widget.entries.length),
+          ),
+          if (_error != null) ...[const SizedBox(height: 8), Text(_error!)],
+          const SizedBox(height: 20),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              if (!_started)
+                LumaGhostButton(
+                  label: t.commonCancel,
+                  onTap: _saving ? null : () => Navigator.of(context).pop(),
+                ),
+              LumaPrimaryButton(
+                label: _started ? t.commonDone : t.financeImportStart,
+                loading: _saving,
+                onTap: _saving
+                    ? null
+                    : _started
+                    ? () => Navigator.of(context).pop()
+                    : _startImport,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReview(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
     final entry = _current;
-    final total = widget.entries.length;
+    final total = _entries.length;
     final progress = '${_index + 1} / $total';
 
     return Padding(
@@ -331,13 +403,25 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
                     const SizedBox(height: 14),
                   ],
                   // Assignment fields
-                  if (!entry.isIncome) ...[
+                  if (widget.automatic
+                      ? _pots.isNotEmpty
+                      : !entry.isIncome) ...[
                     _FieldLabel(t.financeReviewPot),
-                    _PotDropdown(
-                      pots: widget.pots,
-                      value: _potId,
-                      onChanged: (v) => setState(() => _potId = v),
-                    ),
+                    if (widget.automatic)
+                      FinancePotPicker(
+                        pots: _pots,
+                        value: _potId,
+                        emptyLabel: entry.isIncome
+                            ? t.financeToMainBalance
+                            : t.financeFromMainBalance,
+                        onChanged: (v) => setState(() => _potId = v),
+                      )
+                    else
+                      _PotDropdown(
+                        pots: _pots,
+                        value: _potId,
+                        onChanged: (v) => setState(() => _potId = v),
+                      ),
                     const SizedBox(height: 14),
                   ],
                   _FieldLabel(t.commonCategory),
@@ -384,8 +468,8 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
                 onTap: _saving ? null : _skipCurrent,
               ),
               LumaGhostButton(
-                label: t.commonCancel,
-                onTap: () => Navigator.of(context).pop(),
+                label: widget.automatic ? t.commonClose : t.commonCancel,
+                onTap: _saving ? null : () => Navigator.of(context).pop(),
               ),
               LumaPrimaryButton(
                 label: _match == null

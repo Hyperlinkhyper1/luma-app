@@ -6,6 +6,7 @@ import '../../../../app/widgets.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../settings/settings_scope.dart';
 import '../../../../theme/luma_theme.dart';
+import 'grocery_budget_ui.dart';
 import 'grocery_list_detail_page.dart';
 import 'groceries_repository.dart';
 import 'groceries_scope.dart';
@@ -138,12 +139,6 @@ class _GroceriesOverview extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  LumaPrimaryButton(
-                    label: t.groceriesNewList,
-                    icon: Icons.add_rounded,
-                    onTap: () => _createList(context, repo),
                   ),
                 ],
               ),
@@ -426,6 +421,7 @@ class _ListCard extends StatelessWidget {
     final luma = context.luma;
     final t = L.of(context);
     final empty = list.itemCount == 0;
+    final finance = groceryFinanceOf(context);
     final tint = list.markets.length == 1
         ? colorForMarket(list.markets.single, luma)
         : luma.accent;
@@ -448,6 +444,7 @@ class _ListCard extends StatelessWidget {
                   size: 38,
                 ),
                 const Spacer(),
+                if (list.budget != null) GroceryBudgetBadge(budget: list.budget!),
                 PopupMenuButton<String>(
                   icon: Icon(Icons.more_horiz_rounded,
                       size: 20, color: luma.textMuted),
@@ -456,6 +453,16 @@ class _ListCard extends StatelessWidget {
                     switch (v) {
                       case 'rename':
                         _rename(context);
+                      case 'budget':
+                        if (finance != null) {
+                          showGroceryBudgetDialog(
+                            context,
+                            listId: list.id,
+                            repo: repo,
+                            finance: finance,
+                            current: list.budget,
+                          );
+                        }
                       case 'delete':
                         _confirmDelete(context);
                     }
@@ -467,6 +474,13 @@ class _ListCard extends StatelessWidget {
                       t.commonRename,
                       luma,
                     ),
+                    if (finance != null)
+                      _menuItem(
+                        'budget',
+                        Icons.savings_outlined,
+                        t.groceriesBudgetDialogTitle,
+                        luma,
+                      ),
                     _menuItem(
                       'delete',
                       Icons.delete_outline_rounded,

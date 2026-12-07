@@ -14710,6 +14710,12 @@ class LNl extends L {
       'De Kathedraaltest vereist een Windows-desktop. Ondersteuning voor mobiel en Linux komt er binnenkort aan.';
 
   @override
+  String get aiCathedralViewOutside => 'Buiten';
+
+  @override
+  String get aiCathedralViewInside => 'Binnen';
+
+  @override
   String get aiCruiseTitle => 'Cruiseschiptest';
 
   @override
@@ -20281,6 +20287,102 @@ class LNl extends L {
 
   @override
   String get groceriesSale => 'Actie';
+
+  @override
+  String get groceriesBudget => 'Budget';
+
+  @override
+  String get groceriesLinkPot => 'Potje koppelen';
+
+  @override
+  String get groceriesLinkPotHint =>
+      'Koppel een potje uit Financiën om deze lijst een budget per week of per maand te geven.';
+
+  @override
+  String get groceriesBudgetDialogTitle => 'Potje & budget';
+
+  @override
+  String get groceriesBudgetPot => 'Potje';
+
+  @override
+  String get groceriesBudgetAmount => 'Budgetbedrag';
+
+  @override
+  String get groceriesBudgetPerWeek => 'Per week';
+
+  @override
+  String get groceriesBudgetPerMonth => 'Per maand';
+
+  @override
+  String get groceriesBudgetNoPots =>
+      'Je hebt nog geen potjes. Maak er eerst een aan onder Financiën → Potjes.';
+
+  @override
+  String get groceriesBudgetUnlink => 'Ontkoppelen';
+
+  @override
+  String groceriesBudgetAmountWeek(String amount) {
+    return '$amount per week';
+  }
+
+  @override
+  String groceriesBudgetAmountMonth(String amount) {
+    return '$amount per maand';
+  }
+
+  @override
+  String groceriesBudgetShortWeek(String amount) {
+    return '$amount/wk';
+  }
+
+  @override
+  String groceriesBudgetShortMonth(String amount) {
+    return '$amount/mnd';
+  }
+
+  @override
+  String get groceriesBudgetSpentWeek => 'Uitgegeven deze week';
+
+  @override
+  String get groceriesBudgetSpentMonth => 'Uitgegeven deze maand';
+
+  @override
+  String get groceriesBudgetThisList => 'Deze lijst';
+
+  @override
+  String get groceriesBudgetLeftAfter => 'Over na deze lijst';
+
+  @override
+  String get groceriesBudgetOverLabel => 'Over budget met';
+
+  @override
+  String groceriesBudgetInPot(String pot, String amount) {
+    return 'In $pot: $amount';
+  }
+
+  @override
+  String get groceriesBudgetPotMissing =>
+      'Het gekoppelde potje bestaat niet meer. Kies een ander.';
+
+  @override
+  String get groceriesBudgetBook => 'Betalen uit potje';
+
+  @override
+  String groceriesBudgetBookTitle(String amount, String pot) {
+    return '$amount betalen uit $pot?';
+  }
+
+  @override
+  String get groceriesBudgetBookBody =>
+      'Dit boekt het totaal van de lijst als uitgave in Financiën, betaald uit het potje, en telt mee voor het budget van deze periode.';
+
+  @override
+  String groceriesBudgetBooked(String amount, String pot) {
+    return '$amount betaald uit $pot';
+  }
+
+  @override
+  String get groceriesBudgetInvalidAmount => 'Vul een bedrag boven nul in.';
 
   @override
   String get mlTabCreatureLab => 'Wezenslab';
@@ -31316,7 +31418,24 @@ class LNl extends L {
 
   @override
   String get financeImportIntro =>
-      'Kies je bank en een geëxporteerd afschrift. Controleer de transacties voordat je ze toevoegt.';
+      'Kies je bank en een geëxporteerd afschrift.';
+
+  @override
+  String get financeImportStart => 'Transacties importeren';
+
+  @override
+  String get financeImportComplete => 'Import voltooid';
+
+  @override
+  String financeImportAutomaticHelp(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transacties gevonden.',
+      one: '1 transactie gevonden.',
+    );
+    return '$_temp0 Potjes worden automatisch toegewezen bij minstens 75% zekerheid. Daarna controleer je onzekere toewijzingen en mogelijke overeenkomsten met betalingen.';
+  }
 
   @override
   String financeImportWrongFileType(String fileType, String bank) {
@@ -44200,6 +44319,58 @@ class LNl extends L {
   @override
   String get mealChefUnreachable =>
       'Kon de chef niet bereiken. Controleer je verbinding en probeer het opnieuw.';
+
+  @override
+  String recipePlannedCount(int planned, int total) {
+    return '$planned van $total dagen gepland';
+  }
+
+  @override
+  String recipeMealsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count maaltijden',
+      one: '1 maaltijd',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recipePlanDayWithAi => 'Plan deze dag met AI';
+
+  @override
+  String get mealChefIntroTitle => 'Wat eten we vandaag?';
+
+  @override
+  String get mealChefIntroBody =>
+      'Beantwoord een paar korte vragen — dat is gratis. Alleen het bedenken van de maaltijd gebruikt je AI-limiet.';
+
+  @override
+  String mealChefStepOf(int current, int total) {
+    return 'Stap $current van $total';
+  }
+
+  @override
+  String get mealChefStepAllergies => 'Allergieën';
+
+  @override
+  String get mealChefStepPeople => 'Personen';
+
+  @override
+  String get mealChefStepDeals => 'Aanbiedingen';
+
+  @override
+  String get mealChefStepStores => 'Winkels';
+
+  @override
+  String get mealChefStepNotes => 'Wensen';
+
+  @override
+  String get mealChefStepMeal => 'Je maaltijd';
+
+  @override
+  String get mealChefPickAbove => 'Kies hierboven een optie';
 
   @override
   String get pluginNameWiki => 'Wiki';
