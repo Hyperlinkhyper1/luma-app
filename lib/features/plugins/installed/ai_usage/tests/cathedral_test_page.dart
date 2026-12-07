@@ -312,7 +312,7 @@ class _CathedralTestPageState extends State<CathedralTestPage> {
       arena == null
           ? '${glb.path}.viewer.html'
           : '${glb.path}.arena-${_stableHash('$_arenaViewerVersion'
-                '|${arena.outside}|${arena.inside}')}.html',
+            '|${arena.outside}|${arena.inside}')}.html',
     );
     if (await viewer.exists() &&
         await viewer.lastModified().then(
@@ -358,10 +358,7 @@ typedef CathedralViewLabels = ({String outside, String inside});
 /// the canvas rather than over it, so it is no overlay a voter is not
 /// meant to see.
 @visibleForTesting
-String cathedralArenaViewerHtml(
-  String base64Glb,
-  CathedralViewLabels labels,
-) {
+String cathedralArenaViewerHtml(String base64Glb, CathedralViewLabels labels) {
   const escape = HtmlEscape();
   return '''<!doctype html>
 <html><head><meta charset="utf-8">
@@ -401,19 +398,20 @@ const show=mode=>{
     set('camera-orbit',theta+'rad 95deg '+r+'m');
   }else{
     m.disableZoom=false;
-    set('min-camera-orbit','auto');
-    set('max-camera-orbit','auto');
     set('field-of-view','auto');
     set('max-field-of-view','auto');
+    set('min-camera-orbit','auto');
+    set('max-camera-orbit','auto auto '+framed.radius+'m');
     set('rotation-per-second','auto');
     set('camera-target','auto auto auto');
-    set('camera-orbit','0deg 75deg 105%');
+    set('camera-orbit',m.getCameraOrbit().theta+'rad '+framed.phi+'rad '+framed.radius+'m');
   }
 };
-let mode='outside';
+let mode='outside',framed=null;
 for(const k in buttons)buttons[k].addEventListener('click',()=>{picked=true;mode=k;show(k);});
 m.addEventListener('load',()=>{
-  loaded=true;show(mode);
+  loaded=true;framed=m.getCameraOrbit();
+  if(mode==='inside')show(mode);
   setTimeout(()=>{if(!picked){mode='inside';show(mode);}},4000);
 },{once:true});
 m.src=URL.createObjectURL(new Blob([a],{type:'model/gltf-binary'}));
