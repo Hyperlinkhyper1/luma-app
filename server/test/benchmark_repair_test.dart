@@ -1314,13 +1314,25 @@ const s = "y";
     });
     test('adding a pagoda with an API key sends the expanded default prompt',
         () async {
-      final upstream = _BenchmarkPromptRequest();
+      const path = '/admin/benchmarks/generate';
+      final completion = jsonEncode({
+        'choices': [
+          {
+            'delta': {'content': original},
+            'finish_reason': 'stop',
+          },
+        ],
+      });
+      final upstream = _BenchmarkPromptRequest(
+        respond: (_) => _BenchmarkPromptResponse(
+            HttpStatus.ok, 'data: $completion\n\ndata: [DONE]\n\n'),
+      );
       await HttpOverrides.runZoned(() async {
-        final state = await request('GET', '/admin/benchmarks/generate');
+        final state = await request('GET', path);
         final pagoda = (state['tests'] as List)
             .cast<Map>()
             .singleWhere((test) => test['kind'] == 'pagoda');
-        final run = await request('POST', '/admin/benchmarks/generate', body: {
+        final run = await request('POST', path, body: {
           'upstream': 'openrouter',
           'model': 'mistralai/mistral-nemo',
           'kind': 'pagoda',
@@ -1329,6 +1341,23 @@ const s = "y";
           'prompt': '',
         });
         expect(run['httpStatus'], 200, reason: '$run');
+
+        Map job;
+        final deadline = DateTime.now().add(const Duration(seconds: 5));
+        do {
+          final status = await request('GET', path);
+          job = (status['jobs'] as List)
+              .cast<Map>()
+              .singleWhere((job) => job['id'] == run['id']);
+          if (job['hasResult'] == true) break;
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        } while (DateTime.now().isBefore(deadline));
+        expect(job['hasResult'], isTrue, reason: '$job');
+        // Dismiss waits for the queued state writes before teardown deletes
+        // the directory.
+        final dismissed = await request('POST', '$path/${run['id']}/dismiss');
+        expect(dismissed['httpStatus'], 200, reason: '$dismissed');
+        expect(job['resultStatus'], 'PASS', reason: '$job');
 
         final body =
             await upstream.body.future.timeout(const Duration(seconds: 5));
@@ -1340,16 +1369,6 @@ const s = "y";
         expect(message['content'], contains('five-story pagoda'));
         expect(
             message['content'], contains('Spring / Summer / Autumn / Winter'));
-
-        Map result = {};
-        final deadline = DateTime.now().add(const Duration(seconds: 5));
-        do {
-          result = await request(
-              'GET', '/admin/benchmarks/generate/${run['id']}/result');
-          if (result['httpStatus'] == 200) break;
-          await Future<void>.delayed(const Duration(milliseconds: 20));
-        } while (DateTime.now().isBefore(deadline));
-        expect(result['httpStatus'], 200, reason: '$result');
       }, createHttpClient: (_) => _BenchmarkPromptClient(upstream));
     });
     test('Azure Phi retries a stopped partial page and saves the valid scene',
