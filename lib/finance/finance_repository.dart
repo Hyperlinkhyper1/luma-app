@@ -157,6 +157,7 @@ class FinanceRepository {
   Future<StatementImportResult> importConfidentStatementEntries(
     List<ParsedBankEntry> entries, {
     required ({String name, int colorValue, int iconCodepoint}) defaultPot,
+    Map<ParsedBankEntry, StatementPotDecision>? modelDecisions,
   }) => db.transaction(() async {
     var pots = await allPots();
     int? defaultExpensePotId;
@@ -171,21 +172,30 @@ class FinanceRepository {
 
     final categories = await allCategories();
     final merchants = await allMerchants();
-    final history = await (db.select(
-      db.financeTransactions,
-    )..where((t) => t.kind.equalsValue(TxnKind.allocation).not())).get();
-    final model = StatementPotModel(pots, history);
+    final localModel = modelDecisions == null
+        ? StatementPotModel(
+            pots,
+            await (db.select(db.financeTransactions)
+                  ..where((t) => t.kind.equalsValue(TxnKind.allocation).not()))
+                .get(),
+          )
+        : null;
+    final potIds = {for (final pot in pots) pot.id};
     final toReview = <ParsedBankEntry>[];
     final suggestedPotIds = <ParsedBankEntry, int?>{};
     var savedCount = 0;
     for (final entry in entries) {
       final fields = statementImportFields(entry, merchants, categories);
-      final decision = model.decide(
-        entry,
-        merchantId: fields.merchant?.id,
-        categoryName: fields.category?.name,
-      );
-      if (decision.confidence < StatementPotModel.automaticThreshold) {
+      final decision = modelDecisions == null
+          ? localModel!.decide(
+              entry,
+              merchantId: fields.merchant?.id,
+              categoryName: fields.category?.name,
+            )
+          : modelDecisions[entry];
+      if (decision == null ||
+          decision.confidence < StatementPotModel.automaticThreshold ||
+          (decision.potId != null && !potIds.contains(decision.potId))) {
         toReview.add(entry);
         continue;
       }

@@ -31564,6 +31564,17 @@ class LFr extends L {
   String get financeImportComplete => 'Importation terminée';
 
   @override
+  String get financeImportUseDecisionModel => 'Utiliser le modèle de décision';
+
+  @override
+  String get financeImportDecisionModelPrivacy =>
+      'Envoyez les descriptions, le type de mouvement et les noms des enveloppes à OpenRouter via des points d’accès sans conservation des données.';
+
+  @override
+  String get financeImportDecisionModelUnavailable =>
+      'Le modèle de décision n’a pas pu terminer. Vérifiez les transactions restantes.';
+
+  @override
   String financeImportAutomaticHelp(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

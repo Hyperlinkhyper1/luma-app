@@ -31427,6 +31427,17 @@ class LNl extends L {
   String get financeImportComplete => 'Import voltooid';
 
   @override
+  String get financeImportUseDecisionModel => 'Beslismodel gebruiken';
+
+  @override
+  String get financeImportDecisionModelPrivacy =>
+      'Stuur transactieomschrijvingen, het type bij- of afschrijving en potnamen naar OpenRouter via endpoints met Zero Data Retention.';
+
+  @override
+  String get financeImportDecisionModelUnavailable =>
+      'Het beslismodel kon niet alles verwerken. Controleer de resterende transacties.';
+
+  @override
   String financeImportAutomaticHelp(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

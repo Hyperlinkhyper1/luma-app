@@ -50404,6 +50404,24 @@ abstract class L {
   /// **'Import complete'**
   String get financeImportComplete;
 
+  /// No description provided for @financeImportUseDecisionModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the decision model'**
+  String get financeImportUseDecisionModel;
+
+  /// No description provided for @financeImportDecisionModelPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Send transaction notes, income or expense direction, and pot names to OpenRouter via Zero Data Retention endpoints.'**
+  String get financeImportDecisionModelPrivacy;
+
+  /// No description provided for @financeImportDecisionModelUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The decision model could not finish. Please review the remaining transactions.'**
+  String get financeImportDecisionModelUnavailable;
+
   /// No description provided for @financeImportAutomaticHelp.
   ///
   /// In en, this message translates to:

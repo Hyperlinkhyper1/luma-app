@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 
 import '../../app/widgets.dart';
 import '../../l10n/app_localizations.dart';
+import '../../sync/sync_scope.dart';
 import '../data/database.dart';
 import '../finance_repository.dart';
 import '../../theme/luma_theme.dart';
 import 'bank_statement_importer.dart';
 import 'import_models.dart';
 import 'import_review_dialog.dart';
+import 'statement_model_api.dart';
 
 /// First step of the import flow: pick a supported bank, then pick the file.
 ///
@@ -28,32 +30,48 @@ Future<void> showImportFlow(
   if (entries == null || entries.isEmpty) return;
   if (!context.mounted) return;
 
-  await showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (dialogContext) => Dialog(
-      backgroundColor: dialogContext.luma.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 520,
-          // Clamp so a minimized window cannot produce negative constraints.
-          maxHeight: (MediaQuery.of(dialogContext).size.height - 48).clamp(
-            240.0,
-            760.0,
+  final sync = SyncScope.maybeOf(context);
+  final url = sync?.serverUrl;
+  final token = sync?.authToken;
+  final modelApi =
+      sync?.serverReady == true &&
+          url != null &&
+          token != null &&
+          pots.isNotEmpty &&
+          pots.length <= StatementModelApi.maxPots
+      ? StatementModelApi(url, token)
+      : null;
+  try {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: dialogContext.luma.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 520,
+            // Clamp so a minimized window cannot produce negative constraints.
+            maxHeight: (MediaQuery.of(dialogContext).size.height - 48).clamp(
+              240.0,
+              760.0,
+            ),
+          ),
+          child: ImportReviewDialog(
+            repo: repo,
+            entries: entries,
+            pots: pots,
+            categories: categories,
+            merchants: merchants,
+            automatic: true,
+            modelApi: modelApi,
           ),
         ),
-        child: ImportReviewDialog(
-          repo: repo,
-          entries: entries,
-          pots: pots,
-          categories: categories,
-          merchants: merchants,
-          automatic: true,
-        ),
       ),
-    ),
-  );
+    );
+  } finally {
+    modelApi?.close();
+  }
 }
 
 /// Reads a statement without adding transactions or creating pots.

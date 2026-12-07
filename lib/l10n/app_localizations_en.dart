@@ -31191,6 +31191,17 @@ class LEn extends L {
   String get financeImportComplete => 'Import complete';
 
   @override
+  String get financeImportUseDecisionModel => 'Use the decision model';
+
+  @override
+  String get financeImportDecisionModelPrivacy =>
+      'Send transaction notes, income or expense direction, and pot names to OpenRouter via Zero Data Retention endpoints.';
+
+  @override
+  String get financeImportDecisionModelUnavailable =>
+      'The decision model could not finish. Please review the remaining transactions.';
+
+  @override
   String financeImportAutomaticHelp(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

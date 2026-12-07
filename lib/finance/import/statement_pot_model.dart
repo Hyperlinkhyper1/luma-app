@@ -42,7 +42,7 @@ class StatementPotModel {
   final _byNote = <(TxnKind, String), Set<int?>>{};
   final _byMerchant = <(TxnKind, int), Map<int?, int>>{};
 
-  ({int? potId, double confidence}) decide(
+  StatementPotDecision decide(
     ParsedBankEntry entry, {
     int? merchantId,
     String? categoryName,

@@ -1,16 +1,21 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:luma/finance/data/database.dart';
 import 'package:luma/finance/finance_repository.dart';
 import 'package:luma/finance/import/bank_selection_dialog.dart';
 import 'package:luma/finance/import/dutch_bank_parser.dart';
 import 'package:luma/finance/import/import_models.dart';
 import 'package:luma/finance/import/import_review_dialog.dart';
+import 'package:luma/finance/import/statement_model_api.dart';
 import 'package:luma/storage/storage_guard.dart';
+import 'package:luma/sync/server_access.dart';
 import 'package:luma/theme/luma_theme.dart';
 
 import 'support/bank_statements.dart';
@@ -179,6 +184,99 @@ void main() {
     ))!;
     expect(saved.firstWhere((row) => row.amountCents == 500).potId, travel);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('opted-in model assigns 75% and asks about 74%', (tester) async {
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    ServerAccessGate.instance.setApproved(true);
+    addTearDown(() => ServerAccessGate.instance.setApproved(false));
+
+    final travel = (await tester.runAsync(
+      () => repo.createPot(name: 'Travel', colorValue: 0, iconCodepoint: 0),
+    ))!;
+    final pots = (await tester.runAsync(repo.allPots))!;
+    final entries = [
+      ParsedBankEntry(
+        date: DateTime(2026, 12, 1),
+        description: 'ACME refund',
+        isIncome: true,
+        amountCents: 500,
+        iban: 'NL91ABNA0417164300',
+      ),
+      ParsedBankEntry(
+        date: DateTime(2026, 12, 1),
+        description: 'Travel purchase',
+        isIncome: false,
+        amountCents: 2000,
+      ),
+    ];
+    var posts = 0;
+    final api = StatementModelApi(
+      'https://luma.test',
+      'test-session',
+      client: MockClient((request) async {
+        if (request.method == 'GET') {
+          expect(request.body, isEmpty);
+          return http.Response('{"enabled":true}', 200);
+        }
+        posts++;
+        expect(request.url.path, '/api/v1/finance/import-model');
+        expect(jsonDecode(request.body), {
+          'pots': ['Travel'],
+          'rows': [
+            {'note': 'ACME refund', 'income': true},
+            {'note': 'Travel purchase', 'income': false},
+          ],
+        });
+        return http.Response(
+          jsonEncode({
+            'decisions': [
+              {'row': 0, 'pot': 0, 'confidence': 75},
+              {'row': 1, 'pot': 0, 'confidence': 74},
+            ],
+          }),
+          200,
+        );
+      }),
+    );
+    addTearDown(api.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        theme: LumaTheme.dark,
+        home: Scaffold(
+          body: ImportReviewDialog(
+            repo: repo,
+            automatic: true,
+            modelApi: api,
+            entries: entries,
+            pots: pots,
+            merchants: const [],
+            categories: const [],
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    expect(posts, 0);
+    expect(
+      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+      false,
+    );
+    await tester.tap(find.text('Use the decision model'));
+    await tester.pump();
+    await tester.tap(find.text('Import transactions'));
+    await settle(tester);
+
+    expect(posts, 1);
+    expect(find.text('Travel purchase'), findsOneWidget);
+    final rows = (await tester.runAsync(() => repo.watchTransactions().first))!;
+    expect(rows.single.note, 'ACME refund');
+    expect(rows.single.potId, travel);
   });
 
   testWidgets('all seven banks are reachable in the 320px picker', (

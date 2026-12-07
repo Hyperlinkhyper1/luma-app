@@ -8,6 +8,7 @@ import '../finance_repository.dart';
 import '../logic/money.dart';
 import '../ui/finance_pickers.dart';
 import 'import_models.dart';
+import 'statement_model_api.dart';
 
 /// Imports a statement and lets the user confirm the remaining entries.
 /// Reconciliation can also open this dialog in manual review mode.
@@ -20,6 +21,7 @@ class ImportReviewDialog extends StatefulWidget {
     required this.categories,
     required this.merchants,
     this.automatic = false,
+    this.modelApi,
   });
 
   final FinanceRepository repo;
@@ -28,6 +30,7 @@ class ImportReviewDialog extends StatefulWidget {
   final List<Category> categories;
   final List<Merchant> merchants;
   final bool automatic;
+  final StatementModelApi? modelApi;
 
   @override
   State<ImportReviewDialog> createState() => _ImportReviewDialogState();
@@ -38,6 +41,9 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
   late List<Pot> _pots = widget.pots;
   Map<ParsedBankEntry, int?> _suggestedPotIds = const {};
   bool _started = false;
+  bool _modelAvailable = false;
+  bool _useModel = false;
+  bool _modelIncomplete = false;
   int? _defaultExpensePotId;
   int _index = 0;
   int? _potId;
@@ -62,6 +68,14 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
       _prepareCurrent();
       _loadMatches();
     }
+    if (widget.automatic && widget.modelApi != null) _checkModel();
+  }
+
+  Future<void> _checkModel() async {
+    final available = await widget.modelApi!.available();
+    if (mounted && !_started && available) {
+      setState(() => _modelAvailable = true);
+    }
   }
 
   Future<void> _startImport() async {
@@ -72,8 +86,13 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
       _error = null;
     });
     try {
+      final classified = _useModel
+          ? await widget.modelApi!.classify(widget.entries, _pots)
+          : null;
+      if (!mounted) return;
       final result = await widget.repo.importConfidentStatementEntries(
         widget.entries,
+        modelDecisions: classified?.decisions,
         defaultPot: (
           name: t.financeMainPotName,
           colorValue: 0xFF7C5AD9,
@@ -83,6 +102,7 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
       if (!mounted) return;
       setState(() {
         _started = true;
+        _modelIncomplete = classified?.complete == false;
         _saving = false;
         _savedCount = result.savedCount;
         _entries = result.toReview;
@@ -215,6 +235,18 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
                 ? t.financeReviewSavedSkipped(_savedCount, _skippedCount)
                 : t.financeImportAutomaticHelp(widget.entries.length),
           ),
+          if (!_started && _modelAvailable) ...[
+            const SizedBox(height: 12),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _useModel,
+              onChanged: _saving
+                  ? null
+                  : (value) => setState(() => _useModel = value == true),
+              title: Text(t.financeImportUseDecisionModel),
+              subtitle: Text(t.financeImportDecisionModelPrivacy),
+            ),
+          ],
           if (_error != null) ...[const SizedBox(height: 8), Text(_error!)],
           const SizedBox(height: 20),
           Wrap(
@@ -293,6 +325,11 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
             t.financeReviewSavedSkipped(_savedCount, _skippedCount),
             style: TextStyle(color: luma.textMuted, fontSize: 12),
           ),
+          if (_modelIncomplete)
+            Text(
+              t.financeImportDecisionModelUnavailable,
+              style: TextStyle(color: luma.textSecondary, fontSize: 12),
+            ),
           const SizedBox(height: 20),
           // Scrollable content area
           Expanded(

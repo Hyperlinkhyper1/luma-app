@@ -19835,6 +19835,9 @@
   "financeImportIntro": "Select your bank and an exported statement.",
   "financeImportStart": "Import transactions",
   "financeImportComplete": "Import complete",
+  "financeImportUseDecisionModel": "Use the decision model",
+  "financeImportDecisionModelPrivacy": "Send transaction notes, income or expense direction, and pot names to OpenRouter via Zero Data Retention endpoints.",
+  "financeImportDecisionModelUnavailable": "The decision model could not finish. Please review the remaining transactions.",
   "financeImportAutomaticHelp": "{count, plural, =1{1 transaction found.} other{{count} transactions found.}} Pot assignments at 75% confidence or higher are saved automatically. You’ll review uncertain assignments and possible payment matches afterward.",
   "@financeImportAutomaticHelp": {
     "placeholders": {

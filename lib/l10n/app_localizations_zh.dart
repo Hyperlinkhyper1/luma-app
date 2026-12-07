@@ -29624,6 +29624,16 @@ class LZh extends L {
   String get financeImportComplete => '导入完成';
 
   @override
+  String get financeImportUseDecisionModel => '使用决策模型';
+
+  @override
+  String get financeImportDecisionModelPrivacy =>
+      '通过零数据保留端点将交易备注、收支方向和资金罐名称发送给 OpenRouter。';
+
+  @override
+  String get financeImportDecisionModelUnavailable => '决策模型未能处理完毕。请检查剩余交易。';
+
+  @override
   String financeImportAutomaticHelp(int count) {
     return '找到 $count 笔交易。置信度达到 75% 的资金罐分配将自动保存。之后请检查不确定的分配和可能匹配的付款。';
   }

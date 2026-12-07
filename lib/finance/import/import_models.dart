@@ -2,6 +2,8 @@ import '../../l10n/current_l.dart';
 import '../data/database.dart';
 import '../data/seed_data.dart';
 
+typedef StatementPotDecision = ({int? potId, double confidence});
+
 /// A parsed transaction entry from a bank statement, before it is mapped to
 /// the app's [FinanceTransaction] schema.
 class ParsedBankEntry {

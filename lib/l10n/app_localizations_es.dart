@@ -31495,6 +31495,17 @@ class LEs extends L {
   String get financeImportComplete => 'Importación completada';
 
   @override
+  String get financeImportUseDecisionModel => 'Usar el modelo de decisión';
+
+  @override
+  String get financeImportDecisionModelPrivacy =>
+      'Envía a OpenRouter las descripciones, el tipo de ingreso o gasto y los nombres de las huchas mediante puntos de acceso sin retención de datos.';
+
+  @override
+  String get financeImportDecisionModelUnavailable =>
+      'El modelo de decisión no pudo terminar. Revisa las transacciones restantes.';
+
+  @override
   String financeImportAutomaticHelp(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

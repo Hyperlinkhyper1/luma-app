@@ -57,6 +57,7 @@ import 'fish_library.dart';
 import 'fishing_waters.dart';
 import 'update_check.dart';
 import 'family_store.dart';
+import 'finance_import.dart';
 import 'mail.dart';
 import 'meal_chef.dart';
 import 'metrics.dart';
@@ -98,6 +99,8 @@ part 'api_team_board.dart';
 part 'api_team_discord.dart';
 part 'api_team_library.dart';
 part 'api_transcribe.dart';
+part 'api_finance_import.dart';
+part 'admin_finance_import.dart';
 
 /// How a newly registered account becomes usable.
 enum ApprovalMode {
@@ -909,6 +912,8 @@ class Api {
       ..post('/api/v1/ai/book-review', _requireAuth(_aiBookReview))
       ..post('/api/v1/ai/meal-chef', _requireAuth(_aiMealChef))
       ..post('/api/v1/ai/transcribe', _requireAuth(_aiTranscribe))
+      ..get('/api/v1/finance/import-model', _requireAuth(_financeImportStatus))
+      ..post('/api/v1/finance/import-model', _requireAuth(_financeImportClassify))
       ..get('/api/v1/classroom', _requireAuth(_classroomState))
       ..post('/api/v1/classroom/country', _requireAuth(_classroomSetCountry))
       ..post('/api/v1/classroom/question', _requireAuth(_classroomQuestion))
@@ -1171,6 +1176,9 @@ class Api {
           _requireAdmin(_adminAiTranscribeStatus))
       ..get('/admin/ai-transcribe/models',
           _requireAdmin(_adminAiTranscribeModels))
+      ..get('/admin/ai-finance-import/models',
+          _requireAdmin(_adminFinanceImportModels))
+      ..put('/admin/ai-finance-import', _requireAdmin(_adminFinanceImportSave))
       ..get('/admin/school-tests', _requireAdmin(_adminSchoolTestsState))
       ..get('/admin/school-tests/runs/<id>',
           _requireAdmin(_adminSchoolTestsRunDetail))
@@ -4000,6 +4008,11 @@ class Api {
   /// (see `api_transcribe.dart`).
   late final TranscribeConfigStore transcribeConfig =
       TranscribeConfigStore(config.dataDir);
+  late final FinanceImportService financeImport =
+      FinanceImportService(config.dataDir);
+  final _financeImportLimiter =
+      RateLimiter(maxRequests: 60, window: const Duration(minutes: 10));
+  final _financeImportInFlight = <String>{};
   final TranscribeStats transcribeStats = TranscribeStats();
   int _transcribeInFlight = 0;
 
@@ -13389,6 +13402,7 @@ syncToolbar();
       ('ai-sec-bookreview', 'book', 'Book reviewer'),
       ('ai-sec-classroom', 'cap', 'Classroom tutor'),
       ('ai-sec-transcribe', 'mic', 'Transcription'),
+      ('ai-sec-finance-import', 'download', 'Bank import'),
       ('ai-sec-picture', 'image', 'Pictures'),
       ('ai-sec-picture_pro', 'image', 'Pro pictures'),
     ];
@@ -13514,6 +13528,7 @@ syncToolbar();
         '${_adminAiBookReviewCard(configured)}'
         '${_adminAiClassroomCard(configured)}'
         '${_adminAiTranscribeCard()}'
+        '${_adminFinanceImportCard()}'
         '${_adminAiImageCard(configured, kAiImageSelector)}'
         '${_adminAiImageCard(configured, kAiImageProSelector)}'
         '</div>';

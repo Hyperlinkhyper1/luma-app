@@ -5,7 +5,13 @@ local file. After the user chooses **Import transactions**, a local decision mod
 looks for pot names in the notes, consistent past assignments, and matching
 spending categories. It saves credits and debits with confidence scores of 75%
 or higher and sends uncertain assignments or possible payment matches to review.
-Statement notes stay on the device.
+The local model keeps statement notes on the device. If an administrator sets
+an OpenRouter model under **Assistant → Bank import**, a signed-in user can
+choose to use that model for an import. Only transaction notes, direction and
+pot names are forwarded. The server validates current Zero Data Retention
+routes, excludes Safety Retention endpoints, and limits routing to approved
+provider tags. Keep input/output logging disabled in the OpenRouter account.
+Uncertain entries and entries without a model result stay in review.
 
 | Bank | Supported transaction export |
 | --- | --- |
