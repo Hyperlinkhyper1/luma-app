@@ -1522,7 +1522,7 @@ extension BenchmarkGenerateApi on Api {
     }
 
     Future<(int, String)> send(Map<String, dynamic> payload) async {
-      final client = HttpClient()
+      final client = config.benchmarkHttpClient()
         ..connectionTimeout = const Duration(seconds: 30);
       try {
         final req = await client
@@ -1839,7 +1839,7 @@ extension BenchmarkGenerateApi on Api {
   /// when it isn't JSON; a network failure comes back as status 0.
   Future<(int, Object?)> _openRouterBatchCall(String method, String path,
       {Map<String, dynamic>? body}) async {
-    final client = HttpClient()
+    final client = config.benchmarkHttpClient()
       ..connectionTimeout = const Duration(seconds: 30);
     try {
       final req = await client
@@ -1883,7 +1883,7 @@ extension BenchmarkGenerateApi on Api {
     final body =
         _benchmarkRequestBody(job, stream: true, withMaxTokens: withMaxTokens);
     job.client?.close(force: true);
-    final client = HttpClient()
+    final client = config.benchmarkHttpClient()
       ..connectionTimeout = const Duration(seconds: 30);
     job.client = client;
     job.phase = 'connecting';
@@ -1968,7 +1968,11 @@ extension BenchmarkGenerateApi on Api {
                 caseSensitive: false)
             .hasMatch(flat);
     final hint = regionBlocked
-        ? ' — the model\'s provider blocks the server\'s region; the key is fine'
+        ? config.benchmarkProxy == null
+            ? ' — the model\'s provider blocks the server\'s region; the key '
+                'is fine. Set LUMA_BENCHMARK_PROXY to run it from elsewhere'
+            : ' — the model\'s provider blocks the region of '
+                'LUMA_BENCHMARK_PROXY\'s exit too; the key is fine'
         : refused
             ? ' — ${job.route.upstream.label} refused the server\'s key'
             : '';

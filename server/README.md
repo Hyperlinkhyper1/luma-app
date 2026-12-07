@@ -241,6 +241,18 @@ the four handshake calls (`/auth/params`, `/auth/register`, `/auth/login`,
 `/auth/resend-verification`). That is why `/plugins/download` is
 authenticated: anonymous stats pings no longer exist.
 
+## Benchmarks from outside the EU
+
+Some models' providers refuse requests from the EU. With
+`LUMA_BENCHMARK_PROXY` set, every Add benchmark and Repair request (streamed,
+batched, and the provider listing) goes through that HTTP proxy instead of
+the host's connection; nothing else does. Compose ships one under the `vpn`
+profile: `gluetun`, a Proton VPN WireGuard tunnel with a US exit and an
+unpublished proxy on `gluetun:8888`. If the tunnel drops, gluetun's firewall
+blocks the traffic rather than letting it out from home. Setup is in
+`.env.example`; the startup log's `benchmark requests:` line shows which
+route is in use.
+
 ## Isolated benchmark renderer
 
 Compose runs previews in the separate `renderer` service. The server sends

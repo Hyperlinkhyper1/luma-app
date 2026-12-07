@@ -57,6 +57,7 @@ services:
       - internal
       - renderer
       - whisper
+      - vpn
     depends_on:
       - searxng
       - renderer
@@ -141,6 +142,39 @@ services:
     networks:
       - whisper
 
+  # Optional US exit for benchmark runs, for models whose providers refuse
+  # requests from the EU. A Proton VPN WireGuard tunnel with an HTTP proxy
+  # on gluetun:8888; luma-sync sends only Add benchmark and Repair requests
+  # through it, and only with LUMA_BENCHMARK_PROXY=http://gluetun:8888 in
+  # .env. Off unless .env has COMPOSE_PROFILES=vpn (see .env.example). The
+  # proxy port is not published: only containers on the vpn network reach
+  # it. When the tunnel is down, gluetun's firewall drops the traffic
+  # instead of letting it out over the home connection.
+  gluetun:
+    image: docker.io/qmcgaw/gluetun:v3
+    profiles:
+      - vpn
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      VPN_SERVICE_PROVIDER: protonvpn
+      VPN_TYPE: wireguard
+      WIREGUARD_PRIVATE_KEY: ${PROTONVPN_WIREGUARD_PRIVATE_KEY:-}
+      WIREGUARD_ADDRESSES: 10.2.0.2/32
+      SERVER_COUNTRIES: ${PROTONVPN_SERVER_COUNTRIES:-United States}
+      FREE_ONLY: ${PROTONVPN_FREE_ONLY:-off}
+      HTTPPROXY: "on"
+      HTTPPROXY_LISTENING_ADDRESS: ":8888"
+      HTTPPROXY_STEALTH: "on"
+      FIREWALL_INPUT_PORTS: "8888"
+    networks:
+      - vpn
+
   searxng:
     image: docker.io/searxng/searxng:latest
     restart: unless-stopped
@@ -188,3 +222,5 @@ networks:
     internal: true
   whisper:
     internal: true
+  # Not internal: gluetun needs it to reach Proton's servers.
+  vpn:

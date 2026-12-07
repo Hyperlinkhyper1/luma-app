@@ -139,7 +139,8 @@ extension PublicBenchmarksApi on Api {
     if (refused != null) return refused;
     final ipKey = _clientKey(request);
     if (!_publicVoteLimiter.allow(ipKey)) {
-      return errorResponse(429, 'rate_limited', 'Slow down a little.');
+      return _tooManyRequests(_publicVoteLimiter, ipKey,
+          message: 'Slow down a little.');
     }
     final Map<String, dynamic> body;
     try {

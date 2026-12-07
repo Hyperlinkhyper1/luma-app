@@ -91,6 +91,8 @@ Future<void> main() async {
           "reasoning/speed/effort columns stay empty)"}');
   stdout.writeln(
       '[luma] ai benchmarks: ${(await aiBenchmarks.list()).length} scenes');
+  stdout.writeln('[luma] benchmark requests: '
+      '${config.benchmarkProxy == null ? "direct" : "through ${config.benchmarkProxy!.display}"}');
   stdout.writeln('[luma] admin deploy button: '
       '${config.repoPathConfigured ? "configured" : "disabled (no LUMA_REPO_PATH)"}');
 

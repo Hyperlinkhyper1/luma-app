@@ -334,6 +334,29 @@ void main() {
       expect(body['error'], 'pair_vote_limit');
     });
 
+    test('a quick voter is not rate limited, a flood is told when to retry',
+        () async {
+      final token = await seedUser('erin');
+      Future<Response> vote(int i) async => handler(Request(
+            'POST',
+            Uri.parse('http://localhost/api/v1/ai-benchmarks/votes/engine'),
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(
+                {'left': 'a', 'right': 'scene$i', 'outcome': 'left'}),
+          ));
+      for (var i = 0; i < 120; i++) {
+        final response = await vote(i);
+        expect(response.statusCode, 200,
+            reason: 'vote $i: ${await response.readAsString()}');
+      }
+      final flooded = await vote(120);
+      expect(flooded.statusCode, 429);
+      expect(int.parse(flooded.headers['retry-after']!), greaterThan(0));
+    });
+
     test('a report reaches the dashboard and hiding takes the scene out',
         () async {
       final erin = await seedUser('erin');

@@ -9,10 +9,13 @@ import 'ai_benchmark.dart';
 
 /// Raised for every non-successful response from the benchmark endpoints.
 class AiBenchmarkApiException implements Exception {
-  const AiBenchmarkApiException(this.status, this.message);
+  const AiBenchmarkApiException(this.status, this.message, {this.retryAfter});
 
   final int status;
   final String message;
+
+  /// How long a 429 asked us to wait, from its `Retry-After` header.
+  final Duration? retryAfter;
 
   @override
   String toString() => message;
@@ -232,17 +235,34 @@ class AiBenchmarkApi {
 
   /// Casts this account's vote and returns the board with it counted.
   /// Throws [ArenaVoteLimitException] once this pair (or the test) has had
-  /// as many of this account's votes as the server allows.
+  /// as many of this account's votes as the server allows. A vote the
+  /// server asks to slow down on is sent again once the wait it named is
+  /// over, so a quick voter doesn't lose it.
   Future<Map<String, dynamic>> castArenaVote(
     String kind, {
     required String left,
     required String right,
     required String outcome,
-  }) => _arena(
-    'POST',
-    kind,
-    body: {'left': left, 'right': right, 'outcome': outcome},
-  );
+  }) async {
+    final body = {'left': left, 'right': right, 'outcome': outcome};
+    for (var attempt = 0; ; attempt++) {
+      try {
+        return await _arena('POST', kind, body: body);
+      } on AiBenchmarkApiException catch (e) {
+        final wait = e.retryAfter;
+        if (e.status != 429 ||
+            attempt >= _voteRetries ||
+            wait == null ||
+            wait > _maxVoteRetryWait) {
+          rethrow;
+        }
+        await Future<void>.delayed(wait);
+      }
+    }
+  }
+
+  static const _voteRetries = 2;
+  static const _maxVoteRetryWait = Duration(seconds: 30);
 
   /// Takes back this account's most recent vote in [kind].
   Future<Map<String, dynamic>> undoArenaVote(String kind) =>
@@ -313,7 +333,14 @@ class AiBenchmarkApi {
       };
     }
     if (response.statusCode == 429) {
-      throw AiBenchmarkApiException(429, currentL.aiArenaSlowDown);
+      final seconds = int.tryParse(response.headers['retry-after'] ?? '');
+      throw AiBenchmarkApiException(
+        429,
+        currentL.aiArenaSlowDown,
+        retryAfter: seconds == null || seconds < 0
+            ? null
+            : Duration(seconds: seconds == 0 ? 1 : seconds),
+      );
     }
     if (response.statusCode != 200) {
       throw AiBenchmarkApiException(

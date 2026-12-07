@@ -31,7 +31,8 @@ extension BenchmarkVotesApi on Api {
     final (kind, refused) = _voteKind(request);
     if (refused != null) return refused;
     if (!_arenaVoteLimiter.allow(user.id)) {
-      return errorResponse(429, 'rate_limited', 'Slow down a little.');
+      return _tooManyRequests(_arenaVoteLimiter, user.id,
+          message: 'Slow down a little.');
     }
     final Map<String, dynamic> body;
     try {

@@ -30,6 +30,9 @@ class Cs2PurchaseHistoryApi {
     this.pageSpacing = const Duration(milliseconds: 1200),
   });
 
+  /// Steam answers a larger `count` with an error instead of a page.
+  static const _pageLimit = 100;
+
   final Future<double?> Function(String currency) _usdPerUnit;
   final Duration pageSpacing;
 
@@ -56,7 +59,7 @@ class Cs2PurchaseHistoryApi {
       final response = await session.load(
         Uri.https('steamcommunity.com', '/market/myhistory/render/', {
           'start': '$start',
-          'count': '500',
+          'count': '$_pageLimit',
           'norender': '1',
           'l': 'english',
         }),
@@ -66,7 +69,7 @@ class Cs2PurchaseHistoryApi {
         throw Cs2InventoryException(
           response.statusCode == 429
               ? 'Steam rate limited purchase history. Refresh the inventory to try again.'
-              : 'Steam could not read purchase history. Try refreshing the inventory.',
+              : 'Steam could not read purchase history (HTTP ${response.statusCode}). Try refreshing the inventory.',
           status: response.statusCode,
         );
       }
@@ -93,7 +96,7 @@ class Cs2PurchaseHistoryApi {
       if ((pageStart != null && pageStart != start) ||
           total < 0 ||
           (start < total &&
-              (events.isEmpty || pageSize <= 0 || pageSize > 500))) {
+              (events.isEmpty || pageSize <= 0 || pageSize > _pageLimit))) {
         throw const Cs2InventoryException(
           'Steam returned an incomplete purchase history page.',
         );

@@ -902,7 +902,7 @@ extension BenchmarkRepairApi on Api {
     if (isBenchmarkBatchModel(route.upstream, route.model)) {
       return _callRepairBatch(route, body, acc, onBatchStatus);
     }
-    final client = HttpClient()
+    final client = config.benchmarkHttpClient()
       ..connectionTimeout = const Duration(seconds: 30);
     RepairTimeout? cutOff;
     void cut(RepairTimeout why) {

@@ -35,6 +35,7 @@ import 'benchmark_generate.dart';
 import 'benchmark_github.dart';
 import 'benchmark_repo_sync.dart';
 import 'benchmark_prompts.dart';
+import 'benchmark_proxy.dart';
 import 'benchmark_repair.dart';
 import 'chat_store.dart';
 import 'classroom.dart';
@@ -157,6 +158,7 @@ class ServerConfig {
     this.azureFoundryEndpoint,
     this.azureFoundryDeployments = const [],
     this.fishingWatersKey,
+    this.benchmarkProxy,
     this.adminTotpRequired = false,
     this.adminTotpSecret,
     this.clientIpHeader,
@@ -283,6 +285,15 @@ class ServerConfig {
   final String? azureFoundryEndpoint;
   final List<String> azureFoundryDeployments;
 
+  /// LUMA_BENCHMARK_PROXY: the proxy Add benchmark and Repair runs reach
+  /// their provider through, so a model that refuses the server's country
+  /// can still be tested. Null sends them over the host's own connection.
+  final BenchmarkProxy? benchmarkProxy;
+
+  /// The client for a benchmark run's request to its AI provider.
+  HttpClient benchmarkHttpClient() =>
+      benchmarkProxy?.client() ?? HttpClient();
+
   /// The keys an Add benchmark run can use: the mode upstreams plus the
   /// benchmark-only ones that have a key.
   Set<AiUpstream> get benchmarkAiUpstreams => {
@@ -405,6 +416,16 @@ class ServerConfig {
     return key;
   }
 
+  static BenchmarkProxy? _benchmarkProxy(String? raw) {
+    try {
+      return BenchmarkProxy.parse(raw);
+    } on FormatException catch (e) {
+      stderr.writeln('[luma] LUMA_BENCHMARK_PROXY is not usable '
+          '(${e.message}), so benchmark runs go out directly.');
+      return null;
+    }
+  }
+
   /// The game endpoint is reachable without an account and its only lock is
   /// this key: whoever holds it can pose as a game server and collect the
   /// gamepass grants and weather commands queued for one. A guessable key
@@ -477,6 +498,7 @@ class ServerConfig {
           if (isValidAiModelId(d.trim())) d.trim(),
       ],
       fishingWatersKey: _strongFishingWatersKey(env['LUMA_FISHING_WATERS_KEY']),
+      benchmarkProxy: _benchmarkProxy(env['LUMA_BENCHMARK_PROXY']),
       itadApiKey: env['LUMA_ITAD_API_KEY'],
       groceriesUrl:
           env['LUMA_GROCERIES_URL'] ?? 'https://groceries.luma-app.cc',
@@ -596,6 +618,8 @@ class Api {
             RateLimiter(maxRequests: 20, window: const Duration(minutes: 1)),
         _itadLimiter =
             RateLimiter(maxRequests: 60, window: const Duration(minutes: 1)),
+        _benchmarkLimiter =
+            RateLimiter(maxRequests: 600, window: const Duration(minutes: 1)),
         _syncWriteLimiter =
             RateLimiter(maxRequests: 60, window: const Duration(minutes: 1)),
         _uploadLimiter =
@@ -666,15 +690,17 @@ class Api {
   final SubwayRelay _subwayRelay = SubwayRelay();
   final SubwayTicketStore _subwayTickets = SubwayTicketStore();
 
-  /// Arena votes per account: generous for someone clicking through pairs,
-  /// tight enough that a script can't flood the shared leaderboard.
+  /// Arena votes per account. A person on the keyboard shortcuts can judge
+  /// an obvious pair in well under a second, so this only stops a runaway
+  /// script; the store's per-pair and per-test caps are what keep one
+  /// account from swaying the shared leaderboard.
   final RateLimiter _arenaVoteLimiter =
-      RateLimiter(maxRequests: 40, window: const Duration(minutes: 1));
+      RateLimiter(maxRequests: 120, window: const Duration(minutes: 1));
 
   /// Website arena votes per IP bucket: the same budget an account gets in
   /// the app, since an anonymous visitor is keyed on their address.
   final RateLimiter _publicVoteLimiter =
-      RateLimiter(maxRequests: 40, window: const Duration(minutes: 1));
+      RateLimiter(maxRequests: 120, window: const Duration(minutes: 1));
 
   /// The website arena's captcha: when a vote looks scripted and a
   /// Turnstile key is configured, it must carry a solved token.
@@ -731,6 +757,11 @@ class Api {
   final RateLimiter _aiImageLimiter;
   final RateLimiter _searchLimiter;
   final RateLimiter _itadLimiter;
+
+  /// The app's benchmark tests and arena: every pair prefetches two scenes
+  /// and their previews on top of the vote, so a quick voter makes a burst
+  /// of cheap reads that must not eat the same IP's ordinary API budget.
+  final RateLimiter _benchmarkLimiter;
   final RateLimiter _syncWriteLimiter;
   final RateLimiter _uploadLimiter;
   final RateLimiter _socketLimiter;
@@ -1467,6 +1498,9 @@ class Api {
     }
     if (path.startsWith('api/v1/steam/itad/')) {
       return ('itad', _itadLimiter);
+    }
+    if (path.startsWith('api/v1/ai-benchmarks/')) {
+      return ('bench', _benchmarkLimiter);
     }
     if (path.startsWith('api/v1/sync/') &&
         (method == 'PUT' || method == 'DELETE')) {

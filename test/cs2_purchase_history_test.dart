@@ -133,6 +133,7 @@ void main() {
         expect(uri.host, 'steamcommunity.com');
         expect(uri.path, '/market/myhistory/render/');
         expect(uri.queryParameters['norender'], '1');
+        expect(uri.queryParameters['count'], '100');
         return uri.queryParameters['start'] == '0'
             ? _page(
                 {
