@@ -2455,7 +2455,7 @@
   "accountPlanSubtitle": "What you picked and what is in it.",
   "accountFamilySubtitle": "Share your calendar with your people.",
   "accountProfilePicture": "Profile picture",
-  "accountProfilePictureNote": "PNG or JPG, up to 350 KB. Only on this device. Nobody else sees it.",
+  "accountProfilePictureNote": "PNG or JPG, up to 350 KB. Syncs to all your devices. Nobody else sees it.",
   "accountChangePhoto": "Change photo",
   "accountChoosePhoto": "Choose photo",
   "accountLocalStorage": "Local storage",
@@ -27300,7 +27300,7 @@
   "cs2BombExploded": "Exploded",
   "cs2BombDragHint": "Drag to move",
   "cs2BombFuse": "Fuse length (seconds)",
-  "cs2BombFuseHint": "40 in competitive and premier. Change it only for community servers with a different mp_c4timer.",
+  "cs2BombFuseHint": "40 in competitive and premier. Decimals are allowed (e.g. 39.85) to calibrate to the millisecond if the timer runs early or late.",
   "cs2BombPortInUse": "Another program is already using port {port}, so CS2 can't reach luma.",
   "@cs2BombPortInUse": {
     "placeholders": {
@@ -28137,5 +28137,9 @@
   "notesProofRuleSpaceBefore": "No space goes before this punctuation mark",
   "notesProofRuleMissingSpace": "Add a space after this punctuation mark",
   "notesProofRuleWordChoice": "Possible word choice error",
-  "notesProofRuleAgreement": "The verb doesn't agree with its subject"
+  "notesProofRuleAgreement": "The verb doesn't agree with its subject",
+  "assistantSyncConfirmTitle": "{count, plural, =1{Start syncing this feature?} other{Start syncing {count} features?}}",
+  "@assistantSyncConfirmTitle": {"placeholders": {"count": {"type": "int"}}},
+  "assistantSyncConfirmBody": "The Assistant wants to turn on syncing for these. Their data will be copied to your other devices.",
+  "assistantSyncConfirmAction": "Start syncing"
 }

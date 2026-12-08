@@ -10,6 +10,7 @@ import '../plugins/installed/steam_tools/cs2_market_repository.dart';
 import 'finance_ai_tools.dart';
 import 'memory/assistant_memory_repository.dart';
 import 'providers/ai_client.dart';
+import 'sync_ai_tools.dart';
 import 'web_search_client.dart';
 
 /// Actions the assistant can perform using the same repositories as Luma's UI.
@@ -24,7 +25,9 @@ class AiToolRegistry {
     required void Function(String destination) navigate,
     AssistantMemoryRepository? memory,
     this.webSearch,
+    SyncAiTools? syncTools,
   })  : _memory = memory,
+        _syncTools = syncTools,
         _pluginRepository = pluginRepository,
         _qrCodeRepository = qrCodeRepository,
         _calendarRepository = calendarRepository,
@@ -39,6 +42,9 @@ class AiToolRegistry {
   final NotesRepository _notesRepository;
   final Cs2MarketRepository _cs2MarketRepository;
   final FinanceAiTools _financeTools;
+
+  /// Reads and extends Account → Sync; absent where no dialog can be shown.
+  final SyncAiTools? _syncTools;
   final void Function(String destination) _navigate;
 
   /// Where the `remember` tool writes; the tool is only offered while
@@ -56,6 +62,7 @@ class AiToolRegistry {
 
   List<AiToolDefinition> _schemas({required bool includeWebSearch}) => [
         ...FinanceAiTools.schemas,
+        if (_syncTools != null) ...SyncAiTools.schemas,
         if (includeWebSearch && (webSearch?.available ?? false))
           const AiToolDefinition(
             name: 'web_search',
@@ -112,7 +119,7 @@ class AiToolRegistry {
         ),
         const AiToolDefinition(
           name: 'navigate_luma',
-          description: 'Open a Luma destination the user requests. Destinations include home, converter, finance, passwords, notes, assistant, plugins, settings, account, calendar, game-tools, and any installed plugin id.',
+          description: 'Open a Luma destination the user requests. Destinations include home, converter, finance, passwords, notes, assistant, plugins, settings, account, account-sync (Account → Sync, where syncing is set up), calendar, game-tools, and any installed plugin id.',
           parameters: {'type': 'object', 'properties': {'destination': {'type': 'string'}}, 'required': ['destination']},
         ),
         const AiToolDefinition(
@@ -187,6 +194,10 @@ class AiToolRegistry {
     try {
       if (FinanceAiTools.names.contains(name)) {
         return await _financeTools.execute(name, input);
+      }
+      final syncTools = _syncTools;
+      if (syncTools != null && SyncAiTools.names.contains(name)) {
+        return await syncTools.execute(name, input);
       }
       switch (name) {
         case 'web_search':

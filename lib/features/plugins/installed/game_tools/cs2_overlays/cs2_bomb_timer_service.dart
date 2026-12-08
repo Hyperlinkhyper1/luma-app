@@ -9,7 +9,28 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'cs2_translator_service.dart';
 
 /// How long CS2's C4 burns in competitive and premier (`mp_c4timer`).
-const kCs2DefaultFuseSeconds = 40;
+const kCs2DefaultFuseMs = 40000;
+const kCs2MinFuseMs = 10000;
+const kCs2MaxFuseMs = 120000;
+
+/// The fuse as typed in the options: seconds, with only the decimals it needs.
+String formatCs2Fuse(int fuseMs) {
+  final text = (fuseMs / 1000).toStringAsFixed(3);
+  return text.replaceFirst(RegExp(r'\.?0+$'), '');
+}
+
+/// Reads a typed fuse in seconds (comma or dot, up to millisecond precision).
+int? parseCs2Fuse(String text) {
+  final seconds = double.tryParse(text.trim().replaceAll(',', '.'));
+  if (seconds == null || !seconds.isFinite) return null;
+  return (seconds * 1000).round().clamp(kCs2MinFuseMs, kCs2MaxFuseMs);
+}
+
+/// Time left with one decimal, rounded up so it never reads 0.0 early.
+String formatCs2Countdown(Duration left) {
+  final tenths = (left.inMilliseconds / 100).ceil();
+  return '${tenths ~/ 10}.${tenths % 10}';
+}
 
 /// The loopback port CS2 posts game state to. Fixed, because it is written
 /// into the game's config file once and the game reads it at launch.
@@ -202,33 +223,35 @@ class Cs2GsiListener {
 class Cs2BombTimerOptions {
   const Cs2BombTimerOptions({
     required this.token,
-    this.fuseSeconds = kCs2DefaultFuseSeconds,
+    this.fuseMs = kCs2DefaultFuseMs,
     this.overlayX,
     this.overlayY,
   });
 
   /// Shared secret between the installed config and the listener.
   final String token;
-  final int fuseSeconds;
+
+  /// Fuse length in milliseconds, so it can be calibrated finer than a second.
+  final int fuseMs;
 
   /// Null places the overlay automatically, centred under CS2's round timer.
   final int? overlayX;
   final int? overlayY;
 
   Cs2BombTimerOptions copyWith({
-    int? fuseSeconds,
+    int? fuseMs,
     int? Function()? overlayX,
     int? Function()? overlayY,
   }) => Cs2BombTimerOptions(
     token: token,
-    fuseSeconds: fuseSeconds ?? this.fuseSeconds,
+    fuseMs: fuseMs ?? this.fuseMs,
     overlayX: overlayX != null ? overlayX() : this.overlayX,
     overlayY: overlayY != null ? overlayY() : this.overlayY,
   );
 
   Map<String, Object?> toJson() => {
     'token': token,
-    'fuseSeconds': fuseSeconds,
+    'fuseMs': fuseMs,
     'overlayX': overlayX,
     'overlayY': overlayY,
   };
@@ -237,13 +260,21 @@ class Cs2BombTimerOptions {
     final token = json['token'];
     return Cs2BombTimerOptions(
       token: token is String && token.length >= 16 ? token : newCs2GsiToken(),
-      fuseSeconds:
-          ((json['fuseSeconds'] as num?)?.toInt() ?? kCs2DefaultFuseSeconds)
-              .clamp(10, 120),
+      fuseMs: _fuseMsFromJson(json).clamp(kCs2MinFuseMs, kCs2MaxFuseMs),
       overlayX: (json['overlayX'] as num?)?.toInt(),
       overlayY: (json['overlayY'] as num?)?.toInt(),
     );
   }
+}
+
+/// Reads `fuseMs`, falling back to the whole-second `fuseSeconds` older
+/// versions saved.
+int _fuseMsFromJson(Map<String, Object?> json) {
+  if (json['fuseMs'] case final num ms) return ms.round();
+  if (json['fuseSeconds'] case final num seconds) {
+    return (seconds * 1000).round();
+  }
+  return kCs2DefaultFuseMs;
 }
 
 String newCs2GsiToken() {
@@ -323,7 +354,7 @@ class Cs2BombTimerService extends ChangeNotifier {
     final options = _options;
     if (planted == null || options == null) return null;
     final left =
-        Duration(seconds: options.fuseSeconds) -
+        Duration(milliseconds: options.fuseMs) -
         DateTime.now().difference(planted);
     return left.isNegative ? Duration.zero : left;
   }
@@ -518,7 +549,7 @@ class Cs2BombTimerService extends ChangeNotifier {
         '-OverlayY',
         '${options.overlayY ?? -1}',
         '-FuseSeconds',
-        '${options.fuseSeconds}',
+        (options.fuseMs / 1000).toString(),
         '-LabelKit',
         labels.kitOnly,
         '-LabelLate',

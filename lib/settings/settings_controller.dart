@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../l10n/app_localizations.dart';
@@ -622,6 +624,68 @@ class SettingsController extends ChangeNotifier {
     _changed();
   }
 
+  /// Stores [png] as the profile picture and points [avatarPath] at it. The
+  /// picture itself travels in the always-on "settings" sync collection, so
+  /// every device signed in to the account shows the same one.
+  Future<void> setAvatarImage(Uint8List png) async {
+    setAvatarPath(await storeAvatarFile(png));
+  }
+
+  /// Copies [png] into luma's own folder, so moving or deleting the original
+  /// doesn't take the profile picture with it. Each photo gets a fresh name
+  /// so the image cache never shows the previous one.
+  static Future<String> storeAvatarFile(Uint8List png) async {
+    final dir = Directory(
+      p.join((await getApplicationSupportDirectory()).path, 'profile'),
+    );
+    await dir.create(recursive: true);
+    final file = File(
+      p.join(dir.path, 'avatar_${DateTime.now().millisecondsSinceEpoch}.png'),
+    );
+    await file.writeAsBytes(png, flush: true);
+    await for (final old in dir.list()) {
+      if (old is File && old.path != file.path) {
+        try {
+          await old.delete();
+        } on FileSystemException {
+          continue;
+        }
+      }
+    }
+    return file.path;
+  }
+
+  String? _avatarPngBase64() {
+    final path = _avatarPath;
+    if (path == null) return null;
+    try {
+      return base64Encode(File(path).readAsBytesSync());
+    } on FileSystemException {
+      return null;
+    }
+  }
+
+  Future<void> _importAvatar(Object? encoded) async {
+    if (encoded is! String || encoded.isEmpty) {
+      _avatarPath = null;
+      return;
+    }
+    final Uint8List png;
+    try {
+      png = base64Decode(encoded);
+    } on FormatException {
+      return;
+    }
+    if (encoded == _avatarPngBase64()) return;
+    try {
+      _avatarPath = await storeAvatarFile(png);
+    } on FileSystemException {
+      return;
+    } on MissingPlatformDirectoryException {
+      return;
+    }
+  }
+
   void setUseAmericanGpaScale(bool value) {
     if (value == _useAmericanGpaScale) return;
     _useAmericanGpaScale = value;
@@ -699,7 +763,7 @@ class SettingsController extends ChangeNotifier {
     'startScreen': _startScreen.name,
     'appLanguage': _appLanguage.name,
     'hideAmounts': _hideAmounts,
-    'avatarPath': _avatarPath,
+    'avatarPng': _avatarPngBase64(),
     'selectedPlanId': _selectedPlanId,
     'planExpiresAt': _planExpiresAt,
     'paidSince': _paidSince,
@@ -728,7 +792,9 @@ class SettingsController extends ChangeNotifier {
       _appLanguage,
     );
     _hideAmounts = data['hideAmounts'] == true;
-    _avatarPath = data['avatarPath'] as String?;
+    if (data.containsKey('avatarPng')) {
+      await _importAvatar(data['avatarPng']);
+    }
     _selectedPlanId = data['selectedPlanId'] as String? ?? 'core';
     _planExpiresAt = data['planExpiresAt'] as String?;
     _paidSince = _earlierTimestamp(_paidSince, data['paidSince'] as String?);

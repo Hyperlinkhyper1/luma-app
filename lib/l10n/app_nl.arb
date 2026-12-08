@@ -1442,7 +1442,7 @@
   "accountPlanSubtitle": "Wat je hebt gekozen en wat erin zit.",
   "accountFamilySubtitle": "Deel je agenda met je mensen.",
   "accountProfilePicture": "Profielfoto",
-  "accountProfilePictureNote": "PNG of JPG, maximaal 350 KB. Alleen op dit apparaat. Niemand anders ziet het.",
+  "accountProfilePictureNote": "PNG of JPG, maximaal 350 KB. Synchroniseert naar al je apparaten. Niemand anders ziet het.",
   "accountChangePhoto": "Foto wijzigen",
   "accountChoosePhoto": "Foto kiezen",
   "accountLocalStorage": "Lokale opslag",
@@ -12757,7 +12757,7 @@
   "cs2BombExploded": "Ontploft",
   "cs2BombDragHint": "Sleep om te verplaatsen",
   "cs2BombFuse": "Lont (seconden)",
-  "cs2BombFuseHint": "40 in competitive en premier. Pas dit alleen aan voor communityservers met een andere mp_c4timer.",
+  "cs2BombFuseHint": "40 in competitive en premier. Decimalen mogen (bijv. 39.85) om tot op de milliseconde te kalibreren als de timer voor- of achterloopt.",
   "cs2BombPortInUse": "Een ander programma gebruikt poort {port} al, dus CS2 kan luma niet bereiken.",
   "cs2BombStartFailed": "Kon de bomtimer niet starten: {error}",
   "cs2BombRunningHint": "Sleep de timer om hem te verplaatsen; klik er met rechts op om hem te sluiten.",
@@ -13203,5 +13203,8 @@
   "notesProofRuleSpaceBefore": "Voor dit leesteken hoort geen spatie",
   "notesProofRuleMissingSpace": "Zet een spatie na dit leesteken",
   "notesProofRuleWordChoice": "Mogelijk verkeerd woord",
-  "notesProofRuleAgreement": "Het werkwoord past niet bij het onderwerp"
+  "notesProofRuleAgreement": "Het werkwoord past niet bij het onderwerp",
+  "assistantSyncConfirmTitle": "{count, plural, =1{Deze functie synchroniseren?} other{{count} functies synchroniseren?}}",
+  "assistantSyncConfirmBody": "De Assistent wil synchronisatie aanzetten voor het volgende. De gegevens worden naar je andere apparaten gekopieerd.",
+  "assistantSyncConfirmAction": "Synchroniseren"
 }

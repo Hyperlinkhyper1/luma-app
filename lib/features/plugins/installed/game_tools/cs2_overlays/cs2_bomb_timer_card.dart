@@ -50,7 +50,7 @@ class _Cs2BombTimerCardState extends State<Cs2BombTimerCard> {
     final installed = await _service.configInstalled();
     if (!mounted) return;
     setState(() {
-      _fuse.text = '${options.fuseSeconds}';
+      _fuse.text = formatCs2Fuse(options.fuseMs);
       _installed = installed;
       _checked = true;
     });
@@ -124,11 +124,12 @@ class _Cs2BombTimerCardState extends State<Cs2BombTimerCard> {
   Future<void> _start() async {
     final t = L.of(context);
     final options = _service.options;
-    final fuse = int.tryParse(_fuse.text);
-    if (options != null && fuse != null && fuse != options.fuseSeconds) {
-      await _service.updateOptions(
-        options.copyWith(fuseSeconds: fuse.clamp(10, 120)),
-      );
+    final fuse = parseCs2Fuse(_fuse.text);
+    if (options != null && fuse != null && fuse != options.fuseMs) {
+      await _service.updateOptions(options.copyWith(fuseMs: fuse));
+    }
+    if (options != null) {
+      _fuse.text = formatCs2Fuse(_service.options?.fuseMs ?? options.fuseMs);
     }
     final error = await _service.start(
       Cs2BombOverlayLabels(
@@ -287,8 +288,12 @@ class _Cs2BombTimerCardState extends State<Cs2BombTimerCard> {
           child: TextField(
             controller: _fuse,
             enabled: !_service.running,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(
+                RegExp(r'^\d{0,3}([.,]\d{0,3})?'),
+              ),
+            ],
             style: TextStyle(color: luma.textPrimary, fontSize: 14),
             decoration: cs2FieldDecoration(t.cs2BombFuse, luma),
           ),
@@ -363,7 +368,7 @@ class _LiveTimer extends StatelessWidget {
     final t = L.of(context);
     final luma = context.luma;
     final left = service.remaining;
-    final fuse = service.options?.fuseSeconds ?? kCs2DefaultFuseSeconds;
+    final fuseMs = service.options?.fuseMs ?? kCs2DefaultFuseMs;
 
     final String number;
     final String caption;
@@ -377,7 +382,7 @@ class _LiveTimer extends StatelessWidget {
         _ => t.cs2BombIdle,
       };
     } else {
-      number = '${(left.inMilliseconds / 1000).ceil()}';
+      number = formatCs2Countdown(left);
       final urgency = cs2BombUrgency(left);
       color = switch (urgency) {
         Cs2BombUrgency.anyone => luma.textPrimary,
@@ -392,7 +397,7 @@ class _LiveTimer extends StatelessWidget {
     }
     final fraction = left == null
         ? 0.0
-        : (left.inMilliseconds / (fuse * 1000)).clamp(0.0, 1.0);
+        : (left.inMilliseconds / fuseMs).clamp(0.0, 1.0);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),

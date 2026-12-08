@@ -8570,7 +8570,7 @@ abstract class L {
   /// No description provided for @accountProfilePictureNote.
   ///
   /// In en, this message translates to:
-  /// **'PNG or JPG, up to 350 KB. Only on this device. Nobody else sees it.'**
+  /// **'PNG or JPG, up to 350 KB. Syncs to all your devices. Nobody else sees it.'**
   String get accountProfilePictureNote;
 
   /// No description provided for @accountChangePhoto.
@@ -73784,7 +73784,7 @@ abstract class L {
   /// No description provided for @cs2BombFuseHint.
   ///
   /// In en, this message translates to:
-  /// **'40 in competitive and premier. Change it only for community servers with a different mp_c4timer.'**
+  /// **'40 in competitive and premier. Decimals are allowed (e.g. 39.85) to calibrate to the millisecond if the timer runs early or late.'**
   String get cs2BombFuseHint;
 
   /// No description provided for @cs2BombPortInUse.
@@ -76468,6 +76468,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The verb doesn\'t agree with its subject'**
   String get notesProofRuleAgreement;
+
+  /// No description provided for @assistantSyncConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Start syncing this feature?} other{Start syncing {count} features?}}'**
+  String assistantSyncConfirmTitle(int count);
+
+  /// No description provided for @assistantSyncConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The Assistant wants to turn on syncing for these. Their data will be copied to your other devices.'**
+  String get assistantSyncConfirmBody;
+
+  /// No description provided for @assistantSyncConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Start syncing'**
+  String get assistantSyncConfirmAction;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

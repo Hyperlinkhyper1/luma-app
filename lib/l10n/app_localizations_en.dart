@@ -4938,7 +4938,7 @@ class LEn extends L {
 
   @override
   String get accountProfilePictureNote =>
-      'PNG or JPG, up to 350 KB. Only on this device. Nobody else sees it.';
+      'PNG or JPG, up to 350 KB. Syncs to all your devices. Nobody else sees it.';
 
   @override
   String get accountChangePhoto => 'Change photo';
@@ -45034,7 +45034,7 @@ class LEn extends L {
 
   @override
   String get cs2BombFuseHint =>
-      '40 in competitive and premier. Change it only for community servers with a different mp_c4timer.';
+      '40 in competitive and premier. Decimals are allowed (e.g. 39.85) to calibrate to the millisecond if the timer runs early or late.';
 
   @override
   String cs2BombPortInUse(int port) {
@@ -46616,4 +46616,22 @@ class LEn extends L {
   @override
   String get notesProofRuleAgreement =>
       'The verb doesn\'t agree with its subject';
+
+  @override
+  String assistantSyncConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Start syncing $count features?',
+      one: 'Start syncing this feature?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assistantSyncConfirmBody =>
+      'The Assistant wants to turn on syncing for these. Their data will be copied to your other devices.';
+
+  @override
+  String get assistantSyncConfirmAction => 'Start syncing';
 }

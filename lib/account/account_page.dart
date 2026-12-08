@@ -1,10 +1,7 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import '../app/png_icon_picker.dart';
 import '../app/widgets.dart';
@@ -34,9 +31,16 @@ enum _AccountSection { profile, sync, storage, plan, family, stats }
 /// picked section's cards on the right. Pinned in the nav rail directly
 /// below Settings.
 class AccountPage extends StatefulWidget {
-  const AccountPage({super.key, required this.onOpenFamily});
+  const AccountPage({
+    super.key,
+    required this.onOpenFamily,
+    this.openSyncRequest,
+  });
 
   final VoidCallback onOpenFamily;
+
+  /// Fires when something else (the Assistant) wants the Sync section shown.
+  final Listenable? openSyncRequest;
 
   @override
   State<AccountPage> createState() => _AccountPageState();
@@ -46,6 +50,29 @@ class _AccountPageState extends State<AccountPage> {
   _AccountSection _section = _AccountSection.profile;
 
   static const _wideBreakpoint = 820.0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.openSyncRequest?.addListener(_showSync);
+  }
+
+  @override
+  void didUpdateWidget(AccountPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.openSyncRequest != widget.openSyncRequest) {
+      oldWidget.openSyncRequest?.removeListener(_showSync);
+      widget.openSyncRequest?.addListener(_showSync);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.openSyncRequest?.removeListener(_showSync);
+    super.dispose();
+  }
+
+  void _showSync() => _select(_AccountSection.sync);
 
   void _select(_AccountSection section) {
     if (section == _section) return;
@@ -560,34 +587,10 @@ class _IdentityCard extends StatelessWidget {
     final png = await pickPngIcon(context);
     if (png == null) return;
     try {
-      settings.setAvatarPath(await _storeAvatar(png));
+      await settings.setAvatarImage(png);
     } on FileSystemException {
       messenger?.showSnackBar(SnackBar(content: Text(failed)));
     }
-  }
-
-  /// Copies the picked photo into luma's own folder, so moving or deleting
-  /// the original doesn't take the profile picture with it. Each photo gets a
-  /// fresh name so the image cache never shows the previous one.
-  static Future<String> _storeAvatar(Uint8List png) async {
-    final dir = Directory(
-      p.join((await getApplicationSupportDirectory()).path, 'profile'),
-    );
-    await dir.create(recursive: true);
-    final file = File(
-      p.join(dir.path, 'avatar_${DateTime.now().millisecondsSinceEpoch}.png'),
-    );
-    await file.writeAsBytes(png, flush: true);
-    await for (final old in dir.list()) {
-      if (old is File && old.path != file.path) {
-        try {
-          await old.delete();
-        } on FileSystemException {
-          continue;
-        }
-      }
-    }
-    return file.path;
   }
 }
 

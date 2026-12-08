@@ -156,7 +156,7 @@ void main() {
     test('survive a JSON round trip', () {
       const options = Cs2BombTimerOptions(
         token: 'testtesttesttest',
-        fuseSeconds: 45,
+        fuseMs: 40250,
         overlayX: 100,
         overlayY: -20,
       );
@@ -164,7 +164,7 @@ void main() {
         jsonDecode(jsonEncode(options.toJson())) as Map<String, Object?>,
       );
       expect(back.token, options.token);
-      expect(back.fuseSeconds, 45);
+      expect(back.fuseMs, 40250);
       expect(back.overlayX, 100);
       expect(back.overlayY, -20);
     });
@@ -172,8 +172,36 @@ void main() {
     test('replace a missing token and clamp the fuse', () {
       final back = Cs2BombTimerOptions.fromJson({'fuseSeconds': 1});
       expect(back.token, hasLength(32));
-      expect(back.fuseSeconds, 10);
+      expect(back.fuseMs, 10000);
       expect(back.overlayX, isNull);
+    });
+
+    test('read the whole-second fuse older versions saved', () {
+      final back = Cs2BombTimerOptions.fromJson({'fuseSeconds': 45});
+      expect(back.fuseMs, 45000);
+    });
+  });
+
+  group('fuse and countdown text', () {
+    test('parse seconds to the millisecond', () {
+      expect(parseCs2Fuse('39.85'), 39850);
+      expect(parseCs2Fuse('40,125'), 40125);
+      expect(parseCs2Fuse('40'), 40000);
+      expect(parseCs2Fuse('2'), 10000);
+      expect(parseCs2Fuse(''), isNull);
+    });
+
+    test('format the fuse without needless decimals', () {
+      expect(formatCs2Fuse(40000), '40');
+      expect(formatCs2Fuse(39850), '39.85');
+      expect(formatCs2Fuse(40125), '40.125');
+    });
+
+    test('show the countdown with one decimal, rounded up', () {
+      expect(formatCs2Countdown(const Duration(milliseconds: 39850)), '39.9');
+      expect(formatCs2Countdown(const Duration(milliseconds: 9800)), '9.8');
+      expect(formatCs2Countdown(const Duration(milliseconds: 40)), '0.1');
+      expect(formatCs2Countdown(Duration.zero), '0.0');
     });
   });
 

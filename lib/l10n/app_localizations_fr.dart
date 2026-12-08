@@ -4989,7 +4989,7 @@ class LFr extends L {
 
   @override
   String get accountProfilePictureNote =>
-      'PNG ou JPG, jusqu\'à 350 Ko. Uniquement sur cet appareil — personne d\'autre ne la voit.';
+      'PNG ou JPG, jusqu\'à 350 Ko. Synchronisée sur tous vos appareils — personne d\'autre ne la voit.';
 
   @override
   String get accountChangePhoto => 'Changer la photo';
@@ -45594,7 +45594,7 @@ class LFr extends L {
 
   @override
   String get cs2BombFuseHint =>
-      '40 en compétitif et en premier. Ne le modifiez que pour les serveurs communautaires avec un autre mp_c4timer.';
+      '40 en compétitif et en premier. Les décimales sont acceptées (ex. 39.85) pour calibrer à la milliseconde si le minuteur est en avance ou en retard.';
 
   @override
   String cs2BombPortInUse(int port) {
@@ -47195,4 +47195,22 @@ class LFr extends L {
   @override
   String get notesProofRuleAgreement =>
       'Le verbe ne s\'accorde pas avec son sujet';
+
+  @override
+  String assistantSyncConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Synchroniser $count fonctions ?',
+      one: 'Synchroniser cette fonction ?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assistantSyncConfirmBody =>
+      'L’Assistant veut activer la synchronisation pour ces éléments. Leurs données seront copiées sur vos autres appareils.';
+
+  @override
+  String get assistantSyncConfirmAction => 'Synchroniser';
 }

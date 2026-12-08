@@ -34,6 +34,7 @@ import 'widgets/assistant_drop_zone.dart';
 import 'local_model_store.dart';
 import 'ai_tools.dart';
 import 'web_search_client.dart';
+import 'sync_ai_tools.dart';
 import 'chat_controller.dart';
 import 'chat_turn_activity.dart';
 import 'clipboard_files.dart';
@@ -124,12 +125,74 @@ class _ChatPageState extends State<ChatPage> {
         navigate: widget.onNavigate,
         memory: memory,
         webSearch: WebSearchClient(syncService: SyncScope.of(context)),
+        syncTools: SyncAiTools(
+          SyncScope.of(context),
+          confirm: _confirmSyncEnable,
+        ),
       ),
       settings: SettingsScope.of(context),
       syncService: SyncScope.of(context),
       aiUsage: AiUsageScope.maybeOf(context),
       memory: memory,
     );
+  }
+
+  Future<bool> _confirmSyncEnable(List<String> labels) async {
+    if (!mounted) return false;
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final luma = context.luma;
+        final t = L.of(context);
+        return AlertDialog(
+          backgroundColor: luma.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: luma.border),
+          ),
+          title: Text(t.assistantSyncConfirmTitle(labels.length),
+              style: TextStyle(color: luma.textPrimary)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(t.assistantSyncConfirmBody,
+                  style: TextStyle(color: luma.textSecondary, fontSize: 14)),
+              const SizedBox(height: 12),
+              for (final label in labels)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(
+                    children: [
+                      Icon(Icons.cloud_sync_rounded,
+                          size: 16, color: luma.accent),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(label,
+                            style: TextStyle(
+                                color: luma.textPrimary, fontSize: 14)),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(t.commonCancel,
+                  style: TextStyle(color: luma.textSecondary)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(t.assistantSyncConfirmAction,
+                  style: TextStyle(color: luma.accent)),
+            ),
+          ],
+        );
+      },
+    );
+    return accepted ?? false;
   }
 
   @override

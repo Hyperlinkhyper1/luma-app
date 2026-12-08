@@ -1212,7 +1212,7 @@
   "accountPlanSubtitle": "Lo que elegiste y lo que incluye.",
   "accountFamilySubtitle": "Comparte tu calendario con los tuyos.",
   "accountProfilePicture": "Foto de perfil",
-  "accountProfilePictureNote": "PNG o JPG, hasta 350 KB. Solo en este dispositivo — nadie más lo ve.",
+  "accountProfilePictureNote": "PNG o JPG, hasta 350 KB. Se sincroniza con todos tus dispositivos — nadie más lo ve.",
   "accountChangePhoto": "Cambiar foto",
   "accountChoosePhoto": "Elegir foto",
   "accountLocalStorage": "Almacenamiento local",
@@ -12757,7 +12757,7 @@
   "cs2BombExploded": "Explotó",
   "cs2BombDragHint": "Arrastra para mover",
   "cs2BombFuse": "Duración de la mecha (segundos)",
-  "cs2BombFuseHint": "40 en competitivo y premier. Cámbialo solo para servidores de la comunidad con otro mp_c4timer.",
+  "cs2BombFuseHint": "40 en competitivo y premier. Se admiten decimales (p. ej. 39.85) para calibrarlo al milisegundo si el temporizador va adelantado o atrasado.",
   "cs2BombPortInUse": "Otro programa ya usa el puerto {port}, así que CS2 no puede llegar a luma.",
   "cs2BombStartFailed": "No se pudo iniciar el temporizador: {error}",
   "cs2BombRunningHint": "Arrastra el temporizador para moverlo; haz clic derecho para cerrarlo.",
@@ -13203,5 +13203,8 @@
   "notesProofRuleSpaceBefore": "No va un espacio antes de este signo de puntuación",
   "notesProofRuleMissingSpace": "Añade un espacio después de este signo de puntuación",
   "notesProofRuleWordChoice": "Posible error en la elección de palabra",
-  "notesProofRuleAgreement": "El verbo no concuerda con el sujeto"
+  "notesProofRuleAgreement": "El verbo no concuerda con el sujeto",
+  "assistantSyncConfirmTitle": "{count, plural, =1{¿Sincronizar esta función?} other{¿Sincronizar {count} funciones?}}",
+  "assistantSyncConfirmBody": "El Asistente quiere activar la sincronización de estos elementos. Sus datos se copiarán en tus otros dispositivos.",
+  "assistantSyncConfirmAction": "Sincronizar"
 }

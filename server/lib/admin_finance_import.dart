@@ -45,15 +45,18 @@ extension AdminFinanceImport on Api {
           <div class="bg-keys">
             <label class="bg-opt finance-model-option">
               <span class="bg-opt-title">
-                <input type="radio" name="finance-model" value="">
+                <input type="radio" name="finance-source" value="local">
                 Local rules
               </span>
               <span class="bg-opt-sub">Processes transaction notes on the device</span>
             </label>
-            <div class="bg-opt finance-model-provider">
-              <span class="bg-opt-title"><span class="bg-dot$keyClass" aria-hidden="true"></span>OpenRouter</span>
+            <label class="bg-opt finance-model-option">
+              <span class="bg-opt-title">
+                <input type="radio" name="finance-source" value="openrouter"${keyConfigured ? '' : ' disabled data-no-key'}>
+                <span class="bg-dot$keyClass" aria-hidden="true"></span>OpenRouter
+              </span>
               <span class="bg-opt-sub">$keyLabel · Zero Data Retention required</span>
-            </div>
+            </label>
           </div>
         </div>
         <section aria-labelledby="finance-model-heading">
@@ -85,7 +88,7 @@ extension AdminFinanceImport on Api {
     .finance-model-option:focus-within{outline:2px solid #8a7ee0;outline-offset:2px}
     .finance-model-option:has(input:disabled){opacity:.5;cursor:default}
     .finance-model-option .bg-opt-title,.finance-model-list .bg-opt-title span{min-width:0;overflow-wrap:anywhere}
-    .finance-model-provider{cursor:default}
+    .finance-model-list[data-inactive] .finance-model-option{opacity:.6}
     .finance-model-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
     #finance-model-active,#finance-model-status{overflow-wrap:anywhere;min-width:0}
     #finance-model-search{min-width:0}
@@ -104,7 +107,8 @@ const _financeImportPickerScript = r'''
   const dialog = byId('picker');
   const form = dialog.querySelector('form');
   const submit = form.querySelector('[type=submit]');
-  const local = form.querySelector('input[type=radio]');
+  const local = form.querySelector('input[name=finance-source][value=local]');
+  const openRouter = form.querySelector('input[name=finance-source][value=openrouter]');
   const closeButtons = dialog.querySelectorAll('[data-finance-model-close]');
   const search = byId('search');
   const retry = byId('retry');
@@ -117,6 +121,7 @@ const _financeImportPickerScript = r'''
   const route = '/admin/ai-finance-import';
   let saved = active.textContent === localLabel ? '' : active.textContent;
   let selected = saved;
+  let useOpenRouter = saved !== '';
   let models = new Map();
   let catalogRequest;
   let catalogMessage = '';
@@ -136,13 +141,27 @@ const _financeImportPickerScript = r'''
     return data;
   }
 
+  function choice() {
+    return useOpenRouter ? selected : '';
+  }
+
   function showSelection() {
-    submit.disabled = saving || selected === saved ||
-      (selected !== '' && !models.has(selected));
+    const value = choice();
+    local.checked = !useOpenRouter;
+    openRouter.checked = useOpenRouter;
+    if (useOpenRouter) list.removeAttribute('data-inactive');
+    else list.setAttribute('data-inactive', '');
+    for (const radio of list.querySelectorAll('input[type=radio]')) {
+      radio.checked = useOpenRouter && radio.value === selected;
+    }
+    submit.disabled = saving || value === saved ||
+      (useOpenRouter && !models.has(value));
     status.removeAttribute('data-error');
-    status.textContent = selected === ''
+    status.textContent = !useOpenRouter
       ? 'Selected: ' + localLabel
-      : 'Selected: ' + (models.get(selected) || selected);
+      : value === ''
+        ? 'Choose an OpenRouter model below.'
+        : 'Selected: ' + (models.get(value) || value);
   }
 
   function showModels() {
@@ -171,7 +190,6 @@ const _financeImportPickerScript = r'''
       rows.append(option);
     }
     list.replaceChildren(rows);
-    local.checked = selected === '';
     count.textContent = models.size ? visible.length + ' of ' + models.size : '';
     catalogStatus.hidden = visible.length > 0;
     catalogStatus.textContent = models.size ? 'No model matches your search.' : catalogMessage;
@@ -195,9 +213,12 @@ const _financeImportPickerScript = r'''
     try {
       const data = await json(route + '/models', {signal: controller.signal});
       if (controller.signal.aborted) return;
-      const followedSaved = selected === saved;
+      const followedSaved = selected === saved && useOpenRouter === (saved !== '');
       setSaved(data.model);
-      if (followedSaved) selected = saved;
+      if (followedSaved) {
+        selected = saved;
+        useOpenRouter = saved !== '';
+      }
       models = new Map(data.models.map(model => [model.id, model.name]));
       catalogMessage = 'No eligible models are available.';
     } catch (error) {
@@ -213,11 +234,13 @@ const _financeImportPickerScript = r'''
     for (const control of [...closeButtons, search, retry, ...form.elements]) {
       control.disabled = locked;
     }
+    if (openRouter.hasAttribute('data-no-key')) openRouter.disabled = true;
     showSelection();
   }
 
   open.addEventListener('click', () => {
     selected = saved;
+    useOpenRouter = saved !== '';
     search.value = '';
     dialog.showModal();
     loadModels();
@@ -228,8 +251,15 @@ const _financeImportPickerScript = r'''
   search.addEventListener('input', showModels);
   retry.addEventListener('click', loadModels);
   form.addEventListener('change', event => {
-    if (event.target.name !== 'finance-model') return;
-    selected = event.target.value;
+    if (event.target.name === 'finance-source') {
+      useOpenRouter = event.target.value === 'openrouter';
+      if (useOpenRouter && !models.has(selected)) search.focus();
+    } else if (event.target.name === 'finance-model') {
+      selected = event.target.value;
+      useOpenRouter = true;
+    } else {
+      return;
+    }
     showSelection();
   });
   form.addEventListener('submit', async event => {
@@ -242,7 +272,7 @@ const _financeImportPickerScript = r'''
       const result = await json(route, {
         method: 'PUT',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({model: selected || null}),
+        body: JSON.stringify({model: choice() || null}),
       });
       setSaved(result.model);
       dialog.close();

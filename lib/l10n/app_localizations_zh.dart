@@ -4675,7 +4675,7 @@ class LZh extends L {
 
   @override
   String get accountProfilePictureNote =>
-      'PNG 或 JPG，最大 350 KB。仅保存在此设备上，其他人看不到。';
+      'PNG 或 JPG，最大 350 KB。会同步到你的所有设备，其他人看不到。';
 
   @override
   String get accountChangePhoto => '更换照片';
@@ -42885,7 +42885,8 @@ class LZh extends L {
   String get cs2BombFuse => '引信时长（秒）';
 
   @override
-  String get cs2BombFuseHint => '竞技和优先模式中为 40。仅当社区服务器的 mp_c4timer 不同时才需修改。';
+  String get cs2BombFuseHint =>
+      '竞技和优先模式中为 40。可输入小数（如 39.85），在计时偏早或偏晚时精确到毫秒进行校准。';
 
   @override
   String cs2BombPortInUse(int port) {
@@ -44405,4 +44406,20 @@ class LZh extends L {
 
   @override
   String get notesProofRuleAgreement => '动词与主语不一致';
+
+  @override
+  String assistantSyncConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '开始同步 $count 项功能？',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assistantSyncConfirmBody => '助手想为以下功能开启同步。它们的数据会复制到你的其他设备。';
+
+  @override
+  String get assistantSyncConfirmAction => '开始同步';
 }

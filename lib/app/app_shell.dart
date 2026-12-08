@@ -123,6 +123,13 @@ class _AppShellState extends State<AppShell> {
   int _homeEditRevision = 0;
   bool _homeEditRequested = false;
   bool _familyOpen = false;
+  final _accountSyncRequest = ValueNotifier<int>(0);
+
+  void _openAccountSync() {
+    _closeFamily();
+    _selectFixed(NavRail.accountIndex);
+    _accountSyncRequest.value++;
+  }
 
   void _openFamily() => setState(() => _familyOpen = true);
 
@@ -213,6 +220,7 @@ class _AppShellState extends State<AppShell> {
   void dispose() {
     unawaited(_widgetLaunches?.cancel());
     _pluginsFocus.dispose();
+    _accountSyncRequest.dispose();
     _petRepository?.removeListener(_onPetChanged);
     if (_channelRegistered) {
       unawaited(petMainChannel.setMethodCallHandler(null));
@@ -688,6 +696,8 @@ class _AppShellState extends State<AppShell> {
                               _selectFixed(NavRail.settingsIndex);
                             case 'account':
                               _selectFixed(NavRail.accountIndex);
+                            case 'account-sync' || 'sync':
+                              _openAccountSync();
                             default:
                               _selectPlugin(destination);
                           }
@@ -710,7 +720,10 @@ class _AppShellState extends State<AppShell> {
                             enabled: !_familyOpen,
                             child: ExcludeFocus(
                               excluding: _familyOpen,
-                              child: AccountPage(onOpenFamily: _openFamily),
+                              child: AccountPage(
+                                onOpenFamily: _openFamily,
+                                openSyncRequest: _accountSyncRequest,
+                              ),
                             ),
                           ),
                           if (_familyOpen) FamilyPage(onBack: _closeFamily),

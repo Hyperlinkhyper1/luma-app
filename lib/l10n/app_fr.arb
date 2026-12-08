@@ -1212,7 +1212,7 @@
   "accountPlanSubtitle": "Votre choix et ce qu'il comprend.",
   "accountFamilySubtitle": "Partagez votre agenda avec vos proches.",
   "accountProfilePicture": "Photo de profil",
-  "accountProfilePictureNote": "PNG ou JPG, jusqu'à 350 Ko. Uniquement sur cet appareil — personne d'autre ne la voit.",
+  "accountProfilePictureNote": "PNG ou JPG, jusqu'à 350 Ko. Synchronisée sur tous vos appareils — personne d'autre ne la voit.",
   "accountChangePhoto": "Changer la photo",
   "accountChoosePhoto": "Choisir une photo",
   "accountLocalStorage": "Stockage local",
@@ -12757,7 +12757,7 @@
   "cs2BombExploded": "Explosée",
   "cs2BombDragHint": "Glissez pour déplacer",
   "cs2BombFuse": "Durée de la mèche (secondes)",
-  "cs2BombFuseHint": "40 en compétitif et en premier. Ne le modifiez que pour les serveurs communautaires avec un autre mp_c4timer.",
+  "cs2BombFuseHint": "40 en compétitif et en premier. Les décimales sont acceptées (ex. 39.85) pour calibrer à la milliseconde si le minuteur est en avance ou en retard.",
   "cs2BombPortInUse": "Un autre programme utilise déjà le port {port} : CS2 ne peut pas joindre luma.",
   "cs2BombStartFailed": "Impossible de lancer le minuteur : {error}",
   "cs2BombRunningHint": "Faites glisser le minuteur pour le déplacer ; clic droit pour le fermer.",
@@ -13203,5 +13203,8 @@
   "notesProofRuleSpaceBefore": "Pas d’espace avant ce signe de ponctuation",
   "notesProofRuleMissingSpace": "Ajoutez une espace après ce signe de ponctuation",
   "notesProofRuleWordChoice": "Choix de mot peut-être incorrect",
-  "notesProofRuleAgreement": "Le verbe ne s'accorde pas avec son sujet"
+  "notesProofRuleAgreement": "Le verbe ne s'accorde pas avec son sujet",
+  "assistantSyncConfirmTitle": "{count, plural, =1{Synchroniser cette fonction ?} other{Synchroniser {count} fonctions ?}}",
+  "assistantSyncConfirmBody": "L’Assistant veut activer la synchronisation pour ces éléments. Leurs données seront copiées sur vos autres appareils.",
+  "assistantSyncConfirmAction": "Synchroniser"
 }

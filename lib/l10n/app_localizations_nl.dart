@@ -4971,7 +4971,7 @@ class LNl extends L {
 
   @override
   String get accountProfilePictureNote =>
-      'PNG of JPG, maximaal 350 KB. Alleen op dit apparaat. Niemand anders ziet het.';
+      'PNG of JPG, maximaal 350 KB. Synchroniseert naar al je apparaten. Niemand anders ziet het.';
 
   @override
   String get accountChangePhoto => 'Foto wijzigen';
@@ -45355,7 +45355,7 @@ class LNl extends L {
 
   @override
   String get cs2BombFuseHint =>
-      '40 in competitive en premier. Pas dit alleen aan voor communityservers met een andere mp_c4timer.';
+      '40 in competitive en premier. Decimalen mogen (bijv. 39.85) om tot op de milliseconde te kalibreren als de timer voor- of achterloopt.';
 
   @override
   String cs2BombPortInUse(int port) {
@@ -46959,4 +46959,22 @@ class LNl extends L {
   @override
   String get notesProofRuleAgreement =>
       'Het werkwoord past niet bij het onderwerp';
+
+  @override
+  String assistantSyncConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count functies synchroniseren?',
+      one: 'Deze functie synchroniseren?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assistantSyncConfirmBody =>
+      'De Assistent wil synchronisatie aanzetten voor het volgende. De gegevens worden naar je andere apparaten gekopieerd.';
+
+  @override
+  String get assistantSyncConfirmAction => 'Synchroniseren';
 }

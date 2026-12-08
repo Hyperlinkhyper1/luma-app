@@ -4969,7 +4969,7 @@ class LEs extends L {
 
   @override
   String get accountProfilePictureNote =>
-      'PNG o JPG, hasta 350 KB. Solo en este dispositivo — nadie más lo ve.';
+      'PNG o JPG, hasta 350 KB. Se sincroniza con todos tus dispositivos — nadie más lo ve.';
 
   @override
   String get accountChangePhoto => 'Cambiar foto';
@@ -45505,7 +45505,7 @@ class LEs extends L {
 
   @override
   String get cs2BombFuseHint =>
-      '40 en competitivo y premier. Cámbialo solo para servidores de la comunidad con otro mp_c4timer.';
+      '40 en competitivo y premier. Se admiten decimales (p. ej. 39.85) para calibrarlo al milisegundo si el temporizador va adelantado o atrasado.';
 
   @override
   String cs2BombPortInUse(int port) {
@@ -47104,4 +47104,22 @@ class LEs extends L {
 
   @override
   String get notesProofRuleAgreement => 'El verbo no concuerda con el sujeto';
+
+  @override
+  String assistantSyncConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '¿Sincronizar $count funciones?',
+      one: '¿Sincronizar esta función?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assistantSyncConfirmBody =>
+      'El Asistente quiere activar la sincronización de estos elementos. Sus datos se copiarán en tus otros dispositivos.';
+
+  @override
+  String get assistantSyncConfirmAction => 'Sincronizar';
 }

@@ -13,7 +13,7 @@ param(
     [int]$CommandPort = 0,
     [int]$OverlayX = -1,          # -1 = automatic (centered)
     [int]$OverlayY = -1,          # -1 = automatic (below CS2's round timer)
-    [int]$FuseSeconds = 40,
+    [double]$FuseSeconds = 40,
     [string]$LabelKit = "Kit only",
     [string]$LabelLate = "Too late",
     [string]$LabelDefused = "Defused",
@@ -123,7 +123,7 @@ public class BombOverlay : Form
         {
             g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
             int maxMinutes = (int)Math.Ceiling(fuse) / 60;
-            string widestTime = new string('8', maxMinutes.ToString(CultureInfo.InvariantCulture).Length) + ":88";
+            string widestTime = new string('8', maxMinutes.ToString(CultureInfo.InvariantCulture).Length) + ":88.8";
             clockWidth = (float)Math.Ceiling(g.MeasureString(widestTime, digits).Width + 2 * PaddingX);
             float labelWidth = Math.Max(g.MeasureString(LabelPreview.ToUpperInvariant(), title).Width,
                 g.MeasureString(LabelMove, detail).Width);
@@ -259,9 +259,12 @@ public class BombOverlay : Form
         base.WndProc(ref m);
     }
 
-    static string FormatTime(int seconds)
+    // One decimal, rounded up to the tenth so it never reads 0.0 early.
+    static string FormatTime(double seconds)
     {
-        return string.Format(CultureInfo.InvariantCulture, "{0}:{1:00}", seconds / 60, seconds % 60);
+        int tenths = (int)Math.Ceiling(seconds * 10 - 1e-9);
+        int whole = tenths / 10;
+        return string.Format(CultureInfo.InvariantCulture, "{0}:{1:00}.{2}", whole / 60, whole % 60, tenths % 10);
     }
 
     static void DrawText(Graphics g, string text, Font font, Color color, float x, float centerY)
@@ -318,7 +321,7 @@ public class BombOverlay : Form
             using (Pen divider = new Pen(Color.FromArgb(86, Muted)))
                 g.DrawLine(divider, clockWidth + 3, 8, clockWidth - 3, 36);
 
-            string time = FormatTime((int)Math.Ceiling(left));
+            string time = FormatTime(left);
             float timeX = (clockWidth - g.MeasureString(time, digits).Width) / 2;
             Color timeColor = preview ? Muted : left < 5 ? Late : Foreground;
             DrawText(g, time, digits, timeColor, timeX, 26);
