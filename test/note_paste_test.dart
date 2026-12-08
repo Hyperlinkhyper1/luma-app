@@ -1,6 +1,4 @@
-// ignore_for_file: implementation_imports
-import 'dart:typed_data';
-
+// ignore_for_file: implementation_imports, experimental_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';

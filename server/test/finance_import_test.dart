@@ -34,85 +34,7 @@ void main() {
 
   test('only strict routes are selectable and usable for bank import',
       () async {
-    final dir = await Directory.systemTemp.createTemp('finance-import');
-    addTearDown(() => dir.delete(recursive: true));
-    final store = await Store.open(dir.path);
-    final user = StoredUser(
-      id: 'importer',
-      email: 'importer@example.com',
-      authHash: base64Encode(List.filled(32, 1)),
-      authSalt: base64Encode(List.filled(16, 2)),
-      kdfSalt: base64Encode(List.filled(16, 3)),
-      kdfIterations: 200000,
-      quotaBytes: 1024,
-      createdAtMs: DateTime.now().millisecondsSinceEpoch,
-      planId: 'orbit',
-    );
-    store.usersById[user.id] = user;
-    store.userIdByEmail[user.email] = user.id;
-    await store.saveUsers();
-    final hash = sha256.convert(utf8.encode(token)).toString();
-    store.sessionsByTokenHash[hash] = StoredSession(
-      tokenHash: hash,
-      userId: user.id,
-      createdAtMs: DateTime.now().millisecondsSinceEpoch,
-      expiresAtMs:
-          DateTime.now().add(const Duration(days: 1)).millisecondsSinceEpoch,
-    );
-    await store.saveSessions();
-    final api = Api(
-      store,
-      ServerConfig(
-        port: 0,
-        dataDir: dir.path,
-        allowRegistration: true,
-        maxBlobBytes: 1024 * 1024,
-        tokenTtl: const Duration(days: 30),
-        corsOrigin: '*',
-        trustProxy: false,
-        verificationTtl: const Duration(hours: 24),
-        maxVerificationEmailsPerHour: 50,
-        approvalMode: ApprovalMode.open,
-        adminKey: 'test-admin-key',
-        mistralApiKey: null,
-        googleApiKey: null,
-        openRouterApiKey: 'fake-openrouter-key',
-        itadApiKey: null,
-        groceriesUrl: '',
-        groceriesAdminKey: null,
-        artificialAnalysisKey: null,
-        repoPath: null,
-        wikiDir: null,
-        publicUrl: 'http://localhost',
-        oauthProviders: const {},
-      ),
-      Mailer(MailConfig.fromEnvironment(const {})),
-      await FamilyStore.open(dir.path),
-      await ChatStore.open(dir.path),
-      await AiUsageStore.open(dir.path),
-      await SubwayStore.open(dir.path),
-      await RecipeStore.open(dir.path),
-      await AiModelCatalogStore.open(dir.path),
-      await AiBenchmarkStore.open(dir.path),
-    );
-    final handler = api.handler;
-
-    Future<(int, Map)> request(String method, String path,
-        {bool admin = false, bool signedIn = true, Object? body}) async {
-      final response =
-          await handler(Request(method, Uri.parse('http://localhost$path'),
-              headers: {
-                'origin': 'http://localhost',
-                'host': 'localhost',
-                'content-type': 'application/json',
-                if (admin) 'x-admin-key': 'test-admin-key',
-                if (signedIn) 'authorization': 'Bearer $token',
-              },
-              body: body == null ? null : jsonEncode(body)));
-      final text = await response.readAsString();
-      return (response.statusCode, text.isEmpty ? {} : jsonDecode(text) as Map);
-    }
-
+    final (dir, request) = await _openApi(token);
     var listed = [
       endpoint(safe, 'provider', false),
       endpoint(safe, 'provider/strict', false),
@@ -137,7 +59,9 @@ void main() {
         'data_collection': 'deny',
         'require_parameters': true,
         'allow_fallbacks': false,
+        'sort': 'throughput',
       });
+      expect(body.containsKey('reasoning'), isFalse);
       final messages = body['messages'] as List;
       final input = jsonDecode(messages.last['content'] as String) as Map;
       expect(input['pots'], ['Travel']);
@@ -216,12 +140,158 @@ void main() {
           {'model': null});
     }, createHttpClient: (_) => upstream);
   });
+
+  test('a reasoning model is asked to think as little as it accepts',
+      () async {
+    final (_, request) = await _openApi(token);
+    final efforts = <Object?>[];
+    final upstream = _Upstream((method, url, body) {
+      if (method == 'GET') {
+        return {
+          'data': [
+            {
+              'model_id': 'test/thinker',
+              'model_name': 'Thinker',
+              'tag': 'provider',
+              'supported_parameters': ['structured_outputs', 'reasoning'],
+              'safety_retention': false,
+            },
+          ],
+        };
+      }
+      final reasoning = body['reasoning'] as Map?;
+      efforts.add(reasoning?['effort']);
+      if (reasoning?['effort'] == 'none') {
+        return (400, <String, Object>{'error': 'reasoning is mandatory'});
+      }
+      return {
+        'choices': [
+          {
+            'finish_reason': 'stop',
+            'message': {
+              'content': jsonEncode({
+                'decisions': [
+                  {'row': 0, 'pot': 0, 'confidence': 90}
+                ]
+              })
+            },
+          }
+        ],
+      };
+    });
+
+    await HttpOverrides.runZoned(() async {
+      final selected = await request('PUT', adminPath,
+          admin: true, body: {'model': 'test/thinker'});
+      expect(selected.$1, 200, reason: '${selected.$2}');
+      final batch = {
+        'pots': ['Groceries'],
+        'rows': [
+          {'note': 'Supermarket', 'income': false}
+        ],
+      };
+      for (var i = 0; i < 2; i++) {
+        final answer = await request('POST', importPath, body: batch);
+        expect(answer.$1, 200, reason: '${answer.$2}');
+        expect(answer.$2['decisions'], [
+          {'row': 0, 'pot': 0, 'confidence': 90}
+        ]);
+      }
+      expect(efforts, ['none', 'minimal', 'minimal']);
+    }, createHttpClient: (_) => upstream);
+  });
+}
+
+typedef _Request = Future<(int, Map)> Function(String method, String path,
+    {bool admin, bool signedIn, Object? body});
+
+Future<(Directory, _Request)> _openApi(String token) async {
+  final dir = await Directory.systemTemp.createTemp('finance-import');
+  addTearDown(() => dir.delete(recursive: true));
+  final store = await Store.open(dir.path);
+  final user = StoredUser(
+    id: 'importer',
+    email: 'importer@example.com',
+    authHash: base64Encode(List.filled(32, 1)),
+    authSalt: base64Encode(List.filled(16, 2)),
+    kdfSalt: base64Encode(List.filled(16, 3)),
+    kdfIterations: 200000,
+    quotaBytes: 1024,
+    createdAtMs: DateTime.now().millisecondsSinceEpoch,
+    planId: 'orbit',
+  );
+  store.usersById[user.id] = user;
+  store.userIdByEmail[user.email] = user.id;
+  await store.saveUsers();
+  final hash = sha256.convert(utf8.encode(token)).toString();
+  store.sessionsByTokenHash[hash] = StoredSession(
+    tokenHash: hash,
+    userId: user.id,
+    createdAtMs: DateTime.now().millisecondsSinceEpoch,
+    expiresAtMs:
+        DateTime.now().add(const Duration(days: 1)).millisecondsSinceEpoch,
+  );
+  await store.saveSessions();
+  final api = Api(
+    store,
+    ServerConfig(
+      port: 0,
+      dataDir: dir.path,
+      allowRegistration: true,
+      maxBlobBytes: 1024 * 1024,
+      tokenTtl: const Duration(days: 30),
+      corsOrigin: '*',
+      trustProxy: false,
+      verificationTtl: const Duration(hours: 24),
+      maxVerificationEmailsPerHour: 50,
+      approvalMode: ApprovalMode.open,
+      adminKey: 'test-admin-key',
+      mistralApiKey: null,
+      googleApiKey: null,
+      openRouterApiKey: 'fake-openrouter-key',
+      itadApiKey: null,
+      groceriesUrl: '',
+      groceriesAdminKey: null,
+      artificialAnalysisKey: null,
+      repoPath: null,
+      wikiDir: null,
+      publicUrl: 'http://localhost',
+      oauthProviders: const {},
+    ),
+    Mailer(MailConfig.fromEnvironment(const {})),
+    await FamilyStore.open(dir.path),
+    await ChatStore.open(dir.path),
+    await AiUsageStore.open(dir.path),
+    await SubwayStore.open(dir.path),
+    await RecipeStore.open(dir.path),
+    await AiModelCatalogStore.open(dir.path),
+    await AiBenchmarkStore.open(dir.path),
+  );
+
+  Future<(int, Map)> request(String method, String path,
+      {bool admin = false, bool signedIn = true, Object? body}) async {
+    final response =
+        await api.handler(Request(method, Uri.parse('http://localhost$path'),
+            headers: {
+              'origin': 'http://localhost',
+              'host': 'localhost',
+              'content-type': 'application/json',
+              if (admin) 'x-admin-key': 'test-admin-key',
+              if (signedIn) 'authorization': 'Bearer $token',
+            },
+            body: body == null ? null : jsonEncode(body)));
+    final text = await response.readAsString();
+    return (response.statusCode, text.isEmpty ? {} : jsonDecode(text) as Map);
+  }
+
+  return (dir, request);
 }
 
 class _Upstream implements HttpClient {
   _Upstream(this.respond);
 
-  final Map<String, Object> Function(String, Uri, Map) respond;
+  /// A map is a 200 answer; `(status, map)` answers with that status.
+  final Object Function(String, Uri, Map) respond;
 
   @override
   Future<HttpClientRequest> openUrl(String method, Uri url) async =>
@@ -237,7 +307,7 @@ class _Upstream implements HttpClient {
 class _UpstreamRequest implements HttpClientRequest {
   _UpstreamRequest(this.respond);
 
-  final Map<String, Object> Function(Map) respond;
+  final Object Function(Map) respond;
   final bytes = <int>[];
 
   @override
@@ -247,8 +317,13 @@ class _UpstreamRequest implements HttpClientRequest {
   @override
   void add(List<int> data) => bytes.addAll(data);
   @override
-  Future<HttpClientResponse> close() async => _UpstreamResponse(
-      respond(bytes.isEmpty ? {} : jsonDecode(utf8.decode(bytes)) as Map));
+  Future<HttpClientResponse> close() async {
+    final answer =
+        respond(bytes.isEmpty ? {} : jsonDecode(utf8.decode(bytes)) as Map);
+    return answer is (int, Map<String, Object>)
+        ? _UpstreamResponse(answer.$2, answer.$1)
+        : _UpstreamResponse(answer as Map<String, Object>);
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -265,11 +340,11 @@ class _Headers implements HttpHeaders {
 
 class _UpstreamResponse extends Stream<List<int>>
     implements HttpClientResponse {
-  _UpstreamResponse(this.data);
+  _UpstreamResponse(this.data, [this.statusCode = 200]);
 
   final Map<String, Object> data;
   @override
-  int get statusCode => 200;
+  final int statusCode;
   @override
   StreamSubscription<List<int>> listen(void Function(List<int>)? onData,
           {Function? onError, void Function()? onDone, bool? cancelOnError}) =>

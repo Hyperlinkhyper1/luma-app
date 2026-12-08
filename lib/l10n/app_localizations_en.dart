@@ -31233,6 +31233,16 @@ class LEn extends L {
       'The decision model could not finish. Please review the remaining transactions.';
 
   @override
+  String financeImportProgressModel(int done, int total) {
+    return 'Sorting with the decision model… $done / $total';
+  }
+
+  @override
+  String financeImportProgressSaving(int done, int total) {
+    return 'Saving transactions… $done / $total';
+  }
+
+  @override
   String financeImportAutomaticHelp(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

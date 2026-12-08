@@ -9,7 +9,31 @@ const financeImportBatchSize = 40;
 const financeImportMaxPots = 100;
 const financeImportNoteLimit = 240;
 
-typedef FinanceImportModel = ({String name, List<String> providers});
+/// The app sends one statement as several small batches at once, so the
+/// model writes a few short answers in parallel instead of one long one.
+const financeImportMaxInFlight = 8;
+
+/// `reasoning` is true when an allowed route takes OpenRouter's unified
+/// reasoning parameter, so the request can ask it to think as little as it
+/// will: picking a pot for a payee needs no chain of thought.
+typedef FinanceImportModel = ({
+  String name,
+  List<String> providers,
+  bool reasoning,
+});
+
+class FinanceImportUpstreamError implements Exception {
+  const FinanceImportUpstreamError(this.statusCode);
+  final int statusCode;
+
+  /// OpenRouter answers a parameter a route will not take, or a set of
+  /// parameters no allowed route takes, with one of these.
+  bool get rejectedParameters =>
+      statusCode == 400 || statusCode == 404 || statusCode == 422;
+
+  @override
+  String toString() => 'OpenRouter request failed ($statusCode).';
+}
 
 /// OpenRouter's ZDR feed also contains Safety Retention endpoints. A bare
 /// provider slug includes its variants, so never allow it if a variant is
@@ -20,6 +44,7 @@ Map<String, FinanceImportModel> strictFinanceImportModels(Object? payload) {
   }
   final names = <String, String>{};
   final allowed = <String, Set<String>>{};
+  final reasoning = <String, Set<String>>{};
   final retaining = <String, Set<String>>{};
   final slug = RegExp(r'^[a-z0-9][a-z0-9._/-]*$');
   final modelSlug =
@@ -43,6 +68,7 @@ Map<String, FinanceImportModel> strictFinanceImportModels(Object? payload) {
     final name = row['model_name'];
     names[id] = name is String && name.isNotEmpty ? name : id;
     (allowed[id] ??= {}).add(tag);
+    if (parameters.contains('reasoning')) (reasoning[id] ??= {}).add(tag);
   }
   final models = <String, FinanceImportModel>{};
   for (final entry in allowed.entries) {
@@ -53,7 +79,12 @@ Map<String, FinanceImportModel> strictFinanceImportModels(Object? payload) {
         .toList()
       ..sort();
     if (providers.isNotEmpty) {
-      models[entry.key] = (name: names[entry.key]!, providers: providers);
+      final thinking = reasoning[entry.key] ?? const <String>{};
+      models[entry.key] = (
+        name: names[entry.key]!,
+        providers: providers,
+        reasoning: providers.any(thinking.contains),
+      );
     }
   }
   return models;
@@ -80,6 +111,26 @@ class FinanceImportService {
   final _settingsLock = AsyncLock();
   Future<Map<String, FinanceImportModel>>? _catalogRequest;
   ({DateTime expires, Map<String, FinanceImportModel> models})? _catalog;
+
+  /// Index into [_reasoningSteps] that the model last accepted.
+  final _reasoningStep = <String, int>{};
+
+  /// Least thinking first. A model whose reasoning is mandatory refuses
+  /// `none`; one without effort levels refuses both, and gets no parameter.
+  static const _reasoningSteps = <Map<String, Object>?>[
+    {'effort': 'none'},
+    {'effort': 'minimal'},
+    null,
+  ];
+
+  /// Loads the route catalog ahead of an import, so the first batch does not
+  /// wait for it. The app asks whether the model is available when the
+  /// import dialog opens, well before the user starts it.
+  void warm(String key) {
+    final cached = _catalog;
+    if (cached != null && DateTime.now().isBefore(cached.expires)) return;
+    unawaited(models(key).then((_) {}, onError: (Object _) {}));
+  }
 
   Future<void> select(String? model) => _settingsLock.synchronized(() async {
         await atomicWriteString(_settings.path, jsonEncode({'model': model}));
@@ -113,7 +164,7 @@ class FinanceImportService {
     );
     final models = strictFinanceImportModels(payload);
     _catalog = (
-      expires: DateTime.now().add(const Duration(minutes: 1)),
+      expires: DateTime.now().add(const Duration(minutes: 5)),
       models: models
     );
     return models;
@@ -129,21 +180,48 @@ class FinanceImportService {
     if (configuredModel != model || eligible == null) {
       throw StateError('The selected model has no eligible route.');
     }
-    return _openRouter(
-      'chat/completions',
-      key,
-      timeout: const Duration(seconds: 40),
-      maxBytes: 256 * 1024,
-      body: {
+    var step = eligible.reasoning
+        ? _reasoningStep[model] ?? 0
+        : _reasoningSteps.length - 1;
+    while (true) {
+      try {
+        final response = await _openRouter(
+          'chat/completions',
+          key,
+          timeout: const Duration(seconds: 20),
+          maxBytes: 256 * 1024,
+          body: _classifyBody(
+              model, eligible, pots, rows, _reasoningSteps[step]),
+        );
+        if (eligible.reasoning) _reasoningStep[model] = step;
+        return response;
+      } on FinanceImportUpstreamError catch (error) {
+        if (!error.rejectedParameters || step == _reasoningSteps.length - 1) {
+          rethrow;
+        }
+        step++;
+      }
+    }
+  }
+
+  static Map<String, Object> _classifyBody(
+          String model,
+          FinanceImportModel eligible,
+          List<String> pots,
+          List<Map<String, Object>> rows,
+          Map<String, Object>? reasoning) =>
+      {
         'model': model,
         'stream': false,
         'max_tokens': 3200,
+        if (reasoning != null) 'reasoning': reasoning,
         'provider': {
           'only': eligible.providers,
           'zdr': true,
           'data_collection': 'deny',
           'require_parameters': true,
           'allow_fallbacks': false,
+          'sort': 'throughput',
         },
         'response_format': _decisionFormat,
         'messages': [
@@ -155,16 +233,15 @@ class FinanceImportService {
                 'zero-based index of the best matching pot or null, and an '
                 'integer confidence from 0 to 100. Use null and confidence '
                 'below 75 when no pot clearly fits. A weak guess always '
-                'needs review. Do not copy any input text into the output.',
+                'needs review. Do not copy any input text into the output. '
+                'Answer straight away, without explaining.',
           },
           {
             'role': 'user',
             'content': jsonEncode({'pots': pots, 'rows': rows}),
           },
         ],
-      },
-    );
-  }
+      };
 
   static const _decisionFormat = {
     'type': 'json_schema',
@@ -215,7 +292,7 @@ class FinanceImportService {
       }
       final response = await request.close();
       if (response.statusCode != HttpStatus.ok) {
-        throw const HttpException('OpenRouter request failed.');
+        throw FinanceImportUpstreamError(response.statusCode);
       }
       var length = 0;
       final stream = response.map((chunk) {

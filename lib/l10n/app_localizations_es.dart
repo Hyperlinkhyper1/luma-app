@@ -31537,6 +31537,16 @@ class LEs extends L {
       'El modelo de decisión no pudo terminar. Revisa las transacciones restantes.';
 
   @override
+  String financeImportProgressModel(int done, int total) {
+    return 'Clasificando con el modelo de decisión… $done / $total';
+  }
+
+  @override
+  String financeImportProgressSaving(int done, int total) {
+    return 'Guardando transacciones… $done / $total';
+  }
+
+  @override
   String financeImportAutomaticHelp(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

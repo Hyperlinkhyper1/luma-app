@@ -31469,6 +31469,16 @@ class LNl extends L {
       'Het beslismodel kon niet alles verwerken. Controleer de resterende transacties.';
 
   @override
+  String financeImportProgressModel(int done, int total) {
+    return 'Sorteren met het beslismodel… $done / $total';
+  }
+
+  @override
+  String financeImportProgressSaving(int done, int total) {
+    return 'Transacties opslaan… $done / $total';
+  }
+
+  @override
   String financeImportAutomaticHelp(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

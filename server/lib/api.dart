@@ -4010,9 +4010,11 @@ class Api {
       TranscribeConfigStore(config.dataDir);
   late final FinanceImportService financeImport =
       FinanceImportService(config.dataDir);
+  /// A statement goes up as about six batches at once (see
+  /// `financeImportMaxInFlight`), so this allows a few dozen imports.
   final _financeImportLimiter =
-      RateLimiter(maxRequests: 60, window: const Duration(minutes: 10));
-  final _financeImportInFlight = <String>{};
+      RateLimiter(maxRequests: 240, window: const Duration(minutes: 10));
+  final _financeImportInFlight = <String, int>{};
   final TranscribeStats transcribeStats = TranscribeStats();
   int _transcribeInFlight = 0;
 

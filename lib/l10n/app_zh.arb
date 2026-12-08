@@ -8171,6 +8171,8 @@
   "financeImportUseDecisionModel": "使用决策模型",
   "financeImportDecisionModelPrivacy": "通过零数据保留端点将交易备注、收支方向和资金罐名称发送给 OpenRouter。",
   "financeImportDecisionModelUnavailable": "决策模型未能处理完毕。请检查剩余交易。",
+  "financeImportProgressModel": "正在用决策模型分类… {done} / {total}",
+  "financeImportProgressSaving": "正在保存交易… {done} / {total}",
   "financeImportAutomaticHelp": "找到 {count} 笔交易。置信度达到 75% 的资金罐分配将自动保存。之后请检查不确定的分配和可能匹配的付款。",
   "financeImportWrongFileType": "请选择 {bank} 导出的 {fileType} 文件。",
   "financeImportIncompleteUtf16": "UTF-16 对账单不完整。",

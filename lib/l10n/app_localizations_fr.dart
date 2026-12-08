@@ -31606,6 +31606,16 @@ class LFr extends L {
       'Le modèle de décision n’a pas pu terminer. Vérifiez les transactions restantes.';
 
   @override
+  String financeImportProgressModel(int done, int total) {
+    return 'Tri avec le modèle de décision… $done / $total';
+  }
+
+  @override
+  String financeImportProgressSaving(int done, int total) {
+    return 'Enregistrement des transactions… $done / $total';
+  }
+
+  @override
   String financeImportAutomaticHelp(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

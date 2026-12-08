@@ -29663,6 +29663,16 @@ class LZh extends L {
   String get financeImportDecisionModelUnavailable => '决策模型未能处理完毕。请检查剩余交易。';
 
   @override
+  String financeImportProgressModel(int done, int total) {
+    return '正在用决策模型分类… $done / $total';
+  }
+
+  @override
+  String financeImportProgressSaving(int done, int total) {
+    return '正在保存交易… $done / $total';
+  }
+
+  @override
   String financeImportAutomaticHelp(int count) {
     return '找到 $count 笔交易。置信度达到 75% 的资金罐分配将自动保存。之后请检查不确定的分配和可能匹配的付款。';
   }

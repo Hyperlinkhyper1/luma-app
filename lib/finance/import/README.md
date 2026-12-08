@@ -11,7 +11,13 @@ choose to use that model for an import. Only transaction notes, direction and
 pot names are forwarded. The server validates current Zero Data Retention
 routes, excludes Safety Retention endpoints, and limits routing to approved
 provider tags. Keep input/output logging disabled in the OpenRouter account.
-Uncertain entries and entries without a model result stay in review.
+The local model still decides first: only entries it cannot book are sent, and
+card payments at one shop that differ only in date, time or reference are sent
+once. The app sends them as small batches in parallel (at most six at a time)
+and shows a progress bar; the server asks the model to reason as little as the
+route accepts and routes to the fastest allowed provider. A failed batch only
+costs its own entries. Uncertain entries and entries without a model result
+stay in review.
 
 | Bank | Supported transaction export |
 | --- | --- |

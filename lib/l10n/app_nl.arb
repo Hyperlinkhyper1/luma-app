@@ -8405,6 +8405,8 @@
   "financeImportUseDecisionModel": "Beslismodel gebruiken",
   "financeImportDecisionModelPrivacy": "Stuur transactieomschrijvingen, het type bij- of afschrijving en potnamen naar OpenRouter via endpoints met Zero Data Retention.",
   "financeImportDecisionModelUnavailable": "Het beslismodel kon niet alles verwerken. Controleer de resterende transacties.",
+  "financeImportProgressModel": "Sorteren met het beslismodel… {done} / {total}",
+  "financeImportProgressSaving": "Transacties opslaan… {done} / {total}",
   "financeImportAutomaticHelp": "{count, plural, =1{1 transactie gevonden.} other{{count} transacties gevonden.}} Potjes worden automatisch toegewezen bij minstens 75% zekerheid. Daarna controleer je onzekere toewijzingen en mogelijke overeenkomsten met betalingen.",
   "financeReviewEntryTitle": "Invoer controleren",
   "financeReviewSavedSkipped": "{saved} opgeslagen · {skipped} overgeslagen",

@@ -207,7 +207,7 @@ void main() {
       ),
       ParsedBankEntry(
         date: DateTime(2026, 12, 1),
-        description: 'Travel purchase',
+        description: 'Example purchase',
         isIncome: false,
         amountCents: 2000,
       ),
@@ -227,7 +227,7 @@ void main() {
           'pots': ['Travel'],
           'rows': [
             {'note': 'ACME refund', 'income': true},
-            {'note': 'Travel purchase', 'income': false},
+            {'note': 'Example purchase', 'income': false},
           ],
         });
         return http.Response(
@@ -273,9 +273,91 @@ void main() {
     await settle(tester);
 
     expect(posts, 1);
-    expect(find.text('Travel purchase'), findsOneWidget);
+    expect(find.text('Example purchase'), findsOneWidget);
     final rows = (await tester.runAsync(() => repo.watchTransactions().first))!;
     expect(rows.single.note, 'ACME refund');
+    expect(rows.single.potId, travel);
+  });
+
+  testWidgets('local rules still book when the model fails', (tester) async {
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    ServerAccessGate.instance.setApproved(true);
+    addTearDown(() => ServerAccessGate.instance.setApproved(false));
+
+    final travel = (await tester.runAsync(
+      () => repo.createPot(name: 'Travel', colorValue: 0, iconCodepoint: 0),
+    ))!;
+    final pots = (await tester.runAsync(repo.allPots))!;
+    final entries = [
+      ParsedBankEntry(
+        date: DateTime(2026, 12, 1),
+        description: 'Travel purchase',
+        isIncome: false,
+        amountCents: 2000,
+      ),
+      ParsedBankEntry(
+        date: DateTime(2026, 12, 1),
+        description: 'Example purchase',
+        isIncome: false,
+        amountCents: 900,
+      ),
+    ];
+    final sent = <Object?>[];
+    final api = StatementModelApi(
+      'https://luma.test',
+      'test-session',
+      client: MockClient((request) async {
+        if (request.method == 'GET') {
+          return http.Response('{"enabled":true}', 200);
+        }
+        sent.add(jsonDecode(request.body)['rows']);
+        return http.Response('{"error":"model_unavailable"}', 503);
+      }),
+    );
+    addTearDown(api.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        theme: LumaTheme.dark,
+        home: Scaffold(
+          body: ImportReviewDialog(
+            repo: repo,
+            automatic: true,
+            modelApi: api,
+            entries: entries,
+            pots: pots,
+            merchants: const [],
+            categories: const [],
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.text('Use the decision model'));
+    await tester.pump();
+    await tester.tap(find.text('Import transactions'));
+    await settle(tester);
+
+    expect(sent, [
+      [
+        {'note': 'Example purchase', 'income': false},
+      ],
+    ]);
+    expect(find.text('1 saved · 0 skipped'), findsOneWidget);
+    expect(
+      find.text(
+        'The decision model could not finish. Please review the remaining '
+        'transactions.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Example purchase'), findsOneWidget);
+    final rows = (await tester.runAsync(() => repo.watchTransactions().first))!;
+    expect(rows.single.note, 'Travel purchase');
     expect(rows.single.potId, travel);
   });
 

@@ -152,12 +152,61 @@ class FinanceRepository {
 
   // ---- Transactions ---------------------------------------------------------
 
+  Future<StatementPotModel> _statementPotModel(List<Pot> pots) async =>
+      StatementPotModel(
+        pots,
+        await (db.select(
+          db.financeTransactions,
+        )..where((t) => t.kind.equalsValue(TxnKind.allocation).not())).get(),
+      );
+
+  static bool _bookable(StatementPotDecision decision, Set<int> potIds) =>
+      decision.confidence >= StatementPotModel.automaticThreshold &&
+      (decision.potId == null || potIds.contains(decision.potId));
+
+  /// The entries the local rules cannot book on their own: only these are
+  /// worth asking the remote decision model about.
+  Future<List<ParsedBankEntry>> statementEntriesForModel(
+    List<ParsedBankEntry> entries,
+  ) async {
+    final pots = await allPots();
+    final potIds = {for (final pot in pots) pot.id};
+    final categories = await allCategories();
+    final merchants = await allMerchants();
+    final local = await _statementPotModel(pots);
+    return [
+      for (final entry in entries)
+        if (!_bookable(
+          _localDecision(local, entry, merchants, categories),
+          potIds,
+        ))
+          entry,
+    ];
+  }
+
+  static StatementPotDecision _localDecision(
+    StatementPotModel model,
+    ParsedBankEntry entry,
+    List<Merchant> merchants,
+    List<Category> categories,
+  ) {
+    final fields = statementImportFields(entry, merchants, categories);
+    return model.decide(
+      entry,
+      merchantId: fields.merchant?.id,
+      categoryName: fields.category?.name,
+    );
+  }
+
   /// Books confident assignments together and returns entries that still need
-  /// review. Reconciliation candidates always require confirmation.
+  /// review. Reconciliation candidates always require confirmation. The local
+  /// rules decide first; [modelDecisions] only fill in what they could not,
+  /// so a model that answered nothing still leaves the local result.
   Future<StatementImportResult> importConfidentStatementEntries(
     List<ParsedBankEntry> entries, {
     required ({String name, int colorValue, int iconCodepoint}) defaultPot,
     Map<ParsedBankEntry, StatementPotDecision>? modelDecisions,
+    void Function(int done, int total)? onProgress,
   }) => db.transaction(() async {
     var pots = await allPots();
     int? defaultExpensePotId;
@@ -172,30 +221,24 @@ class FinanceRepository {
 
     final categories = await allCategories();
     final merchants = await allMerchants();
-    final localModel = modelDecisions == null
-        ? StatementPotModel(
-            pots,
-            await (db.select(db.financeTransactions)
-                  ..where((t) => t.kind.equalsValue(TxnKind.allocation).not()))
-                .get(),
-          )
-        : null;
+    final localModel = await _statementPotModel(pots);
     final potIds = {for (final pot in pots) pot.id};
     final toReview = <ParsedBankEntry>[];
     final suggestedPotIds = <ParsedBankEntry, int?>{};
     var savedCount = 0;
+    var done = 0;
     for (final entry in entries) {
+      onProgress?.call(done++, entries.length);
       final fields = statementImportFields(entry, merchants, categories);
-      final decision = modelDecisions == null
-          ? localModel!.decide(
-              entry,
-              merchantId: fields.merchant?.id,
-              categoryName: fields.category?.name,
-            )
-          : modelDecisions[entry];
-      if (decision == null ||
-          decision.confidence < StatementPotModel.automaticThreshold ||
-          (decision.potId != null && !potIds.contains(decision.potId))) {
+      final local = localModel.decide(
+        entry,
+        merchantId: fields.merchant?.id,
+        categoryName: fields.category?.name,
+      );
+      final decision = _bookable(local, potIds)
+          ? local
+          : modelDecisions?[entry] ?? local;
+      if (!_bookable(decision, potIds)) {
         toReview.add(entry);
         continue;
       }
@@ -220,6 +263,7 @@ class FinanceRepository {
       );
       savedCount++;
     }
+    onProgress?.call(entries.length, entries.length);
     return (
       savedCount: savedCount,
       toReview: toReview,

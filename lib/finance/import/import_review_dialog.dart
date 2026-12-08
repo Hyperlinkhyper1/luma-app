@@ -57,6 +57,10 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
   FinanceImportMatch? _match;
   bool _loadingMatches = true;
   String? _error;
+  _ImportPhase? _phase;
+  bool _modelPhaseUsed = false;
+  int _progressDone = 0;
+  int _progressTotal = 0;
 
   ParsedBankEntry get _current => _entries[_index];
 
@@ -86,13 +90,32 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
       _error = null;
     });
     try {
-      final classified = _useModel
-          ? await widget.modelApi!.classify(widget.entries, _pots)
-          : null;
-      if (!mounted) return;
+      Map<ParsedBankEntry, StatementPotDecision>? decisions;
+      var modelComplete = true;
+      if (_useModel && _pots.isNotEmpty) {
+        final pending = await widget.repo.statementEntriesForModel(
+          widget.entries,
+        );
+        if (!mounted) return;
+        if (pending.isNotEmpty) {
+          _modelPhaseUsed = true;
+          _showProgress(_ImportPhase.model, 0, pending.length);
+          final classified = await widget.modelApi!.classify(
+            pending,
+            _pots,
+            onProgress: (done, total) =>
+                _showProgress(_ImportPhase.model, done, total),
+          );
+          if (!mounted) return;
+          decisions = classified.decisions;
+          modelComplete = classified.complete;
+        }
+      }
       final result = await widget.repo.importConfidentStatementEntries(
         widget.entries,
-        modelDecisions: classified?.decisions,
+        modelDecisions: decisions,
+        onProgress: (done, total) =>
+            _showProgress(_ImportPhase.saving, done, total),
         defaultPot: (
           name: t.financeMainPotName,
           colorValue: 0xFF7C5AD9,
@@ -102,7 +125,8 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
       if (!mounted) return;
       setState(() {
         _started = true;
-        _modelIncomplete = classified?.complete == false;
+        _phase = null;
+        _modelIncomplete = !modelComplete;
         _saving = false;
         _savedCount = result.savedCount;
         _entries = result.toReview;
@@ -116,9 +140,32 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
       if (!mounted) return;
       setState(() {
         _saving = false;
+        _phase = null;
+        _modelPhaseUsed = false;
         _error = '$error';
       });
     }
+  }
+
+  void _showProgress(_ImportPhase phase, int done, int total) {
+    if (!mounted) return;
+    setState(() {
+      _phase = phase;
+      _progressDone = done;
+      _progressTotal = total;
+    });
+  }
+
+  /// One bar for the whole import. Waiting on the model is most of the time,
+  /// so it gets most of the bar; until its first batch answers there is
+  /// nothing honest to show but motion.
+  double? get _progressValue {
+    final fraction = _progressTotal == 0 ? 1.0 : _progressDone / _progressTotal;
+    return switch (_phase) {
+      _ImportPhase.model => _progressDone == 0 ? null : 0.85 * fraction,
+      _ImportPhase.saving => _modelPhaseUsed ? 0.85 + 0.15 * fraction : fraction,
+      null => null,
+    };
   }
 
   void _prepareCurrent() {
@@ -245,6 +292,18 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
                   : (value) => setState(() => _useModel = value == true),
               title: Text(t.financeImportUseDecisionModel),
               subtitle: Text(t.financeImportDecisionModelPrivacy),
+            ),
+          ],
+          if (_saving && _phase != null) ...[
+            const SizedBox(height: 16),
+            _ImportProgress(
+              label: _phase == _ImportPhase.model
+                  ? t.financeImportProgressModel(_progressDone, _progressTotal)
+                  : t.financeImportProgressSaving(
+                      _progressDone,
+                      _progressTotal,
+                    ),
+              value: _progressValue,
             ),
           ],
           if (_error != null) ...[const SizedBox(height: 8), Text(_error!)],
@@ -525,6 +584,47 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
 
   String _formatDate(DateTime d) {
     return '${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}';
+  }
+}
+
+enum _ImportPhase { model, saving }
+
+class _ImportProgress extends StatelessWidget {
+  const _ImportProgress({required this.label, required this.value});
+  final String label;
+  final double? value;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    Widget bar(double? v) => LinearProgressIndicator(
+      value: v,
+      minHeight: 6,
+      color: luma.accent,
+      backgroundColor: luma.accentSubtle,
+    );
+    final value = this.value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          label,
+          style: TextStyle(color: luma.textSecondary, fontSize: 12),
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: value == null
+              ? bar(null)
+              : TweenAnimationBuilder<double>(
+                  tween: Tween(end: value),
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOut,
+                  builder: (context, v, _) => bar(v),
+                ),
+        ),
+      ],
+    );
   }
 }
 

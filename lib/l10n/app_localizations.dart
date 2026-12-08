@@ -50470,6 +50470,18 @@ abstract class L {
   /// **'The decision model could not finish. Please review the remaining transactions.'**
   String get financeImportDecisionModelUnavailable;
 
+  /// No description provided for @financeImportProgressModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorting with the decision model… {done} / {total}'**
+  String financeImportProgressModel(int done, int total);
+
+  /// No description provided for @financeImportProgressSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving transactions… {done} / {total}'**
+  String financeImportProgressSaving(int done, int total);
+
   /// No description provided for @financeImportAutomaticHelp.
   ///
   /// In en, this message translates to:

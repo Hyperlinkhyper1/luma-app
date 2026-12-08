@@ -6,11 +6,12 @@ extension FinanceImportApi on Api {
     return key == null || key.isEmpty ? null : key;
   }
 
-  Response _financeImportStatus(Request request, StoredUser user) =>
-      jsonResponse(200, {
-        'enabled':
-            financeImport.configuredModel != null && _financeImportKey != null,
-      });
+  Response _financeImportStatus(Request request, StoredUser user) {
+    final key = _financeImportKey;
+    final enabled = financeImport.configuredModel != null && key != null;
+    if (enabled) financeImport.warm(key);
+    return jsonResponse(200, {'enabled': enabled});
+  }
 
   Future<Response> _adminFinanceImportModels(Request request) async {
     final key = _financeImportKey;
@@ -107,13 +108,13 @@ extension FinanceImportApi on Api {
     }
 
     final budget = aiTokenBudget(user.planId);
-    if (_financeImportInFlight.contains(user.id) ||
+    if ((_financeImportInFlight[user.id] ?? 0) >= financeImportMaxInFlight ||
         !aiUsage.canSpend(user.id, budget) ||
         !_financeImportLimiter.allow(user.id)) {
       return errorResponse(
           429, 'usage_limit', 'The bank import model is busy or over budget.');
     }
-    _financeImportInFlight.add(user.id);
+    _financeImportInFlight.update(user.id, (n) => n + 1, ifAbsent: () => 1);
     try {
       final response = await financeImport.classify(
           key: key, model: model, pots: pots, rows: rows);
@@ -133,7 +134,12 @@ extension FinanceImportApi on Api {
       return errorResponse(
           503, 'model_unavailable', 'The bank import model is unavailable.');
     } finally {
-      _financeImportInFlight.remove(user.id);
+      final left = (_financeImportInFlight[user.id] ?? 1) - 1;
+      if (left > 0) {
+        _financeImportInFlight[user.id] = left;
+      } else {
+        _financeImportInFlight.remove(user.id);
+      }
     }
   }
 

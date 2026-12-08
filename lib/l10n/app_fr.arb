@@ -8171,6 +8171,8 @@
   "financeImportUseDecisionModel": "Utiliser le modèle de décision",
   "financeImportDecisionModelPrivacy": "Envoyez les descriptions, le type de mouvement et les noms des enveloppes à OpenRouter via des points d’accès sans conservation des données.",
   "financeImportDecisionModelUnavailable": "Le modèle de décision n’a pas pu terminer. Vérifiez les transactions restantes.",
+  "financeImportProgressModel": "Tri avec le modèle de décision… {done} / {total}",
+  "financeImportProgressSaving": "Enregistrement des transactions… {done} / {total}",
   "financeImportAutomaticHelp": "{count, plural, =1{1 transaction trouvée.} other{{count} transactions trouvées.}} Les affectations aux enveloppes sont enregistrées automatiquement à partir de 75 % de confiance. Vous vérifierez ensuite les affectations incertaines et les correspondances possibles.",
   "financeImportWrongFileType": "Sélectionnez un export {fileType} de {bank}.",
   "financeImportIncompleteUtf16": "Relevé UTF-16 incomplet.",
