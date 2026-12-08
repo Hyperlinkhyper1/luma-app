@@ -2563,7 +2563,7 @@ class LEn extends L {
 
   @override
   String get assistantHistoryImportDescription =>
-      'Add text conversations from a Luma or ChatGPT JSON export. Imported chats follow your chat sync settings.';
+      'Add text conversations from a Luma, ChatGPT, or Claude JSON export. Imported chats follow your chat sync settings.';
 
   @override
   String get assistantHistoryExport => 'Export chats';
@@ -2588,8 +2588,42 @@ class LEn extends L {
   String get assistantHistoryExported => 'Chat history exported';
 
   @override
+  String get assistantBranchChat => 'Branch in new chat';
+
+  @override
+  String get assistantEditInNewChat => 'Edit in new chat';
+
+  @override
+  String assistantBranchTitle(String title) {
+    return 'Branch of $title';
+  }
+
+  @override
+  String get assistantBranchFailed =>
+      'Couldn’t open a new chat from this message.';
+
+  @override
+  String get assistantCopyChatMarkdown => 'Copy chat as Markdown';
+
+  @override
+  String get assistantSaveChatMarkdown => 'Save chat as Markdown';
+
+  @override
+  String get assistantChatMarkdownCopied => 'Chat copied as Markdown';
+
+  @override
+  String get assistantChatMarkdownSaved => 'Chat saved as Markdown';
+
+  @override
+  String get assistantChatMarkdownEmpty => 'This chat has no text to export.';
+
+  @override
+  String get assistantChatMarkdownFailed =>
+      'Couldn’t export the chat. Try again.';
+
+  @override
   String get assistantHistoryInvalidFile =>
-      'Choose a chat history JSON file from a Luma or ChatGPT export.';
+      'Choose a chat history JSON file from a Luma, ChatGPT, or Claude export.';
 
   @override
   String get assistantHistoryActionFailed =>

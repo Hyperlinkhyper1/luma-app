@@ -2581,7 +2581,7 @@ class LNl extends L {
 
   @override
   String get assistantHistoryImportDescription =>
-      'Voeg tekstgesprekken toe vanuit een JSON-export van Luma of ChatGPT. Voor geïmporteerde chats gelden je instellingen voor chatsynchronisatie.';
+      'Voeg tekstgesprekken toe vanuit een JSON-export van Luma, ChatGPT of Claude. Voor geïmporteerde chats gelden je instellingen voor chatsynchronisatie.';
 
   @override
   String get assistantHistoryExport => 'Chats exporteren';
@@ -2606,8 +2606,43 @@ class LNl extends L {
   String get assistantHistoryExported => 'Chatgeschiedenis geëxporteerd';
 
   @override
+  String get assistantBranchChat => 'Vertakken naar nieuwe chat';
+
+  @override
+  String get assistantEditInNewChat => 'Bewerken in nieuwe chat';
+
+  @override
+  String assistantBranchTitle(String title) {
+    return 'Vertakking van $title';
+  }
+
+  @override
+  String get assistantBranchFailed =>
+      'Kon vanuit dit bericht geen nieuwe chat openen.';
+
+  @override
+  String get assistantCopyChatMarkdown => 'Chat kopiëren als Markdown';
+
+  @override
+  String get assistantSaveChatMarkdown => 'Chat opslaan als Markdown';
+
+  @override
+  String get assistantChatMarkdownCopied => 'Chat gekopieerd als Markdown';
+
+  @override
+  String get assistantChatMarkdownSaved => 'Chat opgeslagen als Markdown';
+
+  @override
+  String get assistantChatMarkdownEmpty =>
+      'Deze chat bevat geen tekst om te exporteren.';
+
+  @override
+  String get assistantChatMarkdownFailed =>
+      'De chat kon niet worden geëxporteerd. Probeer het opnieuw.';
+
+  @override
   String get assistantHistoryInvalidFile =>
-      'Kies een JSON-bestand met chatgeschiedenis uit een export van Luma of ChatGPT.';
+      'Kies een JSON-bestand met chatgeschiedenis uit een export van Luma, ChatGPT of Claude.';
 
   @override
   String get assistantHistoryActionFailed =>

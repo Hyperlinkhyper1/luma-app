@@ -4478,7 +4478,7 @@ abstract class L {
   /// No description provided for @assistantHistoryImportDescription.
   ///
   /// In en, this message translates to:
-  /// **'Add text conversations from a Luma or ChatGPT JSON export. Imported chats follow your chat sync settings.'**
+  /// **'Add text conversations from a Luma, ChatGPT, or Claude JSON export. Imported chats follow your chat sync settings.'**
   String get assistantHistoryImportDescription;
 
   /// No description provided for @assistantHistoryExport.
@@ -4505,10 +4505,70 @@ abstract class L {
   /// **'Chat history exported'**
   String get assistantHistoryExported;
 
+  /// No description provided for @assistantBranchChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch in new chat'**
+  String get assistantBranchChat;
+
+  /// No description provided for @assistantEditInNewChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit in new chat'**
+  String get assistantEditInNewChat;
+
+  /// Title of a new chat created from an earlier message in a conversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch of {title}'**
+  String assistantBranchTitle(String title);
+
+  /// No description provided for @assistantBranchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open a new chat from this message.'**
+  String get assistantBranchFailed;
+
+  /// No description provided for @assistantCopyChatMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy chat as Markdown'**
+  String get assistantCopyChatMarkdown;
+
+  /// No description provided for @assistantSaveChatMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Save chat as Markdown'**
+  String get assistantSaveChatMarkdown;
+
+  /// No description provided for @assistantChatMarkdownCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat copied as Markdown'**
+  String get assistantChatMarkdownCopied;
+
+  /// No description provided for @assistantChatMarkdownSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat saved as Markdown'**
+  String get assistantChatMarkdownSaved;
+
+  /// No description provided for @assistantChatMarkdownEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat has no text to export.'**
+  String get assistantChatMarkdownEmpty;
+
+  /// No description provided for @assistantChatMarkdownFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t export the chat. Try again.'**
+  String get assistantChatMarkdownFailed;
+
   /// No description provided for @assistantHistoryInvalidFile.
   ///
   /// In en, this message translates to:
-  /// **'Choose a chat history JSON file from a Luma or ChatGPT export.'**
+  /// **'Choose a chat history JSON file from a Luma, ChatGPT, or Claude export.'**
   String get assistantHistoryInvalidFile;
 
   /// No description provided for @assistantHistoryActionFailed.

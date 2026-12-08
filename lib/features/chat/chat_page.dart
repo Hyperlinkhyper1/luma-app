@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 
@@ -491,6 +493,8 @@ class _ChatLayoutState extends State<_ChatLayout> {
   String? _artifactType;
   final List<AssistantAttachment> _attachments = [];
   int _selectionRevision = 0;
+  bool _branching = false;
+  ({int conversationId, String text})? _branchDraft;
 
   /// The + menu mode, kept here so it survives the greeting screen turning
   /// into the new chat's thread.
@@ -521,7 +525,7 @@ class _ChatLayoutState extends State<_ChatLayout> {
     super.dispose();
   }
 
-  Future<void> _select(int? id) async {
+  Future<void> _select(int? id, {String? draft}) async {
     final revision = ++_selectionRevision;
     _scaffoldKey.currentState?.closeDrawer();
     widget.onSelectConversation(id);
@@ -529,12 +533,69 @@ class _ChatLayoutState extends State<_ChatLayout> {
       _view = 'chat';
       _attachments.clear();
       _projectId = null;
+      _branchDraft = id == null || draft == null
+          ? null
+          : (conversationId: id, text: draft);
+      if (draft != null) {
+        _composeMode = AssistantComposeMode.chat;
+        _artifactType = null;
+      }
     });
     if (id != null) {
       final project = await ChatScope.of(context).projectForConversation(id);
       if (mounted && revision == _selectionRevision) {
         setState(() => _projectId = project?.id);
       }
+    }
+  }
+
+  Future<void> _branchFromMessage(
+    ChatMessageRecord message, {
+    bool edit = false,
+  }) async {
+    final conversationId = message.conversationId;
+    final revision = _selectionRevision;
+    bool stillInChat() =>
+        _canChangeChat(revision) &&
+        widget.activeConversationId == conversationId;
+    if (_branching || !stillInChat()) return;
+
+    final repo = ChatScope.of(context);
+    final t = L.of(context);
+    void showFailure() {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(t.assistantBranchFailed)));
+    }
+
+    _branching = true;
+    try {
+      final source = await repo.loadConversation(conversationId);
+      if (!stillInChat()) return;
+      if (source == null) {
+        showFailure();
+        return;
+      }
+      final branchId = await repo.branchConversation(
+        conversationId,
+        message.id,
+        title: t.assistantBranchTitle(
+          source.title.trim().isEmpty
+              ? t.assistantNewConversation
+              : source.title,
+        ),
+        includeMessage: !edit,
+      );
+      if (!stillInChat()) return;
+      if (branchId == null) {
+        showFailure();
+        return;
+      }
+      await _select(branchId, draft: edit ? message.content : null);
+    } catch (_) {
+      if (stillInChat()) showFailure();
+    } finally {
+      _branching = false;
     }
   }
 
@@ -603,20 +664,30 @@ class _ChatLayoutState extends State<_ChatLayout> {
     });
   }
 
+  bool _canChangeChat(int revision) =>
+      mounted &&
+      revision == _selectionRevision &&
+      _view == 'chat' &&
+      !widget.controller.isSending;
+
   Future<void> _upload() async {
+    final revision = _selectionRevision;
     final settings = SettingsScope.of(context);
-    if (!assistantFilesAllowed(settings.selectedPlanId)) return;
+    if (!_canChangeChat(revision) ||
+        !assistantFilesAllowed(settings.selectedPlanId)) {
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    final t = L.of(context);
     final picture =
         _effectiveComposeMode(settings) == AssistantComposeMode.picture;
     final supportsImages = await widget.controller.supportsImageInput(
       mode: _effectiveComposeMode(settings),
     );
-    if (!mounted) return;
+    if (!_canChangeChat(revision) || !messenger.mounted) return;
     if (picture && !supportsImages) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(L.of(context).assistantPictureNoReferenceImages),
-        ),
+      messenger.showSnackBar(
+        SnackBar(content: Text(t.assistantPictureNoReferenceImages)),
       );
       return;
     }
@@ -629,32 +700,45 @@ class _ChatLayoutState extends State<_ChatLayout> {
         if (supportsImages || !picture) ...AssistantAttachment.imageExtensions,
       ],
     );
-    if (picked == null || !mounted) return;
-    if (picked.files.any((file) => file.path == null)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(L.of(context).assistantFileNotOpened)),
-      );
+    if (picked == null || !_canChangeChat(revision) || !messenger.mounted) {
       return;
     }
-    await _attachFiles([for (final file in picked.files) File(file.path!)]);
+    if (picked.files.any((file) => file.path == null)) {
+      messenger.showSnackBar(SnackBar(content: Text(t.assistantFileNotOpened)));
+      return;
+    }
+    await _attachFiles([
+      for (final file in picked.files) File(file.path!),
+    ], revision);
   }
 
   /// Ctrl+V in the composer: attaches files copied in Explorer, or a copied
   /// picture, when the clipboard holds any. Text pastes on its own.
   Future<void> _paste() async {
+    final revision = _selectionRevision;
     final settings = SettingsScope.of(context);
-    if (!assistantFilesAllowed(settings.selectedPlanId)) return;
+    if (!_canChangeChat(revision) ||
+        !assistantFilesAllowed(settings.selectedPlanId)) {
+      return;
+    }
+    final unsupportedMessage = L.of(context).assistantPasteUnsupported;
     final files = await ClipboardFiles.read();
-    if (files.isEmpty || !mounted) return;
-    await _attachFromOutside(files, L.of(context).assistantPasteUnsupported);
+    if (files.isEmpty || !_canChangeChat(revision)) return;
+    await _attachFromOutside(files, unsupportedMessage, revision);
   }
 
   /// Files dragged onto the chat from Explorer or a file manager.
   Future<void> _drop(List<File> files) async {
-    if (!assistantFilesAllowed(SettingsScope.of(context).selectedPlanId)) {
+    final revision = _selectionRevision;
+    if (!_canChangeChat(revision) ||
+        !assistantFilesAllowed(SettingsScope.of(context).selectedPlanId)) {
       return;
     }
-    await _attachFromOutside(files, L.of(context).assistantDropUnsupported);
+    await _attachFromOutside(
+      files,
+      L.of(context).assistantDropUnsupported,
+      revision,
+    );
   }
 
   /// Attaches the pasted or dropped [files] this compose mode can take,
@@ -662,14 +746,16 @@ class _ChatLayoutState extends State<_ChatLayout> {
   Future<void> _attachFromOutside(
     List<File> files,
     String unsupportedMessage,
+    int revision,
   ) async {
     final settings = SettingsScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     final mode = _effectiveComposeMode(settings);
     final picture = mode == AssistantComposeMode.picture;
     final supportsImages = await widget.controller.supportsImageInput(
       mode: mode,
     );
-    if (!mounted) return;
+    if (!_canChangeChat(revision) || !messenger.mounted) return;
     final allowed = {
       if (!picture) ...AssistantAttachment.textExtensions,
       if (!picture) ...AssistantAttachment.localFileExtensions,
@@ -683,16 +769,15 @@ class _ChatLayoutState extends State<_ChatLayout> {
           file,
     ];
     if (usable.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(unsupportedMessage)));
+      messenger.showSnackBar(SnackBar(content: Text(unsupportedMessage)));
       return;
     }
-    await _attachFiles(usable);
+    await _attachFiles(usable, revision);
   }
 
-  Future<void> _attachFiles(List<File> files) async {
+  Future<void> _attachFiles(List<File> files, int revision) async {
     final settings = SettingsScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     try {
       if (_attachments.length + files.length > 3) {
         throw const FormatException('Choose up to three attachments.');
@@ -700,15 +785,16 @@ class _ChatLayoutState extends State<_ChatLayout> {
       final loaded = <AssistantAttachment>[];
       for (final file in files) {
         loaded.add(await AssistantAttachment.fromFile(file));
+        if (!_canChangeChat(revision)) return;
       }
-      if (mounted && assistantFilesAllowed(settings.selectedPlanId)) {
-        setState(() => _attachments.addAll(loaded));
+      if (!assistantFilesAllowed(settings.selectedPlanId)) return;
+      if (_attachments.length + loaded.length > 3) {
+        throw const FormatException('Choose up to three attachments.');
       }
+      setState(() => _attachments.addAll(loaded));
     } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
+      if (_canChangeChat(revision) && messenger.mounted) {
+        messenger.showSnackBar(SnackBar(content: Text('$error')));
       }
     }
   }
@@ -724,8 +810,14 @@ class _ChatLayoutState extends State<_ChatLayout> {
         conversationId ??
         await ChatScope.of(context).createConversation(projectId: _projectId);
     if (!mounted) return;
-    if (conversationId == null) widget.onSelectConversation(id);
-    setState(() => _pendingConversationId = id);
+    if (conversationId == null) {
+      _selectionRevision++;
+      widget.onSelectConversation(id);
+    }
+    setState(() {
+      _pendingConversationId = id;
+      if (_branchDraft?.conversationId == id) _branchDraft = null;
+    });
     try {
       await widget.controller.sendMessage(
         id,
@@ -752,6 +844,9 @@ class _ChatLayoutState extends State<_ChatLayout> {
         final wide = constraints.maxWidth >= _wideBreakpoint;
         final touch = _isTouch(context);
         final activeId = widget.activeConversationId;
+        final editDraft = _branchDraft?.conversationId == activeId
+            ? _branchDraft?.text
+            : null;
         final workbench = widget.controller.workbench;
         final showsFile = _view == 'chat'
             ? workbench.showsIn(activeId)
@@ -787,6 +882,7 @@ class _ChatLayoutState extends State<_ChatLayout> {
           syncService: widget.syncService,
           settings: settings,
           textController: activeId == null ? _homeText : null,
+          initialText: editDraft,
           focusNode: activeId == null ? _homeFocus : null,
           hintText: activeId == null
               ? L.of(context).assistantHowCanIHelp
@@ -799,9 +895,8 @@ class _ChatLayoutState extends State<_ChatLayout> {
                   onChanged: (id) => setState(() => _projectId = id),
                 )
               : null,
-          // On a phone, focusing would throw the keyboard over the page on
-          // every visit; the user taps the field when they want to type.
-          autofocus: !touch,
+          // On a phone, open the keyboard only for an explicit edit.
+          autofocus: !touch || editDraft != null,
           composeMode: _effectiveComposeMode(settings),
           onComposeModeChanged: (mode) => setState(() => _composeMode = mode),
           onSend: (text) => _send(activeId, text),
@@ -864,6 +959,13 @@ class _ChatLayoutState extends State<_ChatLayout> {
                           turnActivity: widget.controller.turnActivity,
                           composer: composer,
                           onOpenPlugin: widget.onOpenPlugin,
+                          onBranch: widget.controller.isSending
+                              ? null
+                              : _branchFromMessage,
+                          onEdit: widget.controller.isSending
+                              ? null
+                              : (message) =>
+                                    _branchFromMessage(message, edit: true),
                         ));
 
         final showDetails =
@@ -2116,7 +2218,7 @@ class _SuggestionChipState extends State<_SuggestionChip> {
   }
 }
 
-/// Rename / star / delete for a conversation, from the sidebar's "…"
+/// Actions for a conversation, from the sidebar's "…"
 /// button, a right-click or long-press, or the title-bar dropdown.
 /// [globalPosition] anchors the menu; null centres it in the overlay.
 Future<void> _showConversationMenu(
@@ -2150,9 +2252,11 @@ Future<void> _showConversationMenu(
       children: [
         Icon(icon, size: 17, color: color ?? luma.textSecondary),
         const SizedBox(width: 10),
-        Text(
-          label,
-          style: TextStyle(color: color ?? luma.textPrimary, fontSize: 13.5),
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(color: color ?? luma.textPrimary, fontSize: 13.5),
+          ),
         ),
       ],
     ),
@@ -2180,6 +2284,14 @@ Future<void> _showConversationMenu(
         c.archived ? Icons.unarchive_outlined : Icons.archive_outlined,
         c.archived ? t.assistantRestoreChat : t.assistantArchiveChat,
       ),
+      const PopupMenuDivider(),
+      item('copyMarkdown', Icons.copy_rounded, t.assistantCopyChatMarkdown),
+      item(
+        'saveMarkdown',
+        Icons.download_outlined,
+        t.assistantSaveChatMarkdown,
+      ),
+      const PopupMenuDivider(),
       item(
         'delete',
         Icons.delete_outline_rounded,
@@ -2242,6 +2354,14 @@ Future<void> _showConversationMenu(
           context,
         ).showSnackBar(SnackBar(content: Text(status)));
       }
+    case 'copyMarkdown':
+    case 'saveMarkdown':
+      await _exportConversationMarkdown(
+        context,
+        repo,
+        c,
+        copy: action == 'copyMarkdown',
+      );
     case 'delete':
       _confirmDelete(
         context,
@@ -2249,6 +2369,76 @@ Future<void> _showConversationMenu(
         activeConversationId: activeConversationId,
         onSelect: onSelect,
       );
+  }
+}
+
+Future<void> _exportConversationMarkdown(
+  BuildContext context,
+  ChatRepository repo,
+  ChatConversationRecord conversation, {
+  required bool copy,
+}) async {
+  final t = L.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final String status;
+  try {
+    final messages = await repo.loadMessages(conversation.id);
+    if (!context.mounted) return;
+    final transcript = StringBuffer();
+    for (final message in messages) {
+      final speaker = switch (message.role) {
+        'user' => t.assistantArtifactsYou,
+        'assistant' => t.navAssistant,
+        _ => null,
+      };
+      final text = message.content.trimRight();
+      if (speaker == null || text.isEmpty) continue;
+      transcript
+        ..writeln('## $speaker')
+        ..writeln()
+        ..writeln(text)
+        ..writeln();
+    }
+    if (transcript.isEmpty) {
+      status = t.assistantChatMarkdownEmpty;
+    } else {
+      final title = conversation.title
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim()
+          .replaceAllMapped(
+            RegExp(r'[\\\x60*_[\]<>#]'),
+            (match) => '\\${match[0]}',
+          );
+      final heading = title.isEmpty ? t.assistantNewConversation : title;
+      final markdown = '# $heading\n\n$transcript';
+      if (copy) {
+        await Clipboard.setData(ClipboardData(text: markdown));
+        status = t.assistantChatMarkdownCopied;
+      } else {
+        final mobile = Platform.isAndroid || Platform.isIOS;
+        final bytes = utf8.encode(markdown);
+        final path = await FilePicker.saveFile(
+          dialogTitle: t.assistantSaveChatMarkdown,
+          fileName: 'luma-chat-${conversation.id}.md',
+          type: FileType.custom,
+          allowedExtensions: const ['md'],
+          bytes: mobile ? bytes : null,
+        );
+        if (path == null) return;
+        if (!mobile) await File(path).writeAsBytes(bytes, flush: true);
+        status = t.assistantChatMarkdownSaved;
+      }
+    }
+  } catch (_) {
+    if (context.mounted && messenger.mounted) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(t.assistantChatMarkdownFailed)),
+      );
+    }
+    return;
+  }
+  if (context.mounted && messenger.mounted) {
+    messenger.showSnackBar(SnackBar(content: Text(status)));
   }
 }
 
@@ -2377,6 +2567,8 @@ class _ConversationThread extends StatelessWidget {
     required this.turnActivity,
     required this.composer,
     required this.onOpenPlugin,
+    required this.onBranch,
+    required this.onEdit,
   });
 
   final int conversationId;
@@ -2386,6 +2578,8 @@ class _ConversationThread extends StatelessWidget {
   final ValueListenable<List<ChatTurnActivity>> turnActivity;
   final Widget composer;
   final ValueChanged<String> onOpenPlugin;
+  final ValueChanged<ChatMessageRecord>? onBranch;
+  final ValueChanged<ChatMessageRecord>? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -2401,6 +2595,8 @@ class _ConversationThread extends StatelessWidget {
             activity: activity,
             turnActivity: turnActivity,
             onOpenQrPlugin: () => onOpenPlugin('qr-code-generator'),
+            onBranch: onBranch,
+            onEdit: onEdit,
           ),
         ),
         LayoutBuilder(
@@ -2436,6 +2632,7 @@ class _ChatComposer extends StatefulWidget {
     required this.onUpload,
     this.onPaste,
     this.textController,
+    this.initialText,
     this.focusNode,
     this.hintText,
     this.minLines = 1,
@@ -2468,6 +2665,7 @@ class _ChatComposer extends StatefulWidget {
   final VoidCallback onUpload;
   final VoidCallback? onPaste;
   final TextEditingController? textController;
+  final String? initialText;
   final FocusNode? focusNode;
   final String? hintText;
   final int minLines;
@@ -2760,6 +2958,7 @@ class _ChatComposerState extends State<_ChatComposer> {
         ],
       ),
       controller: widget.textController,
+      initialText: widget.initialText,
       focusNode: widget.focusNode,
       hintText: switch (composeMode) {
         AssistantComposeMode.plan => t.assistantPlanComposerHint,

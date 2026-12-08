@@ -35,6 +35,7 @@ class ChatInputBar extends StatefulWidget {
     this.toolbarInside = false,
     this.hintText,
     this.controller,
+    this.initialText,
     this.focusNode,
     this.autofocus = false,
     this.minLines = 1,
@@ -76,6 +77,9 @@ class ChatInputBar extends StatefulWidget {
   /// Supply one to prefill the field from outside, e.g. a suggestion chip.
   final TextEditingController? controller;
 
+  /// Seeds an internally controlled field when it opens with a draft.
+  final String? initialText;
+
   /// Supply one to move focus into the field from outside.
   final FocusNode? focusNode;
 
@@ -110,8 +114,17 @@ class _ChatInputBarState extends State<ChatInputBar> {
   Timer? _voiceTimer;
   StreamSubscription<double>? _levelSub;
 
-  TextEditingController get _controller =>
-      widget.controller ?? (_ownController ??= TextEditingController());
+  TextEditingController get _controller {
+    final controller = widget.controller;
+    if (controller != null) return controller;
+    final text = widget.initialText ?? '';
+    return _ownController ??= TextEditingController.fromValue(
+      TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      ),
+    );
+  }
 
   FocusNode get _focusNode =>
       (widget.focusNode ?? (_ownFocusNode ??= FocusNode()))

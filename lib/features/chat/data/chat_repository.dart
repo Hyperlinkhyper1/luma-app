@@ -184,9 +184,18 @@ class ChatRepository {
   }
 
   Stream<ChatConversationRecord?> watchConversation(int id) =>
-      (_db.select(_db.chatConversations)..where((t) => t.id.equals(id)))
-          .watchSingleOrNull()
-          .map((row) => row == null ? null : _toConversation(row));
+      _conversationById(id).watchSingleOrNull().map(
+        (row) => row == null ? null : _toConversation(row),
+      );
+
+  Future<ChatConversationRecord?> loadConversation(int id) async {
+    final row = await _conversationById(id).getSingleOrNull();
+    return row == null ? null : _toConversation(row);
+  }
+
+  SimpleSelectStatement<$ChatConversationsTable, ChatConversation>
+  _conversationById(int id) =>
+      _db.select(_db.chatConversations)..where((t) => t.id.equals(id));
 
   Stream<List<ChatProjectRecord>> watchProjects() =>
       (_db.select(_db.chatProjects)
@@ -301,8 +310,12 @@ class ChatRepository {
         ),
       );
 
-  static String _clipText(String s, int max) =>
-      s.length <= max ? s : s.substring(0, max);
+  static String _clipText(String s, int max) {
+    if (s.length <= max) return s;
+    final lastUnit = s.codeUnitAt(max - 1);
+    final splitsSurrogatePair = lastUnit >= 0xD800 && lastUnit <= 0xDBFF;
+    return s.substring(0, splitsSurrogatePair ? max - 1 : max);
+  }
 
   Future<void> rememberProjectFact(int id, String fact) =>
       rememberProjectFacts(id, [fact]);
@@ -447,6 +460,66 @@ class ChatRepository {
         );
   }
 
+  /// Copies the saved turns through the selected message into an independent
+  /// chat. When editing a prompt, its preceding turns are the new context.
+  Future<int?> branchConversation(
+    int conversationId,
+    int messageId, {
+    required String title,
+    bool includeMessage = true,
+  }) => _db.transaction(() async {
+    final source = await _conversationById(conversationId).getSingleOrNull();
+    if (source == null) return null;
+
+    final messageTable = _db.chatMessages;
+    const roles = ['user', 'assistant'];
+    final anchor =
+        await (_db.select(messageTable)..where(
+              (t) =>
+                  t.conversationId.equals(conversationId) &
+                  t.id.equals(messageId) &
+                  t.role.isIn(roles),
+            ))
+            .getSingleOrNull();
+    if (anchor == null) return null;
+
+    final prefix =
+        await (_orderedMessages()..where((t) {
+              final earlier = t.createdAt.isSmallerThanValue(anchor.createdAt);
+              final sameTime = t.createdAt.equals(anchor.createdAt);
+              final inRange = includeMessage
+                  ? t.id.isSmallerOrEqualValue(anchor.id)
+                  : t.id.isSmallerThanValue(anchor.id);
+              return t.conversationId.equals(conversationId) &
+                  t.role.isIn(roles) &
+                  (earlier | (sameTime & inRange));
+            }))
+            .get();
+    final branch = await createConversation(
+      title: _clipText(title, 200),
+      projectId: source.projectId,
+    );
+    if (prefix.isEmpty) return branch;
+
+    // History sync sorts timestamp ties by sync ID. Assign fresh IDs in
+    // ascending order so copied messages keep their order on every device.
+    final ids = [for (final _ in prefix) newChatSyncId()]..sort();
+    await _db.batch((batch) {
+      batch.insertAll(messageTable, [
+        for (final (index, message) in prefix.indexed)
+          ChatMessagesCompanion.insert(
+            conversationId: branch,
+            role: message.role,
+            content: message.content,
+            metadataJson: Value(message.metadataJson),
+            createdAt: Value(message.createdAt),
+            syncId: Value(ids[index]),
+          ),
+      ]);
+    });
+    return branch;
+  });
+
   Future<void> renameConversation(int id, String title) {
     return (_db.update(
       _db.chatConversations,
@@ -527,27 +600,25 @@ class ChatRepository {
   }
 
   Stream<List<ChatMessageRecord>> watchMessages(int conversationId) {
-    final query = _db.select(_db.chatMessages)
-      ..where((t) => t.conversationId.equals(conversationId))
-      ..orderBy([
-        (t) => OrderingTerm.asc(t.createdAt),
-        (t) => OrderingTerm.asc(t.id),
-      ]);
+    final query = _orderedMessages()
+      ..where((t) => t.conversationId.equals(conversationId));
     return query.watch().map(
       (rows) => rows.map(_toMessage).toList(growable: false),
     );
   }
 
   Future<List<ChatMessageRecord>> loadMessages(int conversationId) async {
-    final query = _db.select(_db.chatMessages)
-      ..where((t) => t.conversationId.equals(conversationId))
-      ..orderBy([
-        (t) => OrderingTerm.asc(t.createdAt),
-        (t) => OrderingTerm.asc(t.id),
-      ]);
+    final query = _orderedMessages()
+      ..where((t) => t.conversationId.equals(conversationId));
     final rows = await query.get();
     return rows.map(_toMessage).toList(growable: false);
   }
+
+  SimpleSelectStatement<$ChatMessagesTable, ChatMessage> _orderedMessages() =>
+      _db.select(_db.chatMessages)..orderBy([
+        (t) => OrderingTerm.asc(t.createdAt),
+        (t) => OrderingTerm.asc(t.id),
+      ]);
 
   Future<void> addMessage(
     int conversationId,

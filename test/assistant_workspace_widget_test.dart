@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/features/chat/assistant_compose_mode.dart';
 import 'package:luma/features/chat/chat_page.dart';
@@ -131,6 +132,63 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+
+  testWidgets('chat menu copies a text transcript as Markdown', (tester) async {
+    final sync = _Sync();
+    addTearDown(sync.dispose);
+    await tester.runAsync(() async {
+      final id = await repository.createConversation(title: 'Project [plan]');
+      await repository.addMessage(id, 'user', 'Write an outline.');
+      await repository.addMessage(
+        id,
+        'assistant',
+        '- **First step**',
+        metadataJson: '{"internal":"hidden"}',
+      );
+      await repository.addMessage(id, 'error', 'Provider diagnostic');
+    });
+    final messenger = tester.binding.defaultBinaryMessenger;
+    String? copied;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = call.arguments['text'] as String?;
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await tester.pumpWidget(
+      host(
+        AssistantSidebar(
+          activeConversationId: null,
+          syncService: sync,
+          onSelect: (_) {},
+          onCollapse: () {},
+          onOpenPlugin: (_) {},
+          onProjects: () {},
+          onOpenProject: (_) {},
+          onArtifacts: () {},
+          onRoutines: () {},
+          selectedView: 'chat',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('Project [plan]'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy chat as Markdown'));
+    await tester.pumpAndSettle();
+    expect(
+      copied,
+      '# Project \\[plan\\]\n\n'
+      '## You\n\nWrite an outline.\n\n'
+      '## Assistant\n\n- **First step**\n\n',
+    );
+    expect(find.text('Chat copied as Markdown'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
 
   testWidgets('project screen shows only its chats and memory on a phone', (
     tester,

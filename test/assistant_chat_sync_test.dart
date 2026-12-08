@@ -77,6 +77,140 @@ void main() {
   });
 
   group('chat history', () {
+    test(
+      'a branch keeps its project, files and message order through sync',
+      () async {
+        final project = await a.repo.createProject('Research');
+        final source = await a.repo.createConversation(
+          title: 'Original',
+          projectId: project,
+        );
+        final picture = File(p.join(a.own.path, 'preview.png'))
+          ..writeAsBytesSync(_png);
+        await a.repo.addArtifact(
+          conversationId: source,
+          name: 'preview.png',
+          path: picture.path,
+          mimeType: 'image/png',
+        );
+        await a.repo.addMessage(source, 'user', 'Draw a sketch');
+        await a.repo.addMessage(source, 'error', 'A failed attempt');
+        await a.repo.addMessage(
+          source,
+          'assistant',
+          'Here is the sketch',
+          metadataJson: jsonEncode({'imagePath': picture.path}),
+        );
+        await a.repo.addMessage(source, 'user', 'Later follow-up');
+        await a.repo.setPinned(source, true);
+        await a.repo.setArchived(source, true);
+        final timestamp = DateTime.utc(2025, 6, 1, 12);
+        await a.db
+            .update(a.db.chatMessages)
+            .write(ChatMessagesCompanion(createdAt: Value(timestamp)));
+        final originalMessages = await a.repo.loadMessages(source);
+
+        final branch = (await a.repo.branchConversation(
+          source,
+          originalMessages[2].id,
+          title: 'Branch: Original',
+        ))!;
+
+        final branchRecord = (await a.repo.loadConversation(branch))!;
+        expect(branchRecord.projectId, project);
+        expect(branchRecord.pinned, isFalse);
+        expect(branchRecord.archived, isFalse);
+        final copied = await a.repo.loadMessages(branch);
+        expect(copied.map((message) => message.content), [
+          'Draw a sketch',
+          'Here is the sketch',
+        ]);
+        expect(
+          copied.map((message) => message.createdAt.millisecondsSinceEpoch),
+          everyElement(timestamp.millisecondsSinceEpoch),
+        );
+        expect(
+          jsonDecode(copied.last.metadataJson!)['imagePath'],
+          picture.path,
+        );
+        expect(await a.repo.loadMessages(source), hasLength(4));
+
+        await b.history.import(await a.exportHistory());
+        await b.files.import(await a.exportFiles());
+        final remoteBranch = (await b.repo.watchConversations().first).single;
+        final remoteMessages = await b.repo.loadMessages(remoteBranch.id);
+        expect(remoteMessages.map((message) => message.content), [
+          'Draw a sketch',
+          'Here is the sketch',
+        ]);
+        expect(
+          (await b.repo.projectForConversation(remoteBranch.id))?.name,
+          'Research',
+        );
+        final remotePicture = (await b.repo.watchArtifacts().first).single;
+        expect(
+          jsonDecode(remoteMessages.last.metadataJson!)['imagePath'],
+          remotePicture.path,
+        );
+        expect(File(remotePicture.path).readAsBytesSync(), _png);
+
+        await a.repo.deleteConversation(source);
+        await b.history.import(await a.exportHistory());
+        expect(await b.titles(), ['Branch: Original']);
+        expect(await b.repo.loadMessages(remoteBranch.id), hasLength(2));
+      },
+    );
+
+    test(
+      'editing in a branch excludes the selected prompt and later turns',
+      () async {
+        final source = await a.repo.createConversation(title: 'Original');
+        await a.repo.addMessage(source, 'user', 'First prompt');
+        await a.repo.addMessage(source, 'assistant', 'A reply');
+        await a.repo.addMessage(source, 'user', 'Prompt to revise');
+        await a.repo.addMessage(source, 'error', 'A failure');
+        final messages = await a.repo.loadMessages(source);
+        final other = await a.repo.createConversation(title: 'Other');
+
+        final edit = (await a.repo.branchConversation(
+          source,
+          messages[2].id,
+          title: 'Edit',
+          includeMessage: false,
+        ))!;
+        expect(
+          (await a.repo.loadMessages(edit)).map((message) => message.content),
+          ['First prompt', 'A reply'],
+        );
+        final empty = (await a.repo.branchConversation(
+          source,
+          messages.first.id,
+          title: 'Edit first',
+          includeMessage: false,
+        ))!;
+        expect(await a.repo.loadMessages(empty), isEmpty);
+        expect(await a.repo.loadMessages(source), hasLength(4));
+
+        expect(
+          await a.repo.branchConversation(
+            other,
+            messages.first.id,
+            title: 'Wrong chat',
+          ),
+          isNull,
+        );
+        expect(
+          await a.repo.branchConversation(
+            source,
+            messages.last.id,
+            title: 'Error',
+          ),
+          isNull,
+        );
+        expect(await a.titles(), ['Edit', 'Edit first', 'Original', 'Other']);
+      },
+    );
+
     test('archives chats without removing their messages or project', () async {
       final project = await a.repo.createProject('School');
       final essay = await a.repo.createConversation(

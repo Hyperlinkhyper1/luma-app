@@ -1342,7 +1342,7 @@
   "assistantChatRestored": "Chat restored",
   "assistantChatsArchived": "Active chats archived",
   "assistantHistoryImport": "Import chats",
-  "assistantHistoryImportDescription": "Add text conversations from a Luma or ChatGPT JSON export. Imported chats follow your chat sync settings.",
+  "assistantHistoryImportDescription": "Add text conversations from a Luma, ChatGPT, or Claude JSON export. Imported chats follow your chat sync settings.",
   "assistantHistoryExport": "Export chats",
   "assistantHistoryExportDescription": "Save active and archived chat text to a JSON file. Attachments and project data are excluded.",
   "assistantHistoryImported": "{count, plural, =0{No new chats to import} =1{1 chat imported} other{{count} chats imported}}",
@@ -1355,7 +1355,25 @@
     }
   },
   "assistantHistoryExported": "Chat history exported",
-  "assistantHistoryInvalidFile": "Choose a chat history JSON file from a Luma or ChatGPT export.",
+  "assistantBranchChat": "Branch in new chat",
+  "assistantEditInNewChat": "Edit in new chat",
+  "assistantBranchTitle": "Branch of {title}",
+  "@assistantBranchTitle": {
+    "description": "Title of a new chat created from an earlier message in a conversation.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantBranchFailed": "Couldn’t open a new chat from this message.",
+  "assistantCopyChatMarkdown": "Copy chat as Markdown",
+  "assistantSaveChatMarkdown": "Save chat as Markdown",
+  "assistantChatMarkdownCopied": "Chat copied as Markdown",
+  "assistantChatMarkdownSaved": "Chat saved as Markdown",
+  "assistantChatMarkdownEmpty": "This chat has no text to export.",
+  "assistantChatMarkdownFailed": "Couldn’t export the chat. Try again.",
+  "assistantHistoryInvalidFile": "Choose a chat history JSON file from a Luma, ChatGPT, or Claude export.",
   "assistantHistoryActionFailed": "Couldn’t update chat history. Try again.",
   "assistantSettingsApi": "API",
   "assistantApiIntro": "Chat with your own key from Claude, OpenAI, OpenRouter or Google. Keys are encrypted on this device and only ever sent to that provider.",

@@ -154,6 +154,68 @@ void main() {
   );
 
   test(
+    'Claude JSON imports visible text, preserves dates and skips duplicates',
+    () async {
+      final bytes = _json([
+        {
+          'uuid': 'claude-sample',
+          'name': 'Imported from Claude',
+          'created_at': '2025-02-01T10:00:00Z',
+          'updated_at': '2025-02-01T10:02:00Z',
+          'summary': 'Unpublished summary',
+          'account': {'uuid': 'account-sample'},
+          'chat_messages': [
+            {
+              'uuid': 'prompt',
+              'sender': 'human',
+              'created_at': '2025-02-01T10:00:00Z',
+              'text': 'Sample prompt',
+            },
+            {
+              'uuid': 'answer',
+              'sender': 'assistant',
+              'created_at': '2025-02-01T10:00:00Z',
+              'text': 'Flattened text must never override the visible blocks',
+              'content': [
+                {'type': 'thinking', 'thinking': 'Private reasoning'},
+                {'type': 'text', 'text': 'First paragraph'},
+                {'type': 'tool_result', 'text': 'Tool output'},
+                {'type': 'text', 'text': 'Second paragraph'},
+              ],
+              'attachments': [
+                {'extracted_content': 'Private document'},
+              ],
+            },
+            {
+              'uuid': 'internal',
+              'sender': 'assistant',
+              'text': 'Hidden fallback',
+              'content': [
+                {'type': 'thinking', 'text': 'Only private reasoning'},
+              ],
+            },
+          ],
+        },
+        {'uuid': 'profile-only', 'email': 'example@example.com'},
+      ]);
+
+      expect(await history.importJson(bytes), 1);
+      final imported = (await repo.watchConversations().first).single;
+      expect(imported.title, 'Imported from Claude');
+      expect(imported.createdAt.toUtc(), DateTime.utc(2025, 2, 1, 10));
+      expect(imported.updatedAt.toUtc(), DateTime.utc(2025, 2, 1, 10, 2));
+      final messages = await repo.loadMessages(imported.id);
+      expect(messages.map((message) => message.role), ['user', 'assistant']);
+      expect(messages.map((message) => message.content), [
+        'Sample prompt',
+        'First paragraph\n\nSecond paragraph',
+      ]);
+      expect(messages.every((message) => message.metadataJson == null), isTrue);
+      expect(await history.importJson(bytes), 0);
+    },
+  );
+
+  test(
     'a broken parent chain rejects the file without adding earlier chats',
     () async {
       final bad = {

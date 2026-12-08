@@ -25,6 +25,8 @@ class ChatMessageList extends StatefulWidget {
     super.key,
     required this.stream,
     required this.onOpenQrPlugin,
+    this.onBranch,
+    this.onEdit,
     this.thinking = false,
     this.draft,
     this.activity,
@@ -33,6 +35,8 @@ class ChatMessageList extends StatefulWidget {
 
   final Stream<List<ChatMessageRecord>> stream;
   final VoidCallback onOpenQrPlugin;
+  final ValueChanged<ChatMessageRecord>? onBranch;
+  final ValueChanged<ChatMessageRecord>? onEdit;
   final bool thinking;
 
   /// The partial reply while [thinking]; empty until the first words arrive.
@@ -191,6 +195,12 @@ class _ChatMessageListState extends State<ChatMessageList> {
                         message: message,
                         isLast: i == lastAssistant && !widget.thinking,
                         onOpenQrPlugin: widget.onOpenQrPlugin,
+                        onBranch: widget.onBranch == null
+                            ? null
+                            : () => widget.onBranch?.call(message),
+                        onEdit: widget.onEdit == null
+                            ? null
+                            : () => widget.onEdit?.call(message),
                       );
                 if (message?.role == 'user') return child;
                 return Align(

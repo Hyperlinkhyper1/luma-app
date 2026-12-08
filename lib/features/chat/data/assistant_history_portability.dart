@@ -173,6 +173,15 @@ List<_PortableConversation> _decodeAssistantHistory(Uint8List bytes) {
     return parsed;
   }
   if (raw is List) {
+    final claudeConversations = raw.whereType<Map>().where(
+      (item) => item.containsKey('chat_messages'),
+    );
+    if (claudeConversations.isNotEmpty) {
+      return [
+        for (final item in claudeConversations)
+          ?_decodeClaudeConversation(item),
+      ];
+    }
     return [for (final item in raw) ?_decodeChatGptConversation(item)];
   }
   throw _unsupportedHistory;
@@ -182,6 +191,13 @@ String _portableId(String namespace, String value) => sha256
     .convert(utf8.encode('$namespace:$value'))
     .toString()
     .substring(0, 32);
+
+// Sync orders messages with the same timestamp by ID. The prefix preserves
+// the order of those messages in the source transcript.
+String _orderedPortableMessageId(String namespace, String value, int index) {
+  final order = index.toRadixString(16).padLeft(8, '0');
+  return '$order${_portableId(namespace, value).substring(0, 24)}';
+}
 
 String _requirePortableId(Object? value) {
   if (value is String && _portableIdPattern.hasMatch(value)) return value;
@@ -288,12 +304,12 @@ _PortableConversation? _decodeChatGptConversation(Object? raw) {
     final content = _visibleChatGptText(message);
     if (content == null) continue;
     final sentAt = _dateFromSeconds(message['create_time']) ?? lastSentAt;
-    // Sync orders messages with the same timestamp by ID. Prefix the
-    // deterministic ID with the position so the selected branch stays ordered.
-    final order = messages.length.toRadixString(16).padLeft(8, '0');
-    final nodeHash = _portableId('chatgpt-message', '$id:$nodeId');
     messages.add((
-      id: '$order${nodeHash.substring(0, 24)}',
+      id: _orderedPortableMessageId(
+        'chatgpt-message',
+        '$id:$nodeId',
+        messages.length,
+      ),
       role: role,
       content: content,
       createdAt: sentAt,
@@ -311,6 +327,74 @@ _PortableConversation? _decodeChatGptConversation(Object? raw) {
     archived: raw['is_archived'] == true,
     messages: messages,
   );
+}
+
+_PortableConversation? _decodeClaudeConversation(Map raw) {
+  final sourceId = raw['uuid'];
+  final rawMessages = raw['chat_messages'];
+  if (sourceId is! String || sourceId.isEmpty || rawMessages is! List) {
+    throw _unsupportedHistory;
+  }
+  final id = _portableId('claude-chat', sourceId);
+  final createdAt = _dateFromIso(raw['created_at']);
+  var lastSentAt =
+      createdAt ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+  final messages = <_PortableMessage>[];
+  for (final (index, message) in rawMessages.indexed) {
+    if (message is! Map) continue;
+    final role = switch (message['sender']) {
+      'human' => 'user',
+      'assistant' => 'assistant',
+      _ => null,
+    };
+    if (role == null) continue;
+    final content = _visibleClaudeText(message);
+    if (content == null) continue;
+    final sentAt = _dateFromIso(message['created_at']) ?? lastSentAt;
+    final sourceMessageId = message['uuid'];
+    messages.add((
+      id: _orderedPortableMessageId(
+        'claude-message',
+        '$id:${sourceMessageId is String ? sourceMessageId : index}',
+        messages.length,
+      ),
+      role: role,
+      content: content,
+      createdAt: sentAt,
+    ));
+    lastSentAt = sentAt;
+  }
+  if (messages.isEmpty) return null;
+  final name = raw['name'];
+  return (
+    id: id,
+    title: name is String ? name : '',
+    createdAt: createdAt ?? messages.first.createdAt,
+    updatedAt: _dateFromIso(raw['updated_at']) ?? messages.last.createdAt,
+    pinned: raw['is_starred'] == true,
+    archived: false,
+    messages: messages,
+  );
+}
+
+DateTime? _dateFromIso(Object? value) =>
+    value is String ? DateTime.tryParse(value) : null;
+
+String? _visibleClaudeText(Map message) {
+  final blocks = message['content'];
+  final text = switch (blocks) {
+    final List items when items.isNotEmpty => [
+      for (final item in items)
+        if (item case {
+          'type': 'text',
+          'text': final String content,
+        } when content.trim().isNotEmpty)
+          content,
+    ].join('\n\n'),
+    null || [] => message['text'],
+    _ => null,
+  };
+  return text is String && text.trim().isNotEmpty ? text : null;
 }
 
 /// Older exports may omit the selected node. Pick the latest timestamped

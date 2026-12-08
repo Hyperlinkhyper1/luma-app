@@ -2449,7 +2449,7 @@ class LZh extends L {
 
   @override
   String get assistantHistoryImportDescription =>
-      '从 Luma 或 ChatGPT 的 JSON 导出文件添加文本对话。导入的聊天遵循你的聊天同步设置。';
+      '从 Luma、ChatGPT 或 Claude 的 JSON 导出文件添加文本对话。导入的聊天遵循你的聊天同步设置。';
 
   @override
   String get assistantHistoryExport => '导出聊天';
@@ -2473,8 +2473,40 @@ class LZh extends L {
   String get assistantHistoryExported => '聊天记录已导出';
 
   @override
+  String get assistantBranchChat => '在新聊天中创建分支';
+
+  @override
+  String get assistantEditInNewChat => '在新聊天中编辑';
+
+  @override
+  String assistantBranchTitle(String title) {
+    return '$title的分支';
+  }
+
+  @override
+  String get assistantBranchFailed => '无法从此消息打开新聊天。';
+
+  @override
+  String get assistantCopyChatMarkdown => '将聊天复制为 Markdown';
+
+  @override
+  String get assistantSaveChatMarkdown => '将聊天保存为 Markdown';
+
+  @override
+  String get assistantChatMarkdownCopied => '已将聊天复制为 Markdown';
+
+  @override
+  String get assistantChatMarkdownSaved => '已将聊天保存为 Markdown';
+
+  @override
+  String get assistantChatMarkdownEmpty => '此聊天没有可导出的文本。';
+
+  @override
+  String get assistantChatMarkdownFailed => '无法导出聊天。请重试。';
+
+  @override
   String get assistantHistoryInvalidFile =>
-      '请从 Luma 或 ChatGPT 导出文件中选择聊天记录 JSON 文件。';
+      '请从 Luma、ChatGPT 或 Claude 导出文件中选择聊天记录 JSON 文件。';
 
   @override
   String get assistantHistoryActionFailed => '无法更新聊天记录。请重试。';

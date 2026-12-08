@@ -2594,7 +2594,7 @@ class LFr extends L {
 
   @override
   String get assistantHistoryImportDescription =>
-      'Ajoutez des conversations texte depuis un export JSON de Luma ou de ChatGPT. Vos paramètres de synchronisation des conversations s’appliquent aux imports.';
+      'Ajoutez des conversations texte depuis un export JSON de Luma, ChatGPT ou Claude. Vos paramètres de synchronisation des conversations s’appliquent aux imports.';
 
   @override
   String get assistantHistoryExport => 'Exporter les conversations';
@@ -2619,8 +2619,47 @@ class LFr extends L {
   String get assistantHistoryExported => 'Historique des conversations exporté';
 
   @override
+  String get assistantBranchChat =>
+      'Créer une branche dans une nouvelle conversation';
+
+  @override
+  String get assistantEditInNewChat =>
+      'Modifier dans une nouvelle conversation';
+
+  @override
+  String assistantBranchTitle(String title) {
+    return 'Branche de $title';
+  }
+
+  @override
+  String get assistantBranchFailed =>
+      'Impossible d’ouvrir une nouvelle conversation à partir de ce message.';
+
+  @override
+  String get assistantCopyChatMarkdown => 'Copier la conversation en Markdown';
+
+  @override
+  String get assistantSaveChatMarkdown =>
+      'Enregistrer la conversation en Markdown';
+
+  @override
+  String get assistantChatMarkdownCopied => 'Conversation copiée en Markdown';
+
+  @override
+  String get assistantChatMarkdownSaved =>
+      'Conversation enregistrée en Markdown';
+
+  @override
+  String get assistantChatMarkdownEmpty =>
+      'Cette conversation ne contient aucun texte à exporter.';
+
+  @override
+  String get assistantChatMarkdownFailed =>
+      'Impossible d’exporter la conversation. Réessayez.';
+
+  @override
   String get assistantHistoryInvalidFile =>
-      'Choisissez un fichier JSON d’historique des conversations issu d’un export Luma ou ChatGPT.';
+      'Choisissez un fichier JSON d’historique des conversations issu d’un export Luma, ChatGPT ou Claude.';
 
   @override
   String get assistantHistoryActionFailed =>

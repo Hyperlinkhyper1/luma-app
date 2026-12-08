@@ -34,10 +34,14 @@ class ChatBubble extends StatefulWidget {
     required this.message,
     required this.onOpenQrPlugin,
     this.isLast = false,
+    this.onBranch,
+    this.onEdit,
   });
 
   final ChatMessageRecord message;
   final VoidCallback onOpenQrPlugin;
+  final VoidCallback? onBranch;
+  final VoidCallback? onEdit;
 
   /// The newest assistant reply keeps its actions visible.
   final bool isLast;
@@ -48,6 +52,7 @@ class ChatBubble extends StatefulWidget {
 
 class _ChatBubbleState extends State<ChatBubble> {
   bool _hovering = false;
+  bool _actionsFocused = false;
   bool _copied = false;
   bool _promptExpanded = false;
 
@@ -102,10 +107,12 @@ class _ChatBubbleState extends State<ChatBubble> {
 
   Widget _userBubble(BuildContext context) {
     final luma = context.luma;
+    final message = widget.message;
+    final attachments = chatAttachmentsOf(message.metadataJson);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        for (final attachment in chatAttachmentsOf(widget.message.metadataJson))
+        for (final attachment in attachments)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: Chip(
@@ -147,7 +154,14 @@ class _ChatBubbleState extends State<ChatBubble> {
             ),
           ),
         ),
-        _actions(context, visible: _hovering, alignEnd: true),
+        _actions(
+          context,
+          visible: _hovering,
+          alignEnd: true,
+          onEdit: attachments.isEmpty && message.content.trim().isNotEmpty
+              ? widget.onEdit
+              : null,
+        ),
       ],
     );
   }
@@ -387,45 +401,58 @@ class _ChatBubbleState extends State<ChatBubble> {
   }
 
   /// The small icon row under a message. It always takes up its space so
-  /// hovering doesn't shift the transcript; it just fades in.
+  /// making the actions visible doesn't shift the transcript.
   Widget _actions(
     BuildContext context, {
     required bool visible,
     bool alignEnd = false,
+    VoidCallback? onEdit,
   }) {
     final luma = context.luma;
     final t = L.of(context);
     final touch = _isTouch(context);
-    return AnimatedOpacity(
-      opacity: visible || touch || _copied ? 1 : 0,
-      duration: const Duration(milliseconds: 120),
-      child: Padding(
-        padding: EdgeInsets.only(top: touch ? 4 : 2),
-        child: Row(
-          mainAxisAlignment: alignEnd
-              ? MainAxisAlignment.end
-              : MainAxisAlignment.start,
-          children: [
-            IconButton(
-              tooltip: _copied ? t.assistantCopied : t.assistantCopy,
-              onPressed: _copy,
-              iconSize: 16,
-              color: luma.textMuted,
-              style: IconButton.styleFrom(
-                minimumSize: Size.square(touch ? 44 : 26),
-                padding: EdgeInsets.zero,
-                tapTargetSize: touch
-                    ? MaterialTapTargetSize.padded
-                    : MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              icon: Icon(
+    final style = IconButton.styleFrom(
+      minimumSize: Size.square(touch ? 44 : 26),
+      padding: EdgeInsets.zero,
+      tapTargetSize: touch
+          ? MaterialTapTargetSize.padded
+          : MaterialTapTargetSize.shrinkWrap,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    );
+    Widget action(String label, IconData icon, VoidCallback run) => IconButton(
+      tooltip: label,
+      onPressed: run,
+      iconSize: 16,
+      color: luma.textSecondary,
+      style: style,
+      icon: Icon(icon),
+    );
+    final branch = widget.onBranch;
+    return Focus(
+      canRequestFocus: false,
+      onFocusChange: (focused) => setState(() => _actionsFocused = focused),
+      child: AnimatedOpacity(
+        opacity: visible || touch || _copied || _actionsFocused ? 1 : 0,
+        duration: const Duration(milliseconds: 120),
+        alwaysIncludeSemantics: true,
+        child: Padding(
+          padding: EdgeInsets.only(top: touch ? 4 : 2),
+          child: Row(
+            mainAxisAlignment: alignEnd
+                ? MainAxisAlignment.end
+                : MainAxisAlignment.start,
+            children: [
+              action(
+                _copied ? t.assistantCopied : t.assistantCopy,
                 _copied ? Icons.check_rounded : Icons.content_copy_rounded,
+                _copy,
               ),
-            ),
-          ],
+              if (onEdit != null)
+                action(t.assistantEditInNewChat, Icons.edit_outlined, onEdit),
+              if (branch != null)
+                action(t.assistantBranchChat, Icons.fork_right_rounded, branch),
+            ],
+          ),
         ),
       ),
     );

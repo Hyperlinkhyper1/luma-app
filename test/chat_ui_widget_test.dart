@@ -582,6 +582,96 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('touch actions branch saved turns and edit text-only prompts', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    ChatMessageRecord message(
+      int id,
+      String role,
+      String content, {
+      String? metadata,
+    }) => ChatMessageRecord(
+      id: id,
+      conversationId: 1,
+      role: role,
+      content: content,
+      createdAt: DateTime(2026),
+      metadataJson: metadata,
+    );
+    final branched = <int>[];
+    final edited = <int>[];
+    await tester.pumpWidget(
+      _host(
+        Theme(
+          data: LumaTheme.dark.copyWith(platform: TargetPlatform.android),
+          child: ChatMessageList(
+            stream: Stream.value([
+              message(1, 'user', 'Write a summary.'),
+              message(2, 'assistant', 'A first summary'),
+              message(
+                3,
+                'user',
+                'Summarize this file.',
+                metadata: jsonEncode({
+                  'attachments': [
+                    {'name': 'notes.txt', 'mimeType': 'text/plain'},
+                  ],
+                }),
+              ),
+              message(4, 'error', 'Could not load a reply'),
+            ]),
+            onOpenQrPlugin: () {},
+            onBranch: (message) => branched.add(message.id),
+            onEdit: (message) => edited.add(message.id),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final branch = find.byTooltip('Branch in new chat');
+    final edit = find.byTooltip('Edit in new chat');
+    expect(branch, findsNWidgets(3));
+    expect(edit, findsOneWidget);
+    await tester.tap(branch.at(1));
+    await tester.tap(edit);
+    expect(branched, [2]);
+    expect(edited, [1]);
+  });
+
+  testWidgets('an edited prompt opens as a draft until it is sent', (
+    tester,
+  ) async {
+    final sent = <String>[];
+    await tester.pumpWidget(
+      _host(
+        ChatInputBar(
+          initialText: 'An earlier prompt',
+          onSend: sent.add,
+          sending: false,
+          enabled: true,
+          caption: '',
+          modelSelector: const SizedBox.shrink(),
+        ),
+      ),
+    );
+
+    final field = find.byType(TextField);
+    expect(
+      tester.widget<TextField>(field).controller?.text,
+      'An earlier prompt',
+    );
+    expect(sent, isEmpty);
+    await tester.enterText(field, 'My revised prompt');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pump();
+    expect(sent, ['My revised prompt']);
+  });
+
   group('reply usage', () {
     ChatMessageRecord assistant(int id, String? metadataJson) =>
         ChatMessageRecord(
