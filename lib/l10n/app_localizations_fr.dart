@@ -2549,6 +2549,84 @@ class LFr extends L {
   String get assistantSettingsUser => 'Utilisateur';
 
   @override
+  String get assistantSettingsSearch => 'Rechercher dans les paramètres';
+
+  @override
+  String get assistantSettingsNoResults => 'Aucun paramètre trouvé';
+
+  @override
+  String get assistantSettingsDataControls => 'Gestion des données';
+
+  @override
+  String get assistantArchiveChat => 'Archiver la conversation';
+
+  @override
+  String get assistantRestoreChat => 'Restaurer la conversation';
+
+  @override
+  String get assistantArchivedChats => 'Conversations archivées';
+
+  @override
+  String get assistantArchivedChatsEmpty => 'Aucune conversation archivée';
+
+  @override
+  String get assistantArchiveAllChats => 'Archiver toutes les conversations';
+
+  @override
+  String get assistantArchiveAllChatsDescription =>
+      'Déplacez toutes les conversations actives vers les archives. Vous pouvez les restaurer à tout moment.';
+
+  @override
+  String get assistantArchiveAllChatsConfirm =>
+      'Archiver toutes les conversations actives ?';
+
+  @override
+  String get assistantChatArchived => 'Conversation archivée';
+
+  @override
+  String get assistantChatRestored => 'Conversation restaurée';
+
+  @override
+  String get assistantChatsArchived => 'Conversations actives archivées';
+
+  @override
+  String get assistantHistoryImport => 'Importer des conversations';
+
+  @override
+  String get assistantHistoryImportDescription =>
+      'Ajoutez des conversations texte depuis un export JSON de Luma ou de ChatGPT. Vos paramètres de synchronisation des conversations s’appliquent aux imports.';
+
+  @override
+  String get assistantHistoryExport => 'Exporter les conversations';
+
+  @override
+  String get assistantHistoryExportDescription =>
+      'Enregistrez le texte des conversations actives et archivées dans un fichier JSON. Les pièces jointes et les données de projet sont exclues.';
+
+  @override
+  String assistantHistoryImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count conversations importées',
+      one: '1 conversation importée',
+      zero: 'Aucune nouvelle conversation à importer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assistantHistoryExported => 'Historique des conversations exporté';
+
+  @override
+  String get assistantHistoryInvalidFile =>
+      'Choisissez un fichier JSON d’historique des conversations issu d’un export Luma ou ChatGPT.';
+
+  @override
+  String get assistantHistoryActionFailed =>
+      'Impossible de mettre à jour l’historique des conversations. Réessayez.';
+
+  @override
   String get assistantSettingsApi => 'API';
 
   @override

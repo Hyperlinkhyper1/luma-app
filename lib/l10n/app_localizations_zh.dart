@@ -2405,6 +2405,81 @@ class LZh extends L {
   String get assistantSettingsUser => '用户';
 
   @override
+  String get assistantSettingsSearch => '搜索设置';
+
+  @override
+  String get assistantSettingsNoResults => '未找到匹配的设置';
+
+  @override
+  String get assistantSettingsDataControls => '数据管理';
+
+  @override
+  String get assistantArchiveChat => '归档聊天';
+
+  @override
+  String get assistantRestoreChat => '恢复聊天';
+
+  @override
+  String get assistantArchivedChats => '已归档的聊天';
+
+  @override
+  String get assistantArchivedChatsEmpty => '没有已归档的聊天';
+
+  @override
+  String get assistantArchiveAllChats => '归档所有聊天';
+
+  @override
+  String get assistantArchiveAllChatsDescription =>
+      '将所有进行中的聊天移至归档。你可以随时恢复这些聊天。';
+
+  @override
+  String get assistantArchiveAllChatsConfirm => '归档所有进行中的聊天？';
+
+  @override
+  String get assistantChatArchived => '聊天已归档';
+
+  @override
+  String get assistantChatRestored => '聊天已恢复';
+
+  @override
+  String get assistantChatsArchived => '进行中的聊天已归档';
+
+  @override
+  String get assistantHistoryImport => '导入聊天';
+
+  @override
+  String get assistantHistoryImportDescription =>
+      '从 Luma 或 ChatGPT 的 JSON 导出文件添加文本对话。导入的聊天遵循你的聊天同步设置。';
+
+  @override
+  String get assistantHistoryExport => '导出聊天';
+
+  @override
+  String get assistantHistoryExportDescription =>
+      '将进行中和已归档的聊天文本保存为 JSON 文件。导出文件不包含附件和项目数据。';
+
+  @override
+  String assistantHistoryImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已导入 $count 个聊天',
+      zero: '没有可导入的新聊天',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assistantHistoryExported => '聊天记录已导出';
+
+  @override
+  String get assistantHistoryInvalidFile =>
+      '请从 Luma 或 ChatGPT 导出文件中选择聊天记录 JSON 文件。';
+
+  @override
+  String get assistantHistoryActionFailed => '无法更新聊天记录。请重试。';
+
+  @override
   String get assistantSettingsApi => 'API';
 
   @override

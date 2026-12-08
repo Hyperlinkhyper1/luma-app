@@ -4391,6 +4391,132 @@ abstract class L {
   /// **'User'**
   String get assistantSettingsUser;
 
+  /// No description provided for @assistantSettingsSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search settings'**
+  String get assistantSettingsSearch;
+
+  /// No description provided for @assistantSettingsNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching settings'**
+  String get assistantSettingsNoResults;
+
+  /// No description provided for @assistantSettingsDataControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Data controls'**
+  String get assistantSettingsDataControls;
+
+  /// No description provided for @assistantArchiveChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive chat'**
+  String get assistantArchiveChat;
+
+  /// No description provided for @assistantRestoreChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore chat'**
+  String get assistantRestoreChat;
+
+  /// No description provided for @assistantArchivedChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived chats'**
+  String get assistantArchivedChats;
+
+  /// No description provided for @assistantArchivedChatsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No archived chats'**
+  String get assistantArchivedChatsEmpty;
+
+  /// No description provided for @assistantArchiveAllChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive all chats'**
+  String get assistantArchiveAllChats;
+
+  /// No description provided for @assistantArchiveAllChatsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Move all active chats to Archived chats. You can restore them anytime.'**
+  String get assistantArchiveAllChatsDescription;
+
+  /// No description provided for @assistantArchiveAllChatsConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive all active chats?'**
+  String get assistantArchiveAllChatsConfirm;
+
+  /// No description provided for @assistantChatArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat archived'**
+  String get assistantChatArchived;
+
+  /// No description provided for @assistantChatRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat restored'**
+  String get assistantChatRestored;
+
+  /// No description provided for @assistantChatsArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Active chats archived'**
+  String get assistantChatsArchived;
+
+  /// No description provided for @assistantHistoryImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import chats'**
+  String get assistantHistoryImport;
+
+  /// No description provided for @assistantHistoryImportDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Add text conversations from a Luma or ChatGPT JSON export. Imported chats follow your chat sync settings.'**
+  String get assistantHistoryImportDescription;
+
+  /// No description provided for @assistantHistoryExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export chats'**
+  String get assistantHistoryExport;
+
+  /// No description provided for @assistantHistoryExportDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Save active and archived chat text to a JSON file. Attachments and project data are excluded.'**
+  String get assistantHistoryExportDescription;
+
+  /// Number of newly imported Assistant conversations.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No new chats to import} =1{1 chat imported} other{{count} chats imported}}'**
+  String assistantHistoryImported(int count);
+
+  /// No description provided for @assistantHistoryExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat history exported'**
+  String get assistantHistoryExported;
+
+  /// No description provided for @assistantHistoryInvalidFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a chat history JSON file from a Luma or ChatGPT export.'**
+  String get assistantHistoryInvalidFile;
+
+  /// No description provided for @assistantHistoryActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t update chat history. Try again.'**
+  String get assistantHistoryActionFailed;
+
   /// No description provided for @assistantSettingsApi.
   ///
   /// In en, this message translates to:

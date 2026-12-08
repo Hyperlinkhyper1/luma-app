@@ -150,27 +150,38 @@ class _ChatPageState extends State<ChatPage> {
             borderRadius: BorderRadius.circular(16),
             side: BorderSide(color: luma.border),
           ),
-          title: Text(t.assistantSyncConfirmTitle(labels.length),
-              style: TextStyle(color: luma.textPrimary)),
+          title: Text(
+            t.assistantSyncConfirmTitle(labels.length),
+            style: TextStyle(color: luma.textPrimary),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(t.assistantSyncConfirmBody,
-                  style: TextStyle(color: luma.textSecondary, fontSize: 14)),
+              Text(
+                t.assistantSyncConfirmBody,
+                style: TextStyle(color: luma.textSecondary, fontSize: 14),
+              ),
               const SizedBox(height: 12),
               for (final label in labels)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Row(
                     children: [
-                      Icon(Icons.cloud_sync_rounded,
-                          size: 16, color: luma.accent),
+                      Icon(
+                        Icons.cloud_sync_rounded,
+                        size: 16,
+                        color: luma.accent,
+                      ),
                       const SizedBox(width: 8),
                       Flexible(
-                        child: Text(label,
-                            style: TextStyle(
-                                color: luma.textPrimary, fontSize: 14)),
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            color: luma.textPrimary,
+                            fontSize: 14,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -180,13 +191,17 @@ class _ChatPageState extends State<ChatPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: Text(t.commonCancel,
-                  style: TextStyle(color: luma.textSecondary)),
+              child: Text(
+                t.commonCancel,
+                style: TextStyle(color: luma.textSecondary),
+              ),
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: Text(t.assistantSyncConfirmAction,
-                  style: TextStyle(color: luma.accent)),
+              child: Text(
+                t.assistantSyncConfirmAction,
+                style: TextStyle(color: luma.accent),
+              ),
             ),
           ],
         );
@@ -1134,6 +1149,7 @@ class _SidebarState extends State<AssistantSidebar> {
                   context,
                   AssistantPanel.settings,
                   onOpenPlugin: widget.onOpenPlugin,
+                  onOpenChat: widget.onSelect,
                 ),
               ),
               _navigation(
@@ -1233,6 +1249,7 @@ class _SidebarState extends State<AssistantSidebar> {
         _AccountFooter(
           syncService: widget.syncService,
           onOpenPlugin: widget.onOpenPlugin,
+          onOpenChat: widget.onSelect,
         ),
       ],
     );
@@ -1471,9 +1488,14 @@ class _ConversationTileState extends State<_ConversationTile> {
 /// the account name, plan and email. Clicking it opens the account menu —
 /// Usage, Settings and Agents — upward from the footer, as in the Claude app.
 class _AccountFooter extends StatefulWidget {
-  const _AccountFooter({required this.syncService, required this.onOpenPlugin});
+  const _AccountFooter({
+    required this.syncService,
+    required this.onOpenPlugin,
+    required this.onOpenChat,
+  });
   final SyncService syncService;
   final ValueChanged<String> onOpenPlugin;
+  final ValueChanged<int> onOpenChat;
 
   @override
   State<_AccountFooter> createState() => _AccountFooterState();
@@ -1489,6 +1511,7 @@ class _AccountFooterState extends State<_AccountFooter> {
       footerRect: box.localToGlobal(Offset.zero) & box.size,
       email: widget.syncService.email,
       onOpenPlugin: widget.onOpenPlugin,
+      onOpenChat: widget.onOpenChat,
     );
   }
 
@@ -1711,12 +1734,11 @@ class _TitleBar extends StatelessWidget {
               Expanded(
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: StreamBuilder<List<ChatConversationRecord>>(
-                    stream: repo.watchConversations(),
+                  child: StreamBuilder<ChatConversationRecord?>(
+                    key: ValueKey(activeConversationId),
+                    stream: repo.watchConversation(activeConversationId!),
                     builder: (context, snap) {
-                      final c = snap.data
-                          ?.where((c) => c.id == activeConversationId)
-                          .firstOrNull;
+                      final c = snap.data;
                       if (c == null) return const SizedBox.shrink();
                       return Builder(
                         builder: (anchorContext) => TextButton(
@@ -1743,7 +1765,17 @@ class _TitleBar extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (c.pinned) ...[
+                              if (c.archived) ...[
+                                Tooltip(
+                                  message: t.assistantArchivedChats,
+                                  child: Icon(
+                                    Icons.archive_outlined,
+                                    size: 15,
+                                    color: luma.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                              ] else if (c.pinned) ...[
                                 Icon(
                                   Icons.star_rounded,
                                   size: 15,
@@ -2144,6 +2176,11 @@ Future<void> _showConversationMenu(
       item('rename', Icons.edit_outlined, t.assistantRename),
       item('project', Icons.drive_file_move_outlined, 'Move to project'),
       item(
+        'archive',
+        c.archived ? Icons.unarchive_outlined : Icons.archive_outlined,
+        c.archived ? t.assistantRestoreChat : t.assistantArchiveChat,
+      ),
+      item(
         'delete',
         Icons.delete_outline_rounded,
         t.assistantDelete,
@@ -2187,6 +2224,24 @@ Future<void> _showConversationMenu(
       _renameConversation(context, c);
     case 'pin':
       repo.setPinned(c.id, !c.pinned);
+    case 'archive':
+      final String status;
+      try {
+        await repo.setArchived(c.id, !c.archived);
+        status = c.archived ? t.assistantChatRestored : t.assistantChatArchived;
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(t.assistantHistoryActionFailed)),
+          );
+        }
+        return;
+      }
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(status)));
+      }
     case 'delete':
       _confirmDelete(
         context,

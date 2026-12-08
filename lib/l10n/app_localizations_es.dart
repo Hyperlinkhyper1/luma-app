@@ -2536,6 +2536,84 @@ class LEs extends L {
   String get assistantSettingsUser => 'Usuario';
 
   @override
+  String get assistantSettingsSearch => 'Buscar en los ajustes';
+
+  @override
+  String get assistantSettingsNoResults => 'No se encontraron ajustes';
+
+  @override
+  String get assistantSettingsDataControls => 'Controles de datos';
+
+  @override
+  String get assistantArchiveChat => 'Archivar chat';
+
+  @override
+  String get assistantRestoreChat => 'Restaurar chat';
+
+  @override
+  String get assistantArchivedChats => 'Chats archivados';
+
+  @override
+  String get assistantArchivedChatsEmpty => 'No hay chats archivados';
+
+  @override
+  String get assistantArchiveAllChats => 'Archivar todos los chats';
+
+  @override
+  String get assistantArchiveAllChatsDescription =>
+      'Mueve todos los chats activos a Chats archivados. Puedes restaurarlos en cualquier momento.';
+
+  @override
+  String get assistantArchiveAllChatsConfirm =>
+      '¿Archivar todos los chats activos?';
+
+  @override
+  String get assistantChatArchived => 'Chat archivado';
+
+  @override
+  String get assistantChatRestored => 'Chat restaurado';
+
+  @override
+  String get assistantChatsArchived => 'Chats activos archivados';
+
+  @override
+  String get assistantHistoryImport => 'Importar chats';
+
+  @override
+  String get assistantHistoryImportDescription =>
+      'Añade conversaciones de texto desde una exportación JSON de Luma o ChatGPT. Los chats importados siguen tus ajustes de sincronización de chats.';
+
+  @override
+  String get assistantHistoryExport => 'Exportar chats';
+
+  @override
+  String get assistantHistoryExportDescription =>
+      'Guarda el texto de los chats activos y archivados en un archivo JSON. Se excluyen los archivos adjuntos y los datos de proyectos.';
+
+  @override
+  String assistantHistoryImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chats importados',
+      one: '1 chat importado',
+      zero: 'No hay chats nuevos que importar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assistantHistoryExported => 'Historial de chats exportado';
+
+  @override
+  String get assistantHistoryInvalidFile =>
+      'Selecciona un archivo JSON de historial de chats de una exportación de Luma o ChatGPT.';
+
+  @override
+  String get assistantHistoryActionFailed =>
+      'No se pudo actualizar el historial de chats. Inténtalo de nuevo.';
+
+  @override
   String get assistantSettingsApi => 'API';
 
   @override

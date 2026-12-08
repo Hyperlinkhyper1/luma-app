@@ -77,6 +77,82 @@ void main() {
   });
 
   group('chat history', () {
+    test('archives chats without removing their messages or project', () async {
+      final project = await a.repo.createProject('School');
+      final essay = await a.repo.createConversation(
+        title: 'Essay',
+        projectId: project,
+      );
+      final active = await a.repo.createConversation(title: 'Active');
+      await a.repo.addMessage(essay, 'user', 'Grammar advice');
+      await a.repo.setPinned(essay, true);
+
+      await a.repo.setArchived(essay, true);
+
+      expect((await a.repo.watchConversations().first).single.id, active);
+      expect(await a.repo.watchConversations(query: 'Grammar').first, isEmpty);
+      final archived =
+          (await a.repo
+                  .watchConversations(archived: true, query: 'Grammar')
+                  .first)
+              .single;
+      expect(archived.id, essay);
+      expect(archived.projectId, project);
+      expect(archived.pinned, isTrue);
+      expect((await a.repo.watchConversation(essay).first)?.archived, isTrue);
+      expect(
+        (await a.repo.loadMessages(essay)).single.content,
+        'Grammar advice',
+      );
+
+      await a.repo.archiveAllConversations();
+      expect(await a.repo.watchConversations().first, isEmpty);
+      expect(
+        await a.repo.watchConversations(archived: true).first,
+        hasLength(2),
+      );
+
+      await a.repo.setArchived(essay, false);
+      expect((await a.repo.watchConversations().first).single.id, essay);
+      expect(
+        (await a.repo.watchConversations(archived: true).first).single.id,
+        active,
+      );
+    });
+
+    test('archive and restore sync independently of older clients', () async {
+      final id = await a.repo.createConversation(title: 'Transcript');
+      await a.repo.addMessage(id, 'user', 'Saved history');
+      await b.history.import(await a.exportHistory());
+
+      await a.repo.setArchived(id, true);
+      final archived = await a.exportHistory();
+      await b.history.import(archived);
+      final bChat =
+          (await b.repo.watchConversations(archived: true).first).single;
+
+      final oldClient = await b.exportHistory() as Map;
+      final oldClientChat = (oldClient['conversations'] as List).single as Map;
+      oldClientChat
+        ..remove('archived')
+        ..remove('archiveChangedAt')
+        ..['title'] = 'Renamed by an older client'
+        ..['modifiedAt'] = DateTime.now()
+            .add(const Duration(minutes: 1))
+            .millisecondsSinceEpoch;
+      await b.history.import(oldClient);
+      final renamed = (await b.repo.watchConversation(bChat.id).first)!;
+      expect(renamed.title, 'Renamed by an older client');
+      expect(renamed.archived, isTrue);
+
+      await a.repo.setArchived(id, false);
+      await b.history.import(await a.exportHistory());
+      await b.history.import(archived);
+      final restored = (await b.repo.watchConversations().first).single;
+      expect(restored.title, 'Renamed by an older client');
+      expect(restored.archived, isFalse);
+    });
+
     test('two devices that chatted apart end up with both chats', () async {
       final ca = await a.repo.createConversation(title: 'From A');
       await a.repo.addMessage(ca, 'user', 'hello from a');
@@ -557,9 +633,12 @@ void main() {
     final message = (await db.select(db.chatMessages).get()).single;
     final project = (await db.select(db.chatProjects).get()).single;
     final artifact = (await db.select(db.chatArtifacts).get()).single;
+    final conversation = (await db.select(db.chatConversations).get()).single;
     expect(message.syncId, hasLength(32));
     expect(project.syncId, hasLength(32));
     expect(artifact.syncId, hasLength(32));
+    expect(conversation.archived, isFalse);
+    expect(conversation.archiveChangedAt, isNull);
     final snapshot = await ChatHistorySync(db).export() as Map;
     expect((snapshot['messages'] as List).single['content'], 'hi');
   });

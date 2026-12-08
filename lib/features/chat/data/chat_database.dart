@@ -22,6 +22,11 @@ class ChatConversations extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
   BoolColumn get pinned => boolean().withDefault(const Constant(false))();
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+
+  /// Archive and restore have their own sync order, in microseconds so rapid
+  /// changes remain distinguishable and edits by older clients stay independent.
+  IntColumn get archiveChangedAt => integer().nullable()();
   IntColumn get projectId =>
       integer().nullable().references(ChatProjects, #id)();
   TextColumn get syncId => text().nullable().clientDefault(newChatSyncId)();
@@ -107,7 +112,7 @@ class ChatDatabase extends _$ChatDatabase {
       );
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   static const _syncedTables = [
     'chat_conversations',
@@ -165,6 +170,13 @@ class ChatDatabase extends _$ChatDatabase {
       }
       if (from >= 3 && from < 6) {
         await m.addColumn(chatProjects, chatProjects.icon);
+      }
+      if (from < 7) {
+        await m.addColumn(chatConversations, chatConversations.archived);
+        await m.addColumn(
+          chatConversations,
+          chatConversations.archiveChangedAt,
+        );
       }
     },
   );

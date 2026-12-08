@@ -1,12 +1,17 @@
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/features/chat/account/assistant_agents_view.dart';
+import 'package:luma/features/chat/account/assistant_data_controls.dart';
 import 'package:luma/features/chat/account/assistant_memory_map.dart';
 import 'package:luma/features/chat/account/assistant_panels.dart';
 import 'package:luma/features/chat/account/assistant_settings_view.dart';
+import 'package:luma/features/chat/chat_scope.dart';
+import 'package:luma/features/chat/data/chat_database.dart';
+import 'package:luma/features/chat/data/chat_repository.dart';
 import 'package:luma/features/chat/memory/assistant_memory_repository.dart';
 import 'package:luma/features/chat/memory/assistant_memory_scope.dart';
 import 'package:luma/features/plugins/installed/ai_usage/ai_workbench_repository.dart';
@@ -80,7 +85,9 @@ void main() {
     await tester.tap(find.text('Hardware'));
     await tester.pumpAndSettle();
     expect(
-      find.text("Ayden's PC has\n- AMD Radeon RX 9060 XT\n- AMD Ryzen 5 7500X3D\n- 16 GB RAM"),
+      find.text(
+        "Ayden's PC has\n- AMD Radeon RX 9060 XT\n- AMD Ryzen 5 7500X3D\n- 16 GB RAM",
+      ),
       findsOneWidget,
     );
     await tester.tap(find.text('Cancel'));
@@ -88,13 +95,104 @@ void main() {
 
     await tester.tap(find.text('User').first);
     await tester.pump();
-    await tester.enterText(find.byType(TextField).first, 'Ayden');
+    final name = find.byWidgetPredicate(
+      (widget) =>
+          widget is TextField &&
+          widget.decoration?.hintText == 'Your name or nickname',
+    );
+    await tester.enterText(name, 'Ayden');
     await tester.pump();
     await tester.runAsync(() => tester.tap(find.text('Save')));
     await tester.pump();
     expect(memory.profile.callMe, 'Ayden');
     expect(memory.promptContext(), contains('Call them: Ayden'));
   });
+
+  testWidgets(
+    'settings search opens data controls and restores chats on phone',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final db = ChatDatabase(NativeDatabase.memory());
+      final repo = ChatRepository(db);
+      addTearDown(db.close);
+      await tester.runAsync(
+        () => repo.createConversation(title: 'Project plan'),
+      );
+      var opened = false;
+      await tester.pumpWidget(
+        ChatScope(
+          repository: repo,
+          child: _host(
+            memory,
+            AssistantSettingsView(onOpenChat: (_) => opened = true),
+          ),
+        ),
+      );
+
+      final search = find.byKey(const ValueKey('assistant-settings-search'));
+      await tester.enterText(search, 'no-such-setting');
+      await tester.pumpAndSettle();
+      expect(find.text('No matching settings'), findsOneWidget);
+      await tester.enterText(search, 'export');
+      await tester.pumpAndSettle();
+      final dataScroll = find.descendant(
+        of: find.byType(AssistantDataControls),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(
+        find.text('Export chats'),
+        150,
+        scrollable: dataScroll,
+      );
+      expect(find.text('Export chats'), findsOneWidget);
+      final archiveAll = find.text('Archive all chats');
+      await tester.scrollUntilVisible(archiveAll, -150, scrollable: dataScroll);
+      await tester.tap(archiveAll);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Archive all active chats?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(
+        await tester.runAsync(() => repo.watchConversations().first),
+        hasLength(1),
+      );
+      await tester.tap(archiveAll);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(archiveAll.last);
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(
+        await tester.runAsync(() => repo.watchConversations().first),
+        isEmpty,
+      );
+      await tester.scrollUntilVisible(
+        find.text('Archived chats'),
+        -150,
+        scrollable: dataScroll,
+      );
+      await tester.tap(find.text('Archived chats'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Project plan'));
+      await tester.pumpAndSettle();
+      expect(opened, isTrue);
+      await tester.tap(find.text('Archived chats'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Restore chat'));
+      await tester.pumpAndSettle();
+      expect(find.text('No archived chats'), findsOneWidget);
+      expect(
+        await tester.runAsync(() => repo.watchConversations().first),
+        hasLength(1),
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets('advanced view opens the memory as a mind map', (tester) async {
     tester.view.physicalSize = const Size(1400, 900);
@@ -229,7 +327,9 @@ void main() {
     expect(find.text('No agents yet'), findsOneWidget);
   });
 
-  testWidgets('agents panel lists the AI Tools and Data agents', (tester) async {
+  testWidgets('agents panel lists the AI Tools and Data agents', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

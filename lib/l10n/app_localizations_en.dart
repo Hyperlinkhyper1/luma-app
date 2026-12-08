@@ -2519,6 +2519,83 @@ class LEn extends L {
   String get assistantSettingsUser => 'User';
 
   @override
+  String get assistantSettingsSearch => 'Search settings';
+
+  @override
+  String get assistantSettingsNoResults => 'No matching settings';
+
+  @override
+  String get assistantSettingsDataControls => 'Data controls';
+
+  @override
+  String get assistantArchiveChat => 'Archive chat';
+
+  @override
+  String get assistantRestoreChat => 'Restore chat';
+
+  @override
+  String get assistantArchivedChats => 'Archived chats';
+
+  @override
+  String get assistantArchivedChatsEmpty => 'No archived chats';
+
+  @override
+  String get assistantArchiveAllChats => 'Archive all chats';
+
+  @override
+  String get assistantArchiveAllChatsDescription =>
+      'Move all active chats to Archived chats. You can restore them anytime.';
+
+  @override
+  String get assistantArchiveAllChatsConfirm => 'Archive all active chats?';
+
+  @override
+  String get assistantChatArchived => 'Chat archived';
+
+  @override
+  String get assistantChatRestored => 'Chat restored';
+
+  @override
+  String get assistantChatsArchived => 'Active chats archived';
+
+  @override
+  String get assistantHistoryImport => 'Import chats';
+
+  @override
+  String get assistantHistoryImportDescription =>
+      'Add text conversations from a Luma or ChatGPT JSON export. Imported chats follow your chat sync settings.';
+
+  @override
+  String get assistantHistoryExport => 'Export chats';
+
+  @override
+  String get assistantHistoryExportDescription =>
+      'Save active and archived chat text to a JSON file. Attachments and project data are excluded.';
+
+  @override
+  String assistantHistoryImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chats imported',
+      one: '1 chat imported',
+      zero: 'No new chats to import',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assistantHistoryExported => 'Chat history exported';
+
+  @override
+  String get assistantHistoryInvalidFile =>
+      'Choose a chat history JSON file from a Luma or ChatGPT export.';
+
+  @override
+  String get assistantHistoryActionFailed =>
+      'Couldn’t update chat history. Try again.';
+
+  @override
   String get assistantSettingsApi => 'API';
 
   @override

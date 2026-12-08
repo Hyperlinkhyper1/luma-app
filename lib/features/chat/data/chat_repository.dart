@@ -1,11 +1,15 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:path/path.dart' as p;
 
 import '../../../app/png_icon.dart';
 import '../../../l10n/current_l.dart';
 import 'chat_database.dart';
+
+part 'assistant_history_portability.dart';
 
 /// A saved conversation with the AI assistant.
 class ChatConversationRecord {
@@ -15,6 +19,7 @@ class ChatConversationRecord {
     required this.createdAt,
     required this.updatedAt,
     required this.pinned,
+    this.archived = false,
     this.projectId,
   });
 
@@ -23,6 +28,7 @@ class ChatConversationRecord {
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool pinned;
+  final bool archived;
   final int? projectId;
 }
 
@@ -149,7 +155,10 @@ class ChatRepository {
 
   final ChatDatabase _db;
 
-  Stream<List<ChatConversationRecord>> watchConversations({String query = ''}) {
+  Stream<List<ChatConversationRecord>> watchConversations({
+    String query = '',
+    bool archived = false,
+  }) {
     final search = query.trim();
     final pattern =
         '%${search.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_')}%';
@@ -158,10 +167,12 @@ class ChatRepository {
       ..where(_db.chatMessages.content.like(pattern, escapeChar: '\\'));
     final conversations = _db.select(_db.chatConversations)
       ..where(
-        (t) => search.isEmpty
-            ? const Constant(true)
-            : t.title.like(pattern, escapeChar: '\\') |
-                  t.id.isInQuery(messageMatches),
+        (t) =>
+            t.archived.equals(archived) &
+            (search.isEmpty
+                ? const Constant(true)
+                : t.title.like(pattern, escapeChar: '\\') |
+                      t.id.isInQuery(messageMatches)),
       )
       ..orderBy([
         (t) => OrderingTerm.desc(t.pinned),
@@ -171,6 +182,11 @@ class ChatRepository {
       (rows) => rows.map(_toConversation).toList(growable: false),
     );
   }
+
+  Stream<ChatConversationRecord?> watchConversation(int id) =>
+      (_db.select(_db.chatConversations)..where((t) => t.id.equals(id)))
+          .watchSingleOrNull()
+          .map((row) => row == null ? null : _toConversation(row));
 
   Stream<List<ChatProjectRecord>> watchProjects() =>
       (_db.select(_db.chatProjects)
@@ -454,6 +470,28 @@ class ChatRepository {
     );
   }
 
+  Future<void> setArchived(int id, bool archived) =>
+      _setArchived(archived, id: id);
+
+  Future<void> archiveAllConversations() => _setArchived(true);
+
+  Future<void> _setArchived(bool archived, {int? id}) async {
+    final now = DateTime.now().microsecondsSinceEpoch;
+    await _db.customUpdate(
+      'UPDATE chat_conversations SET archived = ?, '
+      'archive_changed_at = max(coalesce(archive_changed_at, 0) + 1, ?) '
+      'WHERE archived != ?${id == null ? '' : ' AND id = ?'}',
+      variables: [
+        Variable<bool>(archived),
+        Variable<int>(now),
+        Variable<bool>(archived),
+        if (id != null) Variable<int>(id),
+      ],
+      updates: {_db.chatConversations},
+      updateKind: UpdateKind.update,
+    );
+  }
+
   Future<void> deleteConversation(int id) => _db.transaction(() async {
     final conversation = await (_db.select(
       _db.chatConversations,
@@ -491,7 +529,10 @@ class ChatRepository {
   Stream<List<ChatMessageRecord>> watchMessages(int conversationId) {
     final query = _db.select(_db.chatMessages)
       ..where((t) => t.conversationId.equals(conversationId))
-      ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]);
+      ..orderBy([
+        (t) => OrderingTerm.asc(t.createdAt),
+        (t) => OrderingTerm.asc(t.id),
+      ]);
     return query.watch().map(
       (rows) => rows.map(_toMessage).toList(growable: false),
     );
@@ -500,7 +541,10 @@ class ChatRepository {
   Future<List<ChatMessageRecord>> loadMessages(int conversationId) async {
     final query = _db.select(_db.chatMessages)
       ..where((t) => t.conversationId.equals(conversationId))
-      ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]);
+      ..orderBy([
+        (t) => OrderingTerm.asc(t.createdAt),
+        (t) => OrderingTerm.asc(t.id),
+      ]);
     final rows = await query.get();
     return rows.map(_toMessage).toList(growable: false);
   }
@@ -533,6 +577,7 @@ class ChatRepository {
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
         pinned: row.pinned,
+        archived: row.archived,
         projectId: row.projectId,
       );
 

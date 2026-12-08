@@ -4,31 +4,42 @@ import 'package:intl/intl.dart';
 import '../../../app/widgets.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/luma_theme.dart';
+import '../chat_scope.dart';
 import '../memory/assistant_memory_repository.dart';
 import '../memory/assistant_memory_scope.dart';
 import '../widgets/chat_markdown.dart';
 import 'assistant_api_view.dart';
+import 'assistant_data_controls.dart';
 import 'assistant_memory_editor.dart';
 import 'assistant_memory_map.dart';
 import 'assistant_panels.dart';
 
-enum _Section { chat, memory, user, api }
+enum _Section { chat, memory, user, api, data }
 
-/// The assistant's settings, laid out like the Claude app's: a side list of
-/// sections — Chat, Memory, User, API — and the chosen section beside it. On
-/// a phone the side list becomes a row of pills over the content.
 class AssistantSettingsView extends StatefulWidget {
-  const AssistantSettingsView({super.key, this.openApi = false});
+  const AssistantSettingsView({
+    super.key,
+    this.openApi = false,
+    this.onOpenChat,
+  });
 
   /// Opens on the API section instead of Chat.
   final bool openApi;
+  final ValueChanged<int>? onOpenChat;
 
   @override
   State<AssistantSettingsView> createState() => _AssistantSettingsViewState();
 }
 
 class _AssistantSettingsViewState extends State<AssistantSettingsView> {
+  final _search = TextEditingController();
   late _Section _section = widget.openApi ? _Section.api : _Section.chat;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,12 +51,56 @@ class _AssistantSettingsViewState extends State<AssistantSettingsView> {
         _Section.chat,
         Icons.chat_bubble_outline_rounded,
         t.assistantSettingsChat,
+        [
+          t.assistantSettingsLanguage,
+          t.assistantSettingsFont,
+          t.assistantSettingsTextSize,
+        ],
       ),
-      (_Section.memory, Icons.psychology_outlined, t.assistantSettingsMemory),
-      (_Section.user, Icons.person_outline_rounded, t.assistantSettingsUser),
-      (_Section.api, Icons.key_rounded, t.assistantSettingsApi),
+      (
+        _Section.memory,
+        Icons.psychology_outlined,
+        t.assistantSettingsMemory,
+        [t.assistantMemoryUse, t.assistantMemoryAdd, t.assistantMemoryClear],
+      ),
+      (
+        _Section.user,
+        Icons.person_outline_rounded,
+        t.assistantSettingsUser,
+        [
+          t.assistantProfileCallMe,
+          t.assistantProfileOccupation,
+          t.assistantProfileSummary,
+          t.assistantProfileInstructions,
+        ],
+      ),
+      (
+        _Section.api,
+        Icons.key_rounded,
+        t.assistantSettingsApi,
+        [t.assistantApiManage, t.assistantApiAddKey, t.assistantApiAddModel],
+      ),
+      (
+        _Section.data,
+        Icons.inventory_2_outlined,
+        t.assistantSettingsDataControls,
+        [
+          t.assistantArchivedChats,
+          t.assistantArchiveAllChats,
+          t.assistantHistoryImport,
+          t.assistantHistoryExport,
+        ],
+      ),
     ];
-    final Widget content = switch (_section) {
+    final query = _search.text.trim().toLowerCase();
+    final visible = sections.where((section) {
+      final labels = [section.$3, ...section.$4];
+      return labels.any((label) => label.toLowerCase().contains(query));
+    }).toList();
+    final section = visible.any((entry) => entry.$1 == _section)
+        ? _section
+        : visible.firstOrNull?.$1;
+    final Widget content = switch (section) {
       _Section.chat => _ChatSection(repo: repo),
       _Section.memory => _MemorySection(repo: repo),
       _Section.user => _UserSection(repo: repo),
@@ -53,7 +108,24 @@ class _AssistantSettingsViewState extends State<AssistantSettingsView> {
         title: t.assistantSettingsApi,
         children: const [AssistantApiKeys()],
       ),
+      _Section.data => AssistantDataControls(
+        repository: ChatScope.of(context),
+        onOpenChat: widget.onOpenChat,
+      ),
+      null => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            t.assistantSettingsNoResults,
+            style: TextStyle(color: luma.textMuted),
+          ),
+        ),
+      ),
     };
+    final search = _SettingsSearch(
+      controller: _search,
+      onChanged: () => setState(() {}),
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -67,13 +139,19 @@ class _AssistantSettingsViewState extends State<AssistantSettingsView> {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: LumaSegmentedTabs(
-                  scrollable: true,
-                  tabs: [for (final s in sections) s.$3],
-                  selectedIndex: _section.index,
-                  onSelect: (i) => setState(() => _section = sections[i].$1),
-                ),
+                child: search,
               ),
+              if (visible.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                  child: LumaSegmentedTabs(
+                    tabs: [for (final entry in visible) entry.$3],
+                    selectedIndex: visible.indexWhere(
+                      (entry) => entry.$1 == section,
+                    ),
+                    onSelect: (i) => setState(() => _section = visible[i].$1),
+                  ),
+                ),
               Expanded(child: content),
             ],
           );
@@ -88,8 +166,7 @@ class _AssistantSettingsViewState extends State<AssistantSettingsView> {
                 border: Border(right: BorderSide(color: luma.border)),
               ),
               padding: const EdgeInsets.fromLTRB(10, 22, 10, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: ListView(
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
@@ -98,12 +175,16 @@ class _AssistantSettingsViewState extends State<AssistantSettingsView> {
                       style: TextStyle(color: luma.textMuted, fontSize: 12.5),
                     ),
                   ),
-                  for (final (section, icon, label) in sections)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+                    child: search,
+                  ),
+                  for (final (id, icon, label, _) in visible)
                     _NavItem(
                       icon: icon,
                       label: label,
-                      selected: section == _section,
-                      onTap: () => setState(() => _section = section),
+                      selected: id == section,
+                      onTap: () => setState(() => _section = id),
                     ),
                 ],
               ),
@@ -116,7 +197,61 @@ class _AssistantSettingsViewState extends State<AssistantSettingsView> {
   }
 }
 
-class _NavItem extends StatefulWidget {
+class _SettingsSearch extends StatelessWidget {
+  const _SettingsSearch({required this.controller, required this.onChanged});
+
+  final TextEditingController controller;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(9),
+      borderSide: BorderSide(color: color),
+    );
+    return TextField(
+      key: const ValueKey('assistant-settings-search'),
+      controller: controller,
+      textInputAction: TextInputAction.search,
+      onChanged: (_) => onChanged(),
+      style: TextStyle(color: luma.textPrimary, fontSize: 13.5),
+      decoration: InputDecoration(
+        isDense: true,
+        filled: true,
+        fillColor: luma.background,
+        hintText: t.assistantSettingsSearch,
+        hintStyle: TextStyle(color: luma.textSecondary, fontSize: 13.5),
+        prefixIcon: Icon(
+          Icons.search_rounded,
+          size: 18,
+          color: luma.textSecondary,
+        ),
+        prefixIconConstraints: const BoxConstraints(minWidth: 36),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        enabledBorder: border(luma.border),
+        focusedBorder: border(luma.accent),
+        suffixIcon: controller.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: t.commonClear,
+                icon: const Icon(Icons.close_rounded, size: 16),
+                onPressed: () {
+                  controller.clear();
+                  onChanged();
+                },
+              ),
+        suffixIconConstraints: const BoxConstraints(
+          minWidth: 34,
+          minHeight: 34,
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.icon,
     required this.label,
@@ -130,53 +265,38 @@ class _NavItem extends StatefulWidget {
   final VoidCallback onTap;
 
   @override
-  State<_NavItem> createState() => _NavItemState();
-}
-
-class _NavItemState extends State<_NavItem> {
-  bool _hovering = false;
-
-  @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovering = true),
-      onExit: (_) => setState(() => _hovering = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 100),
-          height: 38,
-          margin: const EdgeInsets.only(bottom: 2),
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: widget.selected
-                ? luma.surfaceHover
-                : _hovering
-                ? luma.surfaceHover.withValues(alpha: 0.6)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(9),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Semantics(
+        selected: selected,
+        child: TextButton(
+          onPressed: onTap,
+          style: TextButton.styleFrom(
+            foregroundColor: selected ? luma.textPrimary : luma.textSecondary,
+            backgroundColor: selected ? luma.surfaceHover : Colors.transparent,
+            overlayColor: luma.accent,
+            minimumSize: const Size(0, 38),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(9),
+            ),
           ),
           child: Row(
             children: [
-              Icon(
-                widget.icon,
-                size: 18,
-                color: widget.selected ? luma.textPrimary : luma.textSecondary,
-              ),
+              Icon(icon, size: 18),
               const SizedBox(width: 10),
-              Text(
-                widget.label,
-                style: TextStyle(
-                  color: widget.selected
-                      ? luma.textPrimary
-                      : luma.textSecondary,
-                  fontSize: 14,
-                  fontWeight: widget.selected
-                      ? FontWeight.w600
-                      : FontWeight.w400,
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    fontSize: 14,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                  ),
                 ),
               ),
             ],
@@ -292,8 +412,7 @@ class _Choice<T> extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: luma.border),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Wrap(
         children: [
           for (var i = 0; i < values.length; i++)
             GestureDetector(
@@ -349,6 +468,7 @@ class _ChatSection extends StatelessWidget {
           title: t.assistantSettingsLanguage,
           description: t.assistantSettingsLanguageHint,
           control: Container(
+            width: 260,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: luma.surface,
@@ -357,6 +477,7 @@ class _ChatSection extends StatelessWidget {
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
+                isExpanded: true,
                 value: repo.languageCode,
                 dropdownColor: luma.surface,
                 borderRadius: BorderRadius.circular(10),
@@ -369,6 +490,7 @@ class _ChatSection extends StatelessWidget {
                         language.code == 'auto'
                             ? t.assistantSettingsLanguageAuto
                             : language.nativeName,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                 ],

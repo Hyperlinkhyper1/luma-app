@@ -622,6 +622,32 @@ class $ChatConversationsTable extends ChatConversations
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _archivedMeta = const VerificationMeta(
+    'archived',
+  );
+  @override
+  late final GeneratedColumn<bool> archived = GeneratedColumn<bool>(
+    'archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _archiveChangedAtMeta = const VerificationMeta(
+    'archiveChangedAt',
+  );
+  @override
+  late final GeneratedColumn<int> archiveChangedAt = GeneratedColumn<int>(
+    'archive_changed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _projectIdMeta = const VerificationMeta(
     'projectId',
   );
@@ -664,6 +690,8 @@ class $ChatConversationsTable extends ChatConversations
     createdAt,
     updatedAt,
     pinned,
+    archived,
+    archiveChangedAt,
     projectId,
     syncId,
     modifiedAt,
@@ -707,6 +735,21 @@ class $ChatConversationsTable extends ChatConversations
       context.handle(
         _pinnedMeta,
         pinned.isAcceptableOrUnknown(data['pinned']!, _pinnedMeta),
+      );
+    }
+    if (data.containsKey('archived')) {
+      context.handle(
+        _archivedMeta,
+        archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta),
+      );
+    }
+    if (data.containsKey('archive_changed_at')) {
+      context.handle(
+        _archiveChangedAtMeta,
+        archiveChangedAt.isAcceptableOrUnknown(
+          data['archive_changed_at']!,
+          _archiveChangedAtMeta,
+        ),
       );
     }
     if (data.containsKey('project_id')) {
@@ -756,6 +799,14 @@ class $ChatConversationsTable extends ChatConversations
         DriftSqlType.bool,
         data['${effectivePrefix}pinned'],
       )!,
+      archived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}archived'],
+      )!,
+      archiveChangedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}archive_changed_at'],
+      ),
       projectId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}project_id'],
@@ -784,6 +835,11 @@ class ChatConversation extends DataClass
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool pinned;
+  final bool archived;
+
+  /// Archive and restore have their own sync order, in microseconds so rapid
+  /// changes remain distinguishable and edits by older clients stay independent.
+  final int? archiveChangedAt;
   final int? projectId;
   final String? syncId;
 
@@ -797,6 +853,8 @@ class ChatConversation extends DataClass
     required this.createdAt,
     required this.updatedAt,
     required this.pinned,
+    required this.archived,
+    this.archiveChangedAt,
     this.projectId,
     this.syncId,
     this.modifiedAt,
@@ -809,6 +867,10 @@ class ChatConversation extends DataClass
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     map['pinned'] = Variable<bool>(pinned);
+    map['archived'] = Variable<bool>(archived);
+    if (!nullToAbsent || archiveChangedAt != null) {
+      map['archive_changed_at'] = Variable<int>(archiveChangedAt);
+    }
     if (!nullToAbsent || projectId != null) {
       map['project_id'] = Variable<int>(projectId);
     }
@@ -828,6 +890,10 @@ class ChatConversation extends DataClass
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       pinned: Value(pinned),
+      archived: Value(archived),
+      archiveChangedAt: archiveChangedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(archiveChangedAt),
       projectId: projectId == null && nullToAbsent
           ? const Value.absent()
           : Value(projectId),
@@ -851,6 +917,8 @@ class ChatConversation extends DataClass
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       pinned: serializer.fromJson<bool>(json['pinned']),
+      archived: serializer.fromJson<bool>(json['archived']),
+      archiveChangedAt: serializer.fromJson<int?>(json['archiveChangedAt']),
       projectId: serializer.fromJson<int?>(json['projectId']),
       syncId: serializer.fromJson<String?>(json['syncId']),
       modifiedAt: serializer.fromJson<DateTime?>(json['modifiedAt']),
@@ -865,6 +933,8 @@ class ChatConversation extends DataClass
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'pinned': serializer.toJson<bool>(pinned),
+      'archived': serializer.toJson<bool>(archived),
+      'archiveChangedAt': serializer.toJson<int?>(archiveChangedAt),
       'projectId': serializer.toJson<int?>(projectId),
       'syncId': serializer.toJson<String?>(syncId),
       'modifiedAt': serializer.toJson<DateTime?>(modifiedAt),
@@ -877,6 +947,8 @@ class ChatConversation extends DataClass
     DateTime? createdAt,
     DateTime? updatedAt,
     bool? pinned,
+    bool? archived,
+    Value<int?> archiveChangedAt = const Value.absent(),
     Value<int?> projectId = const Value.absent(),
     Value<String?> syncId = const Value.absent(),
     Value<DateTime?> modifiedAt = const Value.absent(),
@@ -886,6 +958,10 @@ class ChatConversation extends DataClass
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     pinned: pinned ?? this.pinned,
+    archived: archived ?? this.archived,
+    archiveChangedAt: archiveChangedAt.present
+        ? archiveChangedAt.value
+        : this.archiveChangedAt,
     projectId: projectId.present ? projectId.value : this.projectId,
     syncId: syncId.present ? syncId.value : this.syncId,
     modifiedAt: modifiedAt.present ? modifiedAt.value : this.modifiedAt,
@@ -897,6 +973,10 @@ class ChatConversation extends DataClass
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       pinned: data.pinned.present ? data.pinned.value : this.pinned,
+      archived: data.archived.present ? data.archived.value : this.archived,
+      archiveChangedAt: data.archiveChangedAt.present
+          ? data.archiveChangedAt.value
+          : this.archiveChangedAt,
       projectId: data.projectId.present ? data.projectId.value : this.projectId,
       syncId: data.syncId.present ? data.syncId.value : this.syncId,
       modifiedAt: data.modifiedAt.present
@@ -913,6 +993,8 @@ class ChatConversation extends DataClass
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('pinned: $pinned, ')
+          ..write('archived: $archived, ')
+          ..write('archiveChangedAt: $archiveChangedAt, ')
           ..write('projectId: $projectId, ')
           ..write('syncId: $syncId, ')
           ..write('modifiedAt: $modifiedAt')
@@ -927,6 +1009,8 @@ class ChatConversation extends DataClass
     createdAt,
     updatedAt,
     pinned,
+    archived,
+    archiveChangedAt,
     projectId,
     syncId,
     modifiedAt,
@@ -940,6 +1024,8 @@ class ChatConversation extends DataClass
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.pinned == this.pinned &&
+          other.archived == this.archived &&
+          other.archiveChangedAt == this.archiveChangedAt &&
           other.projectId == this.projectId &&
           other.syncId == this.syncId &&
           other.modifiedAt == this.modifiedAt);
@@ -951,6 +1037,8 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<bool> pinned;
+  final Value<bool> archived;
+  final Value<int?> archiveChangedAt;
   final Value<int?> projectId;
   final Value<String?> syncId;
   final Value<DateTime?> modifiedAt;
@@ -960,6 +1048,8 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.pinned = const Value.absent(),
+    this.archived = const Value.absent(),
+    this.archiveChangedAt = const Value.absent(),
     this.projectId = const Value.absent(),
     this.syncId = const Value.absent(),
     this.modifiedAt = const Value.absent(),
@@ -970,6 +1060,8 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.pinned = const Value.absent(),
+    this.archived = const Value.absent(),
+    this.archiveChangedAt = const Value.absent(),
     this.projectId = const Value.absent(),
     this.syncId = const Value.absent(),
     this.modifiedAt = const Value.absent(),
@@ -980,6 +1072,8 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<bool>? pinned,
+    Expression<bool>? archived,
+    Expression<int>? archiveChangedAt,
     Expression<int>? projectId,
     Expression<String>? syncId,
     Expression<DateTime>? modifiedAt,
@@ -990,6 +1084,8 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (pinned != null) 'pinned': pinned,
+      if (archived != null) 'archived': archived,
+      if (archiveChangedAt != null) 'archive_changed_at': archiveChangedAt,
       if (projectId != null) 'project_id': projectId,
       if (syncId != null) 'sync_id': syncId,
       if (modifiedAt != null) 'modified_at': modifiedAt,
@@ -1002,6 +1098,8 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<bool>? pinned,
+    Value<bool>? archived,
+    Value<int?>? archiveChangedAt,
     Value<int?>? projectId,
     Value<String?>? syncId,
     Value<DateTime?>? modifiedAt,
@@ -1012,6 +1110,8 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       pinned: pinned ?? this.pinned,
+      archived: archived ?? this.archived,
+      archiveChangedAt: archiveChangedAt ?? this.archiveChangedAt,
       projectId: projectId ?? this.projectId,
       syncId: syncId ?? this.syncId,
       modifiedAt: modifiedAt ?? this.modifiedAt,
@@ -1036,6 +1136,12 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
     if (pinned.present) {
       map['pinned'] = Variable<bool>(pinned.value);
     }
+    if (archived.present) {
+      map['archived'] = Variable<bool>(archived.value);
+    }
+    if (archiveChangedAt.present) {
+      map['archive_changed_at'] = Variable<int>(archiveChangedAt.value);
+    }
     if (projectId.present) {
       map['project_id'] = Variable<int>(projectId.value);
     }
@@ -1056,6 +1162,8 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('pinned: $pinned, ')
+          ..write('archived: $archived, ')
+          ..write('archiveChangedAt: $archiveChangedAt, ')
           ..write('projectId: $projectId, ')
           ..write('syncId: $syncId, ')
           ..write('modifiedAt: $modifiedAt')
@@ -2609,6 +2717,8 @@ typedef $$ChatConversationsTableCreateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<bool> pinned,
+      Value<bool> archived,
+      Value<int?> archiveChangedAt,
       Value<int?> projectId,
       Value<String?> syncId,
       Value<DateTime?> modifiedAt,
@@ -2620,6 +2730,8 @@ typedef $$ChatConversationsTableUpdateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<bool> pinned,
+      Value<bool> archived,
+      Value<int?> archiveChangedAt,
       Value<int?> projectId,
       Value<String?> syncId,
       Value<DateTime?> modifiedAt,
@@ -2706,6 +2818,16 @@ class $$ChatConversationsTableFilterComposer
 
   ColumnFilters<bool> get pinned => $composableBuilder(
     column: $table.pinned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get archiveChangedAt => $composableBuilder(
+    column: $table.archiveChangedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2802,6 +2924,16 @@ class $$ChatConversationsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get archiveChangedAt => $composableBuilder(
+    column: $table.archiveChangedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get syncId => $composableBuilder(
     column: $table.syncId,
     builder: (column) => ColumnOrderings(column),
@@ -2859,6 +2991,14 @@ class $$ChatConversationsTableAnnotationComposer
 
   GeneratedColumn<bool> get pinned =>
       $composableBuilder(column: $table.pinned, builder: (column) => column);
+
+  GeneratedColumn<bool> get archived =>
+      $composableBuilder(column: $table.archived, builder: (column) => column);
+
+  GeneratedColumn<int> get archiveChangedAt => $composableBuilder(
+    column: $table.archiveChangedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get syncId =>
       $composableBuilder(column: $table.syncId, builder: (column) => column);
@@ -2955,6 +3095,8 @@ class $$ChatConversationsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<bool> pinned = const Value.absent(),
+                Value<bool> archived = const Value.absent(),
+                Value<int?> archiveChangedAt = const Value.absent(),
                 Value<int?> projectId = const Value.absent(),
                 Value<String?> syncId = const Value.absent(),
                 Value<DateTime?> modifiedAt = const Value.absent(),
@@ -2964,6 +3106,8 @@ class $$ChatConversationsTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 pinned: pinned,
+                archived: archived,
+                archiveChangedAt: archiveChangedAt,
                 projectId: projectId,
                 syncId: syncId,
                 modifiedAt: modifiedAt,
@@ -2975,6 +3119,8 @@ class $$ChatConversationsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<bool> pinned = const Value.absent(),
+                Value<bool> archived = const Value.absent(),
+                Value<int?> archiveChangedAt = const Value.absent(),
                 Value<int?> projectId = const Value.absent(),
                 Value<String?> syncId = const Value.absent(),
                 Value<DateTime?> modifiedAt = const Value.absent(),
@@ -2984,6 +3130,8 @@ class $$ChatConversationsTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 pinned: pinned,
+                archived: archived,
+                archiveChangedAt: archiveChangedAt,
                 projectId: projectId,
                 syncId: syncId,
                 modifiedAt: modifiedAt,

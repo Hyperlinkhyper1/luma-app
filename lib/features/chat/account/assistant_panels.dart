@@ -17,6 +17,7 @@ Future<void> showAssistantAccountMenu(
   required Rect footerRect,
   required String? email,
   required ValueChanged<String> onOpenPlugin,
+  ValueChanged<int>? onOpenChat,
 }) async {
   final luma = context.luma;
   final t = L.of(context);
@@ -91,7 +92,12 @@ Future<void> showAssistantAccountMenu(
     ],
   );
   if (picked == null || !context.mounted) return;
-  await showAssistantPanel(context, picked, onOpenPlugin: onOpenPlugin);
+  await showAssistantPanel(
+    context,
+    picked,
+    onOpenPlugin: onOpenPlugin,
+    onOpenChat: onOpenChat,
+  );
 }
 
 /// Shows [panel] as a large sheet over the assistant — full screen on a
@@ -101,6 +107,7 @@ Future<void> showAssistantPanel(
   BuildContext context,
   AssistantPanel panel, {
   ValueChanged<String>? onOpenPlugin,
+  ValueChanged<int>? onOpenChat,
 }) {
   return showDialog<void>(
     context: context,
@@ -118,8 +125,15 @@ Future<void> showAssistantPanel(
             },
           ),
         ),
-        AssistantPanel.settings => const AssistantSettingsView(),
-        AssistantPanel.api => const AssistantSettingsView(openApi: true),
+        AssistantPanel.settings || AssistantPanel.api => AssistantSettingsView(
+          openApi: panel == AssistantPanel.api,
+          onOpenChat: onOpenChat == null
+              ? null
+              : (id) {
+                  Navigator.of(dialogContext).pop();
+                  onOpenChat(id);
+                },
+        ),
         AssistantPanel.agents => AssistantAgentsView(
           onOpenPlugin: (id) {
             Navigator.of(dialogContext).pop();

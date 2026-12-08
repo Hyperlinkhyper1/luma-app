@@ -162,6 +162,8 @@ class ChatHistorySync {
               'id': c.syncId,
               'title': c.title,
               'pinned': c.pinned,
+              'archived': c.archived,
+              'archiveChangedAt': c.archiveChangedAt,
               'project': projectIds[c.projectId],
               'createdAt': _ms(c.createdAt),
               'updatedAt': _ms(c.updatedAt),
@@ -333,6 +335,13 @@ class ChatHistorySync {
       final modifiedAt = _date(item['modifiedAt']);
       final updatedAt = _date(item['updatedAt']);
       final project = item['project'];
+      final archived = item['archived'];
+      final archiveChangedAt = item['archiveChangedAt'];
+      final hasArchiveChange =
+          archived is bool &&
+          archiveChangedAt is int &&
+          archiveChangedAt > 0 &&
+          archiveChangedAt <= 8640000000000000000;
       final companion = ChatConversationsCompanion(
         title: Value(_clip(item['title'] as String, 200)),
         pinned: Value(item['pinned'] == true),
@@ -348,6 +357,12 @@ class ChatHistorySync {
                 syncId: Value(id),
                 createdAt: Value(_date(item['createdAt'])),
                 updatedAt: Value(updatedAt),
+                archived: hasArchiveChange
+                    ? Value(archived)
+                    : const Value.absent(),
+                archiveChangedAt: hasArchiveChange
+                    ? Value(archiveChangedAt)
+                    : const Value.absent(),
               ),
             );
         continue;
@@ -358,6 +373,17 @@ class ChatHistorySync {
       }
       if (updatedAt.isAfter(existing.updatedAt)) {
         update = update.copyWith(updatedAt: Value(updatedAt));
+      }
+      final localArchiveChangedAt = existing.archiveChangedAt ?? 0;
+      if (hasArchiveChange &&
+          (archiveChangedAt > localArchiveChangedAt ||
+              (archiveChangedAt == localArchiveChangedAt &&
+                  archived &&
+                  !existing.archived))) {
+        update = update.copyWith(
+          archived: Value(archived),
+          archiveChangedAt: Value(archiveChangedAt),
+        );
       }
       if (update != const ChatConversationsCompanion()) {
         await (_db.update(

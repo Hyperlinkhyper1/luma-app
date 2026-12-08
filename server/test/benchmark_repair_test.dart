@@ -730,6 +730,7 @@ const s = "y";
         .split('\nhtml:\n')
         .last;
     Completer<void>? hold;
+    Completer<void>? holdFirst;
 
     Future<Map<String, dynamic>> request(String method, String path,
         {Object? body, bool admin = true, String? origin}) async {
@@ -845,6 +846,9 @@ const s = "y";
                   sent = body;
                   callModels.add(route.model);
                   if (hold != null) await hold!.future;
+                  if (calls == 1 && holdFirst != null) {
+                    await holdFirst!.future;
+                  }
                   if (busyModels.contains(route.model)) {
                     throw RepairHttpStatus(429, 'Rate limited');
                   }
@@ -907,6 +911,7 @@ const s = "y";
       replies = [];
       callCost = .001;
       hold = null;
+      holdFirst = null;
       api = await createApi();
       api.benchmarkRepairBusyBackoff = (_) => Duration.zero;
       api.benchmarkRepairBusyCooldown = const Duration(milliseconds: 20);
@@ -1991,6 +1996,23 @@ const s = "y";
         expect(api.benchmarkRepairJobs['pagoda_demo']!.finishedAtMs, isNotNull);
         expect(renderer.rendered.toSet(), ids.toSet());
         expect(usage.usageCalls('owner'), hasLength(5));
+      });
+
+      test('a slow repair does not keep the other workers idle', () async {
+        await save();
+        await failScenes(6);
+        holdFirst = Completer<void>();
+        await request('POST', '/admin/benchmark-banners/repair-all');
+        await until(() =>
+            api.benchmarkRepairAll.queue.isEmpty &&
+            api.benchmarkRepairJobs.values
+                    .where((j) => j.state == 'done')
+                    .length ==
+                6);
+        expect(api.benchmarkRepairAll.running, isTrue);
+        holdFirst!.complete();
+        await allDone();
+        expect(calls, 7);
       });
 
       Future<Map<String, dynamic>> saveModels(List<Map<String, dynamic>> routes,

@@ -1328,6 +1328,35 @@
   "assistantSettingsChat": "Chat",
   "assistantSettingsMemory": "Memory",
   "assistantSettingsUser": "User",
+  "assistantSettingsSearch": "Search settings",
+  "assistantSettingsNoResults": "No matching settings",
+  "assistantSettingsDataControls": "Data controls",
+  "assistantArchiveChat": "Archive chat",
+  "assistantRestoreChat": "Restore chat",
+  "assistantArchivedChats": "Archived chats",
+  "assistantArchivedChatsEmpty": "No archived chats",
+  "assistantArchiveAllChats": "Archive all chats",
+  "assistantArchiveAllChatsDescription": "Move all active chats to Archived chats. You can restore them anytime.",
+  "assistantArchiveAllChatsConfirm": "Archive all active chats?",
+  "assistantChatArchived": "Chat archived",
+  "assistantChatRestored": "Chat restored",
+  "assistantChatsArchived": "Active chats archived",
+  "assistantHistoryImport": "Import chats",
+  "assistantHistoryImportDescription": "Add text conversations from a Luma or ChatGPT JSON export. Imported chats follow your chat sync settings.",
+  "assistantHistoryExport": "Export chats",
+  "assistantHistoryExportDescription": "Save active and archived chat text to a JSON file. Attachments and project data are excluded.",
+  "assistantHistoryImported": "{count, plural, =0{No new chats to import} =1{1 chat imported} other{{count} chats imported}}",
+  "@assistantHistoryImported": {
+    "description": "Number of newly imported Assistant conversations.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantHistoryExported": "Chat history exported",
+  "assistantHistoryInvalidFile": "Choose a chat history JSON file from a Luma or ChatGPT export.",
+  "assistantHistoryActionFailed": "Couldn’t update chat history. Try again.",
   "assistantSettingsApi": "API",
   "assistantApiIntro": "Chat with your own key from Claude, OpenAI, OpenRouter or Google. Keys are encrypted on this device and only ever sent to that provider.",
   "assistantApiModel": "Model",
