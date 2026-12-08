@@ -12,16 +12,17 @@ class AdminDatabases {
     <section class="card cs2-db-card" aria-labelledby="cs2-db-stage-title">
       <h3 id="cs2-db-stage-title">Stage rounds</h3>
       <form class="cs2-db-form" id="cs2-db-replay">
-        <label for="cs2-db-file">Replay file</label>
-        <p class="muted" id="cs2-db-file-help">Choose a CS2 .dem or .dem.bz2 file up to 1 GiB. It is deleted from the server as soon as its rounds are read.</p>
-        <input id="cs2-db-file" type="file" accept=".dem,.bz2"
+        <label for="cs2-db-file">Replay files</label>
+        <p class="muted" id="cs2-db-file-help">Choose one or more CS2 .dem or .dem.bz2 files up to 1 GiB each. Files are processed one at a time and deleted from the server after processing.</p>
+        <input id="cs2-db-file" type="file" accept=".dem,.bz2" multiple
                aria-describedby="cs2-db-file-help cs2-db-folder-help" required>
         <div class="cs2-db-folder">
           <button class="btn btn-ghost btn-sm" type="button" id="cs2-db-folder-open">Open CS2 replays folder</button>
           <p class="muted" id="cs2-db-folder-help">Copies <code id="cs2-db-folder-path">C:\\Program Files (x86)\\Steam\\steamapps\\common\\Counter-Strike Global Offensive\\game\\csgo\\replays</code> and opens the file picker. In the picker, press Ctrl+L, then Ctrl+V and Enter.</p>
         </div>
-        <button class="btn btn-ghost" type="submit">Import replay</button>
+        <button class="btn btn-ghost" type="submit">Import replays</button>
         <p class="cs2-db-status" role="status"></p>
+        <ul class="cs2-db-replay-errors" id="cs2-db-replay-errors"></ul>
       </form>
       <form class="cs2-db-form" id="cs2-db-manual">
         <label for="cs2-db-map">Map ID</label>
@@ -110,9 +111,12 @@ class AdminDatabases {
 .cs2-db-folder code{overflow-wrap:anywhere;user-select:all}
 .cs2-db-form input[type=number]{width:135px}
 .cs2-db-form .btn:disabled,.cs2-db-head .btn:disabled{opacity:.55;cursor:default}
+.cs2-db-status{overflow-wrap:anywhere}
 .cs2-db-status:empty{display:none}
 .cs2-db-status[data-kind=error],.cs2-db-head [data-kind=error]{color:#f2a3a3}
 .cs2-db-status[data-kind=success]{color:#8fe0aa}
+.cs2-db-replay-errors{margin:0;padding-inline-start:1.5em;color:#f2a3a3;overflow-wrap:anywhere}
+.cs2-db-replay-errors:empty{display:none}
 .cs2-db-counts{display:flex;flex-wrap:wrap;gap:12px 32px;margin:0 0 18px;font-variant-numeric:tabular-nums}
 .cs2-db-counts dt{color:#a7a0bc;font-size:12px}
 .cs2-db-counts dd{margin:0;font-size:21px;font-weight:650}
@@ -154,6 +158,9 @@ class AdminDatabases {
   const refresh = byId('refresh');
   const manual = byId('manual');
   const replay = byId('replay');
+  const replayInput = byId('file');
+  const replayErrors = byId('replay-errors');
+  const folderOpen = byId('folder-open');
   const publish = byId('publish');
   const allocation = byId('allocation');
   const mapRows = byId('map-rows');
@@ -163,6 +170,10 @@ class AdminDatabases {
   const number = new Intl.NumberFormat();
   const maxReplaySize = 1024 * 1024 * 1024;
   const replayChunkSize = 64 * 1024 * 1024;
+  const replayFileErrors = new Set([
+    'invalid_cases', 'replay_invalid', 'replay_type', 'replay_too_large',
+    'replay_unreadable', 'replay_timeout', 'replay_upload_timeout',
+  ]);
   let busy = false;
   let state;
 
@@ -175,9 +186,11 @@ class AdminDatabases {
     const staged = state?.staged ?? 0;
     const count = allocation.valueAsNumber;
     refresh.disabled = busy;
+    replayInput.disabled = busy;
+    folderOpen.disabled = busy;
     allocation.disabled = busy || staged === 0;
     for (const form of forms) {
-      form.querySelector('button').disabled = busy ||
+      form.querySelector('button[type=submit]').disabled = busy ||
         (form === publish && (!Number.isInteger(count) || count < 1 || count > staged));
     }
   }
@@ -365,7 +378,9 @@ class AdminDatabases {
     }
     const result = await response.json().catch(() => null);
     if (!response.ok || !result) {
-      throw new Error(result?.message || 'Database request failed (' + response.status + ').');
+      const error = new Error(result?.message || 'Database request failed (' + response.status + ').');
+      error.code = result?.error;
+      throw error;
     }
     return result;
   }
@@ -384,7 +399,7 @@ class AdminDatabases {
     syncControls();
     show(status, pending);
     try {
-      render(await action());
+      await action();
       if (success) show(status, success, 'success');
     } catch (error) {
       show(status, error.message || 'Database request failed.', 'error');
@@ -397,7 +412,7 @@ class AdminDatabases {
   function load() {
     heatCache.clear();
     shownHeat = null;
-    run(release, 'Loading database status…', () => request(''));
+    run(release, 'Loading database status…', async () => render(await request('')));
   }
 
   refresh.addEventListener('click', load);
@@ -414,70 +429,102 @@ class AdminDatabases {
       return;
     }
     run(status, 'Adding rounds…', async () => {
-      const next = await request('/cases', json({map, outcomes}));
+      render(await request('/cases', json({map, outcomes})));
       input.value = '';
-      return next;
     }, 'Rounds added to the staging pool.');
   });
-  const folderOpen = byId('folder-open');
   const folderPath = byId('folder-path').textContent;
   const folderLabel = folderOpen.textContent;
   folderOpen.addEventListener('click', async () => {
-    const input = byId('file');
     let copied = false;
     try {
       await navigator.clipboard.writeText(folderPath);
       copied = true;
     } catch (_) {}
+    if (busy) return;
     try {
-      input.showPicker ? input.showPicker() : input.click();
+      replayInput.showPicker ? replayInput.showPicker() : replayInput.click();
     } catch (_) {
-      input.click();
+      replayInput.click();
     }
     folderOpen.textContent = copied ? 'Path copied, paste it in the picker' : folderLabel;
     setTimeout(() => { folderOpen.textContent = folderLabel; }, 4000);
   });
+  async function uploadReplay(file, status, label) {
+    const upload = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+        (byte) => byte.toString(16).padStart(2, '0')).join('');
+    const send = (offset, body) => request('/replay?' + new URLSearchParams({
+      name: file.name, upload, offset, total: file.size,
+    }), {
+      method: 'POST',
+      headers: {'Content-Type': 'application/octet-stream'},
+      body,
+    });
+    let next;
+    for (let offset = 0; offset < file.size; offset += replayChunkSize) {
+      show(status, 'Uploading ' + label + ' (' + Math.floor(offset * 100 / file.size) + '%)…');
+      next = await send(offset, file.slice(offset, offset + replayChunkSize));
+    }
+    while (next.processing) {
+      show(status, 'Reading ' + label + '…');
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      next = await send(file.size, new Blob());
+    }
+    return next;
+  }
+
   replay.addEventListener('submit', (event) => {
     event.preventDefault();
+    if (busy) return;
     const status = replay.querySelector('[role=status]');
-    const input = byId('file');
-    const file = input.files[0];
-    if (!file || !/\.dem(?:\.bz2)?$/i.test(file.name) || !file.size ||
-        file.size > maxReplaySize) {
-      show(status, 'Choose a .dem or .dem.bz2 file up to 1 GiB.', 'error');
-      return;
-    }
-    run(status, 'Uploading replay…', async () => {
-      const upload = Array.from(crypto.getRandomValues(new Uint8Array(16)),
-          (byte) => byte.toString(16).padStart(2, '0')).join('');
-      const send = (offset, body) => request('/replay?' + new URLSearchParams({
-        name: file.name, upload, offset, total: file.size,
-      }), {
-        method: 'POST',
-        headers: {'Content-Type': 'application/octet-stream'},
-        body,
-      });
-      let next;
-      for (let offset = 0; offset < file.size; offset += replayChunkSize) {
-        show(status, 'Uploading replay… ' +
-            Math.floor(offset * 100 / file.size) + '%');
-        next = await send(offset, file.slice(offset, offset + replayChunkSize));
+    const files = Array.from(replayInput.files);
+    if (!files.length) return;
+    replayErrors.replaceChildren();
+    return run(status, 'Preparing replays…', async () => {
+      let imported = 0;
+      let failed = 0;
+      let stopped = false;
+      for (const [index, file] of files.entries()) {
+        let message;
+        let next;
+        if (!/\.dem(?:\.bz2)?$/i.test(file.name) || !file.size ||
+            file.size > maxReplaySize) {
+          message = 'Choose a complete .dem or .dem.bz2 file up to 1 GiB.';
+        } else {
+          try {
+            const label = 'replay ' + (index + 1) + ' of ' + files.length + ' (' + file.name + ')';
+            next = await uploadReplay(file, status, label);
+          } catch (error) {
+            message = error.message || 'Replay import failed.';
+            stopped = !replayFileErrors.has(error.code);
+          }
+        }
+        if (next) {
+          render(next);
+          imported++;
+          continue;
+        }
+        const item = document.createElement('li');
+        item.textContent = file.name + ' — ' + message;
+        replayErrors.append(item);
+        if (stopped) break;
+        failed++;
       }
-      while (next.processing) {
-        show(status, 'Reading replay…');
-        await new Promise((resolve) => setTimeout(resolve, 2000));
-        next = await send(file.size, new Blob());
-      }
-      input.value = '';
-      return next;
-    }, 'Replay rounds added to the staging pool. The replay file was deleted.');
+      replayInput.value = '';
+      const replayLabel = files.length === 1 ? ' replay.' : ' replays.';
+      let summary = 'Imported ' + imported + ' of ' + files.length + replayLabel;
+      if (failed) summary += ' ' + failed + ' failed.';
+      if (stopped) summary += ' Import stopped. Check database status before retrying.';
+      show(status, summary, failed || stopped ? 'error' : 'success');
+    });
   });
   publish.addEventListener('submit', (event) => {
     event.preventDefault();
     const status = publish.querySelector('[role=status]');
     const caseCount = allocation.valueAsNumber;
-    run(status, 'Compiling database…', () => request('/publish', json({caseCount})),
-      'Database published.');
+    run(status, 'Compiling database…', async () => {
+      render(await request('/publish', json({caseCount})));
+    }, 'Database published.');
   });
   document.querySelector('#project-luma [data-tab="databases"]')
     .addEventListener('click', () => { if (!state) load(); });
