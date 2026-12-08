@@ -20403,6 +20403,37 @@ class LEs extends L {
       'Introduce un importe mayor que cero.';
 
   @override
+  String get groceriesBudgetModePot => 'Según los ingresos del bote';
+
+  @override
+  String get groceriesBudgetModeFixed => 'Importe fijo';
+
+  @override
+  String get groceriesBudgetFromPotHint =>
+      'El dinero que entra en el bote cada mes se reparte en 4 semanas. El dinero que entra cada semana es tal cual el presupuesto de esa semana.';
+
+  @override
+  String groceriesBudgetIncomeMonthly(String amount) {
+    return '$amount al mes, repartido en 4 semanas';
+  }
+
+  @override
+  String groceriesBudgetIncomeWeekly(String amount) {
+    return '$amount a la semana';
+  }
+
+  @override
+  String get groceriesBudgetNoIncome =>
+      'Todavía no entra nada en este bote de forma periódica. Añade una distribución fija o un ingreso recurrente en Finanzas, o usa un importe fijo.';
+
+  @override
+  String get groceriesBudgetPercentIgnored =>
+      'Las distribuciones por porcentaje no cuentan, porque su importe no se conoce de antemano.';
+
+  @override
+  String get groceriesBudgetShortPot => 'Bote';
+
+  @override
   String get mlTabCreatureLab => 'Laboratorio de criaturas';
 
   @override

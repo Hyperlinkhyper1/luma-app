@@ -11,13 +11,21 @@ import 'market_style.dart';
 
 const _marketSlugs = GroceriesApi.marketSlugs;
 const _marketLabels = <String>['Jumbo', 'Albert Heijn', 'Lidl', 'Hoogvliet'];
-const _sortOptions = [ProductSort.relevance, ProductSort.priceAsc, ProductSort.priceDesc];
+const _sortOptions = [
+  ProductSort.relevance,
+  ProductSort.priceAsc,
+  ProductSort.priceDesc,
+];
 
 /// Search Jumbo/Albert Heijn/Lidl/Hoogvliet products (via the
 /// supermarket-db API), filter by store, sort by price, and add results
 /// straight onto [listId].
 class ProductSearchPage extends StatefulWidget {
-  const ProductSearchPage({super.key, required this.listId, required this.onBack});
+  const ProductSearchPage({
+    super.key,
+    required this.listId,
+    required this.onBack,
+  });
 
   final int listId;
   final VoidCallback onBack;
@@ -87,7 +95,9 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
     try {
       final results = await api.search(
         query: _queryController.text,
-        marketSlugs: _selectedMarkets.isEmpty ? null : _selectedMarkets.toList(),
+        marketSlugs: _selectedMarkets.isEmpty
+            ? null
+            : _selectedMarkets.toList(),
         category: _categoryFilter,
         onlyDeals: _onlyDeals,
         sort: _sortOptions[_sortIndex],
@@ -115,7 +125,9 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
     try {
       final more = await api.search(
         query: _queryController.text,
-        marketSlugs: _selectedMarkets.isEmpty ? null : _selectedMarkets.toList(),
+        marketSlugs: _selectedMarkets.isEmpty
+            ? null
+            : _selectedMarkets.toList(),
         category: _categoryFilter,
         onlyDeals: _onlyDeals,
         sort: _sortOptions[_sortIndex],
@@ -142,7 +154,9 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
     final api = GroceriesApiScope.of(context);
     try {
       final categories = await api.fetchCategories(
-        marketSlugs: _selectedMarkets.isEmpty ? null : _selectedMarkets.toList(),
+        marketSlugs: _selectedMarkets.isEmpty
+            ? null
+            : _selectedMarkets.toList(),
       );
       if (!mounted) return;
       setState(() {
@@ -216,7 +230,11 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
               ),
               const Spacer(),
               IconButton(
-                icon: Icon(Icons.settings_outlined, color: luma.textMuted, size: 20),
+                icon: Icon(
+                  Icons.settings_outlined,
+                  color: luma.textMuted,
+                  size: 20,
+                ),
                 tooltip: t.groceriesServerAddress,
                 onPressed: () => _editServerUrl(context),
               ),
@@ -235,11 +253,17 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
               isDense: true,
               hintText: t.groceriesSearchProductsHint,
               hintStyle: TextStyle(color: luma.textMuted),
-              prefixIcon: Icon(Icons.search_rounded, color: luma.textMuted, size: 20),
+              prefixIcon: Icon(
+                Icons.search_rounded,
+                color: luma.textMuted,
+                size: 20,
+              ),
               filled: true,
               fillColor: luma.surface,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 12,
+              ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(color: luma.border),
@@ -279,7 +303,10 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
           padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
           child: Row(
             children: [
-              Text(t.commonSort, style: TextStyle(color: luma.textMuted, fontSize: 12)),
+              Text(
+                t.commonSort,
+                style: TextStyle(color: luma.textMuted, fontSize: 12),
+              ),
               const SizedBox(width: 10),
               LumaSegmentedTabs(
                 tabs: [
@@ -392,13 +419,14 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
               final columns = constraints.crossAxisExtent >= 1000
                   ? 5
                   : (constraints.crossAxisExtent >= 800
-                      ? 4
-                      : (constraints.crossAxisExtent >= 600
-                          ? 3
-                          : (constraints.crossAxisExtent >= 300 ? 2 : 1)));
+                        ? 4
+                        : (constraints.crossAxisExtent >= 600
+                              ? 3
+                              : (constraints.crossAxisExtent >= 300 ? 2 : 1)));
               const spacing = 8.0;
               final columnWidth =
-                  (constraints.crossAxisExtent - spacing * (columns - 1)) / columns;
+                  (constraints.crossAxisExtent - spacing * (columns - 1)) /
+                  columns;
               // The card's text block (name/price/quantity/button) is a
               // roughly fixed height regardless of column width, so a
               // single fixed aspect ratio either overflows on narrow phone
@@ -406,7 +434,10 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
               // for the ratio that keeps a small, constant margin instead
               // — 90 is the card's real (measured, not just computed)
               // fixed overhead below the image.
-              final aspect = (columnWidth / (columnWidth + 90)).clamp(0.45, 0.82);
+              final aspect = (columnWidth / (columnWidth + 90)).clamp(
+                0.45,
+                0.82,
+              );
               return SliverGrid(
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: columns,
@@ -414,17 +445,14 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
                   crossAxisSpacing: spacing,
                   childAspectRatio: aspect,
                 ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, i) {
-                    final product = _results[i];
-                    return _ProductCard(
-                      product: product,
-                      justAdded: _justAdded.contains(product.id),
-                      onAdd: () => _addToList(product),
-                    );
-                  },
-                  childCount: _results.length,
-                ),
+                delegate: SliverChildBuilderDelegate((context, i) {
+                  final product = _results[i];
+                  return _ProductCard(
+                    product: product,
+                    justAdded: _justAdded.contains(product.id),
+                    onAdd: () => _addToList(product),
+                  );
+                }, childCount: _results.length),
               );
             },
           ),
@@ -458,8 +486,10 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
         builder: (context, setDialogState) {
           return AlertDialog(
             backgroundColor: luma.surface,
-            title: Text(t.groceriesServerAddress,
-                style: TextStyle(color: luma.textPrimary)),
+            title: Text(
+              t.groceriesServerAddress,
+              style: TextStyle(color: luma.textPrimary),
+            ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -474,8 +504,10 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
                     hintStyle: TextStyle(color: luma.textMuted),
                     filled: true,
                     fillColor: luma.background,
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                       borderSide: BorderSide(color: luma.border),
@@ -488,19 +520,26 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
                 ),
                 if (error != null) ...[
                   const SizedBox(height: 8),
-                  Text(error!, style: TextStyle(color: luma.danger, fontSize: 12)),
+                  Text(
+                    error!,
+                    style: TextStyle(color: luma.danger, fontSize: 12),
+                  ),
                 ],
               ],
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text(t.commonCancel, style: TextStyle(color: luma.textSecondary)),
+                child: Text(
+                  t.commonCancel,
+                  style: TextStyle(color: luma.textSecondary),
+                ),
               ),
               TextButton(
                 onPressed: () {
-                  final validationError =
-                      GroceriesApi.validateServerUrl(controller.text);
+                  final validationError = GroceriesApi.validateServerUrl(
+                    controller.text,
+                  );
                   if (validationError != null) {
                     setDialogState(() => error = validationError);
                     return;
@@ -596,9 +635,7 @@ class _FilterPillState extends State<_FilterPill> {
                 ? luma.accentSubtle
                 : (_hovering ? luma.surfaceHover : Colors.transparent),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: selected ? luma.accent : luma.border,
-            ),
+            border: Border.all(color: selected ? luma.accent : luma.border),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -654,7 +691,10 @@ class _CompactFiltersBar extends StatelessWidget {
             child: GestureDetector(
               onTap: () => _openCategorySheet(context),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: luma.surface,
                   borderRadius: BorderRadius.circular(10),
@@ -662,7 +702,11 @@ class _CompactFiltersBar extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.category_outlined, size: 16, color: luma.textSecondary),
+                    Icon(
+                      Icons.category_outlined,
+                      size: 16,
+                      color: luma.textSecondary,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -676,7 +720,11 @@ class _CompactFiltersBar extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Icon(Icons.expand_more_rounded, size: 18, color: luma.textMuted),
+                    Icon(
+                      Icons.expand_more_rounded,
+                      size: 18,
+                      color: luma.textMuted,
+                    ),
                   ],
                 ),
               ),
@@ -684,7 +732,10 @@ class _CompactFiltersBar extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        SizedBox(width: 132, child: _DealsToggleRow(value: onlyDeals, onChanged: onToggleDeals)),
+        SizedBox(
+          width: 132,
+          child: _DealsToggleRow(value: onlyDeals, onChanged: onToggleDeals),
+        ),
       ],
     );
   }
@@ -826,14 +877,19 @@ class _DealsToggleRow extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
           decoration: BoxDecoration(
-            color: value ? _saleBadgeColor.withValues(alpha: 0.14) : luma.surface,
+            color: value
+                ? _saleBadgeColor.withValues(alpha: 0.14)
+                : luma.surface,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: value ? _saleBadgeColor : luma.border),
           ),
           child: Row(
             children: [
-              Icon(Icons.sell_rounded,
-                  size: 15, color: value ? _saleBadgeColor : luma.textMuted),
+              Icon(
+                Icons.sell_rounded,
+                size: 15,
+                color: value ? _saleBadgeColor : luma.textMuted,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -878,7 +934,10 @@ class _MiniSwitch extends StatelessWidget {
         child: Container(
           width: 13,
           height: 13,
-          decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+          ),
         ),
       ),
     );
@@ -1009,7 +1068,9 @@ class _ProductCardState extends State<_ProductCard> {
           color: luma.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: _hovering ? luma.accent.withValues(alpha: 0.55) : luma.border,
+            color: _hovering
+                ? luma.accent.withValues(alpha: 0.55)
+                : luma.border,
           ),
           boxShadow: _hovering
               ? [
@@ -1036,8 +1097,11 @@ class _ProductCardState extends State<_ProductCard> {
                         alignment: Alignment.center,
                         padding: const EdgeInsets.all(8),
                         child: product.imageUrl == null
-                            ? const Icon(Icons.image_not_supported_outlined,
-                                color: _photoTileIconColor, size: 22)
+                            ? const Icon(
+                                Icons.image_not_supported_outlined,
+                                color: _photoTileIconColor,
+                                size: 22,
+                              )
                             : Image.network(
                                 product.imageUrl!,
                                 fit: BoxFit.contain,
@@ -1061,8 +1125,10 @@ class _ProductCardState extends State<_ProductCard> {
                       child: Row(
                         children: [
                           Container(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: _saleBadgeColor,
                               borderRadius: BorderRadius.circular(5),
@@ -1091,7 +1157,10 @@ class _ProductCardState extends State<_ProductCard> {
                 Container(
                   width: 5,
                   height: 5,
-                  decoration: BoxDecoration(color: marketColor, shape: BoxShape.circle),
+                  decoration: BoxDecoration(
+                    color: marketColor,
+                    shape: BoxShape.circle,
+                  ),
                 ),
                 const SizedBox(width: 5),
                 Expanded(
@@ -1138,7 +1207,8 @@ class _ProductCardState extends State<_ProductCard> {
                               fontWeight: FontWeight.w800,
                             ),
                           ),
-                          if (product.isDiscounted && product.oldPrice != null) ...[
+                          if (product.isDiscounted &&
+                              product.oldPrice != null) ...[
                             const SizedBox(width: 5),
                             Text(
                               '€${product.oldPrice!.toStringAsFixed(2)}',
@@ -1153,7 +1223,8 @@ class _ProductCardState extends State<_ProductCard> {
                           ],
                         ],
                       ),
-                      if (product.quantity != null && product.quantity!.isNotEmpty) ...[
+                      if (product.quantity != null &&
+                          product.quantity!.isNotEmpty) ...[
                         const SizedBox(height: 1),
                         Text(
                           product.quantity!,
@@ -1178,7 +1249,9 @@ class _ProductCardState extends State<_ProductCard> {
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
-                        widget.justAdded ? Icons.check_rounded : Icons.add_rounded,
+                        widget.justAdded
+                            ? Icons.check_rounded
+                            : Icons.add_rounded,
                         color: luma.onAccent,
                         size: 15,
                       ),

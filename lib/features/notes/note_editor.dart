@@ -221,8 +221,16 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
       // ignore: experimental_member_use
       clipboardConfig: QuillClipboardConfig(
         // ignore: experimental_member_use
-        onRichTextPaste: (delta, isExternal) async =>
-            Delta.fromJson(NoteDocument.cleanFragment(delta.toJson())),
+        onRichTextPaste: (delta, isExternal) async {
+          final cleaned = NoteDocument.cleanFragment(delta.toJson());
+          if (!isExternal) return Delta.fromJson(cleaned);
+          final plain = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+          return Delta.fromJson(
+            plain == null
+                ? cleaned
+                : NoteDocument.restoreBreaks(cleaned, plain),
+          );
+        },
         // ignore: experimental_member_use
         onClipboardPaste: _pastePictures,
         onImagePaste: NoteImages.prepare,
@@ -302,6 +310,13 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   final ValueNotifier<List<ProofIssue>> _proofIssues = ValueNotifier(const []);
   final ValueNotifier<bool> _proofChecking = ValueNotifier(false);
   final Set<String> _proofIgnored = {};
+
+  /// Bumped on every edit, so a check that is part-way through can tell
+  /// whether the text it is reading is still the note's.
+  int _docVersion = 0;
+
+  /// Words whose suggestions are being fetched right now.
+  final Set<String> _proofSuggesting = {};
   Timer? _proofTimer;
   int _proofRun = 0;
   bool _proofOpen = false;
@@ -339,9 +354,12 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _changes = _controller.document.changes.listen((change) {
+      _docVersion++;
       _markDirty();
       if (_findOpen && !_bulkEdit) _refreshMatches();
-      if (change.source == ChangeSource.local) _keepEmbedsOnOwnLine();
+      if (change.source == ChangeSource.local) {
+        _keepEmbedsOnOwnLine(change.change);
+      }
       _carryProof(change.change);
     });
     _proofIssues.addListener(_repaintProof);
@@ -726,7 +744,9 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     final run = ++_proofRun;
     final language = _proofLanguage;
     final text = _controller.document.toPlainText();
+    final version = _docVersion;
     _proofChecking.value = true;
+    final shown = Stopwatch()..start();
     final List<ProofIssue> issues;
     try {
       issues = await _proofreader.check(
@@ -735,6 +755,19 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
         words: _view.proofWords.toSet(),
         ignored: _proofIgnored,
         skip: _proofSkips(),
+        onProgress: (found, checkedTo) {
+          // A long paste is read bit by bit: show what is found so far,
+          // keeping the older underlines on the part not reached yet.
+          if (!mounted || run != _proofRun || version != _docVersion) return;
+          if (shown.elapsedMilliseconds < 250) return;
+          shown.reset();
+          _proofAll = [
+            ...found,
+            for (final issue in _proofAll)
+              if (issue.start >= checkedTo) issue,
+          ];
+          _showProof();
+        },
       );
     } catch (_) {
       if (mounted && run == _proofRun) _proofChecking.value = false;
@@ -787,6 +820,24 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
         if (!(issue.kind == ProofKind.spelling && issue.end == caret)) issue,
     ];
     if (!listEquals(visible, _proofIssues.value)) _proofIssues.value = visible;
+    final atCaret = _issueAtSelection();
+    if (atCaret != null) _requestSuggestions(atCaret);
+  }
+
+  /// Looks up replacements for [issue]'s word if the check left them out,
+  /// then shows them on every issue with that word.
+  void _requestSuggestions(ProofIssue issue) {
+    if (!issue.suggestionsPending || !_proofSuggesting.add(issue.text)) return;
+    final word = issue.text;
+    _proofreader.suggest(word, _proofLanguage).then((found) {
+      _proofSuggesting.remove(word);
+      if (!mounted) return;
+      _proofAll = [
+        for (final i in _proofAll)
+          i.suggestionsPending && i.text == word ? i.withSuggestions(found) : i,
+      ];
+      _showProof();
+    });
   }
 
   /// The editor is built once and handed back unchanged (see [_editor]), so
@@ -934,6 +985,15 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
   /// The editor's right-click / long-press menu, with fixes for the issue
   /// under the caret put first.
   Widget _contextMenu(BuildContext context, QuillRawEditorState state) {
+    // Suggestions for the word may still be on their way; the menu fills
+    // in when they arrive.
+    return ValueListenableBuilder<List<ProofIssue>>(
+      valueListenable: _proofIssues,
+      builder: (context, _, _) => _contextMenuNow(context, state),
+    );
+  }
+
+  Widget _contextMenuNow(BuildContext context, QuillRawEditorState state) {
     final items = [...state.contextMenuButtonItems];
     final issue = _issueAtSelection();
     if (issue != null) {
@@ -1532,6 +1592,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
                               if (narrow) setState(() => _proofOpen = false);
                             },
                             onApply: _applyProof,
+                            onNeedSuggestions: _requestSuggestions,
                             onIgnore: _ignoreProof,
                             onAddWord: _addProofWord,
                             onEnable: () =>
@@ -1655,48 +1716,84 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
     _focus.requestFocus();
   }
 
-  /// Keeps every embed alone on its line. Typing right after
-  /// one, joining the next line onto it with Backspace, or a paste can put
-  /// text beside it; the line is split again around the embed.
-  void _keepEmbedsOnOwnLine() {
+  /// Keeps every embed alone on its line. Typing right after one, joining
+  /// the next line onto it with Backspace, or a paste can put text beside
+  /// it; every line [change] touched is split again around its embeds. A
+  /// paste leaves the caret at the end of what it put in, far from the
+  /// embed, so the caret's line alone is not enough.
+  void _keepEmbedsOnOwnLine(Delta change) {
     if (_isolating) return;
-    final sel = _controller.selection;
-    if (!sel.isValid) return;
-    final line = _controller.document.queryChild(sel.baseOffset).node;
-    if (line is! Line || !line.hasEmbed || line.childCount < 2) return;
-    final splits = <(int, bool)>[];
-    var pos = line.documentOffset;
-    var index = 0;
-    for (final child in line.children) {
-      if (child is Embed) {
-        if (index > 0) splits.add((pos, true));
-        if (index < line.childCount - 1) splits.add((pos + 1, false));
+    final doc = _controller.document;
+    var from = 0;
+    var to = 0;
+    var started = false;
+    var at = 0;
+    for (final op in change.toList()) {
+      if (op.isRetain && op.attributes == null && !started) {
+        at += op.length!;
+        continue;
       }
-      pos += child.length;
-      index++;
+      if (!started) {
+        from = at;
+        started = true;
+      }
+      if (!op.isDelete) at += op.length!;
+      to = at;
+    }
+    if (!started) return;
+    final last = doc.length - 1;
+    from = from.clamp(0, last);
+    to = to.clamp(from, last);
+    final lines = <Line>[];
+    var offset = from;
+    while (offset <= to) {
+      final node = doc.queryChild(offset).node;
+      if (node is! Line) break;
+      if (lines.isEmpty || !identical(lines.last, node)) lines.add(node);
+      final next = node.documentOffset + node.length;
+      if (next <= offset) break;
+      offset = next;
+    }
+    final splits = <(int, bool, Line)>[];
+    for (final line in lines) {
+      if (!line.hasEmbed || line.childCount < 2) continue;
+      var pos = line.documentOffset;
+      var index = 0;
+      for (final child in line.children) {
+        if (child is Embed) {
+          if (index > 0) splits.add((pos, true, line));
+          if (index < line.childCount - 1) splits.add((pos + 1, false, line));
+        }
+        pos += child.length;
+        index++;
+      }
     }
     if (splits.isEmpty) return;
-    final style = line.style.toJson();
-    final align = line.style.attributes[Attribute.align.key]?.value;
+    final sel = _controller.selection;
     final delta = Delta();
-    var at = 0;
+    var done = 0;
     var shift = 0;
-    for (final (offset, before) in splits) {
-      delta.retain(offset - at);
+    for (final (offset, before, line) in splits) {
+      final align = line.style.attributes[Attribute.align.key]?.value;
+      delta.retain(offset - done);
       delta.insert(
         '\n',
-        before ? style : (align == null ? null : {Attribute.align.key: align}),
+        before
+            ? line.style.toJson()
+            : (align == null ? null : {Attribute.align.key: align}),
       );
-      at = offset;
-      if (offset <= sel.baseOffset) shift++;
+      done = offset;
+      if (sel.isValid && offset <= sel.baseOffset) shift++;
     }
     _isolating = true;
     try {
       _controller.compose(delta, _controller.selection, ChangeSource.local);
-      _controller.updateSelection(
-        TextSelection.collapsed(offset: sel.baseOffset + shift),
-        ChangeSource.local,
-      );
+      if (sel.isValid) {
+        _controller.updateSelection(
+          TextSelection.collapsed(offset: sel.baseOffset + shift),
+          ChangeSource.local,
+        );
+      }
     } finally {
       _isolating = false;
     }

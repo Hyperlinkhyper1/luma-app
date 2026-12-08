@@ -20239,6 +20239,37 @@ class LEn extends L {
   String get groceriesBudgetInvalidAmount => 'Enter an amount above zero.';
 
   @override
+  String get groceriesBudgetModePot => 'From the pot\'s income';
+
+  @override
+  String get groceriesBudgetModeFixed => 'Fixed amount';
+
+  @override
+  String get groceriesBudgetFromPotHint =>
+      'Money that goes into the pot every month is split over 4 weeks. Money that goes in every week is the week\'s budget as it is.';
+
+  @override
+  String groceriesBudgetIncomeMonthly(String amount) {
+    return '$amount per month in, split over 4 weeks';
+  }
+
+  @override
+  String groceriesBudgetIncomeWeekly(String amount) {
+    return '$amount per week in';
+  }
+
+  @override
+  String get groceriesBudgetNoIncome =>
+      'Nothing goes into this pot on a schedule yet. Add a fixed distribution or recurring income to it in Finance, or use a fixed amount.';
+
+  @override
+  String get groceriesBudgetPercentIgnored =>
+      'Percentage distributions aren\'t counted, because their amount isn\'t known in advance.';
+
+  @override
+  String get groceriesBudgetShortPot => 'Pot';
+
+  @override
   String get mlTabCreatureLab => 'Creature Lab';
 
   @override

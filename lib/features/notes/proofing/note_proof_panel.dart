@@ -45,6 +45,7 @@ class NoteProofPanel extends StatelessWidget {
     required this.text,
     required this.onSelect,
     required this.onApply,
+    required this.onNeedSuggestions,
     required this.onIgnore,
     required this.onAddWord,
     required this.onEnable,
@@ -67,6 +68,9 @@ class NoteProofPanel extends StatelessWidget {
 
   final ValueChanged<ProofIssue> onSelect;
   final void Function(ProofIssue issue, String suggestion) onApply;
+
+  /// Called for an issue on screen whose suggestions were not looked up.
+  final ValueChanged<ProofIssue> onNeedSuggestions;
   final ValueChanged<ProofIssue> onIgnore;
   final ValueChanged<ProofIssue> onAddWord;
   final VoidCallback onEnable;
@@ -90,35 +94,42 @@ class NoteProofPanel extends StatelessWidget {
                     valueListenable: issues,
                     builder: (context, list, _) {
                       final body = text();
-                      return ListView(
+                      final head = [
+                        if (missingDictionary != null)
+                          _Notice(
+                            text: t.notesProofNoDictionary(missingDictionary!),
+                          ),
+                        _summary(luma, t, list),
+                        const SizedBox(height: 10),
+                        if (list.isEmpty) _empty(luma, t),
+                      ];
+                      // Built lazily: a long paste can raise thousands of
+                      // issues, and only the cards on screen are made.
+                      return ListView.builder(
                         padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-                        children: [
-                          if (missingDictionary != null)
-                            _Notice(
-                              text: t.notesProofNoDictionary(
-                                missingDictionary!,
-                              ),
+                        itemCount: head.length + list.length,
+                        itemBuilder: (context, index) {
+                          if (index < head.length) return head[index];
+                          final issue = list[index - head.length];
+                          if (issue.suggestionsPending) {
+                            WidgetsBinding.instance.addPostFrameCallback(
+                              (_) => onNeedSuggestions(issue),
+                            );
+                          }
+                          return _IssueCard(
+                            key: ValueKey(
+                              '${issue.start}:${issue.rule.name}:${issue.text}',
                             ),
-                          _summary(luma, t, list),
-                          const SizedBox(height: 10),
-                          if (list.isEmpty)
-                            _empty(luma, t)
-                          else
-                            for (final issue in list)
-                              _IssueCard(
-                                key: ValueKey(
-                                  '${issue.start}:${issue.rule.name}:${issue.text}',
-                                ),
-                                issue: issue,
-                                context: _contextOf(body, issue),
-                                onSelect: () => onSelect(issue),
-                                onApply: (s) => onApply(issue, s),
-                                onIgnore: () => onIgnore(issue),
-                                onAddWord: issue.kind == ProofKind.spelling
-                                    ? () => onAddWord(issue)
-                                    : null,
-                              ),
-                        ],
+                            issue: issue,
+                            context: _contextOf(body, issue),
+                            onSelect: () => onSelect(issue),
+                            onApply: (s) => onApply(issue, s),
+                            onIgnore: () => onIgnore(issue),
+                            onAddWord: issue.kind == ProofKind.spelling
+                                ? () => onAddWord(issue)
+                                : null,
+                          );
+                        },
                       );
                     },
                   ),
@@ -380,7 +391,16 @@ class _IssueCard extends StatelessWidget {
                   runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    if (issue.suggestions.isEmpty)
+                    if (issue.suggestionsPending)
+                      SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.6,
+                          color: luma.textMuted,
+                        ),
+                      )
+                    else if (issue.suggestions.isEmpty)
                       Text(
                         t.notesProofNoSuggestions,
                         style: TextStyle(color: luma.textMuted, fontSize: 12),

@@ -13,6 +13,40 @@ import 'package:luma/l10n/app_localizations.dart';
 import 'package:luma/theme/luma_theme.dart';
 
 /// A spell checker with a fixed list of wrong words.
+/// Flags "wrold" without suggestions, like Windows' checker does for a word
+/// whose replacements need a separate (slow) lookup.
+class _Lazy implements SpellBackend {
+  final List<String> asked = [];
+
+  @override
+  Future<bool> supports(String language) async => true;
+
+  @override
+  Future<List<SpellHit>?> check(String text, String language) async => [
+    for (final m in RegExp('wrold').allMatches(text))
+      (start: m.start, length: 5, suggestions: null, repeated: false),
+  ];
+
+  @override
+  Future<List<String>> suggest(String word, String language) async {
+    asked.add(word);
+    return const ['world'];
+  }
+
+  @override
+  void dispose() {}
+}
+
+/// Like [_Lazy] but each check blocks for a moment, as a real one does.
+class _Slow extends _Lazy {
+  @override
+  Future<List<SpellHit>?> check(String text, String language) {
+    final until = DateTime.now().add(const Duration(milliseconds: 3));
+    while (DateTime.now().isBefore(until)) {}
+    return super.check(text, language);
+  }
+}
+
 class _Dictionary implements SpellBackend {
   _Dictionary(this.wrong);
 
@@ -37,6 +71,10 @@ class _Dictionary implements SpellBackend {
           ),
     ];
   }
+
+  @override
+  Future<List<String>> suggest(String word, String language) async =>
+      wrong[word.toLowerCase()] ?? const [];
 
   @override
   void dispose() {}
@@ -166,6 +204,46 @@ void main() {
       expect(issues.single.suggestions, ['world', 'wold']);
       expect(issues.single.kind, ProofKind.spelling);
     });
+
+    test('a long pasted paragraph goes to the checker in pieces', () async {
+      final backend = _Dictionary({
+        'wrold': ['world'],
+      });
+      final line = List.filled(200, 'hello wrold').join(' ');
+      final issues = await NoteSpelling.check(line, 'en', backend);
+      expect(backend.checked.length, greaterThan(1));
+      expect(
+        backend.checked.every((c) => c.length <= NoteSpelling.chunkLength),
+        isTrue,
+      );
+      expect(issues.length, 200);
+      for (final issue in issues) {
+        expect(line.substring(issue.start, issue.end), 'wrold');
+      }
+    });
+
+    test('pieces end on whitespace and cover the whole text', () {
+      final text = '${'a' * 390} ${'b' * 30} ${'c' * 900}';
+      final chunks = NoteSpelling.chunksOf(text);
+      expect(chunks.first.$1, 0);
+      expect(chunks.last.$2, text.length);
+      for (var i = 1; i < chunks.length; i++) {
+        expect(chunks[i].$1, chunks[i - 1].$2);
+      }
+      expect(chunks[0], (0, 390));
+      expect(text.substring(chunks.last.$1).trim(), 'c' * 900);
+    });
+
+    test('suggestions left out by the checker are fetched on request', () async {
+      final backend = _Lazy();
+      final reader = NoteProofreader(spelling: backend);
+      final issues = await reader.check('Hello wrold', language: 'en');
+      expect(issues.single.suggestionsPending, isTrue);
+      expect(issues.single.suggestions, isEmpty);
+      expect(backend.asked, isEmpty);
+      expect(await reader.suggest('wrold', 'en'), ['world']);
+      expect(backend.asked, ['wrold']);
+    });
   });
 
   group('proofreader', () {
@@ -204,6 +282,25 @@ void main() {
         expect([for (final i in skipped) i.text], ['the the']);
       },
     );
+
+    test('a long note reports its progress as it goes', () async {
+      final backend = _Slow();
+      final reader = NoteProofreader(spelling: backend);
+      final text = List.generate(30, (i) => 'line $i wrold').join('\n');
+      final progress = <int>[];
+      final issues = await reader.check(
+        text,
+        language: 'en',
+        onProgress: (found, checkedTo) {
+          progress.add(checkedTo);
+          for (final issue in found) {
+            expect(issue.end, lessThanOrEqualTo(checkedTo));
+          }
+        },
+      );
+      expect(progress, isNotEmpty);
+      expect(issues.length, 30);
+    });
 
     test('each paragraph is checked once until it changes', () async {
       final backend = _Dictionary({});

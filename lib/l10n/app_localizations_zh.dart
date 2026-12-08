@@ -19192,6 +19192,35 @@ class LZh extends L {
   String get groceriesBudgetInvalidAmount => '请输入大于零的金额。';
 
   @override
+  String get groceriesBudgetModePot => '按存钱罐收入';
+
+  @override
+  String get groceriesBudgetModeFixed => '固定金额';
+
+  @override
+  String get groceriesBudgetFromPotHint => '每月存入存钱罐的钱会平均分到 4 周；每周存入的钱直接作为当周预算。';
+
+  @override
+  String groceriesBudgetIncomeMonthly(String amount) {
+    return '每月存入 $amount，分到 4 周';
+  }
+
+  @override
+  String groceriesBudgetIncomeWeekly(String amount) {
+    return '每周存入 $amount';
+  }
+
+  @override
+  String get groceriesBudgetNoIncome =>
+      '这个存钱罐还没有定期存入的钱。请在财务中添加固定分配或定期收入，或改用固定金额。';
+
+  @override
+  String get groceriesBudgetPercentIgnored => '按百分比的分配不计入，因为其金额无法提前确定。';
+
+  @override
+  String get groceriesBudgetShortPot => '存钱罐';
+
+  @override
   String get mlTabCreatureLab => '生物实验室';
 
   @override

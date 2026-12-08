@@ -21,6 +21,46 @@ String _euroCents(int cents) {
 FinanceRepository? groceryFinanceOf(BuildContext context) =>
     context.dependOnInheritedWidgetOfExactType<FinanceScope>()?.repository;
 
+/// Streams what flows into [potId] on a schedule, from Finance's recurring
+/// and distribution rules.
+class PotIncomeBuilder extends StatelessWidget {
+  const PotIncomeBuilder({
+    super.key,
+    required this.finance,
+    required this.potId,
+    required this.builder,
+  });
+
+  final FinanceRepository finance;
+  final int potId;
+
+  /// Gets null until both rule lists have loaded.
+  final Widget Function(BuildContext context, PotIncome? income) builder;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<List<RecurringRule>>(
+    stream: finance.watchRecurring(),
+    builder: (context, rec) => StreamBuilder<List<AllocationRule>>(
+      stream: finance.watchAllocationRules(),
+      builder: (context, alloc) => builder(
+        context,
+        rec.hasData && alloc.hasData
+            ? potIncome(potId, rec.data!, alloc.data!)
+            : null,
+      ),
+    ),
+  );
+}
+
+/// One line per kind of money going into the pot, e.g. "€400.00 per month
+/// in, split over 4 weeks".
+List<String> potIncomeLines(L t, PotIncome income) => [
+  if (income.monthlyInCents > 0)
+    t.groceriesBudgetIncomeMonthly(_euroCents(income.monthlyInCents)),
+  if (income.weeklyInCents > 0)
+    t.groceriesBudgetIncomeWeekly(_euroCents(income.weeklyInCents)),
+];
+
 /// "€80.00 per week" / "per month".
 String groceryBudgetLabel(L t, GroceryBudget budget) {
   final amount = _euroCents(budget.budgetCents);
@@ -47,10 +87,16 @@ Future<void> showGroceryBudgetDialog(
   GroceryBudget? current,
 }) async {
   final pots = await finance.allPots();
+  final recurring = await finance.watchRecurring().first;
+  final allocations = await finance.watchAllocationRules().first;
   if (!context.mounted) return;
   final result = await showDialog<_BudgetDialogResult>(
     context: context,
-    builder: (_) => _BudgetDialog(pots: pots, current: current),
+    builder: (_) => _BudgetDialog(
+      pots: pots,
+      current: current,
+      incomeOf: (potId) => potIncome(potId, recurring, allocations),
+    ),
   );
   if (result == null) return;
   await repo.setBudget(listId, result.budget);
@@ -62,10 +108,15 @@ class _BudgetDialogResult {
 }
 
 class _BudgetDialog extends StatefulWidget {
-  const _BudgetDialog({required this.pots, this.current});
+  const _BudgetDialog({
+    required this.pots,
+    required this.incomeOf,
+    this.current,
+  });
 
   final List<Pot> pots;
   final GroceryBudget? current;
+  final PotIncome Function(int potId) incomeOf;
 
   @override
   State<_BudgetDialog> createState() => _BudgetDialogState();
@@ -75,10 +126,11 @@ class _BudgetDialogState extends State<_BudgetDialog> {
   late int? _potId = widget.pots.any((p) => p.id == widget.current?.potId)
       ? widget.current!.potId
       : (widget.pots.isEmpty ? null : widget.pots.first.id);
+  late bool _fromPot = widget.current?.fromPotIncome ?? true;
   late GroceryBudgetPeriod _period =
       widget.current?.period ?? GroceryBudgetPeriod.week;
   late final TextEditingController _amount = TextEditingController(
-    text: widget.current == null
+    text: widget.current == null || widget.current!.fromPotIncome
         ? ''
         : (widget.current!.budgetCents / 100).toStringAsFixed(2),
   );
@@ -91,6 +143,13 @@ class _BudgetDialogState extends State<_BudgetDialog> {
   }
 
   void _save() {
+    if (_fromPot) {
+      Navigator.pop(
+        context,
+        _BudgetDialogResult(GroceryBudget.fromPot(_potId!)),
+      );
+      return;
+    }
     final cents = parseEuroCents(_amount.text);
     if (cents == null) {
       setState(() => _error = L.of(context).groceriesBudgetInvalidAmount);
@@ -111,22 +170,21 @@ class _BudgetDialogState extends State<_BudgetDialog> {
     final noPots = widget.pots.isEmpty;
 
     InputDecoration field(String label) => InputDecoration(
-          isDense: true,
-          labelText: label,
-          labelStyle: TextStyle(color: luma.textMuted),
-          filled: true,
-          fillColor: luma.background,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: luma.border),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: luma.accent),
-          ),
-        );
+      isDense: true,
+      labelText: label,
+      labelStyle: TextStyle(color: luma.textMuted),
+      filled: true,
+      fillColor: luma.background,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: luma.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: luma.accent),
+      ),
+    );
 
     return AlertDialog(
       backgroundColor: luma.surface,
@@ -184,39 +242,63 @@ class _BudgetDialogState extends State<_BudgetDialog> {
                     onChanged: (v) => setState(() => _potId = v),
                   ),
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: _amount,
-                    autofocus: widget.current == null,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    style: TextStyle(color: luma.textPrimary),
-                    decoration: field(t.groceriesBudgetAmount).copyWith(
-                      prefixText: '€ ',
-                      prefixStyle: TextStyle(color: luma.textSecondary),
-                      errorText: _error,
-                    ),
-                    onChanged: (_) {
-                      if (_error != null) setState(() => _error = null);
-                    },
-                    onSubmitted: (_) => _save(),
-                  ),
-                  const SizedBox(height: 12),
-                  SegmentedButton<GroceryBudgetPeriod>(
+                  SegmentedButton<bool>(
                     segments: [
                       ButtonSegment(
-                        value: GroceryBudgetPeriod.week,
-                        label: Text(t.groceriesBudgetPerWeek),
+                        value: true,
+                        label: Text(t.groceriesBudgetModePot),
                       ),
                       ButtonSegment(
-                        value: GroceryBudgetPeriod.month,
-                        label: Text(t.groceriesBudgetPerMonth),
+                        value: false,
+                        label: Text(t.groceriesBudgetModeFixed),
                       ),
                     ],
-                    selected: {_period},
+                    selected: {_fromPot},
                     showSelectedIcon: false,
-                    onSelectionChanged: (s) =>
-                        setState(() => _period = s.first),
+                    onSelectionChanged: (s) => setState(() {
+                      _fromPot = s.first;
+                      _error = null;
+                    }),
                   ),
+                  const SizedBox(height: 12),
+                  if (_fromPot && _potId != null)
+                    _FromPotPreview(income: widget.incomeOf(_potId!))
+                  else ...[
+                    TextField(
+                      controller: _amount,
+                      autofocus: widget.current != null,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      style: TextStyle(color: luma.textPrimary),
+                      decoration: field(t.groceriesBudgetAmount).copyWith(
+                        prefixText: '€ ',
+                        prefixStyle: TextStyle(color: luma.textSecondary),
+                        errorText: _error,
+                      ),
+                      onChanged: (_) {
+                        if (_error != null) setState(() => _error = null);
+                      },
+                      onSubmitted: (_) => _save(),
+                    ),
+                    const SizedBox(height: 12),
+                    SegmentedButton<GroceryBudgetPeriod>(
+                      segments: [
+                        ButtonSegment(
+                          value: GroceryBudgetPeriod.week,
+                          label: Text(t.groceriesBudgetPerWeek),
+                        ),
+                        ButtonSegment(
+                          value: GroceryBudgetPeriod.month,
+                          label: Text(t.groceriesBudgetPerMonth),
+                        ),
+                      ],
+                      selected: {_period},
+                      showSelectedIcon: false,
+                      onSelectionChanged: (s) =>
+                          setState(() => _period = s.first),
+                    ),
+                  ],
                 ],
               ),
       ),
@@ -247,18 +329,116 @@ class _BudgetDialogState extends State<_BudgetDialog> {
   }
 }
 
-/// The small "€80/wk" badge on an overview list card.
-class GroceryBudgetBadge extends StatelessWidget {
-  const GroceryBudgetBadge({super.key, required this.budget});
+/// What a pot-income budget comes to, shown in the dialog before saving.
+class _FromPotPreview extends StatelessWidget {
+  const _FromPotPreview({required this.income});
 
-  final GroceryBudget budget;
+  final PotIncome income;
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
+    final muted = TextStyle(
+      color: luma.textMuted,
+      fontSize: 12.5,
+      height: 1.35,
+    );
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: luma.background,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: luma.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (income.isEmpty)
+            Text(
+              t.groceriesBudgetNoIncome,
+              style: TextStyle(color: luma.warning, fontSize: 13, height: 1.35),
+            )
+          else ...[
+            Text(
+              t.groceriesBudgetAmountWeek(_euroCents(income.weeklyCents)),
+              style: TextStyle(
+                color: luma.textPrimary,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            for (final line in potIncomeLines(t, income)) ...[
+              const SizedBox(height: 4),
+              Text(
+                line,
+                style: TextStyle(color: luma.textSecondary, fontSize: 13),
+              ),
+            ],
+          ],
+          const SizedBox(height: 8),
+          Text(t.groceriesBudgetFromPotHint, style: muted),
+          if (income.percentRules > 0) ...[
+            const SizedBox(height: 4),
+            Text(t.groceriesBudgetPercentIgnored, style: muted),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The small "€80/wk" badge on an overview list card.
+class GroceryBudgetBadge extends StatelessWidget {
+  const GroceryBudgetBadge({super.key, required this.budget, this.finance});
+
+  final GroceryBudget budget;
+
+  /// Needed to show the amount of a budget that follows the pot's income.
+  final FinanceRepository? finance;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = L.of(context);
+    if (!budget.fromPotIncome) {
+      return _badge(
+        context,
+        groceryBudgetShortLabel(t, budget),
+        groceryBudgetLabel(t, budget),
+      );
+    }
+    final finance = this.finance;
+    if (finance == null) {
+      return _badge(
+        context,
+        t.groceriesBudgetShortPot,
+        t.groceriesBudgetModePot,
+      );
+    }
+    return PotIncomeBuilder(
+      finance: finance,
+      potId: budget.potId,
+      builder: (context, income) {
+        final resolved = budget.resolve(income);
+        return resolved == null
+            ? _badge(
+                context,
+                t.groceriesBudgetShortPot,
+                t.groceriesBudgetModePot,
+              )
+            : _badge(
+                context,
+                groceryBudgetShortLabel(t, resolved),
+                groceryBudgetLabel(t, resolved),
+              );
+      },
+    );
+  }
+
+  Widget _badge(BuildContext context, String label, String tooltip) {
+    final luma = context.luma;
     return Tooltip(
-      message: groceryBudgetLabel(t, budget),
+      message: tooltip,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
         decoration: ShapeDecoration(
@@ -271,7 +451,7 @@ class GroceryBudgetBadge extends StatelessWidget {
             Icon(Icons.savings_rounded, size: 13, color: luma.accent),
             const SizedBox(width: 5),
             Text(
-              groceryBudgetShortLabel(t, budget),
+              label,
               style: TextStyle(
                 color: luma.accent,
                 fontSize: 11.5,
@@ -310,45 +490,78 @@ class GroceryBudgetCard extends StatelessWidget {
     return StreamBuilder<GroceryBudget?>(
       stream: repo.watchBudget(listId),
       builder: (context, snap) {
-        final budget = snap.data;
-        if (budget == null) return _LinkPrompt(onTap: () => _edit(context, null));
-        return StreamBuilder<List<Pot>>(
-          stream: finance.watchPots(),
-          builder: (context, potsSnap) => StreamBuilder<List<FinanceTransaction>>(
-            stream: finance.watchTransactions(),
-            builder: (context, txSnap) {
-              if (!potsSnap.hasData || !txSnap.hasData) {
-                return const SizedBox.shrink();
-              }
-              final pot = potsSnap.data!
-                  .where((p) => p.id == budget.potId)
-                  .firstOrNull;
-              final txns = txSnap.data!;
-              final status = GroceryBudgetStatus(
-                budgetCents: budget.budgetCents,
-                spentCents: potSpentInPeriod(
-                  txns,
-                  budget.potId,
-                  budget.period,
-                  DateTime.now(),
-                ),
-                listCents: listCents,
-                potBalanceCents:
-                    computeBalances(txns).balanceForPot(budget.potId),
-              );
-              return _BudgetPanel(
-                budget: budget,
-                pot: pot,
-                status: status,
-                onEdit: () => _edit(context, budget),
-                onBook: pot == null || listCents <= 0
-                    ? null
-                    : () => _book(context, pot),
-              );
-            },
-          ),
+        final stored = snap.data;
+        if (stored == null) {
+          return _LinkPrompt(onTap: () => _edit(context, null));
+        }
+        if (!stored.fromPotIncome) {
+          return _panelFor(context, stored, stored, null);
+        }
+        return PotIncomeBuilder(
+          finance: finance,
+          potId: stored.potId,
+          builder: (context, income) => income == null
+              ? const SizedBox.shrink()
+              : _panelFor(context, stored, stored.resolve(income), income),
         );
       },
+    );
+  }
+
+  /// [budget] is what applies this period, null when [stored] follows a pot
+  /// that nothing flows into; [income] is set for a pot-income budget.
+  Widget _panelFor(
+    BuildContext context,
+    GroceryBudget stored,
+    GroceryBudget? budget,
+    PotIncome? income,
+  ) {
+    return StreamBuilder<List<Pot>>(
+      stream: finance.watchPots(),
+      builder: (context, potsSnap) => StreamBuilder<List<FinanceTransaction>>(
+        stream: finance.watchTransactions(),
+        builder: (context, txSnap) {
+          if (!potsSnap.hasData || !txSnap.hasData) {
+            return const SizedBox.shrink();
+          }
+          final pot = potsSnap.data!
+              .where((p) => p.id == stored.potId)
+              .firstOrNull;
+          final txns = txSnap.data!;
+          if (budget == null) {
+            return _NoIncomePanel(
+              pot: pot,
+              potBalanceCents: computeBalances(
+                txns,
+              ).balanceForPot(stored.potId),
+              onEdit: () => _edit(context, stored),
+            );
+          }
+          final status = GroceryBudgetStatus(
+            budgetCents: budget.budgetCents,
+            spentCents: potSpentInPeriod(
+              txns,
+              budget.potId,
+              budget.period,
+              DateTime.now(),
+            ),
+            listCents: listCents,
+            potBalanceCents: computeBalances(txns).balanceForPot(budget.potId),
+          );
+          return _BudgetPanel(
+            budget: budget,
+            pot: pot,
+            status: status,
+            incomeLines: income == null
+                ? const []
+                : potIncomeLines(L.of(context), income),
+            onEdit: () => _edit(context, stored),
+            onBook: pot == null || listCents <= 0
+                ? null
+                : () => _book(context, pot),
+          );
+        },
+      ),
     );
   }
 
@@ -397,8 +610,9 @@ class GroceryBudgetCard extends StatelessWidget {
     );
     if (ok != true) return;
     final categories = await finance.allCategories();
-    final groceries =
-        categories.where((c) => c.name == 'Groceries').firstOrNull;
+    final groceries = categories
+        .where((c) => c.name == 'Groceries')
+        .firstOrNull;
     await finance.addTransaction(
       kind: TxnKind.expense,
       amountCents: listCents,
@@ -458,11 +672,15 @@ class _BudgetPanel extends StatelessWidget {
     required this.status,
     required this.onEdit,
     required this.onBook,
+    this.incomeLines = const [],
   });
 
   final GroceryBudget budget;
   final Pot? pot;
   final GroceryBudgetStatus status;
+
+  /// Where a pot-income budget comes from; empty for a typed amount.
+  final List<String> incomeLines;
   final VoidCallback onEdit;
   final VoidCallback? onBook;
 
@@ -477,31 +695,37 @@ class _BudgetPanel extends StatelessWidget {
 
     final budgetCents = status.budgetCents <= 0 ? 1 : status.budgetCents;
     final spentShare = (status.spentCents / budgetCents).clamp(0.0, 1.0);
-    final listShare =
-        (status.listCents / budgetCents).clamp(0.0, 1.0 - spentShare);
+    final listShare = (status.listCents / budgetCents).clamp(
+      0.0,
+      1.0 - spentShare,
+    );
 
-    Widget line(String label, String value, {Color? color, bool bold = false}) =>
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(color: luma.textSecondary, fontSize: 13),
-                ),
-              ),
-              Text(
-                value,
-                style: TextStyle(
-                  color: color ?? luma.textPrimary,
-                  fontSize: 13,
-                  fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-                ),
-              ),
-            ],
+    Widget line(
+      String label,
+      String value, {
+      Color? color,
+      bool bold = false,
+    }) => Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(color: luma.textSecondary, fontSize: 13),
+            ),
           ),
-        );
+          Text(
+            value,
+            style: TextStyle(
+              color: color ?? luma.textPrimary,
+              fontSize: 13,
+              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
 
     return LumaCard(
       child: Column(
@@ -546,6 +770,11 @@ class _BudgetPanel extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
+                    for (final line in incomeLines)
+                      Text(
+                        line,
+                        style: TextStyle(color: luma.textMuted, fontSize: 12),
+                      ),
                   ],
                 ),
               ),
@@ -581,8 +810,9 @@ class _BudgetPanel extends StatelessWidget {
                         SizedBox(
                           width: c.maxWidth * listShare,
                           child: ColoredBox(
-                            color: (over ? luma.danger : potColor)
-                                .withValues(alpha: 0.45),
+                            color: (over ? luma.danger : potColor).withValues(
+                              alpha: 0.45,
+                            ),
                           ),
                         ),
                       ],
@@ -616,9 +846,7 @@ class _BudgetPanel extends StatelessWidget {
                     _euroCents(status.potBalanceCents),
                   ),
                   style: TextStyle(
-                    color: status.potCoversList
-                        ? luma.textMuted
-                        : luma.warning,
+                    color: status.potCoversList ? luma.textMuted : luma.warning,
                     fontSize: 12.5,
                   ),
                 ),
@@ -630,6 +858,74 @@ class _BudgetPanel extends StatelessWidget {
               ],
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A pot-income budget whose pot gets nothing on a schedule: says so and
+/// points at the settings.
+class _NoIncomePanel extends StatelessWidget {
+  const _NoIncomePanel({
+    required this.pot,
+    required this.potBalanceCents,
+    required this.onEdit,
+  });
+
+  final Pot? pot;
+  final int potBalanceCents;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final pot = this.pot;
+    return LumaCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LumaIconBadge(
+            icon: pot == null
+                ? Icons.link_off_rounded
+                : materialIcon(pot.iconCodepoint),
+            color: pot == null ? luma.textMuted : Color(pot.colorValue),
+            size: 38,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  pot == null
+                      ? t.groceriesBudgetPotMissing
+                      : t.groceriesBudgetNoIncome,
+                  style: TextStyle(
+                    color: luma.warning,
+                    fontSize: 13,
+                    height: 1.35,
+                  ),
+                ),
+                if (pot != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    t.groceriesBudgetInPot(
+                      pot.name,
+                      _euroCents(potBalanceCents),
+                    ),
+                    style: TextStyle(color: luma.textMuted, fontSize: 12.5),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: t.groceriesBudgetDialogTitle,
+            icon: Icon(Icons.tune_rounded, color: luma.textMuted, size: 20),
+            onPressed: onEdit,
+          ),
         ],
       ),
     );

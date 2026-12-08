@@ -21,7 +21,11 @@ import 'benchmark_generate.dart';
 
 /// The most follow-up requests one attempt makes before giving up and
 /// letting the run end truncated (or start a compact retry).
-const kAzureMaxContinuations = 5;
+const kBenchmarkMaxContinuations = 5;
+
+/// [kBenchmarkMaxContinuations] for an Azure deployment, whose per-minute
+/// quota caps each request well below what a full page needs.
+const kAzureMaxContinuations = 12;
 
 /// A follow-up that adds less than this many characters made no progress
 /// (it thought its budget away, or repeated itself), so the chain stops.
@@ -773,7 +777,7 @@ Future<T> runBenchmarkContinuations<T>(
   FutureOr<AzureContinuationPlan?> Function(String reasoning)? handoff,
   void Function(T result, int number)? onFailed,
   AzureContinuationPlan? resume,
-  int maxContinuations = kAzureMaxContinuations,
+  int maxContinuations = kBenchmarkMaxContinuations,
 }) async {
   var first = 1;
   var handoffs = 0;

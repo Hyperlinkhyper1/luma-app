@@ -1,4 +1,4 @@
-﻿import 'package:drift/drift.dart';
+import 'package:drift/drift.dart';
 
 import '../../../../storage/storage_guard.dart';
 import 'data/groceries_database.dart';
@@ -95,23 +95,25 @@ class GroceriesRepository {
       readsFrom: {_db.groceryLists, _db.groceryListItems},
     );
     return query.watch().map(
-          (rows) => rows
-              .map((row) => GroceryListRecord(
-                    id: row.read<int>('id'),
-                    name: row.read<String>('name'),
-                    createdAt: row.read<DateTime>('created_at'),
-                    updatedAt: row.read<DateTime>('updated_at'),
-                    itemCount: row.read<int>('item_count'),
-                    total: row.read<double>('total'),
-                    markets: _splitMarkets(row.readNullable<String>('markets')),
-                    budget: GroceryBudget.fromColumns(
-                      row.readNullable<int>('pot_id'),
-                      row.readNullable<int>('budget_cents'),
-                      row.readNullable<String>('budget_period'),
-                    ),
-                  ))
-              .toList(growable: false),
-        );
+      (rows) => rows
+          .map(
+            (row) => GroceryListRecord(
+              id: row.read<int>('id'),
+              name: row.read<String>('name'),
+              createdAt: row.read<DateTime>('created_at'),
+              updatedAt: row.read<DateTime>('updated_at'),
+              itemCount: row.read<int>('item_count'),
+              total: row.read<double>('total'),
+              markets: _splitMarkets(row.readNullable<String>('markets')),
+              budget: GroceryBudget.fromColumns(
+                row.readNullable<int>('pot_id'),
+                row.readNullable<int>('budget_cents'),
+                row.readNullable<String>('budget_period'),
+              ),
+            ),
+          )
+          .toList(growable: false),
+    );
   }
 
   /// Streams just the list's name, for a detail page's title bar (stays
@@ -125,14 +127,14 @@ class GroceriesRepository {
   Stream<GroceryBudget?> watchBudget(int id) {
     final query = _db.select(_db.groceryLists)..where((t) => t.id.equals(id));
     return query.watchSingleOrNull().map(
-          (row) => row == null
-              ? null
-              : GroceryBudget.fromColumns(
-                  row.potId,
-                  row.budgetCents,
-                  row.budgetPeriod,
-                ),
-        );
+      (row) => row == null
+          ? null
+          : GroceryBudget.fromColumns(
+              row.potId,
+              row.budgetCents,
+              row.budgetPeriod,
+            ),
+    );
   }
 
   /// Links the list to a Finance pot with a budget per period, or unlinks
@@ -142,16 +144,16 @@ class GroceriesRepository {
       GroceryListsCompanion(
         potId: Value(budget?.potId),
         budgetCents: Value(budget?.budgetCents),
-        budgetPeriod: Value(budget?.period.name),
+        budgetPeriod: Value(budget?.periodColumn),
         updatedAt: Value(DateTime.now()),
       ),
     );
   }
 
   Future<int> createList(String name) async {
-    final id = await _db.into(_db.groceryLists).insert(
-          GroceryListsCompanion.insert(name: name),
-        );
+    final id = await _db
+        .into(_db.groceryLists)
+        .insert(GroceryListsCompanion.insert(name: name));
     StorageGuard.instance.scheduleRefresh();
     return id;
   }
@@ -167,7 +169,9 @@ class GroceriesRepository {
 
   Future<void> deleteList(int id) async {
     // No DB-level cascade â€” remove the list's items first.
-    await (_db.delete(_db.groceryListItems)..where((t) => t.listId.equals(id))).go();
+    await (_db.delete(
+      _db.groceryListItems,
+    )..where((t) => t.listId.equals(id))).go();
     await (_db.delete(_db.groceryLists)..where((t) => t.id.equals(id))).go();
   }
 
@@ -178,13 +182,18 @@ class GroceriesRepository {
       ..where((t) => t.listId.equals(listId))
       ..orderBy([(t) => OrderingTerm.asc(t.addedAt)]);
     return query.watch().map(
-          (rows) => rows.map(_toItemRecord).toList(growable: false),
-        );
+      (rows) => rows.map(_toItemRecord).toList(growable: false),
+    );
   }
 
-  Future<void> addProduct(int listId, RemoteProduct product,
-      {int quantity = 1}) async {
-    await _db.into(_db.groceryListItems).insert(
+  Future<void> addProduct(
+    int listId,
+    RemoteProduct product, {
+    int quantity = 1,
+  }) async {
+    await _db
+        .into(_db.groceryListItems)
+        .insert(
           GroceryListItemsCompanion.insert(
             listId: listId,
             productId: Value(product.id),
@@ -213,7 +222,9 @@ class GroceriesRepository {
   }
 
   Future<void> removeItem(GroceryListItemRecord item) async {
-    await (_db.delete(_db.groceryListItems)..where((t) => t.id.equals(item.id))).go();
+    await (_db.delete(
+      _db.groceryListItems,
+    )..where((t) => t.id.equals(item.id))).go();
     await _touchList(item.listId);
   }
 

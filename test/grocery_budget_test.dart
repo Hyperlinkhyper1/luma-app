@@ -99,6 +99,66 @@ void main() {
     expect(GroceryBudget.fromColumns(1, 8000, 'year'), isNull);
   });
 
+  group("budget from the pot's income", () {
+    test('a monthly amount is split over four weeks', () {
+      final income = potIncome(3, const [], [
+        _alloc(1, 3, 40000, Cadence.monthly),
+        _alloc(2, 4, 99900, Cadence.monthly),
+      ]);
+      expect(income.monthlyInCents, 40000);
+      expect(income.weeklyCents, 10000);
+    });
+
+    test("a weekly amount is the week's budget as it is", () {
+      final income = potIncome(
+        3,
+        [_rule(1, 3, 7500, Cadence.weekly)],
+        const [],
+      );
+      expect(income.weeklyCents, 7500);
+    });
+
+    test('weekly and monthly add up; paused, expense and percent rules do not',
+        () {
+      final income = potIncome(
+        3,
+        [
+          _rule(1, 3, 2000, Cadence.weekly),
+          _rule(2, 3, 5000, Cadence.weekly, active: false),
+          _rule(3, 3, 9000, Cadence.monthly, kind: TxnKind.expense),
+        ],
+        [
+          _alloc(1, 3, 20000, Cadence.monthly),
+          _alloc(2, 3, 0, Cadence.monthly, percentBps: 1000),
+        ],
+      );
+      expect(income.weeklyCents, 2000 + 5000);
+      expect(income.percentRules, 1);
+    });
+
+    test('resolves to a weekly budget, or none without income', () {
+      const budget = GroceryBudget.fromPot(3);
+      final resolved = budget.resolve(
+        const PotIncome(weeklyInCents: 0, monthlyInCents: 40000, percentRules: 0),
+      );
+      expect(resolved?.budgetCents, 10000);
+      expect(resolved?.period, GroceryBudgetPeriod.week);
+      expect(
+        budget.resolve(
+          const PotIncome(weeklyInCents: 0, monthlyInCents: 0, percentRules: 2),
+        ),
+        isNull,
+      );
+    });
+
+    test('is stored as the pot period', () {
+      expect(const GroceryBudget.fromPot(3).periodColumn, 'pot');
+      final read = GroceryBudget.fromColumns(3, 0, 'pot');
+      expect(read?.fromPotIncome, isTrue);
+      expect(read?.potId, 3);
+    });
+  });
+
   group('repository', () {
     test('links, reads back and unlinks a budget', () async {
       final db = GroceriesDatabase(NativeDatabase.memory());
@@ -127,6 +187,19 @@ void main() {
 
       await repo.setBudget(id, null);
       expect(await repo.watchBudget(id).first, isNull);
+    });
+
+    test('stores a budget that follows the pot', () async {
+      final db = GroceriesDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final repo = GroceriesRepository(db);
+      final id = await db
+          .into(db.groceryLists)
+          .insert(GroceryListsCompanion.insert(name: 'Weekly'));
+      await repo.setBudget(id, const GroceryBudget.fromPot(5));
+      final budget = await repo.watchBudget(id).first;
+      expect(budget?.fromPotIncome, isTrue);
+      expect(budget?.potId, 5);
     });
 
     test('a version 1 database gains the budget columns', () async {
@@ -271,6 +344,57 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
+  testWidgets('a pot-income budget shows the monthly income split per week', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final now = DateTime.now();
+    final finance = _FakeFinance(
+      pots: [
+        Pot(
+          id: 3,
+          name: 'Boodschappen',
+          colorValue: 0xFF57D9A3,
+          iconCodepoint: Icons.shopping_cart_rounded.codePoint,
+          sortOrder: 0,
+        ),
+      ],
+      txns: [_txn(1, TxnKind.allocation, 40000, now, potId: 3)],
+      allocations: [_alloc(1, 3, 40000, Cadence.monthly)],
+    );
+    await tester.pumpWidget(
+      _app(
+        FinanceScope(
+          repository: finance,
+          child: SingleChildScrollView(
+            child: GroceryBudgetCard(
+              listId: 1,
+              listName: 'Weekly',
+              listCents: 4200,
+              repo: _FakeGroceries(budget: const GroceryBudget.fromPot(3)),
+              finance: finance,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('€100.00 per week'), findsOneWidget);
+    expect(
+      find.text('€400.00 per month in, split over 4 weeks'),
+      findsOneWidget,
+    );
+    expect(find.text('€58.00'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
   testWidgets('without a link the card offers to link a pot', (tester) async {
     final finance = _FakeFinance(pots: const [], txns: const []);
     await tester.pumpWidget(
@@ -319,6 +443,43 @@ FinanceTransaction _txn(
   createdAt: date,
 );
 
+AllocationRule _alloc(
+  int id,
+  int potId,
+  int cents,
+  Cadence cadence, {
+  int percentBps = 0,
+}) => AllocationRule(
+  id: id,
+  potId: potId,
+  mode: percentBps > 0 ? AllocMode.percent : AllocMode.fixed,
+  valueCents: cents,
+  percentBps: percentBps,
+  cadence: cadence,
+  nextDue: DateTime(2026, 12, 1),
+  active: true,
+);
+
+RecurringRule _rule(
+  int id,
+  int potId,
+  int cents,
+  Cadence cadence, {
+  TxnKind kind = TxnKind.income,
+  bool active = true,
+}) => RecurringRule(
+  id: id,
+  name: 'Rule $id',
+  kind: kind,
+  amountCents: cents,
+  cadence: cadence,
+  nextDue: DateTime(2026, 12, 1),
+  potId: potId,
+  active: active,
+  isBill: false,
+  reminderDaysBefore: 7,
+);
+
 class _FakeGroceries implements GroceriesRepository {
   _FakeGroceries({this.lists = const [], this.budget});
 
@@ -344,10 +505,22 @@ class _Added {
 }
 
 class _FakeFinance implements FinanceRepository {
-  _FakeFinance({required this.pots, required this.txns});
+  _FakeFinance({
+    required this.pots,
+    required this.txns,
+    this.allocations = const [],
+  });
 
   final List<Pot> pots;
   final List<FinanceTransaction> txns;
+  final List<AllocationRule> allocations;
+
+  @override
+  Stream<List<RecurringRule>> watchRecurring() => Stream.value(const []);
+
+  @override
+  Stream<List<AllocationRule>> watchAllocationRules() =>
+      Stream.value(allocations);
   final added = <_Added>[];
 
   @override

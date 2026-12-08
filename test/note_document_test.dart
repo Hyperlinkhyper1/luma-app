@@ -10,6 +10,74 @@ import 'package:luma/features/notes/notes_repository.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  group('pasted HTML line breaks', () {
+    test('paragraphs run together get their breaks back', () {
+      expect(
+        NoteDocument.restoreBreaks(
+          [
+            {'insert': 'Hello '},
+            {
+              'insert': 'world',
+              'attributes': {'bold': true},
+            },
+            {'insert': 'Second\n'},
+          ],
+          'Hello world\r\n\r\nSecond',
+        ),
+        [
+          {'insert': 'Hello '},
+          {
+            'insert': 'world',
+            'attributes': {'bold': true},
+          },
+          {'insert': '\n'},
+          {'insert': 'Second\n'},
+        ],
+      );
+    });
+
+    test('a break inside one op splits it, a space becomes the break', () {
+      expect(
+        NoteDocument.restoreBreaks(
+          [
+            {'insert': 'One Two'},
+            {'insert': 'Three\n'},
+          ],
+          'One\nTwo\n\nThree',
+        ),
+        [
+          {'insert': 'One'},
+          {'insert': '\n'},
+          {'insert': 'Two'},
+          {'insert': '\n'},
+          {'insert': 'Three\n'},
+        ],
+      );
+    });
+
+    test('breaks the conversion kept are left alone', () {
+      const ops = [
+        {'insert': 'Title'},
+        {
+          'insert': '\n',
+          'attributes': {'header': 1},
+        },
+        {'insert': 'a\tb\n'},
+      ];
+      expect(NoteDocument.restoreBreaks(ops, 'Title\na\tb'), same(ops));
+    });
+
+    test('texts that do not line up are not touched', () {
+      const ops = [
+        {'insert': 'Item oneItem two\n'},
+      ];
+      expect(
+        NoteDocument.restoreBreaks(ops, '•\tItem one\n•\tItem two'),
+        same(ops),
+      );
+    });
+  });
+
   final formatted = <Map<String, Object?>>[
     {'insert': 'Groceries'},
     {

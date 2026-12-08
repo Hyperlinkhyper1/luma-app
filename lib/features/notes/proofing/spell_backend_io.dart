@@ -27,6 +27,11 @@ class WindowsSpellBackend implements SpellBackend {
   bool _failed = false;
   final Map<String, ISpellChecker?> _checkers = {};
 
+  /// Suggestions already looked up, by language and word. Each lookup is a
+  /// slow blocking call, so a word is only ever asked about once.
+  final Map<String, List<String>> _suggestions = {};
+  static const _suggestionLimit = 2000;
+
   static const _regions = {
     'en': ['en-US', 'en-GB', 'en-AU', 'en-CA', 'en-IN'],
     'nl': ['nl-NL', 'nl-BE'],
@@ -119,16 +124,14 @@ class WindowsSpellBackend implements SpellBackend {
         final length = error.length;
         if (start + length > text.length) continue;
         final action = error.correctiveAction;
-        final List<String> suggestions;
+        final List<String>? suggestions;
         if (action == CORRECTIVE_ACTION_REPLACE) {
           final replacement = error.replacement;
           suggestions = [replacement.toDartString()];
           CoTaskMemFree(replacement.cast());
         } else if (action == CORRECTIVE_ACTION_GET_SUGGESTIONS) {
-          suggestions = _suggest(
-            checker,
-            text.substring(start, start + length),
-          );
+          suggestions =
+              _suggestions['$language\u0000${text.substring(start, start + length)}'];
         } else {
           suggestions = const [];
         }
@@ -143,6 +146,18 @@ class WindowsSpellBackend implements SpellBackend {
       free(pText);
     }
     return hits;
+  }
+
+  @override
+  Future<List<String>> suggest(String word, String language) async {
+    final key = '$language\u0000$word';
+    final known = _suggestions[key];
+    if (known != null) return known;
+    final checker = _checker(language);
+    if (checker == null) return const [];
+    final found = _suggest(checker, word);
+    if (_suggestions.length >= _suggestionLimit) _suggestions.clear();
+    return _suggestions[key] = found;
   }
 
   static List<String> _suggest(ISpellChecker checker, String word) {
@@ -177,6 +192,7 @@ class WindowsSpellBackend implements SpellBackend {
   @override
   void dispose() {
     _checkers.clear();
+    _suggestions.clear();
     _factory = null;
   }
 }
@@ -211,6 +227,13 @@ class SystemSpellBackend implements SpellBackend {
     } on MissingPluginException {
       return null;
     }
+  }
+
+  @override
+  Future<List<String>> suggest(String word, String language) async {
+    final hits = await check(word, language);
+    if (hits == null || hits.isEmpty) return const [];
+    return hits.first.suggestions ?? const [];
   }
 
   @override

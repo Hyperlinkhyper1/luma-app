@@ -12389,6 +12389,28 @@
     }
   },
   "groceriesBudgetInvalidAmount": "Enter an amount above zero.",
+  "groceriesBudgetModePot": "From the pot's income",
+  "groceriesBudgetModeFixed": "Fixed amount",
+  "groceriesBudgetFromPotHint": "Money that goes into the pot every month is split over 4 weeks. Money that goes in every week is the week's budget as it is.",
+  "groceriesBudgetIncomeMonthly": "{amount} per month in, split over 4 weeks",
+  "@groceriesBudgetIncomeMonthly": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groceriesBudgetIncomeWeekly": "{amount} per week in",
+  "@groceriesBudgetIncomeWeekly": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groceriesBudgetNoIncome": "Nothing goes into this pot on a schedule yet. Add a fixed distribution or recurring income to it in Finance, or use a fixed amount.",
+  "groceriesBudgetPercentIgnored": "Percentage distributions aren't counted, because their amount isn't known in advance.",
+  "groceriesBudgetShortPot": "Pot",
   "mlTabCreatureLab": "Creature Lab",
   "mlTabHowItWorks": "How it works",
   "mlSubtitle": "Draw a body, let evolution find the movement.",

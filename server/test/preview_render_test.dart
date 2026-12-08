@@ -80,6 +80,19 @@ void main() {
   Future<void> settle() =>
       Future<void>.delayed(const Duration(milliseconds: 60));
 
+  /// Waits for [done], for steps that go through real disk I/O and so can
+  /// outlast [settle] on a slow machine.
+  Future<void> until(bool Function() done,
+      {Duration timeout = const Duration(seconds: 10)}) async {
+    final deadline = DateTime.now().add(timeout);
+    while (!done()) {
+      if (DateTime.now().isAfter(deadline)) {
+        fail('Timed out after $timeout waiting for the service.');
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+  }
+
   List<String> idsOf(List<String> args) =>
       args[args.indexOf('--ids') + 1].split(',');
 
@@ -420,7 +433,8 @@ void main() {
       first.line('START pagoda_lacks');
       first.line('OK   pagoda_lacks');
       await first.exit(0);
-      await settle();
+      await until(() => launches.length == 2);
+      await until(() => s.status.running);
       expect(launches, hasLength(2));
       expect(idsOf(launches.last), ['pagoda_has']);
       expect(s.status.running, isTrue);

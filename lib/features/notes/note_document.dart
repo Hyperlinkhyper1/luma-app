@@ -380,6 +380,97 @@ abstract final class NoteDocument {
         },
   ];
 
+  /// [ops] converted from pasted HTML with the line breaks put back that the
+  /// conversion lost: it runs `<p>One</p><p>Two</p>` together as `OneTwo`.
+  /// [plain] is the clipboard's plain text of the same copy, which still
+  /// has them. The two are walked side by side; where [plain] breaks the
+  /// line and [ops] does not, a break goes in, one per run of breaks. When
+  /// the texts don't line up (Word's bullet characters, say), [ops] comes
+  /// back as it was.
+  static DeltaOps restoreBreaks(DeltaOps ops, String plain) {
+    final text = plain.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+    final out = <Map<String, Object?>>[];
+    var j = 0;
+    bool isSpace(String c) => c == ' ' || c == '\t' || c == ' ';
+    bool breakAhead() {
+      var k = j;
+      while (k < text.length && isSpace(text[k])) {
+        k++;
+      }
+      return k < text.length && text[k] == '\n';
+    }
+
+    void skipBreaks() {
+      while (j < text.length && (text[j] == '\n' || isSpace(text[j]))) {
+        j++;
+      }
+    }
+
+    void emit(String chunk, Object? attributes) {
+      if (chunk.isEmpty) return;
+      out.add({
+        'insert': chunk,
+        if (attributes is Map && attributes.isNotEmpty)
+          'attributes': Map<String, Object?>.of(attributes.cast()),
+      });
+    }
+
+    var added = false;
+    for (final op in ops) {
+      final insert = op['insert'];
+      if (insert is! String) {
+        out.add(op);
+        continue;
+      }
+      final attributes = op['attributes'];
+      final buffer = StringBuffer();
+      for (var i = 0; i < insert.length; i++) {
+        final c = insert[i];
+        if (c == '\n') {
+          buffer.write(c);
+          if (breakAhead()) skipBreaks();
+          continue;
+        }
+        if (j < text.length && text[j] == c) {
+          buffer.write(c);
+          j++;
+          continue;
+        }
+        if (breakAhead()) {
+          skipBreaks();
+          emit(buffer.toString(), attributes);
+          buffer.clear();
+          out.add({'insert': '\n'});
+          added = true;
+          if (isSpace(c)) continue;
+          if (j < text.length && text[j] == c) {
+            buffer.write(c);
+            j++;
+            continue;
+          }
+          return ops;
+        }
+        if (isSpace(c)) {
+          buffer.write(c);
+          continue;
+        }
+        if (j < text.length && isSpace(text[j])) {
+          while (j < text.length && isSpace(text[j])) {
+            j++;
+          }
+          if (j < text.length && text[j] == c) {
+            buffer.write(c);
+            j++;
+            continue;
+          }
+        }
+        return ops;
+      }
+      emit(buffer.toString(), attributes);
+    }
+    return added ? out : ops;
+  }
+
   static NoteEmbed? _embedOf(Object? op) =>
       op is Map ? NoteEmbed.tryParse(op['insert'], op['attributes']) : null;
 

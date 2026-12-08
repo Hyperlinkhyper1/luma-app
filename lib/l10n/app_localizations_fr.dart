@@ -20459,6 +20459,37 @@ class LFr extends L {
       'Saisissez un montant supérieur à zéro.';
 
   @override
+  String get groceriesBudgetModePot => 'Selon les revenus de l\'enveloppe';
+
+  @override
+  String get groceriesBudgetModeFixed => 'Montant fixe';
+
+  @override
+  String get groceriesBudgetFromPotHint =>
+      'L\'argent versé chaque mois dans l\'enveloppe est réparti sur 4 semaines. L\'argent versé chaque semaine constitue tel quel le budget de la semaine.';
+
+  @override
+  String groceriesBudgetIncomeMonthly(String amount) {
+    return '$amount par mois, réparti sur 4 semaines';
+  }
+
+  @override
+  String groceriesBudgetIncomeWeekly(String amount) {
+    return '$amount par semaine';
+  }
+
+  @override
+  String get groceriesBudgetNoIncome =>
+      'Rien n\'est encore versé régulièrement dans cette enveloppe. Ajoutez une répartition fixe ou un revenu récurrent dans Finances, ou utilisez un montant fixe.';
+
+  @override
+  String get groceriesBudgetPercentIgnored =>
+      'Les répartitions en pourcentage ne sont pas comptées, car leur montant n\'est pas connu à l\'avance.';
+
+  @override
+  String get groceriesBudgetShortPot => 'Enveloppe';
+
+  @override
   String get mlTabCreatureLab => 'Laboratoire de créatures';
 
   @override

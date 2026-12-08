@@ -17,7 +17,8 @@ class GroceryLists extends Table {
   /// How much may be spent from that pot per [budgetPeriod], in cents.
   IntColumn get budgetCents => integer().nullable()();
 
-  /// 'week' or 'month'.
+  /// 'week' or 'month', or 'pot' for a weekly budget worked out from the
+  /// money that flows into the pot.
   TextColumn get budgetPeriod => text().nullable()();
 }
 
@@ -48,25 +49,27 @@ class GroceryListItems extends Table {
 @DriftDatabase(tables: [GroceryLists, GroceryListItems])
 class GroceriesDatabase extends _$GroceriesDatabase {
   GroceriesDatabase([QueryExecutor? executor])
-      : super(executor ??
+    : super(
+        executor ??
             driftDatabase(
               name: 'luma_groceries',
               native: DriftNativeOptions(
                 databaseDirectory: getApplicationSupportDirectory,
               ),
-            ));
+            ),
+      );
 
   @override
   int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.addColumn(groceryLists, groceryLists.potId);
-            await m.addColumn(groceryLists, groceryLists.budgetCents);
-            await m.addColumn(groceryLists, groceryLists.budgetPeriod);
-          }
-        },
-      );
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(groceryLists, groceryLists.potId);
+        await m.addColumn(groceryLists, groceryLists.budgetCents);
+        await m.addColumn(groceryLists, groceryLists.budgetPeriod);
+      }
+    },
+  );
 }

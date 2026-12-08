@@ -250,7 +250,9 @@ class BenchmarkGenJob {
         'retryAtMs': retryAtMs,
         'retryReasons': retryReasons,
         'continuations': continuations,
-        'continuationLimit': kAzureMaxContinuations,
+        'continuationLimit': route.upstream == AiUpstream.azure
+            ? kAzureMaxContinuations
+            : kBenchmarkMaxContinuations,
         'continuationCap': continuationCap,
         'thoughtSummaries': thoughtSummaries,
         if (thoughtSummary.isNotEmpty) 'thoughtSummary': thoughtSummary,
@@ -1277,6 +1279,9 @@ extension BenchmarkGenerateApi on Api {
         succeeded: (result) => result.$1 == HttpStatus.ok,
         canContinue: canGo,
         resume: resume,
+        maxContinuations: job.route.upstream == AiUpstream.azure
+            ? kAzureMaxContinuations
+            : kBenchmarkMaxContinuations,
         plan: (written) async {
           await _compactBenchmarkThoughts(job, acc.reasoning, canGo);
           return planNext(written);

@@ -27,14 +27,14 @@ class _GroceriesPageState extends State<GroceriesPage> {
   bool _showSearch = false;
 
   void _openList(int id) => setState(() {
-        _activeListId = id;
-        _showSearch = false;
-      });
+    _activeListId = id;
+    _showSearch = false;
+  });
 
   void _backToLists() => setState(() {
-        _activeListId = null;
-        _showSearch = false;
-      });
+    _activeListId = null;
+    _showSearch = false;
+  });
 
   void _openSearch() => setState(() => _showSearch = true);
 
@@ -64,10 +64,7 @@ class _GroceriesPageState extends State<GroceriesPage> {
     }
 
     if (_showSearch && _activeListId != null) {
-      return ProductSearchPage(
-        listId: _activeListId!,
-        onBack: _backToDetail,
-      );
+      return ProductSearchPage(listId: _activeListId!, onBack: _backToDetail);
     }
 
     if (_activeListId != null) {
@@ -179,11 +176,11 @@ class _GroceriesOverview extends StatelessWidget {
                             itemCount: lists.length + 1,
                             gridDelegate:
                                 SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: columns,
-                              mainAxisSpacing: 14,
-                              crossAxisSpacing: 14,
-                              mainAxisExtent: 172,
-                            ),
+                                  crossAxisCount: columns,
+                                  mainAxisSpacing: 14,
+                                  crossAxisSpacing: 14,
+                                  mainAxisExtent: 172,
+                                ),
                             itemBuilder: (context, i) => i == lists.length
                                 ? _NewListTile(
                                     onTap: () => _createList(context, repo),
@@ -207,7 +204,10 @@ class _GroceriesOverview extends StatelessWidget {
     );
   }
 
-  Future<void> _createList(BuildContext context, GroceriesRepository repo) async {
+  Future<void> _createList(
+    BuildContext context,
+    GroceriesRepository repo,
+  ) async {
     final name = await _promptForName(
       context,
       title: L.of(context).groceriesNewList,
@@ -410,7 +410,11 @@ class _HoverLiftState extends State<_HoverLift> {
 }
 
 class _ListCard extends StatelessWidget {
-  const _ListCard({required this.list, required this.repo, required this.onOpenList});
+  const _ListCard({
+    required this.list,
+    required this.repo,
+    required this.onOpenList,
+  });
 
   final GroceryListRecord list;
   final GroceriesRepository repo;
@@ -444,10 +448,14 @@ class _ListCard extends StatelessWidget {
                   size: 38,
                 ),
                 const Spacer(),
-                if (list.budget != null) GroceryBudgetBadge(budget: list.budget!),
+                if (list.budget != null)
+                  GroceryBudgetBadge(budget: list.budget!, finance: finance),
                 PopupMenuButton<String>(
-                  icon: Icon(Icons.more_horiz_rounded,
-                      size: 20, color: luma.textMuted),
+                  icon: Icon(
+                    Icons.more_horiz_rounded,
+                    size: 20,
+                    color: luma.textMuted,
+                  ),
                   color: luma.surface,
                   onSelected: (v) {
                     switch (v) {
@@ -508,7 +516,9 @@ class _ListCard extends StatelessWidget {
             ),
             const SizedBox(height: 3),
             Text(
-              empty ? t.groceriesEmptyListHint : t.groceriesItemCount(list.itemCount),
+              empty
+                  ? t.groceriesEmptyListHint
+                  : t.groceriesItemCount(list.itemCount),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: luma.textMuted, fontSize: 12.5),
@@ -557,8 +567,10 @@ class _ListCard extends StatelessWidget {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: luma.surface,
-        title: Text(t.groceriesDeleteListTitle(list.name),
-            style: TextStyle(color: luma.textPrimary)),
+        title: Text(
+          t.groceriesDeleteListTitle(list.name),
+          style: TextStyle(color: luma.textPrimary),
+        ),
         content: Text(
           t.groceriesDeleteListBody,
           style: TextStyle(color: luma.textSecondary),
@@ -566,7 +578,10 @@ class _ListCard extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text(t.commonCancel, style: TextStyle(color: luma.textSecondary)),
+            child: Text(
+              t.commonCancel,
+              style: TextStyle(color: luma.textSecondary),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
@@ -632,8 +647,12 @@ class _NewListTile extends StatelessWidget {
 }
 
 PopupMenuItem<String> _menuItem(
-    String value, IconData icon, String label, LumaPalette luma,
-    {bool danger = false}) {
+  String value,
+  IconData icon,
+  String label,
+  LumaPalette luma, {
+  bool danger = false,
+}) {
   return PopupMenuItem<String>(
     value: value,
     child: Row(
@@ -646,8 +665,11 @@ PopupMenuItem<String> _menuItem(
   );
 }
 
-Future<String?> _promptForName(BuildContext context,
-    {required String title, String? initial}) {
+Future<String?> _promptForName(
+  BuildContext context, {
+  required String title,
+  String? initial,
+}) {
   final controller = TextEditingController(text: initial);
   final luma = context.luma;
   final t = L.of(context);
@@ -666,8 +688,10 @@ Future<String?> _promptForName(BuildContext context,
           hintStyle: TextStyle(color: luma.textMuted),
           filled: true,
           fillColor: luma.background,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 12,
+          ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
             borderSide: BorderSide(color: luma.border),
@@ -682,7 +706,10 @@ Future<String?> _promptForName(BuildContext context,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text(t.commonCancel, style: TextStyle(color: luma.textSecondary)),
+          child: Text(
+            t.commonCancel,
+            style: TextStyle(color: luma.textSecondary),
+          ),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, controller.text),

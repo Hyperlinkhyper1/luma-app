@@ -157,9 +157,7 @@ class GroceriesApi extends ChangeNotifier {
         RegExp(r'^10\.').hasMatch(host) ||
         RegExp(r'^192\.168\.').hasMatch(host) ||
         RegExp(r'^172\.(1[6-9]|2\d|3[01])\.').hasMatch(host);
-    return isPrivate
-        ? null
-        : currentL.groceriesApiPlainHttp;
+    return isPrivate ? null : currentL.groceriesApiPlainHttp;
   }
 
   final http.Client _client;

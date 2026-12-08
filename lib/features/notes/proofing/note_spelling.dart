@@ -6,11 +6,14 @@ import 'spell_backend_stub.dart'
 
 /// A misspelling an operating system's spell checker found: where it is in
 /// the text it was given and what it proposes. [repeated] marks a doubled
-/// word the checker wants deleted.
+/// word the checker wants deleted. [suggestions] is null when the checker
+/// has replacements but they were not looked up yet: asking for them costs
+/// far more than the check itself, so [SpellBackend.suggest] fetches them
+/// for the one word someone is looking at.
 typedef SpellHit = ({
   int start,
   int length,
-  List<String> suggestions,
+  List<String>? suggestions,
   bool repeated,
 });
 
@@ -28,6 +31,9 @@ abstract class SpellBackend {
   /// The misspellings in [text], or null when [language] can't be checked.
   Future<List<SpellHit>?> check(String text, String language);
 
+  /// Replacements for one misspelled [word], best first.
+  Future<List<String>> suggest(String word, String language);
+
   void dispose();
 }
 
@@ -42,6 +48,9 @@ class NoSpellBackend implements SpellBackend {
   Future<List<SpellHit>?> check(String text, String language) async => null;
 
   @override
+  Future<List<String>> suggest(String word, String language) async => const [];
+
+  @override
   void dispose() {}
 }
 
@@ -54,6 +63,11 @@ abstract final class NoteSpelling {
   static final _digit = RegExp(r'\d');
   static final _innerCapital = RegExp(r'\p{Ll}\p{Lu}', unicode: true);
   static final _dotted = RegExp(r'\p{L}\.\p{L}', unicode: true);
+
+  /// The most text handed to the platform checker at once. Its call blocks
+  /// the UI thread, so a long pasted paragraph goes in pieces with a frame
+  /// in between.
+  static const chunkLength = 400;
 
   static Future<List<ProofIssue>> check(
     String line,
@@ -77,13 +91,28 @@ abstract final class NoteSpelling {
         ),
       );
     }
-    List<SpellHit>? hits;
-    try {
-      hits = await backend.check(prose, lang);
-    } catch (_) {
-      hits = null;
+    final hits = <SpellHit>[];
+    final chunks = chunksOf(prose);
+    for (var c = 0; c < chunks.length; c++) {
+      final (from, to) = chunks[c];
+      if (c > 0) await Future<void>.delayed(Duration.zero);
+      List<SpellHit>? found;
+      try {
+        found = await backend.check(prose.substring(from, to), lang);
+      } catch (_) {
+        found = null;
+      }
+      if (found == null) break;
+      for (final hit in found) {
+        hits.add((
+          start: hit.start + from,
+          length: hit.length,
+          suggestions: hit.suggestions,
+          repeated: hit.repeated,
+        ));
+      }
     }
-    for (final hit in hits ?? const <SpellHit>[]) {
+    for (final hit in hits) {
       final end = hit.start + hit.length;
       if (hit.start < 0 || end > line.length || hit.length < 1) continue;
       final text = line.substring(hit.start, end);
@@ -97,14 +126,48 @@ abstract final class NoteSpelling {
           suggestions: hit.repeated
               ? const ['']
               : [
-                  for (final s in hit.suggestions.take(5))
+                  for (final s in (hit.suggestions ?? const []).take(5))
                     if (s != text) s,
                 ],
+          suggestionsPending: !hit.repeated && hit.suggestions == null,
         ),
       );
     }
     return issues;
   }
+
+  /// [text] cut into pieces of at most [chunkLength] code units, each ending
+  /// on whitespace so no word is split; a single longer word is its own
+  /// piece.
+  static List<(int, int)> chunksOf(String text) {
+    if (text.length <= chunkLength) return [(0, text.length)];
+    final out = <(int, int)>[];
+    var from = 0;
+    while (from < text.length) {
+      var to = from + chunkLength;
+      if (to >= text.length) {
+        to = text.length;
+      } else {
+        var cut = to;
+        while (cut > from && !_isSpace(text.codeUnitAt(cut))) {
+          cut--;
+        }
+        if (cut > from) {
+          to = cut;
+        } else {
+          while (to < text.length && !_isSpace(text.codeUnitAt(to))) {
+            to++;
+          }
+        }
+      }
+      out.add((from, to));
+      from = to;
+    }
+    return out;
+  }
+
+  static bool _isSpace(int unit) =>
+      unit == 0x20 || unit == 0x09 || unit == 0xA0 || unit == 0x3000;
 
   static bool _worthFlagging(String word) {
     if (word.length < 2) return false;

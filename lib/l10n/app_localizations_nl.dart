@@ -20385,6 +20385,37 @@ class LNl extends L {
   String get groceriesBudgetInvalidAmount => 'Vul een bedrag boven nul in.';
 
   @override
+  String get groceriesBudgetModePot => 'Uit inkomsten van potje';
+
+  @override
+  String get groceriesBudgetModeFixed => 'Vast bedrag';
+
+  @override
+  String get groceriesBudgetFromPotHint =>
+      'Geld dat elke maand in het potje komt, wordt over 4 weken verdeeld. Geld dat elke week binnenkomt, is gewoon het budget van die week.';
+
+  @override
+  String groceriesBudgetIncomeMonthly(String amount) {
+    return '$amount per maand erin, verdeeld over 4 weken';
+  }
+
+  @override
+  String groceriesBudgetIncomeWeekly(String amount) {
+    return '$amount per week erin';
+  }
+
+  @override
+  String get groceriesBudgetNoIncome =>
+      'Er gaat nog niets vast in dit potje. Voeg in Financiën een vaste verdeling of terugkerende inkomsten toe, of kies een vast bedrag.';
+
+  @override
+  String get groceriesBudgetPercentIgnored =>
+      'Verdelingen met een percentage tellen niet mee, omdat het bedrag vooraf niet bekend is.';
+
+  @override
+  String get groceriesBudgetShortPot => 'Potje';
+
+  @override
   String get mlTabCreatureLab => 'Wezenslab';
 
   @override

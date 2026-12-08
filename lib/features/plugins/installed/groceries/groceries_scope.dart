@@ -35,7 +35,8 @@ class GroceriesApiScope extends InheritedNotifier<GroceriesApi> {
   }) : super(notifier: api);
 
   static GroceriesApi of(BuildContext context) {
-    final scope = context.dependOnInheritedWidgetOfExactType<GroceriesApiScope>();
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<GroceriesApiScope>();
     assert(scope != null, 'GroceriesApiScope was not found in the widget tree');
     return scope!.notifier!;
   }

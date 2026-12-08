@@ -33051,6 +33051,54 @@ abstract class L {
   /// **'Enter an amount above zero.'**
   String get groceriesBudgetInvalidAmount;
 
+  /// No description provided for @groceriesBudgetModePot.
+  ///
+  /// In en, this message translates to:
+  /// **'From the pot\'s income'**
+  String get groceriesBudgetModePot;
+
+  /// No description provided for @groceriesBudgetModeFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed amount'**
+  String get groceriesBudgetModeFixed;
+
+  /// No description provided for @groceriesBudgetFromPotHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Money that goes into the pot every month is split over 4 weeks. Money that goes in every week is the week\'s budget as it is.'**
+  String get groceriesBudgetFromPotHint;
+
+  /// No description provided for @groceriesBudgetIncomeMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} per month in, split over 4 weeks'**
+  String groceriesBudgetIncomeMonthly(String amount);
+
+  /// No description provided for @groceriesBudgetIncomeWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} per week in'**
+  String groceriesBudgetIncomeWeekly(String amount);
+
+  /// No description provided for @groceriesBudgetNoIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing goes into this pot on a schedule yet. Add a fixed distribution or recurring income to it in Finance, or use a fixed amount.'**
+  String get groceriesBudgetNoIncome;
+
+  /// No description provided for @groceriesBudgetPercentIgnored.
+  ///
+  /// In en, this message translates to:
+  /// **'Percentage distributions aren\'t counted, because their amount isn\'t known in advance.'**
+  String get groceriesBudgetPercentIgnored;
+
+  /// No description provided for @groceriesBudgetShortPot.
+  ///
+  /// In en, this message translates to:
+  /// **'Pot'**
+  String get groceriesBudgetShortPot;
+
   /// No description provided for @mlTabCreatureLab.
   ///
   /// In en, this message translates to:
