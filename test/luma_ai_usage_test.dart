@@ -18,6 +18,7 @@ import 'package:luma/features/plugins/installed/ai_usage/data/ai_usage_database.
 Future<AiChatResult> _chat(
   AiClient client, {
   List<AiToolDefinition> tools = const [],
+  AiTextProgress? onText,
 }) => client.chat(
   apiKey: 'key',
   history: const [AiTurn(role: 'user', text: 'Hi')],
@@ -25,6 +26,7 @@ Future<AiChatResult> _chat(
   tools: tools,
   executeTool: (_, _) async => const {'ok': true},
   metadataFor: (_, _) => null,
+  onText: onText,
 );
 
 const _tool = AiToolDefinition(
@@ -74,6 +76,20 @@ void main() {
       const unpriced = AiTokenUsage(model: 'qwen/qwen3.5-plus');
       expect((priced + unpriced).reportedCost, isNull);
       expect((unpriced + priced).reportedCost, isNull);
+    });
+
+    test('a mixed-provider tool loop falls back to its gateway', () {
+      const novita = AiTokenUsage(
+        model: 'deepseek/deepseek-v4-pro',
+        servingProvider: 'Novita',
+      );
+      const other = AiTokenUsage(
+        model: 'deepseek/deepseek-v4-pro',
+        servingProvider: 'DeepSeek',
+      );
+      expect((novita + novita).servingProvider, 'Novita');
+      expect((novita + other).servingProvider, isNull);
+      expect((novita + other + novita).servingProvider, isNull);
     });
 
     test('OpenAI-shape usage splits cached input and sums tool hops', () async {
@@ -209,6 +225,65 @@ void main() {
   });
 
   group('luma pricing', () {
+    test(
+      'historical hosted turns have model-specific rates without a catalog',
+      () {
+        final book = OpenRouterPriceBook.instance;
+        final savedPrices = book.prices;
+        addTearDown(() => book.adopt(savedPrices));
+        book.adopt([]);
+
+        for (final (model, input, output, cachedInput) in [
+          ('backend/gpt-4.1-mini-2025-04-14', 0.40, 1.60, 0.10),
+          ('backend/phi-4.1-reasoning', 0.125, 0.50, 0.125),
+          ('backend/phi-4.1-mini-reasoning', 0.075, 0.30, 0.075),
+          ('backend/Phi-4-mini-reasoning', 0.075, 0.30, 0.075),
+          ('backend/deepseek-v3.2-speciale', 0.58, 1.68, 0.58),
+          ('backend/phi4-mini-construct', 0.075, 0.30, 0.075),
+          ('backend/gpt-5-nano-2025-08-07', 0.05, 0.40, 0.005),
+          ('backend/gpt-5-mini-2025-08-07', 0.25, 2.00, 0.025),
+          ('backend/gpt-5.2-2025-12-11', 1.75, 14.00, 0.175),
+          ('backend/glm-4.5-flash', 0.0, 0.0, 0.0),
+          ('backend/o3-2025-04-16', 2.00, 8.00, 0.50),
+          ('backend/gpt-5.4-mini-2026-03-17', 0.75, 4.50, 0.075),
+          ('google/gpt-5.4-mini-2026-03-17', 0.75, 4.50, 0.075),
+          ('openrouter/z-ai/glm-5.3-flash', 0.0399, 0.0784, 0.03),
+          ('google/z-ai/glm-5.3-flash', 0.0399, 0.0784, 0.03),
+        ]) {
+          expect(
+            isBillableModel(AiUsageSource.luma, model),
+            isTrue,
+            reason: model,
+          );
+          final rates = pricingFor(AiUsageSource.luma, model)!;
+          expect(rates.input, input, reason: model);
+          expect(rates.output, output, reason: model);
+          expect(rates.cacheRead, cachedInput, reason: model);
+        }
+        expect(pricingFor(AiUsageSource.luma, 'backend/o3-pro'), isNull);
+        expect(pricingFor(AiUsageSource.luma, 'backend/gpt-5.2-pro'), isNull);
+      },
+    );
+
+    test('a live OpenRouter rate supersedes its offline estimate', () {
+      final book = OpenRouterPriceBook.instance;
+      final savedPrices = book.prices;
+      addTearDown(() => book.adopt(savedPrices));
+      const live = AiPricingRates(
+        input: 0.15,
+        output: 0.50,
+        cacheRead: 0.03,
+        cacheWrite: 0.15,
+      );
+      book.adopt(const [
+        OpenRouterPrice(id: 'z-ai/glm-5.3-flash', rates: live),
+      ]);
+      expect(
+        pricingFor(AiUsageSource.luma, 'openrouter/z-ai/glm-5.3-flash'),
+        same(live),
+      );
+    });
+
     test('every provider the Assistant can use is priced', () {
       for (final model in [
         'anthropic/claude-3-5-haiku-20241022',
@@ -332,6 +407,34 @@ void main() {
     });
 
     tearDown(() => db.close());
+
+    test('records the host from a streamed OpenRouter reply', () async {
+      final mock = MockClient(
+        (_) async => http.Response(
+          'data: {"provider":"Novita","model":"deepseek/deepseek-v4-pro","choices":[{"delta":{"content":"Hi"},"finish_reason":"stop"}]}\n\n'
+          'data: {"usage":{"prompt_tokens":12,"completion_tokens":8},"choices":[]}\n\n'
+          'data: [DONE]\n\n',
+          200,
+          headers: {'content-type': 'text/event-stream'},
+        ),
+      );
+      final result = await http.runWithClient(
+        () => _chat(OpenRouterClient(), onText: (_) {}),
+        () => mock,
+      );
+      await repo.recordLumaCall(
+        providerId: 'openrouter',
+        usage: result.usage!,
+        feature: 'Assistant',
+      );
+
+      final row = (await db.select(db.aiUsageTurns).get()).single;
+      expect(aggregateProviderTokens([row]).single, (
+        provider: 'Novita',
+        viaOpenRouter: true,
+        totalTokens: 20,
+      ));
+    });
 
     test('a reported zero wins over the Luma model estimate', () async {
       await repo.recordLumaCall(

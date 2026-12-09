@@ -51,7 +51,7 @@ class BenchmarkGenJob {
           reasoningEffort: effort.isEmpty ? null : effort),
       prompt: prompt,
       autoCompact: j['autoCompact'] == true && prompt.isNotEmpty,
-      compactAttempt: attempt.clamp(0, 2),
+      compactAttempt: attempt.clamp(0, benchmarkCompactAttemptLimit(upstream)),
       batchStartedAtMs: (j['batchStartedAtMs'] as num?)?.toInt(),
       priorInputTokens: (j['priorInputTokens'] as num?)?.toInt() ?? 0,
       priorOutputTokens: (j['priorOutputTokens'] as num?)?.toInt() ?? 0,
@@ -98,6 +98,9 @@ class BenchmarkGenJob {
   int startedAtMs;
   final bool autoCompact;
   int compactAttempt;
+
+  /// How many compact retries this run may make.
+  int get compactAttemptLimit => benchmarkCompactAttemptLimit(route.upstream);
 
   /// The lower reasoning effort a compact retry runs at after the previous
   /// attempt thought its whole output budget away, and whether it did.
@@ -204,6 +207,10 @@ class BenchmarkGenJob {
 
   BenchmarkRateLimit? rateLimit;
   String? error;
+
+  /// An agent-harness run's last lines of output, as the runner reports
+  /// them while it works and when it ends.
+  String? agentLog;
   Map<String, Object> publish = const {};
   bool hasOutput = false;
   bool stopRequested = false;
@@ -226,6 +233,7 @@ class BenchmarkGenJob {
         'maxTokens': maxTokens,
         'autoCompact': autoCompact,
         'compactAttempt': compactAttempt,
+        'compactAttemptLimit': compactAttemptLimit,
         'retryEffort': retryEffort,
         'status': status,
         'waiting': status == 'running' && !active,
@@ -267,6 +275,8 @@ class BenchmarkGenJob {
         'providerName': providerName,
         'providerInput': providerInput,
         'providerOutput': providerOutput,
+        'agent': route.upstream == AiUpstream.agent,
+        if (agentLog != null) 'agentLog': agentLog,
         ...publish,
       };
 
@@ -316,6 +326,13 @@ class BenchmarkGenJob {
       };
 }
 
+/// How many compact retries a run on [upstream] may make: more on Azure,
+/// whose usage costs nothing here, so a run there keeps trying to finish.
+int benchmarkCompactAttemptLimit(AiUpstream upstream) =>
+    upstream == AiUpstream.azure
+        ? kAzureMaxCompactAttempts
+        : kBenchmarkMaxCompactAttempts;
+
 final _benchmarkGenJobs = <BenchmarkGenJob>[];
 Future<void> _benchmarkStateWrite = Future.value();
 
@@ -342,6 +359,7 @@ const kBenchmarkListedUpstreams = [
   AiUpstream.huggingface,
   AiUpstream.nvidia,
   AiUpstream.commandcode,
+  AiUpstream.agent,
 ];
 
 /// Where each benchmark-only upstream lists its models, tried in order.
@@ -381,6 +399,10 @@ Future<List<String>> benchmarkUpstreamModels(
     ServerConfig config, AiUpstream upstream) async {
   final key = config.aiUpstreamKey(upstream);
   if (key == null || key.isEmpty) return const [];
+  if (upstream == AiUpstream.agent) {
+    // Read from the runner's heartbeat: each harness lists its own models.
+    return agentModelIds(await AgentJobFolder(config.agentJobsDir!).status());
+  }
   final seeds = kBenchmarkUpstreamSeedModels[upstream] ?? const <String>[];
   final listed = await _fetchBenchmarkUpstreamModels(config, upstream, key);
   if (seeds.isEmpty) return listed;
@@ -596,7 +618,20 @@ extension BenchmarkGenerateApi on Api {
       (pageSizes[entry.kind] ??= []).add(size);
       tested.add(benchmarkTestedKey(entry.kind, entry.model));
     }
+    final agentDir = config.agentJobsDir;
+    final agentStatus =
+        agentDir == null ? null : await AgentJobFolder(agentDir).status();
+    if (agentDir != null) {
+      // Results a restarted server lost track of would sit there forever.
+      unawaited(AgentJobFolder(agentDir).sweep({
+        for (final j in _benchmarkGenJobs)
+          if (j.status == 'running') j.id,
+      }));
+    }
     return jsonResponse(200, {
+      if (agentDir != null)
+        'agentRunner': agentStatus?.toJson(DateTime.now()) ??
+            {'online': false, 'harnesses': const []},
       'tests': [
         for (final e in kBenchmarkPrompts.entries)
           {
@@ -693,6 +728,11 @@ extension BenchmarkGenerateApi on Api {
     if (!isValidAiModelId(model)) {
       return errorResponse(400, 'bad_request', 'Pick a model.');
     }
+    final agent = upstream == AiUpstream.agent;
+    if (agent) {
+      final refusal = await _agentRunRefusal(model);
+      if (refusal != null) return errorResponse(409, 'agent', refusal);
+    }
     // Multi-test queues every picked test at every picked effort, each as a
     // run of its own on the shared queue. Each run gets its test's default
     // prompt and a name from the base name plus its effort.
@@ -703,7 +743,13 @@ extension BenchmarkGenerateApi on Api {
               if (v is String) v.trim()
           ].toSet().toList()
         : const [];
-    final efforts = multi ? strings('efforts') : [str('effort')];
+    // A coding-agent CLI takes no reasoning level from here, so an agent
+    // run is one run per test whatever the dialog sent.
+    final efforts = agent
+        ? const ['']
+        : multi
+            ? strings('efforts')
+            : [str('effort')];
     if (efforts.isEmpty ||
         efforts.any((e) => !kBenchmarkEfforts.containsKey(e))) {
       return errorResponse(
@@ -1055,10 +1101,127 @@ extension BenchmarkGenerateApi on Api {
     }
   }
 
+  /// Why an agent-harness run on [model] can't start now, or null when it
+  /// can: the runner is down, the harness isn't installed or signed in.
+  Future<String?> _agentRunRefusal(String model) async {
+    final dir = config.agentJobsDir;
+    if (dir == null) return 'The agent runner isn\'t set up (LUMA_AGENT_JOBS_DIR).';
+    final parsed = parseAgentModelId(model);
+    if (parsed == null) {
+      return 'Agent models look like harness:model, e.g. '
+          'opencode:opencode/big-pickle. Harnesses: ${kAgentHarnessIds.join(', ')}.';
+    }
+    final status = await AgentJobFolder(dir).status();
+    if (status == null || !status.onlineAt(DateTime.now())) {
+      final why = status != null && status.network.startsWith('error')
+          ? ' Its firewall didn\'t come up, so it refuses jobs: ${status.network}'
+          : ' Start it with `docker compose up -d --build agent-runner` in server/.';
+      return 'The agent runner isn\'t running.$why';
+    }
+    final harness = status.harness(parsed.harness);
+    if (harness == null || !harness.installed) {
+      return '${agentHarnessName(parsed.harness)} isn\'t installed in the agent runner.';
+    }
+    if (!harness.ready) {
+      return '${harness.name} isn\'t signed in yet. On the server, run: '
+          '${harness.login}';
+    }
+    return null;
+  }
+
+  /// An agent-harness run: handed to the agent-runner container through the
+  /// shared job folder (agent_jobs.dart), waited on, and its page published
+  /// like any other run's. The runner keeps the agent in an empty folder of
+  /// its own; nothing here reaches it but the prompt.
+  Future<void> _runBenchmarkAgent(
+      BenchmarkGenJob job, ContinuedStreamAccumulator acc) async {
+    final refusal = await _agentRunRefusal(job.route.model);
+    if (refusal != null) {
+      job.resultStatus = 'AGENT_UNAVAILABLE';
+      throw AgentRunnerException(refusal);
+    }
+    final folder = AgentJobFolder(config.agentJobsDir!);
+    job.phase = 'submitting';
+    await folder.submit(id: job.id, model: job.route.model, prompt: job.prompt);
+    final deadline = DateTime.now().add(kAgentRunTimeout + kAgentQueueGrace);
+    DateTime? stopSentAt;
+    AgentRunResult? result;
+    try {
+      while (true) {
+        if (job.stopRequested && stopSentAt == null) {
+          stopSentAt = DateTime.now();
+          await folder.stop(job.id);
+        }
+        result = await folder.result(job.id);
+        if (result != null) break;
+        // A stopped run that the runner never confirms (it went down) ends
+        // here after a minute and a half.
+        if (stopSentAt != null &&
+            DateTime.now().difference(stopSentAt) > const Duration(seconds: 90)) {
+          break;
+        }
+        if (DateTime.now().isAfter(deadline)) {
+          await folder.stop(job.id);
+          job.error = 'The agent runner sent no result within '
+              '${(kAgentRunTimeout + kAgentQueueGrace).inMinutes} minutes.';
+          throw TimeoutException(job.error);
+        }
+        final state = await folder.state(job.id);
+        if (state != null) {
+          job.phase = 'agent_${state['phase'] is String ? state['phase'] : 'working'}';
+          final tail = state['logTail'];
+          if (tail is String) job.agentLog = _agentTail(tail);
+        } else {
+          job.phase =
+              await folder.claimed(job.id) ? 'agent_preparing' : 'agent_queued';
+        }
+        final wake = job.wake = Completer<void>();
+        await Future.any(
+            [wake.future, Future<void>.delayed(const Duration(seconds: 3))]);
+        if (identical(job.wake, wake)) job.wake = null;
+      }
+    } finally {
+      await folder.clear(job.id);
+    }
+    if (result == null) {
+      job.status = 'stopped';
+      return;
+    }
+    job.agentLog = _agentTail(result.logTail);
+    acc.usage = AiCallUsage(
+      inputTokens: result.inputTokens,
+      outputTokens: result.outputTokens,
+      totalTokens: result.totalTokens > 0 ? result.totalTokens : null,
+      costUsd: result.costUsd > 0 ? result.costUsd : null,
+    );
+    await _saveBenchmarkGenOutput(job, result.report(job.route.model));
+    if (result.state == 'stopped' || job.stopRequested) {
+      job.status = 'stopped';
+      return;
+    }
+    final html = result.html;
+    if (html == null) {
+      job.status = 'failed';
+      job.error = result.error ?? 'The agent wrote no page.';
+      job.resultStatus = result.timedOut ? 'TIMEOUT' : 'NO_PAGE';
+      job.resultReason = job.error;
+      return;
+    }
+    acc.carry(html);
+    acc.finishReason = 'stop';
+    acc.done = true;
+    await _finishBenchmarkGen(job, acc);
+  }
+
+  static String _agentTail(String text) =>
+      text.length > 3000 ? text.substring(text.length - 3000) : text;
+
   Future<void> _runBenchmarkGen(BenchmarkGenJob job) async {
     final acc = ContinuedStreamAccumulator();
     try {
-      if (job.batch) {
+      if (job.route.upstream == AiUpstream.agent) {
+        await _runBenchmarkAgent(job, acc);
+      } else if (job.batch) {
         await _runBenchmarkBatch(job, acc);
       } else {
         await _runBenchmarkStream(job, acc);
@@ -1329,6 +1492,7 @@ extension BenchmarkGenerateApi on Api {
         maxContinuations: job.route.upstream == AiUpstream.azure
             ? kAzureMaxContinuations
             : kBenchmarkMaxContinuations,
+        maxStalls: job.route.upstream == AiUpstream.azure ? kAzureMaxStalls : 1,
         plan: (written) async {
           await _compactBenchmarkThoughts(job, acc.reasoning, canGo);
           return planNext(written);
@@ -1398,6 +1562,26 @@ extension BenchmarkGenerateApi on Api {
               'allows, so no compact retry was made.',
         ];
       }
+      // On Azure a reply that finished the page and then ran on into the
+      // limit (an explanation, or repeating itself) keeps the page and ends
+      // there, instead of compact retries rewriting a page that was done.
+      if (job.route.upstream == AiUpstream.azure &&
+          result.$1 == HttpStatus.ok &&
+          acc.error == null &&
+          benchmarkWasTruncated(acc)) {
+        final page = benchmarkPageClosedBeforeLimit(acc.content);
+        if (page != null) {
+          final dropped = acc.content.length - page.length;
+          acc
+            ..carry(page)
+            ..finishReason = 'stop'
+            ..nativeFinishReason = null;
+          job.chars = page.length;
+          stderr.writeln('[luma] benchmark ${job.sceneId}: page closed '
+              'before the output limit; kept it and dropped the $dropped '
+              'chars after it');
+        }
+      }
       return result;
     }
 
@@ -1408,6 +1592,7 @@ extension BenchmarkGenerateApi on Api {
       autoCompact: job.autoCompact,
       attempt: () => job.compactAttempt,
       canRetry: () => !onlyPlanned && canGo(),
+      maxAttempts: job.compactAttemptLimit,
       isSuccess: (result) => result.$1 == HttpStatus.ok,
       beforeRetry: (failure) => _prepareCompactRetry(job, acc, failure),
     );
@@ -1433,7 +1618,7 @@ extension BenchmarkGenerateApi on Api {
   Future<bool> _prepareCompactRetry(BenchmarkGenJob job,
       ChatStreamAccumulator acc, BenchmarkGenerationResult failure) async {
     if (!job.autoCompact ||
-        job.compactAttempt >= 2 ||
+        job.compactAttempt >= job.compactAttemptLimit ||
         job.prompt.isEmpty ||
         job.stopRequested) return false;
     await _saveBenchmarkGenOutput(job, acc.content);
@@ -1848,7 +2033,8 @@ extension BenchmarkGenerateApi on Api {
             await _runBenchmarkBatch(job, acc);
             return;
           }
-          final retry = why == null && job.autoCompact && job.compactAttempt < 2
+          final retry = why == null && job.autoCompact &&
+                  job.compactAttempt < job.compactAttemptLimit
               ? benchmarkCompactRetryFailure(acc, kind: job.kind)
               : null;
           if (retry != null && await _prepareCompactRetry(job, acc, retry)) {
@@ -2067,9 +2253,13 @@ extension BenchmarkGenerateApi on Api {
         await backup.writeAsBytes(old.bytes, flush: true);
       }
     }
-    final description = '${job.replaces ? 'Regenerated' : 'Generated'} '
+    // Every generated entry is tagged: "API" for one model call, "Agent" for
+    // a coding-agent CLI that could test and revise its page.
+    final agent = job.route.upstream == AiUpstream.agent;
+    final description = '${agent ? 'Agent' : 'API'} · '
+        '${job.replaces ? 'Regenerated' : 'Generated'} '
         'from the admin dashboard: '
-        '${job.route.upstream.label} · $model'
+        '${agent ? agentRunLabel(job.route.model) : '${job.route.upstream.label} · $model'}'
         '${effort == null ? '' : ' · $effort reasoning'}'
         '${job.retryEffort == null ? '' : ' (finished on a compact retry at ${job.retryEffort})'}'
         '${job.continuations == 0 ? '' : ' · written in ${job.continuations + 1} requests to fit Azure\'s per-minute quota'}'
@@ -2086,6 +2276,7 @@ extension BenchmarkGenerateApi on Api {
         vendor: job.vendor,
         description: description,
         bytes: bytes,
+        harness: agent ? 'agent' : 'api',
       );
     } on ArgumentError catch (e) {
       job.status = 'failed';
@@ -2203,6 +2394,7 @@ String _bgDialogHtml(
     '</span><span class="muted">Every picked test runs at each</span></div>'
     '<div id="bgEfforts" class="bg-efforts" role="group" '
     'aria-labelledby="bgEffortsLabel"></div></div>'
+    '<div id="bgAgentPanel" class="bg-agent" aria-live="polite" hidden></div>'
     '<div id="bgModels" class="bg-models" role="listbox" '
     'aria-labelledby="bgStep2"></div>'
     '<label class="bm-field" style="margin-top:10px"><span>Model ID '
@@ -2406,6 +2598,19 @@ button.bg-prov-row[aria-checked=true]{background:#1a1530;box-shadow:inset 3px 0 
 .bg-run-actions a.btn{text-decoration:none}
 .bg-run-line{grid-column:1/-1;font-size:12.5px;color:#c5bed9;font-variant-numeric:tabular-nums}
 .bg-run-err{grid-column:1/-1;font-size:12.5px;color:#ec9a9a;overflow-wrap:anywhere}
+.bg-agent{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#16131f;border:1px solid #2c2640;display:flex;flex-direction:column;gap:8px}
+.bg-agent-head{font-size:12.5px;color:#b7b0cc}
+.bg-agent-head code,.bg-agent-login{font-size:11.5px;background:#0f0d16;border:1px solid #2c2640;border-radius:6px;padding:1px 6px;color:#d9d3f0;overflow-wrap:anywhere}
+.bg-agent-bad{color:#ec9a9a}
+.bg-agent-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding-top:8px;border-top:1px solid #241f34}
+.bg-agent-name{font-size:13px;font-weight:600;color:#ece8f7;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.bg-agent-st{font-size:11.5px;font-weight:650;align-self:center}
+.bg-agent-st.is-ok{color:#8fd4a4}.bg-agent-st.is-warn{color:#e2c48a}.bg-agent-st.is-bad{color:#ec9a9a}.bg-agent-st.is-busy{color:#b9b0f5}
+.bg-agent-free{grid-column:1/-1;font-size:12px;color:#9a93b0;line-height:1.45}
+.bg-agent-login{grid-column:1/-1;justify-self:start;display:block}
+.bg-agent-log{grid-column:1/-1;font-size:12px}
+.bg-agent-log summary{cursor:pointer;color:#b7b0cc}
+.bg-agent-log pre{margin:6px 0 0;max-height:220px;overflow:auto;padding:8px 10px;border-radius:8px;background:#0f0d16;border:1px solid #241f34;color:#cfc8e6;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11.5px}
 .bg-bar{grid-column:1/-1;position:relative;height:4px;border-radius:99px;background:#241f38;overflow:hidden}
 .bg-bar::after{content:"";position:absolute;inset:0;width:35%;border-radius:99px;background:linear-gradient(90deg,#8a7ee0,#a89bf0);animation:bg-slide 1.4s ease-in-out infinite}
 @keyframes bg-slide{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
@@ -2465,6 +2670,43 @@ const _bgScript = r'''
   // picked, '' for letting OpenRouter route.
   let providers = null, provFor = '', provPending = '', provErr = '', provTag = '', provReq = 0, provTimer = null;
   const providersBox = $('bgProviders');
+  const agentPanel = $('bgAgentPanel');
+  const AGENT = 'agent';
+
+  // The agent runner's harnesses as model cards, rebuilt from every state
+  // load so a harness signed in since the page loaded shows up at once.
+  // `kimi` alone runs the harness's own default model.
+  function syncAgentModels(s) {
+    if (!s || !s.agentRunner) return;
+    for (let i = allModels.length - 1; i >= 0; i--) if (allModels[i].upstream === AGENT) allModels.splice(i, 1);
+    (s.agentRunner.harnesses || []).forEach((h) => {
+      if (!h.installed) return;
+      const card = (id, m) => ({ upstream: AGENT, id, name: h.name + ' · ' + m, agentReady: h.ready,
+        experimental: h.experimental, harness: h.name });
+      allModels.push(card(h.id, h.defaultModel || 'default model'));
+      (h.models || []).forEach((m) => { if (m !== h.defaultModel) allModels.push(card(h.id + ':' + m, m)); });
+    });
+  }
+  function renderAgentPanel() {
+    const r = state && state.agentRunner;
+    agentPanel.hidden = key !== AGENT || !r;
+    if (agentPanel.hidden) return;
+    const net = !r.online
+      ? '<b class="bg-agent-bad">Agent runner offline.</b> Start it on the server: <code>docker compose up -d --build agent-runner</code> (in server/).'
+      : r.network === 'locked' ? 'Agent runner online · firewall up: agents reach the internet, never this host or the LAN.'
+      : 'Agent runner online · <b class="bg-agent-bad">firewall: ' + esc(r.network) + '</b>';
+    agentPanel.innerHTML = '<div class="bg-agent-head">' + net + '</div>' + (r.harnesses || []).map((h) => {
+      const st = !h.installed ? ['Not installed', 'bad'] : h.busy ? ['Running a test', 'busy']
+        : h.ready ? ['Ready', 'ok'] : ['Sign in first', 'warn'];
+      return '<div class="bg-agent-row"><div class="bg-agent-name">' + esc(h.name)
+        + (h.experimental ? '<span class="bg-tag">Experimental</span>' : '')
+        + (h.version ? ' <span class="muted">' + esc(h.version) + '</span>' : '') + '</div>'
+        + '<span class="bg-agent-st is-' + st[1] + '">' + st[0] + (h.queued ? ' · ' + h.queued + ' queued' : '') + '</span>'
+        + '<div class="bg-agent-free">' + esc(h.free) + '</div>'
+        + (h.installed && !h.signedIn ? '<code class="bg-agent-login">' + esc(h.login) + '</code>' : '')
+        + '</div>';
+    }).join('');
+  }
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({
@@ -2526,13 +2768,23 @@ const _bgScript = r'''
   }
   function currentTest() { return state && state.costModel ? state.tests.find((x) => x.kind === kind) : null; }
   function multiTests() { return state ? state.tests.filter((t) => pickedKinds.has(t.kind) && !t.manual) : []; }
-  function effortsInOrder() { return state ? state.efforts.map((e) => e.value).filter((v) => pickedEfforts.has(v)) : [...pickedEfforts]; }
+  function effortsInOrder() { if (key === AGENT) return ['']; return state ?state.efforts.map((e) => e.value).filter((v) => pickedEfforts.has(v)) : [...pickedEfforts]; }
   // Tests the roster or a run already has, keyed like benchmarkTestedKey on
-  // the server: "kind|entry name", the name in lower case with every run of
-  // anything but letters, digits and dots turned into one space.
-  function testedKey(k, name) {
-    return k + '|' + String(name || '').toLowerCase().replace(/[^\p{L}\p{N}.]+/gu, ' ').trim();
+  // the server: "kind|model", the model as benchmarkModelKey has it, so a
+  // model already run on another key (GLM 4.5 on OpenRouter, glm-4.5 on
+  // Z.ai) counts as tested. Keep the two in step.
+  const MODEL_KEY_NOISE = new Set(['instruct', 'it', 'hf', 'fp8', 'fp16', 'bf16', 'int4', 'int8', 'awq',
+    'gguf', 'fast', 'lora', 'versatile', 'cloud', 'free', 'batch', 'latest']);
+  function modelKey(name) {
+    let s = String(name || '').toLowerCase().trim();
+    const colon = s.indexOf(': ');
+    if (colon > 0 && colon < 30) s = s.slice(colon + 2);
+    if (!/\s/.test(s)) s = s.slice(s.lastIndexOf('/') + 1);
+    s = s.replace(/(?<![\d.])(?:20\d\d-?[01]\d-?[0-3]\d|[01]\d-20\d\d)(?![\d.])/g, ' ')
+      .replace(/(?<![\d.])(\d{1,2})-(\d)(?![\w.])/g, '$1.$2');
+    return s.split(/[^\p{L}\p{N}.]+/u).filter((w) => w && !MODEL_KEY_NOISE.has(w)).join(' ');
   }
+  function testedKey(k, name) { return k + '|' + modelKey(name); }
   function testedKeys() {
     const keys = new Set(state && Array.isArray(state.tested) ? state.tested : []);
     lastJobs.forEach((j) => {
@@ -2821,6 +3073,12 @@ const _bgScript = r'''
   }
   function keyCount(u) {
     const all = modelsFor(u);
+    if (u === AGENT) {
+      const r = state && state.agentRunner;
+      if (!r || !r.online) return 'Runner offline';
+      const hs = r.harnesses || [];
+      return hs.filter((h) => h.ready).length + ' of ' + hs.length + ' harnesses ready';
+    }
     if (u === 'azure') {
       const deployed = all.filter((m) => m.deployed !== false).length;
       return deployed + ' deployed of ' + all.length + ' listed';
@@ -2835,7 +3093,8 @@ const _bgScript = r'''
     keysBox.innerHTML = state.keys.map((k) => '<button type="button" role="radio" class="bg-opt" data-value="' + esc(k.upstream) + '"'
       + (k.configured ? '' : ' disabled') + ' aria-checked="false">'
       + '<span class="bg-opt-title"><span class="bg-dot' + (k.configured ? ' ok' : '') + '"></span>' + esc(k.label) + '</span>'
-      + '<span class="bg-opt-sub">' + (k.configured ? keyCount(k.upstream) : 'No key on the server') + '</span>'
+      + '<span class="bg-opt-sub">' + (k.configured ? keyCount(k.upstream)
+        : k.upstream === AGENT ? 'Agent runner not set up' : 'No key on the server') + '</span>'
       + '</button>').join('');
     radio(keysBox, key);
   }
@@ -2882,8 +3141,8 @@ const _bgScript = r'''
       if (!pickedKinds.size && t && !t.manual) pickedKinds.add(kind);
       if (hintShown) { status.textContent = ''; hintShown = false; }
     } else if (manualNote && state && kind) pickTest(kind);
-    $('bgEffortWrap').hidden = multi;
-    $('bgEffortsField').hidden = !multi;
+    $('bgEffortWrap').hidden = multi || key === AGENT;
+    $('bgEffortsField').hidden = !multi || key === AGENT;
     $('bgPromptBox').hidden = multi;
     $('bgTestTools').hidden = !multi;
     $('bgStep3').textContent = multi ? 'Tests' : 'Test';
@@ -2943,6 +3202,9 @@ const _bgScript = r'''
         + (m.deployed === false ? ' title="Offered by the Azure resource but not deployed yet."' : '') + '>'
         + '<span class="bg-opt-title">' + esc(title) + (batch ? '<span class="bg-tag">Batch</span>' : '')
         + (m.free === true ? '<span class="bg-tag bg-free">Free</span>' : '')
+        + (m.upstream === AGENT ? '<span class="bg-tag">Agent</span>' : '')
+        + (m.experimental ? '<span class="bg-tag">Experimental</span>' : '')
+        + (m.agentReady === false ? '<span class="bg-tag bg-undeployed">Sign in first</span>' : '')
         + (m.deployed === false ? '<span class="bg-tag bg-undeployed">Not deployed</span>' : '') + '</span>'
         + '<span class="bg-model-id">' + esc(m.id) + '</span>'
         + (stats.length ? '<span class="bg-model-stats">' + stats.join('') + '</span>' : '') + '</button>';
@@ -2953,7 +3215,7 @@ const _bgScript = r'''
     zai: 'glm-4.7-flash', cloudflare: '@cf/vendor/model-name', cohere: 'command-a-03-2025',
     groq: 'llama-3.3-70b-versatile', commandcode: 'deepseek/deepseek-v4.1-flash',
     openai: 'gpt-5-mini', google: 'gemini-flash-latest',
-    mistral: 'mistral-small-latest' };
+    mistral: 'mistral-small-latest', agent: 'opencode:opencode/big-pickle' };
   function pickKey(u) {
     if (key === u) return;
     key = u;
@@ -2962,6 +3224,9 @@ const _bgScript = r'''
     modelId.value = '';
     modelId.placeholder = MODEL_PLACEHOLDER[u] || 'vendor/model-name';
     search.value = '';
+    $('bgEffortWrap').hidden = multi || u === AGENT;
+    $('bgEffortsField').hidden = !multi || u === AGENT;
+    renderAgentPanel();
     renderModels();
     if (multi) renderEfforts();
     autofill();
@@ -2991,7 +3256,17 @@ const _bgScript = r'''
     autofill();
   }
 
+  // An agent run is named after the model and the harness that drove it:
+  // "big-pickle (OpenCode)". The roster's Agent tag says the rest.
+  function agentEntryName() {
+    const id = modelId.value.trim(), at = id.indexOf(':');
+    const h = (state && state.agentRunner && state.agentRunner.harnesses || []).find((x) => x.id === (at < 0 ? id : id.slice(0, at)));
+    if (!h) return '';
+    const m = at < 0 ? h.defaultModel : id.slice(at + 1);
+    return ((m ? m.split('/').pop() : 'Default') + ' (' + h.name + ')').slice(0, 80);
+  }
   function entryName() {
+    if (key === AGENT && !baseName) return agentEntryName();
     let base = baseName || (model && model.name ? model.name : modelId.value.trim().split('/').pop());
     if (!base) return '';
     const colon = base.indexOf(': ');
@@ -3201,6 +3476,7 @@ const _bgScript = r'''
     fetch('/admin/benchmarks/generate', { credentials: 'same-origin' }).then(json).then((s) => {
       if (!s.tests) throw new Error(s.message || 'Could not load the keys and tests.');
       state = s;
+      syncAgentModels(s);
       showRuns(s.jobs);
       if (!effort.options.length) {
         effort.innerHTML = s.efforts.map((e) => '<option value="' + esc(e.value) + '">'
@@ -3322,7 +3598,9 @@ const _bgScript = r'''
   const PHASE = { connecting: 'Connecting', thinking: 'Thinking', writing: 'Writing', saving: 'Saving', compacting: 'Preparing compact retry', summarizing: 'Summarizing its thinking',
     retrying: 'Upstream failed, retrying', rate_limited: 'Rate limited, waiting to retry',
     pacing: 'Waiting for the per-minute quota',
-    submitting: 'Submitting', queued: 'Queued', generating: 'In batch' };
+    submitting: 'Submitting', queued: 'Queued', generating: 'In batch',
+    agent_queued: 'Waiting in the agent runner', agent_preparing: 'Agent starting',
+    agent_working: 'Agent working', agent_collecting: 'Collecting the page' };
   function showRuns(jobs) {
     jobs = jobs || [];
     for (const id of [...dismissed]) if (!jobs.some((j) => j.id === id)) dismissed.delete(id);
@@ -3364,12 +3642,12 @@ const _bgScript = r'''
         const out = Math.min(j.outputTokens || 0, j.tokens);
         bits.push('Cost ≈ ' + usd(((j.tokens - out) * jp.input + out * jp.output) / 1e6));
       }
-      if (j.autoCompact) bits.push('Automatic compact retry: ' + j.compactAttempt + ' / 2'
+      if (j.autoCompact) bits.push('Automatic compact retry: ' + j.compactAttempt + ' / ' + (j.compactAttemptLimit || 2)
         + (j.keptChars ? ' (kept ' + kfmt(j.keptChars) + ' chars written)' : ''));
       if (j.thoughtSummaries) bits.push('Thinking summarized: ' + j.thoughtSummaries + '×');
       if (j.upstreamRetries) bits.push('Upstream retries: ' + j.upstreamRetries + ' / ' + (j.upstreamRetryLimit || 2));
       if (running && j.retryAtMs) bits.push((j.phase === 'pacing' ? 'Next request in ' : 'Retry in ') + elapsed(Math.max(0, j.retryAtMs - Date.now())));
-      bits.push('Output cap: ' + (j.outputCapSent === false ? (j.autoCompact ? 'none (model maximum)' : 'provider default (requested ' + kfmt(j.maxTokens) + ')') : kfmt(j.maxTokens))
+      if (!j.agent) bits.push('Output cap: ' + (j.outputCapSent === false ? (j.autoCompact ? 'none (model maximum)' : 'provider default (requested ' + kfmt(j.maxTokens) + ')') : kfmt(j.maxTokens))
         + (j.continuations ? ' (continuations: ' + kfmt(j.continuationCap || 0) + ')' : ''));
       if (j.continuations) bits.push('Continuations: ' + j.continuations + ' / ' + (j.continuationLimit || 5));
       if (j.batch && running) bits.push('OpenRouter batch ' + (j.batchStatus || 'not submitted yet').replace(/_/g, ' '));
@@ -3411,6 +3689,8 @@ const _bgScript = r'''
         + (!running ? '<div class="bg-run-line">Finish reason: ' + esc(j.finishReason || 'Unknown')
           + (j.nativeFinishReason ? ' · Provider finish reason: ' + esc(j.nativeFinishReason) : '') + '</div>' : '')
         + (j.error ? '<div class="bg-run-err">' + esc(j.error) + '</div>' : '')
+        + (j.agent && j.agentLog ? '<details class="bg-agent-log"' + (running ? ' open' : '') + '><summary>Agent output</summary><pre>'
+          + esc(j.agentLog) + '</pre></details>' : '')
         + '</div>';
     }).join('');
     return (jobs || []).some((j) => j.status === 'running');

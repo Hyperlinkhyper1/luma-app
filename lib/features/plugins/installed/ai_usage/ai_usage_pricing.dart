@@ -157,6 +157,7 @@ bool _resolveBillable(AiUsageSource source, String? model) => switch (source) {
       // prices, the same way every opencode turn does.
       AiUsageSource.freebuff => model != null && model.isNotEmpty,
       AiUsageSource.luma => lumaPricingFor(model) != null,
+      AiUsageSource.openRouter => _openRouterPricingFor(model) != null,
     };
 
 /// Resolves [model]'s pricing rates for [source], or null if unrecognized.
@@ -174,7 +175,16 @@ AiPricingRates? _resolvePricing(AiUsageSource source, String? model) => switch (
       AiUsageSource.freebuff =>
         model == null || model.isEmpty ? null : _freebuffPricingFor(model),
       AiUsageSource.luma => lumaPricingFor(model),
+      AiUsageSource.openRouter => _openRouterPricingFor(model),
     };
+
+AiPricingRates? _openRouterPricingFor(String? model) {
+  if (model == null) return null;
+  if (model.toLowerCase().endsWith(':free')) {
+    return const AiPricingRates(input: 0, output: 0, cacheRead: 0, cacheWrite: 0);
+  }
+  return openRouterPricingFor(model);
+}
 
 /// Estimated USD cost of one turn's token usage, or 0 for a non-billable /
 /// unrecognized model.

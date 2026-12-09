@@ -32,6 +32,10 @@ const List<Color> _kPalette = [
 ];
 const Color _kOtherColor = Color(0xFF8A8A9A);
 
+Color _tokenSliceColor(int index) => index < _kPalette.length
+    ? _kPalette[index]
+    : HSLColor.fromAHSL(1, (index * 137.5) % 360, 0.62, 0.68).toColor();
+
 // Usage-category colors for the daily stacked chart and its legend.
 const Color _kInputColor = Color(0xFFFDE68A); // gold
 const Color _kOutputColor = Color(0xFFFCA5A5); // coral
@@ -113,9 +117,14 @@ class _AiUsageDashboardTabState extends State<AiUsageDashboardTab> {
       (snapshot) {
         if (!mounted || generation != _generation) return;
         setState(() {
-          _cache[key] = (snapshot, now);
+          final selected = snapshot.availableSources.contains(key.$2)
+              ? key.$2
+              : null;
+          final shownKey = (key.$1, selected);
+          _cache[shownKey] = (snapshot, now);
+          _sourceFilter = selected;
           _shown = snapshot;
-          _shownKey = key;
+          _shownKey = shownKey;
           _loading = false;
           _loadError = null;
         });
@@ -282,6 +291,7 @@ class _AiUsageDashboardTabState extends State<AiUsageDashboardTab> {
               ),
               const SizedBox(height: 10),
               _SourceFilterBar(
+                availableSources: _shown?.availableSources ?? const {},
                 selected: _sourceFilter,
                 onSelect: (s) => setState(() {
                   _sourceFilter = s;
@@ -318,6 +328,7 @@ String _sourceLabel(AiUsageSource source) => switch (source) {
       AiUsageSource.opencode => 'OpenCode',
       AiUsageSource.freebuff => 'Freebuff',
       AiUsageSource.luma => 'Luma',
+      AiUsageSource.openRouter => 'OpenRouter',
     };
 
 // ─── View settings: sorting + company grouping ─────────────────────────────
@@ -823,39 +834,35 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-// ─ Source filter: All / Claude Code / Codex CLI / Antigravity / OpenCode / Freebuff ─
+// ─── Source filter ─────────────────────────────────────────────────────────
 
 class _SourceFilterBar extends StatelessWidget {
-  const _SourceFilterBar({required this.selected, required this.onSelect});
+  const _SourceFilterBar({
+    required this.availableSources,
+    required this.selected,
+    required this.onSelect,
+  });
 
+  final Set<AiUsageSource> availableSources;
   final AiUsageSource? selected;
   final ValueChanged<AiUsageSource?> onSelect;
-
-  static const _options = <AiUsageSource?>[
-    null,
-    AiUsageSource.claudeCode,
-    AiUsageSource.codexCli,
-    AiUsageSource.antigravity,
-    AiUsageSource.opencode,
-    AiUsageSource.freebuff,
-    AiUsageSource.luma,
-  ];
 
   @override
   Widget build(BuildContext context) {
     final t = L.of(context);
+    final options = AiUsageSource.values
+        .where(availableSources.contains)
+        .toList();
     return LumaSegmentedTabs(
       tabs: [
         t.commonAll,
-        'Claude Code',
-        'Codex CLI',
-        t.aiUsageSourceAntigravityEst,
-        'OpenCode',
-        'Freebuff',
-        'Luma',
+        for (final source in options)
+          source == AiUsageSource.antigravity
+              ? t.aiUsageSourceAntigravityEst
+              : _sourceLabel(source),
       ],
-      selectedIndex: _options.indexOf(selected),
-      onSelect: (i) => onSelect(_options[i]),
+      selectedIndex: options.indexWhere((source) => source == selected) + 1,
+      onSelect: (i) => onSelect(i == 0 ? null : options[i - 1]),
       scrollable: context.isPhoneWidth,
     );
   }
@@ -895,12 +902,11 @@ class _AiUsageBody extends StatelessWidget {
     // to the chosen metrics happens here, on copies of a few dozen rows.
     final modelTotals = [...snapshot.modelTotals];
     sortModelTotals(modelTotals, modelSort);
-    final companyTotals = combineByCompany
-        ? [...snapshot.companyTotals]
-        : <CompanyUsageTotal>[];
-    sortCompanyTotals(companyTotals, modelSort);
+    final companiesByTokens = snapshot.companyTotals;
+    final companyTotals = [...companiesByTokens];
+    if (combineByCompany) sortCompanyTotals(companyTotals, modelSort);
 
-    if (modelTotals.isEmpty) {
+    if (companiesByTokens.isEmpty) {
       return LumaEmptyState(
         icon: Icons.smart_toy_outlined,
         title: t.aiUsageNoUsageTitle,
@@ -930,9 +936,13 @@ class _AiUsageBody extends StatelessWidget {
         (modelTotals[i].source, modelTotals[i].model): _kPalette[i % _kPalette.length],
     };
     final colorByCompany = <String, Color>{
-      for (var i = 0; i < companyTotals.length && i < _kTopModelLimit; i++)
-        companyTotals[i].company: _kPalette[i % _kPalette.length],
+      for (var i = 0; i < companiesByTokens.length; i++)
+        companiesByTokens[i].company: _tokenSliceColor(i),
     };
+    final providerTokens = snapshot.providerTokens;
+    final otherModelTokens = modelTotals
+        .skip(_kTopModelLimit)
+        .fold(0, (sum, model) => sum + model.totalTokens);
 
     return SingleChildScrollView(
       child: Column(
@@ -970,12 +980,13 @@ class _AiUsageBody extends StatelessWidget {
               ),
               _SummaryChip(label: t.aiUsageTurns, value: '${summary.turnCount}'),
               _SummaryChip(label: t.aiUsageSessions, value: '${summary.sessionCount}'),
-              _SummaryChip(
-                label: combineByCompany ? t.aiUsageTopCompany : t.aiUsageTopModel,
-                value: combineByCompany
-                    ? companyTotals.first.company
-                    : displayName(modelTotals.first.source, modelTotals.first.model),
-              ),
+              if (combineByCompany || modelTotals.isNotEmpty)
+                _SummaryChip(
+                  label: combineByCompany ? t.aiUsageTopCompany : t.aiUsageTopModel,
+                  value: combineByCompany
+                      ? companyTotals.first.company
+                      : displayName(modelTotals.first.source, modelTotals.first.model),
+                ),
             ],
           ),
           if (summary.hasUnbillable) ...[
@@ -1021,28 +1032,77 @@ class _AiUsageBody extends StatelessWidget {
           const SizedBox(height: 16),
           LayoutBuilder(
             builder: (context, constraints) {
-              final pie = LumaCard(
-                child: SizedBox(
-                  height: 300,
-                  child: combineByCompany
-                      ? _CompanyPieChart(
-                          companyTotals: companyTotals,
-                          colorByCompany: colorByCompany,
-                        )
-                      : _ModelPieChart(
-                          modelTotals: modelTotals,
-                          colorByModel: colorByModel,
-                        ),
-                ),
+              final models = _TokenPieCard(
+                title: t.aiUsageModels,
+                slices: [
+                  for (final model in modelTotals.take(_kTopModelLimit))
+                    if (model.totalTokens > 0)
+                      (
+                        label: displayName(model.source, model.model),
+                        tokens: model.totalTokens,
+                        color: colorByModel[(model.source, model.model)]!,
+                      ),
+                  if (otherModelTokens > 0)
+                    (
+                      label: t.aiUsageOther,
+                      tokens: otherModelTokens,
+                      color: _kOtherColor,
+                    ),
+                ],
               );
+              final companies = _TokenPieCard(
+                title: t.aiUsageCompanies,
+                showTokenCounts: true,
+                slices: [
+                  for (final total in companiesByTokens)
+                    if (total.totalTokens > 0)
+                      (
+                        label: total.company,
+                        tokens: total.totalTokens,
+                        color: colorByCompany[total.company]!,
+                      ),
+                ],
+              );
+              final providers = _TokenPieCard(
+                title: t.aiUsageProviders,
+                showTokenCounts: true,
+                slices: [
+                  for (final (index, total) in providerTokens.indexed)
+                    if (total.totalTokens > 0)
+                      (
+                        label: switch ((total.provider, total.viaOpenRouter)) {
+                          (null, _) => t.aiUsageOther,
+                          (final name?, true) => t.aiUsageProviderViaOpenRouter(
+                            name,
+                          ),
+                          (final name?, false) => name,
+                        },
+                        tokens: total.totalTokens,
+                        color: _tokenSliceColor(index),
+                      ),
+                ],
+              );
+              final columns = switch (constraints.maxWidth) {
+                >= 1660 => 4,
+                >= 1140 => 3,
+                >= 760 => 2,
+                _ => 1,
+              };
+              const gap = 16.0;
+              final cardWidth = (constraints.maxWidth - (columns - 1) * gap) / columns;
+              final barsOnTheirOwn = columns == 1 || columns == 3;
+              final today = preset == AiUsageRangePreset.today;
               final bars = LumaCard(
                 child: SizedBox(
-                  height: 300,
-                  child: preset == AiUsageRangePreset.today
+                  height: today && barsOnTheirOwn ? 36 : 300,
+                  child: today
                       ? Center(
                           child: Text(
                             t.aiUsagePickWiderRange,
-                            style: TextStyle(color: luma.textMuted, fontSize: 13),
+                            style: TextStyle(
+                              color: luma.textMuted,
+                              fontSize: 13,
+                            ),
                           ),
                         )
                       : _UsageOverTimeChart(
@@ -1053,15 +1113,16 @@ class _AiUsageBody extends StatelessWidget {
                 ),
               );
 
-              if (constraints.maxWidth < 760) {
-                return Column(children: [pie, const SizedBox(height: 16), bars]);
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
                 children: [
-                  Expanded(flex: 2, child: pie),
-                  const SizedBox(width: 16),
-                  Expanded(flex: 3, child: bars),
+                  for (final chart in [models, companies, providers])
+                    SizedBox(width: cardWidth, child: chart),
+                  SizedBox(
+                    width: barsOnTheirOwn ? constraints.maxWidth : cardWidth,
+                    child: bars,
+                  ),
                 ],
               );
             },
@@ -1327,251 +1388,194 @@ class _HighlightCard extends StatelessWidget {
   }
 }
 
-// ─── Pie chart: share of tokens by model ────────────────────────────────────
+// ─── Token share charts ─────────────────────────────────────────────────────
 
-class _ModelPieChart extends StatefulWidget {
-  const _ModelPieChart({required this.modelTotals, required this.colorByModel});
-
-  final List<ModelUsageTotal> modelTotals;
-  final Map<(AiUsageSource, String), Color> colorByModel;
-
-  @override
-  State<_ModelPieChart> createState() => _ModelPieChartState();
-}
-
-class _ModelPieChartState extends State<_ModelPieChart> {
-  int? _touchedIndex;
-
-  List<(String label, int tokens, Color color)> _slices(L t) {
-    final top = widget.modelTotals.take(_kTopModelLimit).toList();
-    final rest = widget.modelTotals.skip(_kTopModelLimit);
-    final otherTokens = rest.fold<int>(0, (a, t) => a + t.totalTokens);
-    return [
-      for (final t in top)
-        (
-          displayName(t.source, t.model),
-          t.totalTokens,
-          widget.colorByModel[(t.source, t.model)]!,
-        ),
-      if (otherTokens > 0) (t.aiUsageOther, otherTokens, _kOtherColor),
-    ];
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    final t = L.of(context);
-    final slices = _slices(t);
-    final total = slices.fold<int>(0, (a, s) => a + s.$2);
-
-    return Row(
-      children: [
-        Expanded(
-          flex: 3,
-          child: PieChart(
-            PieChartData(
-              pieTouchData: PieTouchData(
-                touchCallback: (event, response) {
-                  setState(() {
-                    _touchedIndex = response?.touchedSection?.touchedSectionIndex;
-                  });
-                },
-              ),
-              sectionsSpace: 2,
-              centerSpaceRadius: 40,
-              sections: [
-                for (var i = 0; i < slices.length; i++)
-                  PieChartSectionData(
-                    color: slices[i].$3,
-                    value: slices[i].$2.toDouble(),
-                    title: '',
-                    radius: _touchedIndex == i ? 54 : 46,
-                    badgeWidget: _touchedIndex == i
-                        ? Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: luma.surfaceHover,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: luma.border),
-                            ),
-                            child: Text(
-                              formatTokens(slices[i].$2),
-                              style: TextStyle(
-                                  color: luma.textPrimary,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700),
-                            ),
-                          )
-                        : null,
-                    badgePositionPercentageOffset: 1.2,
-                  ),
-              ],
-            ),
-          ),
-        ),
-        Expanded(
-          flex: 2,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final s in slices) ...[
-                  Row(
-                    children: [
-                      Container(
-                        width: 12,
-                        height: 12,
-                        decoration:
-                            BoxDecoration(color: s.$3, borderRadius: BorderRadius.circular(3)),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          s.$1,
-                          style: TextStyle(color: luma.textSecondary, fontSize: 12),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      Text(
-                        total == 0 ? '0%' : '${(s.$2 / total * 100).toStringAsFixed(0)}%',
-                        style: TextStyle(
-                            color: luma.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _CompanyPieChart extends StatefulWidget {
-  const _CompanyPieChart({
-    required this.companyTotals,
-    required this.colorByCompany,
+class _TokenPieCard extends StatefulWidget {
+  const _TokenPieCard({
+    required this.title,
+    required this.slices,
+    this.showTokenCounts = false,
   });
 
-  final List<CompanyUsageTotal> companyTotals;
-  final Map<String, Color> colorByCompany;
+  final String title;
+  final List<({String label, int tokens, Color color})> slices;
+  final bool showTokenCounts;
 
   @override
-  State<_CompanyPieChart> createState() => _CompanyPieChartState();
+  State<_TokenPieCard> createState() => _TokenPieCardState();
 }
 
-class _CompanyPieChartState extends State<_CompanyPieChart> {
+class _TokenPieCardState extends State<_TokenPieCard> {
   int? _touchedIndex;
-
-  List<(String label, int tokens, Color color)> _slices(L t) {
-    final top = widget.companyTotals.take(_kTopModelLimit).toList();
-    final rest = widget.companyTotals.skip(_kTopModelLimit);
-    final otherTokens = rest.fold<int>(0, (a, t) => a + t.totalTokens);
-    return [
-      for (final t in top)
-        (
-          t.company,
-          t.totalTokens,
-          widget.colorByCompany[t.company]!,
-        ),
-      if (otherTokens > 0) (t.aiUsageOther, otherTokens, _kOtherColor),
-    ];
-  }
 
   @override
   Widget build(BuildContext context) {
+    final t = L.of(context);
+    return LumaCard(
+      child: SizedBox(
+        height: 300,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.title, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 8),
+            Expanded(
+              child: widget.slices.isEmpty
+                  ? Center(child: Text(t.aiUsageNoUsageYet))
+                  : LayoutBuilder(
+                      builder: (context, constraints) {
+                        if (constraints.maxWidth < 330) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: _buildChart()),
+                              const SizedBox(height: 8),
+                              Expanded(child: _buildLegend(context)),
+                            ],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            Expanded(child: _buildChart()),
+                            const SizedBox(width: 8),
+                            Expanded(child: _buildLegend(context)),
+                          ],
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChart() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final luma = context.luma;
+        final outerRadius = (constraints.biggest.shortestSide / 2 - 12).clamp(
+          0.0,
+          86.0,
+        );
+        final innerRadius = outerRadius * 0.46;
+        final slices = widget.slices;
+        return PieChart(
+          PieChartData(
+            pieTouchData: PieTouchData(
+              touchCallback: (event, response) {
+                final index = event.isInterestedForInteractions
+                    ? response?.touchedSection?.touchedSectionIndex
+                    : null;
+                if (_touchedIndex != index) {
+                  setState(() => _touchedIndex = index);
+                }
+              },
+            ),
+            sectionsSpace: 2,
+            centerSpaceRadius: innerRadius,
+            sections: [
+              for (var i = 0; i < slices.length; i++)
+                PieChartSectionData(
+                  color: slices[i].color,
+                  value: slices[i].tokens.toDouble(),
+                  showTitle: false,
+                  radius:
+                      outerRadius - innerRadius + (_touchedIndex == i ? 6 : 0),
+                  badgeWidget: _touchedIndex == i
+                      ? Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: luma.surfaceHover,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: luma.border),
+                          ),
+                          child: Text(
+                            formatTokens(slices[i].tokens),
+                            style: TextStyle(
+                              color: luma.textPrimary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        )
+                      : null,
+                  badgePositionPercentageOffset: 1.05,
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildLegend(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
-    final slices = _slices(t);
-    final total = slices.fold<int>(0, (a, s) => a + s.$2);
+    final slices = widget.slices;
+    final total = slices.fold(0, (sum, slice) => sum + slice.tokens);
+    final number = NumberFormat.decimalPattern(t.localeName);
+    final percent = NumberFormat.percentPattern(t.localeName);
+    final lessThanOnePercent = '<${percent.format(0.01)}';
+    final valueStyle = TextStyle(
+      color: luma.textPrimary,
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+    );
 
-    return Row(
-      children: [
-        Expanded(
-          flex: 3,
-          child: PieChart(
-            PieChartData(
-              pieTouchData: PieTouchData(
-                touchCallback: (event, response) {
-                  setState(() {
-                    _touchedIndex = response?.touchedSection?.touchedSectionIndex;
-                  });
-                },
-              ),
-              sectionsSpace: 2,
-              centerSpaceRadius: 40,
-              sections: [
-                for (var i = 0; i < slices.length; i++)
-                  PieChartSectionData(
-                    color: slices[i].$3,
-                    value: slices[i].$2.toDouble(),
-                    title: '',
-                    radius: _touchedIndex == i ? 54 : 46,
-                    badgeWidget: _touchedIndex == i
-                        ? Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: luma.surfaceHover,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: luma.border),
-                            ),
-                            child: Text(
-                              formatTokens(slices[i].$2),
-                              style: TextStyle(
-                                  color: luma.textPrimary,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700),
-                            ),
-                          )
-                        : null,
-                    badgePositionPercentageOffset: 1.2,
-                  ),
-              ],
-            ),
-          ),
-        ),
-        Expanded(
-          flex: 2,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final s in slices) ...[
-                  Row(
-                    children: [
-                      Container(
-                        width: 12,
-                        height: 12,
-                        decoration:
-                            BoxDecoration(color: s.$3, borderRadius: BorderRadius.circular(3)),
+    return SingleChildScrollView(
+      primary: false,
+      child: Column(
+        children: [
+          for (final slice in slices)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Tooltip(
+                message: widget.showTokenCounts
+                    ? '${slice.label} · ${number.format(slice.tokens)} ${t.aiUsageTokens.toLowerCase()}'
+                    : slice.label,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: slice.color,
+                        borderRadius: BorderRadius.circular(3),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          s.$1,
-                          style: TextStyle(color: luma.textSecondary, fontSize: 12),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      Text(
-                        total == 0 ? '0%' : '${(s.$2 / total * 100).toStringAsFixed(0)}%',
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        slice.label,
                         style: TextStyle(
-                            color: luma.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+                          color: luma.textSecondary,
+                          fontSize: 12,
+                        ),
+                        maxLines: widget.showTokenCounts ? 2 : 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
+                    ),
+                    if (widget.showTokenCounts) ...[
+                      const SizedBox(width: 4),
+                      Text(formatTokens(slice.tokens), style: valueStyle),
                     ],
-                  ),
-                  const SizedBox(height: 10),
-                ],
-              ],
+                    const SizedBox(width: 8),
+                    Text(
+                      slice.tokens / total < 0.01
+                          ? lessThanOnePercent
+                          : percent.format(slice.tokens / total),
+                      style: valueStyle,
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

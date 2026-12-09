@@ -39,11 +39,16 @@ const kGrantedOnlyPlugins = {
 /// CRUD over the local "installed plugins" record, backed by [PluginDatabase].
 /// Installation resolves the plugin's manifest before writing the local record.
 class PluginRepository {
-  PluginRepository(this._db, this._service, {String? Function()? authToken})
-      : _authToken = authToken;
+  PluginRepository(
+    this._db,
+    this._service, {
+    this._authToken,
+    this._beforeUninstall = const {},
+  });
 
   final PluginDatabase _db;
   final PluginCatalogService _service;
+  final Map<String, Future<void> Function()> _beforeUninstall;
 
   /// Reads the current account's bearer token. A callback rather than a
   /// value because the sync service is constructed after this repository —
@@ -229,9 +234,11 @@ class PluginRepository {
     }
   }
 
-  Future<void> uninstall(String pluginId) {
-    if (kGrantedOnlyPlugins.containsKey(pluginId)) return Future.value();
-    return (_db.delete(_db.installedPlugins)
+  Future<void> uninstall(String pluginId) async {
+    if (kGrantedOnlyPlugins.containsKey(pluginId)) return;
+    final prepare = _beforeUninstall[pluginId];
+    if (prepare != null) await prepare();
+    await (_db.delete(_db.installedPlugins)
           ..where((t) => t.pluginId.equals(pluginId)))
         .go();
   }

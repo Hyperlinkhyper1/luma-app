@@ -7,7 +7,7 @@ import '../data/database.dart';
 import '../finance_repository.dart';
 import '../finance_scope.dart';
 import '../logic/finance_logic.dart';
-import '../logic/money.dart';
+import '../../settings/settings_scope.dart';
 import '../logic/planning.dart';
 import '../logic/pots.dart';
 import 'finance_form.dart';
@@ -148,12 +148,12 @@ class _PotsSummaryBar extends StatelessWidget {
         final tiles = [
           _SummaryTile(
             label: t.financePotsSummaryInPots,
-            value: formatCents(summary.totalCents),
+            value: context.financeMoney.formatCents(summary.totalCents),
             icon: Icons.savings_rounded,
           ),
           _SummaryTile(
             label: t.financePotsSummaryAvailable,
-            value: formatCents(mainCents),
+            value: context.financeMoney.formatCents(mainCents),
             icon: Icons.account_balance_wallet_rounded,
             valueColor: mainCents < 0 ? luma.danger : null,
           ),
@@ -395,7 +395,7 @@ class _PotCard extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                formatCents(balance),
+                context.financeMoney.formatCents(balance),
                 style: TextStyle(
                   color: balance < 0 ? luma.danger : luma.textPrimary,
                   fontSize: 22,
@@ -437,7 +437,10 @@ class _PotCard extends StatelessWidget {
                   runSpacing: 6,
                   children: [
                     for (final r in rules)
-                      AutoSaveChip(label: autoSaveLabel(r, t), color: color),
+                      AutoSaveChip(
+                        label: autoSaveLabel(context, r, t),
+                        color: color,
+                      ),
                   ],
                 ),
               ],
@@ -625,6 +628,7 @@ class _PotEditor extends StatefulWidget {
 }
 
 class _PotEditorState extends State<_PotEditor> {
+  late final _money = context.financeMoney;
   late final TextEditingController _name = TextEditingController(
     text: widget.pot?.name ?? '',
   );
@@ -633,9 +637,7 @@ class _PotEditorState extends State<_PotEditor> {
   late final TextEditingController _goal = TextEditingController(
     text: widget.pot?.goalCents == null
         ? ''
-        : (widget.pot!.goalCents! / 100)
-              .toStringAsFixed(2)
-              .replaceAll('.', ','),
+        : _money.inputForCents(widget.pot!.goalCents!),
   );
   late DateTime? _goalDate = widget.pot?.goalDate;
   String? _error;
@@ -651,7 +653,9 @@ class _PotEditorState extends State<_PotEditor> {
     final name = _name.text.trim();
     if (name.isEmpty) return;
     final goalText = _goal.text.trim();
-    final goal = goalText.isEmpty ? null : parseToCents(goalText);
+    final goal = goalText.isEmpty
+        ? null
+        : _money.parseInput(goalText, originalCents: widget.pot?.goalCents);
     if (goalText.isNotEmpty && (goal == null || goal <= 0)) {
       setState(() => _error = L.of(context).financePotsGoalNotPositive);
       return;
@@ -786,7 +790,7 @@ class _PotEditorState extends State<_PotEditor> {
                   label: t.financePotsSavingsGoal,
                   controller: _goal,
                   hint: t.financePotsNoGoal,
-                  prefix: '€ ',
+                  prefix: '${_money.symbol} ',
                   number: true,
                 ),
               ),

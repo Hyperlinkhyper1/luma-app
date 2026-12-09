@@ -407,6 +407,13 @@ deploy() {
   step "Rebuilding and restarting luma-sync"
   cd server || return 1
   docker compose up -d --build luma-sync || return 1
+
+  # The agent runner (Add benchmark's agent harnesses) rebuilds too, so CLI
+  # version bumps in agent_runner/Dockerfile land. It is optional: a failed
+  # build there leaves the deploy itself good.
+  step "Rebuilding the agent runner"
+  docker compose up -d --build agent-runner ||
+    echo "agent-runner did not build; luma-sync is deployed anyway."
 }
 
 # deploy, plus the closing lines deploy.log has always ended with.

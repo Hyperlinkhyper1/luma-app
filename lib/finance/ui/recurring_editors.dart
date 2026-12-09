@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 
 import '../../app/widgets.dart';
 import '../../l10n/app_localizations.dart';
+import '../../settings/settings_scope.dart';
 import '../../theme/luma_theme.dart';
 import '../data/database.dart';
 import '../finance_repository.dart';
-import '../logic/money.dart';
 import 'finance_form.dart';
 import 'finance_pickers.dart';
 
@@ -124,10 +124,11 @@ class _RecurringEditor extends StatefulWidget {
 }
 
 class _RecurringEditorState extends State<_RecurringEditor> {
+  late final _money = context.financeMoney;
   late final RecurringRule? _old = widget.existing;
   late final _name = TextEditingController(text: _old?.name ?? '');
   late final _amount = TextEditingController(
-    text: _old == null ? '' : (_old.amountCents / 100).toStringAsFixed(2),
+    text: _old == null ? '' : _money.inputForCents(_old.amountCents),
   );
   late TxnKind _kind = _old?.kind ?? TxnKind.expense;
   late Cadence _cadence = _old?.cadence ?? Cadence.monthly;
@@ -156,7 +157,10 @@ class _RecurringEditorState extends State<_RecurringEditor> {
   Future<void> _save() async {
     final t = L.of(context);
     final name = _name.text.trim();
-    final cents = parseToCents(_amount.text);
+    final cents = _money.parseInput(
+      _amount.text,
+      originalCents: _old?.amountCents,
+    );
     if (name.isEmpty || cents == null || cents <= 0) {
       setState(() => _error = t.financeRecurringEnterNameAndAmount);
       return;
@@ -247,7 +251,7 @@ class _RecurringEditorState extends State<_RecurringEditor> {
             t.commonAmount,
             _amount,
             hint: '0,00',
-            prefix: '€ ',
+            prefix: '${_money.symbol} ',
             number: true,
           ),
           const SizedBox(height: 12),
@@ -358,6 +362,7 @@ class _AllocationEditor extends StatefulWidget {
 }
 
 class _AllocationEditorState extends State<_AllocationEditor> {
+  late final _money = context.financeMoney;
   late final AllocationRule? _old = widget.existing;
   late int _potId = _pickPot();
   late AllocMode _mode = _old?.mode ?? AllocMode.fixed;
@@ -377,7 +382,7 @@ class _AllocationEditorState extends State<_AllocationEditor> {
     final old = _old;
     if (old == null) return '';
     if (old.mode == AllocMode.fixed) {
-      return (old.valueCents / 100).toStringAsFixed(2);
+      return _money.inputForCents(old.valueCents);
     }
     final pct = old.percentBps / 100;
     return pct.toStringAsFixed(old.percentBps % 100 == 0 ? 0 : 2);
@@ -394,7 +399,11 @@ class _AllocationEditorState extends State<_AllocationEditor> {
     int valueCents = 0;
     int percentBps = 0;
     if (_mode == AllocMode.fixed) {
-      final cents = parseToCents(_value.text);
+      final old = _old;
+      final cents = _money.parseInput(
+        _value.text,
+        originalCents: old?.mode == AllocMode.fixed ? old!.valueCents : null,
+      );
       if (cents == null || cents <= 0) {
         setState(() => _error = t.financeRecurringEnterValidAmount);
         return;
@@ -487,7 +496,7 @@ class _AllocationEditorState extends State<_AllocationEditor> {
             hint: _mode == AllocMode.fixed
                 ? '0,00'
                 : t.financeRecurringPercentHint,
-            prefix: _mode == AllocMode.fixed ? '€ ' : null,
+            prefix: _mode == AllocMode.fixed ? '${_money.symbol} ' : null,
             number: true,
           ),
           const SizedBox(height: 12),

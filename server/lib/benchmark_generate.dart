@@ -8,9 +8,13 @@ import 'ai_usage_store.dart';
 import 'azure_foundry_models.dart';
 import 'weapon_skin_scene.dart';
 
+/// How many compact retries an automatically sized run makes.
+const kBenchmarkMaxCompactAttempts = 2;
+
 /// Retries an automatically sized generation after an output limit or a
-/// validation failure in a page whose generation ended with `stop`.
-/// The caller records each attempt and resets [acc] in [beforeRetry].
+/// validation failure in a page whose generation ended with `stop`, at most
+/// [maxAttempts] times. The caller records each attempt and resets [acc]
+/// in [beforeRetry].
 Future<T> retryBenchmarkCompacted<T>(
   ChatStreamAccumulator acc,
   Future<T> Function() request, {
@@ -20,10 +24,14 @@ Future<T> retryBenchmarkCompacted<T>(
   required bool Function() canRetry,
   required bool Function(T) isSuccess,
   required Future<bool> Function(BenchmarkGenerationResult failure) beforeRetry,
+  int maxAttempts = kBenchmarkMaxCompactAttempts,
 }) async {
   while (true) {
     final result = await request();
-    if (!autoCompact || attempt() >= 2 || !canRetry() || !isSuccess(result)) {
+    if (!autoCompact ||
+        attempt() >= maxAttempts ||
+        !canRetry() ||
+        !isSuccess(result)) {
       return result;
     }
     final failure = benchmarkCompactRetryFailure(acc, kind: kind);
@@ -334,10 +342,70 @@ const kBenchmarkEfforts = <String, String>{
 /// `GPT-4.1 Mini`, `gpt-4.1-mini` and `GPT 4.1 mini` are one model and
 /// `(XHigh)` matches `Xhigh`. The dashboard builds the same key to tell which
 /// tests a model still lacks.
+///
+/// The name goes through [benchmarkModelKey] first, so the same model run
+/// on two keys is one contestant: `GLM 4.5` from OpenRouter and `glm-4.5`
+/// from Z.ai, or `gpt-oss-20b` and Workers AI's `@cf/openai/gpt-oss-20b`.
 String benchmarkTestedKey(String kind, String name) =>
-    '$kind|${name.toLowerCase().replaceAll(_testedKeyGaps, ' ').trim()}';
+    '$kind|${benchmarkModelKey(name)}';
 
 final _testedKeyGaps = RegExp(r'[^\p{L}\p{N}.]+', unicode: true);
+
+/// Which model [nameOrId] is, whatever key serves it: an entry name
+/// (`Z.ai: GLM 4.5 (High)`), an OpenRouter id (`z-ai/glm-4.5`) or a hosted
+/// one (`@cf/zai-org/glm-4.5-fp8`) all come down to `glm 4.5`, plus any
+/// effort in the name. Dropped: the company prefix, the publisher path of
+/// an id, release dates, `4-5` written for `4.5`, and the words hosts add
+/// to the same weights (`instruct`, `it`, `fp8`, `fast`, `versatile`,
+/// `:free`, `-cloud`, …). The dashboard's `modelKey` keeps the same rules.
+String benchmarkModelKey(String nameOrId) {
+  var s = nameOrId.toLowerCase().trim();
+  final colon = s.indexOf(': ');
+  if (colon > 0 && colon < 30) s = s.substring(colon + 2);
+  if (!s.contains(RegExp(r'\s'))) s = s.substring(s.lastIndexOf('/') + 1);
+  s = s
+      .replaceAll(_modelKeyDate, ' ')
+      .replaceAllMapped(_modelKeyDashVersion, (m) => '${m[1]}.${m[2]}');
+  return s
+      .split(_testedKeyGaps)
+      .where((w) => w.isNotEmpty && !_modelKeyNoise.contains(w))
+      .join(' ');
+}
+
+final _modelKeyDate =
+    RegExp(r'(?<![\d.])(?:20\d\d-?[01]\d-?[0-3]\d|[01]\d-20\d\d)(?![\d.])');
+final _modelKeyDashVersion = RegExp(r'(?<![\d.])(\d{1,2})-(\d)(?![\w.])');
+const _modelKeyNoise = {
+  'instruct', 'it', 'hf', 'fp8', 'fp16', 'bf16', 'int4', 'int8', 'awq',
+  'gguf', 'fast', 'lora', 'versatile', 'cloud', 'free', 'batch', 'latest',
+};
+
+/// A readable card title for a hosted model listed only by its id:
+/// `@cf/meta/llama-3.2-11b-vision-instruct` → `Llama 3.2 11B Vision
+/// Instruct`. Used when OpenRouter lists no model with the same
+/// [benchmarkModelKey] to borrow a name from.
+String benchmarkModelDisplayName(String id) {
+  var s = id.trim();
+  if (!s.contains(RegExp(r'\s'))) s = s.substring(s.lastIndexOf('/') + 1);
+  final words = s.split(RegExp(r'[-_:\s]+')).where((w) => w.isNotEmpty);
+  return words.map((w) {
+    final lower = w.toLowerCase();
+    final special = _displayWords[lower];
+    if (special != null) return special;
+    if (RegExp(r'^a?\d+(\.\d+)?[bmke]$').hasMatch(lower)) {
+      return lower.toUpperCase();
+    }
+    if (RegExp(r'^v\d').hasMatch(lower)) return w;
+    return w[0].toUpperCase() + w.substring(1);
+  }).join(' ');
+}
+
+const _displayWords = {
+  'gpt': 'GPT', 'glm': 'GLM', 'oss': 'OSS', 'qwq': 'QwQ', 'vl': 'VL',
+  'deepseek': 'DeepSeek', 'minimax': 'MiniMax', 'moe': 'MoE', 'it': 'IT',
+  'fp8': 'FP8', 'fp16': 'FP16', 'bf16': 'BF16', 'awq': 'AWQ', 'hf': 'HF',
+  'llm': 'LLM', 'eurollm': 'EuroLLM', 'sea': 'SEA', 'lora': 'LoRA',
+};
 
 /// The most runs one multi-test request may queue.
 const kBenchmarkMultiMaxRuns = 120;
@@ -641,7 +709,8 @@ String benchmarkVendorFor(
     AiUpstream.cloudflare ||
     AiUpstream.groq ||
     AiUpstream.huggingface ||
-    AiUpstream.nvidia =>
+    AiUpstream.nvidia ||
+    AiUpstream.agent =>
       '',
   };
   return known.contains(key) ? key : '';
@@ -752,6 +821,7 @@ class ChatStreamAccumulator {
   String? finishReason;
   String? nativeFinishReason;
   AiCallUsage usage = const AiCallUsage();
+  String? _servingProvider;
   int get tokens => usage.totalTokens;
   String? error;
   int? errorCode;
@@ -812,6 +882,7 @@ class ChatStreamAccumulator {
     finishReason = null;
     nativeFinishReason = null;
     usage = const AiCallUsage();
+    _servingProvider = null;
     error = null;
     errorCode = null;
     providerStatus = null;
@@ -844,8 +915,11 @@ class ChatStreamAccumulator {
     } else if (err is String) {
       error = err;
     }
+    if (chunk['provider'] case final String name when name.trim().isNotEmpty) {
+      _servingProvider = name.trim();
+    }
     if (chunk['usage'] is Map || chunk['usageMetadata'] is Map) {
-      usage = AiCallUsage.parse(data);
+      usage = AiCallUsage.parse(data, fallbackProvider: _servingProvider);
     }
     _addGoogleCandidates(chunk);
     final choices = chunk['choices'];
@@ -1300,6 +1374,9 @@ bool? benchmarkModelIsFree(AiUpstream upstream, String modelId) {
     case AiUpstream.cohere:
     case AiUpstream.nvidia:
       return true;
+    // Whether a harness is free depends on how it is signed in.
+    case AiUpstream.agent:
+      return null;
     case AiUpstream.commandcode:
       return id.endsWith(':free');
     case AiUpstream.google:
@@ -1373,7 +1450,11 @@ const kBenchmarkMaxWorkers = 5;
 /// The worker a run belongs to: one per model, so five runs of one model go
 /// one after another while five different models run side by side.
 String benchmarkWorkerKey(AiUpstream upstream, String model) =>
-    '${upstream.name}|${model.trim().toLowerCase()}';
+    upstream == AiUpstream.agent
+        // One run per harness at a time: the runner ends every process of a
+        // harness's user when a run finishes, whatever its model.
+        ? 'agent|${model.split(':').first.trim().toLowerCase()}'
+        : '${upstream.name}|${model.trim().toLowerCase()}';
 
 /// Which of [runs] to start now, as indexes into it, oldest first.
 ///

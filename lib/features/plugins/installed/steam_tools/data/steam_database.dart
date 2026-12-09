@@ -54,6 +54,7 @@ class SteamGames extends Table {
 
   /// When the store page was last read. Null means "never".
   DateTimeColumn get detailsFetchedAt => dateTime().nullable()();
+  TextColumn get detailsCountry => text().nullable()();
 
   /// IsThereAnyDeal's own UUID for this game, resolved once from the Steam
   /// app id and then reused — the lookup is a whole extra round trip.
@@ -68,6 +69,7 @@ class SteamGames extends Table {
 
   /// When the price history was last pulled from ITAD.
   DateTimeColumn get historyFetchedAt => dateTime().nullable()();
+  TextColumn get historyCountry => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {appId};
@@ -223,7 +225,7 @@ class SteamDatabase extends _$SteamDatabase {
       );
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -285,6 +287,12 @@ class SteamDatabase extends _$SteamDatabase {
       }
       if (from < 7) await _createCs2InventoryAssets();
       if (from < 8) await dropCs2BulkReadings();
+      if (from < 9) {
+        await transaction(() async {
+          await m.addColumn(steamGames, steamGames.detailsCountry);
+          await m.addColumn(steamGames, steamGames.historyCountry);
+        });
+      }
     },
   );
 
@@ -442,6 +450,7 @@ class SteamDatabase extends _$SteamDatabase {
           lowestEverCents: Value(null),
           lowestEverAt: Value(null),
           historyFetchedAt: Value(null),
+          historyCountry: Value(null),
         ),
       );
     });

@@ -1,0 +1,305 @@
+// The coding-agent CLIs the agent runner can drive, and how to drive each.
+//
+// Every harness runs as its own Linux user (uid) with its own home, so one
+// provider's agent can never read another's sign-in or work. A job's folder
+// holds only PROMPT.md; nothing of luma's ever sits next to it.
+//
+// `args(model, instruction)` builds the one-shot command line. `mode: 'tty'`
+// marks a CLI with no non-interactive mode (Freebuff): the runner types the
+// instruction into a pseudo-terminal and stops it once the page has settled.
+
+export const INSTRUCTION =
+  'Read PROMPT.md in the current folder and do exactly what it asks. ' +
+  'Write the finished page to ./index.html (one self-contained HTML file). ' +
+  'Work only inside the current folder. When index.html is complete, stop.';
+
+/** Appended to the benchmark prompt in PROMPT.md: an agent writes a file
+ * instead of replying with the page. */
+export const AGENT_CONTRACT = `
+
+AGENT MODE
+You are running as a coding agent in an empty folder. Instead of replying
+with the page, write the complete page to ./index.html in this folder. It
+must be one self-contained HTML file (inline CSS and JS; CDN script tags the
+prompt allows are fine). You may test and revise it as you like. Your chat
+reply is not used; only index.html counts.`;
+
+const opencodeConfig = JSON.stringify(
+  {
+    $schema: 'https://opencode.ai/config.json',
+    autoupdate: false,
+    share: 'disabled',
+    permission: { edit: 'allow', bash: 'allow', webfetch: 'allow' },
+  },
+  null,
+  2,
+);
+
+export const HARNESSES = [
+  {
+    id: 'opencode',
+    name: 'OpenCode',
+    uid: 2101,
+    bin: 'opencode',
+    args: (model, instruction) => [
+      'run',
+      ...(model ? ['--model', model] : []),
+      '--format',
+      'json',
+      instruction,
+    ],
+    models: ['models'],
+    defaultModel: 'opencode/big-pickle',
+    credentials: ['.local/share/opencode/auth.json'],
+    needsLogin: false,
+    login: ['auth', 'login'],
+    files: { '.config/opencode/opencode.json': opencodeConfig },
+    env: { OPENCODE_DISABLE_AUTOUPDATE: '1' },
+    free: "OpenCode Zen's free models (opencode/…-free, big-pickle) need no key. Other providers via `auth login`.",
+  },
+  {
+    id: 'kilo',
+    name: 'Kilo',
+    uid: 2102,
+    bin: 'kilo',
+    args: (model, instruction) => [
+      'run',
+      '--auto',
+      ...(model ? ['--model', model] : []),
+      '--format',
+      'json',
+      instruction,
+    ],
+    models: ['models'],
+    defaultModel: '',
+    credentials: ['.local/share/kilo/auth.json', '.config/kilo/kilo.jsonc'],
+    needsLogin: true,
+    login: ['auth', 'login'],
+    free: 'Free models through the Kilo Gateway with a Kilo account.',
+  },
+  {
+    id: 'cline',
+    name: 'Cline',
+    uid: 2103,
+    bin: 'cline',
+    args: (model, instruction) => [
+      '--json',
+      '--auto-approve',
+      'true',
+      ...(model ? ['--model', model] : []),
+      instruction,
+    ],
+    models: null,
+    defaultModel: '',
+    credentials: ['.cline'],
+    needsLogin: true,
+    login: ['auth'],
+    free: "Cline's rotating free models with a Cline account, or your own key.",
+  },
+  {
+    id: 'gemini',
+    name: 'Gemini CLI',
+    uid: 2104,
+    bin: 'gemini',
+    args: (model, instruction) => [
+      '-p',
+      instruction,
+      '--yolo',
+      ...(model ? ['-m', model] : []),
+      '--output-format',
+      'json',
+    ],
+    models: null,
+    defaultModel: '',
+    credentials: ['.gemini/oauth_creds.json', '.gemini/.env'],
+    needsLogin: true,
+    login: [],
+    free: 'Google moved free sign-in to Antigravity CLI in June 2026; needs a Gemini API key in ~/.gemini/.env (AI Studio free tier) or a Code Assist licence.',
+  },
+  {
+    id: 'qwen',
+    name: 'Qwen Code',
+    uid: 2105,
+    bin: 'qwen',
+    args: (model, instruction) => [
+      '-p',
+      instruction,
+      '--yolo',
+      ...(model ? ['-m', model] : []),
+      '--output-format',
+      'json',
+    ],
+    models: null,
+    defaultModel: '',
+    credentials: ['.qwen/oauth_creds.json', '.qwen/.env', '.qwen/settings.json'],
+    needsLogin: true,
+    login: [],
+    free: 'Qwen OAuth free tier ended in April 2026; point it at any OpenAI-compatible key (OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL in ~/.qwen/.env), e.g. OpenRouter :free models.',
+  },
+  {
+    id: 'kimi',
+    name: 'Kimi CLI',
+    uid: 2106,
+    bin: 'kimi',
+    args: (model, instruction) => [
+      '--print',
+      '-p',
+      instruction,
+      '--output-format',
+      'stream-json',
+      ...(model ? ['--model', model] : []),
+    ],
+    models: null,
+    defaultModel: '',
+    credentials: ['.kimi/credentials', '.kimi/config.toml'],
+    needsLogin: true,
+    login: ['login'],
+    free: 'Kimi Code sign-in (device code via `kimi login`).',
+  },
+  {
+    id: 'freebuff',
+    name: 'Freebuff',
+    uid: 2107,
+    bin: 'freebuff',
+    mode: 'tty',
+    args: () => [],
+    models: null,
+    defaultModel: '',
+    credentials: ['.config/manicode', '.codebuff', '.config/freebuff'],
+    needsLogin: true,
+    login: ['login'],
+    free: 'Ad-funded, no key. No headless mode: driven through a terminal, so treat runs as experimental. Run it once from the login shell to accept its notices first.',
+  },
+];
+
+export const byId = new Map(HARNESSES.map((h) => [h.id, h]));
+
+const modelPattern = /^[A-Za-z0-9._:/@+-]{1,200}$/;
+
+/** Splits the dashboard's `harness:model` id. The model may be empty (the
+ * harness's own default). Null when the id names no known harness. */
+export function parseAgentModel(raw) {
+  if (typeof raw !== 'string') return null;
+  const at = raw.indexOf(':');
+  const id = at < 0 ? raw : raw.slice(0, at);
+  const model = at < 0 ? '' : raw.slice(at + 1);
+  const harness = byId.get(id);
+  if (!harness) return null;
+  if (model && !modelPattern.test(model)) return null;
+  return { harness, model: model || harness.defaultModel };
+}
+
+/** Model ids out of a `models` command's output: one id per line, the
+ * first word of each, provider/model style or bare. */
+export function parseModelList(text) {
+  const out = new Set();
+  for (const line of String(text).split(/\r?\n/)) {
+    const word = line.trim().split(/\s+/)[0] ?? '';
+    if (word && modelPattern.test(word) && /[a-z]/i.test(word) && !word.endsWith(':')) {
+      out.add(word);
+    }
+  }
+  return [...out].slice(0, 500);
+}
+
+/** Token and cost totals out of a CLI's machine-readable output, whatever
+ * shape it uses: every JSON line (or the whole text as one document) is
+ * walked for `tokens`/`usage`/`stats` objects. Counts are summed per event
+ * for streams; a single summary document is read once. */
+export function parseUsage(text) {
+  const docs = [];
+  const whole = tryJson(String(text).trim());
+  if (whole !== undefined) docs.push(whole);
+  else {
+    for (const line of String(text).split(/\r?\n/)) {
+      const j = tryJson(line.trim());
+      if (j !== undefined) docs.push(j);
+    }
+  }
+  let input = 0;
+  let output = 0;
+  let total = 0;
+  let cost = 0;
+  const seen = new Set();
+  const visit = (node, depth) => {
+    if (!node || typeof node !== 'object' || depth > 12 || seen.has(node)) return;
+    seen.add(node);
+    const t = node.tokens ?? node.usage;
+    if (t && typeof t === 'object' && !Array.isArray(t)) {
+      const i = num(t.input) ?? num(t.prompt) ?? num(t.input_tokens) ?? num(t.prompt_tokens) ?? num(t.promptTokenCount);
+      const o =
+        num(t.output) ?? num(t.candidates) ?? num(t.output_tokens) ?? num(t.completion_tokens) ?? num(t.candidatesTokenCount);
+      const r = num(t.reasoning) ?? num(t.thoughts) ?? 0;
+      const all = num(t.total) ?? num(t.total_tokens) ?? num(t.totalTokenCount);
+      if (i != null || o != null || all != null) {
+        input += i ?? 0;
+        output += (o ?? 0) + r;
+        total += all ?? (i ?? 0) + (o ?? 0) + r;
+        if (num(node.cost) != null) cost += num(node.cost);
+        return;
+      }
+    }
+    if (num(node.cost) != null && node.tokens != null) cost += num(node.cost);
+    for (const v of Array.isArray(node) ? node : Object.values(node)) visit(v, depth + 1);
+  };
+  for (const d of docs) visit(d, 0);
+  return { input, output, total, cost: Math.round(cost * 1e6) / 1e6 };
+}
+
+function tryJson(s) {
+  if (!s || (s[0] !== '{' && s[0] !== '[')) return undefined;
+  try {
+    return JSON.parse(s);
+  } catch {
+    return undefined;
+  }
+}
+
+function num(v) {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
+/** The page a run produced, picked from the files it left: index.html when
+ * there is one, else the biggest .html. `files` is [{path, size}]. */
+export function pickPage(files) {
+  const html = files.filter((f) => /\.html?$/i.test(f.path) && f.size > 0);
+  const index = html.find((f) => f.path === 'index.html');
+  if (index) return index.path;
+  html.sort((a, b) => b.size - a.size);
+  return html[0]?.path ?? null;
+}
+
+const jobIdPattern = /^[a-z0-9]{6,32}$/;
+
+/** A job file from luma-sync, checked; null when it is not one. */
+export function validateJob(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const { id, model, prompt, timeoutSec } = raw;
+  if (typeof id !== 'string' || !jobIdPattern.test(id)) return null;
+  const parsed = parseAgentModel(model);
+  if (!parsed) return null;
+  if (typeof prompt !== 'string' || prompt.length < 1 || prompt.length > 400000) return null;
+  const timeout = Number.isFinite(timeoutSec) ? Math.min(Math.max(timeoutSec, 60), 4 * 3600) : 3600;
+  return { id, harness: parsed.harness, model: parsed.model, prompt, timeoutSec: timeout };
+}
+
+/** The environment a harness runs with: nothing from the runner's own. */
+export function harnessEnv(harness, home) {
+  return {
+    HOME: home,
+    USER: harness.id,
+    LOGNAME: harness.id,
+    PATH: '/usr/local/bin:/usr/bin:/bin',
+    LANG: 'C.UTF-8',
+    SHELL: '/bin/sh',
+    TERM: harness.mode === 'tty' ? 'xterm-256color' : 'dumb',
+    NO_COLOR: '1',
+    XDG_CONFIG_HOME: `${home}/.config`,
+    XDG_DATA_HOME: `${home}/.local/share`,
+    XDG_CACHE_HOME: `${home}/.cache`,
+    XDG_STATE_HOME: `${home}/.local/state`,
+    NPM_CONFIG_UPDATE_NOTIFIER: 'false',
+    DO_NOT_TRACK: '1',
+    ...(harness.env ?? {}),
+  };
+}

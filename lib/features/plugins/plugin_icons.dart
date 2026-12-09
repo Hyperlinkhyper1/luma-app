@@ -43,6 +43,12 @@ IconData pluginIconFor(String? name) {
       return Icons.location_city_rounded;
     case 'graphic_eq':
       return Icons.graphic_eq_rounded;
+    case 'music_note':
+      return Icons.music_note_rounded;
+    case 'library_music':
+      return Icons.library_music_rounded;
+    case 'queue_music':
+      return Icons.queue_music_rounded;
     case 'ads_click':
       return Icons.ads_click_rounded;
     case 'insights':

@@ -1128,6 +1128,17 @@
   "assistantRename": "Rename",
   "assistantDelete": "Delete",
   "assistantSuggestPlugin": "Find a plugin",
+  "assistantIntroductionTitle": "Get to know you",
+  "assistantIntroductionMemoryTitle": "Getting to know you",
+  "assistantIntroductionMemoryNotice": "Luma saves each answer in Assistant Memory for future chats.",
+  "assistantIntroductionMemoryOff": "Turn on Assistant Memory in Settings to continue.",
+  "assistantIntroductionLoading": "Preparing your questions…",
+  "assistantIntroductionLoadFailed": "The Assistant couldn’t prepare the questions. Try again.",
+  "assistantIntroductionAnswer": "Your answer",
+  "assistantIntroductionSave": "Save answer",
+  "assistantIntroductionSkip": "Skip",
+  "assistantIntroductionSaveFailed": "Luma couldn’t save your answer. Try again.",
+  "assistantIntroductionComplete": "You’re all set.",
   "assistantSuggestQr": "Make a QR code",
   "assistantSuggestWeek": "Plan my week",
   "assistantSuggestNote": "Write a note",
@@ -3439,6 +3450,15 @@
     }
   },
   "assistantPromoUsedUp": "Used up",
+  "assistantPromoArrivedTitle": "A shooting star landed",
+  "assistantPromoArrivedBody": "{name} is here for a limited time",
+  "@assistantPromoArrivedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "assistantModelBestLocal": "Best for private chats and working offline. Smaller than the cloud models, so it can get facts wrong.",
   "assistantModelsHeader": "Models",
   "assistantApiKeyHeader": "API key",
@@ -7974,6 +7994,15 @@
   "aiUsageAntigravityNote": "Antigravity numbers are estimated from message length. It doesn't record real token usage locally. They're not exact like Claude Code/Codex CLI. Cost (marked ~) only shows for recognized Gemini/Claude models, and is a rougher estimate than the other two sources.",
   "aiUsagePickWiderRange": "Pick a wider range to see a daily breakdown",
   "aiUsageCompanies": "Companies",
+  "aiUsageProviders": "Providers",
+  "aiUsageProviderViaOpenRouter": "{provider} via OpenRouter",
+  "@aiUsageProviderViaOpenRouter": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
   "aiUsageModels": "Models",
   "aiUsageSortedBy": "Sorted by {metric}",
   "@aiUsageSortedBy": {
@@ -9009,6 +9038,10 @@
       }
     }
   },
+  "aiTestsHarnessApi": "API",
+  "aiTestsHarnessAgent": "Agent",
+  "aiTestsHarnessApiHint": "Written in one model call",
+  "aiTestsHarnessAgentHint": "Written by a coding agent that could test and revise its page",
   "aiTestsByVendor": "by {vendor}",
   "@aiTestsByVendor": {
     "placeholders": {
@@ -28233,6 +28266,230 @@
   "@assistantSyncConfirmTitle": {"placeholders": {"count": {"type": "int"}}},
   "assistantSyncConfirmBody": "The Assistant wants to turn on syncing for these. Their data will be copied to your other devices.",
   "assistantSyncConfirmAction": "Start syncing",
+  "pluginNameLanGames": "LAN Games",
+  "lanGamesTitle": "LAN Games",
+  "lanGamesSubtitle": "Play turn-based games with your other devices signed in to the same account. Games travel only over your local network — nothing goes through the luma server.",
+  "lanGamesNeedsSignInTitle": "LAN Games needs an account",
+  "lanGamesNeedsSignInDescription": "LAN Games plays your own devices against each other, so this device has to be signed in to your luma account first. Nothing is sent to the luma server while you play.",
+  "lanGamesNoDevicesTitle": "No other devices connected",
+  "lanGamesNoDevicesHint": "Connect this device to another of yours over peer sync (same network, same account) and it will appear here.",
+  "lanGamesRecentGames": "Finished games",
+  "lanGamesDismiss": "Dismiss",
+  "lanGamesInGame": "In a game",
+  "lanGamesTooOld": "This device's luma is too old for games",
+  "lanGamesConnected": "Connected",
+  "lanGamesAvailable": "Available",
+  "lanGamesInviteFour": "Invite to Four in a Row",
+  "lanGamesInviteBattleship": "Invite to Battleship",
+  "lanGamesLeave": "Leave",
+  "lanGamesWaiting": "Waiting for {name}…",
+  "@lanGamesWaiting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lanGamesInvitedYou": "{name} invited you to a game of {game}.",
+  "@lanGamesInvitedYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "lanGamesAccept": "Accept",
+  "lanGamesDecline": "Decline",
+  "lanGamesFourName": "Four in a Row",
+  "lanGamesBattleshipName": "Battleship",
+  "lanGamesOpponentDisconnected": "Opponent disconnected",
+  "lanGamesPausedHint": "The game is paused. It will resume if they reconnect within 2 minutes.",
+  "lanGamesResign": "Resign",
+  "lanGamesYourTurn": "Your turn",
+  "lanGamesOpponentTurn": "{name}'s turn",
+  "@lanGamesOpponentTurn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lanGamesYouWin": "You win!",
+  "lanGamesOpponentWins": "{name} wins.",
+  "@lanGamesOpponentWins": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lanGamesDraw": "It's a draw.",
+  "lanGamesYou": "You",
+  "lanGamesYouResigned": "You resigned.",
+  "lanGamesYouLeft": "You left the game.",
+  "lanGamesOpponentLeft": "{name} left the game.",
+  "@lanGamesOpponentLeft": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lanGamesPeerDeclined": "{name} declined your invitation.",
+  "@lanGamesPeerDeclined": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lanGamesAbandoned": "Session abandoned — the opponent stayed disconnected.",
+  "lanGamesCheated": "The other device cheated: its revealed fleet did not match what it committed to.",
+  "lanGamesIllegalEnded": "Game ended: three illegal moves from the opponent.",
+  "lanGamesConnect4Hint": "Tap a column to drop your disc. Line up four across, down, or diagonally.",
+  "lanGamesPlaceShipsTitle": "Place your ships",
+  "lanGamesPlaceShipsHint": "Pick a ship, then tap the board to place it. Ships can't overlap.",
+  "lanGamesRotate": "Rotate",
+  "lanGamesRandomFill": "Random",
+  "lanGamesClearShips": "Clear",
+  "lanGamesShipLength": "Ship length {length}",
+  "@lanGamesShipLength": {
+    "placeholders": {
+      "length": {
+        "type": "int"
+      }
+    }
+  },
+  "lanGamesCommitLayout": "Commit layout",
+  "lanGamesWaitingForOpponentShips": "Waiting for {name} to place their ships…",
+  "@lanGamesWaitingForOpponentShips": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lanGamesYourFleet": "Your fleet",
+  "lanGamesOpponentFleet": "Opponent's fleet",
+  "lanGamesTapToShoot": "Tap a cell on the opponent's fleet when it's your turn.",
+  "lanGamesHit": "Hit!",
+  "lanGamesYouSunkShip": "You sunk a ship!",
+  "lanGamesOpponentSunkShip": "{name} sunk one of your ships.",
+  "@lanGamesOpponentSunkShip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lanGamesOpponentFleetRevealed": "Opponent's fleet (revealed)",
+  "lanGamesBackToLobby": "Back to lobby",
+  "pluginNameMusicPlayer": "Music Player",
+  "musicSearchHint": "Search songs, artists, albums…",
+  "musicSort": "Sort",
+  "musicSortTitle": "Title",
+  "musicSortArtist": "Artist",
+  "musicSortAlbum": "Album",
+  "musicSortDateAdded": "Date added",
+  "musicSortRecentlyPlayed": "Recently played",
+  "musicAllSongs": "All songs",
+  "musicArtists": "Artists",
+  "musicAlbums": "Albums",
+  "musicPlaylists": "Playlists",
+  "musicFolders": "Folders",
+  "musicUnknownArtist": "Unknown artist",
+  "musicUnknownAlbum": "Unknown album",
+  "musicNoMusicTitle": "No music found",
+  "musicNoMusicBody": "No playable audio files were found in your music folders. Add a folder below to include music stored somewhere else.",
+  "musicScanning": "Scanning your music…",
+  "musicPermissionTitle": "Music access needed",
+  "musicPermissionBody": "luma needs access to the audio on this device to list your songs. Nothing is uploaded or shared.",
+  "musicOpenSettings": "Open settings",
+  "musicRescan": "Rescan",
+  "musicAddFolder": "Add folder",
+  "musicFolderListTitle": "Music folders",
+  "musicRemoveFolder": "Remove folder",
+  "musicDefaultFoldersHint": "Your Music folder is always scanned.",
+  "musicNewPlaylist": "New playlist",
+  "musicPlaylistNameHint": "Playlist name",
+  "musicCreate": "Create",
+  "musicCancel": "Cancel",
+  "musicRename": "Rename",
+  "musicRenamePlaylist": "Rename playlist",
+  "musicDelete": "Delete",
+  "musicDeletePlaylistConfirm": "Delete \"{name}\"? Its songs stay in your library.",
+  "musicAddToPlaylist": "Add to playlist",
+  "musicRemoveFromPlaylist": "Remove from playlist",
+  "musicPlaylistEmpty": "This playlist is empty. Add songs from the library.",
+  "musicNoPlaylists": "No playlists yet. Create one to group your favourite songs.",
+  "musicNowPlaying": "Now playing",
+  "musicQueue": "Queue",
+  "musicQueueEmpty": "The queue is empty.",
+  "musicRemoveFromQueue": "Remove from queue",
+  "musicClearQueue": "Clear queue",
+  "musicShuffle": "Shuffle",
+  "musicRepeatOff": "Repeat off",
+  "musicRepeatAll": "Repeat all",
+  "musicRepeatOne": "Repeat one",
+  "musicPlay": "Play",
+  "musicPause": "Pause",
+  "musicNextTrack": "Next track",
+  "musicPreviousTrack": "Previous track",
+  "musicVolume": "Volume",
+  "musicCannotPlay": "Cannot play this file",
+  "musicCannotPlayTrack": "\"{title}\" cannot be played on this device.",
+  "musicSongsCount": "{count, plural, =0{No songs} =1{1 song} other{{count} songs}}",
+  "musicPlayAll": "Play all",
+  "musicShuffleAll": "Shuffle all",
+  "musicClosePlayer": "Close player",
+  "musicOpenPlayer": "Open Music Player",
+  "musicAddedToPlaylist": "\"{title}\" added to \"{playlist}\"",
+  "@musicDeletePlaylistConfirm": {"placeholders": {"name": {"type": "String"}}},
+  "@musicCannotPlayTrack": {"placeholders": {"title": {"type": "String"}}},
+  "@musicSongsCount": {"placeholders": {"count": {"type": "int"}}},
+  "@musicAddedToPlaylist": {"placeholders": {"title": {"type": "String"}, "playlist": {"type": "String"}}},
+  "settingsPricingCurrency": "Default currency",
+  "settingsPricingCurrencyAuto": "Automatic",
+  "settingsPricingCurrencySub": "Applies to Finance amounts and Steam store prices.",
+  "settingsPricingCurrencyRateUnavailable": "Finance uses EUR until an exchange rate is available.",
+  "settingsMonthlySpendCap": "Monthly spend cap",
+  "settingsMonthlySpendCapSub": "Finance warns at 80% of the cap based on expenses recorded this month.",
+  "settingsMonthlySpendCapOff": "Off",
+  "financeSpendCapProgress": "{spent} of {cap} spent",
+  "financeSpendCapWarning": "You’ve used at least 80% of your monthly spend cap.",
+  "financeSpendCapReached": "You’ve reached your monthly spend cap.",
+  "@financeSpendCapProgress": {"placeholders":{"spent":{"type":"String"},"cap":{"type":"String"}}},
+  "pluginNameEmergencyInfoCard": "Emergency info card",
+  "emergencyInfoAndroidOnly": "The Emergency info card is available on Android.",
+  "emergencyInfoMedicalDetails": "Medical details",
+  "emergencyInfoAllergies": "Allergies",
+  "emergencyInfoBloodType": "Blood type",
+  "emergencyInfoMedicalNotes": "Medical notes",
+  "emergencyInfoContacts": "Emergency contacts",
+  "emergencyInfoAddContact": "Add contact",
+  "emergencyInfoEditContact": "Edit contact",
+  "emergencyInfoPhone": "Phone number",
+  "emergencyInfoContactRequired": "Enter a name and a phone number.",
+  "emergencyInfoLockScreen": "Show on lock screen",
+  "emergencyInfoLockScreenDescription": "Anyone with this phone can read the saved details from its lock screen when enabled.",
+  "emergencyInfoConsent": "Anyone holding this phone can open the notification and read your saved medical details and emergency contacts while it is locked.",
+  "emergencyInfoAddDetailsFirst": "Add at least one medical detail or emergency contact to show the card.",
+  "emergencyInfoLockScreenHint": "Lock your phone and tap the Emergency info card notification to test it.",
+  "emergencyInfoNotificationsBlocked": "Allow Luma notifications in Android settings to show the card.",
+  "emergencyInfoLockScreenBlocked": "Android is hiding the card on the lock screen. In Android settings, allow lock screen notifications to show their content.",
+  "emergencyInfoNotificationHidden": "The card notification is currently hidden.",
+  "emergencyInfoShowNotification": "Show notification again",
+  "emergencyInfoNotificationSettings": "Notification settings",
+  "emergencyInfoLockScreenSettings": "Lock screen settings",
+  "emergencyInfoSaveAndShow": "Save and show",
+  "emergencyInfoSaved": "Emergency info saved.",
+  "emergencyInfoLoadFailed": "Could not load the emergency info card.",
+  "emergencyInfoSaveFailed": "Could not save the emergency info card.",
+  "emergencyInfoSettingsFailed": "Could not open Android settings.",
+  "emergencyInfoLockScreenRequiresAndroid10": "Lock screen access requires Android 10 or later.",
   "pluginNamePlantCare": "Plant Care",
   "pluginTagGarden": "Garden",
   "plantCareAddPlant": "Add plant",

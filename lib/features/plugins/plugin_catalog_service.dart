@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 import '../../l10n/current_l.dart';
+import 'installed/emergency_info_card/emergency_info_card_repository.dart';
 
 /// Thrown when the plugin catalog or a plugin's manifest can't be fetched.
 class PluginCatalogException implements Exception {
@@ -156,6 +157,8 @@ class PluginCatalogService {
   static const _monitorSimulationManifestAsset =
       'plugins/monitor-simulation/manifest.json';
   static const _modelViewerManifestAsset = 'plugins/model-viewer/manifest.json';
+  static const _emergencyInfoCardManifestAsset =
+      'plugins/emergency-info-card/manifest.json';
   static const _pluginI18nAsset = 'assets/plugin_i18n.json';
   static const _plantCareManifestAsset = 'plugins/plant-care/manifest.json';
 
@@ -184,6 +187,11 @@ class PluginCatalogService {
       _withCatalogI18n(monitorSimulation, pluginI18n),
       _withCatalogI18n(modelViewer, pluginI18n),
       plantCare,
+      if (EmergencyInfoCardRepository.supported)
+        _withCatalogI18n(
+          PluginCatalogEntry.fromJson(await _bundledEmergencyInfoCard()),
+          pluginI18n,
+        ),
       ...list
           .map(PluginCatalogEntry.fromJson)
           .map((entry) => _withCatalogI18n(entry, pluginI18n))
@@ -193,7 +201,8 @@ class PluginCatalogService {
                 entry.id != smallGames.id &&
                 entry.id != monitorSimulation.id &&
                 entry.id != modelViewer.id &&
-                entry.id != plantCare.id,
+                entry.id != plantCare.id &&
+                entry.id != 'emergency-info-card',
           ),
     ];
   }
@@ -205,6 +214,7 @@ class PluginCatalogService {
       'monitor-simulation' => await _bundledMonitorSimulation(),
       'model-viewer' => await _bundledModelViewer(),
       'plant-care' => await _bundledPlantCare(),
+      'emergency-info-card' => await _bundledEmergencyInfoCard(),
       _ => await _getJson('$_rawBase/$pluginId/manifest.json'),
     };
     final manifest = PluginManifest.fromJson(body);
@@ -270,6 +280,10 @@ class PluginCatalogService {
 
   Future<Map<String, dynamic>> _bundledPlantCare() async =>
       jsonDecode(await rootBundle.loadString(_plantCareManifestAsset))
+          as Map<String, dynamic>;
+
+  Future<Map<String, dynamic>> _bundledEmergencyInfoCard() async =>
+      jsonDecode(await rootBundle.loadString(_emergencyInfoCardManifestAsset))
           as Map<String, dynamic>;
 
   /// Resolves a screenshot filename (as listed in a manifest) to the raw

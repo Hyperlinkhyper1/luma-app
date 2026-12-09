@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -32,27 +34,44 @@ class _NoScheduleStorageGuard extends StorageGuardService {
 /// Stub scanners: none of them may touch the real home directory from a
 /// widget test — this machine has real `~/.codex/sessions` and friends, and
 /// a real scan under FakeAsync never settles. Only the Claude stub reports
-/// found, with one turn so the dashboard renders its body.
+/// found. It seeds two turns so the dashboard renders both provider routes.
 class _FoundClaudeScanner extends ClaudeCodeScanner {
   const _FoundClaudeScanner();
 
   @override
   Future<ClaudeCodeScanResult> scan(AiUsageDatabase db) async {
-    await db
-        .into(db.aiUsageTurns)
-        .insert(
-          AiUsageTurnsCompanion.insert(
-            sessionId: 'sess-1',
-            timestamp: DateTime.now().toUtc(),
-            model: 'claude-sonnet-4-6',
-            source: AiUsageSource.claudeCode,
-          ),
-        );
+    final now = DateTime.now().toUtc();
+    await db.batch((batch) {
+      batch.insertAll(db.aiUsageTurns, [
+        AiUsageTurnsCompanion.insert(
+          sessionId: 'sess-1',
+          timestamp: now,
+          model: 'claude-sonnet-4-6',
+          source: AiUsageSource.claudeCode,
+          inputTokens: const Value(1250),
+        ),
+        AiUsageTurnsCompanion.insert(
+          sessionId: 'luma:chat:1',
+          timestamp: now,
+          model: 'openrouter/deepseek/deepseek-v4-pro',
+          source: AiUsageSource.luma,
+          inputTokens: const Value(3000),
+          servingProvider: const Value('Novita'),
+        ),
+        AiUsageTurnsCompanion.insert(
+          sessionId: 'older-codex-session',
+          timestamp: now.subtract(const Duration(days: 2)),
+          model: 'gpt-6-astra',
+          source: AiUsageSource.codexCli,
+          inputTokens: const Value(500),
+        ),
+      ]);
+    });
     return const ClaudeCodeScanResult(
       projectsDirFound: true,
       filesScanned: 1,
       filesNew: 1,
-      turnsAdded: 1,
+      turnsAdded: 3,
     );
   }
 }
@@ -103,7 +122,7 @@ void main() {
   // The scan consults the app-wide storage cap, which only main.dart sets.
   setUpAll(() => StorageGuardService.instance = _NoScheduleStorageGuard());
 
-  testWidgets('rescan and settings buttons are flush right in the top bar', (
+  testWidgets('dashboard shows all token charts and right-aligns its actions', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1652, 800);
@@ -128,7 +147,6 @@ void main() {
       opencodeScanner: const _UnavailableOpencodeScanner(),
       freebuffScanner: const _UnavailableFreebuffScanner(),
     );
-
     /// Lets isolate work finish: real time for the worker, then a pump so
     /// the continuations queued in the test's fake-async zone run too.
     Future<void> settleReal(bool Function() done) async {
@@ -136,7 +154,7 @@ void main() {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
         );
-        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 20));
       }
     }
 
@@ -160,6 +178,18 @@ void main() {
     final gearFinder = find.byTooltip('Usage display settings');
     await settleReal(() => gearFinder.evaluate().isNotEmpty);
     expect(gearFinder, findsOneWidget, reason: 'dashboard body should be up');
+    await settleReal(
+      () => find.byTooltip('Anthropic · 1,250 tokens').evaluate().isNotEmpty,
+    );
+    expect(find.byType(PieChart), findsNWidgets(3));
+    expect(find.text('Companies'), findsOneWidget);
+    expect(find.text('Providers'), findsOneWidget);
+    expect(find.byTooltip('Anthropic · 1,250 tokens'), findsNWidgets(2));
+    expect(find.byTooltip('Novita via OpenRouter · 3,000 tokens'), findsOneWidget);
+    expect(find.text('Claude Code'), findsOneWidget);
+    expect(find.text('OpenRouter'), findsOneWidget);
+    expect(find.text('Codex CLI'), findsNothing);
+    expect(find.text('Luma'), findsNothing);
 
     // The page adds its own 24px trailing padding; the buttons must stop at
     // the content edge inside it.
@@ -190,6 +220,36 @@ void main() {
       moreOrLessEquals(gearRect.left, epsilon: 0.5),
       reason: 'the rescan button sits immediately left of the settings button',
     );
+
+    await tester.tap(gearFinder);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch));
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PieChart), findsNWidgets(3));
+    expect(find.text('Companies'), findsNWidgets(2));
+
+    tester.view.physicalSize = const Size(800, 800);
+    await tester.pumpAndSettle();
+    final charts = find.byType(PieChart);
+    expect(
+      tester.getTopLeft(charts.first).dy,
+      lessThan(tester.getTopLeft(charts.last).dy),
+    );
+
+    await tester.tap(find.text('7d'));
+    await settleReal(() => find.text('Codex CLI').evaluate().isNotEmpty);
+    expect(find.text('Codex CLI'), findsOneWidget);
+    await tester.tap(find.text('Codex CLI'));
+    await settleReal(
+      () => find.byTooltip('Anthropic · 1,250 tokens').evaluate().isEmpty,
+    );
+    expect(find.byTooltip('Anthropic · 1,250 tokens'), findsNothing);
+    await tester.tap(find.text('Today'));
+    await settleReal(() => find.text('Codex CLI').evaluate().isEmpty);
+    expect(find.text('Codex CLI'), findsNothing);
+    expect(find.byTooltip('Anthropic · 1,250 tokens'), findsWidgets);
+
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));
     // Closing while a scan is still on the worker would wait forever, and

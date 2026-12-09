@@ -193,4 +193,44 @@ void main() {
         .getSingle();
     expect(kind, 'view');
   });
+
+  test(
+    'a schema-7 database gains provider storage without losing turns',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('ai_usage_v7');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/luma_ai_usage.sqlite');
+      final raw = sqlite3.open(file.path);
+      raw.execute('''
+      CREATE TABLE ai_usage_strings (id INTEGER PRIMARY KEY, value TEXT NOT NULL UNIQUE);
+      CREATE TABLE ai_usage_turn_rows (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, session INTEGER NOT NULL,
+        timestamp INTEGER NOT NULL, model INTEGER NOT NULL,
+        input_tokens INTEGER NOT NULL DEFAULT 0, output_tokens INTEGER NOT NULL DEFAULT 0,
+        cache_read_tokens INTEGER NOT NULL DEFAULT 0, cache_creation_tokens INTEGER NOT NULL DEFAULT 0,
+        message_id TEXT, project INTEGER, source INTEGER NOT NULL,
+        effort INTEGER, reported_cost REAL, device INTEGER);
+      CREATE VIEW ai_usage_turns AS SELECT id FROM ai_usage_turn_rows;
+      INSERT INTO ai_usage_strings (id, value) VALUES
+        (1, 'existing'), (2, 'gpt-5.5'), (3, 'codexCli');
+      INSERT INTO ai_usage_turn_rows (id, session, timestamp, model, input_tokens, source)
+        VALUES (12, 1, 2000, 2, 100, 3);
+      PRAGMA user_version = 7;
+    ''');
+      raw.close();
+
+      final db = AiUsageDatabase(NativeDatabase(file));
+      addTearDown(db.close);
+      await db
+          .into(db.aiUsageTurns)
+          .insert(_turn().copyWith(servingProvider: const Value('Novita')));
+      final rows = await (db.select(
+        db.aiUsageTurns,
+      )..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+      expect(rows.map((row) => row.id), [12, 13]);
+      expect(rows.first.inputTokens, 100);
+      expect(rows.first.servingProvider, isNull);
+      expect(rows.last.servingProvider, 'Novita');
+    },
+  );
 }

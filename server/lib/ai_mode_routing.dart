@@ -50,7 +50,13 @@ enum AiUpstream {
   /// `/messages` route takes; [benchmarkUpstreamModelIds] leaves those out.
   commandcode('Command Code',
       'https://api.commandcode.ai/provider/v1/chat/completions',
-      servesModes: false);
+      servesModes: false),
+
+  /// A coding-agent CLI in the agent-runner container (OpenCode, Kilo,
+  /// Gemini CLI, …) rather than an HTTP API. No key and no endpoint: runs go
+  /// through LUMA_AGENT_JOBS_DIR, and the model id is `<harness>:<model>`
+  /// (see agent_jobs.dart). Benchmark-only.
+  agent('Agent harness', '', servesModes: false);
 
   const AiUpstream(this.label, this.endpoint, {this.servesModes = true});
 

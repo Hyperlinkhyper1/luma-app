@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/features/chat/ai_key_store.dart';
 import 'package:luma/features/chat/providers/google_client.dart';
 import 'package:luma/features/chat/widgets/assistant_model_selector.dart';
+import 'package:luma/features/chat/widgets/shooting_star_arrival.dart';
 import 'package:luma/l10n/app_localizations.dart';
 import 'package:luma/settings/settings_controller.dart';
 import 'package:luma/sync/sync_scope.dart';
@@ -97,12 +98,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(settings.aiMode, isNot('promo:star'));
   });
+
+  testWidgets('a new shooting star lands on the pill once', (tester) async {
+    final settings = await SettingsController.load();
+    addTearDown(settings.dispose);
+    final sync = _Sync()
+      ..promos = [_promoJson(remaining: 184000, id: 'comet', name: 'Comet')];
+    await tester.pumpWidget(_app(settings, sync));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(ShootingStarArrival), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1700));
+    expect(find.text('A shooting star landed'), findsOneWidget);
+    expect(find.text('Comet is here for a limited time'), findsOneWidget);
+    expect(settings.seenPromoModels, contains('comet'));
+
+    await tester.pump(ShootingStarArrival.duration);
+    await tester.pump();
+    expect(find.byType(ShootingStarArrival), findsNothing);
+
+    await _openPicker(tester);
+    expect(
+      find.byType(ShootingStarArrival),
+      findsNothing,
+      reason: 'a star already greeted never lands again',
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
 
-Map<String, Object> _promoJson({required int remaining}) => {
-  'id': 'star',
-  'mode': 'promo:star',
-  'name': 'Luma Shooting Star',
+Map<String, Object> _promoJson({
+  required int remaining,
+  String id = 'star',
+  String name = 'Luma Shooting Star',
+}) => {
+  'id': id,
+  'mode': 'promo:$id',
+  'name': name,
   'endsAtMs': DateTime(2030).millisecondsSinceEpoch,
   'tokensPerUser': 200000,
   'tokensUsed': 200000 - remaining,

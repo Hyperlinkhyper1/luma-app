@@ -6,7 +6,7 @@ import '../../theme/luma_theme.dart';
 import '../data/database.dart';
 import '../finance_repository.dart';
 import '../logic/finance_logic.dart';
-import '../logic/money.dart';
+import '../../settings/settings_scope.dart';
 import '../logic/planning.dart';
 import '../logic/pots.dart';
 import 'finance_form.dart';
@@ -169,7 +169,7 @@ class _PotDetailView extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      formatCents(balance),
+                      context.financeMoney.formatCents(balance),
                       style: TextStyle(
                         color: balance < 0 ? luma.danger : luma.textSecondary,
                         fontSize: 13,
@@ -371,12 +371,21 @@ class _ActivityStats extends StatelessWidget {
     final t = L.of(context);
     final pace = activity.monthlyPaceCents;
     final stats = [
-      (t.financePotDetailInThisMonth, formatCents(activity.inThisMonthCents),
-          luma.success),
-      (t.financePotDetailOutThisMonth, formatCents(activity.outThisMonthCents),
-          luma.danger),
-      (t.financePotDetailMonthlyPace, formatSignedCents(pace),
-          pace < 0 ? luma.danger : luma.textPrimary),
+      (
+        t.financePotDetailInThisMonth,
+        context.financeMoney.formatCents(activity.inThisMonthCents),
+        luma.success,
+      ),
+      (
+        t.financePotDetailOutThisMonth,
+        context.financeMoney.formatCents(activity.outThisMonthCents),
+        luma.danger,
+      ),
+      (
+        t.financePotDetailMonthlyPace,
+        context.financeMoney.formatSignedCents(pace),
+        pace < 0 ? luma.danger : luma.textPrimary,
+      ),
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -452,7 +461,7 @@ class _AutoSaveRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                autoSaveLabel(rule, t),
+                autoSaveLabel(context, rule, t),
                 style: TextStyle(
                   color: luma.textPrimary,
                   fontSize: 13,
@@ -630,7 +639,7 @@ class _CategoryBreakdown extends StatelessWidget {
                 ),
               ),
               Text(
-                formatCents(total),
+                context.financeMoney.formatCents(total),
                 style: TextStyle(
                   color: luma.textPrimary,
                   fontSize: 14,
@@ -691,7 +700,7 @@ class _CategoryBar extends StatelessWidget {
               ),
             ),
             Text(
-              formatCents(amountCents),
+              context.financeMoney.formatCents(amountCents),
               style: TextStyle(
                 color: luma.textPrimary,
                 fontSize: 13,
@@ -766,9 +775,13 @@ class _PotTxnRow extends StatelessWidget {
       TxnKind.expense => luma.danger,
     };
     final amountText = switch (txn.kind) {
-      TxnKind.allocation => allocationAmountText(txn.amountCents),
-      TxnKind.income => formatSignedCents(txn.amountCents),
-      TxnKind.expense => formatSignedCents(-txn.amountCents),
+      TxnKind.allocation => context.financeMoney.allocationAmountText(
+        txn.amountCents,
+      ),
+      TxnKind.income => context.financeMoney.formatSignedCents(txn.amountCents),
+      TxnKind.expense => context.financeMoney.formatSignedCents(
+        -txn.amountCents,
+      ),
     };
 
     return Container(

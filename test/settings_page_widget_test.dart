@@ -109,6 +109,42 @@ Future<void> _tapControl(WidgetTester tester, String key) async {
 }
 
 void main() {
+  testWidgets('General saves currency and can set or disable the spend cap', (
+    tester,
+  ) async {
+    final settings = await _pump(
+      tester,
+      plan: 'core',
+      size: const Size(1400, 1000),
+    );
+    await _selectCategory(tester, 'general');
+    await _tapControl(tester, 'settings-pricing-currency');
+    await tester.tap(find.text('EUR').last);
+    await tester.pumpAndSettle();
+    expect(settings.exportData()['pricingCurrency'], 'EUR');
+
+    await _tapControl(tester, 'settings-monthly-spend-cap');
+    final amount = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextFormField),
+    );
+    await tester.enterText(amount, '0');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(settings.monthlySpendCapCents, isNull);
+    expect(amount, findsOneWidget);
+
+    await tester.enterText(amount, '250,50');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(settings.exportData()['monthlySpendCapCents'], 25050);
+
+    await _tapControl(tester, 'settings-monthly-spend-cap');
+    await tester.tap(find.text('Off'));
+    await tester.pumpAndSettle();
+    expect(settings.monthlySpendCapCents, isNull);
+  });
+
   group('layout', () {
     testWidgets('the page lays out on a desktop window', (tester) async {
       await _pump(tester, plan: 'nova', size: const Size(1400, 1000));
@@ -322,11 +358,11 @@ void main() {
       await _selectCategory(tester, 'general');
       await _tapControl(tester, 'settings-no-ai');
       expect(settings.noAi, isTrue);
-      expect(find.byKey(const ValueKey('settings-nav-assistant')), findsNothing);
       expect(
-        find.byType(AiSettingsSection, skipOffstage: false),
+        find.byKey(const ValueKey('settings-nav-assistant')),
         findsNothing,
       );
+      expect(find.byType(AiSettingsSection, skipOffstage: false), findsNothing);
       expect(settings.exportData()['noAi'], isTrue);
 
       await _selectCategory(tester, 'usage');

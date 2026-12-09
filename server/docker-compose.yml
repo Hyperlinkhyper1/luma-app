@@ -16,8 +16,14 @@ services:
       LUMA_RENDERER_URL: http://renderer:8081
       LUMA_WHISPER_URL: http://whisper:8090
       LUMA_HOST_PROC: /host/proc
+      # Where Add benchmark hands agent-harness runs to agent-runner, and
+      # reads their pages back. The two containers share only this folder.
+      LUMA_AGENT_JOBS_DIR: /agent-jobs
     volumes:
       - /opt/luma-sync-data:/data
+      # Job files for agent-runner (prompts in, pages out). Nothing else of
+      # luma is in there; docker-entrypoint.sh makes it owner + root-group only.
+      - /opt/luma-agent-jobs:/agent-jobs
       # The wiki checkout, for the /admin/website editor. Read-only apart
       # from the two folders the editor writes. The rest of that folder is
       # the wiki stack itself (its compose file, Dockerfile, build script,
@@ -142,6 +148,49 @@ services:
     networks:
       - whisper
 
+  # Coding-agent CLIs (OpenCode, Kilo, Cline, Gemini CLI, Qwen Code, Kimi
+  # CLI, Freebuff) that write benchmark scenes on their free tiers: Add
+  # benchmark → "Agent harness". See agent_runner/README.md.
+  #
+  # Kept apart from everything else: no /data, no .env, no server keys and no
+  # network shared with another luma container. It reads jobs from and writes
+  # pages to /opt/luma-agent-jobs only. Its own network reaches the internet;
+  # runner.mjs rejects private and link-local ranges before any job runs, so
+  # an agent can't reach this host or the LAN. Each harness is its own uid
+  # with a private home (its sign-in) and a private, wiped-per-job folder.
+  agent-runner:
+    build:
+      context: ./agent_runner
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=1g,mode=1777
+      - /run:rw,nosuid,nodev,noexec,size=16m,mode=0755
+      - /work:rw,nosuid,nodev,size=${LUMA_AGENT_WORK_SIZE:-4g},mode=0711
+    volumes:
+      - /opt/luma-agent-jobs:/control
+      - agent_homes:/agents
+    # Root inside, with only these: SETUID/SETGID to become a harness user,
+    # CHOWN to hand it its folders, NET_ADMIN for the firewall at start.
+    # Harness users get none of them.
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - CHOWN
+      - NET_ADMIN
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 1024
+    mem_limit: ${LUMA_AGENT_MEMORY:-4g}
+    cpus: ${LUMA_AGENT_CPUS:-2}
+    environment:
+      LUMA_AGENT_ALLOW_LAN: ${LUMA_AGENT_ALLOW_LAN:-}
+    networks:
+      - agents
+
   # Optional US exit for benchmark runs, for models whose providers refuse
   # requests from the EU. A Proton VPN WireGuard tunnel with an HTTP proxy
   # on gluetun:8888; luma-sync sends only Add benchmark and Repair requests
@@ -215,6 +264,7 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+  agent_homes:
 
 networks:
   internal:
@@ -224,3 +274,6 @@ networks:
     internal: true
   # Not internal: gluetun needs it to reach Proton's servers.
   vpn:
+  # Not internal: the agents need the internet. agent-runner is its only
+  # member, and its firewall shuts off private ranges (the LAN, this host).
+  agents:

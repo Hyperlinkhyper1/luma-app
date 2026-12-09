@@ -15,6 +15,7 @@
     <string name="plugin_widget_name_city_planner">Planificador urbano</string>
     <string name="plugin_widget_name_cloud_files">Archivos en la nube</string>
     <string name="plugin_widget_name_data_management">Gestión de datos</string>
+    <string name="plugin_widget_name_emergency_info_card">Ficha de emergencia</string>
     <string name="plugin_widget_name_errand_manager">Gestor de recados</string>
     <string name="plugin_widget_name_file_tree">Árbol de archivos</string>
     <string name="plugin_widget_name_file_viewer">Visor de archivos</string>
@@ -30,6 +31,7 @@
     <string name="plugin_widget_name_model_viewer">Visor 3D</string>
     <string name="plugin_widget_name_monitor_simulation">Simulación de monitor</string>
     <string name="plugin_widget_name_mood_journal">Diario de ánimo</string>
+    <string name="plugin_widget_name_music_player">Reproductor de música</string>
     <string name="plugin_widget_name_nfc_tag_editor">Editor de etiquetas NFC</string>
     <string name="plugin_widget_name_plant_care">Cuidado de plantas</string>
     <string name="plugin_widget_name_price_tracker">Seguidor de precios</string>

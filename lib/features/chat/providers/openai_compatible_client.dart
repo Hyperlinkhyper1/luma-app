@@ -316,6 +316,10 @@ class OpenAiCompatibleClient implements AiClient {
         );
       }
       if (chunk['model'] case final String model) response['model'] = model;
+      if (chunk['provider'] case final String provider
+          when provider.trim().isNotEmpty) {
+        response['provider'] = provider;
+      }
       if (chunk['usage'] case final Map usage) response['usage'] = usage;
       final choices = chunk['choices'] as List?;
       if (choices == null || choices.isEmpty) continue;
@@ -417,6 +421,7 @@ class OpenAiCompatibleClient implements AiClient {
     if (total > prompt + completion) completion = total - prompt;
     final model = response['model'];
     final cost = usage['cost'];
+    final provider = response['provider'];
     return AiTokenUsage(
       model: model is String && model.isNotEmpty ? model : defaultModel,
       inputTokens: (prompt - cached).clamp(0, prompt),
@@ -424,6 +429,9 @@ class OpenAiCompatibleClient implements AiClient {
       cacheReadTokens: cached.clamp(0, prompt),
       reportedCost: cost is num && cost.isFinite && cost >= 0
           ? cost.toDouble()
+          : null,
+      servingProvider: provider is String && provider.trim().isNotEmpty
+          ? provider.trim()
           : null,
     );
   }

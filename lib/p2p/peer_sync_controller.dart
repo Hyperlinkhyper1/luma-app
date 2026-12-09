@@ -9,6 +9,7 @@ import '../sync/sync_service.dart';
 import 'peer_crypto.dart';
 import 'peer_debug_log.dart';
 import 'peer_discovery.dart';
+import 'peer_game.dart';
 import 'peer_link.dart';
 import 'peer_listener.dart';
 import 'peer_protocol.dart';
@@ -50,8 +51,9 @@ class PeerSyncController extends ChangeNotifier {
   late final PeerSyncState _state;
   PeerSyncState get state => _state;
 
-  late final PeerListener _listener =
-      PeerListener(factory: (socket) => _newLink(socket, isOutgoing: false));
+  late final PeerListener _listener = PeerListener(
+    factory: (socket) => _newLink(socket, isOutgoing: false),
+  );
   final PeerDiscovery _discovery = PeerDiscovery();
 
   /// Links indexed two ways: pre-handshake by socket identity, post-handshake
@@ -115,6 +117,28 @@ class PeerSyncController extends ChangeNotifier {
   /// registered.
   void detachShareDelegate(PeerShareDelegate delegate) {
     if (identical(_shareDelegate, delegate)) _shareDelegate = null;
+  }
+
+  /// The LAN-games mirror, when the LAN Games plugin has registered one.
+  /// Same seam as the share delegate above.
+  PeerGameDelegate? _gameDelegate;
+
+  /// Registers [delegate] and immediately hands it every peer that is
+  /// already connected, exactly like [attachShareDelegate].
+  void attachGameDelegate(PeerGameDelegate delegate) {
+    _gameDelegate = delegate;
+    for (final entry in _linksByDeviceId.entries) {
+      delegate.onPeerAvailable(
+        entry.key,
+        _connected[entry.key]?.deviceName ?? entry.key,
+        entry.value,
+      );
+    }
+  }
+
+  /// Detaches [delegate] if it is still the current one.
+  void detachGameDelegate(PeerGameDelegate delegate) {
+    if (identical(_gameDelegate, delegate)) _gameDelegate = null;
   }
 
   String? _lastError;
@@ -200,8 +224,13 @@ class PeerSyncController extends ChangeNotifier {
       if (!_state.trustedPeerIds.contains(peer.name)) continue;
       if (_connected.containsKey(peer.name)) continue;
       if (!_autoReconnecting.add(peer.name)) continue; // already attempting
-      unawaited(_connectTo(peer.host, peer.port, silent: true)
-          .whenComplete(() => _autoReconnecting.remove(peer.name)));
+      unawaited(
+        _connectTo(
+          peer.host,
+          peer.port,
+          silent: true,
+        ).whenComplete(() => _autoReconnecting.remove(peer.name)),
+      );
     }
   }
 
@@ -247,15 +276,17 @@ class PeerSyncController extends ChangeNotifier {
   }
 
   /// Connect by host:port — the fallback when mDNS discovery is blocked.
-  Future<void> connectManually(String host, int port) =>
-      _connectTo(host, port);
+  Future<void> connectManually(String host, int port) => _connectTo(host, port);
 
   Future<void> _connectTo(String host, int port, {bool silent = false}) async {
     if (!_running) return;
     Socket socket;
     try {
-      socket = await Socket.connect(host, port,
-          timeout: const Duration(seconds: 5));
+      socket = await Socket.connect(
+        host,
+        port,
+        timeout: const Duration(seconds: 5),
+      );
     } catch (e) {
       if (!silent) {
         _lastError = currentL.p2pCouldNotConnectTo('$host:$port', '$e');
@@ -307,14 +338,15 @@ class PeerSyncController extends ChangeNotifier {
       deviceName: _state.deviceName,
       platform: _platform(),
       nonce: newPeerNonce(),
-      collections: _sync
-          .peerState()
-          .map((k, v) => MapEntry(
-              k,
-              PeerCollectionState(
-                cloudVersion: v.cloudVersion,
-                savedAtMs: v.savedAtMs,
-              ))),
+      collections: _sync.peerState().map(
+        (k, v) => MapEntry(
+          k,
+          PeerCollectionState(
+            cloudVersion: v.cloudVersion,
+            savedAtMs: v.savedAtMs,
+          ),
+        ),
+      ),
     );
     final link = PeerLink(
       socket: socket,
@@ -346,6 +378,10 @@ class PeerSyncController extends ChangeNotifier {
         final id = _deviceIdOf(socket);
         if (id != null) _shareDelegate?.onPeerShareError(id, path, reason);
       },
+      onGameMessage: (message) {
+        final id = _deviceIdOf(socket);
+        if (id != null) _gameDelegate?.onGameMessage(id, message);
+      },
     );
     _linksBySocket[socket] = link;
     return link;
@@ -358,8 +394,7 @@ class PeerSyncController extends ChangeNotifier {
     return null;
   }
 
-  void _onLinkReady(
-      Socket socket, bool isOutgoing, PeerHello peerHello) {
+  void _onLinkReady(Socket socket, bool isOutgoing, PeerHello peerHello) {
     // Move the link from socket-keyed to deviceId-keyed tracking.
     final link = _linksBySocket.remove(socket);
     if (link == null) {
@@ -378,9 +413,11 @@ class PeerSyncController extends ChangeNotifier {
       final iKeep = _state.deviceId.compareTo(peerHello.deviceId) < 0
           ? isOutgoing
           : !isOutgoing;
-      logP2pDebug('PeerSyncController: duplicate link to '
-          '${peerHello.deviceId} (mutual dial) — isOutgoing=$isOutgoing, '
-          'keeping this one=$iKeep');
+      logP2pDebug(
+        'PeerSyncController: duplicate link to '
+        '${peerHello.deviceId} (mutual dial) — isOutgoing=$isOutgoing, '
+        'keeping this one=$iKeep',
+      );
       if (!iKeep) {
         socket.destroy();
         // Trigger the onClose path so bookkeeping stays consistent; the link
@@ -415,6 +452,11 @@ class PeerSyncController extends ChangeNotifier {
       peerHello.deviceName,
       link,
     );
+    _gameDelegate?.onPeerAvailable(
+      peerHello.deviceId,
+      peerHello.deviceName,
+      link,
+    );
   }
 
   void _onLinkClosed(Socket socket, String? error) {
@@ -436,15 +478,23 @@ class PeerSyncController extends ChangeNotifier {
       _connected.remove(removedId);
       _state.lastSeenMs.remove(removedId);
       _shareDelegate?.onPeerGone(removedId);
+      _gameDelegate?.onPeerGone(removedId);
     }
     if (error != null) _lastError = error;
     notifyListeners();
   }
 
-  Future<bool> _onPeerSnapshot(Socket sender, String collectionId,
-      Uint8List sealed, int peerSavedAtMs) async {
-    final applied =
-        await _sync.applyPeerSnapshot(collectionId, sealed, peerSavedAtMs);
+  Future<bool> _onPeerSnapshot(
+    Socket sender,
+    String collectionId,
+    Uint8List sealed,
+    int peerSavedAtMs,
+  ) async {
+    final applied = await _sync.applyPeerSnapshot(
+      collectionId,
+      sealed,
+      peerSavedAtMs,
+    );
     // Fan out EVERY enabled collection (not just the one that just changed)
     // transitively to OTHER peers (don't echo back to the sender) — auto-sync
     // always converges every device on everything selected, not just the

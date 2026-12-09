@@ -22,6 +22,23 @@ enum ChatFont { serif, sans, mono }
 /// Transcript text size.
 enum ChatTextSize { small, medium, large }
 
+/// How long a chat is kept before it is deleted automatically, counted
+/// from when it was last active.
+enum ChatRetention { never, days30, days90, days365 }
+
+extension ChatRetentionLimits on ChatRetention {
+  /// The age a chat may reach, or null when chats are kept forever.
+  Duration? get maxAge => switch (this) {
+    ChatRetention.never => null,
+    ChatRetention.days30 => const Duration(days: 30),
+    ChatRetention.days90 => const Duration(days: 90),
+    ChatRetention.days365 => const Duration(days: 365),
+  };
+
+  /// [maxAge] in whole days, or null when chats are kept forever.
+  int? get days => maxAge?.inDays;
+}
+
 extension ChatTextSizeScale on ChatTextSize {
   double get scale => switch (this) {
     ChatTextSize.small => 0.9,
@@ -178,6 +195,8 @@ class AssistantMemoryRepository extends ChangeNotifier {
   String _languageCode = 'auto';
   ChatFont _font = ChatFont.serif;
   ChatTextSize _textSize = ChatTextSize.medium;
+  ChatRetention _retention = ChatRetention.never;
+  bool _introductionCompleted = false;
 
   Future<void> get ready => _ready;
   List<AssistantMemoryEntry> get entries => List.unmodifiable(_entries);
@@ -185,9 +204,13 @@ class AssistantMemoryRepository extends ChangeNotifier {
 
   /// Whether memory is read into chats and the assistant may add to it.
   bool get memoryEnabled => _memoryEnabled;
+  bool get introductionCompleted => _introductionCompleted;
   String get languageCode => _languageCode;
   ChatFont get font => _font;
   ChatTextSize get textSize => _textSize;
+
+  /// How long chats are kept before they are deleted automatically.
+  ChatRetention get retention => _retention;
 
   List<AssistantMemoryEntry> entriesIn(MemorySection section) =>
       _entries.where((e) => e.section == section).toList();
@@ -225,12 +248,16 @@ class AssistantMemoryRepository extends ChangeNotifier {
     ];
     _profile = AssistantUserProfile.fromJson(raw['profile']);
     _memoryEnabled = raw['memoryEnabled'] != false;
+    _introductionCompleted = raw['introductionCompleted'] == true;
     _languageCode = assistantLanguageByCode(
       raw['language']?.toString() ?? 'auto',
     ).code;
     _font = ChatFont.values.asNameMap()[raw['font']] ?? ChatFont.serif;
     _textSize =
         ChatTextSize.values.asNameMap()[raw['textSize']] ?? ChatTextSize.medium;
+    _retention =
+        ChatRetention.values.asNameMap()[raw['retention']] ??
+        ChatRetention.never;
     _sort();
   }
 
@@ -240,9 +267,11 @@ class AssistantMemoryRepository extends ChangeNotifier {
     'entries': (entries ?? _entries).map((e) => e.toJson()).toList(),
     'profile': _profile.toJson(),
     'memoryEnabled': _memoryEnabled,
+    'introductionCompleted': _introductionCompleted,
     'language': _languageCode,
     'font': _font.name,
     'textSize': _textSize.name,
+    'retention': _retention.name,
   };
 
   Future<T> _update<T>(Future<T> Function() operation) {
@@ -289,6 +318,9 @@ class AssistantMemoryRepository extends ChangeNotifier {
   Future<void> setMemoryEnabled(bool enabled) =>
       _change(() => _memoryEnabled = enabled);
 
+  Future<void> completeIntroduction() =>
+      _change(() => _introductionCompleted = true);
+
   Future<void> setLanguageCode(String code) =>
       _change(() => _languageCode = assistantLanguageByCode(code).code);
 
@@ -296,6 +328,9 @@ class AssistantMemoryRepository extends ChangeNotifier {
 
   Future<void> setTextSize(ChatTextSize size) =>
       _change(() => _textSize = size);
+
+  Future<void> setRetention(ChatRetention retention) =>
+      _change(() => _retention = retention);
 
   /// Creates or replaces an entry; returns its id.
   Future<String> saveEntry({
@@ -365,13 +400,18 @@ class AssistantMemoryRepository extends ChangeNotifier {
     required MemorySection section,
     required String title,
     required List<String> facts,
+    String? entryId,
     String? heading,
     String? description,
   }) => _update(() async {
     if (!_memoryEnabled) throw StateError('Memory is switched off.');
     final key = title.trim().toLowerCase();
     final existing = _entries
-        .where((e) => e.section == section && e.title.toLowerCase() == key)
+        .where(
+          (e) => entryId != null
+              ? e.id == entryId
+              : e.section == section && e.title.toLowerCase() == key,
+        )
         .firstOrNull;
     final lines = existing == null ? <String>[] : existing.body.split('\n');
     final group = heading?.trim() ?? '';
@@ -381,7 +421,7 @@ class AssistantMemoryRepository extends ChangeNotifier {
       _appendGroupedFacts(lines, group, facts);
     }
     return _saveEntry(
-      id: existing?.id,
+      id: existing?.id ?? entryId,
       section: section,
       title: existing?.title ?? title,
       description: (description?.trim().isNotEmpty ?? false)

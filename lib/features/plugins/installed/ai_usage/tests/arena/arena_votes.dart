@@ -420,26 +420,25 @@ ArenaRanking rankArena(
   return ArenaRanking(standings: standings, votes: games.length);
 }
 
-/// The [count] best-ranked contestants of one test, best first, for the
+const int arenaBannerLimit = 10;
+
+/// Up to [arenaBannerLimit] contestants with counted votes, best first, for the
 /// Tests board's tile artwork.
 ///
 /// Ranks every id on [roster] or in [votes], minus [hidden], so a bundled
-/// contestant that is not on the server roster still takes its place. Empty
-/// when no vote counted yet: there is no ranking to cut, and the caller
-/// falls back to the whole roster.
+/// contestant that is not on the server roster still takes its place.
 List<String> arenaTopIds(
   Iterable<String> roster,
   List<ArenaVote> votes, {
   Set<String> hidden = const {},
-  int count = 15,
 }) {
   final ids = {
     ...roster,
     for (final v in votes) ...[v.left, v.right],
   }.where((id) => !hidden.contains(id)).toList();
   final ranking = rankArena(ids, votes, bootstrap: 0);
-  if (ranking.votes == 0) return const [];
-  return [for (final s in ranking.standings.take(count)) s.id];
+  final rated = ranking.standings.where((s) => s.battles > 0);
+  return [for (final s in rated.take(arenaBannerLimit)) s.id];
 }
 
 class _Game {

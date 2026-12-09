@@ -29,6 +29,8 @@ import '../features/plugins/installed/city_planner/city_planner_page.dart';
 import '../features/plugins/installed/file_tree/file_tree_page.dart';
 import '../features/plugins/installed/gallery/gallery_page.dart';
 import '../features/plugins/installed/plant_care/plant_care_page.dart';
+import '../features/plugins/installed/music_player/music_mini_player.dart';
+import '../features/plugins/installed/music_player/music_player_page.dart';
 import '../features/plugins/installed/device_health/device_health_page.dart';
 import '../features/plugins/installed/command_dashboard/command_dashboard_page.dart';
 import '../features/plugins/installed/account_overview/account_overview_shell.dart';
@@ -41,6 +43,7 @@ import '../features/plugins/installed/text_library/text_library_page.dart';
 import '../features/plugins/installed/ai_usage/ai_usage_shell.dart';
 import '../features/plugins/installed/game_tools/game_tools_page.dart';
 import '../features/plugins/installed/ai_detector/ai_detector_page.dart';
+import '../features/plugins/installed/emergency_info_card/emergency_info_card_page.dart';
 import '../features/plugins/installed/nfc_tag_editor/nfc_tag_editor_page.dart';
 import '../features/plugins/installed/bulletin_board/bulletin_board_page.dart';
 import '../features/plugins/installed/price_tracker/price_tracker_page.dart';
@@ -65,6 +68,7 @@ import '../features/plugins/installed/usage/usage_page.dart';
 import '../features/plugins/installed/wifi_speed_test/wifi_speed_test_page.dart';
 import '../features/plugins/installed/smart_home/smart_home_page.dart';
 import '../features/plugins/installed/small_games/small_games_page.dart';
+import '../features/plugins/installed/lan_games/lan_games_page.dart';
 import '../features/plugins/installed/worth_counter/worth_counter_page.dart';
 import '../features/plugins/installed/media_downloader/media_downloader_page.dart';
 import '../features/plugins/installed/recipe_book/recipe_book_page.dart';
@@ -812,6 +816,13 @@ class _AppShellState extends State<AppShell> {
                               ],
                             )),
               ),
+              // Music keeps playing after leaving its page; the mini-player
+              // sits under the content (above the phone bottom nav) on
+              // every page except its own and the immersive games.
+              MusicMiniPlayerHost(
+                hidden:
+                    immersive || activePlugin?.pluginId == 'music-player',
+              ),
             ],
           ),
           bottomNavigationBar: (isPhone && !immersive)
@@ -910,17 +921,17 @@ class _AppShellState extends State<AppShell> {
     return [
       for (var i = 0; i < titles.length; i++)
         if (!hidden.contains(i))
-        PetTarget(
-          id: 'section:$i',
-          label: titles[i],
-          icon: _sectionIcons[i],
-          iconName: 'section:$i',
-          kind: PetTargetKind.section,
-          keywords: _sectionKeywords[i],
-          open: () => _selectFixed(i),
-          showsAvatar: i == NavRail.accountIndex,
-          avatarPath: i == NavRail.accountIndex ? avatarPath : null,
-        ),
+          PetTarget(
+            id: 'section:$i',
+            label: titles[i],
+            icon: _sectionIcons[i],
+            iconName: 'section:$i',
+            kind: PetTargetKind.section,
+            keywords: _sectionKeywords[i],
+            open: () => _selectFixed(i),
+            showsAvatar: i == NavRail.accountIndex,
+            avatarPath: i == NavRail.accountIndex ? avatarPath : null,
+          ),
       for (final plugin in installed)
         PetTarget(
           id: 'plugin:${plugin.pluginId}',
@@ -1050,6 +1061,7 @@ class _AppShellState extends State<AppShell> {
     'wifi-speed-test' => const WifiSpeedTestPage(),
     'smart-home' => const SmartHomePage(),
     'small-games' => const SmallGamesPage(),
+    'lan-games' => const LanGamesPage(),
     'groceries-list' => const GroceriesPage(),
     'minecraft-launcher' => const MinecraftLauncherPage(),
     'monitor-simulation' => const MonitorSimulationPage(),
@@ -1061,7 +1073,9 @@ class _AppShellState extends State<AppShell> {
     'worth-counter' => const WorthCounterPage(),
     'gallery' => const GalleryPage(),
     'plant-care' => const PlantCarePage(),
+    'music-player' => const MusicPlayerPage(),
     'nfc-tag-editor' => const NfcTagEditorPage(),
+    'emergency-info-card' => const EmergencyInfoCardPage(),
     'device-health' => const DeviceHealthPage(),
     'command-dashboard' => const CommandDashboardPage(),
     'account-overview' => const AccountOverviewPage(),

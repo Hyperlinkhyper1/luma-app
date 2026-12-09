@@ -15,6 +15,7 @@
     <string name="plugin_widget_name_city_planner">Stadsplanner</string>
     <string name="plugin_widget_name_cloud_files">Cloudbestanden</string>
     <string name="plugin_widget_name_data_management">Gegevensbeheer</string>
+    <string name="plugin_widget_name_emergency_info_card">Medische noodkaart</string>
     <string name="plugin_widget_name_errand_manager">Klusjesbeheer</string>
     <string name="plugin_widget_name_file_tree">Bestandsboom</string>
     <string name="plugin_widget_name_file_viewer">Bestandsviewer</string>
@@ -30,6 +31,7 @@
     <string name="plugin_widget_name_model_viewer">Modelviewer</string>
     <string name="plugin_widget_name_monitor_simulation">Monitorsimulatie</string>
     <string name="plugin_widget_name_mood_journal">Stemmingsdagboek</string>
+    <string name="plugin_widget_name_music_player">Muziekspeler</string>
     <string name="plugin_widget_name_nfc_tag_editor">NFC-tagbewerker</string>
     <string name="plugin_widget_name_plant_care">Plantenverzorging</string>
     <string name="plugin_widget_name_price_tracker">Prijsvolger</string>

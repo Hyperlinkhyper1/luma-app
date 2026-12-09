@@ -108,7 +108,8 @@ class AiUsageStore {
 
   /// Every upstream call a user made on the operator's keys, kept for the
   /// admin dashboard: userId -> [[ms, feature, upstream, model, input,
-  /// output, total, costUsd|null], ...]. Separate from [_data] because the
+  /// output, total, costUsd|null, opt-in, id, cache reads, serving provider],
+  /// ...]. Separate from [_data] because the
   /// budget windows prune after 7 days while this keeps a longer history.
   final File _callsFile;
   final Map<String, dynamic> _calls;
@@ -505,6 +506,7 @@ class AiUsageStore {
         includeInUsage,
         '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}',
         usage.cacheReadTokens,
+        usage.servingProvider,
       ],
     ];
     if (rows.length > _maxCallsPerUser) {
@@ -537,6 +539,7 @@ class AiUsageStore {
               'totalTokens': row[6],
               'costUsd': row[7],
               'cacheReadTokens': row.length > 10 ? row[10] : 0,
+              if (row.length > 11 && row[11] != null) 'provider': row[11],
             },
       ];
 
@@ -758,6 +761,7 @@ class AiCallUsage {
     int? totalTokens,
     this.costUsd,
     this.model,
+    this.servingProvider,
   }) : totalTokens = totalTokens ?? inputTokens + outputTokens;
 
   final int inputTokens;
@@ -768,8 +772,9 @@ class AiCallUsage {
 
   /// The model the provider says actually answered, when it says.
   final String? model;
+  final String? servingProvider;
 
-  static AiCallUsage parse(String responseBody) {
+  static AiCallUsage parse(String responseBody, {String? fallbackProvider}) {
     Object? decoded;
     try {
       decoded = jsonDecode(responseBody);
@@ -780,6 +785,10 @@ class AiCallUsage {
     int count(Object? v) => v is num ? v.toInt() : 0;
     final rawModel = decoded['model'] ?? decoded['modelVersion'];
     final model = rawModel is String && rawModel.isNotEmpty ? rawModel : null;
+    final provider = decoded['provider'];
+    final servingProvider = provider is String && provider.trim().isNotEmpty
+        ? provider.trim()
+        : fallbackProvider;
     final usage = decoded['usage'];
     if (usage is Map) {
       final input = count(usage['prompt_tokens'] ?? usage['input_tokens']);
@@ -797,6 +806,7 @@ class AiCallUsage {
         costUsd: cost is num ? cost.toDouble() : null,
         cacheReadTokens: details is Map ? count(details['cached_tokens']) : 0,
         model: model,
+        servingProvider: servingProvider,
       );
     }
     final meta = decoded['usageMetadata'];
@@ -810,8 +820,9 @@ class AiCallUsage {
         totalTokens: total > 0 ? total : input + output,
         cacheReadTokens: count(meta['cachedContentTokenCount']),
         model: model,
+        servingProvider: servingProvider,
       );
     }
-    return AiCallUsage(model: model);
+    return AiCallUsage(model: model, servingProvider: servingProvider);
   }
 }

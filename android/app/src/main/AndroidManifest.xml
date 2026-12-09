@@ -50,6 +50,8 @@
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <!-- The Music Player plugin's audio library (Android 13+ media split). -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission
         android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
@@ -74,6 +76,9 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:allowBackup="false"
@@ -114,6 +119,19 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity
+            android:name=".EmergencyInfoActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:taskAffinity="com.example.luma.emergency_info"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+        <receiver android:name=".EmergencyInfoBootReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <!-- 1x1 home-screen widget that opens one plugin (PluginWidgets.kt).
              Placed from a plugin's page in luma, or from the launcher's
              widget list, which opens the picker below. -->
@@ -260,6 +278,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/plugin_widget_data_management" />
+        </receiver>
+        <receiver
+            android:name=".EmergencyInfoCardPluginWidget"
+            android:label="@string/plugin_widget_name_emergency_info_card"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_emergency_info_card" />
         </receiver>
         <receiver
             android:name=".ErrandManagerPluginWidget"
@@ -425,6 +454,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/plugin_widget_mood_journal" />
+        </receiver>
+        <receiver
+            android:name=".MusicPlayerPluginWidget"
+            android:label="@string/plugin_widget_name_music_player"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_music_player" />
         </receiver>
         <receiver
             android:name=".NfcTagEditorPluginWidget"

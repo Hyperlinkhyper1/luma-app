@@ -25,6 +25,7 @@ String displayName(AiUsageSource source, String model) {
       AiUsageSource.opencode => 'OpenCode · ${_shortOpencodeModelName(model)}',
       AiUsageSource.freebuff => 'Freebuff · ${_shortFreebuffModelName(model)}',
       AiUsageSource.luma => 'Luma · ${_shortLumaModelName(model)}',
+      AiUsageSource.openRouter => 'OpenRouter · $model',
     };
 }
 

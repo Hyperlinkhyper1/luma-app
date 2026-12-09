@@ -34,7 +34,9 @@ class RepairRenderer extends PreviewRenderService {
   List<int>? candidate;
   final rendered = <String>[];
   @override
-  Future<String?> validateRepair(String id, List<int> bytes) async {
+  Future<String?> validateRepair(String id, List<int> bytes,
+      {void Function()? onSlot}) async {
+    onSlot?.call();
     validations++;
     candidate = bytes;
     return validationError;
@@ -93,6 +95,37 @@ void main() {
             })),
         throwsFormatException);
   });
+  test('a repair job adds up each phase per try', () {
+    final job = BenchmarkRepairJob('scene');
+    job.enterPhase('model', nowMs: 0);
+    expect(job.phase, isNull, reason: 'no try has begun');
+    job.beginTry('Attempt 1');
+    job.enterPhase('model', nowMs: 1000);
+    job.enterPhase('busy', nowMs: 4000);
+    job.enterPhase('model', nowMs: 24000);
+    job.enterPhase('queue', nowMs: 30000);
+    job.enterPhase('render', nowMs: 90000);
+    expect(job.toJson()['phase'], 'render');
+    expect(job.toJson()['phaseStartedAtMs'], 90000);
+    job.enterPhase(null, nowMs: 450000);
+    expect(job.toJson()['timings'], [
+      {
+        'label': 'Attempt 1',
+        'model': 9000,
+        'busy': 20000,
+        'queue': 60000,
+        'render': 360000,
+      }
+    ]);
+    expect(job.phase, isNull);
+    job.beginTry('Attempt 2');
+    job.enterPhase('model');
+    job.finish('failed', 'gave up');
+    expect(job.phase, isNull);
+    expect((job.toJson()['timings'] as List).last,
+        containsPair('label', 'Attempt 2'));
+  });
+
   test('a reply wrapped in prose or a fence still applies', () {
     final fixed = original.replaceFirst('broken()', 'fixed()');
     expect(applyBenchmarkRepair(original, 'Here is the fix:\n$reply\nDone.'),
@@ -1260,6 +1293,14 @@ const s = "y";
       expect(user['renderError'], startsWith('Syntax error at line 1:30'));
       expect(user['originalError'], 'ReferenceError: broken is not defined');
       expect(user['previousAttempts'], hasLength(1));
+      final timings = job.toJson()['timings'] as List;
+      expect(timings.map((t) => t['label']), ['Attempt 1', 'Attempt 2']);
+      expect((timings.first as Map).keys, containsAll(['model', 'render']));
+      expect((timings.first as Map).containsKey('queue'), isFalse,
+          reason: 'attempt 1 failed the syntax check, so it never queued');
+      expect((timings.last as Map).keys,
+          containsAll(['model', 'render', 'queue']));
+      expect(job.toJson().containsKey('phase'), isFalse);
       expect(htmlSent(), contains('oops()'));
       expect(utf8.decode((await scenes.readScene('pagoda_demo'))!.bytes),
           contains('fixed()'));

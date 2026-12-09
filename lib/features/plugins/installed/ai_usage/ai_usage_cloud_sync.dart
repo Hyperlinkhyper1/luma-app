@@ -402,6 +402,7 @@ class AiUsageDeviceUpload {
           t.source.name,
           t.effort?.name,
           t.reportedCost,
+          if (t.servingProvider != null) intern(t.servingProvider),
         ],
     ];
     return {
@@ -455,6 +456,7 @@ class AiUsageDeviceUpload {
           effort: row[9] is String ? effortFromLog(row[9] as String) : null,
           reportedCost: row[10] is num ? (row[10] as num).toDouble() : null,
           deviceId: deviceId,
+          servingProvider: row.length > 11 ? lookup(row[11]) : null,
         ),
       );
     }

@@ -55,6 +55,7 @@ class AiAgentDefinition {
     required this.updatedAt,
     this.libraryEntryIds = const [],
     this.preferredModel = '',
+    this.isPreset = false,
   });
 
   factory AiAgentDefinition.fromJson(Map<String, dynamic> json) {
@@ -71,7 +72,9 @@ class AiAgentDefinition {
             in (json['libraryEntryIds'] as List<dynamic>?) ?? const [])
           id.toString(),
       ],
-      updatedAt: DateTime.tryParse(json['updatedAt']?.toString() ?? '') ?? now,
+      updatedAt:
+          DateTime.tryParse(json['updatedAt']?.toString() ?? '') ?? now,
+      isPreset: json['isPreset'] == true,
     );
   }
 
@@ -84,6 +87,13 @@ class AiAgentDefinition {
   final String preferredModel;
   final DateTime updatedAt;
 
+  /// True for the preinstalled agents shipped with the Agent Builder. They
+  /// carry stable ids (`preset-<slug>`) so seeding stays idempotent across
+  /// installs and devices, and deleting one records its id in the
+  /// repository's dismissed-preset list instead of letting the next load
+  /// resurrect it.
+  final bool isPreset;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'name': name,
@@ -93,5 +103,6 @@ class AiAgentDefinition {
     'libraryEntryIds': libraryEntryIds,
     'preferredModel': preferredModel,
     'updatedAt': updatedAt.toIso8601String(),
+    'isPreset': isPreset,
   };
 }

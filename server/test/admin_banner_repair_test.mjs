@@ -46,7 +46,9 @@ test('banner settings and status never start repairs; only Repair does', async (
       } else {
         body = { running: false, sceneCount: 1, missingCount: 1,
           items: [{ id: 'pagoda_demo', state: 'failed', detail: 'ReferenceError: broken' }],
-          repairs: repairing ? [{ id: 'pagoda_demo', state: 'running', detail: 'Repairing…' }] : [] };
+          repairs: repairing ? [{ id: 'pagoda_demo', state: 'running', detail: 'Repairing…', startedAtMs: Date.now() - 600000,
+            timings: [{ label: 'Attempt 1', model: 100000, render: 370000 }, { label: 'Attempt 2', model: 42000 }],
+            phase: 'queue', phaseStartedAtMs: Date.now() - 65000 }] : [] };
       }
       return { ok: true, status: 200, json: async () => body };
     },
@@ -107,4 +109,7 @@ test('banner settings and status never start repairs; only Repair does', async (
   assert.equal(requests.filter(([, method]) => method === 'POST').length, 1);
   assert.equal(element('bannersMissingBtn').disabled, true);
   assert.match(element('bannersRows').innerHTML, /Repairing/);
+  const card = element('bgRepairs').innerHTML;
+  assert.match(card, /Attempt 1: model 1m40s · render 6m10s/);
+  assert.match(card, /Attempt 2: model 42s · <strong>waiting for a render slot 1m0[5-6]s<\/strong>/);
 });

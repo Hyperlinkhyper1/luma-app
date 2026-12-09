@@ -15,6 +15,7 @@ class CardWalletPluginWidget : PluginWidgetProvider("card-wallet")
 class CityPlannerPluginWidget : PluginWidgetProvider("city-planner")
 class CloudFilesPluginWidget : PluginWidgetProvider("cloud-files")
 class DataManagementPluginWidget : PluginWidgetProvider("data-management")
+class EmergencyInfoCardPluginWidget : PluginWidgetProvider("emergency-info-card")
 class ErrandManagerPluginWidget : PluginWidgetProvider("errand-manager")
 class FileTreePluginWidget : PluginWidgetProvider("file-tree")
 class FileViewerPluginWidget : PluginWidgetProvider("file-viewer")
@@ -30,6 +31,7 @@ class MinecraftLauncherPluginWidget : PluginWidgetProvider("minecraft-launcher")
 class ModelViewerPluginWidget : PluginWidgetProvider("model-viewer")
 class MonitorSimulationPluginWidget : PluginWidgetProvider("monitor-simulation")
 class MoodJournalPluginWidget : PluginWidgetProvider("mood-journal")
+class MusicPlayerPluginWidget : PluginWidgetProvider("music-player")
 class NfcTagEditorPluginWidget : PluginWidgetProvider("nfc-tag-editor")
 class PlantCarePluginWidget : PluginWidgetProvider("plant-care")
 class PriceTrackerPluginWidget : PluginWidgetProvider("price-tracker")
@@ -67,6 +69,7 @@ internal object DedicatedPluginWidgets {
         "city-planner" to CityPlannerPluginWidget::class.java,
         "cloud-files" to CloudFilesPluginWidget::class.java,
         "data-management" to DataManagementPluginWidget::class.java,
+        "emergency-info-card" to EmergencyInfoCardPluginWidget::class.java,
         "errand-manager" to ErrandManagerPluginWidget::class.java,
         "file-tree" to FileTreePluginWidget::class.java,
         "file-viewer" to FileViewerPluginWidget::class.java,
@@ -82,6 +85,7 @@ internal object DedicatedPluginWidgets {
         "model-viewer" to ModelViewerPluginWidget::class.java,
         "monitor-simulation" to MonitorSimulationPluginWidget::class.java,
         "mood-journal" to MoodJournalPluginWidget::class.java,
+        "music-player" to MusicPlayerPluginWidget::class.java,
         "nfc-tag-editor" to NfcTagEditorPluginWidget::class.java,
         "plant-care" to PlantCarePluginWidget::class.java,
         "price-tracker" to PriceTrackerPluginWidget::class.java,
@@ -118,6 +122,7 @@ internal object DedicatedPluginWidgets {
         "city-planner" to R.drawable.plugin_widget_preview_city_planner,
         "cloud-files" to R.drawable.plugin_widget_preview_cloud_files,
         "data-management" to R.drawable.plugin_widget_preview_data_management,
+        "emergency-info-card" to R.drawable.plugin_widget_preview_emergency_info_card,
         "errand-manager" to R.drawable.plugin_widget_preview_errand_manager,
         "file-tree" to R.drawable.plugin_widget_preview_file_tree,
         "file-viewer" to R.drawable.plugin_widget_preview_file_viewer,
@@ -133,6 +138,7 @@ internal object DedicatedPluginWidgets {
         "model-viewer" to R.drawable.plugin_widget_preview_model_viewer,
         "monitor-simulation" to R.drawable.plugin_widget_preview_monitor_simulation,
         "mood-journal" to R.drawable.plugin_widget_preview_mood_journal,
+        "music-player" to R.drawable.plugin_widget_preview_music_player,
         "nfc-tag-editor" to R.drawable.plugin_widget_preview_nfc_tag_editor,
         "plant-care" to R.drawable.plugin_widget_preview_plant_care,
         "price-tracker" to R.drawable.plugin_widget_preview_price_tracker,
@@ -169,6 +175,7 @@ internal object DedicatedPluginWidgets {
         "city-planner" to R.string.plugin_widget_name_city_planner,
         "cloud-files" to R.string.plugin_widget_name_cloud_files,
         "data-management" to R.string.plugin_widget_name_data_management,
+        "emergency-info-card" to R.string.plugin_widget_name_emergency_info_card,
         "errand-manager" to R.string.plugin_widget_name_errand_manager,
         "file-tree" to R.string.plugin_widget_name_file_tree,
         "file-viewer" to R.string.plugin_widget_name_file_viewer,
@@ -184,6 +191,7 @@ internal object DedicatedPluginWidgets {
         "model-viewer" to R.string.plugin_widget_name_model_viewer,
         "monitor-simulation" to R.string.plugin_widget_name_monitor_simulation,
         "mood-journal" to R.string.plugin_widget_name_mood_journal,
+        "music-player" to R.string.plugin_widget_name_music_player,
         "nfc-tag-editor" to R.string.plugin_widget_name_nfc_tag_editor,
         "plant-care" to R.string.plugin_widget_name_plant_care,
         "price-tracker" to R.string.plugin_widget_name_price_tracker,

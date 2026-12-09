@@ -41,10 +41,8 @@ class TestsTab extends StatefulWidget {
 class _TestsTabState extends State<TestsTab> {
   bool _started = false;
 
-  /// Drawn once per visit to the tab, so the three tiles show a different
-  /// scene's artwork each time the section is opened rather than the same
-  /// frozen picture forever. Held in state — re-rolling it on every build
-  /// would reshuffle the board on hover.
+  /// Drawn once per visit so the tiles can show different artwork each time
+  /// the section opens, with stable picks across builds.
   final int _seed = Random().nextInt(1 << 32);
 
   /// Tiles per row on a wide window. Narrower windows drop columns rather
@@ -54,15 +52,8 @@ class _TestsTabState extends State<TestsTab> {
   static const double _minTileWidth = 200;
   static const double _gap = 18;
 
-  /// Tile artwork only ever comes from a test's best-voted scenes.
-  static const int _artPool = 15;
-
-  /// The scene each tile shows this visit, once picked. Never re-picked, so
-  /// fresh votes or a preview landing mid-visit don't swap the picture.
+  /// The scene each tile shows this visit, for as long as it stays eligible.
   final Map<String, String> _picks = {};
-
-  /// True once this visit's vote fetch finished, successfully or not.
-  bool _votesSettled = false;
 
   @override
   void didChangeDependencies() {
@@ -85,7 +76,7 @@ class _TestsTabState extends State<TestsTab> {
     for (final test in sceneTestsOf(t)) test.kind,
   ];
 
-  /// Ranks each test's arena votes and keeps its top [_artPool] for the
+  /// Ranks each test's arena votes and keeps its top [arenaBannerLimit] for the
   /// tiles. The shared board when this device has an approved account, this
   /// device's own votes otherwise.
   Future<void> _loadTopVoted(
@@ -107,7 +98,6 @@ class _TestsTabState extends State<TestsTab> {
               repo.benchmarksOfKind(kind).map((b) => b.id),
               board.all,
               hidden: board.hidden,
-              count: _artPool,
             );
           } catch (_) {
             // That test keeps its last known ranking.
@@ -115,37 +105,33 @@ class _TestsTabState extends State<TestsTab> {
         }(),
     ]);
     await repo.saveTopVoted(fresh);
-    if (mounted) setState(() => _votesSettled = true);
+    if (mounted) setState(() {});
   }
 
   /// Artwork for a test's tile: a preview of one of that test's top
-  /// [_artPool] scenes by arena votes, picked at random for this visit,
-  /// falling back to the test's generic artwork while the ranking or the
-  /// previews are still on their way (and to the gradient stand-in when there
-  /// is nothing cached at all). A test nobody has voted on yet draws from its
-  /// whole roster.
+  /// [arenaBannerLimit] scenes by arena votes, picked at random for this visit.
+  /// Uses generic artwork while the ranking or the preview is unavailable.
   ///
   /// The pick is taken over the roster rather than only the previews already
   /// on disk, so a preview arriving mid-visit never swaps the picture out
   /// from under the user.
   File? _tileArt(AiBenchmarkRepository repo, String kind) {
     final fallback = repo.fallbackFile(kind);
+    final top = repo.topVoted(kind);
+    if (top == null || top.isEmpty) return fallback;
+
+    final withPreview = {
+      for (final b in repo.benchmarksOfKind(kind))
+        if (b.hasPreview) b.id,
+    };
+    final pool = top
+        .take(arenaBannerLimit)
+        .where(withPreview.contains)
+        .toList();
+    if (pool.isEmpty) return fallback;
+
     var id = _picks[kind];
-    if (id == null) {
-      final withPreview = [
-        for (final b in repo.benchmarksOfKind(kind))
-          if (b.hasPreview) b.id,
-      ];
-      if (withPreview.isEmpty) return fallback;
-      final top = repo.topVoted(kind);
-      if (top == null && !_votesSettled) return fallback;
-      final pool = top == null || top.isEmpty
-          ? withPreview
-          : [
-              for (final t in top)
-                if (withPreview.contains(t)) t,
-            ];
-      if (pool.isEmpty) return fallback;
+    if (id == null || !pool.contains(id)) {
       id = pool[(_seed ^ kind.hashCode).abs() % pool.length];
       _picks[kind] = id;
     }

@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import '../l10n/current_l.dart';
 import 'peer_crypto.dart';
 import 'peer_debug_log.dart';
+import 'peer_game.dart';
 import 'peer_protocol.dart';
 import 'peer_share.dart';
 
@@ -16,14 +17,18 @@ enum PeerLinkState { connecting, handshaking, ready, closed }
 
 /// A function the controller plugs in to handle an incoming sealed snapshot
 /// from a peer. Returns true if applied, false if declined (peer is older).
-typedef PeerSnapshotHandler = Future<bool> Function(
-    String collectionId, Uint8List sealed, int peerSavedAtMs);
+typedef PeerSnapshotHandler =
+    Future<bool> Function(
+      String collectionId,
+      Uint8List sealed,
+      int peerSavedAtMs,
+    );
 
 /// A function the controller plugs in to supply a sealed snapshot when the
 /// peer requests one. Returns null if we have nothing to send (collection
 /// disabled, etc.).
-typedef PeerSnapshotProvider = Future<({Uint8List sealed, int savedAtMs})?>
-    Function(String collectionId);
+typedef PeerSnapshotProvider =
+    Future<({Uint8List sealed, int savedAtMs})?> Function(String collectionId);
 
 /// Called when a peer advertises the contents of its shared folder.
 typedef PeerShareIndexHandler = void Function(List<SharedFileEntry> entries);
@@ -32,8 +37,8 @@ typedef PeerShareIndexHandler = void Function(List<SharedFileEntry> entries);
 typedef PeerShareRequestHandler = void Function(String path, int from);
 
 /// Called for each chunk of a shared file arriving from a peer.
-typedef PeerShareChunkHandler = Future<void> Function(
-    SharedChunkHeader header, Uint8List bytes);
+typedef PeerShareChunkHandler =
+    Future<void> Function(SharedChunkHeader header, Uint8List bytes);
 
 /// Called when a peer can't serve a file it advertised (deleted since,
 /// unreadable) so the requester stops waiting for it.
@@ -45,12 +50,12 @@ typedef PeerShareErrorHandler = void Function(String path, String reason);
 /// are delivered.
 class _ExpectedPayload {
   const _ExpectedPayload.snapshot(this.collection, this.savedAtMs, this.length)
-      : chunk = null;
+    : chunk = null;
 
   _ExpectedPayload.shareChunk(SharedChunkHeader this.chunk)
-      : collection = null,
-        savedAtMs = 0,
-        length = chunk.length;
+    : collection = null,
+      savedAtMs = 0,
+      length = chunk.length;
 
   final String? collection;
   final int savedAtMs;
@@ -67,7 +72,7 @@ class _ExpectedPayload {
 /// them as messages arrive. Likewise the controller learns about the peer's
 /// advertised state via [onReady] and may then drive exchanges by calling
 /// [requestCollection] / [sendCollection].
-class PeerLink implements PeerShareChannel {
+class PeerLink implements PeerShareChannel, PeerGameChannel {
   PeerLink({
     required this.socket,
     required this.localHello,
@@ -81,9 +86,12 @@ class PeerLink implements PeerShareChannel {
     this.onShareRequest,
     this.onShareChunk,
     this.onShareError,
+    this.onGameMessage,
   }) {
-    logP2pDebug('PeerLink: connecting to ${socket.remoteAddress.address}:'
-        '${socket.remotePort} (local device ${localHello.deviceId})');
+    logP2pDebug(
+      'PeerLink: connecting to ${socket.remoteAddress.address}:'
+      '${socket.remotePort} (local device ${localHello.deviceId})',
+    );
     _subscription = socket.listen(
       _onData,
       onError: (Object e) {
@@ -91,8 +99,10 @@ class PeerLink implements PeerShareChannel {
         _fail(currentL.p2pLinkConnectionError('$e'));
       },
       onDone: () {
-        logP2pDebug('PeerLink: connection closed by peer '
-            '(state=$_state, peer=${peer?.deviceId ?? "pre-handshake"})');
+        logP2pDebug(
+          'PeerLink: connection closed by peer '
+          '(state=$_state, peer=${peer?.deviceId ?? "pre-handshake"})',
+        );
         _fail(null);
       },
       cancelOnError: true,
@@ -136,6 +146,12 @@ class PeerLink implements PeerShareChannel {
   final PeerShareRequestHandler? onShareRequest;
   final PeerShareChunkHandler? onShareChunk;
   final PeerShareErrorHandler? onShareError;
+
+  /// LAN-games callback. Null until the games repository registers itself;
+  /// game frames are dropped while it is null, and — like every other
+  /// post-handshake control message — are only ever routed once [state] is
+  /// [PeerLinkState.ready].
+  final PeerGameMessageHandler? onGameMessage;
 
   PeerLinkState _state = PeerLinkState.connecting;
   PeerLinkState get state => _state;
@@ -182,8 +198,11 @@ class PeerLink implements PeerShareChannel {
       final keyPair = await PeerKeyPair.generate();
       if (_closed) return;
       _keyPair = keyPair;
-      final bytes = Uint8List.fromList(utf8.encode(
-          jsonEncode(localHello.withPublicKey(keyPair.publicKey).helloJson())));
+      final bytes = Uint8List.fromList(
+        utf8.encode(
+          jsonEncode(localHello.withPublicKey(keyPair.publicKey).helloJson()),
+        ),
+      );
       _ownHelloBytes = bytes;
       _writePlain(encodeRawFrame(bytes));
     } catch (e) {
@@ -259,13 +278,25 @@ class PeerLink implements PeerShareChannel {
     ], flush: true);
   }
 
+  /// Sends one LAN-games message, sealed like every control frame. Game
+  /// payloads are small (a move, a commitment, a reveal); the 32 KiB cap in
+  /// peer_game.dart is enforced here as well as on receipt.
+  @override
+  void sendGameMessage(PeerGameMessage message) {
+    if (_state != PeerLinkState.ready) return;
+    if (message.encodedBytes > kMaxPeerGameMessageBytes) return;
+    _writeJson(message.toJson());
+  }
+
   /// Politely close the link.
   Future<void> close() async => _fail(null);
 
   void _writeJson(Map<String, Object?> message) {
-    unawaited(_writeSealed([_jsonBytes(message)]).catchError((Object e) {
-      _fail(currentL.p2pLinkSendFailed('$e'));
-    }));
+    unawaited(
+      _writeSealed([_jsonBytes(message)]).catchError((Object e) {
+        _fail(currentL.p2pLinkSendFailed('$e'));
+      }),
+    );
   }
 
   /// Seals [payloads] and puts them on the wire back to back.
@@ -291,9 +322,11 @@ class PeerLink implements PeerShareChannel {
   /// The two handshake frames, which go out before there is a key to seal
   /// them with.
   void _writePlain(Uint8List frame) {
-    unawaited(_enqueueWrite(() => socket.add(frame)).catchError((Object e) {
-      _fail(currentL.p2pLinkSendFailed('$e'));
-    }));
+    unawaited(
+      _enqueueWrite(() => socket.add(frame)).catchError((Object e) {
+        _fail(currentL.p2pLinkSendFailed('$e'));
+      }),
+    );
   }
 
   static List<int> _jsonBytes(Map<String, Object?> message) =>
@@ -327,7 +360,8 @@ class PeerLink implements PeerShareChannel {
         // callback entirely (Stream.listen's onError only covers errors from
         // the source stream), so the link would never run onClose. Fail it
         // cleanly instead.
-        final msg = 'PeerLink: $e (${remaining.length} bytes pending, '
+        final msg =
+            'PeerLink: $e (${remaining.length} bytes pending, '
             'state=$_state, peer=${peer?.deviceId ?? "pre-handshake"})';
         debugPrint(msg);
         logP2pDebug(msg);
@@ -468,6 +502,22 @@ class PeerLink implements PeerShareChannel {
           break;
         }
         _expecting = _ExpectedPayload.shareChunk(header);
+      case 'game':
+        // Only a ready link may carry games, and only a registered games
+        // repository may see them. Validation (game, session, op, size)
+        // lives in PeerGameMessage.tryParse; anything it refuses is dropped
+        // silently rather than ending the link — a buggy or hostile peer
+        // must not be able to take sync down with a malformed game frame.
+        if (_state != PeerLinkState.ready) break;
+        final handler = onGameMessage;
+        if (handler == null) break;
+        final message = PeerGameMessage.tryParse(j);
+        if (message == null) break;
+        try {
+          handler(message);
+        } catch (e) {
+          logP2pDebug('PeerLink: game handler failed: $e');
+        }
       case 'ack':
       case 'nack':
         // Outcome of a push; nothing to do at the link layer. The controller
@@ -497,7 +547,9 @@ class PeerLink implements PeerShareChannel {
   }
 
   Future<void> _deliverShareChunk(
-      SharedChunkHeader header, Uint8List bytes) async {
+    SharedChunkHeader header,
+    Uint8List bytes,
+  ) async {
     final handler = onShareChunk;
     if (handler == null) return;
     try {
@@ -508,7 +560,10 @@ class PeerLink implements PeerShareChannel {
   }
 
   Future<void> _deliverBlob(
-      String collection, Uint8List sealed, int savedAtMs) async {
+    String collection,
+    Uint8List sealed,
+    int savedAtMs,
+  ) async {
     bool applied;
     try {
       applied = await onSnapshot(collection, sealed, savedAtMs);
@@ -516,10 +571,7 @@ class PeerLink implements PeerShareChannel {
       applied = false;
     }
     if (!_closed && _state == PeerLinkState.ready) {
-      _writeJson({
-        'type': applied ? 'ack' : 'nack',
-        'collection': collection,
-      });
+      _writeJson({'type': applied ? 'ack' : 'nack', 'collection': collection});
     }
   }
 
@@ -534,7 +586,9 @@ class PeerLink implements PeerShareChannel {
     }
     if (decoded is! Map<String, dynamic>) {
       _debugDumpMalformed(
-          payload, 'decoded to ${decoded.runtimeType}, not a Map');
+        payload,
+        'decoded to ${decoded.runtimeType}, not a Map',
+      );
       _fail(currentL.p2pLinkMalformedControl);
       return null;
     }
@@ -634,8 +688,10 @@ class PeerLink implements PeerShareChannel {
     final ready = claimed.withState(j);
     peer = ready;
     _state = PeerLinkState.ready;
-    logP2pDebug('PeerLink: ready with ${ready.deviceId} '
-        '(${ready.collections.length} collections advertised)');
+    logP2pDebug(
+      'PeerLink: ready with ${ready.deviceId} '
+      '(${ready.collections.length} collections advertised)',
+    );
     onReady(ready);
   }
 
@@ -658,7 +714,8 @@ class PeerLink implements PeerShareChannel {
         .take(64)
         .map((b) => b.toRadixString(16).padLeft(2, '0'))
         .join(' ');
-    final msg = 'PeerLink: malformed control message ($error). '
+    final msg =
+        'PeerLink: malformed control message ($error). '
         'state=$_state peer=${peer?.deviceId ?? "pre-handshake"} '
         'payloadLength=${payload.length} bytes=[$preview]';
     debugPrint(msg);

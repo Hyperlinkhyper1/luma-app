@@ -10,7 +10,7 @@ import '../../theme/luma_theme.dart';
 import '../data/database.dart';
 import '../finance_scope.dart';
 import '../logic/insights.dart';
-import '../logic/money.dart';
+import '../../settings/settings_scope.dart';
 import 'reports_cards.dart';
 
 /// Monthly and yearly reports: income against spending, where the money
@@ -426,12 +426,12 @@ class _Summary extends StatelessWidget {
       _Stat(
         icon: Icons.south_west_rounded,
         label: t.financeReportsIncome,
-        value: formatCents(report.incomeCents),
+        value: context.financeMoney.formatCents(report.incomeCents),
         color: luma.success,
         footnote: report.previousIncomeCents == 0
             ? null
             : t.financeReportsVsPrevious(
-                formatSignedCents(incomeDelta),
+                context.financeMoney.formatSignedCents(incomeDelta),
                 previousName,
               ),
         footnoteColor: tone(incomeDelta),
@@ -439,12 +439,12 @@ class _Summary extends StatelessWidget {
       _Stat(
         icon: Icons.north_east_rounded,
         label: t.financeReportsSpent,
-        value: formatCents(report.expenseCents),
+        value: context.financeMoney.formatCents(report.expenseCents),
         color: luma.danger,
         footnote: report.previousExpenseCents == 0
             ? null
             : t.financeReportsVsPrevious(
-                formatSignedCents(spendDelta),
+                context.financeMoney.formatSignedCents(spendDelta),
                 previousName,
               ),
         footnoteColor: tone(spendDelta, upIsGood: false),
@@ -452,12 +452,12 @@ class _Summary extends StatelessWidget {
       _Stat(
         icon: Icons.account_balance_wallet_outlined,
         label: t.financeReportsNet,
-        value: formatSignedCents(report.netCents),
+        value: context.financeMoney.formatSignedCents(report.netCents),
         color: report.netCents >= 0 ? luma.success : luma.danger,
         footnote: !hadPrevious
             ? null
             : t.financeReportsVsPrevious(
-                formatSignedCents(netDelta),
+                context.financeMoney.formatSignedCents(netDelta),
                 previousName,
               ),
         footnoteColor: tone(netDelta),

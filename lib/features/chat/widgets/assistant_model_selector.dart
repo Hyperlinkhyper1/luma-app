@@ -16,6 +16,7 @@ import '../providers/ai_providers.dart';
 import '../providers/ai_usage.dart';
 import 'compact_menu.dart';
 import 'compose_mode_menu.dart';
+import 'shooting_star_arrival.dart';
 
 /// One entry in the model menu: a user-facing name mapped to the provider
 /// (and, for Luma AI, the intelligence mode) it actually selects.
@@ -108,13 +109,48 @@ class _AssistantModelSelectorState extends State<AssistantModelSelector> {
 
   SettingsController get settings => widget.settings;
 
+  /// Shooting Stars already greeted by a pill this run, so a second pill on
+  /// screen, or one built before the setting saved, doesn't replay it.
+  static final _greeted = <String>{};
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final sync = SyncScope.of(context);
-    if (identical(sync, _sync)) return;
-    _sync = sync;
-    _refreshVersions();
+    if (!identical(sync, _sync)) {
+      _sync = sync;
+      _refreshVersions();
+    } else if (TickerMode.valuesOf(context).enabled) {
+      _greetNewPromos();
+    }
+  }
+
+  /// A Shooting Star this device hasn't seen yet lands on the pill. Only
+  /// while the pill is actually on screen: the Assistant tab stays built
+  /// with tickers off when another page is open, and coming back to it
+  /// turns them on again, which lands here through didChangeDependencies.
+  void _greetNewPromos() {
+    final status = _status;
+    if (widget.picture || status == null || !mounted) return;
+    if (!TickerMode.valuesOf(context).enabled) return;
+    final seen = settings.seenPromoModels;
+    final fresh = [
+      for (final promo in status.promoModels)
+        if (promo.tokensRemaining > 0 &&
+            !seen.contains(promo.id) &&
+            !_greeted.contains(promo.id))
+          promo,
+    ];
+    if (fresh.isEmpty) return;
+    _greeted.addAll(fresh.map((promo) => promo.id));
+    settings.markPromoModelsSeen(fresh.map((promo) => promo.id));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      showShootingStarArrival(
+        context,
+        name: fresh.map((promo) => promo.name).join(', '),
+      );
+    });
   }
 
   Future<void> _refreshVersions() async {
@@ -134,6 +170,7 @@ class _AssistantModelSelectorState extends State<AssistantModelSelector> {
         status.promoFor(settings.aiMode) == null) {
       settings.setAiMode(AiMode.normal.name);
     }
+    _greetNewPromos();
   }
 
   List<AiPromoModel> get _promos => _status?.promoModels ?? const [];

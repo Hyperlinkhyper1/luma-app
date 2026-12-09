@@ -2133,6 +2133,43 @@ class LEs extends L {
   String get assistantSuggestPlugin => 'Buscar un plugin';
 
   @override
+  String get assistantIntroductionTitle => 'Vamos a conocernos';
+
+  @override
+  String get assistantIntroductionMemoryTitle => 'Primeras preguntas';
+
+  @override
+  String get assistantIntroductionMemoryNotice =>
+      'Luma guarda cada respuesta en la memoria del asistente para futuras conversaciones.';
+
+  @override
+  String get assistantIntroductionMemoryOff =>
+      'Activa la memoria del asistente en Ajustes para continuar.';
+
+  @override
+  String get assistantIntroductionLoading => 'Preparando tus preguntas…';
+
+  @override
+  String get assistantIntroductionLoadFailed =>
+      'El asistente no pudo preparar las preguntas. Inténtalo de nuevo.';
+
+  @override
+  String get assistantIntroductionAnswer => 'Tu respuesta';
+
+  @override
+  String get assistantIntroductionSave => 'Guardar respuesta';
+
+  @override
+  String get assistantIntroductionSkip => 'Omitir';
+
+  @override
+  String get assistantIntroductionSaveFailed =>
+      'Luma no pudo guardar tu respuesta. Inténtalo de nuevo.';
+
+  @override
+  String get assistantIntroductionComplete => 'Ya está todo listo.';
+
+  @override
   String get assistantSuggestQr => 'Crear un código QR';
 
   @override
@@ -6459,6 +6496,14 @@ class LEs extends L {
 
   @override
   String get assistantPromoUsedUp => 'Agotado';
+
+  @override
+  String get assistantPromoArrivedTitle => 'Ha caído una estrella fugaz';
+
+  @override
+  String assistantPromoArrivedBody(String name) {
+    return '$name está aquí por tiempo limitado';
+  }
 
   @override
   String get assistantModelBestLocal =>
@@ -13300,6 +13345,14 @@ class LEs extends L {
   String get aiUsageCompanies => 'Empresas';
 
   @override
+  String get aiUsageProviders => 'Proveedores';
+
+  @override
+  String aiUsageProviderViaOpenRouter(String provider) {
+    return '$provider mediante OpenRouter';
+  }
+
+  @override
   String get aiUsageModels => 'Modelos';
 
   @override
@@ -14985,6 +15038,19 @@ class LEs extends L {
   String aiTestsSceneLoadFailedBody(String error) {
     return '$error Las escenas se guardan en caché tras la primera descarga, así que normalmente basta con reintentarlo.';
   }
+
+  @override
+  String get aiTestsHarnessApi => 'API';
+
+  @override
+  String get aiTestsHarnessAgent => 'Agente';
+
+  @override
+  String get aiTestsHarnessApiHint => 'Escrito en una sola llamada al modelo';
+
+  @override
+  String get aiTestsHarnessAgentHint =>
+      'Escrito por un agente de programación que pudo probar y revisar su página';
 
   @override
   String aiTestsByVendor(String vendor) {
@@ -47276,6 +47342,536 @@ class LEs extends L {
 
   @override
   String get assistantSyncConfirmAction => 'Sincronizar';
+
+  @override
+  String get pluginNameLanGames => 'Juegos LAN';
+
+  @override
+  String get lanGamesTitle => 'Juegos LAN';
+
+  @override
+  String get lanGamesSubtitle =>
+      'Juega por turnos contra tus otros dispositivos con la misma cuenta iniciada. Las partidas viajan solo por tu red local — nada pasa por el servidor de luma.';
+
+  @override
+  String get lanGamesNeedsSignInTitle => 'Los Juegos LAN necesitan una cuenta';
+
+  @override
+  String get lanGamesNeedsSignInDescription =>
+      'Los Juegos LAN enfrentan tus propios dispositivos, así que este debe iniciar sesión en tu cuenta de luma primero. Durante el juego no se envía nada al servidor de luma.';
+
+  @override
+  String get lanGamesNoDevicesTitle => 'Ningún otro dispositivo conectado';
+
+  @override
+  String get lanGamesNoDevicesHint =>
+      'Conecta este dispositivo con otro tuyo mediante la sincronización entre dispositivos (misma red, misma cuenta) y aparecerá aquí.';
+
+  @override
+  String get lanGamesRecentGames => 'Partidas terminadas';
+
+  @override
+  String get lanGamesDismiss => 'Descartar';
+
+  @override
+  String get lanGamesInGame => 'En partida';
+
+  @override
+  String get lanGamesTooOld =>
+      'La versión de luma de este dispositivo es demasiado antigua para los juegos';
+
+  @override
+  String get lanGamesConnected => 'Conectado';
+
+  @override
+  String get lanGamesAvailable => 'Disponible';
+
+  @override
+  String get lanGamesInviteFour => 'Invitar a Cuatro en raya';
+
+  @override
+  String get lanGamesInviteBattleship => 'Invitar a Hundir la flota';
+
+  @override
+  String get lanGamesLeave => 'Salir';
+
+  @override
+  String lanGamesWaiting(String name) {
+    return 'Esperando a $name…';
+  }
+
+  @override
+  String lanGamesInvitedYou(String name, String game) {
+    return '$name te ha invitado a una partida de $game.';
+  }
+
+  @override
+  String get lanGamesAccept => 'Aceptar';
+
+  @override
+  String get lanGamesDecline => 'Rechazar';
+
+  @override
+  String get lanGamesFourName => 'Cuatro en raya';
+
+  @override
+  String get lanGamesBattleshipName => 'Hundir la flota';
+
+  @override
+  String get lanGamesOpponentDisconnected => 'Rival desconectado';
+
+  @override
+  String get lanGamesPausedHint =>
+      'La partida está en pausa. Se reanudará si vuelve a conectarse en 2 minutos.';
+
+  @override
+  String get lanGamesResign => 'Rendirse';
+
+  @override
+  String get lanGamesYourTurn => 'Tu turno';
+
+  @override
+  String lanGamesOpponentTurn(String name) {
+    return 'Turno de $name';
+  }
+
+  @override
+  String get lanGamesYouWin => '¡Ganas!';
+
+  @override
+  String lanGamesOpponentWins(String name) {
+    return 'Gana $name.';
+  }
+
+  @override
+  String get lanGamesDraw => 'Empate.';
+
+  @override
+  String get lanGamesYou => 'Tú';
+
+  @override
+  String get lanGamesYouResigned => 'Te has rendido.';
+
+  @override
+  String get lanGamesYouLeft => 'Has abandonado la partida.';
+
+  @override
+  String lanGamesOpponentLeft(String name) {
+    return '$name ha abandonado la partida.';
+  }
+
+  @override
+  String lanGamesPeerDeclined(String name) {
+    return '$name ha rechazado tu invitación.';
+  }
+
+  @override
+  String get lanGamesAbandoned =>
+      'Sesión abandonada — el rival siguió desconectado.';
+
+  @override
+  String get lanGamesCheated =>
+      'El otro dispositivo hizo trampa: la flota revelada no coincide con lo que se había sellado.';
+
+  @override
+  String get lanGamesIllegalEnded =>
+      'Partida terminada: tres jugadas ilegales del rival.';
+
+  @override
+  String get lanGamesConnect4Hint =>
+      'Toca una columna para soltar tu ficha. Alinea cuatro en horizontal, vertical o diagonal.';
+
+  @override
+  String get lanGamesPlaceShipsTitle => 'Coloca tus barcos';
+
+  @override
+  String get lanGamesPlaceShipsHint =>
+      'Elige un barco y toca el tablero para colocarlo. Los barcos no pueden solaparse.';
+
+  @override
+  String get lanGamesRotate => 'Girar';
+
+  @override
+  String get lanGamesRandomFill => 'Aleatorio';
+
+  @override
+  String get lanGamesClearShips => 'Borrar';
+
+  @override
+  String lanGamesShipLength(int length) {
+    return 'Barco de $length';
+  }
+
+  @override
+  String get lanGamesCommitLayout => 'Sellar la disposición';
+
+  @override
+  String lanGamesWaitingForOpponentShips(String name) {
+    return 'Esperando a que $name coloque sus barcos…';
+  }
+
+  @override
+  String get lanGamesYourFleet => 'Tu flota';
+
+  @override
+  String get lanGamesOpponentFleet => 'Flota rival';
+
+  @override
+  String get lanGamesTapToShoot =>
+      'Toca una casilla de la flota rival cuando sea tu turno.';
+
+  @override
+  String get lanGamesHit => '¡Tocado!';
+
+  @override
+  String get lanGamesYouSunkShip => '¡Has hundido un barco!';
+
+  @override
+  String lanGamesOpponentSunkShip(String name) {
+    return '$name ha hundido uno de tus barcos.';
+  }
+
+  @override
+  String get lanGamesOpponentFleetRevealed => 'Flota rival (revelada)';
+
+  @override
+  String get lanGamesBackToLobby => 'Volver al vestíbulo';
+
+  @override
+  String get pluginNameMusicPlayer => 'Reproductor de música';
+
+  @override
+  String get musicSearchHint => 'Buscar canciones, artistas, álbumes…';
+
+  @override
+  String get musicSort => 'Ordenar';
+
+  @override
+  String get musicSortTitle => 'Título';
+
+  @override
+  String get musicSortArtist => 'Artista';
+
+  @override
+  String get musicSortAlbum => 'Álbum';
+
+  @override
+  String get musicSortDateAdded => 'Fecha de incorporación';
+
+  @override
+  String get musicSortRecentlyPlayed => 'Escuchadas recientemente';
+
+  @override
+  String get musicAllSongs => 'Todas las canciones';
+
+  @override
+  String get musicArtists => 'Artistas';
+
+  @override
+  String get musicAlbums => 'Álbumes';
+
+  @override
+  String get musicPlaylists => 'Listas de reproducción';
+
+  @override
+  String get musicFolders => 'Carpetas';
+
+  @override
+  String get musicUnknownArtist => 'Artista desconocido';
+
+  @override
+  String get musicUnknownAlbum => 'Álbum desconocido';
+
+  @override
+  String get musicNoMusicTitle => 'No se encontró música';
+
+  @override
+  String get musicNoMusicBody =>
+      'No se encontraron archivos de audio reproducibles en tus carpetas de música. Añade una carpeta abajo para incluir música guardada en otro lugar.';
+
+  @override
+  String get musicScanning => 'Escaneando tu música…';
+
+  @override
+  String get musicPermissionTitle => 'Se necesita acceso a la música';
+
+  @override
+  String get musicPermissionBody =>
+      'luma necesita acceder al audio de este dispositivo para mostrar tus canciones. No se sube ni se comparte nada.';
+
+  @override
+  String get musicOpenSettings => 'Abrir ajustes';
+
+  @override
+  String get musicRescan => 'Volver a escanear';
+
+  @override
+  String get musicAddFolder => 'Añadir carpeta';
+
+  @override
+  String get musicFolderListTitle => 'Carpetas de música';
+
+  @override
+  String get musicRemoveFolder => 'Quitar carpeta';
+
+  @override
+  String get musicDefaultFoldersHint =>
+      'Tu carpeta de música siempre se escanea.';
+
+  @override
+  String get musicNewPlaylist => 'Nueva lista de reproducción';
+
+  @override
+  String get musicPlaylistNameHint => 'Nombre de la lista';
+
+  @override
+  String get musicCreate => 'Crear';
+
+  @override
+  String get musicCancel => 'Cancelar';
+
+  @override
+  String get musicRename => 'Cambiar nombre';
+
+  @override
+  String get musicRenamePlaylist => 'Cambiar nombre de la lista';
+
+  @override
+  String get musicDelete => 'Eliminar';
+
+  @override
+  String musicDeletePlaylistConfirm(String name) {
+    return '¿Eliminar «$name»? Sus canciones permanecen en tu biblioteca.';
+  }
+
+  @override
+  String get musicAddToPlaylist => 'Añadir a lista de reproducción';
+
+  @override
+  String get musicRemoveFromPlaylist => 'Quitar de la lista';
+
+  @override
+  String get musicPlaylistEmpty =>
+      'Esta lista está vacía. Añade canciones desde la biblioteca.';
+
+  @override
+  String get musicNoPlaylists =>
+      'Aún no hay listas. Crea una para agrupar tus canciones favoritas.';
+
+  @override
+  String get musicNowPlaying => 'Sonando ahora';
+
+  @override
+  String get musicQueue => 'En cola';
+
+  @override
+  String get musicQueueEmpty => 'La cola está vacía.';
+
+  @override
+  String get musicRemoveFromQueue => 'Quitar de la cola';
+
+  @override
+  String get musicClearQueue => 'Vaciar la cola';
+
+  @override
+  String get musicShuffle => 'Aleatorio';
+
+  @override
+  String get musicRepeatOff => 'Repetir desactivado';
+
+  @override
+  String get musicRepeatAll => 'Repetir todo';
+
+  @override
+  String get musicRepeatOne => 'Repetir canción';
+
+  @override
+  String get musicPlay => 'Reproducir';
+
+  @override
+  String get musicPause => 'Pausar';
+
+  @override
+  String get musicNextTrack => 'Canción siguiente';
+
+  @override
+  String get musicPreviousTrack => 'Canción anterior';
+
+  @override
+  String get musicVolume => 'Volumen';
+
+  @override
+  String get musicCannotPlay => 'No se puede reproducir este archivo';
+
+  @override
+  String musicCannotPlayTrack(String title) {
+    return '«$title» no se puede reproducir en este dispositivo.';
+  }
+
+  @override
+  String musicSongsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count canciones',
+      one: '1 canción',
+      zero: 'Sin canciones',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get musicPlayAll => 'Reproducir todo';
+
+  @override
+  String get musicShuffleAll => 'Reproducción aleatoria';
+
+  @override
+  String get musicClosePlayer => 'Cerrar el reproductor';
+
+  @override
+  String get musicOpenPlayer => 'Abrir el reproductor de música';
+
+  @override
+  String musicAddedToPlaylist(String title, String playlist) {
+    return '«$title» añadida a «$playlist»';
+  }
+
+  @override
+  String get settingsPricingCurrency => 'Moneda predeterminada';
+
+  @override
+  String get settingsPricingCurrencyAuto => 'Automática';
+
+  @override
+  String get settingsPricingCurrencySub =>
+      'Se aplica a los importes de Finanzas y a los precios de la tienda de Steam.';
+
+  @override
+  String get settingsPricingCurrencyRateUnavailable =>
+      'Finanzas usa EUR hasta que haya un tipo de cambio disponible.';
+
+  @override
+  String get settingsMonthlySpendCap => 'Límite mensual de gastos';
+
+  @override
+  String get settingsMonthlySpendCapSub =>
+      'Finanzas avisa al alcanzar el 80 % del límite con los gastos registrados este mes.';
+
+  @override
+  String get settingsMonthlySpendCapOff => 'Desactivado';
+
+  @override
+  String financeSpendCapProgress(String spent, String cap) {
+    return '$spent de $cap gastados';
+  }
+
+  @override
+  String get financeSpendCapWarning =>
+      'Has usado al menos el 80 % de tu límite mensual de gastos.';
+
+  @override
+  String get financeSpendCapReached =>
+      'Has alcanzado tu límite mensual de gastos.';
+
+  @override
+  String get pluginNameEmergencyInfoCard => 'Ficha de emergencia';
+
+  @override
+  String get emergencyInfoAndroidOnly =>
+      'La ficha de emergencia está disponible en Android.';
+
+  @override
+  String get emergencyInfoMedicalDetails => 'Datos médicos';
+
+  @override
+  String get emergencyInfoAllergies => 'Alergias';
+
+  @override
+  String get emergencyInfoBloodType => 'Grupo sanguíneo';
+
+  @override
+  String get emergencyInfoMedicalNotes => 'Notas médicas';
+
+  @override
+  String get emergencyInfoContacts => 'Contactos de emergencia';
+
+  @override
+  String get emergencyInfoAddContact => 'Añadir contacto';
+
+  @override
+  String get emergencyInfoEditContact => 'Editar contacto';
+
+  @override
+  String get emergencyInfoPhone => 'Número de teléfono';
+
+  @override
+  String get emergencyInfoContactRequired =>
+      'Introduce un nombre y un número de teléfono.';
+
+  @override
+  String get emergencyInfoLockScreen => 'Mostrar en la pantalla de bloqueo';
+
+  @override
+  String get emergencyInfoLockScreenDescription =>
+      'Si activas esta opción, cualquiera que tenga este teléfono podrá leer los datos guardados desde la pantalla de bloqueo.';
+
+  @override
+  String get emergencyInfoConsent =>
+      'Cualquiera que tenga este teléfono podrá abrir la notificación y leer tus datos médicos y contactos de emergencia guardados mientras el teléfono está bloqueado.';
+
+  @override
+  String get emergencyInfoAddDetailsFirst =>
+      'Añade al menos un dato médico o un contacto de emergencia para mostrar la ficha.';
+
+  @override
+  String get emergencyInfoLockScreenHint =>
+      'Bloquea el teléfono y toca la notificación de la ficha de emergencia para probarla.';
+
+  @override
+  String get emergencyInfoNotificationsBlocked =>
+      'Permite las notificaciones de Luma en los ajustes de Android para mostrar la ficha.';
+
+  @override
+  String get emergencyInfoLockScreenBlocked =>
+      'Android oculta la ficha en la pantalla de bloqueo. En los ajustes de Android, permite que las notificaciones muestren su contenido en la pantalla de bloqueo.';
+
+  @override
+  String get emergencyInfoNotificationHidden =>
+      'La notificación de la ficha está oculta.';
+
+  @override
+  String get emergencyInfoShowNotification =>
+      'Volver a mostrar la notificación';
+
+  @override
+  String get emergencyInfoNotificationSettings => 'Ajustes de notificaciones';
+
+  @override
+  String get emergencyInfoLockScreenSettings =>
+      'Ajustes de la pantalla de bloqueo';
+
+  @override
+  String get emergencyInfoSaveAndShow => 'Guardar y mostrar';
+
+  @override
+  String get emergencyInfoSaved => 'Información de emergencia guardada.';
+
+  @override
+  String get emergencyInfoLoadFailed =>
+      'No se pudo cargar la ficha de emergencia.';
+
+  @override
+  String get emergencyInfoSaveFailed =>
+      'No se pudo guardar la ficha de emergencia.';
+
+  @override
+  String get emergencyInfoSettingsFailed =>
+      'No se pudieron abrir los ajustes de Android.';
+
+  @override
+  String get emergencyInfoLockScreenRequiresAndroid10 =>
+      'El acceso desde la pantalla de bloqueo requiere Android 10 o una versión posterior.';
 
   @override
   String get pluginNamePlantCare => 'Cuidado de plantas';

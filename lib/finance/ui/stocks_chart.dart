@@ -6,7 +6,7 @@ import 'package:intl/intl.dart';
 import '../../app/widgets.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/luma_theme.dart';
-import '../logic/money.dart';
+import '../../settings/settings_scope.dart';
 import '../stock_service.dart';
 
 /// The portfolio (or one holding's) value over [range]. Hovering or dragging
@@ -147,7 +147,7 @@ class _StocksChartCardState extends State<StocksChartCard> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      formatCents((shown * 100).round()),
+                      context.financeMoney.formatCents((shown * 100).round()),
                       style: TextStyle(
                         color: luma.textPrimary,
                         fontSize: 20,
@@ -156,7 +156,7 @@ class _StocksChartCardState extends State<StocksChartCard> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${formatSignedCents((change * 100).round())}  (${formatPct(pct)})',
+                      '${context.financeMoney.formatSignedCents((change * 100).round())}  (${formatPct(pct)})',
                       style: TextStyle(
                         color: changeColor,
                         fontSize: 12,
@@ -228,15 +228,17 @@ class _StocksChartCardState extends State<StocksChartCard> {
               children: [
                 _MiniStat(
                   label: t.financeStocksRangeStart,
-                  value: formatCents((first * 100).round()),
+                  value: context.financeMoney.formatCents(
+                    (first * 100).round(),
+                  ),
                 ),
                 _MiniStat(
                   label: t.financeStocksRangeHigh,
-                  value: formatCents((high * 100).round()),
+                  value: context.financeMoney.formatCents((high * 100).round()),
                 ),
                 _MiniStat(
                   label: t.financeStocksRangeLow,
-                  value: formatCents((low * 100).round()),
+                  value: context.financeMoney.formatCents((low * 100).round()),
                 ),
                 _MiniStat(
                   label: t.financeStocksRangeChange,

@@ -3701,6 +3701,72 @@ abstract class L {
   /// **'Find a plugin'**
   String get assistantSuggestPlugin;
 
+  /// No description provided for @assistantIntroductionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get to know you'**
+  String get assistantIntroductionTitle;
+
+  /// No description provided for @assistantIntroductionMemoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting to know you'**
+  String get assistantIntroductionMemoryTitle;
+
+  /// No description provided for @assistantIntroductionMemoryNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Luma saves each answer in Assistant Memory for future chats.'**
+  String get assistantIntroductionMemoryNotice;
+
+  /// No description provided for @assistantIntroductionMemoryOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Assistant Memory in Settings to continue.'**
+  String get assistantIntroductionMemoryOff;
+
+  /// No description provided for @assistantIntroductionLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your questions…'**
+  String get assistantIntroductionLoading;
+
+  /// No description provided for @assistantIntroductionLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The Assistant couldn’t prepare the questions. Try again.'**
+  String get assistantIntroductionLoadFailed;
+
+  /// No description provided for @assistantIntroductionAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer'**
+  String get assistantIntroductionAnswer;
+
+  /// No description provided for @assistantIntroductionSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save answer'**
+  String get assistantIntroductionSave;
+
+  /// No description provided for @assistantIntroductionSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get assistantIntroductionSkip;
+
+  /// No description provided for @assistantIntroductionSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Luma couldn’t save your answer. Try again.'**
+  String get assistantIntroductionSaveFailed;
+
+  /// No description provided for @assistantIntroductionComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re all set.'**
+  String get assistantIntroductionComplete;
+
   /// No description provided for @assistantSuggestQr.
   ///
   /// In en, this message translates to:
@@ -10948,6 +11014,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Used up'**
   String get assistantPromoUsedUp;
+
+  /// No description provided for @assistantPromoArrivedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A shooting star landed'**
+  String get assistantPromoArrivedTitle;
+
+  /// No description provided for @assistantPromoArrivedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is here for a limited time'**
+  String assistantPromoArrivedBody(String name);
 
   /// No description provided for @assistantModelBestLocal.
   ///
@@ -21540,6 +21618,18 @@ abstract class L {
   /// **'Companies'**
   String get aiUsageCompanies;
 
+  /// No description provided for @aiUsageProviders.
+  ///
+  /// In en, this message translates to:
+  /// **'Providers'**
+  String get aiUsageProviders;
+
+  /// No description provided for @aiUsageProviderViaOpenRouter.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} via OpenRouter'**
+  String aiUsageProviderViaOpenRouter(String provider);
+
   /// No description provided for @aiUsageModels.
   ///
   /// In en, this message translates to:
@@ -24215,6 +24305,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{error} Scenes are cached after the first download, so a retry is usually all it takes.'**
   String aiTestsSceneLoadFailedBody(String error);
+
+  /// No description provided for @aiTestsHarnessApi.
+  ///
+  /// In en, this message translates to:
+  /// **'API'**
+  String get aiTestsHarnessApi;
+
+  /// No description provided for @aiTestsHarnessAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent'**
+  String get aiTestsHarnessAgent;
+
+  /// No description provided for @aiTestsHarnessApiHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Written in one model call'**
+  String get aiTestsHarnessApiHint;
+
+  /// No description provided for @aiTestsHarnessAgentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Written by a coding agent that could test and revise its page'**
+  String get aiTestsHarnessAgentHint;
 
   /// No description provided for @aiTestsByVendor.
   ///
@@ -76732,6 +76846,924 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Start syncing'**
   String get assistantSyncConfirmAction;
+
+  /// No description provided for @pluginNameLanGames.
+  ///
+  /// In en, this message translates to:
+  /// **'LAN Games'**
+  String get pluginNameLanGames;
+
+  /// No description provided for @lanGamesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'LAN Games'**
+  String get lanGamesTitle;
+
+  /// No description provided for @lanGamesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play turn-based games with your other devices signed in to the same account. Games travel only over your local network — nothing goes through the luma server.'**
+  String get lanGamesSubtitle;
+
+  /// No description provided for @lanGamesNeedsSignInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'LAN Games needs an account'**
+  String get lanGamesNeedsSignInTitle;
+
+  /// No description provided for @lanGamesNeedsSignInDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'LAN Games plays your own devices against each other, so this device has to be signed in to your luma account first. Nothing is sent to the luma server while you play.'**
+  String get lanGamesNeedsSignInDescription;
+
+  /// No description provided for @lanGamesNoDevicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No other devices connected'**
+  String get lanGamesNoDevicesTitle;
+
+  /// No description provided for @lanGamesNoDevicesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect this device to another of yours over peer sync (same network, same account) and it will appear here.'**
+  String get lanGamesNoDevicesHint;
+
+  /// No description provided for @lanGamesRecentGames.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished games'**
+  String get lanGamesRecentGames;
+
+  /// No description provided for @lanGamesDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get lanGamesDismiss;
+
+  /// No description provided for @lanGamesInGame.
+  ///
+  /// In en, this message translates to:
+  /// **'In a game'**
+  String get lanGamesInGame;
+
+  /// No description provided for @lanGamesTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'This device\'s luma is too old for games'**
+  String get lanGamesTooOld;
+
+  /// No description provided for @lanGamesConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get lanGamesConnected;
+
+  /// No description provided for @lanGamesAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get lanGamesAvailable;
+
+  /// No description provided for @lanGamesInviteFour.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite to Four in a Row'**
+  String get lanGamesInviteFour;
+
+  /// No description provided for @lanGamesInviteBattleship.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite to Battleship'**
+  String get lanGamesInviteBattleship;
+
+  /// No description provided for @lanGamesLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get lanGamesLeave;
+
+  /// No description provided for @lanGamesWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {name}…'**
+  String lanGamesWaiting(String name);
+
+  /// No description provided for @lanGamesInvitedYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} invited you to a game of {game}.'**
+  String lanGamesInvitedYou(String name, String game);
+
+  /// No description provided for @lanGamesAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get lanGamesAccept;
+
+  /// No description provided for @lanGamesDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get lanGamesDecline;
+
+  /// No description provided for @lanGamesFourName.
+  ///
+  /// In en, this message translates to:
+  /// **'Four in a Row'**
+  String get lanGamesFourName;
+
+  /// No description provided for @lanGamesBattleshipName.
+  ///
+  /// In en, this message translates to:
+  /// **'Battleship'**
+  String get lanGamesBattleshipName;
+
+  /// No description provided for @lanGamesOpponentDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Opponent disconnected'**
+  String get lanGamesOpponentDisconnected;
+
+  /// No description provided for @lanGamesPausedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The game is paused. It will resume if they reconnect within 2 minutes.'**
+  String get lanGamesPausedHint;
+
+  /// No description provided for @lanGamesResign.
+  ///
+  /// In en, this message translates to:
+  /// **'Resign'**
+  String get lanGamesResign;
+
+  /// No description provided for @lanGamesYourTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Your turn'**
+  String get lanGamesYourTurn;
+
+  /// No description provided for @lanGamesOpponentTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s turn'**
+  String lanGamesOpponentTurn(String name);
+
+  /// No description provided for @lanGamesYouWin.
+  ///
+  /// In en, this message translates to:
+  /// **'You win!'**
+  String get lanGamesYouWin;
+
+  /// No description provided for @lanGamesOpponentWins.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wins.'**
+  String lanGamesOpponentWins(String name);
+
+  /// No description provided for @lanGamesDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s a draw.'**
+  String get lanGamesDraw;
+
+  /// No description provided for @lanGamesYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get lanGamesYou;
+
+  /// No description provided for @lanGamesYouResigned.
+  ///
+  /// In en, this message translates to:
+  /// **'You resigned.'**
+  String get lanGamesYouResigned;
+
+  /// No description provided for @lanGamesYouLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'You left the game.'**
+  String get lanGamesYouLeft;
+
+  /// No description provided for @lanGamesOpponentLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} left the game.'**
+  String lanGamesOpponentLeft(String name);
+
+  /// No description provided for @lanGamesPeerDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} declined your invitation.'**
+  String lanGamesPeerDeclined(String name);
+
+  /// No description provided for @lanGamesAbandoned.
+  ///
+  /// In en, this message translates to:
+  /// **'Session abandoned — the opponent stayed disconnected.'**
+  String get lanGamesAbandoned;
+
+  /// No description provided for @lanGamesCheated.
+  ///
+  /// In en, this message translates to:
+  /// **'The other device cheated: its revealed fleet did not match what it committed to.'**
+  String get lanGamesCheated;
+
+  /// No description provided for @lanGamesIllegalEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Game ended: three illegal moves from the opponent.'**
+  String get lanGamesIllegalEnded;
+
+  /// No description provided for @lanGamesConnect4Hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a column to drop your disc. Line up four across, down, or diagonally.'**
+  String get lanGamesConnect4Hint;
+
+  /// No description provided for @lanGamesPlaceShipsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Place your ships'**
+  String get lanGamesPlaceShipsTitle;
+
+  /// No description provided for @lanGamesPlaceShipsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a ship, then tap the board to place it. Ships can\'t overlap.'**
+  String get lanGamesPlaceShipsHint;
+
+  /// No description provided for @lanGamesRotate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate'**
+  String get lanGamesRotate;
+
+  /// No description provided for @lanGamesRandomFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Random'**
+  String get lanGamesRandomFill;
+
+  /// No description provided for @lanGamesClearShips.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get lanGamesClearShips;
+
+  /// No description provided for @lanGamesShipLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Ship length {length}'**
+  String lanGamesShipLength(int length);
+
+  /// No description provided for @lanGamesCommitLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Commit layout'**
+  String get lanGamesCommitLayout;
+
+  /// No description provided for @lanGamesWaitingForOpponentShips.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {name} to place their ships…'**
+  String lanGamesWaitingForOpponentShips(String name);
+
+  /// No description provided for @lanGamesYourFleet.
+  ///
+  /// In en, this message translates to:
+  /// **'Your fleet'**
+  String get lanGamesYourFleet;
+
+  /// No description provided for @lanGamesOpponentFleet.
+  ///
+  /// In en, this message translates to:
+  /// **'Opponent\'s fleet'**
+  String get lanGamesOpponentFleet;
+
+  /// No description provided for @lanGamesTapToShoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a cell on the opponent\'s fleet when it\'s your turn.'**
+  String get lanGamesTapToShoot;
+
+  /// No description provided for @lanGamesHit.
+  ///
+  /// In en, this message translates to:
+  /// **'Hit!'**
+  String get lanGamesHit;
+
+  /// No description provided for @lanGamesYouSunkShip.
+  ///
+  /// In en, this message translates to:
+  /// **'You sunk a ship!'**
+  String get lanGamesYouSunkShip;
+
+  /// No description provided for @lanGamesOpponentSunkShip.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} sunk one of your ships.'**
+  String lanGamesOpponentSunkShip(String name);
+
+  /// No description provided for @lanGamesOpponentFleetRevealed.
+  ///
+  /// In en, this message translates to:
+  /// **'Opponent\'s fleet (revealed)'**
+  String get lanGamesOpponentFleetRevealed;
+
+  /// No description provided for @lanGamesBackToLobby.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to lobby'**
+  String get lanGamesBackToLobby;
+
+  /// No description provided for @pluginNameMusicPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Music Player'**
+  String get pluginNameMusicPlayer;
+
+  /// No description provided for @musicSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search songs, artists, albums…'**
+  String get musicSearchHint;
+
+  /// No description provided for @musicSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get musicSort;
+
+  /// No description provided for @musicSortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get musicSortTitle;
+
+  /// No description provided for @musicSortArtist.
+  ///
+  /// In en, this message translates to:
+  /// **'Artist'**
+  String get musicSortArtist;
+
+  /// No description provided for @musicSortAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'Album'**
+  String get musicSortAlbum;
+
+  /// No description provided for @musicSortDateAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Date added'**
+  String get musicSortDateAdded;
+
+  /// No description provided for @musicSortRecentlyPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently played'**
+  String get musicSortRecentlyPlayed;
+
+  /// No description provided for @musicAllSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'All songs'**
+  String get musicAllSongs;
+
+  /// No description provided for @musicArtists.
+  ///
+  /// In en, this message translates to:
+  /// **'Artists'**
+  String get musicArtists;
+
+  /// No description provided for @musicAlbums.
+  ///
+  /// In en, this message translates to:
+  /// **'Albums'**
+  String get musicAlbums;
+
+  /// No description provided for @musicPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlists'**
+  String get musicPlaylists;
+
+  /// No description provided for @musicFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders'**
+  String get musicFolders;
+
+  /// No description provided for @musicUnknownArtist.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown artist'**
+  String get musicUnknownArtist;
+
+  /// No description provided for @musicUnknownAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown album'**
+  String get musicUnknownAlbum;
+
+  /// No description provided for @musicNoMusicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No music found'**
+  String get musicNoMusicTitle;
+
+  /// No description provided for @musicNoMusicBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No playable audio files were found in your music folders. Add a folder below to include music stored somewhere else.'**
+  String get musicNoMusicBody;
+
+  /// No description provided for @musicScanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning your music…'**
+  String get musicScanning;
+
+  /// No description provided for @musicPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Music access needed'**
+  String get musicPermissionTitle;
+
+  /// No description provided for @musicPermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'luma needs access to the audio on this device to list your songs. Nothing is uploaded or shared.'**
+  String get musicPermissionBody;
+
+  /// No description provided for @musicOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get musicOpenSettings;
+
+  /// No description provided for @musicRescan.
+  ///
+  /// In en, this message translates to:
+  /// **'Rescan'**
+  String get musicRescan;
+
+  /// No description provided for @musicAddFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add folder'**
+  String get musicAddFolder;
+
+  /// No description provided for @musicFolderListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Music folders'**
+  String get musicFolderListTitle;
+
+  /// No description provided for @musicRemoveFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove folder'**
+  String get musicRemoveFolder;
+
+  /// No description provided for @musicDefaultFoldersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Music folder is always scanned.'**
+  String get musicDefaultFoldersHint;
+
+  /// No description provided for @musicNewPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'New playlist'**
+  String get musicNewPlaylist;
+
+  /// No description provided for @musicPlaylistNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist name'**
+  String get musicPlaylistNameHint;
+
+  /// No description provided for @musicCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get musicCreate;
+
+  /// No description provided for @musicCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get musicCancel;
+
+  /// No description provided for @musicRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get musicRename;
+
+  /// No description provided for @musicRenamePlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename playlist'**
+  String get musicRenamePlaylist;
+
+  /// No description provided for @musicDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get musicDelete;
+
+  /// No description provided for @musicDeletePlaylistConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"? Its songs stay in your library.'**
+  String musicDeletePlaylistConfirm(String name);
+
+  /// No description provided for @musicAddToPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to playlist'**
+  String get musicAddToPlaylist;
+
+  /// No description provided for @musicRemoveFromPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from playlist'**
+  String get musicRemoveFromPlaylist;
+
+  /// No description provided for @musicPlaylistEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This playlist is empty. Add songs from the library.'**
+  String get musicPlaylistEmpty;
+
+  /// No description provided for @musicNoPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'No playlists yet. Create one to group your favourite songs.'**
+  String get musicNoPlaylists;
+
+  /// No description provided for @musicNowPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Now playing'**
+  String get musicNowPlaying;
+
+  /// No description provided for @musicQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue'**
+  String get musicQueue;
+
+  /// No description provided for @musicQueueEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The queue is empty.'**
+  String get musicQueueEmpty;
+
+  /// No description provided for @musicRemoveFromQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from queue'**
+  String get musicRemoveFromQueue;
+
+  /// No description provided for @musicClearQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear queue'**
+  String get musicClearQueue;
+
+  /// No description provided for @musicShuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle'**
+  String get musicShuffle;
+
+  /// No description provided for @musicRepeatOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat off'**
+  String get musicRepeatOff;
+
+  /// No description provided for @musicRepeatAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat all'**
+  String get musicRepeatAll;
+
+  /// No description provided for @musicRepeatOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat one'**
+  String get musicRepeatOne;
+
+  /// No description provided for @musicPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get musicPlay;
+
+  /// No description provided for @musicPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get musicPause;
+
+  /// No description provided for @musicNextTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Next track'**
+  String get musicNextTrack;
+
+  /// No description provided for @musicPreviousTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous track'**
+  String get musicPreviousTrack;
+
+  /// No description provided for @musicVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get musicVolume;
+
+  /// No description provided for @musicCannotPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot play this file'**
+  String get musicCannotPlay;
+
+  /// No description provided for @musicCannotPlayTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" cannot be played on this device.'**
+  String musicCannotPlayTrack(String title);
+
+  /// No description provided for @musicSongsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No songs} =1{1 song} other{{count} songs}}'**
+  String musicSongsCount(int count);
+
+  /// No description provided for @musicPlayAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Play all'**
+  String get musicPlayAll;
+
+  /// No description provided for @musicShuffleAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle all'**
+  String get musicShuffleAll;
+
+  /// No description provided for @musicClosePlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Close player'**
+  String get musicClosePlayer;
+
+  /// No description provided for @musicOpenPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Music Player'**
+  String get musicOpenPlayer;
+
+  /// No description provided for @musicAddedToPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" added to \"{playlist}\"'**
+  String musicAddedToPlaylist(String title, String playlist);
+
+  /// No description provided for @settingsPricingCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Default currency'**
+  String get settingsPricingCurrency;
+
+  /// No description provided for @settingsPricingCurrencyAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get settingsPricingCurrencyAuto;
+
+  /// No description provided for @settingsPricingCurrencySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to Finance amounts and Steam store prices.'**
+  String get settingsPricingCurrencySub;
+
+  /// No description provided for @settingsPricingCurrencyRateUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Finance uses EUR until an exchange rate is available.'**
+  String get settingsPricingCurrencyRateUnavailable;
+
+  /// No description provided for @settingsMonthlySpendCap.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly spend cap'**
+  String get settingsMonthlySpendCap;
+
+  /// No description provided for @settingsMonthlySpendCapSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Finance warns at 80% of the cap based on expenses recorded this month.'**
+  String get settingsMonthlySpendCapSub;
+
+  /// No description provided for @settingsMonthlySpendCapOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsMonthlySpendCapOff;
+
+  /// No description provided for @financeSpendCapProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{spent} of {cap} spent'**
+  String financeSpendCapProgress(String spent, String cap);
+
+  /// No description provided for @financeSpendCapWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve used at least 80% of your monthly spend cap.'**
+  String get financeSpendCapWarning;
+
+  /// No description provided for @financeSpendCapReached.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve reached your monthly spend cap.'**
+  String get financeSpendCapReached;
+
+  /// No description provided for @pluginNameEmergencyInfoCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency info card'**
+  String get pluginNameEmergencyInfoCard;
+
+  /// No description provided for @emergencyInfoAndroidOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'The Emergency info card is available on Android.'**
+  String get emergencyInfoAndroidOnly;
+
+  /// No description provided for @emergencyInfoMedicalDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical details'**
+  String get emergencyInfoMedicalDetails;
+
+  /// No description provided for @emergencyInfoAllergies.
+  ///
+  /// In en, this message translates to:
+  /// **'Allergies'**
+  String get emergencyInfoAllergies;
+
+  /// No description provided for @emergencyInfoBloodType.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood type'**
+  String get emergencyInfoBloodType;
+
+  /// No description provided for @emergencyInfoMedicalNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical notes'**
+  String get emergencyInfoMedicalNotes;
+
+  /// No description provided for @emergencyInfoContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency contacts'**
+  String get emergencyInfoContacts;
+
+  /// No description provided for @emergencyInfoAddContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Add contact'**
+  String get emergencyInfoAddContact;
+
+  /// No description provided for @emergencyInfoEditContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit contact'**
+  String get emergencyInfoEditContact;
+
+  /// No description provided for @emergencyInfoPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get emergencyInfoPhone;
+
+  /// No description provided for @emergencyInfoContactRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name and a phone number.'**
+  String get emergencyInfoContactRequired;
+
+  /// No description provided for @emergencyInfoLockScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on lock screen'**
+  String get emergencyInfoLockScreen;
+
+  /// No description provided for @emergencyInfoLockScreenDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with this phone can read the saved details from its lock screen when enabled.'**
+  String get emergencyInfoLockScreenDescription;
+
+  /// No description provided for @emergencyInfoConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone holding this phone can open the notification and read your saved medical details and emergency contacts while it is locked.'**
+  String get emergencyInfoConsent;
+
+  /// No description provided for @emergencyInfoAddDetailsFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one medical detail or emergency contact to show the card.'**
+  String get emergencyInfoAddDetailsFirst;
+
+  /// No description provided for @emergencyInfoLockScreenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock your phone and tap the Emergency info card notification to test it.'**
+  String get emergencyInfoLockScreenHint;
+
+  /// No description provided for @emergencyInfoNotificationsBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Luma notifications in Android settings to show the card.'**
+  String get emergencyInfoNotificationsBlocked;
+
+  /// No description provided for @emergencyInfoLockScreenBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Android is hiding the card on the lock screen. In Android settings, allow lock screen notifications to show their content.'**
+  String get emergencyInfoLockScreenBlocked;
+
+  /// No description provided for @emergencyInfoNotificationHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'The card notification is currently hidden.'**
+  String get emergencyInfoNotificationHidden;
+
+  /// No description provided for @emergencyInfoShowNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Show notification again'**
+  String get emergencyInfoShowNotification;
+
+  /// No description provided for @emergencyInfoNotificationSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification settings'**
+  String get emergencyInfoNotificationSettings;
+
+  /// No description provided for @emergencyInfoLockScreenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock screen settings'**
+  String get emergencyInfoLockScreenSettings;
+
+  /// No description provided for @emergencyInfoSaveAndShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and show'**
+  String get emergencyInfoSaveAndShow;
+
+  /// No description provided for @emergencyInfoSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency info saved.'**
+  String get emergencyInfoSaved;
+
+  /// No description provided for @emergencyInfoLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the emergency info card.'**
+  String get emergencyInfoLoadFailed;
+
+  /// No description provided for @emergencyInfoSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the emergency info card.'**
+  String get emergencyInfoSaveFailed;
+
+  /// No description provided for @emergencyInfoSettingsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open Android settings.'**
+  String get emergencyInfoSettingsFailed;
+
+  /// No description provided for @emergencyInfoLockScreenRequiresAndroid10.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock screen access requires Android 10 or later.'**
+  String get emergencyInfoLockScreenRequiresAndroid10;
 
   /// No description provided for @pluginNamePlantCare.
   ///

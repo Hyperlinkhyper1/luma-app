@@ -1,0 +1,33 @@
+{
+  "id": "lan-games",
+  "name": "LAN Games",
+  "version": "1.0.0",
+  "description": "Play Four in a Row and Battleship against your other devices on the same network and the same account. Games travel only over your local network — nothing goes through the luma server. Sign in under Settings, Sync and account, to use it.",
+  "icon": "sports_esports",
+  "category": "Games",
+  "requiresAccount": true,
+  "details": "Play turn-based games against your own other devices — Four in a Row and Battleship — over the peer-to-peer link luma already uses for device sync.\n\nBoth devices must be signed in to the same luma account and on the same network. Games are played device to device over your local network and never touch the luma server, and sessions live only in memory. Battleship layouts are committed to by hash before the first shot, so neither device can move its ships mid-game. Playing someone on a different account is not supported yet.",
+  "screenshots": [],
+  "i18n": {
+    "nl": {
+      "name": "LAN-spellen",
+      "description": "Speel Vier op een rij en Zeeslag tegen je andere apparaten op hetzelfde netwerk en met hetzelfde account. Spellen gaan alleen over je lokale netwerk — er gaat niets via de luma-server. Log in onder Instellingen, Sync en account om het te gebruiken.",
+      "details": "Speel beurtom-spellen tegen je eigen andere apparaten — Vier op een rij en Zeeslag — via de peer-to-peerverbinding die luma al gebruikt voor apparaatsynchronisatie.\n\nBeide apparaten moeten met hetzelfde luma-account zijn ingelogd en op hetzelfde netwerk zitten. Spellen worden apparaat-op-apparaat over je lokale netwerk gespeeld en raken de luma-server nooit; sessies bestaan alleen in het geheugen. Zeeslag-opstellingen worden vóór het eerste schot met een hash vastgelegd, zodat geen van beide apparaten zijn schepen halverwege kan verplaatsen. Tegen iemand anders met een ander account spelen kan nog niet."
+    },
+    "fr": {
+      "name": "Jeux LAN",
+      "description": "Jouez à Puissance 4 et à Bataille navale contre vos autres appareils, sur le même réseau et le même compte. Les parties ne transitent que sur votre réseau local — rien ne passe par le serveur luma. Connectez-vous dans Paramètres, Synchronisation et compte pour l'utiliser.",
+      "details": "Jouez à des jeux au tour par tour contre vos propres autres appareils — Puissance 4 et Bataille navale — via le lien pair à pair que luma utilise déjà pour la synchronisation entre appareils.\n\nLes deux appareils doivent être connectés au même compte luma et sur le même réseau. Les parties se jouent d'appareil à appareil sur votre réseau local et ne touchent jamais le serveur luma ; les sessions n'existent qu'en mémoire. Les dispositions de la Bataille navale sont scellées par empreinte avant le premier tir, donc aucun appareil ne peut déplacer ses navires en cours de partie. Jouer contre une personne sur un autre compte n'est pas encore possible."
+    },
+    "es": {
+      "name": "Juegos LAN",
+      "description": "Juega a Cuatro en raya y Hundir la flota contra tus otros dispositivos en la misma red y la misma cuenta. Las partidas viajan solo por tu red local: nada pasa por el servidor de luma. Inicia sesión en Ajustes, Sincronización y cuenta para usarlo.",
+      "details": "Juega por turnos contra tus propios otros dispositivos — Cuatro en raya y Hundir la flota — a través del enlace punto a punto que luma ya usa para sincronizar dispositivos.\n\nAmbos dispositivos deben tener iniciada la misma cuenta de luma y estar en la misma red. Las partidas se juegan de dispositivo a dispositivo por tu red local y nunca tocan el servidor de luma; las sesiones solo existen en memoria. Las disposiciones de Hundir la flota se sellan con un hash antes del primer disparo, así que ningún dispositivo puede mover sus barcos a mitad de partida. Aún no se puede jugar contra alguien con otra cuenta."
+    },
+    "zh": {
+      "name": "局域网游戏",
+      "description": "与同一网络、同一账号下的其他设备对弈四子棋和海战棋。游戏只通过本地网络传输，不经过 luma 服务器。请在「设置 → 同步与账号」中登录后使用。",
+      "details": "通过 luma 已用于设备同步的点对点连接，与自己的其他设备进行回合制游戏——四子棋和海战棋。\n\n两台设备必须登录同一 luma 账号并连接同一网络。游戏在本地网络上点对点进行，绝不经过 luma 服务器，游戏会话只保存在内存中。海战棋的舰船布局在开火前就以哈希形式锁定，任何一方都无法在对局中途移动舰船。目前尚不支持与不同账号的人对弈。"
+    }
+  }
+}

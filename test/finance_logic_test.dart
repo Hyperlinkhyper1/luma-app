@@ -19,6 +19,16 @@ FinanceTransaction _txn({
 }
 
 void main() {
+  test('Finance currency converts entries without changing unchanged values', () {
+    const dollars = FinanceMoney(code: 'USD', eurPerUnit: 0.8);
+    expect(dollars.formatCents(800), r'$10.00');
+    expect(dollars.parseInput('10,00'), 800);
+
+    const pounds = FinanceMoney(code: 'GBP', eurPerUnit: 1.25);
+    final prefilled = pounds.inputForCents(2);
+    expect(pounds.parseInput(prefilled, originalCents: 2), 2);
+  });
+
   group('parseToCents', () {
     test('plain and Dutch number styles', () {
       expect(parseToCents('10'), 1000);

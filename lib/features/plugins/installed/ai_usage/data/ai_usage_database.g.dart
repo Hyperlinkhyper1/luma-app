@@ -162,6 +162,17 @@ class $AiUsageTurnsTable extends AiUsageTurns
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _servingProviderMeta = const VerificationMeta(
+    'servingProvider',
+  );
+  @override
+  late final GeneratedColumn<String> servingProvider = GeneratedColumn<String>(
+    'serving_provider',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -178,6 +189,7 @@ class $AiUsageTurnsTable extends AiUsageTurns
     effort,
     reportedCost,
     deviceId,
+    servingProvider,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -281,6 +293,15 @@ class $AiUsageTurnsTable extends AiUsageTurns
         deviceId.isAcceptableOrUnknown(data['device_id']!, _deviceIdMeta),
       );
     }
+    if (data.containsKey('serving_provider')) {
+      context.handle(
+        _servingProviderMeta,
+        servingProvider.isAcceptableOrUnknown(
+          data['serving_provider']!,
+          _servingProviderMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -350,6 +371,10 @@ class $AiUsageTurnsTable extends AiUsageTurns
         DriftSqlType.string,
         data['${effectivePrefix}device_id'],
       ),
+      servingProvider: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}serving_provider'],
+      ),
     );
   }
 
@@ -381,6 +406,7 @@ class AiUsageTurn extends DataClass implements Insertable<AiUsageTurn> {
   final AiEffort? effort;
   final double? reportedCost;
   final String? deviceId;
+  final String? servingProvider;
   const AiUsageTurn({
     required this.id,
     required this.sessionId,
@@ -396,6 +422,7 @@ class AiUsageTurn extends DataClass implements Insertable<AiUsageTurn> {
     this.effort,
     this.reportedCost,
     this.deviceId,
+    this.servingProvider,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -430,6 +457,9 @@ class AiUsageTurn extends DataClass implements Insertable<AiUsageTurn> {
     if (!nullToAbsent || deviceId != null) {
       map['device_id'] = Variable<String>(deviceId);
     }
+    if (!nullToAbsent || servingProvider != null) {
+      map['serving_provider'] = Variable<String>(servingProvider);
+    }
     return map;
   }
 
@@ -459,6 +489,9 @@ class AiUsageTurn extends DataClass implements Insertable<AiUsageTurn> {
       deviceId: deviceId == null && nullToAbsent
           ? const Value.absent()
           : Value(deviceId),
+      servingProvider: servingProvider == null && nullToAbsent
+          ? const Value.absent()
+          : Value(servingProvider),
     );
   }
 
@@ -488,6 +521,7 @@ class AiUsageTurn extends DataClass implements Insertable<AiUsageTurn> {
       ),
       reportedCost: serializer.fromJson<double?>(json['reportedCost']),
       deviceId: serializer.fromJson<String?>(json['deviceId']),
+      servingProvider: serializer.fromJson<String?>(json['servingProvider']),
     );
   }
   @override
@@ -512,6 +546,7 @@ class AiUsageTurn extends DataClass implements Insertable<AiUsageTurn> {
       ),
       'reportedCost': serializer.toJson<double?>(reportedCost),
       'deviceId': serializer.toJson<String?>(deviceId),
+      'servingProvider': serializer.toJson<String?>(servingProvider),
     };
   }
 
@@ -530,6 +565,7 @@ class AiUsageTurn extends DataClass implements Insertable<AiUsageTurn> {
     Value<AiEffort?> effort = const Value.absent(),
     Value<double?> reportedCost = const Value.absent(),
     Value<String?> deviceId = const Value.absent(),
+    Value<String?> servingProvider = const Value.absent(),
   }) => AiUsageTurn(
     id: id ?? this.id,
     sessionId: sessionId ?? this.sessionId,
@@ -545,6 +581,9 @@ class AiUsageTurn extends DataClass implements Insertable<AiUsageTurn> {
     effort: effort.present ? effort.value : this.effort,
     reportedCost: reportedCost.present ? reportedCost.value : this.reportedCost,
     deviceId: deviceId.present ? deviceId.value : this.deviceId,
+    servingProvider: servingProvider.present
+        ? servingProvider.value
+        : this.servingProvider,
   );
   AiUsageTurn copyWithCompanion(AiUsageTurnsCompanion data) {
     return AiUsageTurn(
@@ -572,6 +611,9 @@ class AiUsageTurn extends DataClass implements Insertable<AiUsageTurn> {
           ? data.reportedCost.value
           : this.reportedCost,
       deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
+      servingProvider: data.servingProvider.present
+          ? data.servingProvider.value
+          : this.servingProvider,
     );
   }
 
@@ -591,7 +633,8 @@ class AiUsageTurn extends DataClass implements Insertable<AiUsageTurn> {
           ..write('source: $source, ')
           ..write('effort: $effort, ')
           ..write('reportedCost: $reportedCost, ')
-          ..write('deviceId: $deviceId')
+          ..write('deviceId: $deviceId, ')
+          ..write('servingProvider: $servingProvider')
           ..write(')'))
         .toString();
   }
@@ -612,6 +655,7 @@ class AiUsageTurn extends DataClass implements Insertable<AiUsageTurn> {
     effort,
     reportedCost,
     deviceId,
+    servingProvider,
   );
   @override
   bool operator ==(Object other) =>
@@ -630,7 +674,8 @@ class AiUsageTurn extends DataClass implements Insertable<AiUsageTurn> {
           other.source == this.source &&
           other.effort == this.effort &&
           other.reportedCost == this.reportedCost &&
-          other.deviceId == this.deviceId);
+          other.deviceId == this.deviceId &&
+          other.servingProvider == this.servingProvider);
 }
 
 class AiUsageTurnsCompanion extends UpdateCompanion<AiUsageTurn> {
@@ -648,6 +693,7 @@ class AiUsageTurnsCompanion extends UpdateCompanion<AiUsageTurn> {
   final Value<AiEffort?> effort;
   final Value<double?> reportedCost;
   final Value<String?> deviceId;
+  final Value<String?> servingProvider;
   const AiUsageTurnsCompanion({
     this.id = const Value.absent(),
     this.sessionId = const Value.absent(),
@@ -663,6 +709,7 @@ class AiUsageTurnsCompanion extends UpdateCompanion<AiUsageTurn> {
     this.effort = const Value.absent(),
     this.reportedCost = const Value.absent(),
     this.deviceId = const Value.absent(),
+    this.servingProvider = const Value.absent(),
   });
   AiUsageTurnsCompanion.insert({
     this.id = const Value.absent(),
@@ -679,6 +726,7 @@ class AiUsageTurnsCompanion extends UpdateCompanion<AiUsageTurn> {
     this.effort = const Value.absent(),
     this.reportedCost = const Value.absent(),
     this.deviceId = const Value.absent(),
+    this.servingProvider = const Value.absent(),
   }) : sessionId = Value(sessionId),
        timestamp = Value(timestamp),
        model = Value(model),
@@ -698,6 +746,7 @@ class AiUsageTurnsCompanion extends UpdateCompanion<AiUsageTurn> {
     Expression<String>? effort,
     Expression<double>? reportedCost,
     Expression<String>? deviceId,
+    Expression<String>? servingProvider,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -715,6 +764,7 @@ class AiUsageTurnsCompanion extends UpdateCompanion<AiUsageTurn> {
       if (effort != null) 'effort': effort,
       if (reportedCost != null) 'reported_cost': reportedCost,
       if (deviceId != null) 'device_id': deviceId,
+      if (servingProvider != null) 'serving_provider': servingProvider,
     });
   }
 
@@ -733,6 +783,7 @@ class AiUsageTurnsCompanion extends UpdateCompanion<AiUsageTurn> {
     Value<AiEffort?>? effort,
     Value<double?>? reportedCost,
     Value<String?>? deviceId,
+    Value<String?>? servingProvider,
   }) {
     return AiUsageTurnsCompanion(
       id: id ?? this.id,
@@ -749,6 +800,7 @@ class AiUsageTurnsCompanion extends UpdateCompanion<AiUsageTurn> {
       effort: effort ?? this.effort,
       reportedCost: reportedCost ?? this.reportedCost,
       deviceId: deviceId ?? this.deviceId,
+      servingProvider: servingProvider ?? this.servingProvider,
     );
   }
 
@@ -801,6 +853,9 @@ class AiUsageTurnsCompanion extends UpdateCompanion<AiUsageTurn> {
     if (deviceId.present) {
       map['device_id'] = Variable<String>(deviceId.value);
     }
+    if (servingProvider.present) {
+      map['serving_provider'] = Variable<String>(servingProvider.value);
+    }
     return map;
   }
 
@@ -820,7 +875,8 @@ class AiUsageTurnsCompanion extends UpdateCompanion<AiUsageTurn> {
           ..write('source: $source, ')
           ..write('effort: $effort, ')
           ..write('reportedCost: $reportedCost, ')
-          ..write('deviceId: $deviceId')
+          ..write('deviceId: $deviceId, ')
+          ..write('servingProvider: $servingProvider')
           ..write(')'))
         .toString();
   }
@@ -1490,6 +1546,7 @@ typedef $$AiUsageTurnsTableCreateCompanionBuilder =
       Value<AiEffort?> effort,
       Value<double?> reportedCost,
       Value<String?> deviceId,
+      Value<String?> servingProvider,
     });
 typedef $$AiUsageTurnsTableUpdateCompanionBuilder =
     AiUsageTurnsCompanion Function({
@@ -1507,6 +1564,7 @@ typedef $$AiUsageTurnsTableUpdateCompanionBuilder =
       Value<AiEffort?> effort,
       Value<double?> reportedCost,
       Value<String?> deviceId,
+      Value<String?> servingProvider,
     });
 
 class $$AiUsageTurnsTableFilterComposer
@@ -1589,6 +1647,11 @@ class $$AiUsageTurnsTableFilterComposer
     column: $table.deviceId,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get servingProvider => $composableBuilder(
+    column: $table.servingProvider,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$AiUsageTurnsTableOrderingComposer
@@ -1669,6 +1732,11 @@ class $$AiUsageTurnsTableOrderingComposer
     column: $table.deviceId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get servingProvider => $composableBuilder(
+    column: $table.servingProvider,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AiUsageTurnsTableAnnotationComposer
@@ -1731,6 +1799,11 @@ class $$AiUsageTurnsTableAnnotationComposer
 
   GeneratedColumn<String> get deviceId =>
       $composableBuilder(column: $table.deviceId, builder: (column) => column);
+
+  GeneratedColumn<String> get servingProvider => $composableBuilder(
+    column: $table.servingProvider,
+    builder: (column) => column,
+  );
 }
 
 class $$AiUsageTurnsTableTableManager
@@ -1780,6 +1853,7 @@ class $$AiUsageTurnsTableTableManager
                 Value<AiEffort?> effort = const Value.absent(),
                 Value<double?> reportedCost = const Value.absent(),
                 Value<String?> deviceId = const Value.absent(),
+                Value<String?> servingProvider = const Value.absent(),
               }) => AiUsageTurnsCompanion(
                 id: id,
                 sessionId: sessionId,
@@ -1795,6 +1869,7 @@ class $$AiUsageTurnsTableTableManager
                 effort: effort,
                 reportedCost: reportedCost,
                 deviceId: deviceId,
+                servingProvider: servingProvider,
               ),
           createCompanionCallback:
               ({
@@ -1812,6 +1887,7 @@ class $$AiUsageTurnsTableTableManager
                 Value<AiEffort?> effort = const Value.absent(),
                 Value<double?> reportedCost = const Value.absent(),
                 Value<String?> deviceId = const Value.absent(),
+                Value<String?> servingProvider = const Value.absent(),
               }) => AiUsageTurnsCompanion.insert(
                 id: id,
                 sessionId: sessionId,
@@ -1827,6 +1903,7 @@ class $$AiUsageTurnsTableTableManager
                 effort: effort,
                 reportedCost: reportedCost,
                 deviceId: deviceId,
+                servingProvider: servingProvider,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

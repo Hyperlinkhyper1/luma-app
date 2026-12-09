@@ -379,8 +379,10 @@ class PreviewRenderService {
   /// At most [checks] candidates render at once and the rest wait their
   /// turn: each is a browser on the one GPU, and too many side by side time
   /// out on slow-loading scenes that render fine alone.
-  Future<String?> validateRepair(String id, List<int> bytes) async {
+  Future<String?> validateRepair(String id, List<int> bytes,
+      {void Function()? onSlot}) async {
     await _acquireCheck();
+    onSlot?.call();
     try {
       return await _validateRepairNow(id, bytes);
     } finally {

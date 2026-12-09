@@ -5,7 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/luma_theme.dart';
 import '../data/database.dart';
 import '../finance_scope.dart';
-import '../logic/money.dart';
+import '../../settings/settings_scope.dart';
 import 'add_transaction_sheet.dart';
 import 'lookups.dart';
 import '../import/bank_selection_dialog.dart';
@@ -678,7 +678,7 @@ class _SummaryStat extends StatelessWidget {
         Text(label, style: TextStyle(color: luma.textMuted, fontSize: 12)),
         const SizedBox(width: 6),
         Text(
-          formatSignedCents(cents),
+          context.financeMoney.formatSignedCents(cents),
           style: TextStyle(
             color: color,
             fontSize: 13,
@@ -794,7 +794,7 @@ class _DayHeader extends StatelessWidget {
         Expanded(child: Container(height: 1, color: luma.border)),
         const SizedBox(width: 10),
         Text(
-          formatSignedCents(data.netCents),
+          context.financeMoney.formatSignedCents(data.netCents),
           style: TextStyle(
             color: data.netCents >= 0 ? luma.success : luma.danger,
             fontSize: 12,
@@ -874,8 +874,10 @@ class _TxnRow extends StatelessWidget {
       TxnKind.expense => luma.danger,
     };
     final amountText = switch (txn.kind) {
-      TxnKind.allocation => allocationAmountText(txn.amountCents),
-      _ => formatSignedCents(signedAmount),
+      TxnKind.allocation => context.financeMoney.allocationAmountText(
+        txn.amountCents,
+      ),
+      _ => context.financeMoney.formatSignedCents(signedAmount),
     };
 
     return Container(

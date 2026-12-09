@@ -378,6 +378,78 @@ void main() {
       );
       expect(sent, 2);
     });
+
+    test('with stalls allowed, the chain carries on past one that adds nothing',
+        () async {
+      final acc = ContinuedStreamAccumulator();
+      var sent = 0;
+      final replies = [pieces[0], '', '', pieces[1], pieces[2]];
+      await runBenchmarkContinuations<int>(
+        acc,
+        () async {
+          _stream(acc, replies[sent],
+              sent == replies.length - 1 ? 'stop' : 'length',
+              output: 9000);
+          sent++;
+          return 200;
+        },
+        succeeded: (r) => r == 200,
+        canContinue: () => true,
+        plan: plan,
+        beforeContinue: (_, __) async => true,
+        maxContinuations: kAzureMaxContinuations,
+        maxStalls: kAzureMaxStalls,
+      );
+      expect(sent, 5);
+      expect(acc.finishReason, 'stop');
+      expect(benchmarkHtmlComplete(extractBenchmarkHtml(acc.content)!), isTrue);
+    });
+
+    test('stalls in a row up to the limit end the chain', () async {
+      final acc = ContinuedStreamAccumulator();
+      var sent = 0;
+      await runBenchmarkContinuations<int>(
+        acc,
+        () async {
+          _stream(acc, sent == 0 ? pieces[0] : '', 'length', output: 9000);
+          sent++;
+          return 200;
+        },
+        succeeded: (r) => r == 200,
+        canContinue: () => true,
+        plan: plan,
+        beforeContinue: (_, __) async => true,
+        maxContinuations: kAzureMaxContinuations,
+        maxStalls: 3,
+      );
+      expect(sent, 4);
+      expect(benchmarkNeedsContinuation(acc), isTrue);
+    });
+  });
+
+  group('a page that closed before the output limit', () {
+    const page = '<!doctype html><html><head><script>let a = 1;</script>'
+        '</head><body><canvas></canvas><script>start();</script></body></html>';
+
+    test('is kept when the reply ran on past it', () {
+      final reply = '$page\n\nThis page draws a pagoda. This page draws a pagoda.';
+      expect(benchmarkPageClosedBeforeLimit(reply), page);
+      expect(benchmarkPageClosedBeforeLimit('```html\n$page\n```\nNotes: …'),
+          page);
+      expect(benchmarkPageClosedBeforeLimit(page), page);
+    });
+
+    test('is not trusted when a script never closed or there is no body', () {
+      const cut = '<!doctype html><html><body><script>'
+          'const tpl = "<p></p></body></html>";\nconst more = ';
+      expect(benchmarkPageClosedBeforeLimit(cut), isNull);
+      expect(
+          benchmarkPageClosedBeforeLimit('<!doctype html><html><p>hi</html>'),
+          isNull);
+      expect(benchmarkPageClosedBeforeLimit('<!doctype html><html><body>'),
+          isNull);
+      expect(benchmarkPageClosedBeforeLimit('no page here'), isNull);
+    });
   });
 
   group('handing planning back', () {

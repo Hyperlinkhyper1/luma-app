@@ -113,16 +113,108 @@ String? geminiDisplayNameForSlug(String slug) {
   return 'Gemini $version $name';
 }
 
+// Azure Foundry retail estimates in USD per million tokens. Where Azure
+// publishes no cache discount, estimate cached input at the regular rate.
+const _azurePhiMini = AiPricingRates(
+  input: 0.075,
+  output: 0.30,
+  cacheWrite: 0,
+  cacheRead: 0.075,
+);
+const _azureFoundryPricing = {
+  'gpt-4.1-mini': AiPricingRates(
+    input: 0.40,
+    output: 1.60,
+    cacheWrite: 0,
+    cacheRead: 0.10,
+  ),
+  'gpt-5-nano': AiPricingRates(
+    input: 0.05,
+    output: 0.40,
+    cacheWrite: 0,
+    cacheRead: 0.005,
+  ),
+  'gpt-5-mini': AiPricingRates(
+    input: 0.25,
+    output: 2.00,
+    cacheWrite: 0,
+    cacheRead: 0.025,
+  ),
+  'gpt-5.2': AiPricingRates(
+    input: 1.75,
+    output: 14.00,
+    cacheWrite: 0,
+    cacheRead: 0.175,
+  ),
+  'gpt-5.4-mini': AiPricingRates(
+    input: 0.75,
+    output: 4.50,
+    cacheWrite: 0,
+    cacheRead: 0.075,
+  ),
+  'o3': AiPricingRates(
+    input: 2.00,
+    output: 8.00,
+    cacheWrite: 0,
+    cacheRead: 0.50,
+  ),
+  'phi-4-reasoning': AiPricingRates(
+    input: 0.125,
+    output: 0.50,
+    cacheWrite: 0,
+    cacheRead: 0.125,
+  ),
+  'phi-4-mini-reasoning': _azurePhiMini,
+  'phi-4-mini-instruct': _azurePhiMini,
+  'deepseek-v3.2-speciale': AiPricingRates(
+    input: 0.58,
+    output: 1.68,
+    cacheWrite: 0,
+    cacheRead: 0.58,
+  ),
+};
+
+// Older usage rows can carry a deployment name. Use the corresponding
+// published Phi model rates to estimate these calls.
+const _azureDeploymentAliases = {
+  'phi-4.1-reasoning': 'phi-4-reasoning',
+  'phi-4.1-mini-reasoning': 'phi-4-mini-reasoning',
+  'phi4-mini-construct': 'phi-4-mini-instruct',
+  'phi4-mini-instruct': 'phi-4-mini-instruct',
+};
+
+final _azureSnapshotDate = RegExp(r'-\d{4}-\d{2}-\d{2}$');
+
+AiPricingRates? _azureFoundryPricingFor(String model) {
+  final slug = model.replaceFirst(_azureSnapshotDate, '');
+  return _azureFoundryPricing[_azureDeploymentAliases[slug] ?? slug];
+}
+
+const _zaiGlm45Flash = AiPricingRates(
+  input: 0,
+  output: 0,
+  cacheWrite: 0,
+  cacheRead: 0,
+);
+
+// OpenRouter's listed GLM-5.3-Flash rates as of December 2026. Used for
+// historical calls when the public catalog does not have the model loaded.
+const _openRouterGlm53Flash = AiPricingRates(
+  input: 0.0399,
+  output: 0.0784,
+  cacheWrite: 0.0399,
+  cacheRead: 0.03,
+);
+
 /// Pricing for a [AiUsageSource.luma] turn's `"<providerId>/<model>"`.
 /// Anthropic and OpenAI reuse the same tables Claude Code and Codex CLI are
 /// priced with. A server mode can route to an OpenRouter vendor/model while
 /// the stored outer provider remains `google`. Historical turns without a
 /// reported cost use that vendor's API estimate, as OpenCode turns do.
 ///
-/// Whatever luma's own tables cannot place — a Gemma served by Google AI
-/// Studio, a model behind the server's `backend` or `openrouter` upstream —
-/// is looked up in OpenRouter's public price list before falling back to a
-/// provider estimate or going unpriced.
+/// Known direct and hosted routes use their provider's rates. Other models
+/// use OpenRouter's public price list when available, followed by estimates
+/// for historical routed models and vendor-level fallbacks.
 AiPricingRates? lumaPricingFor(String? model) {
   if (model == null) return null;
   final split = splitLumaModel(model);
@@ -147,6 +239,9 @@ AiPricingRates? lumaPricingFor(String? model) {
     if (known != null) return known;
     final listed = openRouterPricingFor('$vendor/$modelId');
     if (listed != null) return listed;
+    if (vendor == 'z-ai' && modelId.toLowerCase() == 'glm-5.3-flash') {
+      return _openRouterGlm53Flash;
+    }
     return switch (vendor) {
       'mistralai' => kMistralPricing['mistral-small'],
       'z-ai' => opencodeProviderPricingFor('zai'),
@@ -154,6 +249,16 @@ AiPricingRates? lumaPricingFor(String? model) {
       _ => opencodeProviderPricingFor(vendor),
     };
   }
+  // The backend feed stores Azure and direct Z.ai under `backend`. The
+  // Assistant also stores hosted replies under its outer `google` provider.
+  final slug = modelId.trim().toLowerCase();
+  final hosted = switch (provider) {
+    'backend' || 'google' when slug == 'glm-4.5-flash' => _zaiGlm45Flash,
+    'backend' || 'google' => _azureFoundryPricingFor(slug),
+    _ => null,
+  };
+  if (hosted != null) return hosted;
+
   return switch (provider) {
         'anthropic' => anthropicPricingFor(modelId),
         'openai' => openAiPricingFor(modelId),

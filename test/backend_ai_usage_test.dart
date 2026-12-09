@@ -105,6 +105,7 @@ void main() {
           'atMs': 1720000000000,
           'feature': 'Classroom',
           'upstream': 'OpenRouter',
+          'provider': 'Novita',
           'model': 'test/model',
           'inputTokens': 120,
           'outputTokens': 0,
@@ -137,6 +138,8 @@ void main() {
       expect(rows.first.inputTokens, 100);
       expect(rows.first.cacheReadTokens, 20);
       expect(rows.first.model, 'openrouter/test/model');
+      expect(rows.first.servingProvider, 'Novita');
+      expect(rows.last.servingProvider, 'Google AI Studio');
       expect(rows.first.outputTokens, 80);
       expect(rows.first.reportedCost, 0);
       expect(rows.first.deviceId, 'backend:owner@example.com');

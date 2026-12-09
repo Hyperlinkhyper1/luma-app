@@ -201,8 +201,8 @@ void main() {
 
     test('keeps the same model id from different sources apart', () {
       final totals = aggregateByModel([
-        _turn(id: 1, model: 'shared-name'),
-        _turn(id: 2, model: 'shared-name', source: AiUsageSource.codexCli),
+        _turn(id: 1, model: 'claude-sonnet-5'),
+        _turn(id: 2, model: 'claude-sonnet-5', source: AiUsageSource.codexCli),
       ]);
 
       expect(totals, hasLength(2));

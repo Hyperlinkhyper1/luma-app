@@ -21,6 +21,7 @@ class AiBenchmark {
     this.vendor = '',
     this.tokens = 0,
     this.durationSec = 0,
+    this.harness = 'api',
   });
 
   /// File stem of the scene, e.g. `pagoda_haiku45`. Also the cache key the
@@ -60,6 +61,13 @@ class AiBenchmark {
 
   bool get hasRunStats => tokens > 0 && durationSec > 0;
 
+  /// How the scene was written: `api` (one model call) or `agent` (a
+  /// coding-agent CLI that could test and revise its page). Scenes from
+  /// before the server tagged runs count as `api`.
+  final String harness;
+
+  bool get isAgentRun => harness == 'agent';
+
   bool get isPagoda => kind == 'pagoda';
   bool get isEngine => kind == 'engine';
   bool get isPc => kind == 'pc';
@@ -81,6 +89,7 @@ class AiBenchmark {
       vendor: j['vendor'] as String? ?? '',
       tokens: (j['tokens'] as num?)?.toInt() ?? 0,
       durationSec: (j['durationSec'] as num?)?.toInt() ?? 0,
+      harness: j['harness'] == 'agent' ? 'agent' : 'api',
     );
   }
 }

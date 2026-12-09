@@ -34,7 +34,7 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: server/tool
-      - run: node --test server/test/benchmark_scene_file_test.mjs server/test/renderer_isolation_test.mjs
+      - run: node --test server/test/benchmark_scene_file_test.mjs server/test/renderer_isolation_test.mjs server/test/agent_runner_test.mjs
       - name: Prepare isolated server test directory
         shell: pwsh
         run: New-Item -ItemType Directory -Force -Path (Join-Path $env:RUNNER_TEMP 'luma-server-tests') | Out-Null

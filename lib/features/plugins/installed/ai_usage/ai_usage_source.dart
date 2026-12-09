@@ -32,7 +32,17 @@
 /// `"<providerId>/<model>"` like opencode's — the provider being luma's
 /// `AiProviderId` (`anthropic`/`openai`/`mistral`/`google`) — since the
 /// chat can switch provider between messages.
-enum AiUsageSource { claudeCode, codexCli, antigravity, opencode, freebuff, luma }
+/// [openRouter] groups routed turns on the dashboard. Stored turns retain
+/// their original source for scanning, sync and session tracking.
+enum AiUsageSource {
+  claudeCode,
+  codexCli,
+  antigravity,
+  opencode,
+  freebuff,
+  luma,
+  openRouter,
+}
 
 /// Splits an opencode turn's stored `"<providerID>/<modelID>"` model into
 /// its two halves, or null when it carries no provider prefix (a turn whose

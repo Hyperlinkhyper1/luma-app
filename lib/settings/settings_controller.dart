@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -8,8 +9,11 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../finance/fx_service.dart';
+import '../finance/logic/money.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/theme_style.dart';
+import 'pricing_currency.dart';
 
 /// Access codes that unlock paid plans without billing. Only the SHA-256
 /// hash is kept in source so the codes aren't sitting in plain text — see
@@ -82,6 +86,9 @@ class SettingsController extends ChangeNotifier {
     required StartScreen startScreen,
     required AppLanguage appLanguage,
     required bool hideAmounts,
+    required PricingCurrency? pricingCurrency,
+    required int? monthlySpendCapCents,
+    required Map<PricingCurrency, double> pricingRates,
     required String? lockPasswordHash,
     required String? avatarPath,
     required String selectedPlanId,
@@ -100,6 +107,7 @@ class SettingsController extends ChangeNotifier {
     required Map<String, int> modelUsage,
     required List<String> navOrder,
     required List<String> visitedCountries,
+    List<String> seenPromoModels = const [],
     required bool useAmericanGpaScale,
     bool noAi = false,
     Set<String> removedBuiltIns = const {},
@@ -113,6 +121,9 @@ class SettingsController extends ChangeNotifier {
        _startScreen = startScreen,
        _appLanguage = appLanguage,
        _hideAmounts = hideAmounts,
+       _pricingCurrency = pricingCurrency,
+       _monthlySpendCapCents = monthlySpendCapCents,
+       _pricingRates = pricingRates,
        _lockPasswordHash = lockPasswordHash,
        _avatarPath = avatarPath,
        _selectedPlanId = selectedPlanId,
@@ -131,6 +142,7 @@ class SettingsController extends ChangeNotifier {
        _modelUsage = modelUsage,
        _navOrder = navOrder,
        _visitedCountries = visitedCountries,
+       _seenPromoModels = seenPromoModels,
        _useAmericanGpaScale = useAmericanGpaScale,
        _noAi = noAi,
        _removedBuiltIns = removedBuiltIns,
@@ -153,6 +165,10 @@ class SettingsController extends ChangeNotifier {
   StartScreen _startScreen;
   AppLanguage _appLanguage;
   bool _hideAmounts;
+  PricingCurrency? _pricingCurrency;
+  int? _monthlySpendCapCents;
+  final Map<PricingCurrency, double> _pricingRates;
+  bool _disposed = false;
   String? _lockPasswordHash;
   String? _avatarPath;
   String _selectedPlanId;
@@ -192,6 +208,7 @@ class SettingsController extends ChangeNotifier {
   Map<String, int> _modelUsage;
   List<String> _navOrder;
   List<String> _visitedCountries;
+  List<String> _seenPromoModels;
   bool _useAmericanGpaScale;
   bool _noAi;
 
@@ -248,6 +265,64 @@ class SettingsController extends ChangeNotifier {
 
   /// When true, monetary figures on the Home dashboard are masked.
   bool get hideAmounts => _hideAmounts;
+
+  PricingCurrency? get pricingCurrency => _pricingCurrency;
+
+  /// Stored in EUR cents, the same unit as the Finance ledger.
+  int? get monthlySpendCapCents => _monthlySpendCapCents;
+
+  FinanceMoney get financeMoney {
+    final currency = _pricingCurrency;
+    final rate = _pricingRates[currency];
+    if (currency == null || rate == null) return const FinanceMoney();
+    return FinanceMoney(code: currency.code, eurPerUnit: rate);
+  }
+
+  void setPricingCurrency(PricingCurrency? currency) {
+    if (currency == _pricingCurrency) return;
+    _pricingCurrency = currency;
+    _changed();
+    unawaited(_refreshPricingRate());
+  }
+
+  void setMonthlySpendCapCents(int? cents) {
+    final cap = _positiveCents(cents);
+    if (cap == _monthlySpendCapCents) return;
+    _monthlySpendCapCents = cap;
+    _changed();
+  }
+
+  Future<void> _refreshPricingRate() async {
+    final currency = _pricingCurrency;
+    if (currency == null || currency == PricingCurrency.eur) return;
+    final rate = await FxService.eurPerUnit(currency.code);
+    if (_disposed ||
+        rate == null ||
+        !rate.isFinite ||
+        rate <= 0 ||
+        _pricingRates[currency] == rate) {
+      return;
+    }
+    _pricingRates[currency] = rate;
+    if (currency == _pricingCurrency) notifyListeners();
+    await _persist();
+  }
+
+  static int? _positiveCents(Object? value) =>
+      value is int && value > 0 ? value : null;
+
+  static Map<PricingCurrency, double> _parsePricingRates(Object? data) => {
+    if (data is Map)
+      for (final currency in PricingCurrency.values)
+        if (data[currency.code] case final num rate)
+          if (rate.isFinite && rate > 0) currency: rate.toDouble(),
+  };
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 
   /// The hashed lock PIN, if enabled.
   String? get lockPasswordHash => _lockPasswordHash;
@@ -507,6 +582,19 @@ class SettingsController extends ChangeNotifier {
     setVisitedCountries(next);
   }
 
+  /// Ids of the "Luma Shooting Star" models this device has already
+  /// greeted with the arrival animation. Local to this device, so each one
+  /// gets its moment here once.
+  List<String> get seenPromoModels => List.unmodifiable(_seenPromoModels);
+
+  void markPromoModelsSeen(Iterable<String> ids) {
+    final fresh = ids.where((id) => !_seenPromoModels.contains(id)).toSet();
+    if (fresh.isEmpty) return;
+    final next = [..._seenPromoModels, ...fresh];
+    _seenPromoModels = next.length > 50 ? next.sublist(next.length - 50) : next;
+    _changed();
+  }
+
   void setVisitedCountries(Iterable<String> codes) {
     final next = codes.toSet().toList()..sort();
     if (next.length == _visitedCountries.length &&
@@ -720,6 +808,8 @@ class SettingsController extends ChangeNotifier {
     _startScreen = StartScreen.home;
     _appLanguage = AppLanguage.system;
     _hideAmounts = false;
+    _pricingCurrency = null;
+    _monthlySpendCapCents = null;
     _lockPasswordHash = null;
     _avatarPath = null;
     _selectedPlanId = 'core';
@@ -736,6 +826,7 @@ class SettingsController extends ChangeNotifier {
     _modelUsage = const {};
     _navOrder = const [];
     _visitedCountries = const [];
+    _seenPromoModels = const [];
     _useAmericanGpaScale = false;
     _noAi = false;
     _removedBuiltIns = const {};
@@ -763,6 +854,8 @@ class SettingsController extends ChangeNotifier {
     'startScreen': _startScreen.name,
     'appLanguage': _appLanguage.name,
     'hideAmounts': _hideAmounts,
+    'pricingCurrency': _pricingCurrency?.code,
+    'monthlySpendCapCents': _monthlySpendCapCents,
     'avatarPng': _avatarPngBase64(),
     'selectedPlanId': _selectedPlanId,
     'planExpiresAt': _planExpiresAt,
@@ -792,6 +885,13 @@ class SettingsController extends ChangeNotifier {
       _appLanguage,
     );
     _hideAmounts = data['hideAmounts'] == true;
+    final oldCurrency = _pricingCurrency;
+    if (data.containsKey('pricingCurrency')) {
+      _pricingCurrency = PricingCurrency.fromCode(data['pricingCurrency']);
+    }
+    if (data.containsKey('monthlySpendCapCents')) {
+      _monthlySpendCapCents = _positiveCents(data['monthlySpendCapCents']);
+    }
     if (data.containsKey('avatarPng')) {
       await _importAvatar(data['avatarPng']);
     }
@@ -806,6 +906,7 @@ class SettingsController extends ChangeNotifier {
     _includeCs2InInvestments = data['includeCs2InInvestments'] != false;
     _trackBackendAiUsage = data['trackBackendAiUsage'] == true;
     notifyListeners();
+    if (oldCurrency != _pricingCurrency) unawaited(_refreshPricingRate());
     await _persist();
   }
 
@@ -830,6 +931,12 @@ class SettingsController extends ChangeNotifier {
           'startScreen': _startScreen.name,
           'appLanguage': _appLanguage.name,
           'hideAmounts': _hideAmounts,
+          'pricingCurrency': _pricingCurrency?.code,
+          'monthlySpendCapCents': _monthlySpendCapCents,
+          'pricingRates': {
+            for (final entry in _pricingRates.entries)
+              entry.key.code: entry.value,
+          },
           'lockPasswordHash': _lockPasswordHash,
           'avatarPath': _avatarPath,
           'selectedPlanId': _selectedPlanId,
@@ -852,6 +959,7 @@ class SettingsController extends ChangeNotifier {
           'noteView': _noteView,
           'navOrder': _navOrder,
           'visitedCountries': _visitedCountries,
+          'seenPromoModels': _seenPromoModels,
           'useAmericanGpaScale': _useAmericanGpaScale,
           'noAi': _noAi,
           'removedBuiltIns': _removedBuiltIns.toList(),
@@ -898,6 +1006,9 @@ class SettingsController extends ChangeNotifier {
         AppLanguage.system,
       ),
       hideAmounts: data['hideAmounts'] == true,
+      pricingCurrency: PricingCurrency.fromCode(data['pricingCurrency']),
+      monthlySpendCapCents: _positiveCents(data['monthlySpendCapCents']),
+      pricingRates: _parsePricingRates(data['pricingRates']),
       lockPasswordHash: data['lockPasswordHash'] as String?,
       avatarPath: data['avatarPath'] as String?,
       selectedPlanId: data['selectedPlanId'] as String? ?? 'core',
@@ -921,6 +1032,7 @@ class SettingsController extends ChangeNotifier {
       modelUsage: _parseModelUsage(data['modelUsage']),
       navOrder: _parseNavOrder(data['navOrder']),
       visitedCountries: _parseStringList(data['visitedCountries']),
+      seenPromoModels: _parseStringList(data['seenPromoModels']),
       useAmericanGpaScale: data['useAmericanGpaScale'] == true,
       noAi: data['noAi'] == true,
       removedBuiltIns: Set.unmodifiable(
@@ -938,6 +1050,7 @@ class SettingsController extends ChangeNotifier {
     // An account already on a paid plan before streaks were tracked starts
     // its streak now rather than never.
     if (controller._trackPaidSince()) await controller._persist();
+    unawaited(controller._refreshPricingRate());
     return controller;
   }
 

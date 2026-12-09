@@ -96,7 +96,9 @@ class _SteamPriceTrackerTabState extends State<SteamPriceTrackerTab> {
           child: StreamData<List<SteamGame>>(
             stream: repository.watchTrackedGames(),
             builder: (context, games) {
-              final visible = _filterAndSort(games);
+              final visible = _filterAndSort(
+                games.map(repository.currentStorePrices).toList(),
+              );
               if (games.isEmpty) {
                 return LumaEmptyState(
                   icon: Icons.videogame_asset_off_rounded,

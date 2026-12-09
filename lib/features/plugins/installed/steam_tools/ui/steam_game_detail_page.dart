@@ -30,27 +30,30 @@ class SteamGameDetailPage extends StatefulWidget {
 }
 
 class _SteamGameDetailPageState extends State<SteamGameDetailPage> {
-  bool _started = false;
+  (String, String?)? _market;
   SyncService? _sync;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
+    final repository = SteamScope.of(context);
+    final market = (repository.countryCode, repository.preferredCurrencyCode);
+    if (_market == market) return;
+    _market = market;
     // Both fetches happen on open rather than during the library sync: Steam
     // rate limits its store API, and a 300-game library would spend that
     // budget on pages nobody looked at. They are independent, so the price
     // can land while the history is still coming.
-    final repository = SteamScope.of(context);
-    repository.ensureDetails(widget.appId);
-    repository.ensureHistory(widget.appId);
-
     // Price history needs a signed-in account; if the user signs in from the
     // prompt below while this page is open, fetch it immediately rather than
     // waiting for the next visit. ensureHistory already no-ops when nothing
     // changed, so re-calling it on every sync event is cheap.
-    _sync = SyncScope.of(context)..addListener(_onSyncChanged);
+    _sync ??= SyncScope.of(context)..addListener(_onSyncChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || market != _market) return;
+      repository.ensureDetails(widget.appId);
+      repository.ensureHistory(widget.appId);
+    });
   }
 
   void _onSyncChanged() {
@@ -115,6 +118,8 @@ class _DetailBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
+    final storeGame = repository.currentStorePrices(game);
+    final hasCurrentHistory = repository.hasCurrentHistory(game);
     final wide = media.size.width >= 900;
     // The hero is a share of the window rather than a fixed height, so it
     // stays a banner on a laptop and does not eat a phone screen whole.
@@ -140,7 +145,7 @@ class _DetailBody extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _PriceCard(game: game, repository: repository),
+                      _PriceCard(game: storeGame, repository: repository),
                       const SizedBox(height: 16),
                       // Merged so the card reacts to both a fetch starting
                       // or finishing (repository) and a sign-in happening
@@ -150,22 +155,35 @@ class _DetailBody extends StatelessWidget {
                             Listenable.merge([repository, SyncScope.of(context)]),
                         builder: (context, _) =>
                             StreamBuilder<List<SteamPricePoint>>(
-                          stream: repository.watchPriceHistory(game.appId),
-                          builder: (context, snapshot) =>
-                              SteamPriceHistoryCard(
-                            points: snapshot.data ?? const [],
-                            fallbackCurrency: game.currency ?? 'USD',
-                            loading:
-                                repository.isFetchingHistory(game.appId) ||
-                                    snapshot.connectionState ==
-                                        ConnectionState.waiting,
-                            canFetchHistory: repository.canFetchHistory,
-                            lowestEverCents: game.lowestEverCents,
-                            lowestEverAt: game.lowestEverAt,
-                            onSignIn: () => showAccountSetupDialog(
-                                context, SyncScope.of(context)),
-                          ),
-                        ),
+                              stream: repository.watchPriceHistory(game.appId),
+                              builder: (context, snapshot) =>
+                                  SteamPriceHistoryCard(
+                                    points: hasCurrentHistory
+                                        ? snapshot.data ?? const []
+                                        : const [],
+                                    fallbackCurrency:
+                                        repository.preferredCurrencyCode ??
+                                        storeGame.currency ??
+                                        'USD',
+                                    loading:
+                                        repository.isFetchingHistory(
+                                          game.appId,
+                                        ) ||
+                                        snapshot.connectionState ==
+                                            ConnectionState.waiting,
+                                    canFetchHistory: repository.canFetchHistory,
+                                    lowestEverCents: hasCurrentHistory
+                                        ? game.lowestEverCents
+                                        : null,
+                                    lowestEverAt: hasCurrentHistory
+                                        ? game.lowestEverAt
+                                        : null,
+                                    onSignIn: () => showAccountSetupDialog(
+                                      context,
+                                      SyncScope.of(context),
+                                    ),
+                                  ),
+                            ),
                       ),
                       if (game.shortDescription?.isNotEmpty ?? false) ...[
                         const SizedBox(height: 16),
@@ -427,7 +445,7 @@ class _PriceCard extends StatelessWidget {
                               fontSize: 30,
                               fontWeight: FontWeight.w700,
                               fontFeatures: const [
-                                FontFeature.tabularFigures()
+                                FontFeature.tabularFigures(),
                               ],
                             ),
                           ),
@@ -443,7 +461,7 @@ class _PriceCard extends StatelessWidget {
                                 fontSize: 13,
                                 decoration: TextDecoration.lineThrough,
                                 fontFeatures: const [
-                                  FontFeature.tabularFigures()
+                                  FontFeature.tabularFigures(),
                                 ],
                               ),
                             ),

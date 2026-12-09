@@ -155,6 +155,15 @@ class ChatRepository {
 
   final ChatDatabase _db;
 
+  Stream<bool> watchHasFewerUserMessages(int limit) {
+    final messages = _db.chatMessages;
+    final query = _db.selectOnly(messages)
+      ..addColumns([messages.id])
+      ..where(messages.role.equals('user'))
+      ..limit(limit);
+    return query.watch().map((rows) => rows.length < limit).distinct();
+  }
+
   Stream<List<ChatConversationRecord>> watchConversations({
     String query = '',
     bool archived = false,

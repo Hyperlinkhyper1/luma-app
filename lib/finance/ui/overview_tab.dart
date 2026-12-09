@@ -8,7 +8,6 @@ import '../data/database.dart';
 import '../finance_scope.dart';
 import '../logic/finance_logic.dart';
 import '../logic/holding_value.dart';
-import '../logic/money.dart';
 import '../logic/planning.dart';
 import '../../features/plugins/installed/steam_tools/cs2_market_scope.dart';
 import '../../settings/settings_scope.dart';
@@ -128,6 +127,7 @@ class _OverviewBodyState extends State<_OverviewBody> {
     final luma = context.luma;
     final t = L.of(context);
     final balances = computeBalances(widget.txns);
+    final spendCap = SettingsScope.maybeOf(context)?.monthlySpendCapCents;
 
     final now = DateTime.now();
     final monthStart = DateTime(now.year, now.month, 1);
@@ -178,6 +178,10 @@ class _OverviewBodyState extends State<_OverviewBody> {
               ),
             ],
           ),
+          if (spendCap != null) ...[
+            const SizedBox(height: 16),
+            _MonthlySpendCap(spentCents: monthExpense, capCents: spendCap),
+          ],
           const SizedBox(height: 24),
           _SectionTitle(t.financeCashFlowForecast),
           const SizedBox(height: 12),
@@ -263,6 +267,64 @@ class _OverviewBodyState extends State<_OverviewBody> {
           _SectionTitle(t.financeUpcoming),
           const SizedBox(height: 12),
           _UpcomingRecurring(recurring: widget.recurring),
+        ],
+      ),
+    );
+  }
+}
+
+class _MonthlySpendCap extends StatelessWidget {
+  const _MonthlySpendCap({required this.spentCents, required this.capCents});
+
+  final int spentCents;
+  final int capCents;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = L.of(context);
+    final luma = context.luma;
+    final money = context.financeMoney;
+    final reached = spentCents >= capCents;
+    final nearCap = spentCents >= capCents - capCents ~/ 5;
+    final progress = (spentCents / capCents).clamp(0.0, 1.0);
+    final color = reached
+        ? luma.danger
+        : nearCap
+        ? luma.warning
+        : luma.accent;
+    final amounts = t.financeSpendCapProgress(
+      money.formatCents(spentCents),
+      money.formatCents(capCents),
+    );
+    return LumaCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            t.settingsMonthlySpendCap,
+            style: TextStyle(
+              color: luma.textPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(amounts, style: TextStyle(color: luma.textSecondary)),
+          const SizedBox(height: 8),
+          LinearProgressIndicator(
+            color: color,
+            value: progress,
+            semanticsLabel: t.settingsMonthlySpendCap,
+          ),
+          if (nearCap) ...[
+            const SizedBox(height: 8),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                reached ? t.financeSpendCapReached : t.financeSpendCapWarning,
+                style: TextStyle(color: color, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -480,7 +542,7 @@ class _HeroCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            formatCents(netWorthCents),
+            context.financeMoney.formatCents(netWorthCents),
             style: TextStyle(
               color: luma.textPrimary,
               fontSize: 36,
@@ -534,7 +596,7 @@ class _HeroStat extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              formatCents(cents),
+              context.financeMoney.formatCents(cents),
               maxLines: 1,
               style: TextStyle(
                 color: luma.textPrimary,
@@ -590,7 +652,7 @@ class _StatCard extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    formatCents(amountCents),
+                    context.financeMoney.formatCents(amountCents),
                     maxLines: 1,
                     style: TextStyle(
                       color: luma.textPrimary,
@@ -656,7 +718,7 @@ class _PotChip extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            formatCents(balanceCents),
+            context.financeMoney.formatCents(balanceCents),
             style: TextStyle(
               color: balanceCents < 0 ? luma.danger : luma.textPrimary,
               fontSize: 18,
@@ -736,7 +798,7 @@ class _WeeklyReview extends StatelessWidget {
                 ),
               ),
               Text(
-                formatCents(total),
+                context.financeMoney.formatCents(total),
                 style: TextStyle(
                   color: luma.textPrimary,
                   fontSize: 18,
@@ -797,7 +859,7 @@ class _ReviewRow extends StatelessWidget {
               ),
             ),
             Text(
-              formatCents(amountCents),
+              context.financeMoney.formatCents(amountCents),
               style: TextStyle(
                 color: luma.textPrimary,
                 fontSize: 13,
@@ -850,7 +912,7 @@ class _InvestmentsSummary extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  formatCents(value),
+                  context.financeMoney.formatCents(value),
                   style: TextStyle(
                     color: luma.textPrimary,
                     fontSize: 20,
@@ -869,7 +931,7 @@ class _InvestmentsSummary extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                formatSignedCents(gain),
+                context.financeMoney.formatSignedCents(gain),
                 style: TextStyle(
                   color: gainColor,
                   fontSize: 20,
@@ -956,7 +1018,9 @@ class _UpcomingRow extends StatelessWidget {
           ),
         ),
         Text(
-          formatSignedCents(isIncome ? rule.amountCents : -rule.amountCents),
+          context.financeMoney.formatSignedCents(
+            isIncome ? rule.amountCents : -rule.amountCents,
+          ),
           style: TextStyle(color: color, fontWeight: FontWeight.w700),
         ),
       ],

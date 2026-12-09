@@ -105,6 +105,7 @@ dependencies:
   flutter_widget_from_html_core: ^0.17.4
   html: ^0.15.7
   desktop_drop: ^0.8.4
+  audio_metadata_reader: ^1.8.1
 
 dev_dependencies:
   flutter_test:
@@ -153,6 +154,7 @@ flutter:
     - plugins/small-games/manifest.json
     - plugins/monitor-simulation/manifest.json
     - plugins/model-viewer/manifest.json
+    - plugins/emergency-info-card/manifest.json
     - assets/model_viewer/
     - assets/model_viewer/vendor/
     - assets/model_viewer/vendor/build/

@@ -508,13 +508,16 @@ class AiBenchmarkRepository extends ChangeNotifier {
   Map<String, List<String>> _topVoted = {};
   Future<void>? _topVotedRead;
 
+  // The earlier arena_top.json also included contestants with zero battles.
+  static const _topVotedFile = 'arena_rated_top.json';
+
   /// Null when this test has never been ranked; empty when it had no votes.
   List<String>? topVoted(String kind) => _topVoted[kind];
 
   Future<void> readTopVoted() => _topVotedRead ??= () async {
     try {
       final root = await _cacheRoot();
-      final file = File('${root.path}/arena_top.json');
+      final file = File('${root.path}/$_topVotedFile');
       if (!await file.exists()) return;
       final decoded = jsonDecode(await file.readAsString());
       if (decoded is! Map) return;
@@ -535,7 +538,7 @@ class AiBenchmarkRepository extends ChangeNotifier {
     try {
       final root = await _cacheRoot();
       await File(
-        '${root.path}/arena_top.json',
+        '${root.path}/$_topVotedFile',
       ).writeAsString(jsonEncode(_topVoted));
     } catch (_) {
       // Same: an optimisation only.

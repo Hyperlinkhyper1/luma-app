@@ -170,3 +170,14 @@ test('a failed dismiss brings the card back', async () => {
   await page.flush();
   assert.match(page.html(), /data-id="run1"/);
 });
+
+test('an agent run shows its output and no output cap', async () => {
+  const html = await render([{
+    ...job, id: 'run2', agent: true, upstreamLabel: 'Agent harness', model: 'opencode:opencode/big-pickle',
+    status: 'running', phase: 'agent_working', finishedAtMs: null, agentLog: 'Writing index.html <script>',
+  }]);
+  assert.match(html, /Agent working/);
+  assert.match(html, /Agent output/);
+  assert.match(html, /Writing index.html &lt;script&gt;/);
+  assert.doesNotMatch(html, /Output cap/);
+});

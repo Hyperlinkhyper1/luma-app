@@ -752,12 +752,12 @@ void main() {
       [...order.reversed, 'unvoted'],
       _tournament(order),
       hidden: {'m1'},
-      count: 15,
     );
-    expect(top, hasLength(15));
-    expect(top.first, 'm0');
-    expect(top, isNot(contains('m1')));
-    expect(top, isNot(contains('m19')));
+    expect(top, ['m0', for (var i = 2; i <= 10; i++) 'm$i']);
+    expect(arenaTopIds([...order, 'unvoted'], _tournament(['m0', 'm1'])), [
+      'm0',
+      'm1',
+    ]);
     expect(arenaTopIds(order, const []), isEmpty);
   });
 }

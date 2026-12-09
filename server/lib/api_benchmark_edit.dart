@@ -76,7 +76,7 @@ extension BenchmarkEditApi on Api {
               },
       ],
       'keys': [
-        for (final key in config.benchmarkAiUpstreams)
+        for (final key in config.benchmarkApiUpstreams)
           {'upstream': key.name, 'label': key.label},
       ],
       'efforts': [
@@ -96,7 +96,7 @@ extension BenchmarkEditApi on Api {
 
   Future<Response> _adminBenchmarkEditModelList(Request request) async {
     final key = AiUpstream.parseAny(request.url.queryParameters['upstream']);
-    if (key == null || !config.benchmarkAiUpstreams.contains(key)) {
+    if (key == null || !config.benchmarkApiUpstreams.contains(key)) {
       return errorResponse(
           400, 'no_key', 'Choose a configured server API key.');
     }
@@ -120,7 +120,7 @@ extension BenchmarkEditApi on Api {
       return errorResponse(400, 'bad_scene', 'Choose an HTML benchmark scene.');
     }
     final upstream = AiUpstream.parseAny(field('upstream'));
-    if (upstream == null || !config.benchmarkAiUpstreams.contains(upstream)) {
+    if (upstream == null || !config.benchmarkApiUpstreams.contains(upstream)) {
       return errorResponse(
           400, 'no_key', 'Choose a configured server API key.');
     }

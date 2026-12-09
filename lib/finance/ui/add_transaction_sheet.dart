@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/widgets.dart';
 import '../../l10n/app_localizations.dart';
+import '../../settings/settings_scope.dart';
 import '../../theme/luma_theme.dart';
 import '../data/database.dart';
 import '../finance_repository.dart';
@@ -29,6 +30,7 @@ Future<void> showAddTransaction(
           maxHeight: MediaQuery.sizeOf(context).height * 0.9,
         ),
         child: _AddTransactionForm(
+          money: context.financeMoney,
           repo: repo,
           merchants: merchants,
           categories: categories,
@@ -42,12 +44,14 @@ Future<void> showAddTransaction(
 
 class _AddTransactionForm extends StatefulWidget {
   const _AddTransactionForm({
+    required this.money,
     required this.repo,
     required this.merchants,
     required this.categories,
     required this.pots,
     this.existing,
   });
+  final FinanceMoney money;
   final FinanceRepository repo;
   final List<Merchant> merchants;
   final List<Category> categories;
@@ -83,8 +87,7 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
     if (t != null) {
       _kind = t.kind;
       _withdrawal = t.kind == TxnKind.allocation && t.amountCents < 0;
-      _amountController.text =
-          (t.amountCents.abs() / 100).toStringAsFixed(2).replaceAll('.', ',');
+      _amountController.text = widget.money.inputForCents(t.amountCents.abs());
       _noteController.text = t.note ?? '';
       _date = t.date;
       _categoryId = t.categoryId;
@@ -115,7 +118,10 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
   }
 
   Future<void> _save() async {
-    final parsed = parseToCents(_amountController.text);
+    final parsed = widget.money.parseInput(
+      _amountController.text,
+      originalCents: widget.existing?.amountCents.abs(),
+    );
     if (parsed == null || parsed <= 0) {
       setState(() => _error = L.of(context).financeEntryAmountInvalid);
       return;
@@ -202,7 +208,11 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             autofocus: true,
             style: TextStyle(color: luma.textPrimary),
-            decoration: _inputDecoration(luma, hint: '0,00', prefix: '€ '),
+            decoration: _inputDecoration(
+              luma,
+              hint: '0,00',
+              prefix: '${widget.money.symbol} ',
+            ),
             onSubmitted: (_) => _save(),
           ),
           const SizedBox(height: 14),

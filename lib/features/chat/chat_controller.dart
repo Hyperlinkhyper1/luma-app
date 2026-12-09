@@ -12,6 +12,7 @@ import 'ai_key_store.dart';
 import 'assistant_auto_router.dart';
 import 'assistant_compose_mode.dart';
 import 'assistant_effort.dart';
+import 'assistant_introduction.dart';
 import 'assistant_ultra_reasoning.dart';
 import 'assistant_files.dart';
 import '../converter/file_conversion.dart';
@@ -296,6 +297,112 @@ class ChatController extends ChangeNotifier {
           isPromoAiMode(_settings.aiMode)
       ? _settings.aiMode
       : null;
+
+  AiMode _availableGoogleMode(AiMode selected) =>
+      selected.availableForPlan(_settings.selectedPlanId)
+      ? selected
+      : AiMode.normal;
+
+  Future<({AiClient client, String? apiKey})> _resolveChatClient(
+    String providerId, {
+    required AssistantEffort effort,
+    AiMode? googleMode,
+    bool authoringFiles = false,
+  }) async {
+    var apiKey = providerId == AiProviderId.local.name
+        ? 'local'
+        : await _keyStore.readKey(providerId);
+    AiClient client = aiClientFor(
+      providerId,
+      model: _settings.aiModelFor(providerId),
+    );
+    final sync = _syncService;
+    final serverAvailable = sync != null && sync.serverReady;
+    if (googleMode != null) {
+      final promoMode = _promoMode;
+      if (serverAvailable && (promoMode != null || apiKey == null)) {
+        client = GoogleProxyClient(
+          serverUrl: sync.serverUrl!,
+          mode: googleMode,
+          effort: effort,
+          authoringFiles: authoringFiles,
+          promoMode: promoMode,
+        );
+        apiKey = sync.authToken!;
+      } else if (apiKey != null) {
+        client = GoogleClient(
+          mode: googleMode,
+          effort: effort,
+          authoringFiles: authoringFiles,
+        );
+      }
+    } else if (providerId == AiProviderId.mistral.name) {
+      final outputTokens = authoringFiles
+          ? AssistantEffort.authoringOutputTokens
+          : 1024;
+      if (apiKey != null) {
+        client = MistralClient(maxOutputTokens: outputTokens);
+      } else if (serverAvailable) {
+        client = MistralProxyClient(
+          serverUrl: sync.serverUrl!,
+          maxOutputTokens: outputTokens,
+        );
+        apiKey = sync.authToken!;
+      }
+    }
+    return (client: _clientOverride ?? client, apiKey: apiKey);
+  }
+
+  Future<List<AssistantIntroductionQuestion>> loadIntroductionQuestions(
+    String locale,
+  ) async {
+    final memory = _memory;
+    await memory?.ready;
+    if (memory == null || !memory.memoryEnabled) {
+      throw StateError('Assistant memory is disabled.');
+    }
+    final language = assistantLanguageByCode(memory.languageCode);
+    final providerId = _settings.aiProviderId;
+    final googleMode = providerId == AiProviderId.google.name
+        ? _availableGoogleMode(aiModeById(_settings.aiMode))
+        : null;
+    final (client: client, apiKey: apiKey) = await _resolveChatClient(
+      providerId,
+      effort: AssistantEffort.recommended,
+      googleMode: googleMode,
+    );
+    if (apiKey == null) {
+      throw AiAuthError(
+        currentL.assistantNoApiKeyYet(aiProviderById(providerId).displayName),
+      );
+    }
+    final result = await client.chat(
+      apiKey: apiKey,
+      history: [
+        AiTurn(
+          role: 'user',
+          text:
+              'Write the interview in ${language.code == 'auto' ? locale : language.englishName}.',
+        ),
+      ],
+      systemPrompt: assistantIntroductionPrompt,
+      tools: const [],
+      executeTool: (_, _) async => const {'ok': false},
+      metadataFor: (_, _) => null,
+    );
+    final usage = result.usage;
+    if (usage != null &&
+        client is! GoogleProxyClient &&
+        client is! MistralProxyClient) {
+      await _aiUsage?.recordLumaCall(
+        providerId: providerId,
+        usage: usage,
+        feature: 'Assistant',
+        sessionId: 'luma:assistant-introduction',
+      );
+    }
+    return AssistantIntroductionQuestion.parse(result.text);
+  }
 
   /// Luma Auto's pick for one message, or null when Auto isn't selected.
   /// An explicit + menu mode or file type wins over the route's own; only
@@ -586,18 +693,6 @@ class ChatController extends ChangeNotifier {
         ?requestedOfficeKind,
       });
     }
-    var apiKey = usingLocalModel
-        ? 'local'
-        : await _keyStore.readKey(providerId);
-    AiClient client = aiClientFor(
-      providerId,
-      model: _settings.aiModelFor(providerId),
-    );
-
-    final sync = _syncService;
-    final serverAvailable = sync != null && sync.serverReady;
-    AiMode? googleMode;
-
     // Explicit file requests and Office uploads keep their editing tools
     // instead of entering Ultra Reasoning's read-only workflow.
     final ultra =
@@ -614,56 +709,21 @@ class ChatController extends ChangeNotifier {
         ? AssistantEffort.max
         : AssistantEffort.parse(_settings.assistantEffort);
 
-    if (providerId == AiProviderId.google.name) {
-      final selectedMode = ultra
-          ? AiMode.values.lastWhere(
-              (m) => m.availableForPlan(_settings.selectedPlanId),
-            )
-          : auto?.chatMode ?? aiModeById(_settings.aiMode);
-      final mode = googleMode =
-          selectedMode.availableForPlan(_settings.selectedPlanId)
-          ? selectedMode
-          : AiMode.normal;
-      final promoMode = _promoMode;
-      if (promoMode != null && serverAvailable) {
-        client = GoogleProxyClient(
-          serverUrl: sync.serverUrl!,
-          mode: mode,
-          effort: effort,
-          authoringFiles: authoringFiles,
-          promoMode: promoMode,
-        );
-        apiKey = sync.authToken!;
-      } else if (apiKey != null) {
-        client = GoogleClient(
-          mode: mode,
-          effort: effort,
-          authoringFiles: authoringFiles,
-        );
-      } else if (serverAvailable) {
-        client = GoogleProxyClient(
-          serverUrl: sync.serverUrl!,
-          mode: mode,
-          effort: effort,
-          authoringFiles: authoringFiles,
-        );
-        apiKey = sync.authToken!;
-      }
-    } else if (providerId == AiProviderId.mistral.name) {
-      final outputTokens = authoringFiles
-          ? AssistantEffort.authoringOutputTokens
-          : 1024;
-      if (apiKey != null) {
-        client = MistralClient(maxOutputTokens: outputTokens);
-      } else if (serverAvailable) {
-        client = MistralProxyClient(
-          serverUrl: sync.serverUrl!,
-          maxOutputTokens: outputTokens,
-        );
-        apiKey = sync.authToken!;
-      }
-    }
-    client = _clientOverride ?? client;
+    final googleMode = providerId == AiProviderId.google.name
+        ? _availableGoogleMode(
+            ultra
+                ? AiMode.values.lastWhere(
+                    (m) => m.availableForPlan(_settings.selectedPlanId),
+                  )
+                : auto?.chatMode ?? aiModeById(_settings.aiMode),
+          )
+        : null;
+    final (client: client, apiKey: apiKey) = await _resolveChatClient(
+      providerId,
+      effort: effort,
+      googleMode: googleMode,
+      authoringFiles: authoringFiles,
+    );
 
     if (mode == AssistantComposeMode.deepResearch &&
         !deepResearchAvailable(

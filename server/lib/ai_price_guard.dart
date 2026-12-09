@@ -74,7 +74,8 @@ AiModel? catalogModelFor(AiModelCatalogStore catalog, AiModeRoute route) {
     AiUpstream.cohere ||
     AiUpstream.huggingface ||
     AiUpstream.nvidia ||
-    AiUpstream.commandcode =>
+    AiUpstream.commandcode ||
+    AiUpstream.agent =>
       null,
     // Azure bills its OpenAI models at OpenAI's list prices. Other
     // deployments carry names OpenRouter doesn't use, so they stay unpriced.

@@ -12,6 +12,7 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 import 'account_database.dart';
+import 'agent_jobs.dart';
 import 'ai_benchmark_store.dart';
 import 'ai_book_review.dart';
 import 'ai_detector_review.dart';
@@ -170,6 +171,7 @@ class ServerConfig {
     this.huggingfaceApiKey,
     this.nvidiaApiKey,
     this.commandCodeApiKey,
+    this.agentJobsDir,
     this.azureFoundryApiKey,
     this.azureFoundryEndpoint,
     this.azureFoundryDeployments = const [],
@@ -308,6 +310,11 @@ class ServerConfig {
   final String? nvidiaApiKey;
   final String? commandCodeApiKey;
 
+  /// LUMA_AGENT_JOBS_DIR: the folder shared with the agent-runner container,
+  /// where Add benchmark's agent-harness runs are handed over. Null when the
+  /// runner isn't set up, which hides the "Agent harness" key.
+  final String? agentJobsDir;
+
   /// LUMA_AZURE_FOUNDRY_API_KEY and LUMA_AZURE_FOUNDRY_ENDPOINT: an Azure AI
   /// Foundry resource, the third benchmark-only key. The endpoint is kept as
   /// the resource's OpenAI v1 base (see [azureFoundryBaseUrl]); the key only
@@ -333,6 +340,12 @@ class ServerConfig {
           if (aiUpstreamKey(u)?.isNotEmpty ?? false) u,
       };
 
+  /// [benchmarkAiUpstreams] that answer a chat completion: everything but
+  /// the agent runner, for the flows that make one model call (editing a
+  /// scene) rather than hand a whole run over.
+  Set<AiUpstream> get benchmarkApiUpstreams =>
+      benchmarkAiUpstreams.difference(const {AiUpstream.agent});
+
   String? aiUpstreamKey(AiUpstream upstream) => switch (upstream) {
         AiUpstream.google => googleApiKey,
         AiUpstream.openrouter => openRouterApiKey,
@@ -350,6 +363,8 @@ class ServerConfig {
         AiUpstream.huggingface => huggingfaceApiKey,
         AiUpstream.nvidia => nvidiaApiKey,
         AiUpstream.commandcode => commandCodeApiKey,
+        // Not a key: whether the agent-runner job folder is mounted.
+        AiUpstream.agent => agentJobsDir == null ? null : 'agent-runner',
       };
 
   /// Workers AI's API base for the configured account, or null.
@@ -546,6 +561,9 @@ class ServerConfig {
       huggingfaceApiKey: env['LUMA_HUGGINGFACE_API_KEY']?.trim(),
       nvidiaApiKey: env['LUMA_NVIDIA_API_KEY']?.trim(),
       commandCodeApiKey: env['LUMA_COMMAND_CODE_API_KEY']?.trim(),
+      agentJobsDir: (env['LUMA_AGENT_JOBS_DIR'] ?? '').trim().isEmpty
+          ? null
+          : env['LUMA_AGENT_JOBS_DIR']!.trim(),
       azureFoundryApiKey: env['LUMA_AZURE_FOUNDRY_API_KEY']?.trim(),
       azureFoundryEndpoint:
           azureFoundryBaseUrl(env['LUMA_AZURE_FOUNDRY_ENDPOINT']),
@@ -13340,6 +13358,33 @@ syncToolbar();
           if (!pricing) 'refOutput': model?.outputPricePerM,
         };
     final catalogById = {for (final model in aiCatalog.models) model.id: model};
+    final catalogByKey = <String, AiModel>{};
+    for (final model in aiCatalog.models) {
+      final k = benchmarkModelKey(model.id);
+      final had = catalogByKey[k];
+      if (had == null || (had.id.contains(':') && !model.id.contains(':'))) {
+        catalogByKey[k] = model;
+      }
+    }
+    Map<String, Object?> hostedCard(AiUpstream upstream, String id) {
+      final exact = catalogById[id.toLowerCase()];
+      final like = exact ?? catalogByKey[benchmarkModelKey(id)];
+      return {
+        'upstream': upstream.name,
+        'free': benchmarkModelIsFree(upstream, id),
+        'id': id,
+        ...modelStats(exact, pricing: false),
+        if (exact == null && like != null) ...{
+          'intelligence': like.llmStatsIndex,
+          'intelligenceSource': like.sources.contains('artificial-analysis'),
+        },
+        'name': upstream == AiUpstream.agent
+            ? agentRunLabel(id)
+            : like?.name.replaceFirst(RegExp(r'\s*\(free\)$'), '') ??
+                benchmarkModelDisplayName(id),
+      };
+    }
+
     final pickerModels = <Map<String, Object?>>[
       for (final model in aiCatalog.routingModels)
         {
@@ -13386,17 +13431,13 @@ syncToolbar();
       // The other benchmark-only keys list by their own ids. A hosted copy
       // of a model OpenRouter lists under the same id (Groq's and NVIDIA's
       // `openai/gpt-oss-120b`) borrows its stats, never its price: these
-      // keys bill (or don't) on their own terms.
+      // keys bill (or don't) on their own terms. One OpenRouter lists under
+      // another spelling (Workers AI's `@cf/zai-org/glm-4.7-flash`) borrows
+      // only its name and intelligence, so its entry is named like the
+      // OpenRouter run and counts as the same model's test.
       for (final e in upstreamModels.entries)
         if (e.key != AiUpstream.openai)
-          for (final id in e.value)
-            {
-              'upstream': e.key.name,
-              'free': benchmarkModelIsFree(e.key, id),
-              'id': id,
-              ...modelStats(catalogById[id.toLowerCase()], pricing: false),
-              'name': id,
-            },
+          for (final id in e.value) hostedCard(e.key, id),
       // Azure: a deployment's id is its name, priced by the OpenAI model
       // behind it where there is one; the rest of the resource's catalogue
       // follows, marked not deployed.
@@ -17648,6 +17689,7 @@ window.lumaAskReason = function (form, message) {
         : '<span class="badge err">Failed</span>';
       const took = duration((j.finishedAtMs || Date.now()) - j.startedAtMs);
       const cost = j.costUsd != null ? ' · $' + Number(j.costUsd).toFixed(4) : '';
+      const timings = repairTimings(j);
       return '<div class="bg-run is-' + esc(j.state) + '" data-id="' + esc(j.id) + '">'
         + '<div><div class="bg-run-name">' + esc(j.name || j.id)
         + (j.kind ? ' <span class="badge">' + esc(j.kind) + '</span>' : '') + badge + '</div>'
@@ -17667,9 +17709,41 @@ window.lumaAskReason = function (form, message) {
         + (j.state === 'failed'
           ? '<div class="bg-run-err">' + esc(j.detail) + '</div>'
           : '<div class="bg-run-line">' + esc(j.detail) + '</div>')
+        + timings
         + '<div class="bg-run-line muted">' + esc(took + cost) + '</div></div>';
     }).join('');
     repairBox.innerHTML = head + cards;
+  }
+
+  // Seconds-precise, for the per-phase timings: "42s", "6m10s", "1h04m".
+  function phaseTime(ms) {
+    const s = Math.max(0, Math.round(ms / 1000));
+    if (s < 60) return s + 's';
+    const m = Math.floor(s / 60);
+    if (m < 60) return m + 'm' + String(s % 60).padStart(2, '0') + 's';
+    return Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0') + 'm';
+  }
+
+  // One line per try of a repair: where its time went. The phase running
+  // now keeps counting between polls.
+  const REPAIR_PHASES = [['model', 'model'], ['busy', 'provider busy'],
+    ['queue', 'waiting for a render slot'], ['render', 'render']];
+  function repairTimings(j) {
+    const rows = j.timings || [];
+    if (!rows.length) return '';
+    const lines = rows.map((t, i) => {
+      const ms = Object.assign({}, t);
+      if (i === rows.length - 1 && j.phase && j.phaseStartedAtMs) {
+        ms[j.phase] = (ms[j.phase] || 0) + Date.now() - j.phaseStartedAtMs;
+      }
+      const parts = REPAIR_PHASES.filter(([k]) => ms[k] > 0).map(([k, name]) =>
+        (i === rows.length - 1 && j.phase === k ? '<strong>' : '')
+        + esc(name) + ' ' + phaseTime(ms[k])
+        + (i === rows.length - 1 && j.phase === k ? '</strong>' : ''));
+      return esc(t.label) + ': ' + (parts.length ? parts.join(' · ') : '…');
+    });
+    return '<div class="bg-run-line muted" style="grid-column:1/-1;font-size:12px">'
+      + lines.join('<br>') + '</div>';
   }
   repairBox.addEventListener('click', (e) => {
     const regen = e.target.closest('button[data-regen]');

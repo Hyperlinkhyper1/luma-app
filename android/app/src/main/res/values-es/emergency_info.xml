@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="emergency_info_notification_text">Toca para ver la información de emergencia</string>
+    <string name="emergency_info_channel_description">Muestra un acceso a tu ficha de emergencia en la pantalla de bloqueo.</string>
+    <string name="emergency_info_allergies">Alergias</string>
+    <string name="emergency_info_blood_type">Grupo sanguíneo</string>
+    <string name="emergency_info_medical_notes">Notas médicas</string>
+    <string name="emergency_info_contacts">Contactos de emergencia</string>
+    <string name="emergency_info_close">Cerrar</string>
+</resources>

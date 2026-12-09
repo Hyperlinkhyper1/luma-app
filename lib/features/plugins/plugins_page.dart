@@ -406,7 +406,17 @@ class _PluginsPageState extends State<PluginsPage> {
                   entry: entry,
                   record: installedById[entry.id],
                   onInstall: () => repo.install(entry),
-                  onRemove: () => repo.uninstall(entry.id),
+                  onRemove: () async {
+                    try {
+                      await repo.uninstall(entry.id);
+                    } catch (error) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                          SnackBar(content: Text(t.commonErrorDetail('$error'))),
+                        );
+                      }
+                    }
+                  },
                   onOpen: () => widget.onOpenPlugin(entry.id),
                   onOpenDetail: () => setState(() => _detailEntry = entry),
                 );

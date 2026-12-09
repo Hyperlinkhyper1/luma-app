@@ -1238,8 +1238,38 @@ class BenchmarkRepairJob {
       ? '${reply.substring(0, 20000)}\n… (${reply.length - 20000} more characters)'
       : reply);
 
+  /// Where the time went, one entry per try ("Auto fix", "Attempt 1", …),
+  /// each a map of phase → milliseconds. Phases: `model` (the call, reading
+  /// and streaming included), `busy` (waiting out a busy provider), `queue`
+  /// (waiting for a render-check slot) and `render` (the syntax check and
+  /// the candidate render).
+  final List<({String label, Map<String, int> ms})> timings = [];
+
+  /// The phase running now and when it began, so a live card can count it.
+  String? phase;
+  int? phaseStartedAtMs;
+
+  /// Starts a new try's row of timings, closing whatever phase was running.
+  void beginTry(String label) {
+    enterPhase(null);
+    timings.add((label: label, ms: <String, int>{}));
+  }
+
+  /// Ends the running phase, adding its time to the current try, and starts
+  /// [next] (or nothing, for null).
+  void enterPhase(String? next, {int? nowMs}) {
+    final now = nowMs ?? DateTime.now().millisecondsSinceEpoch;
+    if (phase case final running? when timings.isNotEmpty) {
+      final ms = timings.last.ms;
+      ms[running] = (ms[running] ?? 0) + now - phaseStartedAtMs!;
+    }
+    phase = timings.isEmpty ? null : next;
+    phaseStartedAtMs = phase == null ? null : now;
+  }
+
   /// Settles the job, stamping when, so a card can say how long it took.
   void finish(String result, String note) {
+    enterPhase(null);
     state = result;
     detail = note;
     finishedAtMs = DateTime.now().millisecondsSinceEpoch;
@@ -1255,6 +1285,11 @@ class BenchmarkRepairJob {
         'startedAtMs': startedAtMs,
         'finishedAtMs': finishedAtMs,
         'hasReplies': replies.isNotEmpty,
+        'timings': [
+          for (final t in timings) {'label': t.label, ...t.ms}
+        ],
+        if (phase != null) 'phase': phase,
+        if (phaseStartedAtMs != null) 'phaseStartedAtMs': phaseStartedAtMs,
         if (model != null) 'model': model,
       };
 }

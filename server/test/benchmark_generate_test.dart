@@ -165,6 +165,48 @@ void main() {
       expect(benchmarkTestedKey('pagoda', 'GPT 41 Mini'), isNot(key));
     });
 
+    test('tested key treats one model on two keys as one contestant', () {
+      String k(String n) => benchmarkTestedKey('pagoda', n);
+      expect(k('glm-4.5 (High)'), k('GLM 4.5 (High)'));
+      expect(k('@cf/openai/gpt-oss-20b'), k('gpt-oss-20b'));
+      expect(k('Llama 3.3 70B Instruct FP8 Fast'), k('Llama 3.3 70B'));
+      expect(k('llama-3.3-70b-versatile'), k('Llama 3.3 70B Instruct'));
+      expect(k('Gemma 3 12B IT'), k('gemma-3-12b'));
+      expect(k('claude-sonnet-4-5-20250929'), k('Claude Sonnet 4.5'));
+      expect(k('command-a-03-2025'), k('Command A'));
+      expect(k('gpt-oss:120b-cloud'), k('gpt-oss-120b'));
+      expect(k('Llama 3.3 70B Instruct (free)'), k('Llama 3.3 70B'));
+      expect(k('GLM 4.5 (High)'), isNot(k('GLM 4.5 (Low)')));
+      expect(k('GLM 4.5 Air'), isNot(k('GLM 4.5')));
+      expect(k('gemma-3-4b'), isNot(k('Gemma 3.4B')));
+      expect(k('Qwen3 235B A22B 2507'), isNot(k('Qwen3 235B A22B')));
+      expect(k('Opus 5.5 / Ultra'), isNot(k('Ultra')));
+    });
+
+    test('model key matches OpenRouter ids to hosted ids', () {
+      expect(benchmarkModelKey('@cf/meta/llama-3.2-11b-vision-instruct'),
+          benchmarkModelKey('meta-llama/llama-3.2-11b-vision-instruct'));
+      expect(benchmarkModelKey('@cf/zai-org/glm-4.7-flash'),
+          benchmarkModelKey('z-ai/glm-4.7-flash'));
+      expect(benchmarkModelKey('meta-llama/llama-3.3-70b-instruct:free'),
+          benchmarkModelKey('meta-llama/llama-3.3-70b-instruct'));
+    });
+
+    test('hosted ids get readable names', () {
+      expect(benchmarkModelDisplayName('@cf/meta/llama-3.2-11b-vision-instruct'),
+          'Llama 3.2 11B Vision Instruct');
+      expect(benchmarkModelDisplayName('@cf/openai/gpt-oss-20b'),
+          'GPT OSS 20B');
+      expect(benchmarkModelDisplayName('@cf/qwen/qwen2.5-coder-32b-instruct'),
+          'Qwen2.5 Coder 32B Instruct');
+      expect(benchmarkModelDisplayName('@cf/mistral/mistral-7b-instruct-v0.2-lora'),
+          'Mistral 7B Instruct v0.2 LoRA');
+      expect(benchmarkModelDisplayName('@cf/meta/llama-4-scout-17b-16e-instruct'),
+          'Llama 4 Scout 17B 16E Instruct');
+      expect(benchmarkModelDisplayName('deepseek-ai/DeepSeek-V3.1'),
+          'DeepSeek V3.1');
+    });
+
     test('vendor comes from the key or the OpenRouter id', () {
       const known = {'anthropic', 'google', 'mistralai', 'x-ai'};
       expect(benchmarkVendorFor(AiUpstream.openrouter, 'x-ai/grok-5', known),

@@ -559,9 +559,12 @@ extension BenchmarkRepairApi on Api {
       if (knownRepair(base, error) case final known?) {
         final bytes = utf8.encode(known.source);
         job.detail = '${known.what}; checking it in the banner renderer…';
+        job.beginTry('Auto fix');
+        job.enterPhase('render');
         final problem = await previewRenders.findSyntaxError(bytes) != null
             ? 'it has a syntax error'
-            : await previewRenders.validateRepair(job.id, bytes);
+            : await _timedCheck(job, bytes);
+        job.enterPhase(null);
         if (problem == null) {
           fixed = bytes;
           automatic = known.what;
@@ -575,6 +578,7 @@ extension BenchmarkRepairApi on Api {
       for (var attempt = 1;
           attempt <= kRepairMaxAttempts && fixed == null;
           attempt++) {
+        job.beginTry('Attempt $attempt');
         final messages = [
           {'role': 'system', 'content': benchmarkRepairInstructions},
           {
@@ -631,6 +635,7 @@ extension BenchmarkRepairApi on Api {
           acc = ChatStreamAccumulator();
           Object? thrown;
           StackTrace? trace;
+          job.enterPhase('model');
           try {
             await _callRepairModel(route, body, acc,
                 onBatchStatus: (status) => job.detail =
@@ -642,6 +647,7 @@ extension BenchmarkRepairApi on Api {
             thrown = e;
             trace = st;
           } finally {
+            job.enterPhase(null);
             var usage = acc.usage;
             if (direct && usage.costUsd == null && usage.totalTokens > 0) {
               // Direct APIs report tokens without a cost. Charge cached input
@@ -691,7 +697,9 @@ extension BenchmarkRepairApi on Api {
           final wait = benchmarkRepairBusyBackoff(retry);
           job.detail = 'The provider is busy; trying again in '
               '${wait.inSeconds}s (${retry + 1} of $kRepairBusyRetries)…';
+          job.enterPhase('busy');
           await Future<void>.delayed(wait);
+          job.enterPhase(null);
         }
         job.addReply('--- Attempt $attempt ---\n${acc.content}');
         if (spent > limit) {
@@ -713,10 +721,12 @@ extension BenchmarkRepairApi on Api {
           job.detail = 'The model found nothing to fix; rendering the test '
               'as it is…';
           final current = utf8.encode(base);
+          job.enterPhase('render');
           final renderError =
               await previewRenders.findSyntaxError(current) != null
                   ? 'it has a syntax error'
-                  : await previewRenders.validateRepair(job.id, current);
+                  : await _timedCheck(job, current);
+          job.enterPhase(null);
           if (renderError != null) {
             throw StateError('The model found nothing it could fix, and the '
                 'test still does not render: $renderError. The page is '
@@ -748,7 +758,10 @@ extension BenchmarkRepairApi on Api {
         }
         if (candidate != null) {
           final bytes = utf8.encode(candidate);
-          if (await previewRenders.findSyntaxError(bytes) case final broken?) {
+          job.enterPhase('render');
+          final syntax = await previewRenders.findSyntaxError(bytes);
+          job.enterPhase(null);
+          if (syntax case final broken?) {
             problem = 'Syntax error at line ${broken.line}:${broken.column}: '
                 '${broken.message}.';
             if (bracketProblem(candidate) case final unbalanced?
@@ -769,8 +782,7 @@ extension BenchmarkRepairApi on Api {
                 ? 'Checking the repaired test in the banner renderer…'
                 : 'Attempt $attempt of $kRepairMaxAttempts: checking it in '
                     'the banner renderer…';
-            final renderError =
-                await previewRenders.validateRepair(job.id, bytes);
+            final renderError = await _timedCheck(job, bytes);
             if (renderError == null) {
               fixed = bytes;
             } else {
@@ -830,6 +842,18 @@ extension BenchmarkRepairApi on Api {
           });
     }
     return false;
+  }
+
+  /// [PreviewRenderService.validateRepair], timed on [job]: `queue` until a
+  /// check slot is free, then `render`.
+  Future<String?> _timedCheck(BenchmarkRepairJob job, List<int> bytes) async {
+    job.enterPhase('queue');
+    try {
+      return await previewRenders.validateRepair(job.id, bytes,
+          onSlot: () => job.enterPhase('render'));
+    } finally {
+      job.enterPhase(null);
+    }
   }
 
   /// The reasoning setting for a repair's request, spelled the way the

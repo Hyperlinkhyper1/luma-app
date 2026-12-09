@@ -2028,6 +2028,40 @@ class LZh extends L {
   String get assistantSuggestPlugin => '查找插件';
 
   @override
+  String get assistantIntroductionTitle => '认识一下';
+
+  @override
+  String get assistantIntroductionMemoryTitle => '初次了解';
+
+  @override
+  String get assistantIntroductionMemoryNotice =>
+      'Luma 会将每个回答保存在助手记忆中，供日后的对话使用。';
+
+  @override
+  String get assistantIntroductionMemoryOff => '请在设置中开启助手记忆以继续。';
+
+  @override
+  String get assistantIntroductionLoading => '正在准备问题…';
+
+  @override
+  String get assistantIntroductionLoadFailed => '助手未能准备好问题，请重试。';
+
+  @override
+  String get assistantIntroductionAnswer => '你的回答';
+
+  @override
+  String get assistantIntroductionSave => '保存回答';
+
+  @override
+  String get assistantIntroductionSkip => '跳过';
+
+  @override
+  String get assistantIntroductionSaveFailed => 'Luma 未能保存你的回答，请重试。';
+
+  @override
+  String get assistantIntroductionComplete => '已完成。';
+
+  @override
   String get assistantSuggestQr => '生成二维码';
 
   @override
@@ -6083,6 +6117,14 @@ class LZh extends L {
 
   @override
   String get assistantPromoUsedUp => '已用完';
+
+  @override
+  String get assistantPromoArrivedTitle => '一颗流星降临了';
+
+  @override
+  String assistantPromoArrivedBody(String name) {
+    return '$name 限时开放';
+  }
 
   @override
   String get assistantModelBestLocal => '适合私密聊天和离线使用。比云端模型小，可能会弄错事实。';
@@ -12473,6 +12515,14 @@ class LZh extends L {
   String get aiUsageCompanies => '公司';
 
   @override
+  String get aiUsageProviders => '服务商';
+
+  @override
+  String aiUsageProviderViaOpenRouter(String provider) {
+    return '$provider（通过 OpenRouter）';
+  }
+
+  @override
   String get aiUsageModels => '模型';
 
   @override
@@ -14020,6 +14070,18 @@ class LZh extends L {
   String aiTestsSceneLoadFailedBody(String error) {
     return '$error 场景在首次下载后会被缓存，因此通常重试一次即可。';
   }
+
+  @override
+  String get aiTestsHarnessApi => 'API';
+
+  @override
+  String get aiTestsHarnessAgent => '智能体';
+
+  @override
+  String get aiTestsHarnessApiHint => '通过一次模型调用生成';
+
+  @override
+  String get aiTestsHarnessAgentHint => '由可以测试并修改页面的编程智能体生成';
 
   @override
   String aiTestsByVendor(String vendor) {
@@ -44568,6 +44630,509 @@ class LZh extends L {
 
   @override
   String get assistantSyncConfirmAction => '开始同步';
+
+  @override
+  String get pluginNameLanGames => '局域网游戏';
+
+  @override
+  String get lanGamesTitle => '局域网游戏';
+
+  @override
+  String get lanGamesSubtitle =>
+      '与登录同一账号的其他设备进行回合制游戏。游戏只通过本地网络传输，不经过 luma 服务器。';
+
+  @override
+  String get lanGamesNeedsSignInTitle => '局域网游戏需要账号';
+
+  @override
+  String get lanGamesNeedsSignInDescription =>
+      '局域网游戏让自己的设备互相竞技，因此这台设备必须先登录你的 luma 账号。游戏时不会向 luma 服务器发送任何内容。';
+
+  @override
+  String get lanGamesNoDevicesTitle => '没有其他已连接的设备';
+
+  @override
+  String get lanGamesNoDevicesHint =>
+      '通过点对点同步将这台设备与另一台设备连接（同一网络、同一账号），它就会出现在这里。';
+
+  @override
+  String get lanGamesRecentGames => '已结束的对局';
+
+  @override
+  String get lanGamesDismiss => '清除';
+
+  @override
+  String get lanGamesInGame => '对局中';
+
+  @override
+  String get lanGamesTooOld => '这台设备的 luma 版本太旧，无法进行游戏';
+
+  @override
+  String get lanGamesConnected => '已连接';
+
+  @override
+  String get lanGamesAvailable => '可用';
+
+  @override
+  String get lanGamesInviteFour => '邀请玩四子棋';
+
+  @override
+  String get lanGamesInviteBattleship => '邀请玩海战棋';
+
+  @override
+  String get lanGamesLeave => '离开';
+
+  @override
+  String lanGamesWaiting(String name) {
+    return '等待 $name…';
+  }
+
+  @override
+  String lanGamesInvitedYou(String name, String game) {
+    return '$name 邀请你玩一局$game。';
+  }
+
+  @override
+  String get lanGamesAccept => '接受';
+
+  @override
+  String get lanGamesDecline => '拒绝';
+
+  @override
+  String get lanGamesFourName => '四子棋';
+
+  @override
+  String get lanGamesBattleshipName => '海战棋';
+
+  @override
+  String get lanGamesOpponentDisconnected => '对手已断开连接';
+
+  @override
+  String get lanGamesPausedHint => '对局已暂停。如果对方在 2 分钟内重新连接，将继绣进行。';
+
+  @override
+  String get lanGamesResign => '认输';
+
+  @override
+  String get lanGamesYourTurn => '你的回合';
+
+  @override
+  String lanGamesOpponentTurn(String name) {
+    return '$name 的回合';
+  }
+
+  @override
+  String get lanGamesYouWin => '你赢了！';
+
+  @override
+  String lanGamesOpponentWins(String name) {
+    return '$name 赢了。';
+  }
+
+  @override
+  String get lanGamesDraw => '平局。';
+
+  @override
+  String get lanGamesYou => '你';
+
+  @override
+  String get lanGamesYouResigned => '你认输了。';
+
+  @override
+  String get lanGamesYouLeft => '你离开了对局。';
+
+  @override
+  String lanGamesOpponentLeft(String name) {
+    return '$name 离开了对局。';
+  }
+
+  @override
+  String lanGamesPeerDeclined(String name) {
+    return '$name 拒绝了你的邀请。';
+  }
+
+  @override
+  String get lanGamesAbandoned => '会话已放弃——对手一直处于断开状态。';
+
+  @override
+  String get lanGamesCheated => '另一台设备作弊了：揭示的舦队与承诺不一致。';
+
+  @override
+  String get lanGamesIllegalEnded => '对局结束：对手有三次非法移动。';
+
+  @override
+  String get lanGamesConnect4Hint => '点击某一刉落子。横、竖或斜连成四子即获胜。';
+
+  @override
+  String get lanGamesPlaceShipsTitle => '部署你的舆船';
+
+  @override
+  String get lanGamesPlaceShipsHint => '选择一舵舆船，然后点击棋盘放置。舆船不能重叠。';
+
+  @override
+  String get lanGamesRotate => '旋转';
+
+  @override
+  String get lanGamesRandomFill => '随机';
+
+  @override
+  String get lanGamesClearShips => '清除';
+
+  @override
+  String lanGamesShipLength(int length) {
+    return '长度为 $length 的舆船';
+  }
+
+  @override
+  String get lanGamesCommitLayout => '锁定布局';
+
+  @override
+  String lanGamesWaitingForOpponentShips(String name) {
+    return '等待 $name 部署舆船…';
+  }
+
+  @override
+  String get lanGamesYourFleet => '你的舦队';
+
+  @override
+  String get lanGamesOpponentFleet => '对手舦队';
+
+  @override
+  String get lanGamesTapToShoot => '轮到你时，点击对手舦队的格子开火。';
+
+  @override
+  String get lanGamesHit => '命中！';
+
+  @override
+  String get lanGamesYouSunkShip => '你击沉了一舵舆船！';
+
+  @override
+  String lanGamesOpponentSunkShip(String name) {
+    return '$name 击沉了你的一舵舆船。';
+  }
+
+  @override
+  String get lanGamesOpponentFleetRevealed => '对手舦队（已揭示）';
+
+  @override
+  String get lanGamesBackToLobby => '返回大厅';
+
+  @override
+  String get pluginNameMusicPlayer => '音乐播放器';
+
+  @override
+  String get musicSearchHint => '搜索歌曲、艺人、专辑…';
+
+  @override
+  String get musicSort => '排序';
+
+  @override
+  String get musicSortTitle => '标题';
+
+  @override
+  String get musicSortArtist => '艺人';
+
+  @override
+  String get musicSortAlbum => '专辑';
+
+  @override
+  String get musicSortDateAdded => '添加日期';
+
+  @override
+  String get musicSortRecentlyPlayed => '最近播放';
+
+  @override
+  String get musicAllSongs => '所有歌曲';
+
+  @override
+  String get musicArtists => '艺人';
+
+  @override
+  String get musicAlbums => '专辑';
+
+  @override
+  String get musicPlaylists => '播放列表';
+
+  @override
+  String get musicFolders => '文件夹';
+
+  @override
+  String get musicUnknownArtist => '未知艺人';
+
+  @override
+  String get musicUnknownAlbum => '未知专辑';
+
+  @override
+  String get musicNoMusicTitle => '未找到音乐';
+
+  @override
+  String get musicNoMusicBody =>
+      '在你的音乐文件夹中未找到可播放的音频文件。在下方添加文件夹，将其他位置存储的音乐包含进来。';
+
+  @override
+  String get musicScanning => '正在扫描你的音乐…';
+
+  @override
+  String get musicPermissionTitle => '需要音乐访问权限';
+
+  @override
+  String get musicPermissionBody => 'luma 需要访问此设备上的音频才能列出你的歌曲。不会上传或分享任何内容。';
+
+  @override
+  String get musicOpenSettings => '打开设置';
+
+  @override
+  String get musicRescan => '重新扫描';
+
+  @override
+  String get musicAddFolder => '添加文件夹';
+
+  @override
+  String get musicFolderListTitle => '音乐文件夹';
+
+  @override
+  String get musicRemoveFolder => '移除文件夹';
+
+  @override
+  String get musicDefaultFoldersHint => '你的音乐文件夹始终会被扫描。';
+
+  @override
+  String get musicNewPlaylist => '新建播放列表';
+
+  @override
+  String get musicPlaylistNameHint => '播放列表名称';
+
+  @override
+  String get musicCreate => '创建';
+
+  @override
+  String get musicCancel => '取消';
+
+  @override
+  String get musicRename => '重命名';
+
+  @override
+  String get musicRenamePlaylist => '重命名播放列表';
+
+  @override
+  String get musicDelete => '删除';
+
+  @override
+  String musicDeletePlaylistConfirm(String name) {
+    return '删除“$name”？其中的歌曲会保留在曲库中。';
+  }
+
+  @override
+  String get musicAddToPlaylist => '添加到播放列表';
+
+  @override
+  String get musicRemoveFromPlaylist => '从播放列表移除';
+
+  @override
+  String get musicPlaylistEmpty => '此播放列表为空。从曲库添加歌曲。';
+
+  @override
+  String get musicNoPlaylists => '还没有播放列表。创建一个播放列表来整理你喜欢的歌曲。';
+
+  @override
+  String get musicNowPlaying => '正在播放';
+
+  @override
+  String get musicQueue => '播放队列';
+
+  @override
+  String get musicQueueEmpty => '队列为空。';
+
+  @override
+  String get musicRemoveFromQueue => '从队列移除';
+
+  @override
+  String get musicClearQueue => '清空队列';
+
+  @override
+  String get musicShuffle => '随机播放';
+
+  @override
+  String get musicRepeatOff => '不重复';
+
+  @override
+  String get musicRepeatAll => '循环全部';
+
+  @override
+  String get musicRepeatOne => '单曲循环';
+
+  @override
+  String get musicPlay => '播放';
+
+  @override
+  String get musicPause => '暂停';
+
+  @override
+  String get musicNextTrack => '下一首';
+
+  @override
+  String get musicPreviousTrack => '上一首';
+
+  @override
+  String get musicVolume => '音量';
+
+  @override
+  String get musicCannotPlay => '无法播放此文件';
+
+  @override
+  String musicCannotPlayTrack(String title) {
+    return '“$title”无法在此设备上播放。';
+  }
+
+  @override
+  String musicSongsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 首歌曲',
+      one: '1 首歌曲',
+      zero: '没有歌曲',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get musicPlayAll => '播放全部';
+
+  @override
+  String get musicShuffleAll => '随机播放全部';
+
+  @override
+  String get musicClosePlayer => '关闭播放器';
+
+  @override
+  String get musicOpenPlayer => '打开音乐播放器';
+
+  @override
+  String musicAddedToPlaylist(String title, String playlist) {
+    return '已将“$title”添加到“$playlist”';
+  }
+
+  @override
+  String get settingsPricingCurrency => '默认货币';
+
+  @override
+  String get settingsPricingCurrencyAuto => '自动';
+
+  @override
+  String get settingsPricingCurrencySub => '适用于财务金额和 Steam 商店价格。';
+
+  @override
+  String get settingsPricingCurrencyRateUnavailable => '在汇率可用之前，财务功能将使用欧元。';
+
+  @override
+  String get settingsMonthlySpendCap => '每月支出上限';
+
+  @override
+  String get settingsMonthlySpendCapSub => '当本月已记录的支出达到上限的 80% 时，财务功能会提醒你。';
+
+  @override
+  String get settingsMonthlySpendCapOff => '关闭';
+
+  @override
+  String financeSpendCapProgress(String spent, String cap) {
+    return '已支出 $spent，上限为 $cap';
+  }
+
+  @override
+  String get financeSpendCapWarning => '你已用掉至少 80% 的每月支出上限。';
+
+  @override
+  String get financeSpendCapReached => '你已达到每月支出上限。';
+
+  @override
+  String get pluginNameEmergencyInfoCard => '紧急信息卡';
+
+  @override
+  String get emergencyInfoAndroidOnly => '紧急信息卡适用于 Android。';
+
+  @override
+  String get emergencyInfoMedicalDetails => '医疗信息';
+
+  @override
+  String get emergencyInfoAllergies => '过敏情况';
+
+  @override
+  String get emergencyInfoBloodType => '血型';
+
+  @override
+  String get emergencyInfoMedicalNotes => '医疗备注';
+
+  @override
+  String get emergencyInfoContacts => '紧急联系人';
+
+  @override
+  String get emergencyInfoAddContact => '添加联系人';
+
+  @override
+  String get emergencyInfoEditContact => '编辑联系人';
+
+  @override
+  String get emergencyInfoPhone => '电话号码';
+
+  @override
+  String get emergencyInfoContactRequired => '请输入姓名和电话号码。';
+
+  @override
+  String get emergencyInfoLockScreen => '在锁屏上显示';
+
+  @override
+  String get emergencyInfoLockScreenDescription =>
+      '启用后，任何拿到这部手机的人都可以从锁屏查看已保存的信息。';
+
+  @override
+  String get emergencyInfoConsent =>
+      '手机锁定时，任何拿到这部手机的人都可以打开通知，查看你保存的医疗信息和紧急联系人。';
+
+  @override
+  String get emergencyInfoAddDetailsFirst => '请至少添加一项医疗信息或一位紧急联系人，以显示信息卡。';
+
+  @override
+  String get emergencyInfoLockScreenHint => '请锁定手机，然后点按紧急信息卡通知进行测试。';
+
+  @override
+  String get emergencyInfoNotificationsBlocked =>
+      '请在 Android 设置中允许 Luma 发送通知，以显示信息卡。';
+
+  @override
+  String get emergencyInfoLockScreenBlocked =>
+      'Android 在锁屏上隐藏了信息卡。请在 Android 设置中允许锁屏通知显示内容。';
+
+  @override
+  String get emergencyInfoNotificationHidden => '信息卡通知目前处于隐藏状态。';
+
+  @override
+  String get emergencyInfoShowNotification => '重新显示通知';
+
+  @override
+  String get emergencyInfoNotificationSettings => '通知设置';
+
+  @override
+  String get emergencyInfoLockScreenSettings => '锁屏设置';
+
+  @override
+  String get emergencyInfoSaveAndShow => '保存并显示';
+
+  @override
+  String get emergencyInfoSaved => '紧急信息已保存。';
+
+  @override
+  String get emergencyInfoLoadFailed => '无法加载紧急信息卡。';
+
+  @override
+  String get emergencyInfoSaveFailed => '无法保存紧急信息卡。';
+
+  @override
+  String get emergencyInfoSettingsFailed => '无法打开 Android 设置。';
+
+  @override
+  String get emergencyInfoLockScreenRequiresAndroid10 =>
+      '从锁屏访问需要 Android 10 或更高版本。';
 
   @override
   String get pluginNamePlantCare => '植物养护';

@@ -9,7 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/luma_theme.dart';
 import '../data/database.dart';
 import '../logic/insights.dart';
-import '../logic/money.dart';
+import '../../settings/settings_scope.dart';
 import 'lookups.dart';
 
 /// Card heading shared by every report section.
@@ -98,9 +98,6 @@ class ReportLegend extends StatelessWidget {
   );
 }
 
-String _compactEuro(double euros) =>
-    NumberFormat.compactSimpleCurrency(name: 'EUR').format(euros);
-
 /// The name a ledger entry is best known by: its merchant, its note, or its
 /// category when it has neither.
 String entryName(
@@ -172,8 +169,9 @@ class SpendingPaceCard extends StatelessWidget {
 
     final stats = [
       if (perDay != null && report.expenseCents > 0)
-        t.financeReportsPerDay(formatCents(perDay)),
-      if (projected != null) t.financeReportsProjected(formatCents(projected)),
+        t.financeReportsPerDay(context.financeMoney.formatCents(perDay)),
+      if (projected != null)
+        t.financeReportsProjected(context.financeMoney.formatCents(projected)),
       if (report.expenseCount > 0)
         t.financeReportsExpenseCount(report.expenseCount),
     ];
@@ -224,7 +222,7 @@ class SpendingPaceCard extends StatelessWidget {
                       getTitlesWidget: (value, meta) {
                         if (value == meta.max) return const SizedBox.shrink();
                         return Text(
-                          _compactEuro(value),
+                          context.financeMoney.compact(value),
                           style: TextStyle(color: luma.textMuted, fontSize: 10),
                         );
                       },
@@ -275,7 +273,9 @@ class SpendingPaceCard extends StatelessWidget {
                         s.barIndex == 2
                             ? null
                             : LineTooltipItem(
-                                formatCents((s.y * 100).round()),
+                                context.financeMoney.formatCents(
+                                  (s.y * 100).round(),
+                                ),
                                 TextStyle(
                                   color: s.barIndex == 0
                                       ? luma.accent
@@ -435,7 +435,7 @@ class MonthByMonthCard extends StatelessWidget {
                         getTitlesWidget: (value, meta) {
                           if (value == meta.max) return const SizedBox.shrink();
                           return Text(
-                            _compactEuro(value),
+                            context.financeMoney.compact(value),
                             style: TextStyle(
                               color: luma.textMuted,
                               fontSize: 10,
@@ -493,7 +493,7 @@ class MonthByMonthCard extends StatelessWidget {
                           children: [
                             TextSpan(
                               text:
-                                  '${t.financeReportsIncome} ${formatCents(r.incomeCents)}\n',
+                                  '${t.financeReportsIncome} ${context.financeMoney.formatCents(r.incomeCents)}\n',
                               style: TextStyle(
                                 color: luma.success,
                                 fontSize: 11,
@@ -502,7 +502,7 @@ class MonthByMonthCard extends StatelessWidget {
                             ),
                             TextSpan(
                               text:
-                                  '${t.financeReportsSpent} ${formatCents(r.expenseCents)}\n',
+                                  '${t.financeReportsSpent} ${context.financeMoney.formatCents(r.expenseCents)}\n',
                               style: TextStyle(
                                 color: luma.danger,
                                 fontSize: 11,
@@ -511,7 +511,7 @@ class MonthByMonthCard extends StatelessWidget {
                             ),
                             TextSpan(
                               text:
-                                  '${t.financeReportsNet} ${formatSignedCents(r.netCents)}',
+                                  '${t.financeReportsNet} ${context.financeMoney.formatSignedCents(r.netCents)}',
                               style: TextStyle(
                                 color: luma.textSecondary,
                                 fontSize: 11,
@@ -618,7 +618,7 @@ class _MonthNet extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(
-                formatSignedCents(net),
+                context.financeMoney.formatSignedCents(net),
                 style: TextStyle(
                   color: net > 0
                       ? luma.success
@@ -826,7 +826,7 @@ class _Donut extends StatelessWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    formatCents(totalCents),
+                    context.financeMoney.formatCents(totalCents),
                     style: TextStyle(
                       color: luma.textPrimary,
                       fontSize: 16,
@@ -883,8 +883,12 @@ class _CategoryRow extends StatelessWidget {
       t.financeReportsPercentOfSpending((share * 100).round()),
       if (budget != null && budget > 0)
         overBudget
-            ? t.financeReportsOverBudget(formatCents(cents - budget))
-            : t.financeReportsWithinBudget(formatCents(budget)),
+            ? t.financeReportsOverBudget(
+                context.financeMoney.formatCents(cents - budget),
+              )
+            : t.financeReportsWithinBudget(
+                context.financeMoney.formatCents(budget),
+              ),
     ].join(' · ');
 
     return Padding(
@@ -941,7 +945,7 @@ class _CategoryRow extends StatelessWidget {
                                     : luma.textMuted,
                               ),
                               Text(
-                                formatCents(delta.abs()),
+                                context.financeMoney.formatCents(delta.abs()),
                                 style: TextStyle(
                                   color: luma.textMuted,
                                   fontSize: 11,
@@ -951,7 +955,7 @@ class _CategoryRow extends StatelessWidget {
                           ),
                         ),
                       Text(
-                        formatCents(cents),
+                        context.financeMoney.formatCents(cents),
                         style: TextStyle(
                           color: luma.textPrimary,
                           fontSize: 13,
@@ -1061,7 +1065,7 @@ class ReportEntryRow extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Text(
-            formatCents(entry.amountCents),
+            context.financeMoney.formatCents(entry.amountCents),
             style: TextStyle(
               color: luma.textPrimary,
               fontSize: 13,
@@ -1123,7 +1127,7 @@ class TopMerchantsCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 12),
                       Text(
-                        formatCents(top[i].cents),
+                        context.financeMoney.formatCents(top[i].cents),
                         style: TextStyle(
                           color: luma.textPrimary,
                           fontWeight: FontWeight.w600,
@@ -1277,7 +1281,7 @@ class IncomeSourcesCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    formatCents(e.value),
+                    context.financeMoney.formatCents(e.value),
                     style: TextStyle(
                       color: luma.textPrimary,
                       fontSize: 13,

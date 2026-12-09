@@ -10,12 +10,14 @@ import '../account/plan_selection_page.dart';
 import '../app/update/app_version.dart';
 import '../app/update/update_gate.dart';
 import '../features/chat/ai_settings_section.dart';
+import '../finance/logic/money.dart';
 import '../l10n/app_localizations.dart';
 import '../pet/pet_settings_section.dart';
 import '../theme/autumn_ornaments.dart';
 import '../theme/coffee_ornaments.dart';
 import '../theme/luma_theme.dart';
 import '../theme/theme_style.dart';
+import 'pricing_currency.dart';
 import 'settings_controller.dart';
 import 'settings_scope.dart';
 import 'usage_section.dart';
@@ -303,6 +305,73 @@ class _SettingsPageState extends State<SettingsPage> {
         _SettingsPanel(
           child: Column(
             children: [
+              _FormRow(
+                icon: Icons.currency_exchange_rounded,
+                title: t.settingsPricingCurrency,
+                subtitle: switch (settings.pricingCurrency) {
+                  final currency?
+                      when settings.financeMoney.code != currency.code =>
+                    t.settingsPricingCurrencyRateUnavailable,
+                  _ => t.settingsPricingCurrencySub,
+                },
+                control: _DropdownFrame(
+                  child: DropdownButton<String>(
+                    key: const ValueKey('settings-pricing-currency'),
+                    value: settings.pricingCurrency?.code ?? '',
+                    isExpanded: true,
+                    dropdownColor: luma.surface,
+                    items: [
+                      DropdownMenuItem(
+                        value: '',
+                        child: Text(t.settingsPricingCurrencyAuto),
+                      ),
+                      for (final currency in PricingCurrency.values)
+                        DropdownMenuItem(
+                          value: currency.code,
+                          child: Text(currency.code),
+                        ),
+                    ],
+                    onChanged: (code) => settings.setPricingCurrency(
+                      PricingCurrency.fromCode(code),
+                    ),
+                  ),
+                ),
+              ),
+              Divider(color: luma.border, height: 36),
+              _FormRow(
+                icon: Icons.savings_outlined,
+                title: t.settingsMonthlySpendCap,
+                subtitle: t.settingsMonthlySpendCapSub,
+                control: OutlinedButton(
+                  key: const ValueKey('settings-monthly-spend-cap'),
+                  style: OutlinedButton.styleFrom(
+                    textStyle: _settingsButtonTextStyle(context),
+                  ),
+                  onPressed: () async {
+                    final result = await showDialog<int>(
+                      context: context,
+                      builder: (_) => _SpendCapDialog(
+                        money: settings.financeMoney,
+                        capCents: settings.monthlySpendCapCents,
+                      ),
+                    );
+                    if (result != null) {
+                      settings.setMonthlySpendCapCents(result);
+                    }
+                  },
+                  child: Text(switch (settings.monthlySpendCapCents) {
+                    final cap? => settings.financeMoney.formatCents(cap),
+                    _ => t.settingsMonthlySpendCapOff,
+                  }),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        _SettingsPanel(
+          child: Column(
+            children: [
               _ToggleRow(
                 controlKey: const ValueKey('settings-hide-amounts'),
                 icon: Icons.visibility_off_outlined,
@@ -482,6 +551,77 @@ class _SettingsPageState extends State<SettingsPage> {
 /// palette so the choice is visible before it's made. A style the plan
 /// doesn't cover stays visible but locked, with the upgrade route one tap
 /// away — hiding it would leave the user wondering what they're missing.
+class _SpendCapDialog extends StatefulWidget {
+  const _SpendCapDialog({required this.money, required this.capCents});
+
+  final FinanceMoney money;
+  final int? capCents;
+
+  @override
+  State<_SpendCapDialog> createState() => _SpendCapDialogState();
+}
+
+class _SpendCapDialogState extends State<_SpendCapDialog> {
+  final _form = GlobalKey<FormState>();
+  int? _amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = L.of(context);
+    final cap = widget.capCents;
+    return AlertDialog(
+      title: Text(t.settingsMonthlySpendCap),
+      content: Form(
+        key: _form,
+        child: TextFormField(
+          autofocus: true,
+          initialValue: cap == null ? '' : widget.money.inputForCents(cap),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(
+            labelText: t.commonAmount,
+            prefixText: '${widget.money.code} ',
+          ),
+          validator: (input) {
+            _amount = widget.money.parseInput(input ?? '', originalCents: cap);
+            return (_amount ?? 0) > 0 ? null : t.financeEntryAmountInvalid;
+          },
+          onFieldSubmitted: (_) => _save(),
+        ),
+      ),
+      actions: [
+        if (cap != null)
+          TextButton(
+            onPressed: () => Navigator.pop(context, 0),
+            style: TextButton.styleFrom(
+              textStyle: _settingsButtonTextStyle(context),
+            ),
+            child: Text(t.settingsMonthlySpendCapOff),
+          ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          style: TextButton.styleFrom(
+            textStyle: _settingsButtonTextStyle(context),
+          ),
+          child: Text(t.commonCancel),
+        ),
+        FilledButton(
+          onPressed: _save,
+          style: FilledButton.styleFrom(
+            textStyle: _settingsButtonTextStyle(context),
+          ),
+          child: Text(t.commonSave),
+        ),
+      ],
+    );
+  }
+
+  void _save() {
+    if (_form.currentState!.validate()) {
+      Navigator.pop(context, _amount);
+    }
+  }
+}
+
 class _ThemeStylePicker extends StatelessWidget {
   const _ThemeStylePicker({required this.settings, required this.t});
   final SettingsController settings;

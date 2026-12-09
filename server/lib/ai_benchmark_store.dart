@@ -39,7 +39,13 @@ class AiBenchmarkEntry {
     required this.hasPreview,
     this.previewSha256 = '',
     this.vendor = '',
+    this.harness = '',
   });
+
+  /// How the scene was made: `api` (one model call, the default) or `agent`
+  /// (a coding-agent CLI that could test and revise its page). '' for an
+  /// entry from before the tag, which counts as `api`.
+  final String harness;
 
   /// File stem of the scene, e.g. `pagoda_haiku45`. Also the detail-route key
   /// the client caches the download under.
@@ -85,8 +91,12 @@ class AiBenchmarkEntry {
         'hasPreview': hasPreview,
         'previewSha256': previewSha256,
         if (vendor.isNotEmpty) 'vendor': vendor,
+        if (harness.isNotEmpty) 'harness': harness,
       };
 }
+
+/// The roster's two run tags: one model call, or a coding agent.
+const kBenchmarkHarnessTags = {'api', 'agent'};
 
 /// Serves the AI benchmark scenes from disk.
 ///
@@ -194,6 +204,7 @@ class AiBenchmarkStore {
           'model': byId[c.id]?.model ?? _prettyId(c.id),
           'vendor': byId[c.id]?.vendor ?? '',
           'description': byId[c.id]?.description ?? '',
+          'harness': byId[c.id]?.harness ?? '',
           'named': byId.containsKey(c.id),
         },
     ];
@@ -212,10 +223,20 @@ class AiBenchmarkStore {
     required String vendor,
     required String description,
     required List<int>? bytes,
+    String? harness,
   }) async {
     final scene = bytes != null && extForKind(kind) == 'html'
         ? trimToPage(bytes)
         : bytes;
+    // Null keeps the tag the entry already has, so editing a name or
+    // description never turns an agent run into an untagged one.
+    final tag = harness ??
+        (await _readRoster())
+            .benchmarks
+            .where((e) => e.id == id)
+            .firstOrNull
+            ?.harness ??
+        '';
     final entry = validateUpload(
       kind: kind,
       id: id,
@@ -223,6 +244,7 @@ class AiBenchmarkStore {
       vendor: vendor,
       description: description,
       bytes: scene,
+      harness: tag,
     );
     return _serialized(_sceneWriteKey(id), () async {
       if (scene == null) {
@@ -317,8 +339,12 @@ class AiBenchmarkStore {
     required String vendor,
     required String description,
     required List<int>? bytes,
+    String harness = '',
   }) {
     if (!kinds.contains(kind)) throw ArgumentError('Unknown test "$kind".');
+    if (harness.isNotEmpty && !kBenchmarkHarnessTags.contains(harness)) {
+      throw ArgumentError('Unknown run tag "$harness".');
+    }
     if (!idPattern.hasMatch(id) ||
         !id.startsWith('${kind}_') ||
         id.length <= kind.length + 1) {
@@ -342,6 +368,7 @@ class AiBenchmarkStore {
       'model': name,
       if (vendor.isNotEmpty) 'vendor': vendor,
       'description': describe(kind, name, description),
+      if (harness.isNotEmpty) 'harness': harness,
     };
   }
 
@@ -832,6 +859,7 @@ class AiBenchmarkStore {
       hasPreview: preview != null,
       previewSha256: preview == null ? '' : await _fileHash(preview),
       vendor: item.vendor,
+      harness: item.harness,
     );
   }
 
@@ -954,6 +982,7 @@ class _RosterItem {
     required this.model,
     this.description = '',
     this.vendor = '',
+    this.harness = '',
   });
 
   final String id;
@@ -961,6 +990,7 @@ class _RosterItem {
   final String model;
   final String description;
   final String vendor;
+  final String harness;
 }
 
 class _Roster {
@@ -991,6 +1021,9 @@ class _Roster {
           vendor is String && AiBenchmarkStore.vendorPattern.hasMatch(vendor)
               ? vendor
               : '',
+      harness: kBenchmarkHarnessTags.contains(e['harness'])
+          ? e['harness'] as String
+          : '',
     );
   }
 

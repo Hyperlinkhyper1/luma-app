@@ -61,6 +61,9 @@ windows/luma_apo/            Audio Tools' system-wide mic EQ: an APO DLL audiodg
                              luma_apo_setup.exe that installs it. test/apo_test.cpp drives it
                              like the audio engine does; the eq.bin layout mirrors system_eq.dart
 server/                      Standalone Dart HTTP server; deploy via docker-compose
+  agent_runner/              Isolated container of coding-agent CLIs (OpenCode, Kilo, Gemini CLI, …)
+                             for free Add benchmark runs; talks to luma-sync only through a job
+                             folder (lib/agent_jobs.dart). Scenes are tagged harness api/agent
 plugins/
   registry.json              Catalog of available plugins (fetched at runtime)
   <id>/manifest.json         Per-plugin metadata

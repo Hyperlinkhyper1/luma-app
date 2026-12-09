@@ -6,7 +6,7 @@ import '../../theme/luma_theme.dart';
 import '../data/database.dart';
 import '../finance_repository.dart';
 import '../logic/insights.dart';
-import '../logic/money.dart';
+import '../../settings/settings_scope.dart';
 import 'finance_form.dart';
 
 /// Repeating charges found in the ledger that aren't tracked yet, each with
@@ -88,7 +88,9 @@ class _SuggestionsCard extends StatelessWidget {
                 ),
               ),
               Text(
-                t.financeSubsMonthlyEstimate(formatCents(monthly)),
+                t.financeSubsMonthlyEstimate(
+                  context.financeMoney.formatCents(monthly),
+                ),
                 style: TextStyle(color: luma.textSecondary, fontSize: 12),
               ),
             ],
@@ -140,7 +142,7 @@ class _SuggestionRow extends StatelessWidget {
                 Text(
                   t.financeSubsRowDetail(
                     cadence,
-                    formatCents(c.amountCents),
+                    context.financeMoney.formatCents(c.amountCents),
                     '${c.occurrences}',
                     shortDate(c.lastDate),
                   ),

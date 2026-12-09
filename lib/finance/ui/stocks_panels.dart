@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/luma_theme.dart';
 import '../data/database.dart';
 import '../logic/holding_value.dart';
+import '../../settings/settings_scope.dart';
 import '../logic/money.dart';
 import '../logic/portfolio_stats.dart';
 import 'stocks_chart.dart' show formatPct;
@@ -64,31 +65,35 @@ class StocksSummaryTiles extends StatelessWidget {
     final tiles = [
       _Tile(
         label: t.financeStocksMarketValue,
-        value: formatCents(stats.valueCents),
+        value: context.financeMoney.formatCents(stats.valueCents),
         sub: t.financeStocksHoldingsCount(stats.holdings.length),
       ),
       _Tile(
         label: t.financeStocksToday,
-        value: day == null ? _dash : formatSignedCents(day),
+        value: day == null
+            ? _dash
+            : context.financeMoney.formatSignedCents(day),
         valueColor: day == null ? null : _signColor(luma, day),
         sub: dayPct == null ? null : formatPct(dayPct),
         subColor: dayPct == null ? null : _signColor(luma, dayPct),
       ),
       _Tile(
         label: t.financeStocksTotalReturn,
-        value: formatSignedCents(stats.gainCents),
+        value: context.financeMoney.formatSignedCents(stats.gainCents),
         valueColor: _signColor(luma, stats.gainCents),
         sub: ret == null ? null : formatPct(ret),
         subColor: ret == null ? null : _signColor(luma, ret),
       ),
       _Tile(
         label: t.financeStocksInvested,
-        value: formatCents(stats.costCents),
+        value: context.financeMoney.formatCents(stats.costCents),
       ),
       _Tile(
         label: t.financeStocksDividendsTitle,
-        value: formatCents(dividendsThisYear),
-        sub: t.financeStocksAllTime(formatCents(dividendsAllTime)),
+        value: context.financeMoney.formatCents(dividendsThisYear),
+        sub: t.financeStocksAllTime(
+          context.financeMoney.formatCents(dividendsAllTime),
+        ),
       ),
     ];
     return LayoutBuilder(
@@ -578,19 +583,23 @@ class _WideRow extends StatelessWidget {
               : _NumCell(
                   top: formatPct(dayPct),
                   topColor: _signColor(luma, dayPct),
-                  bottom: day == null ? null : formatSignedCents(day),
+                  bottom: day == null
+                      ? null
+                      : context.financeMoney.formatSignedCents(day),
                 ),
         ),
         gap,
         Expanded(
           flex: _flexValue,
-          child: _NumCell(top: formatCents(stats.valueCents)),
+          child: _NumCell(
+            top: context.financeMoney.formatCents(stats.valueCents),
+          ),
         ),
         gap,
         Expanded(
           flex: _flexReturn,
           child: _NumCell(
-            top: formatSignedCents(stats.gainCents),
+            top: context.financeMoney.formatSignedCents(stats.gainCents),
             topColor: _signColor(luma, stats.gainCents),
             bottom: ret == null ? null : formatPct(ret),
             bottomColor: ret == null ? null : _signColor(luma, ret),
@@ -642,8 +651,8 @@ class _NarrowRow extends StatelessWidget {
             Expanded(child: _HoldingName(holding: h)),
             const SizedBox(width: 8),
             _NumCell(
-              top: formatCents(stats.valueCents),
-              bottom: formatSignedCents(stats.gainCents),
+              top: context.financeMoney.formatCents(stats.valueCents),
+              bottom: context.financeMoney.formatSignedCents(stats.gainCents),
               bottomColor: _signColor(luma, stats.gainCents),
             ),
             menu,
@@ -973,16 +982,16 @@ class StocksKeyStatsCard extends StatelessWidget {
           ),
           _StatLine(
             label: t.financeStocksCostBasis,
-            value: formatCents(stats.costCents),
+            value: context.financeMoney.formatCents(stats.costCents),
           ),
           _StatLine(
             label: t.financeStocksMarketValue,
-            value: formatCents(stats.valueCents),
+            value: context.financeMoney.formatCents(stats.valueCents),
           ),
           _StatLine(
             label: t.financeStocksUnrealized,
             value:
-                '${formatSignedCents(stats.gainCents)}${ret == null ? '' : '  (${formatPct(ret)})'}',
+                '${context.financeMoney.formatSignedCents(stats.gainCents)}${ret == null ? '' : '  (${formatPct(ret)})'}',
             valueColor: _signColor(luma, stats.gainCents),
           ),
           _StatLine(
@@ -991,7 +1000,7 @@ class StocksKeyStatsCard extends StatelessWidget {
           ),
           _StatLine(
             label: t.financeStocksDividendsReceived,
-            value: formatCents(stats.dividendCents),
+            value: context.financeMoney.formatCents(stats.dividendCents),
           ),
           if (yoc != null)
             _StatLine(
@@ -1204,7 +1213,7 @@ class StocksAllocationCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        formatCents(sorted[i].valueCents),
+                        context.financeMoney.formatCents(sorted[i].valueCents),
                         style: TextStyle(
                           color: luma.textSecondary,
                           fontSize: 12,

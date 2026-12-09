@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../../l10n/current_l.dart';
+import '../../../../settings/settings_controller.dart';
 import '../../../../storage/storage_guard.dart';
 import '../../../../sync/server_access.dart';
 import '../../../../sync/sync_service.dart';
@@ -22,16 +23,24 @@ class SteamRepository extends ChangeNotifier {
   SteamRepository(
     this._db, {
     this.sync,
+    this.settings,
     SteamApi? api,
     ItadApi Function(String baseUrl, String? token)? itadApiFactory,
     SteamCredentialStore? credentialStore,
-  })  : _api = api ?? SteamApi(),
-        _itadApiFactory = itadApiFactory ??
-            ((baseUrl, token) => ItadApi(baseUrl: baseUrl, authToken: token)),
-        _store = credentialStore;
+  }) : _api = api ?? SteamApi(),
+       _itadApiFactory =
+           itadApiFactory ??
+           ((baseUrl, token) => ItadApi(baseUrl: baseUrl, authToken: token)),
+       _store = credentialStore {
+    _activeCurrencyCode = preferredCurrencyCode;
+    settings?.addListener(_onPricingChanged);
+  }
 
   final SteamDatabase _db;
   final SteamApi _api;
+  final SettingsController? settings;
+  String? _activeCurrencyCode;
+  bool _disposed = false;
   final ItadApi Function(String baseUrl, String? token) _itadApiFactory;
 
   /// Null in tests that never touch the network. Price history needs this â€”
@@ -50,16 +59,17 @@ class SteamRepository extends ChangeNotifier {
 
   /// Games whose store page is being fetched right now, so each detail page
   /// can show its own spinner without a rebuild storm across the grid.
-  final Set<int> _fetching = {};
+  final Set<(int, String)> _fetching = {};
 
   /// Games whose ITAD history is in flight, tracked separately: the store
   /// page and the history arrive independently and each has its own spinner.
-  final Set<int> _fetchingHistory = {};
+  final Set<(int, String)> _fetchingHistory = {};
 
   /// How far through a full price refresh we are, for the progress line.
   int _priceChecked = 0;
   int _priceTotal = 0;
   bool _cancelPriceRefresh = false;
+  Future<void>? _priceRefresh;
 
   SteamDatabase get db => _db;
 
@@ -76,8 +86,9 @@ class SteamRepository extends ChangeNotifier {
   int get priceTotal => _priceTotal;
   bool get refreshingPrices => _priceTotal > 0;
 
-  bool isFetchingDetails(int appId) => _fetching.contains(appId);
-  bool isFetchingHistory(int appId) => _fetchingHistory.contains(appId);
+  bool isFetchingDetails(int appId) => _fetching.contains((appId, countryCode));
+  bool isFetchingHistory(int appId) =>
+      _fetchingHistory.contains((appId, countryCode));
 
   /// Whether this device can even attempt to fetch price history: it needs
   /// a signed-in, approved luma account, because that is what the server's
@@ -89,6 +100,27 @@ class SteamRepository extends ChangeNotifier {
   Stream<SteamGame?> watchGame(int appId) => _db.watchGame(appId);
   Stream<List<SteamPricePoint>> watchPriceHistory(int appId) =>
       _db.watchPriceHistory(appId);
+
+  bool _matchesCountry(String? cached, String country) =>
+      cached == country ||
+      (cached == null && settings?.pricingCurrency == null);
+
+  bool hasCurrentHistory(SteamGame game) =>
+      _matchesCountry(game.historyCountry, countryCode);
+
+  String? get preferredCurrencyCode => settings?.pricingCurrency?.code;
+
+  SteamGame currentStorePrices(SteamGame game) =>
+      _matchesCountry(game.detailsCountry, countryCode)
+      ? game
+      : game.copyWith(
+          isFree: false,
+          lastPriceCents: const Value(null),
+          lastInitialCents: const Value(null),
+          lastDiscountPercent: const Value(null),
+          currency: const Value(null),
+          detailsFetchedAt: const Value(null),
+        );
 
   Future<SteamCredentialStore> _credentialStore() async =>
       _store ??= await SteamCredentialStore.load();
@@ -103,6 +135,7 @@ class SteamRepository extends ChangeNotifier {
     }
     _loaded = true;
     notifyListeners();
+    if (settings != null) unawaited(_refreshCachedPrices());
   }
 
   void clearError() {
@@ -226,61 +259,69 @@ class SteamRepository extends ChangeNotifier {
   /// Fetches the store page for [appId] if it has never been read or has
   /// gone stale, and records the price if it moved.
   Future<void> ensureDetails(int appId, {bool force = false}) async {
-    if (_fetching.contains(appId)) return;
+    final country = countryCode;
+    final request = (appId, country);
+    if (!_fetching.add(request)) return;
 
-    if (!force) {
-      final existing = await (_db.select(_db.steamGames)
-            ..where((g) => g.appId.equals(appId)))
-          .getSingleOrNull();
-      final fetchedAt = existing?.detailsFetchedAt;
-      if (fetchedAt != null &&
-          DateTime.now().difference(fetchedAt) < _detailsFreshness) {
-        return;
-      }
-    }
-
-    _fetching.add(appId);
-    notifyListeners();
+    var started = false;
     try {
-      final details = await _api.appDetails(appId, countryCode: countryCode);
-      if (details != null) await _applyDetails(details);
+      if (!force) {
+        final existing = await (_db.select(
+          _db.steamGames,
+        )..where((g) => g.appId.equals(appId))).getSingleOrNull();
+        final fetchedAt = existing?.detailsFetchedAt;
+        if (fetchedAt != null &&
+            _matchesCountry(existing?.detailsCountry, country) &&
+            DateTime.now().difference(fetchedAt) < _detailsFreshness) {
+          return;
+        }
+      }
+      if (_disposed || country != countryCode) return;
+      started = true;
+      notifyListeners();
+      await _fetchDetails(appId, country);
     } on SteamApiException catch (e) {
       _error = e.message;
     } catch (_) {
       // A single unreadable store page is not worth an error banner; the
       // page falls back to what the library already knows.
     } finally {
-      _fetching.remove(appId);
-      notifyListeners();
+      _fetching.remove(request);
+      if (started && !_disposed) notifyListeners();
     }
   }
 
-  Future<void> _applyDetails(SteamAppDetails details) async {
+  Future<void> _fetchDetails(int appId, String country) async {
+    final details = await _api.appDetails(appId, countryCode: country);
+    if (details == null || _disposed || country != countryCode) return;
     final price = details.price;
 
-    await (_db.update(_db.steamGames)
-          ..where((g) => g.appId.equals(details.appId)))
-        .write(SteamGamesCompanion(
-      name: Value(details.name),
-      shortDescription: Value(details.shortDescription),
-      headerImage: Value(details.headerImage),
-      backgroundImage: Value(details.backgroundImage),
-      tags: Value(details.tags.join('\n')),
-      requirements: Value(encodeSteamRequirements(details.requirements)),
-      developers: Value(details.developers.join(', ')),
-      publishers: Value(details.publishers.join(', ')),
-      releaseDate: Value(details.releaseDate),
-      metacritic: Value(details.metacritic),
-      isFree: Value(details.isFree),
-      onWindows: Value(details.windows),
-      onMac: Value(details.mac),
-      onLinux: Value(details.linux),
-      lastPriceCents: Value(price?.finalCents),
-      lastInitialCents: Value(price?.initialCents),
-      lastDiscountPercent: Value(price?.discountPercent),
-      currency: Value(price?.currency),
-      detailsFetchedAt: Value(DateTime.now()),
-    ));
+    await (_db.update(
+      _db.steamGames,
+    )..where((g) => g.appId.equals(details.appId))).write(
+      SteamGamesCompanion(
+        name: Value(details.name),
+        shortDescription: Value(details.shortDescription),
+        headerImage: Value(details.headerImage),
+        backgroundImage: Value(details.backgroundImage),
+        tags: Value(details.tags.join('\n')),
+        requirements: Value(encodeSteamRequirements(details.requirements)),
+        developers: Value(details.developers.join(', ')),
+        publishers: Value(details.publishers.join(', ')),
+        releaseDate: Value(details.releaseDate),
+        metacritic: Value(details.metacritic),
+        isFree: Value(details.isFree),
+        onWindows: Value(details.windows),
+        onMac: Value(details.mac),
+        onLinux: Value(details.linux),
+        lastPriceCents: Value(price?.finalCents),
+        lastInitialCents: Value(price?.initialCents),
+        lastDiscountPercent: Value(price?.discountPercent),
+        currency: Value(price?.currency),
+        detailsFetchedAt: Value(DateTime.now()),
+        detailsCountry: Value(country),
+      ),
+    );
   }
 
   /// How long a cached ITAD history stays good before it is refetched.
@@ -300,12 +341,15 @@ class SteamRepository extends ChangeNotifier {
     if (syncService == null || !syncService.serverReady || baseUrl == null) {
       return;
     }
-    if (_fetchingHistory.contains(appId)) return;
+    final country = countryCode;
+    final request = (appId, country);
+    if (_fetchingHistory.contains(request)) return;
 
     final row = await (_db.select(_db.steamGames)
           ..where((g) => g.appId.equals(appId)))
         .getSingleOrNull();
     if (row == null) return;
+    if (_disposed || country != countryCode) return;
 
     if (!force) {
       // ITAD has already said it does not carry this game; asking again on
@@ -313,19 +357,21 @@ class SteamRepository extends ChangeNotifier {
       if (row.itadUnknown) return;
       final fetchedAt = row.historyFetchedAt;
       if (fetchedAt != null &&
+          _matchesCountry(row.historyCountry, country) &&
           DateTime.now().difference(fetchedAt) < _historyFreshness) {
         return;
       }
     }
 
-    _fetchingHistory.add(appId);
+    if (!_fetchingHistory.add(request)) return;
     notifyListeners();
     final itad = _itadApiFactory(baseUrl, syncService.authToken);
-    try {
 
+    try {
       var gameId = row.itadId;
       if (gameId == null || force) {
         gameId = await itad.lookupGameId(appId);
+        if (_disposed || country != countryCode) return;
         if (gameId == null) {
           await (_db.update(_db.steamGames)
                 ..where((g) => g.appId.equals(appId)))
@@ -338,30 +384,41 @@ class SteamRepository extends ChangeNotifier {
       }
 
       final (history, overview) = await (
-        itad.steamPriceHistory(gameId, country: countryCode),
-        itad.overview(gameId, country: countryCode),
+        itad.steamPriceHistory(gameId, country: country),
+        itad.overview(gameId, country: country),
       ).wait;
+      if (_disposed || country != countryCode) return;
+      final currency = preferredCurrencyCode;
+      final lowest = currency == null || overview?.currency == currency
+          ? overview
+          : null;
 
-      await _db.replacePriceHistory(appId, [
-        for (final point in history)
-          SteamPricePointsCompanion.insert(
-            appId: appId,
-            observedAt: point.timestamp,
-            finalCents: point.finalCents,
-            initialCents: point.regularCents,
-            discountPercent: Value(point.cut),
-            currency: point.currency,
+      await _db.transaction(() async {
+        await _db.replacePriceHistory(appId, [
+          for (final point in history)
+            if (currency == null || point.currency == currency)
+              SteamPricePointsCompanion.insert(
+                appId: appId,
+                observedAt: point.timestamp,
+                finalCents: point.finalCents,
+                initialCents: point.regularCents,
+                discountPercent: Value(point.cut),
+                currency: point.currency,
+              ),
+        ]);
+        await (_db.update(
+          _db.steamGames,
+        )..where((g) => g.appId.equals(appId))).write(
+          SteamGamesCompanion(
+            itadId: Value(gameId),
+            itadUnknown: const Value(false),
+            lowestEverCents: Value(lowest?.lowestCents),
+            lowestEverAt: Value(lowest?.lowestAt),
+            historyFetchedAt: Value(DateTime.now()),
+            historyCountry: Value(country),
           ),
-      ]);
-
-      await (_db.update(_db.steamGames)..where((g) => g.appId.equals(appId)))
-          .write(SteamGamesCompanion(
-        itadId: Value(gameId),
-        itadUnknown: const Value(false),
-        lowestEverCents: Value(overview?.lowestCents),
-        lowestEverAt: Value(overview?.lowestAt),
-        historyFetchedAt: Value(DateTime.now()),
-      ));
+        );
+      });
       StorageGuard.instance.scheduleRefresh();
     } on ServerAccessDeniedException {
       // The gate shut between the check above and the request. Nothing to
@@ -372,8 +429,8 @@ class SteamRepository extends ChangeNotifier {
       // One unreadable history is not worth an error banner.
     } finally {
       itad.close();
-      _fetchingHistory.remove(appId);
-      notifyListeners();
+      _fetchingHistory.remove(request);
+      if (!_disposed) notifyListeners();
     }
   }
 
@@ -389,10 +446,46 @@ class SteamRepository extends ChangeNotifier {
   /// itself rather than ITAD â€” Steam is authoritative for what a game costs
   /// on Steam right now. The chart's history is a separate concern; see
   /// [ensureHistory].
-  Future<void> refreshAllPrices() async {
-    if (_priceTotal > 0) return;
-    final games = await _db.watchTrackedGames().first;
-    if (games.isEmpty) return;
+  Future<void> refreshAllPrices() => _startPriceRefresh();
+
+  Future<void> _startPriceRefresh({bool cachedOnly = false}) =>
+      _priceRefresh ??= _refreshPrices(
+        countryCode,
+        cachedOnly: cachedOnly,
+      ).whenComplete(() => _priceRefresh = null);
+
+  void _onPricingChanged() {
+    final currency = preferredCurrencyCode;
+    if (currency == _activeCurrencyCode) return;
+    _activeCurrencyCode = currency;
+    notifyListeners();
+    unawaited(_refreshCachedPrices());
+  }
+
+  Future<void> _refreshCachedPrices() async {
+    try {
+      await _priceRefresh;
+      if (!_disposed) await _startPriceRefresh(cachedOnly: true);
+    } catch (_) {
+      // The manual refresh is still available if the cache cannot be read.
+    }
+  }
+
+  Future<void> _refreshPrices(
+    String country, {
+    required bool cachedOnly,
+  }) async {
+    final stored = await _db.watchTrackedGames().first;
+    final games = cachedOnly
+        ? stored
+              .where(
+                (game) =>
+                    game.detailsFetchedAt != null &&
+                    !_matchesCountry(game.detailsCountry, country),
+              )
+              .toList()
+        : stored;
+    if (_disposed || games.isEmpty || country != countryCode) return;
 
     _cancelPriceRefresh = false;
     _priceChecked = 0;
@@ -402,11 +495,11 @@ class SteamRepository extends ChangeNotifier {
 
     try {
       for (final game in games) {
-        if (_cancelPriceRefresh) break;
+        if (_cancelPriceRefresh || country != countryCode) break;
+        final request = (game.appId, country);
+        if (!_fetching.add(request)) continue;
         try {
-          final details =
-              await _api.appDetails(game.appId, countryCode: countryCode);
-          if (details != null) await _applyDetails(details);
+          await _fetchDetails(game.appId, country);
         } on SteamApiException catch (e) {
           // Rate limiting is the one failure worth stopping for: every
           // remaining call would fail the same way.
@@ -416,7 +509,10 @@ class SteamRepository extends ChangeNotifier {
           }
         } catch (_) {
           // Skip this game and keep going.
+        } finally {
+          _fetching.remove(request);
         }
+        if (_disposed) break;
         _priceChecked++;
         notifyListeners();
         if (!_cancelPriceRefresh) await Future.delayed(_storeCallSpacing);
@@ -424,7 +520,7 @@ class SteamRepository extends ChangeNotifier {
     } finally {
       _priceChecked = 0;
       _priceTotal = 0;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 
@@ -437,6 +533,8 @@ class SteamRepository extends ChangeNotifier {
   /// The store region to price in, taken from the device locale â€” a user in
   /// Amsterdam wants euros, not dollars.
   String get countryCode {
+    final selected = settings?.pricingCurrency;
+    if (selected != null) return selected.steamCountry;
     try {
       final match = RegExp(r'[_-]([A-Za-z]{2})').firstMatch(Platform.localeName);
       if (match != null) return match.group(1)!.toLowerCase();
@@ -448,6 +546,8 @@ class SteamRepository extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    settings?.removeListener(_onPricingChanged);
     _cancelPriceRefresh = true;
     _api.close();
     super.dispose();

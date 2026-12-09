@@ -4,6 +4,7 @@ import 'package:luma/features/plugins/installed/ai_usage/ai_usage_pricing.dart';
 import 'package:luma/features/plugins/installed/ai_usage/ai_usage_source.dart';
 import 'package:luma/features/plugins/installed/ai_usage/ai_usage_stats.dart';
 import 'package:luma/features/plugins/installed/ai_usage/data/ai_usage_database.dart';
+import 'package:luma/l10n/current_l.dart';
 
 AiUsageTurn _turn({
   int id = 0,
@@ -18,6 +19,7 @@ AiUsageTurn _turn({
   String? project,
   AiEffort? effort,
   double? reportedCost,
+  String? servingProvider,
 }) =>
     AiUsageTurn(
       id: id,
@@ -33,6 +35,7 @@ AiUsageTurn _turn({
       project: project,
       effort: effort,
       reportedCost: reportedCost,
+      servingProvider: servingProvider,
     );
 
 void main() {
@@ -312,8 +315,13 @@ void main() {
     test('same model string from different sources never merges', () {
       final day = DateTime(2026, 1, 1);
       final turns = [
-        _turn(timestamp: day, model: 'x', source: AiUsageSource.claudeCode, inputTokens: 10),
-        _turn(timestamp: day, model: 'x', source: AiUsageSource.codexCli, inputTokens: 20),
+        _turn(timestamp: day, model: 'claude-sonnet-5', inputTokens: 10),
+        _turn(
+          timestamp: day,
+          model: 'claude-sonnet-5',
+          source: AiUsageSource.codexCli,
+          inputTokens: 20,
+        ),
       ];
 
       final totals = aggregateByModel(turns);
@@ -376,6 +384,137 @@ void main() {
       expect(bucket.cacheReadTokens, 33);
       expect(bucket.cacheCreationTokens, 44);
     });
+  });
+
+  test('company totals track developers across tools and hosted routes', () {
+    final day = DateTime(2026, 12, 9);
+    final turns = [
+      for (final (source, model) in [
+        (AiUsageSource.luma, 'openrouter/meta/muse-ember-1.1:free'),
+        (AiUsageSource.opencode, 'openrouter/meta-llama/llama-4-maverick'),
+        (AiUsageSource.luma, 'backend/Phi-4-mini-reasoning'),
+        (AiUsageSource.luma, 'backend/phi4-mini-instruct'),
+        (AiUsageSource.luma, 'backend/gpt-4.1-mini-2025-04-14'),
+        (AiUsageSource.codexCli, 'gpt-6.2-sol'),
+        (AiUsageSource.luma, 'openrouter/qwen/qwen4-35b-a3b'),
+        (AiUsageSource.freebuff, 'qwen/qwen3.8-flash'),
+        (AiUsageSource.antigravity, 'Unknown model'),
+      ])
+        _turn(
+          timestamp: day,
+          source: source,
+          model: model,
+          cacheCreationTokens: 50,
+          cacheReadTokens: 10000,
+        ),
+    ];
+    final snapshot = AiUsageDashboardSnapshot.fromTurns(turns);
+    final byCompany = {
+      for (final company in snapshot.companyTotals)
+        company.company: company.totalTokens,
+    };
+
+    expect(byCompany, {
+      'Meta': 700,
+      'Microsoft': 700,
+      'OpenAI': 700,
+      'Alibaba': 700,
+      currentL.commonOther: 350,
+    });
+    expect(
+      byCompany.values.reduce((a, b) => a + b),
+      snapshot.summary.totalTokens,
+    );
+  });
+
+  test(
+    'provider totals keep OpenRouter hosts and direct providers distinct',
+    () {
+      final day = DateTime(2026, 12, 9);
+      final turns = [
+        for (final (source, model, host) in [
+          (AiUsageSource.luma, 'openrouter/deepseek/deepseek-v4-pro', 'Novita'),
+          (AiUsageSource.luma, 'openrouter/qwen/qwen4', 'novita-ai'),
+          (AiUsageSource.opencode, 'openrouter/deepseek/deepseek-v4-pro', null),
+          (AiUsageSource.opencode, 'novita/deepseek/deepseek-v4-pro', null),
+          (AiUsageSource.claudeCode, 'claude-sonnet-5', null),
+          (AiUsageSource.luma, 'anthropic/claude-sonnet-5', null),
+          (
+            AiUsageSource.luma,
+            'backend/Phi-4-mini-reasoning',
+            'Azure AI Foundry',
+          ),
+        ])
+          _turn(
+            timestamp: day,
+            source: source,
+            model: model,
+            servingProvider: host,
+            cacheCreationTokens: 50,
+            cacheReadTokens: 10000,
+          ),
+      ];
+      final snapshot = AiUsageDashboardSnapshot.fromTurns(turns);
+
+      expect(
+        {
+          for (final total in snapshot.providerTokens)
+            (total.provider, total.viaOpenRouter): total.totalTokens,
+        },
+        {
+          ('Novita', true): 700,
+          ('OpenRouter', false): 350,
+          ('Novita', false): 350,
+          ('Anthropic', false): 700,
+          ('Azure AI Foundry', false): 350,
+        },
+      );
+      expect(snapshot.summary.totalTokens, 2450);
+    },
+  );
+
+  test('OpenRouter groups legacy benchmarks and non-Claude Claude Code turns', () {
+    final day = DateTime(2026, 12, 9);
+    final turns = [
+      _turn(
+        timestamp: day,
+        source: AiUsageSource.luma,
+        model: 'backend/phi4-mini-instruct',
+        project: 'Add benchmark',
+        reportedCost: 0.1,
+        servingProvider: 'Azure AI Foundry',
+      ),
+      _turn(timestamp: day, model: 'deepseek/deepseek-v4-pro:free'),
+      _turn(timestamp: day, model: 'anthropic/claude-sonnet-5'),
+      _turn(timestamp: day, model: 'claude-2.1'),
+      _turn(timestamp: day, source: AiUsageSource.luma, model: 'google/test'),
+    ];
+
+    final all = AiUsageDashboardSnapshot.fromTurns(turns);
+    final routed = AiUsageDashboardSnapshot.fromTurns(
+      turns,
+      source: AiUsageSource.openRouter,
+    );
+    final claude = AiUsageDashboardSnapshot.fromTurns(
+      turns,
+      source: AiUsageSource.claudeCode,
+    );
+
+    expect(all.summary.turnCount, 5);
+    expect(routed.availableSources, {
+      AiUsageSource.openRouter,
+      AiUsageSource.claudeCode,
+      AiUsageSource.luma,
+    });
+    expect(routed.summary.turnCount, 2);
+    expect(routed.summary.cost, 0.1);
+    expect(routed.providerTokens.single.provider, 'OpenRouter');
+    expect(routed.modelTotals.map((total) => total.model).toSet(), {
+      'phi4-mini-instruct',
+      'deepseek/deepseek-v4-pro:free',
+    });
+    expect(claude.summary.turnCount, 2);
+    expect(claude.providerTokens.single.provider, 'Anthropic');
   });
 
   group('aggregateByProject', () {

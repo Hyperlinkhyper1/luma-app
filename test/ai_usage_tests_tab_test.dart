@@ -27,22 +27,52 @@ class _DatasetPaths extends PathProviderPlatform {
   Future<String?> getApplicationSupportPath() async => path;
 }
 
+class _TileArtRepository extends AiBenchmarkRepository {
+  _TileArtRepository(super.manifest) : super.withManifest();
+
+  List<String>? _pagodaRanking;
+  final previewRequests = <String>{};
+
+  void updatePagodaRanking(List<String> ids) {
+    _pagodaRanking = ids;
+    notifyListeners();
+  }
+
+  @override
+  List<String>? topVoted(String kind) =>
+      kind == 'pagoda' ? _pagodaRanking : null;
+
+  @override
+  Future<void> readTopVoted() async {}
+
+  @override
+  Future<void> saveTopVoted(Map<String, List<String>> fresh) async {}
+
+  @override
+  File? previewFile(String id) {
+    previewRequests.add(id);
+    return null;
+  }
+}
+
 /// Benchmark tile art downloads from the luma server now — nothing ships in
 /// the bundle — so the tab starts with no roster and both tiles render their
 /// gradient stand-in.
 ///
 /// The scope sits above [MaterialApp] (as in `main.dart`) so pages pushed by
 /// the tiles still see the repository.
-Widget _app({AiBenchmarkManifest manifest = AiBenchmarkManifest.empty}) =>
-    AiBenchmarkScope(
-      repository: AiBenchmarkRepository.withManifest(manifest),
-      child: MaterialApp(
-        localizationsDelegates: L.localizationsDelegates,
-        supportedLocales: L.supportedLocales,
-        theme: LumaTheme.dark,
-        home: const Scaffold(body: TestsTab()),
-      ),
-    );
+Widget _app({
+  AiBenchmarkManifest manifest = AiBenchmarkManifest.empty,
+  AiBenchmarkRepository? repository,
+}) => AiBenchmarkScope(
+  repository: repository ?? AiBenchmarkRepository.withManifest(manifest),
+  child: MaterialApp(
+    localizationsDelegates: L.localizationsDelegates,
+    supportedLocales: L.supportedLocales,
+    theme: LumaTheme.dark,
+    home: const Scaffold(body: TestsTab()),
+  ),
+);
 
 void main() {
   // The shell drives its IndexedStack off the enum's index, so keep the
@@ -154,6 +184,42 @@ void main() {
     expect(find.text('Pagoda Test'), findsOneWidget);
     expect(find.text('Engine Test'), findsOneWidget);
     expect(find.text('PC Test'), findsOneWidget);
+  });
+
+  testWidgets('tile artwork requires a current top-ten ranking', (
+    tester,
+  ) async {
+    final ids = [for (var rank = 1; rank <= 12; rank++) 'pagoda_$rank'];
+    final repo = _TileArtRepository(
+      AiBenchmarkManifest.fromJson({
+        'benchmarks': [
+          for (final (index, id) in ids.indexed)
+            {
+              'id': id,
+              'kind': 'pagoda',
+              'hasPreview': index == 9 || index == 10,
+            },
+        ],
+      }),
+    );
+    addTearDown(repo.dispose);
+
+    await tester.pumpWidget(_app(repository: repo));
+    await tester.pumpAndSettle();
+    expect(repo.previewRequests, isEmpty);
+
+    repo.updatePagodaRanking(ids);
+    await tester.pump();
+    expect(repo.previewRequests, {'pagoda_10'});
+
+    repo.previewRequests.clear();
+    repo.updatePagodaRanking([
+      ...ids.take(9),
+      ids.last,
+      ...ids.skip(9).take(2),
+    ]);
+    await tester.pump();
+    expect(repo.previewRequests, isEmpty);
   });
 
   testWidgets('local Step 5 benchmark is available without a roster', (

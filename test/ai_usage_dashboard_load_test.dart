@@ -83,7 +83,7 @@ void main() {
     );
   }, timeout: const Timeout(Duration(minutes: 2)));
 
-  test('the range start and source filter are applied in the query', () async {
+  test('the dashboard applies both the date range and source filter', () async {
     final now = DateTime.now();
     await seed(1000, now);
 
@@ -91,6 +91,10 @@ void main() {
       now.subtract(const Duration(hours: 23, minutes: 59)),
     );
     expect(lastDay.summary.turnCount, 480);
+    expect(lastDay.companyTotals.map((company) => company.totalTokens), [
+      240 * 110,
+      240 * 110,
+    ]);
 
     final claudeOnly = await repo.loadDashboard(
       null,
@@ -98,6 +102,8 @@ void main() {
     );
     expect(claudeOnly.summary.turnCount, 500);
     expect(claudeOnly.modelTotals.single.model, 'claude-opus-5-5');
+    expect(claudeOnly.companyTotals.single.company, 'Anthropic');
+    expect(claudeOnly.companyTotals.single.totalTokens, 500 * 110);
     expect(claudeOnly.providerTotals, isEmpty);
   });
 

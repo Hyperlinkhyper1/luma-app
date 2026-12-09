@@ -5,7 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/luma_theme.dart';
 import '../data/database.dart';
 import '../finance_repository.dart';
-import '../logic/money.dart';
+import '../../settings/settings_scope.dart';
 import '../logic/planning.dart';
 import '../logic/pots.dart';
 import 'finance_form.dart';
@@ -15,9 +15,9 @@ import 'lookups.dart';
 enum PotMoneyMode { add, withdraw, transfer }
 
 /// Label for an auto-save rule, e.g. "€50,00 · Monthly" or "10% · Weekly".
-String autoSaveLabel(AllocationRule rule, L t) {
+String autoSaveLabel(BuildContext context, AllocationRule rule, L t) {
   final amount = rule.mode == AllocMode.fixed
-      ? formatCents(rule.valueCents)
+      ? context.financeMoney.formatCents(rule.valueCents)
       : '${(rule.percentBps / 100).toStringAsFixed(rule.percentBps % 100 == 0 ? 0 : 1)}%';
   final cadence = rule.cadence == Cadence.weekly
       ? t.financeRecurringWeekly
@@ -98,6 +98,7 @@ class _PotMoneyForm extends StatefulWidget {
 }
 
 class _PotMoneyFormState extends State<_PotMoneyForm> {
+  late final _money = context.financeMoney;
   final _amount = TextEditingController();
   final _reason = TextEditingController();
   late final List<Pot> _targets = [
@@ -107,6 +108,7 @@ class _PotMoneyFormState extends State<_PotMoneyForm> {
   late int? _targetId = _targets.isEmpty ? null : _targets.first.id;
   String? _error;
   bool _saving = false;
+  int? _filledCents;
 
   int get _balance => widget.balances[widget.pot.id] ?? 0;
   bool get _takesOut => widget.mode != PotMoneyMode.add;
@@ -120,14 +122,15 @@ class _PotMoneyFormState extends State<_PotMoneyForm> {
   }
 
   void _fill(int cents) {
-    _amount.text = (cents / 100).toStringAsFixed(2).replaceAll('.', ',');
+    _filledCents = cents;
+    _amount.text = _money.inputForCents(cents);
     setState(() => _error = null);
   }
 
   Future<void> _save() async {
     if (_saving) return;
     final t = L.of(context);
-    final cents = parseToCents(_amount.text);
+    final cents = _money.parseInput(_amount.text, originalCents: _filledCents);
     if (cents == null || cents <= 0) {
       setState(() => _error = t.financeEntryAmountInvalid);
       return;
@@ -135,7 +138,7 @@ class _PotMoneyFormState extends State<_PotMoneyForm> {
     if (_takesOut && cents > _balance) {
       setState(
         () => _error = t.financePotsNotEnough(
-          formatCents(_balance < 0 ? 0 : _balance),
+          context.financeMoney.formatCents(_balance < 0 ? 0 : _balance),
         ),
       );
       return;
@@ -178,18 +181,27 @@ class _PotMoneyFormState extends State<_PotMoneyForm> {
       PotMoneyMode.transfer => t.financePotsMoveTitle(pot.name),
     };
     final helper = _takesOut
-        ? t.financePotsInThisPot(formatCents(_balance))
-        : t.financePotsAvailableToAllocate(formatCents(widget.mainCents));
+        ? t.financePotsInThisPot(context.financeMoney.formatCents(_balance))
+        : t.financePotsAvailableToAllocate(
+            context.financeMoney.formatCents(widget.mainCents),
+          );
 
     final goal = pot.goalCents;
     final toGoal = goal == null ? 0 : goal - _balance;
     final quick = <(String, int)>[
       for (final c in const [1000, 2500, 5000, 10000])
-        if (!_takesOut || c < _balance) (formatCents(c), c),
+        if (!_takesOut || c < _balance)
+          (context.financeMoney.formatCents(c), c),
       if (_takesOut && _balance > 0)
-        (t.financePotsAll(formatCents(_balance)), _balance),
+        (
+          t.financePotsAll(context.financeMoney.formatCents(_balance)),
+          _balance,
+        ),
       if (!_takesOut && toGoal > 0)
-        (t.financePotsFillGoal(formatCents(toGoal)), toGoal),
+        (
+          t.financePotsFillGoal(context.financeMoney.formatCents(toGoal)),
+          toGoal,
+        ),
     ];
 
     return SingleChildScrollView(
@@ -243,7 +255,7 @@ class _PotMoneyFormState extends State<_PotMoneyForm> {
             label: t.financePotsAmount,
             controller: _amount,
             hint: '0,00',
-            prefix: '€ ',
+            prefix: '${_money.symbol} ',
             number: true,
           ),
           const SizedBox(height: 6),

@@ -8,7 +8,6 @@ import '../../finance/data/database.dart';
 import '../../finance/finance_repository.dart';
 import '../../finance/finance_scope.dart';
 import '../../finance/logic/finance_logic.dart';
-import '../../finance/logic/money.dart';
 import '../../l10n/app_localizations.dart';
 import '../../settings/settings_scope.dart';
 import '../../theme/luma_theme.dart';
@@ -623,8 +622,8 @@ class DashboardPotGoalsTile extends StatelessWidget {
                                 hide
                                     ? _hidden
                                     : t.homePotGoalProgress(
-                                        formatCents(saved),
-                                        formatCents(goal),
+                                        context.financeMoney.formatCents(saved),
+                                        context.financeMoney.formatCents(goal),
                                       ),
                                 style: TextStyle(
                                   fontSize: 11,
@@ -706,7 +705,11 @@ class DashboardTopSpendingTile extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                hide ? _hidden : formatCents(entry.value),
+                                hide
+                                    ? _hidden
+                                    : context.financeMoney.formatCents(
+                                        entry.value,
+                                      ),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
                                   fontSize: 12,
@@ -838,7 +841,11 @@ class DashboardUpcomingBillsTile extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          hide ? _hidden : formatCents(rule.amountCents),
+                          hide
+                              ? _hidden
+                              : context.financeMoney.formatCents(
+                                  rule.amountCents,
+                                ),
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 12,

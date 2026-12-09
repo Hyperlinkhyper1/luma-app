@@ -24,12 +24,42 @@ import 'benchmark_generate.dart';
 const kBenchmarkMaxContinuations = 5;
 
 /// [kBenchmarkMaxContinuations] for an Azure deployment, whose per-minute
-/// quota caps each request well below what a full page needs.
-const kAzureMaxContinuations = 12;
+/// quota caps each request well below what a full page needs. Azure usage
+/// costs nothing here, so a run keeps going until the page is done; this
+/// only stops a chain that never converges, well inside the run's time
+/// limit (a request a minute on a 20k quota).
+const kAzureMaxContinuations = 60;
 
 /// A follow-up that adds less than this many characters made no progress
-/// (it thought its budget away, or repeated itself), so the chain stops.
+/// (it thought its budget away, or repeated itself).
 const kAzureMinContinuationProgress = 200;
+
+/// How many follow-ups in a row may make no progress before an Azure chain
+/// gives up. A stall there is usually one reply that thought its small cap
+/// away, and the next one (carrying the summary of that thinking) moves on.
+/// Elsewhere the first stall ends the chain.
+const kAzureMaxStalls = 4;
+
+/// How many compact retries an Azure run may make after its chain stalls
+/// for good, where any other run makes [kBenchmarkMaxCompactAttempts].
+const kAzureMaxCompactAttempts = 5;
+
+/// The page in [reply] when it was already finished before an output limit
+/// cut the reply off, or null when it may not be. A model that writes the
+/// whole page and then keeps going (an explanation, or the same lines over
+/// and over, which DeepSeek-V3.2-Speciale does) reaches the limit with the
+/// page done. The page must end with `</html>`, have its `</body>` and close
+/// every `<script>` it opens, so a `</html>` inside a cut-off script's
+/// string doesn't pass for the end of the page.
+String? benchmarkPageClosedBeforeLimit(String reply) {
+  final page = extractBenchmarkHtml(reply);
+  if (page == null || !benchmarkHtmlComplete(page)) return null;
+  final lower = page.toLowerCase();
+  if (!lower.contains('</body>')) return null;
+  final opens = RegExp(r'<script\b').allMatches(lower).length;
+  final closes = '</script>'.allMatches(lower).length;
+  return opens == closes ? page : null;
+}
 
 /// The most trailing characters of the written page a follow-up carries.
 const kAzureContinuationTailChars = 12000;
@@ -766,6 +796,10 @@ class ContinuedStreamAccumulator extends ChatStreamAccumulator {
 /// a compact retry that keeps the page an earlier attempt already wrote
 /// (or, with nothing carried, hands its compacted planning back). It counts
 /// as the first continuation.
+///
+/// A follow-up that adds less than [kAzureMinContinuationProgress]
+/// characters, or starts the page over, is a stall; [maxStalls] of them in
+/// a row end the chain.
 Future<T> runBenchmarkContinuations<T>(
   ContinuedStreamAccumulator acc,
   Future<T> Function() request, {
@@ -778,9 +812,22 @@ Future<T> runBenchmarkContinuations<T>(
   void Function(T result, int number)? onFailed,
   AzureContinuationPlan? resume,
   int maxContinuations = kBenchmarkMaxContinuations,
+  int maxStalls = 1,
 }) async {
   var first = 1;
   var handoffs = 0;
+  var stalls = 0;
+  bool stalled(BenchmarkStitch stitched) {
+    if (stitched.restarted ||
+        stitched.added < kAzureMinContinuationProgress &&
+            benchmarkNeedsContinuation(acc)) {
+      stalls++;
+      return stalls >= maxStalls;
+    }
+    stalls = 0;
+    return false;
+  }
+
   late T result;
   if (resume != null && await beforeContinue(resume, 1)) {
     acc
@@ -791,11 +838,7 @@ Future<T> runBenchmarkContinuations<T>(
     if (!succeeded(result) || acc.error != null) return result;
     final stitched = _stitchPiece(resume, acc.pieceContent);
     acc.carry(stitched.text);
-    if (stitched.restarted ||
-        stitched.added < kAzureMinContinuationProgress &&
-            benchmarkNeedsContinuation(acc)) {
-      return result;
-    }
+    if (stalled(stitched)) return result;
     first = 2;
     if (resume.handoff) handoffs = 1;
   } else {
@@ -847,11 +890,7 @@ Future<T> runBenchmarkContinuations<T>(
     result = attempt;
     final stitched = _stitchPiece(next, acc.pieceContent);
     acc.carry(stitched.text);
-    if (stitched.restarted ||
-        stitched.added < kAzureMinContinuationProgress &&
-            benchmarkNeedsContinuation(acc)) {
-      break;
-    }
+    if (stalled(stitched)) break;
   }
   return result;
 }

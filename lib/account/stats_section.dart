@@ -5,7 +5,6 @@ import '../app/widgets.dart';
 import '../finance/data/database.dart';
 import '../l10n/app_localizations.dart';
 import '../finance/finance_scope.dart';
-import '../finance/logic/money.dart';
 import '../settings/settings_controller.dart';
 import '../settings/settings_scope.dart';
 import '../theme/luma_theme.dart';
@@ -113,7 +112,9 @@ class _NetWorthHero extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              hide ? '••••••' : formatCents(stats.incomeCents),
+              hide
+                  ? '••••••'
+                  : context.financeMoney.formatCents(stats.incomeCents),
               style: TextStyle(
                 color: luma.textPrimary,
                 fontSize: 36,
@@ -127,19 +128,25 @@ class _NetWorthHero extends StatelessWidget {
             children: [
               _HeroStat(
                 label: t.statsSpent,
-                value: hide ? '••••' : formatCents(stats.spentCents),
+                value: hide
+                    ? '••••'
+                    : context.financeMoney.formatCents(stats.spentCents),
               ),
               const _HeroDivider(),
               _HeroStat(
                 label: t.statsKept,
-                value: hide ? '••••' : formatCents(stats.keptCents),
+                value: hide
+                    ? '••••'
+                    : context.financeMoney.formatCents(stats.keptCents),
               ),
               const _HeroDivider(),
               _HeroStat(
                 label: t.statsPerMonth,
                 value: hide
                     ? '••••'
-                    : formatCents(stats.averageMonthlyIncomeCents),
+                    : context.financeMoney.formatCents(
+                        stats.averageMonthlyIncomeCents,
+                      ),
               ),
             ],
           ),
@@ -207,7 +214,8 @@ class _LifetimeList extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = L.of(context);
     final since = stats.firstEntry;
-    String money(int cents) => hide ? '••••' : formatCents(cents);
+    String money(int cents) =>
+        hide ? '••••' : context.financeMoney.formatCents(cents);
 
     return LumaCard(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),

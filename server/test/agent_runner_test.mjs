@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import test from 'node:test';
+import {
+  AGENT_CONTRACT,
+  HARNESSES,
+  INSTRUCTION,
+  harnessEnv,
+  parseAgentModel,
+  parseModelList,
+  parseUsage,
+  pickPage,
+  validateJob,
+} from '../agent_runner/harnesses.mjs';
+import { BLOCKED_V4, BLOCKED_V6, asUserCommand, firewallCommands } from '../agent_runner/runner.mjs';
+
+// Checked-out text files may have Windows line endings.
+const read = (rel) => fs.readFileSync(new URL(rel, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+
+test('every harness has its own unprivileged uid', () => {
+  const uids = HARNESSES.map((h) => h.uid);
+  assert.equal(new Set(uids).size, uids.length);
+  for (const uid of uids) assert.ok(uid >= 2000 && uid < 65534, `uid ${uid}`);
+});
+
+test('the Dart side knows the same harnesses, in the same order', () => {
+  const dart = read('../lib/agent_jobs.dart');
+  const block = /const kAgentHarnessIds = \[([\s\S]*?)\];/.exec(dart)[1];
+  const ids = [...block.matchAll(/'([a-z0-9]+)'/g)].map((m) => m[1]);
+  assert.deepEqual(ids, HARNESSES.map((h) => h.id));
+});
+
+test('a harness runs with none of the runner environment', () => {
+  process.env.LUMA_SECRET_FOR_TEST = 'leak';
+  for (const h of HARNESSES) {
+    const env = harnessEnv(h, `/agents/${h.id}`);
+    assert.equal(env.HOME, `/agents/${h.id}`);
+    assert.ok(!('LUMA_SECRET_FOR_TEST' in env));
+    assert.ok(Object.keys(env).every((k) => !k.startsWith('LUMA_')));
+  }
+});
+
+test('commands carry the instruction, never the prompt itself', () => {
+  for (const h of HARNESSES) {
+    if (h.mode === 'tty') continue;
+    const args = h.args('some/model', INSTRUCTION);
+    assert.ok(args.includes(INSTRUCTION), h.id);
+    assert.ok(args.includes('some/model'), h.id);
+    assert.ok(!h.args('', INSTRUCTION).includes(''), `${h.id} passes an empty model`);
+  }
+  assert.match(AGENT_CONTRACT, /index\.html/);
+});
+
+test('parses harness:model ids', () => {
+  assert.equal(parseAgentModel('opencode:opencode/big-pickle').model, 'opencode/big-pickle');
+  assert.equal(parseAgentModel('opencode').model, 'opencode/big-pickle');
+  assert.equal(parseAgentModel('kimi').model, '');
+  assert.equal(parseAgentModel('kilo:kilo/x:free').harness.id, 'kilo');
+  assert.equal(parseAgentModel('nope:x'), null);
+  assert.equal(parseAgentModel('opencode:bad model'), null);
+  assert.equal(parseAgentModel('opencode:$(rm -rf /)'), null);
+});
+
+test('reads model lists', () => {
+  const text = 'opencode/big-pickle\nopencode/deepseek-v4.1-flash-free  (free)\n\nopenrouter/qwen/qwen3:free\nProviders:\n';
+  assert.deepEqual(parseModelList(text), [
+    'opencode/big-pickle',
+    'opencode/deepseek-v4.1-flash-free',
+    'openrouter/qwen/qwen3:free',
+  ]);
+});
+
+test('sums token usage from JSON event streams and summaries', () => {
+  const stream = [
+    '{"type":"step_start"}',
+    '{"type":"step_finish","part":{"tokens":{"input":1000,"output":200,"reasoning":50},"cost":0}}',
+    'not json',
+    '{"type":"step_finish","part":{"tokens":{"input":1500,"output":300,"reasoning":0},"cost":0.01}}',
+  ].join('\n');
+  assert.deepEqual(parseUsage(stream), { input: 2500, output: 550, total: 3050, cost: 0.01 });
+
+  const gemini = JSON.stringify({
+    response: 'done',
+    stats: { models: { 'gemini-x': { tokens: { prompt: 4000, candidates: 900, total: 5100, thoughts: 200 } } } },
+  });
+  assert.deepEqual(parseUsage(gemini), { input: 4000, output: 1100, total: 5100, cost: 0 });
+  assert.deepEqual(parseUsage('plain text only'), { input: 0, output: 0, total: 0, cost: 0 });
+});
+
+test('picks index.html, else the biggest page', () => {
+  assert.equal(pickPage([{ path: 'a.html', size: 9 }, { path: 'index.html', size: 3 }]), 'index.html');
+  assert.equal(pickPage([{ path: 'a.html', size: 9 }, { path: 'out/b.htm', size: 90 }]), 'out/b.htm');
+  assert.equal(pickPage([{ path: 'notes.md', size: 9 }, { path: 'empty.html', size: 0 }]), null);
+});
+
+test('rejects malformed jobs', () => {
+  const ok = { id: 'abc123def', model: 'opencode', prompt: 'build it', timeoutSec: 600 };
+  assert.equal(validateJob(ok).harness.id, 'opencode');
+  assert.equal(validateJob({ ...ok, id: '../etc' }), null);
+  assert.equal(validateJob({ ...ok, model: 'bash:x' }), null);
+  assert.equal(validateJob({ ...ok, prompt: '' }), null);
+  assert.equal(validateJob({ ...ok, timeoutSec: 1e9 }).timeoutSec, 4 * 3600);
+});
+
+test('the firewall shuts private ranges and keeps loopback for DNS', () => {
+  const cmds = firewallCommands('iptables', BLOCKED_V4).map(([, args]) => args.join(' '));
+  for (const net of ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', '100.64.0.0/10']) {
+    assert.ok(cmds.some((c) => c.includes(`-d ${net} -j REJECT`)), net);
+  }
+  const lo = cmds.findIndex((c) => c.includes('-o lo -j RETURN'));
+  const firstReject = cmds.findIndex((c) => c.includes('REJECT'));
+  assert.ok(lo >= 0 && lo < firstReject, 'loopback goes first');
+  assert.ok(cmds.at(-1).startsWith('-w -I OUTPUT 1'), 'the chain is hooked into OUTPUT');
+  assert.ok(BLOCKED_V6.includes('fc00::/7') && BLOCKED_V6.includes('fe80::/10'));
+});
+
+test('a harness command changes directory only once it is that user', () => {
+  const [bin, argv] = asUserCommand('/work/opencode/job1', 'opencode', ['run', 'a "quoted" $(arg)']);
+  assert.equal(bin, '/bin/sh');
+  // The folder and every argument travel as positional parameters, never
+  // spliced into the script, so nothing in them is ever parsed by the shell.
+  assert.deepEqual(argv, ['-c', 'cd "$0" && exec "$@"', '/work/opencode/job1', 'opencode', 'run', 'a "quoted" $(arg)']);
+});
+
+test('compose keeps agent-runner apart from the rest of luma', () => {
+  const compose = read('../docker-compose.yml');
+  const start = compose.indexOf('\n  agent-runner:');
+  const end = compose.indexOf('\n  # Optional US exit', start);
+  const svc = compose.slice(start, end);
+  assert.ok(start > 0 && end > start);
+  assert.doesNotMatch(svc, /luma-sync-data|\/data\b|env_file|docker\.sock|privileged/);
+  assert.match(svc, /read_only: true/);
+  assert.match(svc, /no-new-privileges:true/);
+  assert.match(svc, /- ALL/);
+  const caps = /cap_add:\n((?:\s+- \w+\n)+)/.exec(svc)[1].match(/[A-Z_]+/g);
+  assert.deepEqual(caps.sort(), ['CHOWN', 'NET_ADMIN', 'SETGID', 'SETUID']);
+  const nets = [.../networks:\n((?:\s+- [\w-]+\n?)+)/.exec(svc)[1].matchAll(/- ([\w-]+)/g)].map((m) => m[1]);
+  assert.deepEqual(nets, ['agents']);
+  // No other service sits on the agents network.
+  const others = compose.slice(0, start) + compose.slice(end);
+  assert.doesNotMatch(others.split('\nnetworks:')[0], /- agents\b/);
+});

@@ -262,6 +262,57 @@ int localHourOf(DateTime timestamp) =>
 int _totalTokensFor(AiUsageTurn t) =>
     t.inputTokens + t.outputTokens + t.cacheCreationTokens;
 
+final _claudeModel = RegExp(r'(?:^|[/.])claude(?:$|[- .])');
+final _claudeAlias = RegExp(
+  r'(?:^|/)(?:opus|sonnet|haiku|fable|mythos)(?:$|[- .])',
+);
+
+extension on AiUsageTurn {
+  static const _openRouterPrefix = 'openrouter/';
+
+  bool get _hasOpenRouterPrefix =>
+      model.toLowerCase().startsWith(_openRouterPrefix);
+
+  String? get _openRouterModel {
+    if (source == AiUsageSource.openRouter) return model;
+    if (source == AiUsageSource.luma ||
+        source == AiUsageSource.claudeCode ||
+        source == AiUsageSource.opencode ||
+        source == AiUsageSource.freebuff) {
+      if (_hasOpenRouterPrefix) return model.substring(_openRouterPrefix.length);
+    }
+    if (source == AiUsageSource.luma && project == 'Add benchmark') {
+      // Older imports may identify the benchmark with a different upstream.
+      return splitLumaModel(model)?.$2 ?? model;
+    }
+    if (source == AiUsageSource.claudeCode) {
+      final id = model.trim().toLowerCase();
+      if (id.isNotEmpty &&
+          !id.startsWith('<') &&
+          !_claudeModel.hasMatch(id) &&
+          !_claudeAlias.hasMatch(id)) {
+        return model.trim();
+      }
+    }
+    return null;
+  }
+
+  (AiUsageSource, String) get _dashboardModel {
+    final routed = _openRouterModel;
+    return routed == null ? (source, model) : (AiUsageSource.openRouter, routed);
+  }
+
+  (AiUsageSource, String) get _pricingModel {
+    final key = _dashboardModel;
+    if (key.$1 != AiUsageSource.openRouter ||
+        source == AiUsageSource.claudeCode ||
+        isBillableModel(key.$1, key.$2)) {
+      return key;
+    }
+    return (source, model);
+  }
+}
+
 /// Whether this app can put a real number on [t]'s cost — either because
 /// the model is in its own pricing table, or because the source tool priced
 /// the turn itself (opencode's [AiUsageTurn.reportedCost]). Anything else
@@ -269,8 +320,11 @@ int _totalTokensFor(AiUsageTurn t) =>
 ///
 /// A stored `reportedCost` of 0 counts as known: opencode's free models
 /// genuinely cost nothing, and saying so is more informative than "n/a".
-bool rowHasKnownCost(AiUsageTurn t) =>
-    isBillableModel(t.source, t.model) || t.reportedCost != null;
+bool rowHasKnownCost(AiUsageTurn t) {
+  if (t.reportedCost != null) return true;
+  final (source, model) = t._pricingModel;
+  return isBillableModel(source, model);
+}
 
 /// This turn's cost in USD, or 0 when neither source of truth applies.
 ///
@@ -286,10 +340,11 @@ double costForRow(AiUsageTurn t) {
   if (t.source == AiUsageSource.luma && t.reportedCost != null) {
     return t.reportedCost!;
   }
-  if (isBillableModel(t.source, t.model)) {
+  final (source, model) = t._pricingModel;
+  if (isBillableModel(source, model)) {
     return costForTurn(
-      t.source,
-      t.model,
+      source,
+      model,
       t.inputTokens,
       t.outputTokens,
       t.cacheReadTokens,
@@ -347,7 +402,7 @@ Map<K, _Bucket> _bucketBy<K>(
 /// token count.
 List<ModelUsageTotal> aggregateByModel(Iterable<AiUsageTurn> turns) {
   final totals = [
-    for (final e in _bucketBy(turns, (t) => (t.source, t.model)).entries)
+    for (final e in _bucketBy(turns, (t) => t._dashboardModel).entries)
       ModelUsageTotal(
         source: e.key.$1,
         model: e.key.$2,
@@ -441,6 +496,85 @@ List<ProviderUsageTotal> aggregateOpencodeByProvider(
   ];
   totals.sort((a, b) => b.totalTokens.compareTo(a.totalTokens));
   return totals;
+}
+
+typedef ProviderTokenTotal = ({
+  String? provider,
+  bool viaOpenRouter,
+  int totalTokens,
+});
+
+/// Token totals by the service that ran the request. For OpenRouter traffic,
+/// keep the router visible when the response identifies the serving host.
+List<ProviderTokenTotal> aggregateProviderTokens(Iterable<AiUsageTurn> turns) {
+  final tokensByRoute = <(String?, bool), int>{};
+  for (final turn in turns) {
+    final routed = turn._openRouterModel != null;
+    final gateway = routed ? 'OpenRouter' : _usageGateway(turn);
+    final serving = routed && !turn._hasOpenRouterPrefix
+        ? null
+        : _providerName(turn.servingProvider);
+    final provider = serving ?? gateway;
+    final viaOpenRouter = gateway == 'OpenRouter' && provider != 'OpenRouter';
+    final key = (provider, viaOpenRouter);
+    tokensByRoute[key] = (tokensByRoute[key] ?? 0) + _totalTokensFor(turn);
+  }
+  return [
+    for (final entry in tokensByRoute.entries)
+      (
+        provider: entry.key.$1,
+        viaOpenRouter: entry.key.$2,
+        totalTokens: entry.value,
+      ),
+  ]..sort((a, b) => b.totalTokens.compareTo(a.totalTokens));
+}
+
+String? _usageGateway(AiUsageTurn turn) => switch (turn.source) {
+  AiUsageSource.claudeCode => 'Anthropic',
+  AiUsageSource.codexCli => 'OpenAI',
+  AiUsageSource.antigravity => 'Antigravity',
+  AiUsageSource.opencode => _providerName(splitOpencodeModel(turn.model)?.$1),
+  AiUsageSource.freebuff => _freebuffGateway(turn.model),
+  AiUsageSource.luma => _providerName(splitLumaModel(turn.model)?.$1),
+  AiUsageSource.openRouter => 'OpenRouter',
+};
+
+String _freebuffGateway(String model) {
+  final provider = _providerName(splitFreebuffModel(model)?.$1);
+  if (provider != null) return provider;
+  final slug = model.toLowerCase();
+  if (slug.startsWith('claude-')) return 'Anthropic';
+  if (slug.startsWith('gpt-') ||
+      slug.startsWith('codex-') ||
+      _openAiReasoningModel.hasMatch(slug)) {
+    return 'OpenAI';
+  }
+  return 'Freebuff';
+}
+
+String? _providerName(String? value) {
+  final name = value?.trim();
+  return switch (name?.toLowerCase()) {
+    null || '' => null,
+    'anthropic' || 'fbc' => 'Anthropic',
+    'openai' => 'OpenAI',
+    'openrouter' => 'OpenRouter',
+    'opencode' => 'OpenCode',
+    'novita' || 'novita ai' || 'novita-ai' => 'Novita',
+    'google' || 'gemini' || 'google ai studio' => 'Google AI Studio',
+    'google-vertex' || 'vertex' || 'google vertex' => 'Google Vertex AI',
+    'mistral' || 'mistralai' => 'Mistral',
+    'azure' || 'azure ai foundry' => 'Azure AI Foundry',
+    'amazon-bedrock' || 'bedrock' || 'amazon bedrock' => 'Amazon Bedrock',
+    'github-copilot' || 'copilot' || 'github copilot' => 'GitHub Copilot',
+    'deepseek' => 'DeepSeek',
+    'minimax' => 'MiniMax',
+    'xai' || 'x-ai' => 'xAI',
+    'zai' || 'z-ai' || 'z.ai' => 'Z.ai',
+    'backend' => 'Luma AI',
+    'local' => currentL.aiUsageCompanyLocal,
+    _ => name,
+  };
 }
 
 /// Total usage for one (model, effort) pair within a queried range — Claude
@@ -687,99 +821,92 @@ enum AiUsageSortMetric {
   };
 }
 
-/// Company a (source, model) pair belongs to, for the "combine models by
-/// company" view. Single-vendor tools map straight from their source;
-/// mixed-vendor ones (Antigravity's prose model names, opencode's
-/// `<providerID>/<modelID>` strings) are resolved from the model itself.
-String companyForModel(AiUsageSource source, String model) =>
-    _companyByModel.putIfAbsent((source, model), () => _resolveCompany(source, model));
+/// The developer of a model recorded by a usage source.
+String companyForModel(AiUsageSource source, String model) => _companyByModel
+    .putIfAbsent((source, model), () => _resolveCompany(source, model));
 
 final Map<(AiUsageSource, String), String> _companyByModel = {};
 
+const _companyByNamespace = {
+  'ai21': 'AI21 Labs',
+  'alibaba': 'Alibaba',
+  'allenai': 'Allen Institute for AI',
+  'amazon': 'Amazon',
+  'anthropic': 'Anthropic',
+  'baidu': 'Baidu',
+  'bytedance': 'ByteDance',
+  'cohere': 'Cohere',
+  'deepseek': 'DeepSeek',
+  'gemini': 'Google',
+  'google': 'Google',
+  'google-vertex': 'Google',
+  'ibm-granite': 'IBM',
+  'inclusionai': 'inclusionAI',
+  'inception': 'Inception Labs',
+  'meta': 'Meta',
+  'meta-llama': 'Meta',
+  'microsoft': 'Microsoft',
+  'mimo': 'Xiaomi',
+  'minimax': 'MiniMax',
+  'mistral': 'Mistral',
+  'mistralai': 'Mistral',
+  'moonshotai': 'Moonshot AI',
+  'nvidia': 'NVIDIA',
+  'openai': 'OpenAI',
+  'poolside': 'Poolside',
+  'qwen': 'Alibaba',
+  'stepfun': 'StepFun',
+  'tencent': 'Tencent',
+  'upstage': 'Upstage',
+  'vertex': 'Google',
+  'x-ai': 'xAI',
+  'xai': 'xAI',
+  'xiaomi': 'Xiaomi',
+  'z-ai': 'Zhipu AI',
+  'zai': 'Zhipu AI',
+};
+
+const _companyByModelFamily = {
+  'claude': 'Anthropic',
+  'codestral': 'Mistral',
+  'codex': 'OpenAI',
+  'gemma': 'Google',
+  'glm': 'Zhipu AI',
+  'gpt': 'OpenAI',
+  'grok': 'xAI',
+  'kimi': 'Moonshot AI',
+  'llama': 'Meta',
+  'magistral': 'Mistral',
+  'ministral': 'Mistral',
+  'muse': 'Meta',
+  'nemotron': 'NVIDIA',
+  'phi': 'Microsoft',
+  'solar': 'Upstage',
+};
+
+final _modelFamily = RegExp(r'^[a-z]+');
+final _openAiReasoningModel = RegExp(r'^o[134](?:$|[- .])');
+
 String _resolveCompany(AiUsageSource source, String model) {
-  switch (source) {
-    case AiUsageSource.claudeCode:
-      return 'Anthropic';
-    case AiUsageSource.codexCli:
-      return 'OpenAI';
-    case AiUsageSource.antigravity:
-      final m = model.toLowerCase();
-      if (m.contains('claude') || m.contains('anthropic')) return 'Anthropic';
-      if (m.contains('gemini') || m.contains('google')) return 'Google';
-      if (m.contains('gpt') || m.contains('openai') || m.contains('codex')) {
-        return 'OpenAI';
-      }
-      return currentL.commonOther;
-    case AiUsageSource.opencode:
-      final split = splitOpencodeModel(model);
-      if (split == null) return currentL.commonOther;
-      final provider = split.$1.toLowerCase();
-      return switch (provider) {
-        'anthropic' => 'Anthropic',
-        'openai' => 'OpenAI',
-        'google' || 'gemini' || 'vertex' || 'google-vertex' => 'Google',
-        'minimax' => 'MiniMax',
-        'deepseek' => 'DeepSeek',
-        'openrouter' => 'OpenRouter',
-        'opencode' => 'OpenCode',
-        'ollama' ||
-        'llama.cpp' ||
-        'llamacpp' ||
-        'lmstudio' ||
-        'lm-studio' ||
-        'local' =>
-          currentL.aiUsageCompanyLocal,
-        'mistral' => 'Mistral',
-        'xai' => 'xAI',
-        'groq' => 'Groq',
-        'together' => 'Together',
-        'fireworks' => 'Fireworks',
-        'github-copilot' || 'copilot' => 'GitHub',
-        'azure' => 'Microsoft',
-        'amazon-bedrock' || 'bedrock' => 'Amazon',
-        _ => provider.isEmpty
-            ? currentL.commonOther
-            : '${provider[0].toUpperCase()}${provider.substring(1)}',
-      };
-    case AiUsageSource.freebuff:
-      final split = splitFreebuffModel(model);
-      if (split == null) {
-        final m = model.toLowerCase();
-        if (m.contains('claude')) return 'Anthropic';
-        if (m.contains('gpt') || m.contains('codex')) return 'OpenAI';
-        return currentL.commonOther;
-      }
-      final provider = split.$1.toLowerCase();
-      return switch (provider) {
-        'anthropic' || 'fbc' => 'Anthropic',
-        'openai' => 'OpenAI',
-        'google' => 'Google',
-        'z-ai' => 'Zhipu AI',
-        'deepseek' => 'DeepSeek',
-        'crof' || 'moonshotai' => 'Moonshot AI',
-        'meta' || 'meta-llama' => 'Meta',
-        'mistral' || 'mistralai' => 'Mistral',
-        'xai' || 'x-ai' => 'xAI',
-        'openrouter' => 'OpenRouter',
-        'mimo' => 'Xiaomi',
-        'upstage' => 'Upstage',
-        'qwen' => 'Alibaba',
-        'minimax' => 'MiniMax',
-        'stealth' => 'Stealth',
-        _ => provider.isEmpty
-            ? currentL.commonOther
-            : '${provider[0].toUpperCase()}${provider.substring(1)}',
-      };
-    case AiUsageSource.luma:
-      return switch (splitLumaModel(model)?.$1) {
-        'anthropic' => 'Anthropic',
-        'openai' => 'OpenAI',
-        'google' || 'gemini' => 'Google',
-        'mistral' => 'Mistral',
-        'openrouter' => 'OpenRouter',
-        _ => currentL.commonOther,
-      };
-  }
+  if (source == AiUsageSource.claudeCode) return 'Anthropic';
+  if (source == AiUsageSource.codexCli) return 'OpenAI';
+
+  final normalized = model.trim().toLowerCase();
+  final (provider, id) = splitOpencodeModel(normalized) ?? ('', normalized);
+  final parts = id.split('/');
+  final slug = parts.last;
+  if (slug.isEmpty) return currentL.commonOther;
+
+  // Routers can carry a developer namespace inside the stored provider prefix.
+  // For bare IDs, a model family can identify the developer on hosted routes.
+  final namespace = parts.length > 1 ? parts[parts.length - 2] : '';
+  final family = _modelFamily.stringMatch(slug);
+  return _companyByNamespace[namespace] ??
+      _companyByModelFamily[family] ??
+      _companyByNamespace[family] ??
+      (_openAiReasoningModel.hasMatch(slug) ? 'OpenAI' : null) ??
+      _companyByNamespace[provider] ??
+      currentL.commonOther;
 }
 
 /// Total usage for one company across [turns], for the combined view.
@@ -821,12 +948,17 @@ List<CompanyUsageTotal> aggregateByCompany(
   Iterable<AiUsageTurn> turns, {
   AiUsageSortMetric sort = AiUsageSortMetric.tokens,
 }) {
-  final buckets = _bucketBy(turns, (t) => companyForModel(t.source, t.model));
-  final modelsByCompany = <String, Set<String>>{};
+  String companyOf(AiUsageTurn turn) {
+    final (source, model) = turn._dashboardModel;
+    return companyForModel(source, model);
+  }
+
+  final buckets = _bucketBy(turns, companyOf);
+  final modelsByCompany = <String, Set<(AiUsageSource, String)>>{};
   final nonAntigravity = <String>{};
   for (final t in turns) {
-    final company = companyForModel(t.source, t.model);
-    (modelsByCompany[company] ??= <String>{}).add('${t.source}:${t.model}');
+    final company = companyOf(t);
+    (modelsByCompany[company] ??= {}).add(t._dashboardModel);
     if (t.source != AiUsageSource.antigravity) nonAntigravity.add(company);
   }
   final totals = [
@@ -944,6 +1076,7 @@ class AiUsageDashboardSnapshot {
     required this.summary,
     required this.modelTotals,
     required this.companyTotals,
+    required this.providerTokens,
     required this.dayBuckets,
     required this.effortTiers,
     required this.projectTotals,
@@ -953,12 +1086,26 @@ class AiUsageDashboardSnapshot {
     required this.priciestSession,
     required this.streak,
     required this.hasAntigravity,
+    required this.availableSources,
   });
 
-  factory AiUsageDashboardSnapshot.fromTurns(List<AiUsageTurn> turns) {
+  factory AiUsageDashboardSnapshot.fromTurns(
+    List<AiUsageTurn> rangeTurns, {
+    AiUsageSource? source,
+  }) {
+    final availableSources = <AiUsageSource>{};
+    final matchingTurns = <AiUsageTurn>[];
+    for (final turn in rangeTurns) {
+      final effectiveSource = turn._dashboardModel.$1;
+      availableSources.add(effectiveSource);
+      if (effectiveSource == source) matchingTurns.add(turn);
+    }
+    final turns = availableSources.contains(source)
+        ? matchingTurns
+        : rangeTurns;
     // Antigravity turns whose model couldn't be detected are real usage
     // (counted in the totals and charts) but not worth an uninformative
-    // "Unknown model" row in the model and company breakdowns.
+    // "Unknown model" row in the model breakdown.
     final displayTurns = turns
         .where((t) => !(t.source == AiUsageSource.antigravity && t.model == 'Unknown model'))
         .toList();
@@ -973,7 +1120,8 @@ class AiUsageDashboardSnapshot {
     return AiUsageDashboardSnapshot(
       summary: totals(turns),
       modelTotals: aggregateByModel(displayTurns),
-      companyTotals: aggregateByCompany(displayTurns),
+      companyTotals: aggregateByCompany(turns),
+      providerTokens: aggregateProviderTokens(turns),
       dayBuckets: aggregateByDay(turns),
       effortTiers: aggregateByModelAndEffort(turns),
       projectTotals: aggregateByProject(turns),
@@ -983,12 +1131,14 @@ class AiUsageDashboardSnapshot {
       priciestSession: priciest,
       streak: longestActiveDayStreak(turns),
       hasAntigravity: turns.any((t) => t.source == AiUsageSource.antigravity),
+      availableSources: availableSources,
     );
   }
 
   final AiUsageTotals summary;
   final List<ModelUsageTotal> modelTotals;
   final List<CompanyUsageTotal> companyTotals;
+  final List<ProviderTokenTotal> providerTokens;
   final List<AiDayUsageBucket> dayBuckets;
   final List<ModelEffortUsageTotal> effortTiers;
   final List<ProjectUsageTotal> projectTotals;
@@ -998,4 +1148,5 @@ class AiUsageDashboardSnapshot {
   final SessionUsageTotal? priciestSession;
   final ({int days, DateTime? start, DateTime? end}) streak;
   final bool hasAntigravity;
+  final Set<AiUsageSource> availableSources;
 }

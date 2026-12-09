@@ -260,6 +260,17 @@ class $SteamGamesTable extends SteamGames
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _detailsCountryMeta = const VerificationMeta(
+    'detailsCountry',
+  );
+  @override
+  late final GeneratedColumn<String> detailsCountry = GeneratedColumn<String>(
+    'details_country',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _itadIdMeta = const VerificationMeta('itadId');
   @override
   late final GeneratedColumn<String> itadId = GeneratedColumn<String>(
@@ -318,6 +329,17 @@ class $SteamGamesTable extends SteamGames
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _historyCountryMeta = const VerificationMeta(
+    'historyCountry',
+  );
+  @override
+  late final GeneratedColumn<String> historyCountry = GeneratedColumn<String>(
+    'history_country',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     appId,
@@ -342,11 +364,13 @@ class $SteamGamesTable extends SteamGames
     lastDiscountPercent,
     currency,
     detailsFetchedAt,
+    detailsCountry,
     itadId,
     itadUnknown,
     lowestEverCents,
     lowestEverAt,
     historyFetchedAt,
+    historyCountry,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -524,6 +548,15 @@ class $SteamGamesTable extends SteamGames
         ),
       );
     }
+    if (data.containsKey('details_country')) {
+      context.handle(
+        _detailsCountryMeta,
+        detailsCountry.isAcceptableOrUnknown(
+          data['details_country']!,
+          _detailsCountryMeta,
+        ),
+      );
+    }
     if (data.containsKey('itad_id')) {
       context.handle(
         _itadIdMeta,
@@ -563,6 +596,15 @@ class $SteamGamesTable extends SteamGames
         historyFetchedAt.isAcceptableOrUnknown(
           data['history_fetched_at']!,
           _historyFetchedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('history_country')) {
+      context.handle(
+        _historyCountryMeta,
+        historyCountry.isAcceptableOrUnknown(
+          data['history_country']!,
+          _historyCountryMeta,
         ),
       );
     }
@@ -663,6 +705,10 @@ class $SteamGamesTable extends SteamGames
         DriftSqlType.dateTime,
         data['${effectivePrefix}details_fetched_at'],
       ),
+      detailsCountry: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}details_country'],
+      ),
       itadId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}itad_id'],
@@ -682,6 +728,10 @@ class $SteamGamesTable extends SteamGames
       historyFetchedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}history_fetched_at'],
+      ),
+      historyCountry: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}history_country'],
       ),
     );
   }
@@ -729,6 +779,7 @@ class SteamGame extends DataClass implements Insertable<SteamGame> {
 
   /// When the store page was last read. Null means "never".
   final DateTime? detailsFetchedAt;
+  final String? detailsCountry;
 
   /// IsThereAnyDeal's own UUID for this game, resolved once from the Steam
   /// app id and then reused — the lookup is a whole extra round trip.
@@ -743,6 +794,7 @@ class SteamGame extends DataClass implements Insertable<SteamGame> {
 
   /// When the price history was last pulled from ITAD.
   final DateTime? historyFetchedAt;
+  final String? historyCountry;
   const SteamGame({
     required this.appId,
     required this.name,
@@ -766,11 +818,13 @@ class SteamGame extends DataClass implements Insertable<SteamGame> {
     this.lastDiscountPercent,
     this.currency,
     this.detailsFetchedAt,
+    this.detailsCountry,
     this.itadId,
     required this.itadUnknown,
     this.lowestEverCents,
     this.lowestEverAt,
     this.historyFetchedAt,
+    this.historyCountry,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -825,6 +879,9 @@ class SteamGame extends DataClass implements Insertable<SteamGame> {
     if (!nullToAbsent || detailsFetchedAt != null) {
       map['details_fetched_at'] = Variable<DateTime>(detailsFetchedAt);
     }
+    if (!nullToAbsent || detailsCountry != null) {
+      map['details_country'] = Variable<String>(detailsCountry);
+    }
     if (!nullToAbsent || itadId != null) {
       map['itad_id'] = Variable<String>(itadId);
     }
@@ -837,6 +894,9 @@ class SteamGame extends DataClass implements Insertable<SteamGame> {
     }
     if (!nullToAbsent || historyFetchedAt != null) {
       map['history_fetched_at'] = Variable<DateTime>(historyFetchedAt);
+    }
+    if (!nullToAbsent || historyCountry != null) {
+      map['history_country'] = Variable<String>(historyCountry);
     }
     return map;
   }
@@ -891,6 +951,9 @@ class SteamGame extends DataClass implements Insertable<SteamGame> {
       detailsFetchedAt: detailsFetchedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(detailsFetchedAt),
+      detailsCountry: detailsCountry == null && nullToAbsent
+          ? const Value.absent()
+          : Value(detailsCountry),
       itadId: itadId == null && nullToAbsent
           ? const Value.absent()
           : Value(itadId),
@@ -904,6 +967,9 @@ class SteamGame extends DataClass implements Insertable<SteamGame> {
       historyFetchedAt: historyFetchedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(historyFetchedAt),
+      historyCountry: historyCountry == null && nullToAbsent
+          ? const Value.absent()
+          : Value(historyCountry),
     );
   }
 
@@ -939,6 +1005,7 @@ class SteamGame extends DataClass implements Insertable<SteamGame> {
       detailsFetchedAt: serializer.fromJson<DateTime?>(
         json['detailsFetchedAt'],
       ),
+      detailsCountry: serializer.fromJson<String?>(json['detailsCountry']),
       itadId: serializer.fromJson<String?>(json['itadId']),
       itadUnknown: serializer.fromJson<bool>(json['itadUnknown']),
       lowestEverCents: serializer.fromJson<int?>(json['lowestEverCents']),
@@ -946,6 +1013,7 @@ class SteamGame extends DataClass implements Insertable<SteamGame> {
       historyFetchedAt: serializer.fromJson<DateTime?>(
         json['historyFetchedAt'],
       ),
+      historyCountry: serializer.fromJson<String?>(json['historyCountry']),
     );
   }
   @override
@@ -974,11 +1042,13 @@ class SteamGame extends DataClass implements Insertable<SteamGame> {
       'lastDiscountPercent': serializer.toJson<int?>(lastDiscountPercent),
       'currency': serializer.toJson<String?>(currency),
       'detailsFetchedAt': serializer.toJson<DateTime?>(detailsFetchedAt),
+      'detailsCountry': serializer.toJson<String?>(detailsCountry),
       'itadId': serializer.toJson<String?>(itadId),
       'itadUnknown': serializer.toJson<bool>(itadUnknown),
       'lowestEverCents': serializer.toJson<int?>(lowestEverCents),
       'lowestEverAt': serializer.toJson<DateTime?>(lowestEverAt),
       'historyFetchedAt': serializer.toJson<DateTime?>(historyFetchedAt),
+      'historyCountry': serializer.toJson<String?>(historyCountry),
     };
   }
 
@@ -1005,11 +1075,13 @@ class SteamGame extends DataClass implements Insertable<SteamGame> {
     Value<int?> lastDiscountPercent = const Value.absent(),
     Value<String?> currency = const Value.absent(),
     Value<DateTime?> detailsFetchedAt = const Value.absent(),
+    Value<String?> detailsCountry = const Value.absent(),
     Value<String?> itadId = const Value.absent(),
     bool? itadUnknown,
     Value<int?> lowestEverCents = const Value.absent(),
     Value<DateTime?> lowestEverAt = const Value.absent(),
     Value<DateTime?> historyFetchedAt = const Value.absent(),
+    Value<String?> historyCountry = const Value.absent(),
   }) => SteamGame(
     appId: appId ?? this.appId,
     name: name ?? this.name,
@@ -1045,6 +1117,9 @@ class SteamGame extends DataClass implements Insertable<SteamGame> {
     detailsFetchedAt: detailsFetchedAt.present
         ? detailsFetchedAt.value
         : this.detailsFetchedAt,
+    detailsCountry: detailsCountry.present
+        ? detailsCountry.value
+        : this.detailsCountry,
     itadId: itadId.present ? itadId.value : this.itadId,
     itadUnknown: itadUnknown ?? this.itadUnknown,
     lowestEverCents: lowestEverCents.present
@@ -1054,6 +1129,9 @@ class SteamGame extends DataClass implements Insertable<SteamGame> {
     historyFetchedAt: historyFetchedAt.present
         ? historyFetchedAt.value
         : this.historyFetchedAt,
+    historyCountry: historyCountry.present
+        ? historyCountry.value
+        : this.historyCountry,
   );
   SteamGame copyWithCompanion(SteamGamesCompanion data) {
     return SteamGame(
@@ -1105,6 +1183,9 @@ class SteamGame extends DataClass implements Insertable<SteamGame> {
       detailsFetchedAt: data.detailsFetchedAt.present
           ? data.detailsFetchedAt.value
           : this.detailsFetchedAt,
+      detailsCountry: data.detailsCountry.present
+          ? data.detailsCountry.value
+          : this.detailsCountry,
       itadId: data.itadId.present ? data.itadId.value : this.itadId,
       itadUnknown: data.itadUnknown.present
           ? data.itadUnknown.value
@@ -1118,6 +1199,9 @@ class SteamGame extends DataClass implements Insertable<SteamGame> {
       historyFetchedAt: data.historyFetchedAt.present
           ? data.historyFetchedAt.value
           : this.historyFetchedAt,
+      historyCountry: data.historyCountry.present
+          ? data.historyCountry.value
+          : this.historyCountry,
     );
   }
 
@@ -1146,11 +1230,13 @@ class SteamGame extends DataClass implements Insertable<SteamGame> {
           ..write('lastDiscountPercent: $lastDiscountPercent, ')
           ..write('currency: $currency, ')
           ..write('detailsFetchedAt: $detailsFetchedAt, ')
+          ..write('detailsCountry: $detailsCountry, ')
           ..write('itadId: $itadId, ')
           ..write('itadUnknown: $itadUnknown, ')
           ..write('lowestEverCents: $lowestEverCents, ')
           ..write('lowestEverAt: $lowestEverAt, ')
-          ..write('historyFetchedAt: $historyFetchedAt')
+          ..write('historyFetchedAt: $historyFetchedAt, ')
+          ..write('historyCountry: $historyCountry')
           ..write(')'))
         .toString();
   }
@@ -1179,11 +1265,13 @@ class SteamGame extends DataClass implements Insertable<SteamGame> {
     lastDiscountPercent,
     currency,
     detailsFetchedAt,
+    detailsCountry,
     itadId,
     itadUnknown,
     lowestEverCents,
     lowestEverAt,
     historyFetchedAt,
+    historyCountry,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -1211,11 +1299,13 @@ class SteamGame extends DataClass implements Insertable<SteamGame> {
           other.lastDiscountPercent == this.lastDiscountPercent &&
           other.currency == this.currency &&
           other.detailsFetchedAt == this.detailsFetchedAt &&
+          other.detailsCountry == this.detailsCountry &&
           other.itadId == this.itadId &&
           other.itadUnknown == this.itadUnknown &&
           other.lowestEverCents == this.lowestEverCents &&
           other.lowestEverAt == this.lowestEverAt &&
-          other.historyFetchedAt == this.historyFetchedAt);
+          other.historyFetchedAt == this.historyFetchedAt &&
+          other.historyCountry == this.historyCountry);
 }
 
 class SteamGamesCompanion extends UpdateCompanion<SteamGame> {
@@ -1241,11 +1331,13 @@ class SteamGamesCompanion extends UpdateCompanion<SteamGame> {
   final Value<int?> lastDiscountPercent;
   final Value<String?> currency;
   final Value<DateTime?> detailsFetchedAt;
+  final Value<String?> detailsCountry;
   final Value<String?> itadId;
   final Value<bool> itadUnknown;
   final Value<int?> lowestEverCents;
   final Value<DateTime?> lowestEverAt;
   final Value<DateTime?> historyFetchedAt;
+  final Value<String?> historyCountry;
   const SteamGamesCompanion({
     this.appId = const Value.absent(),
     this.name = const Value.absent(),
@@ -1269,11 +1361,13 @@ class SteamGamesCompanion extends UpdateCompanion<SteamGame> {
     this.lastDiscountPercent = const Value.absent(),
     this.currency = const Value.absent(),
     this.detailsFetchedAt = const Value.absent(),
+    this.detailsCountry = const Value.absent(),
     this.itadId = const Value.absent(),
     this.itadUnknown = const Value.absent(),
     this.lowestEverCents = const Value.absent(),
     this.lowestEverAt = const Value.absent(),
     this.historyFetchedAt = const Value.absent(),
+    this.historyCountry = const Value.absent(),
   });
   SteamGamesCompanion.insert({
     this.appId = const Value.absent(),
@@ -1298,11 +1392,13 @@ class SteamGamesCompanion extends UpdateCompanion<SteamGame> {
     this.lastDiscountPercent = const Value.absent(),
     this.currency = const Value.absent(),
     this.detailsFetchedAt = const Value.absent(),
+    this.detailsCountry = const Value.absent(),
     this.itadId = const Value.absent(),
     this.itadUnknown = const Value.absent(),
     this.lowestEverCents = const Value.absent(),
     this.lowestEverAt = const Value.absent(),
     this.historyFetchedAt = const Value.absent(),
+    this.historyCountry = const Value.absent(),
   }) : name = Value(name);
   static Insertable<SteamGame> custom({
     Expression<int>? appId,
@@ -1327,11 +1423,13 @@ class SteamGamesCompanion extends UpdateCompanion<SteamGame> {
     Expression<int>? lastDiscountPercent,
     Expression<String>? currency,
     Expression<DateTime>? detailsFetchedAt,
+    Expression<String>? detailsCountry,
     Expression<String>? itadId,
     Expression<bool>? itadUnknown,
     Expression<int>? lowestEverCents,
     Expression<DateTime>? lowestEverAt,
     Expression<DateTime>? historyFetchedAt,
+    Expression<String>? historyCountry,
   }) {
     return RawValuesInsertable({
       if (appId != null) 'app_id': appId,
@@ -1357,11 +1455,13 @@ class SteamGamesCompanion extends UpdateCompanion<SteamGame> {
         'last_discount_percent': lastDiscountPercent,
       if (currency != null) 'currency': currency,
       if (detailsFetchedAt != null) 'details_fetched_at': detailsFetchedAt,
+      if (detailsCountry != null) 'details_country': detailsCountry,
       if (itadId != null) 'itad_id': itadId,
       if (itadUnknown != null) 'itad_unknown': itadUnknown,
       if (lowestEverCents != null) 'lowest_ever_cents': lowestEverCents,
       if (lowestEverAt != null) 'lowest_ever_at': lowestEverAt,
       if (historyFetchedAt != null) 'history_fetched_at': historyFetchedAt,
+      if (historyCountry != null) 'history_country': historyCountry,
     });
   }
 
@@ -1388,11 +1488,13 @@ class SteamGamesCompanion extends UpdateCompanion<SteamGame> {
     Value<int?>? lastDiscountPercent,
     Value<String?>? currency,
     Value<DateTime?>? detailsFetchedAt,
+    Value<String?>? detailsCountry,
     Value<String?>? itadId,
     Value<bool>? itadUnknown,
     Value<int?>? lowestEverCents,
     Value<DateTime?>? lowestEverAt,
     Value<DateTime?>? historyFetchedAt,
+    Value<String?>? historyCountry,
   }) {
     return SteamGamesCompanion(
       appId: appId ?? this.appId,
@@ -1417,11 +1519,13 @@ class SteamGamesCompanion extends UpdateCompanion<SteamGame> {
       lastDiscountPercent: lastDiscountPercent ?? this.lastDiscountPercent,
       currency: currency ?? this.currency,
       detailsFetchedAt: detailsFetchedAt ?? this.detailsFetchedAt,
+      detailsCountry: detailsCountry ?? this.detailsCountry,
       itadId: itadId ?? this.itadId,
       itadUnknown: itadUnknown ?? this.itadUnknown,
       lowestEverCents: lowestEverCents ?? this.lowestEverCents,
       lowestEverAt: lowestEverAt ?? this.lowestEverAt,
       historyFetchedAt: historyFetchedAt ?? this.historyFetchedAt,
+      historyCountry: historyCountry ?? this.historyCountry,
     );
   }
 
@@ -1494,6 +1598,9 @@ class SteamGamesCompanion extends UpdateCompanion<SteamGame> {
     if (detailsFetchedAt.present) {
       map['details_fetched_at'] = Variable<DateTime>(detailsFetchedAt.value);
     }
+    if (detailsCountry.present) {
+      map['details_country'] = Variable<String>(detailsCountry.value);
+    }
     if (itadId.present) {
       map['itad_id'] = Variable<String>(itadId.value);
     }
@@ -1508,6 +1615,9 @@ class SteamGamesCompanion extends UpdateCompanion<SteamGame> {
     }
     if (historyFetchedAt.present) {
       map['history_fetched_at'] = Variable<DateTime>(historyFetchedAt.value);
+    }
+    if (historyCountry.present) {
+      map['history_country'] = Variable<String>(historyCountry.value);
     }
     return map;
   }
@@ -1537,11 +1647,13 @@ class SteamGamesCompanion extends UpdateCompanion<SteamGame> {
           ..write('lastDiscountPercent: $lastDiscountPercent, ')
           ..write('currency: $currency, ')
           ..write('detailsFetchedAt: $detailsFetchedAt, ')
+          ..write('detailsCountry: $detailsCountry, ')
           ..write('itadId: $itadId, ')
           ..write('itadUnknown: $itadUnknown, ')
           ..write('lowestEverCents: $lowestEverCents, ')
           ..write('lowestEverAt: $lowestEverAt, ')
-          ..write('historyFetchedAt: $historyFetchedAt')
+          ..write('historyFetchedAt: $historyFetchedAt, ')
+          ..write('historyCountry: $historyCountry')
           ..write(')'))
         .toString();
   }
@@ -3829,9 +3941,10 @@ class Cs2MarketEntry extends DataClass implements Insertable<Cs2MarketEntry> {
   final String marketHashName;
 
   /// What the user says they paid (or otherwise wants gain/loss measured
-  /// from) for this one copy — a manual figure, never inferred from a
-  /// market reading, since the market price when a copy was added and its
-  /// actual cost are frequently different numbers. Null means no baseline
+  /// from) for this one copy — entered manually or read from its exact
+  /// Steam Market purchase, never inferred from a market reading, since
+  /// the market price when a copy was added and its actual cost are
+  /// frequently different numbers. Null means no baseline
   /// has been set for this copy, in which case its chart has nothing to
   /// compare against and only shows raw price.
   final int? startingPriceCents;
@@ -4101,11 +4214,13 @@ typedef $$SteamGamesTableCreateCompanionBuilder =
       Value<int?> lastDiscountPercent,
       Value<String?> currency,
       Value<DateTime?> detailsFetchedAt,
+      Value<String?> detailsCountry,
       Value<String?> itadId,
       Value<bool> itadUnknown,
       Value<int?> lowestEverCents,
       Value<DateTime?> lowestEverAt,
       Value<DateTime?> historyFetchedAt,
+      Value<String?> historyCountry,
     });
 typedef $$SteamGamesTableUpdateCompanionBuilder =
     SteamGamesCompanion Function({
@@ -4131,11 +4246,13 @@ typedef $$SteamGamesTableUpdateCompanionBuilder =
       Value<int?> lastDiscountPercent,
       Value<String?> currency,
       Value<DateTime?> detailsFetchedAt,
+      Value<String?> detailsCountry,
       Value<String?> itadId,
       Value<bool> itadUnknown,
       Value<int?> lowestEverCents,
       Value<DateTime?> lowestEverAt,
       Value<DateTime?> historyFetchedAt,
+      Value<String?> historyCountry,
     });
 
 class $$SteamGamesTableFilterComposer
@@ -4257,6 +4374,11 @@ class $$SteamGamesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get detailsCountry => $composableBuilder(
+    column: $table.detailsCountry,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get itadId => $composableBuilder(
     column: $table.itadId,
     builder: (column) => ColumnFilters(column),
@@ -4279,6 +4401,11 @@ class $$SteamGamesTableFilterComposer
 
   ColumnFilters<DateTime> get historyFetchedAt => $composableBuilder(
     column: $table.historyFetchedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get historyCountry => $composableBuilder(
+    column: $table.historyCountry,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4402,6 +4529,11 @@ class $$SteamGamesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get detailsCountry => $composableBuilder(
+    column: $table.detailsCountry,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get itadId => $composableBuilder(
     column: $table.itadId,
     builder: (column) => ColumnOrderings(column),
@@ -4424,6 +4556,11 @@ class $$SteamGamesTableOrderingComposer
 
   ColumnOrderings<DateTime> get historyFetchedAt => $composableBuilder(
     column: $table.historyFetchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get historyCountry => $composableBuilder(
+    column: $table.historyCountry,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -4529,6 +4666,11 @@ class $$SteamGamesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get detailsCountry => $composableBuilder(
+    column: $table.detailsCountry,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get itadId =>
       $composableBuilder(column: $table.itadId, builder: (column) => column);
 
@@ -4549,6 +4691,11 @@ class $$SteamGamesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get historyFetchedAt => $composableBuilder(
     column: $table.historyFetchedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get historyCountry => $composableBuilder(
+    column: $table.historyCountry,
     builder: (column) => column,
   );
 }
@@ -4606,11 +4753,13 @@ class $$SteamGamesTableTableManager
                 Value<int?> lastDiscountPercent = const Value.absent(),
                 Value<String?> currency = const Value.absent(),
                 Value<DateTime?> detailsFetchedAt = const Value.absent(),
+                Value<String?> detailsCountry = const Value.absent(),
                 Value<String?> itadId = const Value.absent(),
                 Value<bool> itadUnknown = const Value.absent(),
                 Value<int?> lowestEverCents = const Value.absent(),
                 Value<DateTime?> lowestEverAt = const Value.absent(),
                 Value<DateTime?> historyFetchedAt = const Value.absent(),
+                Value<String?> historyCountry = const Value.absent(),
               }) => SteamGamesCompanion(
                 appId: appId,
                 name: name,
@@ -4634,11 +4783,13 @@ class $$SteamGamesTableTableManager
                 lastDiscountPercent: lastDiscountPercent,
                 currency: currency,
                 detailsFetchedAt: detailsFetchedAt,
+                detailsCountry: detailsCountry,
                 itadId: itadId,
                 itadUnknown: itadUnknown,
                 lowestEverCents: lowestEverCents,
                 lowestEverAt: lowestEverAt,
                 historyFetchedAt: historyFetchedAt,
+                historyCountry: historyCountry,
               ),
           createCompanionCallback:
               ({
@@ -4664,11 +4815,13 @@ class $$SteamGamesTableTableManager
                 Value<int?> lastDiscountPercent = const Value.absent(),
                 Value<String?> currency = const Value.absent(),
                 Value<DateTime?> detailsFetchedAt = const Value.absent(),
+                Value<String?> detailsCountry = const Value.absent(),
                 Value<String?> itadId = const Value.absent(),
                 Value<bool> itadUnknown = const Value.absent(),
                 Value<int?> lowestEverCents = const Value.absent(),
                 Value<DateTime?> lowestEverAt = const Value.absent(),
                 Value<DateTime?> historyFetchedAt = const Value.absent(),
+                Value<String?> historyCountry = const Value.absent(),
               }) => SteamGamesCompanion.insert(
                 appId: appId,
                 name: name,
@@ -4692,11 +4845,13 @@ class $$SteamGamesTableTableManager
                 lastDiscountPercent: lastDiscountPercent,
                 currency: currency,
                 detailsFetchedAt: detailsFetchedAt,
+                detailsCountry: detailsCountry,
                 itadId: itadId,
                 itadUnknown: itadUnknown,
                 lowestEverCents: lowestEverCents,
                 lowestEverAt: lowestEverAt,
                 historyFetchedAt: historyFetchedAt,
+                historyCountry: historyCountry,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

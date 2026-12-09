@@ -10,6 +10,7 @@ import '../finance_repository.dart';
 import '../finance_scope.dart';
 import '../fx_service.dart';
 import '../logic/holding_value.dart';
+import '../../settings/settings_scope.dart';
 import '../logic/money.dart';
 import '../logic/portfolio_stats.dart';
 import '../stock_service.dart';
@@ -369,7 +370,7 @@ class _StocksTabState extends State<StocksTab> {
             asOfLabel: _asOfLabel(context, asOf, refreshing: _refreshing),
             foreignWarning: holdings.any((h) => h.missingFxRate),
             dividendsLabel: t.financeStocksDividendsButton(
-              formatCents(_thisYear(dividends)),
+              context.financeMoney.formatCents(_thisYear(dividends)),
             ),
             refreshing: _refreshing,
             onDividends: () => showFinanceDialog<void>(
@@ -830,6 +831,7 @@ class _DividendEditor extends StatefulWidget {
 }
 
 class _DividendEditorState extends State<_DividendEditor> {
+  late final _money = context.financeMoney;
   final _amount = TextEditingController();
   final _note = TextEditingController();
   DateTime _date = DateTime.now();
@@ -844,7 +846,7 @@ class _DividendEditorState extends State<_DividendEditor> {
   }
 
   Future<void> _save() async {
-    final cents = parseToCents(_amount.text);
+    final cents = _money.parseInput(_amount.text);
     if (cents == null || cents <= 0) {
       setState(() => _invalid = true);
       return;
@@ -872,7 +874,7 @@ class _DividendEditorState extends State<_DividendEditor> {
           controller: _amount,
           autofocus: true,
           hint: '0,00',
-          prefix: '€ ',
+          prefix: '${_money.symbol} ',
           number: true,
         ),
         const SizedBox(height: 12),
@@ -925,8 +927,8 @@ class _DividendHistory extends StatelessWidget {
             L
                 .of(context)
                 .financeStocksDividendTotals(
-                  formatCents(_thisYear(dividends)),
-                  formatCents(total),
+                  context.financeMoney.formatCents(_thisYear(dividends)),
+                  context.financeMoney.formatCents(total),
                 ),
             style: TextStyle(color: luma.textSecondary, fontSize: 13),
           ),
@@ -960,7 +962,7 @@ class _DividendHistory extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            formatCents(d.amountCents),
+                            context.financeMoney.formatCents(d.amountCents),
                             style: TextStyle(
                               color: luma.success,
                               fontWeight: FontWeight.w600,

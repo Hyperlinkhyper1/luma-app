@@ -135,6 +135,7 @@ class _SteamDashboardTileState extends State<_SteamDashboardTile> {
               .where(
                 (game) => widget.appId == null || game.appId == widget.appId,
               )
+              .map(repository.currentStorePrices)
               .toList();
           return _frame(
             [

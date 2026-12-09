@@ -123,12 +123,16 @@ class AiUsageRepository extends ChangeNotifier {
           final input = prompt - cached;
           final output = count('outputTokens');
           final remainder = count('totalTokens') - prompt;
-          final provider = switch (call['upstream']) {
+          final upstream = call['upstream'];
+          final provider = switch (upstream) {
             'Google AI Studio' => 'google',
             'OpenRouter' => 'openrouter',
             'Mistral' => 'mistral',
             _ => 'backend',
           };
+          final servingProvider = provider == 'openrouter'
+              ? call['provider']
+              : upstream;
           await _db
               .into(_db.aiUsageTurns)
               .insert(
@@ -150,6 +154,9 @@ class AiUsageRepository extends ChangeNotifier {
                   project: Value(call['feature'] as String?),
                   reportedCost: Value((call['costUsd'] as num?)?.toDouble()),
                   deviceId: Value(deviceId),
+                  servingProvider: Value(
+                    servingProvider is String ? servingProvider : null,
+                  ),
                 ),
               );
           changed = true;
@@ -392,6 +399,7 @@ class AiUsageRepository extends ChangeNotifier {
               project: Value(feature),
               source: AiUsageSource.luma,
               reportedCost: Value(usage.reportedCost),
+              servingProvider: Value(usage.servingProvider),
             ),
           );
     } catch (error) {
@@ -460,9 +468,9 @@ class AiUsageRepository extends ChangeNotifier {
   }
 
   /// Reads every turn from [start] on (all of them when null), optionally
-  /// narrowed to one [source], and aggregates them into the dashboard
-  /// snapshot, all on a short-lived worker isolate. Only the small summary
-  /// crosses back, so even an all-time range never stalls a frame.
+  /// narrowed to one [source] if it has usage in the range. The worker
+  /// returns only the summary and available sources, so even an all-time
+  /// range never stalls a frame.
   Future<AiUsageDashboardSnapshot> loadDashboard(
     DateTime? start, {
     AiUsageSource? source,
@@ -493,20 +501,12 @@ class _DashboardJob {
     final book = OpenRouterPriceBook.instance;
     if (!identical(book.prices, openRouterPrices)) book.adopt(openRouterPrices);
     final start = startUtc;
-    final only = source;
     final query = db.select(db.aiUsageTurns)
       ..orderBy([(t) => OrderingTerm.asc(t.timestamp)]);
-    if (start != null || only != null) {
-      query.where((t) {
-        Expression<bool> condition = const Constant(true);
-        if (start != null) {
-          condition = condition & t.timestamp.isBiggerOrEqualValue(start);
-        }
-        if (only != null) condition = condition & t.source.equalsValue(only);
-        return condition;
-      });
+    if (start != null) {
+      query.where((t) => t.timestamp.isBiggerOrEqualValue(start));
     }
-    return AiUsageDashboardSnapshot.fromTurns(await query.get());
+    return AiUsageDashboardSnapshot.fromTurns(await query.get(), source: source);
   }
 }
 

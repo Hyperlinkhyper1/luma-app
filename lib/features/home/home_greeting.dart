@@ -7,7 +7,6 @@ import '../../finance/data/database.dart';
 import '../../finance/finance_scope.dart';
 import '../../finance/logic/finance_logic.dart';
 import '../../finance/logic/holding_value.dart';
-import '../../finance/logic/money.dart';
 import '../../l10n/app_localizations.dart';
 import '../plugins/installed/steam_tools/cs2_market_scope.dart';
 import '../../settings/settings_scope.dart';
@@ -113,7 +112,7 @@ class _HomeGreetingState extends State<HomeGreeting> {
                 false;
             return _card(
               _label(context, metric),
-              hide ? '••••••' : formatCents(value),
+              hide ? '••••••' : context.financeMoney.formatCents(value),
             );
           },
         ),

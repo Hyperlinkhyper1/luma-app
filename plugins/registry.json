@@ -1398,6 +1398,97 @@
       }
     },
     {
+      "id": "lan-games",
+      "name": "LAN Games",
+      "description": "Play Four in a Row and Battleship against your other devices on the same network and the same account. Games travel only over your local network — nothing goes through the luma server. Sign in under Settings, Sync and account, to use it.",
+      "icon": "sports_esports",
+      "category": "Games",
+      "tags": ["Games", "Multiplayer"],
+      "free": true,
+      "requiresAccount": true,
+      "version": "1.0.0",
+      "i18n": {
+        "nl": {
+          "name": "LAN-spellen",
+          "description": "Speel Vier op een rij en Zeeslag tegen je andere apparaten op hetzelfde netwerk en met hetzelfde account. Spellen gaan alleen over je lokale netwerk — er gaat niets via de luma-server. Log in onder Instellingen, Sync en account om het te gebruiken."
+        },
+        "fr": {
+          "name": "Jeux LAN",
+          "description": "Jouez à Puissance 4 et à Bataille navale contre vos autres appareils, sur le même réseau et le même compte. Les parties ne transitent que sur votre réseau local — rien ne passe par le serveur luma. Connectez-vous dans Paramètres, Synchronisation et compte pour l'utiliser."
+        },
+        "es": {
+          "name": "Juegos LAN",
+          "description": "Juega a Cuatro en raya y Hundir la flota contra tus otros dispositivos en la misma red y la misma cuenta. Las partidas viajan solo por tu red local: nada pasa por el servidor de luma. Inicia sesión en Ajustes, Sincronización y cuenta para usarlo."
+        },
+        "zh": {
+          "name": "局域网游戏",
+          "description": "与同一网络、同一账号下的其他设备对弈四子棋和海战棋。游戏只通过本地网络传输，不经过 luma 服务器。请在「设置 → 同步与账号」中登录后使用。"
+        }
+      }
+    },
+    {
+      "id": "music-player",
+      "name": "Music Player",
+      "description": "Play the music already on your device. Scans your Music folder (and any folder you add) on Windows, or the device's audio library on Android, and plays MP3, FLAC, M4A, WAV, AAC, Ogg and Opus files with playlists, shuffle and repeat. Playback keeps going when you leave the page, with a mini-player in the corner of every page.",
+      "icon": "library_music",
+      "category": "Utility",
+      "tags": [
+        "Utility",
+        "Media"
+      ],
+      "free": true,
+      "version": "1.0.0",
+      "i18n": {
+        "nl": {
+          "name": "Muziekspeler",
+          "description": "Speel de muziek die al op je apparaat staat. Scant je muziekmap (en elke map die je toevoegt) op Windows, of de audiobibliotheek van het apparaat op Android, en speelt MP3, FLAC, M4A, WAV, AAC, Ogg- en Opus-bestanden met afspeellijsten, willekeurig en herhalen. Het afspelen gaat door als je de pagina verlaat, met een mini-speler onderaan elke pagina."
+        },
+        "fr": {
+          "name": "Lecteur de musique",
+          "description": "Écoutez la musique déjà présente sur votre appareil. Analyse votre dossier Musique (et tout dossier ajouté) sous Windows, ou la bibliothèque audio de l'appareil sous Android, et lit les fichiers MP3, FLAC, M4A, WAV, AAC, Ogg et Opus avec listes de lecture, aléatoire et répétition. La lecture continue lorsque vous quittez la page, avec un mini-lecteur au bas de chaque page."
+        },
+        "es": {
+          "name": "Reproductor de música",
+          "description": "Reproduce la música que ya está en tu dispositivo. Escanea tu carpeta de música (y cualquier carpeta que añadas) en Windows, o la biblioteca de audio del dispositivo en Android, y reproduce archivos MP3, FLAC, M4A, WAV, AAC, Ogg y Opus con listas de reproducción, aleatorio y repetir. La reproducción continúa cuando sales de la página, con un mini reproductor al pie de cada página."
+        },
+        "zh": {
+          "name": "音乐播放器",
+          "description": "播放设备上已有的音乐。在 Windows 上扫描你的音乐文件夹（以及你添加的任何文件夹），在 Android 上读取设备的音频库，可播放 MP3、FLAC、M4A、WAV、AAC、Ogg 和 Opus 文件，支持播放列表、随机播放和循环。离开页面后音乐会继续播放，每个页面底部都有迷你播放器。"
+        }
+      }
+    },
+    {
+      "id": "emergency-info-card",
+      "name": "Emergency info card",
+      "description": "Keep your allergies, blood type, medical notes and emergency contacts on your Android phone. Turn on lock screen access to make the card readable without unlocking.",
+      "icon": "health_and_safety",
+      "category": "Utility",
+      "tags": [
+        "Utility",
+        "Wellness"
+      ],
+      "free": true,
+      "version": "1.0.0",
+      "i18n": {
+        "nl": {
+          "name": "Medische noodkaart",
+          "description": "Bewaar je allergieën, bloedgroep, medische notities en noodcontacten op je Android-telefoon. Schakel toegang via het vergrendelscherm in om de kaart te lezen zonder de telefoon te ontgrendelen."
+        },
+        "fr": {
+          "name": "Fiche d’urgence",
+          "description": "Gardez vos allergies, votre groupe sanguin, vos notes médicales et vos contacts d’urgence sur votre téléphone Android. Activez l’accès depuis l’écran de verrouillage pour consulter la fiche sans déverrouiller le téléphone."
+        },
+        "es": {
+          "name": "Ficha de emergencia",
+          "description": "Guarda tus alergias, grupo sanguíneo, notas médicas y contactos de emergencia en tu teléfono Android. Activa el acceso desde la pantalla de bloqueo para consultar la ficha sin desbloquearlo."
+        },
+        "zh": {
+          "name": "紧急信息卡",
+          "description": "在 Android 手机上保存过敏信息、血型、医疗备注和紧急联系人。开启锁屏访问后，无需解锁即可查看信息卡。"
+        }
+      }
+    },
+    {
       "id": "plant-care",
       "name": "Plant Care",
       "description": "Identify plants from garden-centre tags and track when they may need watering.",

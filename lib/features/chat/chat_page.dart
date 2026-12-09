@@ -50,6 +50,7 @@ import 'routines/assistant_routines_api.dart';
 import 'routines/assistant_routines_view.dart';
 import 'widgets/assistant_effort_menu.dart';
 import 'widgets/assistant_icons.dart';
+import 'widgets/assistant_introduction_dialog.dart';
 import 'widgets/assistant_model_selector.dart';
 import 'voice/transcribe_api.dart';
 import 'voice/voice_input.dart';
@@ -482,9 +483,14 @@ class _ChatLayout extends StatefulWidget {
 }
 
 class _ChatLayoutState extends State<_ChatLayout> {
+  static const _introductionMessageLimit = 5;
+
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   final _homeText = TextEditingController();
   final _homeFocus = FocusNode();
+  late final _introductionEligibility = ChatScope.of(
+    context,
+  ).watchHasFewerUserMessages(_introductionMessageLimit);
   bool _sidebarOpen = true;
   bool _detailsOpen = false;
   String _view = 'chat';
@@ -938,6 +944,8 @@ class _ChatLayoutState extends State<_ChatLayout> {
                           syncService: widget.syncService,
                           composer: composer,
                           pinComposer: !wide,
+                          introductionEligibility: _introductionEligibility,
+                          controller: widget.controller,
                           onSuggestion: (prompt) {
                             _homeText.value = TextEditingValue(
                               text: prompt,
@@ -1943,12 +1951,16 @@ class _HomeView extends StatelessWidget {
     required this.syncService,
     required this.composer,
     required this.onSuggestion,
+    required this.introductionEligibility,
+    required this.controller,
     this.pinComposer = false,
   });
 
   final SyncService syncService;
   final Widget composer;
   final ValueChanged<String> onSuggestion;
+  final Stream<bool> introductionEligibility;
+  final ChatController controller;
 
   /// Phones keep the composer docked at the bottom, within thumb reach and
   /// right above the keyboard, with the greeting and chips above it.
@@ -1959,6 +1971,7 @@ class _HomeView extends StatelessWidget {
     final luma = context.luma;
     final t = L.of(context);
     final name = _displayName(context, syncService);
+    final memory = AssistantMemoryScope.maybeOf(context);
     final suggestions = [
       (
         Icons.extension_rounded,
@@ -1981,11 +1994,12 @@ class _HomeView extends StatelessWidget {
         t.assistantSuggestNotePrompt,
       ),
     ];
-    final chips = Wrap(
+    Widget suggestionChips([Widget? introduction]) => Wrap(
       alignment: WrapAlignment.center,
       spacing: 8,
       runSpacing: 8,
       children: [
+        ?introduction,
         for (final (icon, label, prompt) in suggestions)
           _SuggestionChip(
             icon: icon,
@@ -1994,6 +2008,52 @@ class _HomeView extends StatelessWidget {
           ),
       ],
     );
+    final chips =
+        memory == null ||
+            !memory.memoryEnabled ||
+            memory.introductionCompleted ||
+            controller.isSending
+        ? suggestionChips()
+        : StreamBuilder<bool>(
+            stream: introductionEligibility,
+            builder: (context, usage) => FutureBuilder<void>(
+              future: memory.ready,
+              builder: (context, ready) {
+                if (usage.data != true ||
+                    ready.connectionState != ConnectionState.done ||
+                    !memory.memoryEnabled ||
+                    memory.introductionCompleted) {
+                  return suggestionChips();
+                }
+                return suggestionChips(
+                  ActionChip(
+                    avatar: Icon(
+                      Icons.waving_hand_outlined,
+                      size: 16,
+                      color: luma.accent,
+                    ),
+                    label: Text(t.assistantIntroductionTitle),
+                    backgroundColor: luma.accentSubtle,
+                    side: BorderSide(color: luma.border),
+                    onPressed: () {
+                      final locale = Localizations.localeOf(context);
+                      showDialog<void>(
+                        context: context,
+                        barrierDismissible: false,
+                        builder: (_) => AssistantIntroductionDialog(
+                          memory: memory,
+                          loadQuestions: () =>
+                              controller.loadIntroductionQuestions(
+                                locale.toLanguageTag(),
+                              ),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+          );
 
     final page = LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="emergency_info_notification_text">Tik om de medische noodgegevens te bekijken</string>
+    <string name="emergency_info_channel_description">Toont een snelkoppeling naar je medische noodkaart op het vergrendelscherm.</string>
+    <string name="emergency_info_allergies">Allergieën</string>
+    <string name="emergency_info_blood_type">Bloedgroep</string>
+    <string name="emergency_info_medical_notes">Medische notities</string>
+    <string name="emergency_info_contacts">Contactpersonen bij noodgevallen</string>
+    <string name="emergency_info_close">Sluiten</string>
+</resources>

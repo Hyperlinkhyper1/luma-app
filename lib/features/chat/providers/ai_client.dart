@@ -77,6 +77,7 @@ class AiTokenUsage {
     this.cacheWriteTokens = 0,
     this.requests = 1,
     this.reportedCost,
+    this.servingProvider,
   });
 
   /// The model that actually answered — the provider's own `model` field
@@ -94,6 +95,9 @@ class AiTokenUsage {
   /// Null when no complete cost was reported for this reply.
   final double? reportedCost;
 
+  /// The host that ran the request, if reported and shared by every tool hop.
+  final String? servingProvider;
+
   int get totalTokens =>
       inputTokens + outputTokens + cacheReadTokens + cacheWriteTokens;
 
@@ -109,6 +113,9 @@ class AiTokenUsage {
     reportedCost: reportedCost == null || other.reportedCost == null
         ? null
         : reportedCost! + other.reportedCost!,
+    servingProvider: servingProvider == other.servingProvider
+        ? servingProvider
+        : null,
   );
 }
 

@@ -8,7 +8,6 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/luma_theme.dart';
 import '../../finance/finance_scope.dart';
 import '../../finance/logic/finance_logic.dart';
-import '../../finance/logic/money.dart';
 import '../../settings/ai_features.dart';
 import '../../settings/settings_scope.dart';
 import '../notes/notes_repository.dart';
@@ -1359,7 +1358,9 @@ class _FinanceTile extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                hide ? '••••••' : formatCents(balances.mainCents),
+                hide
+                    ? '••••••'
+                    : context.financeMoney.formatCents(balances.mainCents),
                 style: TextStyle(
                   fontSize: 30,
                   fontWeight: FontWeight.w900,
@@ -1370,12 +1371,18 @@ class _FinanceTile extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 t.homeInPotsAmount(
-                  hide ? '••••••' : formatCents(balances.potsTotalCents),
+                  hide
+                      ? '••••••'
+                      : context.financeMoney.formatCents(
+                          balances.potsTotalCents,
+                        ),
                 ),
               ),
               Text(
                 t.homeTotalCashAmount(
-                  hide ? '••••••' : formatCents(balances.totalCents),
+                  hide
+                      ? '••••••'
+                      : context.financeMoney.formatCents(balances.totalCents),
                 ),
               ),
             ],

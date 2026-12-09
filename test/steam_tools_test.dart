@@ -1,10 +1,18 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:luma/features/plugins/installed/steam_tools/data/steam_database.dart';
+import 'package:luma/features/plugins/installed/steam_tools/steam_api.dart';
 import 'package:luma/features/plugins/installed/steam_tools/steam_models.dart';
 import 'package:luma/features/plugins/installed/steam_tools/steam_price_history.dart';
 import 'package:luma/features/plugins/installed/steam_tools/steam_repository.dart';
 import 'package:luma/features/plugins/installed/steam_tools/steam_requirements.dart';
+import 'package:luma/settings/pricing_currency.dart';
+import 'package:luma/settings/settings_controller.dart';
 import 'package:luma/storage/storage_guard.dart';
 import 'package:luma/sync/sync_service.dart';
 
@@ -234,13 +242,16 @@ void main() {
     });
 
     test('ranges are ordered longest first, as the selector shows them', () {
+      expect(SteamPriceRange.values.map((r) => r.label).toList(), [
+        '5Y',
+        '1Y',
+        '6M',
+        '1M',
+        '1W',
+        '1D',
+      ]);
       expect(
-        SteamPriceRange.values.map((r) => r.label).toList(),
-        ['5Y', '1Y', '6M', '1M', '1W', '1D'],
-      );
-      expect(
-        SteamPriceRange.values.first.span >
-            SteamPriceRange.values.last.span,
+        SteamPriceRange.values.first.span > SteamPriceRange.values.last.span,
         isTrue,
       );
     });
@@ -345,6 +356,64 @@ void main() {
     tearDown(() async {
       await db.close();
     });
+
+    test(
+      'a selected currency refreshes a fresh cache from another market',
+      () async {
+        const appId = 367520;
+        final settings = await SettingsController.load();
+        settings.setPricingCurrency(PricingCurrency.eur);
+        addTearDown(settings.dispose);
+        final regions = <String?>[];
+        final repository = SteamRepository(
+          db,
+          settings: settings,
+          api: SteamApi(
+            client: MockClient((request) async {
+              regions.add(request.url.queryParameters['cc']);
+              return http.Response(
+                jsonEncode({
+                  '$appId': {
+                    'success': true,
+                    'data': {
+                      'name': 'Hollow Knight',
+                      'price_overview': {
+                        'currency': 'EUR',
+                        'initial': 1499,
+                        'final': 749,
+                        'discount_percent': 50,
+                      },
+                    },
+                  },
+                }),
+                200,
+              );
+            }),
+          ),
+        );
+        addTearDown(repository.dispose);
+        await db.addTrackedGame(appId: appId, name: 'Hollow Knight');
+        await db
+            .update(db.steamGames)
+            .write(
+              SteamGamesCompanion(
+                currency: const Value('USD'),
+                lastPriceCents: const Value(999),
+                detailsFetchedAt: Value(DateTime.now()),
+                detailsCountry: const Value('us'),
+              ),
+            );
+
+        final old = (await db.watchTrackedGames().first).single;
+        expect(repository.currentStorePrices(old).lastPriceCents, isNull);
+        await repository.ensureDetails(appId);
+        await repository.ensureDetails(appId);
+        final updated = (await db.watchTrackedGames().first).single;
+        expect(regions, ['nl']);
+        expect(repository.currentStorePrices(updated).lastPriceCents, 749);
+        expect(updated.currency, 'EUR');
+      },
+    );
 
     test('adding a searched game does not require ownership', () async {
       await db.addTrackedGame(appId: 367520, name: 'Hollow Knight');

@@ -377,6 +377,47 @@ void main() {
   });
 
   testWidgets(
+    'Shift+Enter keeps the new line visible in a long composer draft',
+    (tester) async {
+      final sent = <String>[];
+      await tester.pumpWidget(
+        _host(
+          ChatInputBar(
+            onSend: sent.add,
+            sending: false,
+            enabled: true,
+            caption: '',
+            modelSelector: const SizedBox(),
+          ),
+        ),
+      );
+
+      final field = find.byType(TextField);
+      final draft = List.filled(
+        tester.widget<TextField>(field).maxLines!,
+        'line',
+      ).join('\n');
+      await tester.enterText(field, draft);
+      await tester.pumpAndSettle();
+      final scroll = tester
+          .state<ScrollableState>(
+            find.descendant(of: field, matching: find.byType(Scrollable)),
+          )
+          .position;
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<TextField>(field).controller!.text, '$draft\n');
+      expect(sent, isEmpty);
+      expect(scroll.maxScrollExtent, greaterThan(0));
+      expect(scroll.pixels, closeTo(scroll.maxScrollExtent, 0.1));
+    },
+  );
+
+  testWidgets(
     'desktop text-input actions leave sending to the keyboard shortcut',
     (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;

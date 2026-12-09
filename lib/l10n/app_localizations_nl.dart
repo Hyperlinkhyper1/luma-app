@@ -2132,6 +2132,43 @@ class LNl extends L {
   String get assistantSuggestPlugin => 'Plugin zoeken';
 
   @override
+  String get assistantIntroductionTitle => 'Leer je kennen';
+
+  @override
+  String get assistantIntroductionMemoryTitle => 'Kennismaking';
+
+  @override
+  String get assistantIntroductionMemoryNotice =>
+      'Luma bewaart elk antwoord in het Assistent-geheugen voor toekomstige gesprekken.';
+
+  @override
+  String get assistantIntroductionMemoryOff =>
+      'Zet het Assistent-geheugen aan in Instellingen om verder te gaan.';
+
+  @override
+  String get assistantIntroductionLoading => 'Je vragen worden voorbereid…';
+
+  @override
+  String get assistantIntroductionLoadFailed =>
+      'De Assistent kon de vragen niet voorbereiden. Probeer het opnieuw.';
+
+  @override
+  String get assistantIntroductionAnswer => 'Je antwoord';
+
+  @override
+  String get assistantIntroductionSave => 'Antwoord opslaan';
+
+  @override
+  String get assistantIntroductionSkip => 'Overslaan';
+
+  @override
+  String get assistantIntroductionSaveFailed =>
+      'Luma kon je antwoord niet opslaan. Probeer het opnieuw.';
+
+  @override
+  String get assistantIntroductionComplete => 'Je bent klaar.';
+
+  @override
   String get assistantSuggestQr => 'QR-code maken';
 
   @override
@@ -6462,6 +6499,14 @@ class LNl extends L {
 
   @override
   String get assistantPromoUsedUp => 'Op';
+
+  @override
+  String get assistantPromoArrivedTitle => 'Er is een vallende ster geland';
+
+  @override
+  String assistantPromoArrivedBody(String name) {
+    return '$name is er voor beperkte tijd';
+  }
 
   @override
   String get assistantModelBestLocal =>
@@ -13296,6 +13341,14 @@ class LNl extends L {
   String get aiUsageCompanies => 'Bedrijven';
 
   @override
+  String get aiUsageProviders => 'Aanbieders';
+
+  @override
+  String aiUsageProviderViaOpenRouter(String provider) {
+    return '$provider via OpenRouter';
+  }
+
+  @override
   String get aiUsageModels => 'Modellen';
 
   @override
@@ -14980,6 +15033,19 @@ class LNl extends L {
   String aiTestsSceneLoadFailedBody(String error) {
     return '$error Scènes worden na de eerste download opgeslagen, dus meestal is opnieuw proberen voldoende.';
   }
+
+  @override
+  String get aiTestsHarnessApi => 'API';
+
+  @override
+  String get aiTestsHarnessAgent => 'Agent';
+
+  @override
+  String get aiTestsHarnessApiHint => 'Geschreven in één modelaanroep';
+
+  @override
+  String get aiTestsHarnessAgentHint =>
+      'Geschreven door een codeeragent die zijn pagina kon testen en verbeteren';
 
   @override
   String aiTestsByVendor(String vendor) {
@@ -47131,6 +47197,534 @@ class LNl extends L {
 
   @override
   String get assistantSyncConfirmAction => 'Synchroniseren';
+
+  @override
+  String get pluginNameLanGames => 'LAN-spellen';
+
+  @override
+  String get lanGamesTitle => 'LAN-spellen';
+
+  @override
+  String get lanGamesSubtitle =>
+      'Speel beurtspellen tegen je andere apparaten die met hetzelfde account zijn ingelogd. Spellen gaan alleen over je lokale netwerk — er gaat niets via de luma-server.';
+
+  @override
+  String get lanGamesNeedsSignInTitle => 'LAN-spellen heeft een account nodig';
+
+  @override
+  String get lanGamesNeedsSignInDescription =>
+      'LAN-spellen laat je eigen apparaten tegen elkaar spelen, dus dit apparaat moet eerst met je luma-account zijn ingelogd. Tijdens het spelen wordt niets naar de luma-server gestuurd.';
+
+  @override
+  String get lanGamesNoDevicesTitle => 'Geen andere apparaten verbonden';
+
+  @override
+  String get lanGamesNoDevicesHint =>
+      'Verbind dit apparaat via peer-sync met een ander apparaat van je (zelfde netwerk, zelfde account) en het verschijnt hier.';
+
+  @override
+  String get lanGamesRecentGames => 'Eerdere spellen';
+
+  @override
+  String get lanGamesDismiss => 'Sluiten';
+
+  @override
+  String get lanGamesInGame => 'In een spel';
+
+  @override
+  String get lanGamesTooOld =>
+      'De luma-versie van dit apparaat is te oud voor spellen';
+
+  @override
+  String get lanGamesConnected => 'Verbonden';
+
+  @override
+  String get lanGamesAvailable => 'Beschikbaar';
+
+  @override
+  String get lanGamesInviteFour => 'Uitnodigen voor Vier op een rij';
+
+  @override
+  String get lanGamesInviteBattleship => 'Uitnodigen voor Zeeslag';
+
+  @override
+  String get lanGamesLeave => 'Verlaten';
+
+  @override
+  String lanGamesWaiting(String name) {
+    return 'Wachten op $name…';
+  }
+
+  @override
+  String lanGamesInvitedYou(String name, String game) {
+    return '$name heeft je uitgenodigd voor een spel $game.';
+  }
+
+  @override
+  String get lanGamesAccept => 'Accepteren';
+
+  @override
+  String get lanGamesDecline => 'Afwijzen';
+
+  @override
+  String get lanGamesFourName => 'Vier op een rij';
+
+  @override
+  String get lanGamesBattleshipName => 'Zeeslag';
+
+  @override
+  String get lanGamesOpponentDisconnected => 'Tegenstander losgekoppeld';
+
+  @override
+  String get lanGamesPausedHint =>
+      'Het spel is gepauzeerd. Het gaat verder als ze binnen 2 minuten opnieuw verbinding maken.';
+
+  @override
+  String get lanGamesResign => 'Opgeven';
+
+  @override
+  String get lanGamesYourTurn => 'Jouw beurt';
+
+  @override
+  String lanGamesOpponentTurn(String name) {
+    return 'Beurt van $name';
+  }
+
+  @override
+  String get lanGamesYouWin => 'Je wint!';
+
+  @override
+  String lanGamesOpponentWins(String name) {
+    return '$name wint.';
+  }
+
+  @override
+  String get lanGamesDraw => 'Het is gelijkspel.';
+
+  @override
+  String get lanGamesYou => 'Jij';
+
+  @override
+  String get lanGamesYouResigned => 'Je hebt opgegeven.';
+
+  @override
+  String get lanGamesYouLeft => 'Je hebt het spel verlaten.';
+
+  @override
+  String lanGamesOpponentLeft(String name) {
+    return '$name heeft het spel verlaten.';
+  }
+
+  @override
+  String lanGamesPeerDeclined(String name) {
+    return '$name heeft je uitnodiging afgewezen.';
+  }
+
+  @override
+  String get lanGamesAbandoned =>
+      'Sessie verlaten — de tegenstander bleef losgekoppeld.';
+
+  @override
+  String get lanGamesCheated =>
+      'Het andere apparaat heeft vals gespeeld: de onthulde vloot komt niet overeen met wat was vastgelegd.';
+
+  @override
+  String get lanGamesIllegalEnded =>
+      'Spel beëindigd: drie illegale zetten van de tegenstander.';
+
+  @override
+  String get lanGamesConnect4Hint =>
+      'Tik op een kolom om je schijf te laten vallen. Krijg er vier op een rij, verticaal of diagonaal.';
+
+  @override
+  String get lanGamesPlaceShipsTitle => 'Plaats je schepen';
+
+  @override
+  String get lanGamesPlaceShipsHint =>
+      'Kies een schip en tik op het bord om het te plaatsen. Schepen mogen niet overlappen.';
+
+  @override
+  String get lanGamesRotate => 'Draaien';
+
+  @override
+  String get lanGamesRandomFill => 'Willekeurig';
+
+  @override
+  String get lanGamesClearShips => 'Wissen';
+
+  @override
+  String lanGamesShipLength(int length) {
+    return 'Schip van $length';
+  }
+
+  @override
+  String get lanGamesCommitLayout => 'Opstelling vastleggen';
+
+  @override
+  String lanGamesWaitingForOpponentShips(String name) {
+    return 'Wachten tot $name de schepen plaatst…';
+  }
+
+  @override
+  String get lanGamesYourFleet => 'Jouw vloot';
+
+  @override
+  String get lanGamesOpponentFleet => 'Vloot van tegenstander';
+
+  @override
+  String get lanGamesTapToShoot =>
+      'Tik op een vakje van de vijandelijke vloot als je aan de beurt bent.';
+
+  @override
+  String get lanGamesHit => 'Raak!';
+
+  @override
+  String get lanGamesYouSunkShip => 'Je hebt een schip tot zinken gebracht!';
+
+  @override
+  String lanGamesOpponentSunkShip(String name) {
+    return '$name heeft een van je schepen tot zinken gebracht.';
+  }
+
+  @override
+  String get lanGamesOpponentFleetRevealed =>
+      'Vloot van tegenstander (onthuld)';
+
+  @override
+  String get lanGamesBackToLobby => 'Terug naar lobby';
+
+  @override
+  String get pluginNameMusicPlayer => 'Muziekspeler';
+
+  @override
+  String get musicSearchHint => 'Zoek nummers, artiesten, albums…';
+
+  @override
+  String get musicSort => 'Sorteren';
+
+  @override
+  String get musicSortTitle => 'Titel';
+
+  @override
+  String get musicSortArtist => 'Artiest';
+
+  @override
+  String get musicSortAlbum => 'Album';
+
+  @override
+  String get musicSortDateAdded => 'Toegevoegd';
+
+  @override
+  String get musicSortRecentlyPlayed => 'Recent afgespeeld';
+
+  @override
+  String get musicAllSongs => 'Alle nummers';
+
+  @override
+  String get musicArtists => 'Artiesten';
+
+  @override
+  String get musicAlbums => 'Albums';
+
+  @override
+  String get musicPlaylists => 'Afspeellijsten';
+
+  @override
+  String get musicFolders => 'Mappen';
+
+  @override
+  String get musicUnknownArtist => 'Onbekende artiest';
+
+  @override
+  String get musicUnknownAlbum => 'Onbekend album';
+
+  @override
+  String get musicNoMusicTitle => 'Geen muziek gevonden';
+
+  @override
+  String get musicNoMusicBody =>
+      'Er zijn geen afspeelbare audiobestanden gevonden in je muziekmap. Voeg hieronder een map toe om muziek op een andere plek op te nemen.';
+
+  @override
+  String get musicScanning => 'Je muziek wordt gescand…';
+
+  @override
+  String get musicPermissionTitle => 'Toegang tot muziek nodig';
+
+  @override
+  String get musicPermissionBody =>
+      'luma heeft toegang nodig tot de audio op dit apparaat om je nummers te tonen. Er wordt niets geüpload of gedeeld.';
+
+  @override
+  String get musicOpenSettings => 'Instellingen openen';
+
+  @override
+  String get musicRescan => 'Opnieuw scannen';
+
+  @override
+  String get musicAddFolder => 'Map toevoegen';
+
+  @override
+  String get musicFolderListTitle => 'Muziekmappen';
+
+  @override
+  String get musicRemoveFolder => 'Map verwijderen';
+
+  @override
+  String get musicDefaultFoldersHint => 'Je muziekmap wordt altijd gescand.';
+
+  @override
+  String get musicNewPlaylist => 'Nieuwe afspeellijst';
+
+  @override
+  String get musicPlaylistNameHint => 'Naam van afspeellijst';
+
+  @override
+  String get musicCreate => 'Maken';
+
+  @override
+  String get musicCancel => 'Annuleren';
+
+  @override
+  String get musicRename => 'Hernoemen';
+
+  @override
+  String get musicRenamePlaylist => 'Afspeellijst hernoemen';
+
+  @override
+  String get musicDelete => 'Verwijderen';
+
+  @override
+  String musicDeletePlaylistConfirm(String name) {
+    return '\"$name\" verwijderen? De nummers blijven in je bibliotheek staan.';
+  }
+
+  @override
+  String get musicAddToPlaylist => 'Toevoegen aan afspeellijst';
+
+  @override
+  String get musicRemoveFromPlaylist => 'Verwijderen uit afspeellijst';
+
+  @override
+  String get musicPlaylistEmpty =>
+      'Deze afspeellijst is leeg. Voeg nummers toe vanuit de bibliotheek.';
+
+  @override
+  String get musicNoPlaylists =>
+      'Nog geen afspeellijsten. Maak er een om je favoriete nummers te groeperen.';
+
+  @override
+  String get musicNowPlaying => 'Nu speelt';
+
+  @override
+  String get musicQueue => 'Wachtrij';
+
+  @override
+  String get musicQueueEmpty => 'De wachtrij is leeg.';
+
+  @override
+  String get musicRemoveFromQueue => 'Verwijderen uit wachtrij';
+
+  @override
+  String get musicClearQueue => 'Wachtrij leegmaken';
+
+  @override
+  String get musicShuffle => 'Willekeurig';
+
+  @override
+  String get musicRepeatOff => 'Herhalen uit';
+
+  @override
+  String get musicRepeatAll => 'Alles herhalen';
+
+  @override
+  String get musicRepeatOne => 'Eén nummer herhalen';
+
+  @override
+  String get musicPlay => 'Afspelen';
+
+  @override
+  String get musicPause => 'Pauzeren';
+
+  @override
+  String get musicNextTrack => 'Volgende nummer';
+
+  @override
+  String get musicPreviousTrack => 'Vorige nummer';
+
+  @override
+  String get musicVolume => 'Volume';
+
+  @override
+  String get musicCannotPlay => 'Kan dit bestand niet afspelen';
+
+  @override
+  String musicCannotPlayTrack(String title) {
+    return '\"$title\" kan niet worden afgespeeld op dit apparaat.';
+  }
+
+  @override
+  String musicSongsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nummers',
+      one: '1 nummer',
+      zero: 'Geen nummers',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get musicPlayAll => 'Alles afspelen';
+
+  @override
+  String get musicShuffleAll => 'Willekeurig afspelen';
+
+  @override
+  String get musicClosePlayer => 'Speler sluiten';
+
+  @override
+  String get musicOpenPlayer => 'Muziekspeler openen';
+
+  @override
+  String musicAddedToPlaylist(String title, String playlist) {
+    return '\"$title\" toegevoegd aan \"$playlist\"';
+  }
+
+  @override
+  String get settingsPricingCurrency => 'Standaardvaluta';
+
+  @override
+  String get settingsPricingCurrencyAuto => 'Automatisch';
+
+  @override
+  String get settingsPricingCurrencySub =>
+      'Geldt voor bedragen in Financiën en prijzen in de Steam-winkel.';
+
+  @override
+  String get settingsPricingCurrencyRateUnavailable =>
+      'Financiën gebruikt euro’s totdat er een wisselkoers beschikbaar is.';
+
+  @override
+  String get settingsMonthlySpendCap => 'Maandelijkse uitgavenlimiet';
+
+  @override
+  String get settingsMonthlySpendCapSub =>
+      'Financiën waarschuwt bij 80% van de limiet op basis van de geboekte uitgaven van deze maand.';
+
+  @override
+  String get settingsMonthlySpendCapOff => 'Uit';
+
+  @override
+  String financeSpendCapProgress(String spent, String cap) {
+    return '$spent van $cap uitgegeven';
+  }
+
+  @override
+  String get financeSpendCapWarning =>
+      'Je hebt minstens 80% van je maandelijkse uitgavenlimiet gebruikt.';
+
+  @override
+  String get financeSpendCapReached =>
+      'Je hebt je maandelijkse uitgavenlimiet bereikt.';
+
+  @override
+  String get pluginNameEmergencyInfoCard => 'Medische noodkaart';
+
+  @override
+  String get emergencyInfoAndroidOnly =>
+      'De medische noodkaart is beschikbaar op Android.';
+
+  @override
+  String get emergencyInfoMedicalDetails => 'Medische gegevens';
+
+  @override
+  String get emergencyInfoAllergies => 'Allergieën';
+
+  @override
+  String get emergencyInfoBloodType => 'Bloedgroep';
+
+  @override
+  String get emergencyInfoMedicalNotes => 'Medische notities';
+
+  @override
+  String get emergencyInfoContacts => 'Noodcontacten';
+
+  @override
+  String get emergencyInfoAddContact => 'Contact toevoegen';
+
+  @override
+  String get emergencyInfoEditContact => 'Contact bewerken';
+
+  @override
+  String get emergencyInfoPhone => 'Telefoonnummer';
+
+  @override
+  String get emergencyInfoContactRequired =>
+      'Voer een naam en een telefoonnummer in.';
+
+  @override
+  String get emergencyInfoLockScreen => 'Tonen op vergrendelscherm';
+
+  @override
+  String get emergencyInfoLockScreenDescription =>
+      'Als je dit inschakelt, kan iedereen die deze telefoon in handen heeft de opgeslagen gegevens op het vergrendelscherm lezen.';
+
+  @override
+  String get emergencyInfoConsent =>
+      'Iedereen die deze telefoon in handen heeft, kan de melding openen en je opgeslagen medische gegevens en noodcontacten lezen terwijl de telefoon vergrendeld is.';
+
+  @override
+  String get emergencyInfoAddDetailsFirst =>
+      'Voeg minstens één medisch gegeven of noodcontact toe om de kaart te tonen.';
+
+  @override
+  String get emergencyInfoLockScreenHint =>
+      'Vergrendel je telefoon en tik op de melding van de medische noodkaart om deze te testen.';
+
+  @override
+  String get emergencyInfoNotificationsBlocked =>
+      'Sta meldingen van Luma toe in de Android-instellingen om de kaart te tonen.';
+
+  @override
+  String get emergencyInfoLockScreenBlocked =>
+      'Android verbergt de kaart op het vergrendelscherm. Sta in de Android-instellingen toe dat meldingen op het vergrendelscherm hun inhoud tonen.';
+
+  @override
+  String get emergencyInfoNotificationHidden =>
+      'De melding van de kaart is momenteel verborgen.';
+
+  @override
+  String get emergencyInfoShowNotification => 'Melding opnieuw tonen';
+
+  @override
+  String get emergencyInfoNotificationSettings => 'Meldingsinstellingen';
+
+  @override
+  String get emergencyInfoLockScreenSettings => 'Vergrendelscherminstellingen';
+
+  @override
+  String get emergencyInfoSaveAndShow => 'Opslaan en tonen';
+
+  @override
+  String get emergencyInfoSaved => 'Noodinformatie opgeslagen.';
+
+  @override
+  String get emergencyInfoLoadFailed =>
+      'De medische noodkaart kon niet worden geladen.';
+
+  @override
+  String get emergencyInfoSaveFailed =>
+      'De medische noodkaart kon niet worden opgeslagen.';
+
+  @override
+  String get emergencyInfoSettingsFailed =>
+      'De Android-instellingen konden niet worden geopend.';
+
+  @override
+  String get emergencyInfoLockScreenRequiresAndroid10 =>
+      'Voor toegang vanaf het vergrendelscherm is Android 10 of hoger vereist.';
 
   @override
   String get pluginNamePlantCare => 'Plantenverzorging';

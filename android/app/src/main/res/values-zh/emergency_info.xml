@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="emergency_info_notification_text">点按以查看紧急信息</string>
+    <string name="emergency_info_channel_description">在锁屏上显示紧急信息卡入口。</string>
+    <string name="emergency_info_allergies">过敏信息</string>
+    <string name="emergency_info_blood_type">血型</string>
+    <string name="emergency_info_medical_notes">医疗备注</string>
+    <string name="emergency_info_contacts">紧急联系人</string>
+    <string name="emergency_info_close">关闭</string>
+</resources>

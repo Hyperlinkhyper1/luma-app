@@ -5,7 +5,6 @@ import '../../finance/data/database.dart';
 import '../../finance/finance_scope.dart';
 import '../../finance/logic/finance_logic.dart';
 import '../../finance/logic/holding_value.dart';
-import '../../finance/logic/money.dart';
 import '../../l10n/app_localizations.dart';
 import '../plugins/installed/steam_tools/cs2_market_scope.dart';
 import '../../settings/settings_scope.dart';
@@ -49,7 +48,7 @@ class HomeClassicMetric extends StatelessWidget {
     Widget amount(int value) => _card(
       context,
       Text(
-        hide ? '••••••' : formatCents(value),
+        hide ? '••••••' : context.financeMoney.formatCents(value),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
@@ -370,7 +369,7 @@ class HomeRecentActivity extends StatelessWidget {
                   child: Text(
                     hide
                         ? '••••••'
-                        : formatCents(
+                        : context.financeMoney.formatCents(
                             t.kind == TxnKind.expense
                                 ? -t.amountCents
                                 : t.amountCents,

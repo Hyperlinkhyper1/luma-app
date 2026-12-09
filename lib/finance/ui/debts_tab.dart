@@ -7,7 +7,7 @@ import '../../theme/luma_theme.dart';
 import '../data/database.dart';
 import '../finance_repository.dart';
 import '../finance_scope.dart';
-import '../logic/money.dart';
+import '../../settings/settings_scope.dart';
 import '../logic/planning.dart';
 import 'finance_form.dart';
 
@@ -198,7 +198,7 @@ class _DebtsSummaryBar extends StatelessWidget {
         final tiles = [
           _SummaryTile(
             label: t.financeYouOwe,
-            value: formatCents(owe.outstanding),
+            value: context.financeMoney.formatCents(owe.outstanding),
             icon: Icons.account_balance_rounded,
             accent: luma.danger,
             valueColor: owe.outstanding > 0 ? luma.danger : null,
@@ -206,7 +206,7 @@ class _DebtsSummaryBar extends StatelessWidget {
           ),
           _SummaryTile(
             label: t.financeOwedToYou,
-            value: formatCents(owed.outstanding),
+            value: context.financeMoney.formatCents(owed.outstanding),
             icon: Icons.volunteer_activism_rounded,
             accent: luma.success,
             valueColor: owed.outstanding > 0 ? luma.success : null,
@@ -214,7 +214,9 @@ class _DebtsSummaryBar extends StatelessWidget {
           ),
           _SummaryTile(
             label: t.financeDebtsNet,
-            value: net == 0 ? formatCents(0) : formatSignedCents(net),
+            value: net == 0
+                ? context.financeMoney.formatCents(0)
+                : context.financeMoney.formatSignedCents(net),
             icon: Icons.balance_rounded,
             accent: luma.accent,
             valueColor: net == 0
@@ -476,12 +478,12 @@ class _DebtCard extends StatelessWidget {
       );
       if (p == null) {
         outlook = t.financeDebtsDoesNotCoverInterest(
-          formatCents(debt.monthlyPaymentCents),
+          context.financeMoney.formatCents(debt.monthlyPaymentCents),
         );
         outlookColor = luma.danger;
       } else {
         final interest = p.totalInterestCents > 0
-            ? ' · ${t.financeDebtsInterest(formatCents(p.totalInterestCents))}'
+            ? ' · ${t.financeDebtsInterest(context.financeMoney.formatCents(p.totalInterestCents))}'
             : '';
         outlook = t.financeDebtsPayoffOutlook(
           owe ? t.financePaidOff : t.financeRepaid,
@@ -534,7 +536,9 @@ class _DebtCard extends StatelessWidget {
                           ),
                         if (debt.monthlyPaymentCents > 0)
                           t.financeDebtsMonthlyAmount(
-                            formatCents(debt.monthlyPaymentCents),
+                            context.financeMoney.formatCents(
+                              debt.monthlyPaymentCents,
+                            ),
                           ),
                       ].join(' · '),
                       style: TextStyle(color: luma.textMuted, fontSize: 12),
@@ -546,7 +550,7 @@ class _DebtCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    formatCents(balance < 0 ? 0 : balance),
+                    context.financeMoney.formatCents(balance < 0 ? 0 : balance),
                     style: TextStyle(
                       color: settled ? luma.textMuted : luma.textPrimary,
                       fontSize: 17,
@@ -554,7 +558,9 @@ class _DebtCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    t.financeDebtsOfTotal(formatCents(debt.principalCents)),
+                    t.financeDebtsOfTotal(
+                      context.financeMoney.formatCents(debt.principalCents),
+                    ),
                     style: TextStyle(color: luma.textMuted, fontSize: 11),
                   ),
                 ],
@@ -685,9 +691,6 @@ PopupMenuItem<String> _item(
   );
 }
 
-String _centsText(int cents) =>
-    cents == 0 ? '' : (cents / 100).toStringAsFixed(2).replaceAll('.', ',');
-
 class _DebtEditor extends StatefulWidget {
   const _DebtEditor({required this.repo, this.debt, this.initialDirection});
   final FinanceRepository repo;
@@ -699,9 +702,12 @@ class _DebtEditor extends StatefulWidget {
 }
 
 class _DebtEditorState extends State<_DebtEditor> {
+  late final _money = context.financeMoney;
   late final _name = TextEditingController(text: widget.debt?.name ?? '');
   late final _principal = TextEditingController(
-    text: _centsText(widget.debt?.principalCents ?? 0),
+    text: widget.debt == null
+        ? ''
+        : _money.inputForCents(widget.debt!.principalCents),
   );
   late final _interest = TextEditingController(
     text: (widget.debt?.interestBps ?? 0) == 0
@@ -709,7 +715,9 @@ class _DebtEditorState extends State<_DebtEditor> {
         : (widget.debt!.interestBps / 100).toString().replaceAll('.', ','),
   );
   late final _monthly = TextEditingController(
-    text: _centsText(widget.debt?.monthlyPaymentCents ?? 0),
+    text: (widget.debt?.monthlyPaymentCents ?? 0) == 0
+        ? ''
+        : _money.inputForCents(widget.debt!.monthlyPaymentCents),
   );
   late final _note = TextEditingController(text: widget.debt?.note ?? '');
   late DebtDirection _direction =
@@ -729,11 +737,19 @@ class _DebtEditorState extends State<_DebtEditor> {
 
   Future<void> _save() async {
     final name = _name.text.trim();
-    final principal = parseToCents(_principal.text);
+    final principal = _money.parseInput(
+      _principal.text,
+      originalCents: widget.debt?.principalCents,
+    );
     final interestText = _interest.text.trim().replaceAll(',', '.');
     final interest = interestText.isEmpty ? 0.0 : double.tryParse(interestText);
     final monthlyText = _monthly.text.trim();
-    final monthly = monthlyText.isEmpty ? 0 : parseToCents(monthlyText);
+    final monthly = monthlyText.isEmpty
+        ? 0
+        : _money.parseInput(
+            monthlyText,
+            originalCents: widget.debt?.monthlyPaymentCents,
+          );
     if (name.isEmpty || principal == null || principal <= 0) {
       setState(() => _error = L.of(context).financeDebtsNameAmountRequired);
       return;
@@ -803,7 +819,7 @@ class _DebtEditorState extends State<_DebtEditor> {
           label: L.of(context).financeDebtsOriginalAmount,
           controller: _principal,
           hint: '0,00',
-          prefix: '€ ',
+          prefix: '${_money.symbol} ',
           number: true,
         ),
         const SizedBox(height: 12),
@@ -825,7 +841,7 @@ class _DebtEditorState extends State<_DebtEditor> {
                 label: L.of(context).financeDebtsMonthlyPayment,
                 controller: _monthly,
                 hint: '0,00',
-                prefix: '€ ',
+                prefix: '${_money.symbol} ',
                 number: true,
               ),
             ),
@@ -862,8 +878,11 @@ class _PaymentEditor extends StatefulWidget {
 }
 
 class _PaymentEditorState extends State<_PaymentEditor> {
+  late final _money = context.financeMoney;
   late final _amount = TextEditingController(
-    text: _centsText(widget.suggestedCents),
+    text: widget.suggestedCents == 0
+        ? ''
+        : _money.inputForCents(widget.suggestedCents),
   );
   DateTime _date = DateTime.now();
   bool _book = true;
@@ -876,7 +895,10 @@ class _PaymentEditorState extends State<_PaymentEditor> {
   }
 
   Future<void> _save() async {
-    final cents = parseToCents(_amount.text);
+    final cents = _money.parseInput(
+      _amount.text,
+      originalCents: widget.suggestedCents,
+    );
     if (cents == null || cents <= 0) {
       setState(() => _error = L.of(context).financeDebtsAmountAboveZero);
       return;
@@ -906,7 +928,7 @@ class _PaymentEditorState extends State<_PaymentEditor> {
           controller: _amount,
           autofocus: true,
           hint: '0,00',
-          prefix: '€ ',
+          prefix: '${_money.symbol} ',
           number: true,
         ),
         const SizedBox(height: 12),
@@ -943,8 +965,9 @@ class _AdjustEditor extends StatefulWidget {
 }
 
 class _AdjustEditorState extends State<_AdjustEditor> {
+  late final _money = context.financeMoney;
   late final _amount = TextEditingController(
-    text: widget.current <= 0 ? '0' : _centsText(widget.current),
+    text: widget.current <= 0 ? '0' : _money.inputForCents(widget.current),
   );
   String? _error;
 
@@ -955,7 +978,10 @@ class _AdjustEditorState extends State<_AdjustEditor> {
   }
 
   Future<void> _save() async {
-    final cents = parseToCents(_amount.text);
+    final cents = _money.parseInput(
+      _amount.text,
+      originalCents: widget.current > 0 ? widget.current : null,
+    );
     if (cents == null || cents < 0) {
       setState(() => _error = L.of(context).financeDebtsEnterBalance);
       return;
@@ -982,7 +1008,7 @@ class _AdjustEditorState extends State<_AdjustEditor> {
           label: L.of(context).financeDebtsCurrentBalance,
           controller: _amount,
           autofocus: true,
-          prefix: '€ ',
+          prefix: '${_money.symbol} ',
           number: true,
         ),
       ],
@@ -1047,7 +1073,9 @@ class _History extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            formatSignedCents(-p.amountCents),
+                            context.financeMoney.formatSignedCents(
+                              -p.amountCents,
+                            ),
                             style: TextStyle(
                               color: luma.textPrimary,
                               fontWeight: FontWeight.w600,

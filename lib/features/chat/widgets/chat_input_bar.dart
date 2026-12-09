@@ -403,9 +403,16 @@ class _ChatInputBarState extends State<ChatInputBar> {
       final selection = value.selection.isValid
           ? value.selection
           : TextSelection.collapsed(offset: value.text.length);
-      _controller.value = TextEditingValue(
-        text: value.text.replaceRange(selection.start, selection.end, '\n'),
-        selection: TextSelection.collapsed(offset: selection.start + 1),
+      Actions.invoke(
+        node.context!,
+        ReplaceTextIntent(
+          value.copyWith(
+            selection: TextSelection.collapsed(offset: selection.end),
+          ),
+          '\n',
+          selection,
+          SelectionChangedCause.keyboard,
+        ),
       );
     } else {
       _submit();

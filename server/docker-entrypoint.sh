@@ -44,6 +44,15 @@ for dir in /data /wiki; do
   find "$dir" -xdev -user 0 -exec chown -h "$uid:$gid" {} + 2>/dev/null || true
 done
 
+# The folder shared with agent-runner: this user owns it, root's group is
+# agent-runner (root there without DAC_OVERRIDE), everyone else is shut out,
+# which includes every harness user over in agent-runner.
+if [ -d /agent-jobs ]; then
+  # Mode first, while root may still own it (no CAP_FOWNER here).
+  chmod 0770 /agent-jobs 2>/dev/null || true
+  chown "$uid:0" /agent-jobs || true
+fi
+
 export HOME=/tmp
 exec setpriv --reuid="$uid" --regid="$gid" --clear-groups \
   --inh-caps=-all --bounding-set=-all --no-new-privs \

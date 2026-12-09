@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:luma/features/plugins/plugin_catalog_service.dart';
@@ -156,5 +157,30 @@ void main() {
         .map((dir) => dir.uri.pathSegments.where((s) => s.isNotEmpty).last)
         .toSet();
     expect(folders.difference(listed), isEmpty);
+  });
+
+  test('Emergency info card is bundled and listed only on Android', () async {
+    final service = PluginCatalogService(
+      get: (_) async => http.Response(
+        '{"plugins":[{"id":"emergency-info-card","name":"Old entry"}]}',
+        200,
+      ),
+    );
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    expect(
+      (await service.fetchCatalog()).map((entry) => entry.id),
+      isNot(contains('emergency-info-card')),
+    );
+
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final entries = (await service.fetchCatalog())
+        .where((entry) => entry.id == 'emergency-info-card');
+    expect(entries.single.name, 'Emergency info card');
+    expect(entries.single.requiresAccount, isFalse);
+
+    final manifest = await service.fetchManifest('emergency-info-card');
+    expect(manifest.details, contains('without unlocking'));
   });
 }

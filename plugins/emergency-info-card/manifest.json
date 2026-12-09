@@ -1,0 +1,36 @@
+{
+  "id": "emergency-info-card",
+  "name": "Emergency info card",
+  "description": "Keep your allergies, blood type, medical notes and emergency contacts on your Android phone. Turn on lock screen access to make the card readable without unlocking.",
+  "icon": "health_and_safety",
+  "category": "Utility",
+  "tags": [
+    "Utility",
+    "Wellness"
+  ],
+  "free": true,
+  "version": "1.0.0",
+  "i18n": {
+    "nl": {
+      "name": "Medische noodkaart",
+      "description": "Bewaar je allergieën, bloedgroep, medische notities en noodcontacten op je Android-telefoon. Schakel toegang via het vergrendelscherm in om de kaart te lezen zonder de telefoon te ontgrendelen.",
+      "details": "Bewaar je allergieën, bloedgroep, medische notities en noodcontacten op je telefoon. De kaart werkt offline en je hebt geen Luma-account nodig.\n\nSchakel toegang via het vergrendelscherm in om een melding voor de medische noodkaart te tonen. Iedereen die je telefoon in handen heeft, kan de kaart via die melding lezen zonder de telefoon te ontgrendelen. Toegang via het vergrendelscherm vereist Android 10 of hoger. Android moet Luma-meldingen op het vergrendelscherm toestaan."
+    },
+    "fr": {
+      "name": "Fiche d’urgence",
+      "description": "Gardez vos allergies, votre groupe sanguin, vos notes médicales et vos contacts d’urgence sur votre téléphone Android. Activez l’accès depuis l’écran de verrouillage pour consulter la fiche sans déverrouiller le téléphone.",
+      "details": "Gardez vos allergies, votre groupe sanguin, vos notes médicales et vos contacts d’urgence sur votre téléphone. La fiche est accessible hors ligne, sans compte Luma.\n\nActivez l’accès depuis l’écran de verrouillage pour afficher une notification. Toute personne qui a votre téléphone en main peut toucher cette notification et lire la fiche sans déverrouiller le téléphone. L’accès depuis l’écran de verrouillage nécessite Android 10 ou une version ultérieure. Android doit autoriser les notifications de Luma sur l’écran de verrouillage."
+    },
+    "es": {
+      "name": "Ficha de emergencia",
+      "description": "Guarda tus alergias, grupo sanguíneo, notas médicas y contactos de emergencia en tu teléfono Android. Activa el acceso desde la pantalla de bloqueo para consultar la ficha sin desbloquearlo.",
+      "details": "Guarda tus alergias, grupo sanguíneo, notas médicas y contactos de emergencia en tu teléfono. La ficha funciona sin conexión y no requiere una cuenta de Luma.\n\nActiva el acceso desde la pantalla de bloqueo para mostrar una notificación. Cualquiera que tenga tu teléfono puede tocarla y leer la ficha sin desbloquearlo. El acceso desde la pantalla de bloqueo requiere Android 10 o posterior. Android debe permitir las notificaciones de Luma en la pantalla de bloqueo."
+    },
+    "zh": {
+      "name": "紧急信息卡",
+      "description": "在 Android 手机上保存过敏信息、血型、医疗备注和紧急联系人。开启锁屏访问后，无需解锁即可查看信息卡。",
+      "details": "在手机上保存过敏信息、血型、医疗备注和紧急联系人。信息卡可以离线查看，无需 Luma 账号。\n\n开启锁屏访问后，锁屏上会显示紧急信息卡通知。拿到手机的人可以点按通知，无需解锁即可查看信息卡。锁屏访问需要 Android 10 或更高版本。你需要在 Android 设置中允许 Luma 在锁屏上显示通知。"
+    }
+  },
+  "details": "Save your allergies, blood type, medical notes and emergency contacts on your phone. The card works offline and needs no Luma account.\n\nEnable lock screen access to show an Emergency info card notification. Anyone holding your phone can tap it and read the card without unlocking. Lock screen access requires Android 10 or later and permission for Luma notifications to appear on the lock screen."
+}

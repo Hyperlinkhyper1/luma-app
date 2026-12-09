@@ -39,6 +39,7 @@ class AiUsageTurns extends Table {
   // Which of the user's other devices this turn was synced from. Null means
   // it was scanned on this device — the only rows this device ever uploads.
   TextColumn get deviceId => text().nullable()();
+  TextColumn get servingProvider => text().nullable()();
 }
 
 /// The user's other devices whose usage has been pulled from the sync server,
@@ -102,7 +103,8 @@ abstract final class AiUsageTurnStorage {
       'source INTEGER NOT NULL, '
       'effort INTEGER, '
       'reported_cost REAL, '
-      'device INTEGER)';
+      'device INTEGER, '
+      'serving_provider INTEGER)';
 
   static const _createView =
       'CREATE VIEW IF NOT EXISTS ai_usage_turns AS SELECT '
@@ -119,14 +121,16 @@ abstract final class AiUsageTurnStorage {
       'source.value AS source, '
       'effort.value AS effort, '
       'r.reported_cost AS reported_cost, '
-      'device.value AS device_id '
+      'device.value AS device_id, '
+      'provider.value AS serving_provider '
       'FROM ai_usage_turn_rows r '
       'JOIN ai_usage_strings session ON session.id = r.session '
       'JOIN ai_usage_strings model ON model.id = r.model '
       'JOIN ai_usage_strings source ON source.id = r.source '
       'LEFT JOIN ai_usage_strings project ON project.id = r.project '
       'LEFT JOIN ai_usage_strings effort ON effort.id = r.effort '
-      'LEFT JOIN ai_usage_strings device ON device.id = r.device';
+      'LEFT JOIN ai_usage_strings device ON device.id = r.device '
+      'LEFT JOIN ai_usage_strings provider ON provider.id = r.serving_provider';
 
   static String _lookup(String column) =>
       '(SELECT id FROM ai_usage_strings WHERE value = NEW.$column)';
@@ -138,17 +142,18 @@ abstract final class AiUsageTurnStorage {
       'INSTEAD OF INSERT ON ai_usage_turns BEGIN '
       'INSERT OR IGNORE INTO ai_usage_strings (value) VALUES '
       '(NEW.session_id), (NEW.model), (NEW.project), (NEW.source), '
-      '(NEW.effort), (NEW.device_id); '
+      '(NEW.effort), (NEW.device_id), (NEW.serving_provider); '
       'INSERT INTO ai_usage_turn_rows (id, session, timestamp, model, '
       'input_tokens, output_tokens, cache_read_tokens, '
       'cache_creation_tokens, message_id, project, source, effort, '
-      'reported_cost, device) VALUES (NEW.id, '
+      'reported_cost, device, serving_provider) VALUES (NEW.id, '
       '${_lookup('session_id')}, NEW.timestamp, ${_lookup('model')}, '
       'COALESCE(NEW.input_tokens, 0), COALESCE(NEW.output_tokens, 0), '
       'COALESCE(NEW.cache_read_tokens, 0), '
       'COALESCE(NEW.cache_creation_tokens, 0), NEW.message_id, '
       '${_lookup('project')}, ${_lookup('source')}, ${_lookup('effort')}, '
-      'NEW.reported_cost, ${_lookup('device_id')}); END';
+      'NEW.reported_cost, ${_lookup('device_id')}, '
+      '${_lookup('serving_provider')}); END';
 
   static const _createDeleteTrigger =
       'CREATE TRIGGER IF NOT EXISTS ai_usage_turns_delete '
@@ -229,6 +234,12 @@ abstract final class AiUsageTurnStorage {
     ..._viewAndTriggers,
     ..._rebuildScanFiles,
   ];
+
+  static List<String> get addServingProvider => [
+    'DROP VIEW ai_usage_turns',
+    'ALTER TABLE ai_usage_turn_rows ADD COLUMN serving_provider INTEGER',
+    ..._viewAndTriggers,
+  ];
 }
 
 @DriftDatabase(tables: [AiUsageTurns, AiUsageScanFiles, AiUsageRemoteDevices])
@@ -243,7 +254,7 @@ class AiUsageDatabase extends _$AiUsageDatabase {
             ));
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   Future<void> _run(List<String> statements) async {
     for (final statement in statements) {
@@ -303,7 +314,11 @@ class AiUsageDatabase extends _$AiUsageDatabase {
               );
               await m.createTable(aiUsageRemoteDevices);
             }
-            if (from < 7) await _run(AiUsageTurnStorage.upgradeFromTable);
+            if (from < 7) {
+              await _run(AiUsageTurnStorage.upgradeFromTable);
+            } else if (from < 8) {
+              await _run(AiUsageTurnStorage.addServingProvider);
+            }
           });
         },
         beforeOpen: (details) async {

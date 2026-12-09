@@ -7,7 +7,7 @@ import '../../theme/luma_theme.dart';
 import '../data/database.dart';
 import '../finance_repository.dart';
 import '../finance_scope.dart';
-import '../logic/money.dart';
+import '../../settings/settings_scope.dart';
 import '../logic/recurring.dart';
 import 'finance_form.dart';
 import 'lookups.dart';
@@ -291,25 +291,27 @@ class _SummaryBar extends StatelessWidget {
     final tiles = [
       _StatTile(
         label: t.financeRecurringIncomeMonthly,
-        value: formatCents(summary.incomeMonthlyCents),
+        value: context.financeMoney.formatCents(summary.incomeMonthlyCents),
         icon: Icons.south_west_rounded,
         color: luma.success,
         footer: Text(
           t.financeRecurringPerYear(
-            formatCents(summary.incomeMonthlyCents * 12),
+            context.financeMoney.formatCents(summary.incomeMonthlyCents * 12),
           ),
           style: TextStyle(color: luma.textMuted, fontSize: 11),
         ),
       ),
       _StatTile(
         label: t.financeRecurringCostsMonthly,
-        value: formatCents(summary.costsMonthlyCents),
+        value: context.financeMoney.formatCents(summary.costsMonthlyCents),
         icon: Icons.north_east_rounded,
         color: luma.danger,
         footer: summary.incomeMonthlyCents <= 0
             ? Text(
                 t.financeRecurringPerYear(
-                  formatCents(summary.costsMonthlyCents * 12),
+                  context.financeMoney.formatCents(
+                    summary.costsMonthlyCents * 12,
+                  ),
                 ),
                 style: TextStyle(color: luma.textMuted, fontSize: 11),
               )
@@ -323,21 +325,23 @@ class _SummaryBar extends StatelessWidget {
       ),
       _StatTile(
         label: t.financeRecurringToPotsMonthly,
-        value: formatCents(summary.toPotsMonthlyCents),
+        value: context.financeMoney.formatCents(summary.toPotsMonthlyCents),
         icon: Icons.savings_rounded,
         color: luma.accent,
         footer: Text(
           summary.percentRuleCount > 0
               ? t.financeRecurringPercentRulesExtra(summary.percentRuleCount)
               : t.financeRecurringPerYear(
-                  formatCents(summary.toPotsMonthlyCents * 12),
+                  context.financeMoney.formatCents(
+                    summary.toPotsMonthlyCents * 12,
+                  ),
                 ),
           style: TextStyle(color: luma.textMuted, fontSize: 11),
         ),
       ),
       _StatTile(
         label: t.financeRecurringLeftOver,
-        value: formatSignedCents(left),
+        value: context.financeMoney.formatSignedCents(left),
         icon: Icons.account_balance_wallet_rounded,
         color: left < 0 ? luma.danger : luma.warning,
         valueColor: left < 0 ? luma.danger : luma.success,
@@ -536,7 +540,7 @@ class _BillsDueSoonCard extends StatelessWidget {
                 ),
               ),
               Text(
-                formatCents(total),
+                context.financeMoney.formatCents(total),
                 style: TextStyle(
                   color: luma.danger,
                   fontSize: 14,
@@ -572,7 +576,8 @@ class _BillsDueSoonCard extends StatelessWidget {
                           ),
                         ),
                         TextSpan(
-                          text: '  ${formatCents(bill.amountCents)}  ·  ',
+                          text:
+                              '  ${context.financeMoney.formatCents(bill.amountCents)}  ·  ',
                           style: TextStyle(color: luma.textSecondary),
                         ),
                         TextSpan(
@@ -901,12 +906,14 @@ class _RecurringRow extends StatelessWidget {
               urgent: days <= (rule.isBill ? rule.reminderDaysBefore : 2),
             )
           : null,
-      amount: formatSignedCents(
+      amount: context.financeMoney.formatSignedCents(
         isIncome ? rule.amountCents : -rule.amountCents,
       ),
       amountColor: color,
       amountFooter: t.financeRecurringPerYear(
-        formatCents(yearlyCents(rule.amountCents, rule.cadence)),
+        context.financeMoney.formatCents(
+          yearlyCents(rule.amountCents, rule.cadence),
+        ),
       ),
       onAction: onAction,
     );
@@ -955,11 +962,15 @@ class _AllocationRow extends StatelessWidget {
               urgent: false,
             )
           : null,
-      amount: fixed ? '→ ${formatCents(rule.valueCents)}' : '→ $percent',
+      amount: fixed
+          ? '→ ${context.financeMoney.formatCents(rule.valueCents)}'
+          : '→ $percent',
       amountColor: luma.accent,
       amountFooter: fixed
           ? t.financeRecurringPerYear(
-              formatCents(yearlyCents(rule.valueCents, rule.cadence)),
+              context.financeMoney.formatCents(
+                yearlyCents(rule.valueCents, rule.cadence),
+              ),
             )
           : t.financeRecurringOfMainBalance,
       onAction: onAction,
@@ -1357,7 +1368,7 @@ class _ComingUpCardState extends State<_ComingUpCard> {
                 Expanded(
                   child: _TotalChip(
                     label: t.financeRecurringIn,
-                    value: formatCents(totals.inCents),
+                    value: context.financeMoney.formatCents(totals.inCents),
                     color: luma.success,
                   ),
                 ),
@@ -1365,7 +1376,7 @@ class _ComingUpCardState extends State<_ComingUpCard> {
                 Expanded(
                   child: _TotalChip(
                     label: t.financeRecurringOut,
-                    value: formatCents(totals.outCents),
+                    value: context.financeMoney.formatCents(totals.outCents),
                     color: luma.danger,
                   ),
                 ),
@@ -1373,7 +1384,9 @@ class _ComingUpCardState extends State<_ComingUpCard> {
                 Expanded(
                   child: _TotalChip(
                     label: t.financeRecurringNet,
-                    value: formatSignedCents(totals.inCents - totals.outCents),
+                    value: context.financeMoney.formatSignedCents(
+                      totals.inCents - totals.outCents,
+                    ),
                     color: totals.inCents >= totals.outCents
                         ? luma.success
                         : luma.danger,
@@ -1446,18 +1459,18 @@ class _UpcomingLine extends StatelessWidget {
       TxnKind.income => (
         luma.success,
         item.rule!.name,
-        formatSignedCents(item.signedCents),
+        context.financeMoney.formatSignedCents(item.signedCents),
       ),
       TxnKind.expense => (
         luma.danger,
         item.rule!.name,
-        formatSignedCents(item.signedCents),
+        context.financeMoney.formatSignedCents(item.signedCents),
       ),
       TxnKind.allocation => (
         pot != null ? Color(pot.colorValue) : luma.accent,
         t.financeRecurringToPot(pot?.name ?? t.financeRecurringPotFallback),
         item.amountCents != null
-            ? '→ ${formatCents(item.amountCents!)}'
+            ? '→ ${context.financeMoney.formatCents(item.amountCents!)}'
             : '→ ${(item.percentBps! / 100).toStringAsFixed(item.percentBps! % 100 == 0 ? 0 : 1)}%',
       ),
     };
@@ -1574,7 +1587,9 @@ class _BreakdownCard extends StatelessWidget {
               ),
               if (total > 0)
                 Text(
-                  t.financeRecurringPerMonth(formatCents(total)),
+                  t.financeRecurringPerMonth(
+                    context.financeMoney.formatCents(total),
+                  ),
                   style: TextStyle(color: luma.textMuted, fontSize: 12),
                 ),
             ],
@@ -1636,7 +1651,7 @@ class _BreakdownCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      formatCents(s.monthlyCents),
+                      context.financeMoney.formatCents(s.monthlyCents),
                       style: TextStyle(
                         color: luma.textPrimary,
                         fontSize: 13,

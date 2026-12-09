@@ -1,0 +1,92 @@
+# agent-runner
+
+Coding-agent CLIs that write benchmark scenes on their free tiers. In the
+admin dashboard: **Tests → Add benchmark → Agent harness**. Scenes made this
+way carry the **Agent** tag (one-call API runs carry **API**), in the
+roster's `harness` field, at the start of their description, and as a pill on
+the app's banners.
+
+| Harness | Command it runs | Free how |
+|---|---|---|
+| OpenCode | `opencode run --model M --format json …` | OpenCode Zen's free models, no key |
+| Kilo | `kilo run --auto --model M --format json …` | Kilo Gateway free models (Kilo account) |
+| Cline | `cline --json --auto-approve true --model M …` | Cline's rotating free models (Cline account) |
+| Gemini CLI | `gemini -p … --yolo -m M --output-format json` | Free sign-in moved to Antigravity CLI in June 2026; use an AI Studio key |
+| Qwen Code | `qwen -p … --yolo -m M --output-format json` | Qwen OAuth free tier ended April 2026; use any OpenAI-compatible key |
+| Kimi CLI | `kimi --print -p … --output-format stream-json` | Kimi Code sign-in |
+| Freebuff | typed into its terminal UI (no headless mode) | Ad-funded, no key. Experimental |
+
+iFlow CLI shut down in April 2026, and Antigravity CLI has no headless mode,
+so neither is here. To add a harness: an entry in `harnesses.mjs`, its
+install in the `Dockerfile`, and the same id in `kAgentHarnessIds` /
+`kAgentHarnessNames` (`lib/agent_jobs.dart`); `test/agent_runner_test.mjs`
+fails until the two lists match.
+
+## How it is kept apart
+
+Free tiers often train on what they see, so an agent sees as little as possible.
+
+- **Own container.** No `/data`, no `.env`, no server keys, no Docker
+  socket. It shares only `/opt/luma-agent-jobs` with luma-sync (prompts in,
+  pages out), a folder only luma-sync's user and root here can open.
+- **Own network.** `agents` reaches the internet, and nothing else is on it.
+  Before taking any job, `runner.mjs` rejects outbound traffic to private,
+  loopback-other-than-DNS and link-local ranges, so an agent can't reach
+  this host, the other containers or the home LAN. If that firewall fails
+  to come up, the runner refuses every job.
+- **A user per harness.** Each CLI runs as its own uid with a `0700` home
+  (its sign-in) on the `agent_homes` volume and a `0700` work area on a
+  tmpfs. One harness can't read another's credentials or work.
+- **An empty folder per job.** The folder holds `PROMPT.md` and nothing
+  else, and is deleted when the job ends, along with every process that
+  harness's user left running.
+- **Least privilege.** Root in the container keeps only SETUID/SETGID,
+  CHOWN and NET_ADMIN. Harness users get no capabilities, and
+  `no-new-privileges` stops them gaining any. The image is read-only, so
+  the CLIs can't update themselves; bump the pins in the `Dockerfile`.
+
+## Setting it up
+
+On the server, in `~/luma-app/server`:
+
+```sh
+docker compose up -d --build agent-runner   # first build downloads ~1–2 GB
+docker compose up -d luma-sync              # picks up LUMA_AGENT_JOBS_DIR
+docker compose logs -f agent-runner         # "starting", then no firewall error
+```
+
+After this, every **Update & restart server** rebuilds the runner too.
+
+Sign each harness in **as its own user**, so its credentials land in its
+private home:
+
+```sh
+docker compose exec agent-runner agent-login opencode          # optional: other providers
+docker compose exec agent-runner agent-login kilo
+docker compose exec agent-runner agent-login cline
+docker compose exec agent-runner agent-login kimi
+docker compose exec agent-runner agent-login freebuff          # then run it once:
+docker compose exec agent-runner agent-login freebuff -- freebuff   # accept its notices, pick a model, quit
+docker compose exec agent-runner agent-login gemini shell      # write GEMINI_API_KEY=… to ~/.gemini/.env
+docker compose exec agent-runner agent-login qwen shell        # write OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL to ~/.qwen/.env
+```
+
+Device-code and paste-a-key sign-ins work. A browser redirect to localhost
+doesn't, because the container has no browser. Don't sign a harness in while
+it has a test running: the end of a job stops every process its user has.
+
+The dialog's agent panel shows which harnesses are installed, signed in,
+busy or queued, and the sign-in command for each one that isn't.
+
+## Settings (`server/.env`)
+
+| Variable | Default | What |
+|---|---|---|
+| `LUMA_AGENT_MEMORY` | `4g` | Memory cap for the whole runner |
+| `LUMA_AGENT_CPUS` | `2` | CPU cap |
+| `LUMA_AGENT_WORK_SIZE` | `4g` | tmpfs for job folders |
+| `LUMA_AGENT_ALLOW_LAN` | empty | `1` skips the firewall. Don't. |
+
+A run may take 75 minutes, plus up to 45 more queued behind another run on
+the same harness. Runs on one harness go one at a time; different harnesses
+run side by side.

@@ -49,6 +49,7 @@ void main() {
       'Add benchmark credits only the named account without consuming its allowance',
       () async {
     final acc = ChatStreamAccumulator()
+      ..addLine('data: {"provider":"Novita","choices":[]}')
       ..addLine(
           'data: {"model":"actual","usage":{"prompt_tokens":120,"completion_tokens":80,"total_tokens":200,"cost":0.5}}');
     await recordBenchmarkGenerationUsage(
@@ -66,6 +67,7 @@ void main() {
     expect(call['outputTokens'], 80);
     expect(call['totalTokens'], 200);
     expect(call['costUsd'], 0.5);
+    expect(call['provider'], 'Novita');
     expect(usage.usageCalls('other'), isEmpty);
     expect(usage.tokensUsed('owner', const Duration(days: 7)), 0);
     await usage.recordCall('owner',

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../../l10n/app_localizations.dart';
+import '../../../../../settings/pricing_currency.dart';
+import '../../../../../settings/settings_scope.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../steam_price_history.dart' show formatSteamPrice;
 
@@ -18,7 +20,7 @@ class Cs2SellingCalculatorTab extends StatefulWidget {
 
 class _Cs2SellingCalculatorTabState extends State<Cs2SellingCalculatorTab> {
   final _controller = TextEditingController();
-  String _currency = 'USD';
+  String? _currencyOverride;
 
   @override
   void dispose() {
@@ -30,6 +32,10 @@ class _Cs2SellingCalculatorTabState extends State<Cs2SellingCalculatorTab> {
   Widget build(BuildContext context) {
     final t = L.of(context);
     final luma = context.luma;
+    final currency =
+        _currencyOverride ??
+        SettingsScope.maybeOf(context)?.pricingCurrency?.code ??
+        'USD';
     final buyerPays = _parseCents(_controller.text);
     final result = buyerPays == null || buyerPays <= 0
         ? null
@@ -65,7 +71,7 @@ class _Cs2SellingCalculatorTabState extends State<Cs2SellingCalculatorTab> {
                       decoration: InputDecoration(
                         labelText: t.cs2CalcBuyerPays,
                         hintText: '0.00',
-                        prefixText: _currencySymbol(_currency),
+                        prefixText: '$currency ',
                         filled: true,
                         fillColor: luma.surface,
                         border: OutlineInputBorder(
@@ -78,7 +84,8 @@ class _Cs2SellingCalculatorTabState extends State<Cs2SellingCalculatorTab> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      initialValue: _currency,
+                      key: ValueKey(currency),
+                      initialValue: currency,
                       decoration: InputDecoration(
                         labelText: t.cs2CalcCurrency,
                         filled: true,
@@ -88,12 +95,14 @@ class _Cs2SellingCalculatorTabState extends State<Cs2SellingCalculatorTab> {
                         ),
                       ),
                       items: [
-                        DropdownMenuItem(value: 'USD', child: Text('USD')),
-                        DropdownMenuItem(value: 'EUR', child: Text('EUR')),
-                        DropdownMenuItem(value: 'GBP', child: Text('GBP')),
+                        for (final option in PricingCurrency.values)
+                          DropdownMenuItem(
+                            value: option.code,
+                            child: Text(option.code),
+                          ),
                       ],
                       onChanged: (value) =>
-                          setState(() => _currency = value ?? 'USD'),
+                          setState(() => _currencyOverride = value),
                     ),
                   ),
                 ],
@@ -120,7 +129,7 @@ class _Cs2SellingCalculatorTabState extends State<Cs2SellingCalculatorTab> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        formatSteamPrice(payout.sellerReceivesCents, _currency),
+                        formatSteamPrice(payout.sellerReceivesCents, currency),
                         style: TextStyle(
                           color: luma.textPrimary,
                           fontSize: 30,
@@ -132,13 +141,13 @@ class _Cs2SellingCalculatorTabState extends State<Cs2SellingCalculatorTab> {
                       _FeeRow(
                         label: L.of(context).cs2CalcSteamFee,
                         value: payout.steamFeeCents,
-                        currency: _currency,
+                        currency: currency,
                       ),
                       const SizedBox(height: 7),
                       _FeeRow(
                         label: L.of(context).cs2CalcGameFee,
                         value: payout.gameFeeCents,
-                        currency: _currency,
+                        currency: currency,
                       ),
                     ],
                   ),
@@ -207,12 +216,6 @@ int? _parseCents(String raw) {
   if (amount == null || !amount.isFinite || amount <= 0) return null;
   return (amount * 100).round();
 }
-
-String _currencySymbol(String currency) => switch (currency) {
-  'EUR' => '€ ',
-  'GBP' => '£ ',
-  _ => r'$ ',
-};
 
 class _FeeRow extends StatelessWidget {
   const _FeeRow({

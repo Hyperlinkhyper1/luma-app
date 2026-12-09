@@ -138,6 +138,8 @@ import 'features/plugins/installed/minecraft_launcher/data/minecraft_launcher_da
 import 'features/plugins/installed/minecraft_launcher/minecraft_launcher_repository.dart';
 import 'features/plugins/installed/minecraft_launcher/minecraft_launcher_scope.dart';
 import 'features/plugins/installed/calculator/calculator_store.dart';
+import 'features/plugins/installed/emergency_info_card/emergency_info_card_repository.dart';
+import 'features/plugins/installed/emergency_info_card/emergency_info_card_scope.dart';
 import 'features/plugins/installed/media_downloader/download_history_store.dart';
 import 'features/plugins/installed/nfc_tag_editor/nfc_tag_store.dart';
 import 'features/plugins/installed/sftp/sftp_site_store.dart';
@@ -148,9 +150,13 @@ import 'features/plugins/installed/gallery/gallery_scope.dart';
 import 'features/plugins/installed/plant_care/data/plant_care_database.dart';
 import 'features/plugins/installed/plant_care/data/plant_care_repository.dart';
 import 'features/plugins/installed/plant_care/plant_care_scope.dart';
+import 'features/plugins/installed/music_player/music_player_repository.dart';
+import 'features/plugins/installed/music_player/music_player_scope.dart';
 import 'features/plugins/installed/sftp/share/device_share_repository.dart';
 import 'features/plugins/installed/sftp/share/device_share_scope.dart';
 import 'features/plugins/installed/sftp/share/shared_folder.dart';
+import 'features/plugins/installed/lan_games/lan_games_repository.dart';
+import 'features/plugins/installed/lan_games/lan_games_scope.dart';
 import 'features/plugins/plugin_catalog_service.dart';
 import 'features/plugins/plugin_repository.dart';
 import 'features/plugins/plugin_scope.dart';
@@ -227,10 +233,14 @@ class _LumaAppState extends State<LumaApp> {
     widget.passwordCrypto,
   );
   late final PluginDatabase _pluginDb = PluginDatabase();
+  static const _emergencyInfoCardRepository = EmergencyInfoCardRepository();
   late final PluginRepository _pluginRepository = PluginRepository(
     _pluginDb,
     PluginCatalogService(),
     authToken: () => _sync.authToken,
+    beforeUninstall: {
+      'emergency-info-card': _emergencyInfoCardRepository.disableLockScreen,
+    },
   );
   late final QrCodeDatabase _qrCodeDb = QrCodeDatabase();
   late final QrCodeRepository _qrCodeRepository = QrCodeRepository(_qrCodeDb);
@@ -289,6 +299,7 @@ class _LumaAppState extends State<LumaApp> {
   late final SteamRepository _steamRepository = SteamRepository(
     _steamDb,
     sync: _sync,
+    settings: widget.settings,
   );
   late final Cs2MarketRepository _cs2MarketRepository = Cs2MarketRepository(
     _steamDb,
@@ -368,6 +379,14 @@ class _LumaAppState extends State<LumaApp> {
     _plantCareDb,
     onStorageChanged: _storageGuard.scheduleRefresh,
   );
+
+  // The Music Player's playback is app-level (like AutoClicker): the
+  // repository and its audio backend outlive the plugin page, so music
+  // keeps playing — with the shell's mini-player — after navigating away.
+  // init() restores the last queue paused; the library scan still waits
+  // until the plugin page first opens.
+  late final MusicPlayerRepository _musicPlayerRepository =
+      MusicPlayerRepository();
 
   // Device Health reads live hardware/process/update state on demand — every
   // reading is stale the moment it's taken, so there's nothing to persist and
@@ -491,9 +510,7 @@ class _LumaAppState extends State<LumaApp> {
               quotaBytes: account?.quotaBytes,
               usedBytes: account?.usedBytes,
               currentArtifactBlobBytes:
-                  account
-                      ?.collections[kAssistantArtifactsCollectionId]
-                      ?.size ??
+                  account?.collections[kAssistantArtifactsCollectionId]?.size ??
                   0,
             );
           },
@@ -781,6 +798,13 @@ class _LumaAppState extends State<LumaApp> {
   // Optional peer-to-peer (Wi-Fi/LAN) sync between same-account devices.
   late final PeerSyncController _peerSync = PeerSyncController(sync: _sync);
 
+  // LAN Games rides the same peer links: sessions live only in memory here,
+  // and the repository refuses to send anything while this device is not
+  // signed in (the peer handshake itself already proves same-account).
+  late final LanGamesRepository _lanGames = LanGamesRepository(
+    isSignedIn: () => _sync.signedIn,
+  );
+
   // The luma pet: the Ctrl+Shift+Space quick launcher. Owned here rather than by the
   // shell because its global hotkey has to keep working while the window is
   // minimised, which is exactly when no page is around to hold it.
@@ -858,6 +882,7 @@ class _LumaAppState extends State<LumaApp> {
     final syncInit = _sync.init();
     unawaited(_syncAiUsageOnOpen(syncInit));
     _peerSync.init();
+    _peerSync.attachGameDelegate(_lanGames);
     unawaited(_syncDeviceShareWithPlan());
     _familyRepository.init();
     unawaited(_pluginRepository.migrateMergedPlugins());
@@ -868,6 +893,7 @@ class _LumaAppState extends State<LumaApp> {
     _sync.addListener(_syncGrantedPlugins);
     _syncGrantedPlugins();
     _autoClickerRepository.init();
+    unawaited(_musicPlayerRepository.init());
     unawaited(_audioToolsRepository.init());
     unawaited(_petRepository.init());
     _usageRepository.init();
@@ -997,6 +1023,8 @@ class _LumaAppState extends State<LumaApp> {
     _sync.removeListener(_syncGrantedPlugins);
     widget.settings.removeListener(_onSettingsChanged);
     _deviceShare?.dispose();
+    _peerSync.detachGameDelegate(_lanGames);
+    _lanGames.dispose();
     _peerSync.dispose();
     _cloudFiles.dispose();
     _familyRepository.dispose();
@@ -1036,6 +1064,7 @@ class _LumaAppState extends State<LumaApp> {
     _groceriesApi.dispose();
     _recipeBookDb.close();
     _galleryRepository.dispose();
+    _musicPlayerRepository.dispose();
     _deviceHealthRepository.dispose();
     _commandDashboardRepository.dispose();
     _accountConnections.dispose();
@@ -1081,9 +1110,15 @@ class _LumaAppState extends State<LumaApp> {
       repository: _plantCareRepository,
       child: _buildApp(),
     );
-    return MailScope(
-      repository: _mailRepository,
-      child: ModelViewerScope(repository: _modelViewerRepository, child: app),
+    return MusicPlayerScope(
+      repository: _musicPlayerRepository,
+      child: EmergencyInfoCardScope(
+        repository: _emergencyInfoCardRepository,
+        child: MailScope(
+          repository: _mailRepository,
+          child: ModelViewerScope(repository: _modelViewerRepository, child: app),
+        ),
+      ),
     );
   }
 
@@ -1091,176 +1126,181 @@ class _LumaAppState extends State<LumaApp> {
     return TeamClipboardScope(
       controller: _teamClipboardController,
       child: AssistantMemoryScope(
-      repository: _assistantMemoryRepository,
-      child: PetScope(
-        repository: _petRepository,
-        child: StorageGuardScope(
-          service: _storageGuard,
-          child: SyncScope(
-            service: _sync,
-            child: PeerSyncScope(
-              controller: _peerSync,
-              child: DeviceShareScope(
-                repository: _deviceShare,
-                child: CloudFilesScope(
-                  controller: _cloudFiles,
-                  child: FamilyScope(
-                    repository: _familyRepository,
-                    child: SecureChatScope(
-                      repository: _secureChatRepository,
-                      child: SettingsScope(
-                        controller: widget.settings,
-                        child: HomeScope(
-                          repository: _homeRepository,
-                          child: FinanceScope(
-                            repository: _repository,
-                            cs2Market: _cs2MarketRepository,
-                            child: PasswordScope(
-                              repository: _passwordRepository,
-                              child: PluginScope(
-                                repository: _pluginRepository,
-                                child: QrCodeScope(
-                                  repository: _qrCodeRepository,
-                                  child: CardWalletScope(
-                                    repository: _cardWalletRepository,
-                                    child: ErrandsScope(
-                                      repository: _errandsRepository,
-                                      child: ChatScope(
-                                        repository: _chatRepository,
-                                        child: BulletinBoardScope(
-                                          repository: _bulletinBoardRepository,
-                                          child: PriceTrackerScope(
-                                            repository: _priceTrackerRepository,
-                                            child: CalendarScope(
-                                              repository: _calendarRepository,
-                                              child: DataManagementScope(
+        repository: _assistantMemoryRepository,
+        child: PetScope(
+          repository: _petRepository,
+          child: StorageGuardScope(
+            service: _storageGuard,
+            child: SyncScope(
+              service: _sync,
+              child: PeerSyncScope(
+                controller: _peerSync,
+                child: LanGamesScope(
+                  repository: _lanGames,
+                  child: DeviceShareScope(
+                    repository: _deviceShare,
+                    child: CloudFilesScope(
+                      controller: _cloudFiles,
+                      child: FamilyScope(
+                        repository: _familyRepository,
+                        child: SecureChatScope(
+                          repository: _secureChatRepository,
+                          child: SettingsScope(
+                            controller: widget.settings,
+                            child: HomeScope(
+                              repository: _homeRepository,
+                              child: FinanceScope(
+                                repository: _repository,
+                                cs2Market: _cs2MarketRepository,
+                                child: PasswordScope(
+                                  repository: _passwordRepository,
+                                  child: PluginScope(
+                                    repository: _pluginRepository,
+                                    child: QrCodeScope(
+                                      repository: _qrCodeRepository,
+                                      child: CardWalletScope(
+                                        repository: _cardWalletRepository,
+                                        child: ErrandsScope(
+                                          repository: _errandsRepository,
+                                          child: ChatScope(
+                                            repository: _chatRepository,
+                                            child: BulletinBoardScope(
+                                              repository:
+                                                  _bulletinBoardRepository,
+                                              child: PriceTrackerScope(
                                                 repository:
-                                                    _dataManagementRepository,
-                                                child: ServerTycoonScope(
+                                                    _priceTrackerRepository,
+                                                child: CalendarScope(
                                                   repository:
-                                                      _serverTycoonRepository,
-                                                  child: AirlineTycoonScope(
+                                                      _calendarRepository,
+                                                  child: DataManagementScope(
                                                     repository:
-                                                        _airlineTycoonRepository,
-                                                    child: MoodJournalScope(
+                                                        _dataManagementRepository,
+                                                    child: ServerTycoonScope(
                                                       repository:
-                                                          _moodJournalRepository,
-                                                      child: AiCatalogScope(
+                                                          _serverTycoonRepository,
+                                                      child: AirlineTycoonScope(
                                                         repository:
-                                                            _aiCatalogRepository,
-                                                        child: AiBenchmarkScope(
+                                                            _airlineTycoonRepository,
+                                                        child: MoodJournalScope(
                                                           repository:
-                                                              _aiBenchmarkRepository,
-                                                          child: SteamScope(
+                                                              _moodJournalRepository,
+                                                          child: AiCatalogScope(
                                                             repository:
-                                                                _steamRepository,
-                                                            child: Cs2MarketScope(
+                                                                _aiCatalogRepository,
+                                                            child: AiBenchmarkScope(
                                                               repository:
-                                                                  _cs2MarketRepository,
-                                                              child: AiUsageScope(
+                                                                  _aiBenchmarkRepository,
+                                                              child: SteamScope(
                                                                 repository:
-                                                                    _aiUsageRepository,
-                                                                child: AiWorkbenchScope(
+                                                                    _steamRepository,
+                                                                child: Cs2MarketScope(
                                                                   repository:
-                                                                      _aiWorkbenchRepository,
-                                                                  child: SchoolScope(
+                                                                      _cs2MarketRepository,
+                                                                  child: AiUsageScope(
                                                                     repository:
-                                                                        _schoolRepository,
-                                                                    child: MindMapScope(
+                                                                        _aiUsageRepository,
+                                                                    child: AiWorkbenchScope(
                                                                       repository:
-                                                                          _mindMapRepository,
-                                                                      child: AutoClickerScope(
+                                                                          _aiWorkbenchRepository,
+                                                                      child: SchoolScope(
                                                                         repository:
-                                                                            _autoClickerRepository,
-                                                                        child: UsageScope(
+                                                                            _schoolRepository,
+                                                                        child: MindMapScope(
                                                                           repository:
-                                                                              _usageRepository,
-                                                                          child: WifiSpeedTestScope(
+                                                                              _mindMapRepository,
+                                                                          child: AutoClickerScope(
                                                                             repository:
-                                                                                _wifiSpeedTestRepository,
-                                                                            child: GroceriesScope(
-                                                                              repository: _groceriesRepository,
-                                                                              child: GroceriesApiScope(
-                                                                                api: _groceriesApi,
-                                                                                child: RecipeBookScope(
-                                                                                  controller: _recipeBookController,
-                                                                                  child: MinecraftLauncherScope(
-                                                                                    repository: _minecraftRepository,
-                                                                                    child: GalleryScope(
-                                                                                      repository: _galleryRepository,
-                                                                                      child: DeviceHealthScope(
-                                                                                        repository: _deviceHealthRepository,
-                                                                                        child: AccountOverviewScope(
-                                                                                          repository: _accountOverviewRepository,
-                                                                                          child: McContentScope(
-                                                                                            repository: _mcContentRepository,
-                                                                                            child: YoutubeScope(
-                                                                                              repository: _youtubeRepository,
-                                                                                              child: SpotifyScope(
-                                                                                                repository: _spotifyRepository,
-                                                                                                child: FreeSketchScope(
-                                                                                                  repository: _freeSketchRepository,
-                                                                                                  child: SmartHomeScope(
-                                                                                                    repository: _smartHomeRepository,
-                                                                                                    child: WhiteboardScope(
-                                                                                                      repository: _whiteboardRepository,
-                                                                                                      child: CommandDashboardScope(
-                                                                                                      repository: _commandDashboardRepository,
-                                                                                                      child: AudioToolsScope(
-                                                                                                        repository: _audioToolsRepository,
-                                                                                                        child: ListenableBuilder(
-                                                                                                          listenable: widget.settings,
-                                                                                                          builder:
-                                                                                                              (
-                                                                                                                context,
-                                                                                                                _,
-                                                                                                              ) {
-                                                                                                                final s = widget.settings;
-                                                                                                                setCurrentLocale(
-                                                                                                                  localeForLanguage(
-                                                                                                                    s.appLanguage,
-                                                                                                                  ),
-                                                                                                                );
-                                                                                                                return MaterialApp(
-                                                                                                                  title: 'luma',
-                                                                                                                  debugShowCheckedModeBanner: false,
-                                                                                                                  theme: LumaTheme.from(
-                                                                                                                    Brightness.light,
-                                                                                                                    s.accentSeed,
-                                                                                                                    s.themeStyle,
-                                                                                                                  ),
-                                                                                                                  darkTheme: LumaTheme.from(
-                                                                                                                    Brightness.dark,
-                                                                                                                    s.accentSeed,
-                                                                                                                    s.themeStyle,
-                                                                                                                  ),
-                                                                                                                  themeMode: s.themeMode,
-                                                                                                                  locale: localeForLanguage(
-                                                                                                                    s.appLanguage,
-                                                                                                                  ),
-                                                                                                                  supportedLocales: L.supportedLocales,
-                                                                                                                  localizationsDelegates: [
-                                                                                                                    L.delegate,
-                                                                                                                    GlobalMaterialLocalizations.delegate,
-                                                                                                                    GlobalWidgetsLocalizations.delegate,
-                                                                                                                    GlobalCupertinoLocalizations.delegate,
-                                                                                                                    FlutterQuillLocalizations.delegate,
-                                                                                                                  ],
-                                                                                                                  home: TextLibraryScope(
-                                                                                                                    repository: _textLibraryRepository,
-                                                                                                                    child: _BootGate(
-                                                                                                                      bootstrap: _bootstrap,
-                                                                                                                      accent: LumaTheme.accentFor(
-                                                                                                                        Brightness.dark,
-                                                                                                                        s.accentSeed,
-                                                                                                                        s.themeStyle,
-                                                                                                                      ),
-                                                                                                                    ),
-                                                                                                                  ),
-                                                                                                                );
-                                                                                                              },
+                                                                                _autoClickerRepository,
+                                                                            child: UsageScope(
+                                                                              repository: _usageRepository,
+                                                                              child: WifiSpeedTestScope(
+                                                                                repository: _wifiSpeedTestRepository,
+                                                                                child: GroceriesScope(
+                                                                                  repository: _groceriesRepository,
+                                                                                  child: GroceriesApiScope(
+                                                                                    api: _groceriesApi,
+                                                                                    child: RecipeBookScope(
+                                                                                      controller: _recipeBookController,
+                                                                                      child: MinecraftLauncherScope(
+                                                                                        repository: _minecraftRepository,
+                                                                                        child: GalleryScope(
+                                                                                          repository: _galleryRepository,
+                                                                                          child: DeviceHealthScope(
+                                                                                            repository: _deviceHealthRepository,
+                                                                                            child: AccountOverviewScope(
+                                                                                              repository: _accountOverviewRepository,
+                                                                                              child: McContentScope(
+                                                                                                repository: _mcContentRepository,
+                                                                                                child: YoutubeScope(
+                                                                                                  repository: _youtubeRepository,
+                                                                                                  child: SpotifyScope(
+                                                                                                    repository: _spotifyRepository,
+                                                                                                    child: FreeSketchScope(
+                                                                                                      repository: _freeSketchRepository,
+                                                                                                      child: SmartHomeScope(
+                                                                                                        repository: _smartHomeRepository,
+                                                                                                        child: WhiteboardScope(
+                                                                                                          repository: _whiteboardRepository,
+                                                                                                          child: CommandDashboardScope(
+                                                                                                            repository: _commandDashboardRepository,
+                                                                                                            child: AudioToolsScope(
+                                                                                                              repository: _audioToolsRepository,
+                                                                                                              child: ListenableBuilder(
+                                                                                                                listenable: widget.settings,
+                                                                                                                builder:
+                                                                                                                    (
+                                                                                                                      context,
+                                                                                                                      _,
+                                                                                                                    ) {
+                                                                                                                      final s = widget.settings;
+                                                                                                                      setCurrentLocale(
+                                                                                                                        localeForLanguage(
+                                                                                                                          s.appLanguage,
+                                                                                                                        ),
+                                                                                                                      );
+                                                                                                                      return MaterialApp(
+                                                                                                                        title: 'luma',
+                                                                                                                        debugShowCheckedModeBanner: false,
+                                                                                                                        theme: LumaTheme.from(
+                                                                                                                          Brightness.light,
+                                                                                                                          s.accentSeed,
+                                                                                                                          s.themeStyle,
+                                                                                                                        ),
+                                                                                                                        darkTheme: LumaTheme.from(
+                                                                                                                          Brightness.dark,
+                                                                                                                          s.accentSeed,
+                                                                                                                          s.themeStyle,
+                                                                                                                        ),
+                                                                                                                        themeMode: s.themeMode,
+                                                                                                                        locale: localeForLanguage(
+                                                                                                                          s.appLanguage,
+                                                                                                                        ),
+                                                                                                                        supportedLocales: L.supportedLocales,
+                                                                                                                        localizationsDelegates: [
+                                                                                                                          L.delegate,
+                                                                                                                          GlobalMaterialLocalizations.delegate,
+                                                                                                                          GlobalWidgetsLocalizations.delegate,
+                                                                                                                          GlobalCupertinoLocalizations.delegate,
+                                                                                                                          FlutterQuillLocalizations.delegate,
+                                                                                                                        ],
+                                                                                                                        home: TextLibraryScope(
+                                                                                                                          repository: _textLibraryRepository,
+                                                                                                                          child: _BootGate(
+                                                                                                                            bootstrap: _bootstrap,
+                                                                                                                            accent: LumaTheme.accentFor(
+                                                                                                                              Brightness.dark,
+                                                                                                                              s.accentSeed,
+                                                                                                                              s.themeStyle,
+                                                                                                                            ),
+                                                                                                                          ),
+                                                                                                                        ),
+                                                                                                                      );
+                                                                                                                    },
+                                                                                                              ),
+                                                                                                            ),
+                                                                                                          ),
                                                                                                         ),
-                                                                                                      ),
                                                                                                       ),
                                                                                                     ),
                                                                                                   ),
@@ -1309,7 +1349,6 @@ class _LumaAppState extends State<LumaApp> {
             ),
           ),
         ),
-      ),
       ),
     );
   }

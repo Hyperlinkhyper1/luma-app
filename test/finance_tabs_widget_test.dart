@@ -7,6 +7,8 @@ import 'package:luma/finance/data/database.dart';
 import 'package:luma/finance/finance_page.dart';
 import 'package:luma/finance/finance_repository.dart';
 import 'package:luma/finance/finance_scope.dart';
+import 'package:luma/settings/settings_controller.dart';
+import 'package:luma/settings/settings_scope.dart';
 import 'package:luma/storage/storage_guard.dart';
 import 'package:luma/theme/luma_theme.dart';
 import 'package:luma/l10n/app_localizations.dart';
@@ -133,6 +135,59 @@ void main() {
     final holding = (await db.select(db.holdings).get()).single;
     await repo.addDividend(holding: holding, amountCents: 120, date: now);
   }
+
+  testWidgets('monthly spend cap warns at 80% and allows more expenses', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    Future<int> expense(int cents, DateTime date) => repo.addTransaction(
+      kind: TxnKind.expense,
+      amountCents: cents,
+      date: date,
+    );
+    final settings = (await tester.runAsync(SettingsController.load))!;
+    addTearDown(settings.dispose);
+    settings.setMonthlySpendCapCents(10000);
+    await tester.runAsync(() async {
+      await expense(8000, DateTime(now.year, now.month - 1, 1));
+      await expense(7999, now);
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        theme: LumaTheme.dark,
+        home: SettingsScope(
+          controller: settings,
+          child: FinanceScope(
+            repository: repo,
+            child: const Scaffold(body: FinancePage()),
+          ),
+        ),
+      ),
+    );
+    final warning = find.textContaining('at least 80%');
+    await settle(tester);
+    expect(find.text('€79.99 of €100.00 spent'), findsOneWidget);
+    expect(warning, findsNothing);
+
+    await tester.runAsync(() => expense(1, now));
+    await settle(tester);
+    expect(warning, findsOneWidget);
+
+    await tester.runAsync(() => expense(2100, now));
+    await settle(tester);
+    expect(
+      find.textContaining('reached your monthly spend cap'),
+      findsOneWidget,
+    );
+    expect(find.text('€101.00 of €100.00 spent'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    StorageGuardService.instance.dispose();
+    await tester.pump(const Duration(seconds: 4));
+  });
 
   for (final size in const [Size(1280, 900), Size(390, 844)]) {
     final label = size.width < 600 ? 'phone' : 'desktop';

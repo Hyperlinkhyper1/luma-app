@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="emergency_info_notification_text">Touchez pour voir les informations d’urgence</string>
+    <string name="emergency_info_channel_description">Affiche un accès à votre fiche d’urgence sur l’écran de verrouillage.</string>
+    <string name="emergency_info_allergies">Allergies</string>
+    <string name="emergency_info_blood_type">Groupe sanguin</string>
+    <string name="emergency_info_medical_notes">Notes médicales</string>
+    <string name="emergency_info_contacts">Contacts d’urgence</string>
+    <string name="emergency_info_close">Fermer</string>
+</resources>

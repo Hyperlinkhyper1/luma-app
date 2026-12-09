@@ -1,0 +1,506 @@
+// The agent runner: takes benchmark jobs from luma-sync through a shared
+// folder, runs each through a coding-agent CLI in an empty folder of its
+// own, and hands the page back. See README.md in this folder.
+//
+// Isolation, from the outside in:
+// - its own container, with none of luma-sync's data, env or keys, and no
+//   network path to any other luma container (they talk only through
+//   /control, a folder only root here and luma-sync's user can open);
+// - outbound traffic to private and link-local ranges is rejected before any
+//   job runs, so an agent reaches the internet and nothing on the home LAN;
+// - every harness is its own uid with a 0700 home (its sign-in) and a 0700
+//   work area; a job's folder holds PROMPT.md and nothing else, and is wiped
+//   when the job ends, along with every process that uid left behind.
+
+import { spawn } from 'node:child_process';
+import fs from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  AGENT_CONTRACT,
+  HARNESSES,
+  INSTRUCTION,
+  harnessEnv,
+  parseModelList,
+  parseUsage,
+  pickPage,
+  validateJob,
+} from './harnesses.mjs';
+
+const CONTROL = process.env.AGENT_CONTROL_DIR ?? '/control';
+const HOMES = process.env.AGENT_HOMES_DIR ?? '/agents';
+const WORK = process.env.AGENT_WORK_DIR ?? '/work';
+const ALLOW_LAN = process.env.LUMA_AGENT_ALLOW_LAN === '1';
+const MAX_PAGE = 12 * 1024 * 1024;
+const MAX_STDOUT = 8 * 1024 * 1024;
+const MODELS_EVERY_MS = 30 * 60 * 1000;
+
+export const BLOCKED_V4 = [
+  '0.0.0.0/8',
+  '10.0.0.0/8',
+  '100.64.0.0/10',
+  '127.0.0.0/8',
+  '169.254.0.0/16',
+  '172.16.0.0/12',
+  '192.168.0.0/16',
+  '224.0.0.0/4',
+  '240.0.0.0/4',
+];
+export const BLOCKED_V6 = ['::1/128', 'fc00::/7', 'fe80::/10', 'ff00::/8'];
+
+/** The iptables commands that shut private ranges off, loopback (Docker's
+ * DNS at 127.0.0.11) excepted. Rules sit in a chain of their own, so a
+ * restart replaces them instead of stacking copies. */
+export function firewallCommands(bin, blocked) {
+  const chain = 'LUMA_AGENT_OUT';
+  return [
+    [bin, ['-w', '-N', chain], true],
+    [bin, ['-w', '-F', chain], false],
+    [bin, ['-w', '-A', chain, '-o', 'lo', '-j', 'RETURN'], false],
+    ...blocked.map((net) => [bin, ['-w', '-A', chain, '-d', net, '-j', 'REJECT'], false]),
+    [bin, ['-w', '-D', 'OUTPUT', '-j', chain], true],
+    [bin, ['-w', '-I', 'OUTPUT', '1', '-j', chain], false],
+  ];
+}
+
+const status = {
+  network: 'starting',
+  accepting: false,
+  harnesses: new Map(),
+};
+const queues = new Map(HARNESSES.map((h) => [h.id, []]));
+const running = new Map();
+
+const homeOf = (h) => `${HOMES}/${h.id}`;
+const workOf = (h) => `${WORK}/${h.id}`;
+
+function log(...parts) {
+  console.log(new Date().toISOString(), '[agent-runner]', ...parts);
+}
+
+/** Runs one command as [h]'s user, in its environment. Never as root. */
+export function asUserCommand(cwd, cmd, args) {
+  // libuv changes directory before it drops to the uid, and root here has
+  // no DAC_OVERRIDE, so it can't enter a harness's 0700 folders. The shell
+  // changes directory once it already is that user, then becomes [cmd].
+  return ['/bin/sh', ['-c', 'cd "$0" && exec "$@"', cwd, cmd, ...args]];
+}
+
+function spawnAs(h, cmd, args, { cwd } = {}) {
+  const [bin, argv] = asUserCommand(cwd ?? homeOf(h), cmd, args);
+  return spawn(bin, argv, {
+    uid: h.uid,
+    gid: h.uid,
+    cwd: '/',
+    env: harnessEnv(h, homeOf(h)),
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+}
+
+function runAs(h, cmd, args, { cwd, input, timeoutMs = 60000, maxBytes = 1024 * 1024 } = {}) {
+  return collect(spawnAs(h, cmd, args, { cwd }), { input, timeoutMs, maxBytes });
+}
+
+function runRoot(cmd, args, { timeoutMs = 30000 } = {}) {
+  return collect(spawn(cmd, args, { stdio: ['pipe', 'pipe', 'pipe'], env: { PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' } }), {
+    timeoutMs,
+    maxBytes: 64 * 1024,
+  });
+}
+
+function collect(child, { input, timeoutMs, maxBytes }) {
+  return new Promise((resolve) => {
+    const out = [];
+    const err = [];
+    let outBytes = 0;
+    let errBytes = 0;
+    const timer = setTimeout(() => child.kill('SIGKILL'), timeoutMs);
+    child.stdout.on('data', (b) => {
+      if (outBytes < maxBytes) out.push(b);
+      outBytes += b.length;
+    });
+    child.stderr.on('data', (b) => {
+      if (errBytes < 65536) err.push(b);
+      errBytes += b.length;
+    });
+    child.on('error', (e) => {
+      clearTimeout(timer);
+      resolve({ code: -1, stdout: Buffer.alloc(0), stderr: String(e.message ?? e) });
+    });
+    child.on('close', (code, signal) => {
+      clearTimeout(timer);
+      resolve({ code: code ?? -1, signal, stdout: Buffer.concat(out), stderr: Buffer.concat(err).toString('utf8') });
+    });
+    if (input != null) child.stdin.end(input);
+    else child.stdin.end();
+  });
+}
+
+async function lockNetwork() {
+  if (ALLOW_LAN) return 'open (LUMA_AGENT_ALLOW_LAN=1)';
+  for (const [bin, args, mayFail] of firewallCommands('iptables', BLOCKED_V4)) {
+    const r = await runRoot(bin, args);
+    if (r.code !== 0 && !mayFail) throw new Error(`${bin} ${args.join(' ')}: ${r.stderr.trim()}`);
+  }
+  const hasV6 = existsSync('/proc/net/if_inet6') && readFileSync('/proc/net/if_inet6', 'utf8').split('\n').some((l) => l.trim() && !l.trim().endsWith(' lo'));
+  if (hasV6) {
+    for (const [bin, args, mayFail] of firewallCommands('ip6tables', BLOCKED_V6)) {
+      const r = await runRoot(bin, args);
+      if (r.code !== 0 && !mayFail) throw new Error(`${bin} ${args.join(' ')}: ${r.stderr.trim()}`);
+    }
+  }
+  return 'locked';
+}
+
+/** A folder only [uid] can open. Made by root, mode set while root still
+ * owns it, then handed over (CAP_CHOWN; there is no CAP_FOWNER here). */
+async function privateDir(dir, uid) {
+  await fs.mkdir(dir, { recursive: true });
+  const st = await fs.stat(dir);
+  if (st.uid === uid) return;
+  if (st.uid === 0) await fs.chmod(dir, 0o700);
+  await fs.chown(dir, uid, uid);
+}
+
+async function prepareHarness(h) {
+  await privateDir(homeOf(h), h.uid);
+  await privateDir(workOf(h), h.uid);
+  for (const [rel, content] of Object.entries(h.files ?? {})) {
+    await runAs(h, 'sh', ['-c', '[ -e "$1" ] && exit 0; mkdir -p "$(dirname "$1")" && cat > "$1"', 'sh', `${homeOf(h)}/${rel}`], {
+      input: content,
+    });
+  }
+}
+
+async function refreshHarness(h, { models = false } = {}) {
+  const prev = status.harnesses.get(h.id) ?? {};
+  const which = await runRoot('sh', ['-c', `command -v ${h.bin}`]);
+  const installed = which.code === 0;
+  let version = prev.version ?? '';
+  if (installed && !version) {
+    const v = await runAs(h, h.bin, ['--version'], { timeoutMs: 30000 });
+    version = (v.stdout.toString('utf8') || v.stderr).trim().split('\n')[0].slice(0, 80);
+  }
+  const creds = await runAs(h, 'sh', ['-c', 'for p; do [ -e "$HOME/$p" ] && exit 0; done; exit 1', 'sh', ...h.credentials], {
+    timeoutMs: 10000,
+  });
+  const signedIn = creds.code === 0;
+  let list = prev.models ?? [];
+  let modelsAt = prev.modelsAt ?? 0;
+  const due = models || Date.now() - modelsAt > MODELS_EVERY_MS || signedIn !== prev.signedIn;
+  if (installed && h.models && due && !running.has(h.id)) {
+    const r = await runAs(h, h.bin, h.models, { timeoutMs: 90000 });
+    if (r.code === 0) list = parseModelList(r.stdout.toString('utf8'));
+    modelsAt = Date.now();
+  }
+  status.harnesses.set(h.id, { installed, version, signedIn, models: list, modelsAt });
+}
+
+async function writeControl(name, data) {
+  const tmp = `${CONTROL}/.${name}.${process.pid}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(data));
+  await fs.rename(tmp, `${CONTROL}/${name}`);
+}
+
+async function heartbeat() {
+  for (const h of HARNESSES) {
+    try {
+      await refreshHarness(h);
+    } catch (e) {
+      log(`could not check ${h.id}: ${e.message ?? e}`);
+    }
+  }
+  await writeControl('harnesses.json', {
+    updatedAtMs: Date.now(),
+    network: status.network,
+    accepting: status.accepting,
+    harnesses: HARNESSES.map((h) => {
+      const s = status.harnesses.get(h.id) ?? {};
+      return {
+        id: h.id,
+        name: h.name,
+        installed: !!s.installed,
+        version: s.version ?? '',
+        signedIn: !!s.signedIn,
+        needsLogin: h.needsLogin,
+        experimental: h.mode === 'tty',
+        defaultModel: h.defaultModel,
+        models: s.models ?? [],
+        listsModels: !!h.models,
+        free: h.free,
+        busy: running.get(h.id)?.job.id ?? null,
+        queued: queues.get(h.id).length,
+        login: `docker compose exec agent-runner agent-login ${h.id}`,
+      };
+    }),
+  }).catch((e) => log(`could not write harnesses.json: ${e.message ?? e}`));
+}
+
+async function scan() {
+  let names;
+  try {
+    names = await fs.readdir(CONTROL);
+  } catch (e) {
+    log(`cannot read ${CONTROL}: ${e.message ?? e}`);
+    return;
+  }
+  for (const name of names) {
+    if (name.endsWith('.stop')) {
+      const id = name.slice(0, -5);
+      await fs.rm(`${CONTROL}/${name}`, { force: true });
+      await stopJob(id);
+    }
+  }
+  if (!status.accepting) return;
+  for (const name of names) {
+    if (!name.endsWith('.job.json')) continue;
+    const file = `${CONTROL}/${name}`;
+    let job;
+    try {
+      job = validateJob(JSON.parse(await fs.readFile(file, 'utf8')));
+    } catch {
+      job = null;
+    }
+    const id = name.slice(0, -'.job.json'.length);
+    if (!job || job.id !== id) {
+      await fs.rm(file, { force: true });
+      if (/^[a-z0-9]{6,32}$/.test(id)) await finish(id, { state: 'failed', error: 'The runner could not read this job.' });
+      continue;
+    }
+    try {
+      await fs.rename(file, `${CONTROL}/${id}.claimed.json`);
+    } catch {
+      continue;
+    }
+    queues.get(job.harness.id).push(job);
+    log(`queued ${id} on ${job.harness.id}${job.model ? ` (${job.model})` : ''}`);
+  }
+  for (const h of HARNESSES) {
+    if (running.has(h.id)) continue;
+    const next = queues.get(h.id).shift();
+    if (next) runJob(next).catch((e) => log(`job ${next.id} crashed: ${e.stack ?? e}`));
+  }
+}
+
+async function stopJob(id) {
+  for (const [hid, q] of queues) {
+    const i = q.findIndex((j) => j.id === id);
+    if (i >= 0) {
+      q.splice(i, 1);
+      await finish(id, { state: 'stopped', error: 'Stopped before it started.' });
+      log(`dropped queued ${id} from ${hid}`);
+      return;
+    }
+  }
+  for (const run of running.values()) {
+    if (run.job.id === id) {
+      run.stopped = true;
+      await killAll(run.job.harness);
+      log(`stopped ${id}`);
+    }
+  }
+}
+
+/** Ends every process [h]'s user has, by having that user signal them:
+ * root here has no CAP_KILL over other users. */
+async function killAll(h) {
+  await runAs(h, 'pkill', ['-KILL', '-u', String(h.uid)], { timeoutMs: 15000 });
+}
+
+async function finish(id, result) {
+  await writeControl(`${id}.result.json`, { id, finishedAtMs: Date.now(), ...result }).catch((e) =>
+    log(`could not write result ${id}: ${e.message ?? e}`),
+  );
+  await fs.rm(`${CONTROL}/${id}.claimed.json`, { force: true });
+  await fs.rm(`${CONTROL}/${id}.state.json`, { force: true });
+}
+
+const stripAnsi = (s) => s.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07]*\x07|\x1b[()][A-Z0-9]|\r/g, '');
+
+async function listFiles(h, dir) {
+  const r = await runAs(h, 'find', [dir, '-maxdepth', '4', '-type', 'f', '-not', '-path', '*/node_modules/*', '-printf', '%s\t%P\n'], {
+    timeoutMs: 30000,
+  });
+  return r.stdout
+    .toString('utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => {
+      const [size, ...p] = l.split('\t');
+      return { path: p.join('\t'), size: Number(size) };
+    })
+    .filter((f) => f.path !== 'PROMPT.md');
+}
+
+async function runJob(job) {
+  const h = job.harness;
+  const dir = `${workOf(h)}/${job.id}`;
+  const run = { job, stopped: false, tail: '', stdout: [], stdoutBytes: 0 };
+  running.set(h.id, run);
+  const startedAtMs = Date.now();
+  const state = (phase) =>
+    writeControl(`${job.id}.state.json`, {
+      id: job.id,
+      state: 'running',
+      phase,
+      harness: h.id,
+      model: job.model,
+      startedAtMs,
+      logTail: run.tail.slice(-4000),
+    }).catch(() => {});
+  try {
+    await state('preparing');
+    await killAll(h);
+    const mk = await runAs(h, 'sh', ['-c', 'rm -rf "$1" && mkdir -p "$1" && cat > "$1/PROMPT.md"', 'sh', dir], {
+      input: job.prompt + AGENT_CONTRACT,
+    });
+    if (mk.code !== 0) throw new Error(`could not make the job folder: ${mk.stderr.trim()}`);
+
+    const tty = h.mode === 'tty';
+    const command = tty
+      ? ['script', '-qfec', h.bin, '/dev/null']
+      : [h.bin, ...h.args(job.model, INSTRUCTION)];
+    const child = spawnAs(h, 'timeout', ['-k', '30', String(job.timeoutSec), ...command], { cwd: dir });
+    let lastOutputAt = Date.now();
+    const onData = (b) => {
+      lastOutputAt = Date.now();
+      if (run.stdoutBytes < MAX_STDOUT) run.stdout.push(b);
+      run.stdoutBytes += b.length;
+      run.tail = (run.tail + stripAnsi(b.toString('utf8'))).slice(-16000);
+    };
+    child.stdout.on('data', onData);
+    child.stderr.on('data', (b) => {
+      lastOutputAt = Date.now();
+      run.tail = (run.tail + stripAnsi(b.toString('utf8'))).slice(-16000);
+    });
+    const exited = new Promise((resolve) => {
+      child.on('error', (e) => resolve({ code: -1, error: e.message }));
+      child.on('close', (code, signal) => resolve({ code, signal }));
+    });
+    if (!tty) child.stdin.end();
+
+    const ticker = setInterval(() => state('working'), 5000);
+    let settle = null;
+    if (tty) settle = driveTty(h, child, dir, () => lastOutputAt, run);
+    const exit = await exited;
+    clearInterval(ticker);
+    if (settle) settle.cancel();
+    await state('collecting');
+
+    const files = await listFiles(h, dir);
+    const page = pickPage(files);
+    let html = null;
+    let error = null;
+    if (page) {
+      const size = files.find((f) => f.path === page)?.size ?? 0;
+      if (size > MAX_PAGE) error = `${page} is ${Math.round(size / 1048576)} MB, over the ${MAX_PAGE / 1048576} MB limit.`;
+      else {
+        const r = await runAs(h, 'cat', [`${dir}/${page}`], { maxBytes: MAX_PAGE + 1, timeoutMs: 30000 });
+        html = r.stdout.toString('utf8');
+      }
+    }
+    const timedOut = exit.code === 124 || exit.code === 137;
+    const settled = tty && run.settled;
+    if (!html && !error) {
+      error = run.stopped
+        ? 'Stopped.'
+        : timedOut
+          ? `No page after ${Math.round(job.timeoutSec / 60)} minutes.`
+          : `The agent ended (exit ${exit.code ?? exit.signal}) without writing index.html.`;
+    }
+    const stdout = Buffer.concat(run.stdout).toString('utf8');
+    await finish(job.id, {
+      state: run.stopped ? 'stopped' : html ? 'done' : 'failed',
+      error: html ? null : error,
+      exitCode: exit.code ?? null,
+      timedOut: timedOut && !settled,
+      durationSec: Math.round((Date.now() - startedAtMs) / 1000),
+      tokens: tty ? { input: 0, output: 0, total: 0, cost: 0 } : parseUsage(stdout),
+      page,
+      files: files.slice(0, 60).map((f) => `${f.path} (${f.size} B)`),
+      html,
+      logTail: run.tail.slice(-8000),
+      harness: h.id,
+      model: job.model,
+    });
+    log(`${job.id} on ${h.id}: ${html ? 'page' : error}`);
+  } catch (e) {
+    await finish(job.id, { state: 'failed', error: String(e.message ?? e), logTail: run.tail.slice(-8000), harness: h.id });
+    log(`${job.id} failed: ${e.message ?? e}`);
+  } finally {
+    await killAll(h).catch(() => {});
+    await runAs(h, 'rm', ['-rf', dir], { timeoutMs: 60000 }).catch(() => {});
+    running.delete(h.id);
+    scan().catch(() => {});
+  }
+}
+
+/** Freebuff and other TUI-only harnesses: wait for the interface to come up,
+ * type the instruction, then end the session once index.html exists and has
+ * not changed for 90 seconds with the terminal quiet for 60. */
+function driveTty(h, child, dir, lastOutputAt, run) {
+  let cancelled = false;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  (async () => {
+    const t0 = Date.now();
+    while (!cancelled && Date.now() - t0 < 45000 && Date.now() - lastOutputAt() < 6000) await sleep(1000);
+    await sleep(2000);
+    if (cancelled) return;
+    child.stdin.write(INSTRUCTION);
+    await sleep(500);
+    child.stdin.write('\r');
+    let lastSize = -1;
+    let stableSince = 0;
+    while (!cancelled) {
+      await sleep(15000);
+      const r = await runAs(h, 'stat', ['-c', '%s', `${dir}/index.html`], { timeoutMs: 10000 });
+      const size = r.code === 0 ? Number(r.stdout.toString('utf8').trim()) : -1;
+      if (size > 0 && size === lastSize) {
+        stableSince ||= Date.now();
+        if (Date.now() - stableSince >= 90000 && Date.now() - lastOutputAt() >= 60000) {
+          run.settled = true;
+          await killAll(h);
+          return;
+        }
+      } else stableSince = 0;
+      lastSize = size;
+    }
+  })().catch(() => {});
+  return { cancel: () => (cancelled = true) };
+}
+
+async function main() {
+  log('starting');
+  try {
+    status.network = await lockNetwork();
+  } catch (e) {
+    status.network = `error: ${e.message ?? e}`;
+    log(`refusing jobs, the firewall did not go up: ${status.network}`);
+  }
+  for (const h of HARNESSES) {
+    try {
+      await prepareHarness(h);
+    } catch (e) {
+      log(`could not prepare ${h.id}: ${e.message ?? e}`);
+    }
+  }
+  status.accepting = !status.network.startsWith('error');
+  // Jobs claimed before a restart never finished; say so instead of
+  // leaving luma-sync waiting.
+  for (const name of await fs.readdir(CONTROL).catch(() => [])) {
+    if (name.endsWith('.claimed.json')) {
+      await finish(name.slice(0, -'.claimed.json'.length), { state: 'failed', error: 'The agent runner restarted during this run.' });
+    }
+  }
+  await heartbeat();
+  setInterval(() => heartbeat().catch(() => {}), 60000);
+  setInterval(() => scan().catch((e) => log(`scan: ${e.message ?? e}`)), 3000);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((e) => {
+    log(`fatal: ${e.stack ?? e}`);
+    process.exit(1);
+  });
+}

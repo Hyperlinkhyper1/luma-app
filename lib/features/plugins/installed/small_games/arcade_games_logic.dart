@@ -387,6 +387,18 @@ class FourInARowGame {
     return true;
   }
 
+  /// Drops a single disc for [who] ([player] or [computer]) without moving
+  /// the opponent — the two-player LAN Games plugin drives both sides this
+  /// way, validating each peer move before it lands. Returns false, changing
+  /// nothing, when the column is out of range, full, or the game is over.
+  bool placeDisc(int column, int who) {
+    if (who != player && who != computer) return false;
+    if (column < 0 || column >= columns) return false;
+    if (!canDrop(column)) return false;
+    _place(column, who);
+    return true;
+  }
+
   void _place(int column, int who) {
     final row = _landingRow(board, column)!;
     board[row][column] = who;

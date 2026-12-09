@@ -2121,6 +2121,43 @@ class LEn extends L {
   String get assistantSuggestPlugin => 'Find a plugin';
 
   @override
+  String get assistantIntroductionTitle => 'Get to know you';
+
+  @override
+  String get assistantIntroductionMemoryTitle => 'Getting to know you';
+
+  @override
+  String get assistantIntroductionMemoryNotice =>
+      'Luma saves each answer in Assistant Memory for future chats.';
+
+  @override
+  String get assistantIntroductionMemoryOff =>
+      'Turn on Assistant Memory in Settings to continue.';
+
+  @override
+  String get assistantIntroductionLoading => 'Preparing your questions…';
+
+  @override
+  String get assistantIntroductionLoadFailed =>
+      'The Assistant couldn’t prepare the questions. Try again.';
+
+  @override
+  String get assistantIntroductionAnswer => 'Your answer';
+
+  @override
+  String get assistantIntroductionSave => 'Save answer';
+
+  @override
+  String get assistantIntroductionSkip => 'Skip';
+
+  @override
+  String get assistantIntroductionSaveFailed =>
+      'Luma couldn’t save your answer. Try again.';
+
+  @override
+  String get assistantIntroductionComplete => 'You’re all set.';
+
+  @override
   String get assistantSuggestQr => 'Make a QR code';
 
   @override
@@ -6419,6 +6456,14 @@ class LEn extends L {
 
   @override
   String get assistantPromoUsedUp => 'Used up';
+
+  @override
+  String get assistantPromoArrivedTitle => 'A shooting star landed';
+
+  @override
+  String assistantPromoArrivedBody(String name) {
+    return '$name is here for a limited time';
+  }
 
   @override
   String get assistantModelBestLocal =>
@@ -13207,6 +13252,14 @@ class LEn extends L {
   String get aiUsageCompanies => 'Companies';
 
   @override
+  String get aiUsageProviders => 'Providers';
+
+  @override
+  String aiUsageProviderViaOpenRouter(String provider) {
+    return '$provider via OpenRouter';
+  }
+
+  @override
   String get aiUsageModels => 'Models';
 
   @override
@@ -14872,6 +14925,19 @@ class LEn extends L {
   String aiTestsSceneLoadFailedBody(String error) {
     return '$error Scenes are cached after the first download, so a retry is usually all it takes.';
   }
+
+  @override
+  String get aiTestsHarnessApi => 'API';
+
+  @override
+  String get aiTestsHarnessAgent => 'Agent';
+
+  @override
+  String get aiTestsHarnessApiHint => 'Written in one model call';
+
+  @override
+  String get aiTestsHarnessAgentHint =>
+      'Written by a coding agent that could test and revise its page';
 
   @override
   String aiTestsByVendor(String vendor) {
@@ -46786,6 +46852,529 @@ class LEn extends L {
 
   @override
   String get assistantSyncConfirmAction => 'Start syncing';
+
+  @override
+  String get pluginNameLanGames => 'LAN Games';
+
+  @override
+  String get lanGamesTitle => 'LAN Games';
+
+  @override
+  String get lanGamesSubtitle =>
+      'Play turn-based games with your other devices signed in to the same account. Games travel only over your local network — nothing goes through the luma server.';
+
+  @override
+  String get lanGamesNeedsSignInTitle => 'LAN Games needs an account';
+
+  @override
+  String get lanGamesNeedsSignInDescription =>
+      'LAN Games plays your own devices against each other, so this device has to be signed in to your luma account first. Nothing is sent to the luma server while you play.';
+
+  @override
+  String get lanGamesNoDevicesTitle => 'No other devices connected';
+
+  @override
+  String get lanGamesNoDevicesHint =>
+      'Connect this device to another of yours over peer sync (same network, same account) and it will appear here.';
+
+  @override
+  String get lanGamesRecentGames => 'Finished games';
+
+  @override
+  String get lanGamesDismiss => 'Dismiss';
+
+  @override
+  String get lanGamesInGame => 'In a game';
+
+  @override
+  String get lanGamesTooOld => 'This device\'s luma is too old for games';
+
+  @override
+  String get lanGamesConnected => 'Connected';
+
+  @override
+  String get lanGamesAvailable => 'Available';
+
+  @override
+  String get lanGamesInviteFour => 'Invite to Four in a Row';
+
+  @override
+  String get lanGamesInviteBattleship => 'Invite to Battleship';
+
+  @override
+  String get lanGamesLeave => 'Leave';
+
+  @override
+  String lanGamesWaiting(String name) {
+    return 'Waiting for $name…';
+  }
+
+  @override
+  String lanGamesInvitedYou(String name, String game) {
+    return '$name invited you to a game of $game.';
+  }
+
+  @override
+  String get lanGamesAccept => 'Accept';
+
+  @override
+  String get lanGamesDecline => 'Decline';
+
+  @override
+  String get lanGamesFourName => 'Four in a Row';
+
+  @override
+  String get lanGamesBattleshipName => 'Battleship';
+
+  @override
+  String get lanGamesOpponentDisconnected => 'Opponent disconnected';
+
+  @override
+  String get lanGamesPausedHint =>
+      'The game is paused. It will resume if they reconnect within 2 minutes.';
+
+  @override
+  String get lanGamesResign => 'Resign';
+
+  @override
+  String get lanGamesYourTurn => 'Your turn';
+
+  @override
+  String lanGamesOpponentTurn(String name) {
+    return '$name\'s turn';
+  }
+
+  @override
+  String get lanGamesYouWin => 'You win!';
+
+  @override
+  String lanGamesOpponentWins(String name) {
+    return '$name wins.';
+  }
+
+  @override
+  String get lanGamesDraw => 'It\'s a draw.';
+
+  @override
+  String get lanGamesYou => 'You';
+
+  @override
+  String get lanGamesYouResigned => 'You resigned.';
+
+  @override
+  String get lanGamesYouLeft => 'You left the game.';
+
+  @override
+  String lanGamesOpponentLeft(String name) {
+    return '$name left the game.';
+  }
+
+  @override
+  String lanGamesPeerDeclined(String name) {
+    return '$name declined your invitation.';
+  }
+
+  @override
+  String get lanGamesAbandoned =>
+      'Session abandoned — the opponent stayed disconnected.';
+
+  @override
+  String get lanGamesCheated =>
+      'The other device cheated: its revealed fleet did not match what it committed to.';
+
+  @override
+  String get lanGamesIllegalEnded =>
+      'Game ended: three illegal moves from the opponent.';
+
+  @override
+  String get lanGamesConnect4Hint =>
+      'Tap a column to drop your disc. Line up four across, down, or diagonally.';
+
+  @override
+  String get lanGamesPlaceShipsTitle => 'Place your ships';
+
+  @override
+  String get lanGamesPlaceShipsHint =>
+      'Pick a ship, then tap the board to place it. Ships can\'t overlap.';
+
+  @override
+  String get lanGamesRotate => 'Rotate';
+
+  @override
+  String get lanGamesRandomFill => 'Random';
+
+  @override
+  String get lanGamesClearShips => 'Clear';
+
+  @override
+  String lanGamesShipLength(int length) {
+    return 'Ship length $length';
+  }
+
+  @override
+  String get lanGamesCommitLayout => 'Commit layout';
+
+  @override
+  String lanGamesWaitingForOpponentShips(String name) {
+    return 'Waiting for $name to place their ships…';
+  }
+
+  @override
+  String get lanGamesYourFleet => 'Your fleet';
+
+  @override
+  String get lanGamesOpponentFleet => 'Opponent\'s fleet';
+
+  @override
+  String get lanGamesTapToShoot =>
+      'Tap a cell on the opponent\'s fleet when it\'s your turn.';
+
+  @override
+  String get lanGamesHit => 'Hit!';
+
+  @override
+  String get lanGamesYouSunkShip => 'You sunk a ship!';
+
+  @override
+  String lanGamesOpponentSunkShip(String name) {
+    return '$name sunk one of your ships.';
+  }
+
+  @override
+  String get lanGamesOpponentFleetRevealed => 'Opponent\'s fleet (revealed)';
+
+  @override
+  String get lanGamesBackToLobby => 'Back to lobby';
+
+  @override
+  String get pluginNameMusicPlayer => 'Music Player';
+
+  @override
+  String get musicSearchHint => 'Search songs, artists, albums…';
+
+  @override
+  String get musicSort => 'Sort';
+
+  @override
+  String get musicSortTitle => 'Title';
+
+  @override
+  String get musicSortArtist => 'Artist';
+
+  @override
+  String get musicSortAlbum => 'Album';
+
+  @override
+  String get musicSortDateAdded => 'Date added';
+
+  @override
+  String get musicSortRecentlyPlayed => 'Recently played';
+
+  @override
+  String get musicAllSongs => 'All songs';
+
+  @override
+  String get musicArtists => 'Artists';
+
+  @override
+  String get musicAlbums => 'Albums';
+
+  @override
+  String get musicPlaylists => 'Playlists';
+
+  @override
+  String get musicFolders => 'Folders';
+
+  @override
+  String get musicUnknownArtist => 'Unknown artist';
+
+  @override
+  String get musicUnknownAlbum => 'Unknown album';
+
+  @override
+  String get musicNoMusicTitle => 'No music found';
+
+  @override
+  String get musicNoMusicBody =>
+      'No playable audio files were found in your music folders. Add a folder below to include music stored somewhere else.';
+
+  @override
+  String get musicScanning => 'Scanning your music…';
+
+  @override
+  String get musicPermissionTitle => 'Music access needed';
+
+  @override
+  String get musicPermissionBody =>
+      'luma needs access to the audio on this device to list your songs. Nothing is uploaded or shared.';
+
+  @override
+  String get musicOpenSettings => 'Open settings';
+
+  @override
+  String get musicRescan => 'Rescan';
+
+  @override
+  String get musicAddFolder => 'Add folder';
+
+  @override
+  String get musicFolderListTitle => 'Music folders';
+
+  @override
+  String get musicRemoveFolder => 'Remove folder';
+
+  @override
+  String get musicDefaultFoldersHint => 'Your Music folder is always scanned.';
+
+  @override
+  String get musicNewPlaylist => 'New playlist';
+
+  @override
+  String get musicPlaylistNameHint => 'Playlist name';
+
+  @override
+  String get musicCreate => 'Create';
+
+  @override
+  String get musicCancel => 'Cancel';
+
+  @override
+  String get musicRename => 'Rename';
+
+  @override
+  String get musicRenamePlaylist => 'Rename playlist';
+
+  @override
+  String get musicDelete => 'Delete';
+
+  @override
+  String musicDeletePlaylistConfirm(String name) {
+    return 'Delete \"$name\"? Its songs stay in your library.';
+  }
+
+  @override
+  String get musicAddToPlaylist => 'Add to playlist';
+
+  @override
+  String get musicRemoveFromPlaylist => 'Remove from playlist';
+
+  @override
+  String get musicPlaylistEmpty =>
+      'This playlist is empty. Add songs from the library.';
+
+  @override
+  String get musicNoPlaylists =>
+      'No playlists yet. Create one to group your favourite songs.';
+
+  @override
+  String get musicNowPlaying => 'Now playing';
+
+  @override
+  String get musicQueue => 'Queue';
+
+  @override
+  String get musicQueueEmpty => 'The queue is empty.';
+
+  @override
+  String get musicRemoveFromQueue => 'Remove from queue';
+
+  @override
+  String get musicClearQueue => 'Clear queue';
+
+  @override
+  String get musicShuffle => 'Shuffle';
+
+  @override
+  String get musicRepeatOff => 'Repeat off';
+
+  @override
+  String get musicRepeatAll => 'Repeat all';
+
+  @override
+  String get musicRepeatOne => 'Repeat one';
+
+  @override
+  String get musicPlay => 'Play';
+
+  @override
+  String get musicPause => 'Pause';
+
+  @override
+  String get musicNextTrack => 'Next track';
+
+  @override
+  String get musicPreviousTrack => 'Previous track';
+
+  @override
+  String get musicVolume => 'Volume';
+
+  @override
+  String get musicCannotPlay => 'Cannot play this file';
+
+  @override
+  String musicCannotPlayTrack(String title) {
+    return '\"$title\" cannot be played on this device.';
+  }
+
+  @override
+  String musicSongsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+      zero: 'No songs',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get musicPlayAll => 'Play all';
+
+  @override
+  String get musicShuffleAll => 'Shuffle all';
+
+  @override
+  String get musicClosePlayer => 'Close player';
+
+  @override
+  String get musicOpenPlayer => 'Open Music Player';
+
+  @override
+  String musicAddedToPlaylist(String title, String playlist) {
+    return '\"$title\" added to \"$playlist\"';
+  }
+
+  @override
+  String get settingsPricingCurrency => 'Default currency';
+
+  @override
+  String get settingsPricingCurrencyAuto => 'Automatic';
+
+  @override
+  String get settingsPricingCurrencySub =>
+      'Applies to Finance amounts and Steam store prices.';
+
+  @override
+  String get settingsPricingCurrencyRateUnavailable =>
+      'Finance uses EUR until an exchange rate is available.';
+
+  @override
+  String get settingsMonthlySpendCap => 'Monthly spend cap';
+
+  @override
+  String get settingsMonthlySpendCapSub =>
+      'Finance warns at 80% of the cap based on expenses recorded this month.';
+
+  @override
+  String get settingsMonthlySpendCapOff => 'Off';
+
+  @override
+  String financeSpendCapProgress(String spent, String cap) {
+    return '$spent of $cap spent';
+  }
+
+  @override
+  String get financeSpendCapWarning =>
+      'You’ve used at least 80% of your monthly spend cap.';
+
+  @override
+  String get financeSpendCapReached => 'You’ve reached your monthly spend cap.';
+
+  @override
+  String get pluginNameEmergencyInfoCard => 'Emergency info card';
+
+  @override
+  String get emergencyInfoAndroidOnly =>
+      'The Emergency info card is available on Android.';
+
+  @override
+  String get emergencyInfoMedicalDetails => 'Medical details';
+
+  @override
+  String get emergencyInfoAllergies => 'Allergies';
+
+  @override
+  String get emergencyInfoBloodType => 'Blood type';
+
+  @override
+  String get emergencyInfoMedicalNotes => 'Medical notes';
+
+  @override
+  String get emergencyInfoContacts => 'Emergency contacts';
+
+  @override
+  String get emergencyInfoAddContact => 'Add contact';
+
+  @override
+  String get emergencyInfoEditContact => 'Edit contact';
+
+  @override
+  String get emergencyInfoPhone => 'Phone number';
+
+  @override
+  String get emergencyInfoContactRequired => 'Enter a name and a phone number.';
+
+  @override
+  String get emergencyInfoLockScreen => 'Show on lock screen';
+
+  @override
+  String get emergencyInfoLockScreenDescription =>
+      'Anyone with this phone can read the saved details from its lock screen when enabled.';
+
+  @override
+  String get emergencyInfoConsent =>
+      'Anyone holding this phone can open the notification and read your saved medical details and emergency contacts while it is locked.';
+
+  @override
+  String get emergencyInfoAddDetailsFirst =>
+      'Add at least one medical detail or emergency contact to show the card.';
+
+  @override
+  String get emergencyInfoLockScreenHint =>
+      'Lock your phone and tap the Emergency info card notification to test it.';
+
+  @override
+  String get emergencyInfoNotificationsBlocked =>
+      'Allow Luma notifications in Android settings to show the card.';
+
+  @override
+  String get emergencyInfoLockScreenBlocked =>
+      'Android is hiding the card on the lock screen. In Android settings, allow lock screen notifications to show their content.';
+
+  @override
+  String get emergencyInfoNotificationHidden =>
+      'The card notification is currently hidden.';
+
+  @override
+  String get emergencyInfoShowNotification => 'Show notification again';
+
+  @override
+  String get emergencyInfoNotificationSettings => 'Notification settings';
+
+  @override
+  String get emergencyInfoLockScreenSettings => 'Lock screen settings';
+
+  @override
+  String get emergencyInfoSaveAndShow => 'Save and show';
+
+  @override
+  String get emergencyInfoSaved => 'Emergency info saved.';
+
+  @override
+  String get emergencyInfoLoadFailed =>
+      'Could not load the emergency info card.';
+
+  @override
+  String get emergencyInfoSaveFailed =>
+      'Could not save the emergency info card.';
+
+  @override
+  String get emergencyInfoSettingsFailed => 'Could not open Android settings.';
+
+  @override
+  String get emergencyInfoLockScreenRequiresAndroid10 =>
+      'Lock screen access requires Android 10 or later.';
 
   @override
   String get pluginNamePlantCare => 'Plant Care';

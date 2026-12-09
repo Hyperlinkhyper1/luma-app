@@ -6,7 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/luma_theme.dart';
 import '../data/database.dart';
 import '../finance_repository.dart';
-import '../logic/money.dart';
+import '../../settings/settings_scope.dart';
 import '../logic/planning.dart';
 import 'finance_form.dart';
 import 'lookups.dart';
@@ -46,8 +46,8 @@ class BudgetsCard extends StatelessWidget {
                   usage.isEmpty
                       ? t.financePlanningNoBudgets
                       : t.financePlanningSpentOfBudget(
-                          formatCents(totalSpent),
-                          formatCents(totalBudget),
+                          context.financeMoney.formatCents(totalSpent),
+                          context.financeMoney.formatCents(totalBudget),
                           monthYear(now),
                         ),
                   style: TextStyle(color: luma.textSecondary, fontSize: 13),
@@ -107,8 +107,12 @@ class _BudgetRow extends StatelessWidget {
         ? luma.warning
         : Color(c.colorValue);
     final status = usage.isOver
-        ? t.financePlanningOver(formatCents(-usage.remainingCents))
-        : t.financePlanningLeft(formatCents(usage.remainingCents));
+        ? t.financePlanningOver(
+            context.financeMoney.formatCents(-usage.remainingCents),
+          )
+        : t.financePlanningLeft(
+            context.financeMoney.formatCents(usage.remainingCents),
+          );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -130,7 +134,7 @@ class _BudgetRow extends StatelessWidget {
               ),
             ),
             Text(
-              '${formatCents(usage.spentCents)} / ${formatCents(usage.budgetCents)}',
+              '${context.financeMoney.formatCents(usage.spentCents)} / ${context.financeMoney.formatCents(usage.budgetCents)}',
               style: TextStyle(
                 color: luma.textPrimary,
                 fontSize: 13,
@@ -172,14 +176,13 @@ class _BudgetEditor extends StatefulWidget {
 }
 
 class _BudgetEditorState extends State<_BudgetEditor> {
+  late final _money = context.financeMoney;
   late final Map<int, TextEditingController> _fields = {
     for (final c in widget.categories)
       c.id: TextEditingController(
         text: c.monthlyBudgetCents == null
             ? ''
-            : (c.monthlyBudgetCents! / 100)
-                  .toStringAsFixed(2)
-                  .replaceAll('.', ','),
+            : _money.inputForCents(c.monthlyBudgetCents!),
       ),
   };
   String? _error;
@@ -194,21 +197,25 @@ class _BudgetEditorState extends State<_BudgetEditor> {
 
   Future<void> _save() async {
     final budgets = <int, int?>{};
-    for (final e in _fields.entries) {
-      final text = e.value.text.trim();
+    for (final category in widget.categories) {
+      final text = _fields[category.id]!.text.trim();
       if (text.isEmpty) {
-        budgets[e.key] = null;
+        budgets[category.id] = null;
         continue;
       }
-      final cents = parseToCents(text);
+      final cents = _money.parseInput(
+        text,
+        originalCents: category.monthlyBudgetCents,
+      );
       if (cents == null || cents < 0) {
-        final name = widget.categories.firstWhere((c) => c.id == e.key).name;
         setState(
-          () => _error = L.of(context).financePlanningNotAnAmount(text, name),
+          () => _error = L
+              .of(context)
+              .financePlanningNotAnAmount(text, category.name),
         );
         return;
       }
-      budgets[e.key] = cents;
+      budgets[category.id] = cents;
     }
     await widget.repo.setCategoryBudgets(budgets);
     if (mounted) Navigator.pop(context);
@@ -259,7 +266,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
                     decoration: financeInputDecoration(
                       luma,
                       hint: t.financePlanningNoLimit,
-                      prefix: '€ ',
+                      prefix: '${_money.symbol} ',
                     ),
                   ),
                 ),
@@ -329,7 +336,7 @@ class _CashFlowForecastCardState extends State<CashFlowForecastCard> {
                       spacing: 8,
                       children: [
                         Text(
-                          formatCents(f.endCents),
+                          context.financeMoney.formatCents(f.endCents),
                           style: TextStyle(
                             color: f.endCents < 0
                                 ? luma.danger
@@ -339,7 +346,7 @@ class _CashFlowForecastCardState extends State<CashFlowForecastCard> {
                           ),
                         ),
                         Text(
-                          formatSignedCents(change),
+                          context.financeMoney.formatSignedCents(change),
                           style: TextStyle(
                             color: change >= 0 ? luma.success : luma.danger,
                             fontSize: 13,
@@ -367,14 +374,14 @@ class _CashFlowForecastCardState extends State<CashFlowForecastCard> {
               color: luma.danger,
               text: t.financeForecastBelowZero(
                 shortDate(negative),
-                formatCents(f.lowestCents),
+                context.financeMoney.formatCents(f.lowestCents),
                 shortDate(f.lowestDate),
               ),
             )
           else
             Text(
               t.financeForecastLowest(
-                formatCents(f.lowestCents),
+                context.financeMoney.formatCents(f.lowestCents),
                 shortDate(f.lowestDate),
               ),
               style: TextStyle(color: luma.textMuted, fontSize: 12),
@@ -405,7 +412,7 @@ class _CashFlowForecastCardState extends State<CashFlowForecastCard> {
                       ),
                     ),
                     Text(
-                      formatSignedCents(e.deltaCents),
+                      context.financeMoney.formatSignedCents(e.deltaCents),
                       style: TextStyle(
                         color: e.deltaCents >= 0
                             ? luma.success
@@ -474,7 +481,7 @@ class _ForecastChart extends StatelessWidget {
             getTooltipItems: (touched) => [
               for (final t in touched)
                 LineTooltipItem(
-                  '${shortDate(forecast.start.add(Duration(days: t.x.round())))}\n${formatCents(values[t.x.round()])}',
+                  '${shortDate(forecast.start.add(Duration(days: t.x.round())))}\n${context.financeMoney.formatCents(values[t.x.round()])}',
                   TextStyle(color: luma.textPrimary, fontSize: 12),
                 ),
             ],
@@ -562,17 +569,19 @@ class PotGoalBar extends StatelessWidget {
       detailColor = luma.success;
     } else if (p.isOverdue(now)) {
       detail = t.financePlanningGoalShortWasDue(
-        formatCents(p.remainingCents),
+        context.financeMoney.formatCents(p.remainingCents),
         shortDate(p.goalDate!),
       );
       detailColor = luma.danger;
     } else if (p.monthlyNeededCents != null) {
       detail = t.financePlanningGoalMonthly(
-        formatCents(p.monthlyNeededCents!),
+        context.financeMoney.formatCents(p.monthlyNeededCents!),
         monthYear(p.goalDate!),
       );
     } else {
-      detail = t.financePlanningGoalToGo(formatCents(p.remainingCents));
+      detail = t.financePlanningGoalToGo(
+        context.financeMoney.formatCents(p.remainingCents),
+      );
     }
 
     return Column(
@@ -583,7 +592,9 @@ class PotGoalBar extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  t.financePlanningGoalTarget(formatCents(p.goalCents)),
+                  t.financePlanningGoalTarget(
+                    context.financeMoney.formatCents(p.goalCents),
+                  ),
                   style: TextStyle(color: luma.textMuted, fontSize: 12),
                 ),
               ),
@@ -614,7 +625,7 @@ class PotGoalBar extends StatelessWidget {
           compact
               ? t.financePlanningGoalPercent(
                   pct,
-                  formatCents(p.goalCents),
+                  context.financeMoney.formatCents(p.goalCents),
                 )
               : detail,
           maxLines: 1,

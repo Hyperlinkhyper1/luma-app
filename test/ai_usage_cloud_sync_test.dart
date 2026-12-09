@@ -123,7 +123,7 @@ void main() {
     if (await root.exists()) await root.delete(recursive: true);
   });
 
-  test('Luma routed model cost survives a sync to another device', () async {
+  test('Luma routed model cost and provider survive device sync', () async {
     await laptop.db
         .into(laptop.db.aiUsageTurns)
         .insert(
@@ -134,12 +134,14 @@ void main() {
             source: AiUsageSource.luma,
             inputTokens: const Value(1000000),
             reportedCost: const Value(0.27),
+            servingProvider: const Value('Novita'),
           ),
         );
     await laptop.sync.syncOnOpen();
     await desktop.sync.syncOnOpen();
     final row = (await desktop.db.select(desktop.db.aiUsageTurns).get()).single;
     expect(row.reportedCost, 0.27);
+    expect(row.servingProvider, 'Novita');
     expect(costForRow(row), 0.27);
     expect(totals([row]).hasUnbillable, isFalse);
   });

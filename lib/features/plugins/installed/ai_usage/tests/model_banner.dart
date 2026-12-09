@@ -157,10 +157,49 @@ class _ModelBannerState extends State<ModelBanner> {
                         ],
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    BenchmarkHarnessTag(benchmark: widget.benchmark),
                   ],
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The "API" / "Agent" pill: whether a scene came from one model call or
+/// from a coding agent that could test and revise its page, so the two are
+/// never compared as if they were the same kind of run.
+class BenchmarkHarnessTag extends StatelessWidget {
+  const BenchmarkHarnessTag({super.key, required this.benchmark});
+
+  final AiBenchmark benchmark;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final agent = benchmark.isAgentRun;
+    final color = agent ? luma.accent : luma.textMuted;
+    return Tooltip(
+      message: agent ? t.aiTestsHarnessAgentHint : t.aiTestsHarnessApiHint,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(
+          color: agent ? luma.accentSubtle : Colors.transparent,
+          border: Border.all(color: color.withValues(alpha: 0.5)),
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: Text(
+          agent ? t.aiTestsHarnessAgent : t.aiTestsHarnessApi,
+          style: TextStyle(
+            color: color,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.2,
           ),
         ),
       ),
