@@ -61,8 +61,10 @@ REBOOT_LOG_FILE="$DATA_DIR/reboot.log"
 REBOOT_REQUIRED_FILE="$DATA_DIR/reboot-required"
 
 # The header's Start / Restart / Shut down buttons (PowerConsole). The
-# container drops power.request holding "<action> <target>":
-#   stop wiki | start wiki   the wiki only
+# container drops power.request holding "<action> <target> [<target>]":
+#   stop|start wiki          the wiki only
+#   stop|start agents        the agent runner only
+#   stop|start wiki agents   both
 #   restart all              the wiki, then the whole server stack
 #   shutdown all             the wiki, then `docker compose stop` of the stack
 # Output goes to power.log. Every heartbeat also writes wiki.state
@@ -73,6 +75,27 @@ POWER_REQUEST_FILE="$DATA_DIR/power.request"
 POWER_LOG_FILE="$DATA_DIR/power.log"
 WIKI_STATE_FILE="$DATA_DIR/wiki.state"
 WIKI_START_CMD_FILE="$DATA_DIR/wiki.start-cmd"
+
+# The agent runner (Add benchmark's coding-agent CLIs) is kept up by this
+# script. Every ~30s, when luma-sync is running but agent-runner is not, it
+# starts it in the background with `docker compose up -d agent-runner`,
+# which builds the image the first time (a 1–2 GB download). It leaves it
+# alone while agent-runner.stopped exists (the dashboard's Shut down button
+# sets it, Start clears it) and while luma-sync is down, which means the
+# whole stack was stopped on purpose. A failed start is tried again after
+# AGENT_RETRY_SECONDS, or at once from the Start button. agent-runner.state
+# is what the dashboard shows: running / starting / stopped / failed / down.
+# The start's output goes to agent-runner.log.
+#
+# Only whether agent-runner.stopped exists is ever read. The container can
+# create or delete it, which can do nothing the Start and Shut down buttons
+# can't already.
+AGENT_STOPPED_FILE="$DATA_DIR/agent-runner.stopped"
+AGENT_STATE_FILE="$DATA_DIR/agent-runner.state"
+AGENT_LOG_FILE="$DATA_DIR/agent-runner.log"
+AGENT_RETRY_SECONDS=1800
+AGENT_START_PID=""
+AGENT_RETRY_AT=0
 
 # The website editor's "publish" and "refresh fish library" buttons. The
 # luma-sync container mounts the wiki checkout read-only (see
@@ -267,40 +290,136 @@ relay_wiki_requests() {
   done
 }
 
-# Runs the "<action> <target>" read from power.request. The request is
-# container-written, so nothing from it is echoed until it has matched one
-# of the fixed actions.
+agent_stopped() {
+  [ -e "$AGENT_STOPPED_FILE" ] || [ -L "$AGENT_STOPPED_FILE" ]
+}
+
+# The server stack's running services, one per line.
+stack_running() {
+  (cd "$REPO_PATH/server" && docker_cmd compose ps --services --status running 2>/dev/null)
+}
+
+agent_runner_up() {
+  echo "==> Starting the agent runner ($(date -Is))"
+  echo "(The first start builds its image, a 1–2 GB download.)"
+  cd "$REPO_PATH/server" && docker_cmd compose up -d agent-runner 2>&1
+}
+
+# A start in the background, so that a first build's several minutes don't
+# hold up deploys or the dashboard's other buttons.
+agent_start_async() {
+  [ -z "$AGENT_START_PID" ] || return 0
+  write_to "$AGENT_LOG_FILE" agent_runner_up &
+  AGENT_START_PID=$!
+}
+
+# Waits for a background start to finish, so two compose runs never act on
+# agent-runner at once. kill -0 rather than wait: power() runs in a subshell,
+# where the start isn't a child.
+agent_start_wait() {
+  [ -n "$AGENT_START_PID" ] || return 0
+  while kill -0 "$AGENT_START_PID" 2>/dev/null; do sleep 2; done
+}
+
+# One pass of the auto-start, ending with agent-runner.state up to date.
+agent_runner_tick() {
+  local code services state
+  if [ -n "$AGENT_START_PID" ]; then
+    if kill -0 "$AGENT_START_PID" 2>/dev/null; then
+      publish "$AGENT_STATE_FILE" echo starting
+      return 0
+    fi
+    wait "$AGENT_START_PID" 2>/dev/null
+    code=$?
+    AGENT_START_PID=""
+    if [ "$code" -ne 0 ]; then
+      AGENT_RETRY_AT=$(($(date +%s) + AGENT_RETRY_SECONDS))
+    fi
+  fi
+  services="$(stack_running)"
+  if printf '%s\n' "$services" | grep -qx agent-runner; then
+    # Running despite the flag means someone started it by hand
+    # (`docker compose up -d` after an admin shutdown, say): that wins.
+    rm -f -- "$AGENT_STOPPED_FILE"
+    AGENT_RETRY_AT=0
+    state=running
+  elif agent_stopped; then
+    state=stopped
+  elif ! printf '%s\n' "$services" | grep -qx luma-sync; then
+    state=down
+  elif [ "$(date +%s)" -lt "$AGENT_RETRY_AT" ]; then
+    state=failed
+  else
+    agent_start_async
+    state=starting
+  fi
+  publish "$AGENT_STATE_FILE" echo "$state"
+}
+
+# Runs the "<action> <target> [<target>]" read from power.request. The
+# request is container-written, so nothing from it is echoed until every
+# part has matched one of the fixed actions.
 power() {
-  local action="$1" target="$2"
-  case "$action:$target" in
-    stop:wiki | start:wiki | restart:all | shutdown:all) ;;
+  local action="$1" target
+  shift
+  case "$action:$#:$*" in
+    restart:1:all | shutdown:1:all) ;;
+    stop:1:* | start:1:* | stop:2:* | start:2:*)
+      for target in "$@"; do
+        case "$target" in
+          wiki | agents) ;;
+          *)
+            echo "==> Unknown power request — ignored ($(date -Is))"
+            return 1 ;;
+        esac
+      done ;;
     *)
       echo "==> Unknown power request — ignored ($(date -Is))"
       return 1 ;;
   esac
-  echo "==> $action $target requested from the admin dashboard ($(date -Is))"
-  case "$action:$target" in
-    stop:wiki)
-      step "Stopping the wiki"
-      wiki_ctl stop || return 1 ;;
-    start:wiki)
-      step "Starting the wiki"
-      wiki_ctl start || return 1 ;;
-    restart:all)
-      step "Restarting the wiki"
-      wiki_ctl restart || echo "(wiki restart failed — carrying on with the server)"
-      step "Restarting the server stack"
-      (cd "$REPO_PATH/server" && docker_cmd compose restart 2>&1) || return 1 ;;
-    shutdown:all)
-      step "Stopping the wiki"
-      wiki_ctl stop || echo "(wiki stop failed — carrying on with the server)"
-      step "Stopping the server stack"
-      (cd "$REPO_PATH/server" && docker_cmd compose stop 2>&1) || return 1
-      echo
-      echo "==> Everything is stopped. Start it again with:"
-      echo "cd $REPO_PATH/server && docker compose up -d"
-      wiki_start_cmd ;;
-  esac
+  echo "==> $action $* requested from the admin dashboard ($(date -Is))"
+  for target in "$@"; do
+    case "$action:$target" in
+      stop:wiki)
+        step "Stopping the wiki"
+        wiki_ctl stop || return 1 ;;
+      start:wiki)
+        step "Starting the wiki"
+        wiki_ctl start || return 1 ;;
+      stop:agents)
+        step "Stopping the agent runner"
+        write_to "$AGENT_STOPPED_FILE" date -Is
+        agent_start_wait
+        (cd "$REPO_PATH/server" && docker_cmd compose stop agent-runner 2>&1) || return 1
+        echo "It stays stopped, through deploys and reboots, until Start." ;;
+      start:agents)
+        # The main loop starts it right after this, in the background.
+        step "Starting the agent runner"
+        rm -f -- "$AGENT_STOPPED_FILE"
+        echo "Starting in the background. The first start builds its image, which takes a few minutes." ;;
+      restart:all)
+        step "Restarting the wiki"
+        wiki_ctl restart || echo "(wiki restart failed — carrying on with the server)"
+        step "Restarting the server stack"
+        agent_start_wait
+        (cd "$REPO_PATH/server" && docker_cmd compose restart 2>&1) || return 1
+        # compose restart starts stopped services too; one shut down from
+        # the dashboard stays down.
+        if agent_stopped; then
+          (cd "$REPO_PATH/server" && docker_cmd compose stop agent-runner 2>&1) || true
+        fi ;;
+      shutdown:all)
+        step "Stopping the wiki"
+        wiki_ctl stop || echo "(wiki stop failed — carrying on with the server)"
+        step "Stopping the server stack"
+        agent_start_wait
+        (cd "$REPO_PATH/server" && docker_cmd compose stop 2>&1) || return 1
+        echo
+        echo "==> Everything is stopped. Start it again with:"
+        echo "cd $REPO_PATH/server && docker compose up -d"
+        wiki_start_cmd ;;
+    esac
+  done
 }
 
 run_power() {
@@ -410,10 +529,17 @@ deploy() {
 
   # The agent runner (Add benchmark's agent harnesses) rebuilds too, so CLI
   # version bumps in agent_runner/Dockerfile land. It is optional: a failed
-  # build there leaves the deploy itself good.
-  step "Rebuilding the agent runner"
-  docker compose up -d --build agent-runner ||
-    echo "agent-runner did not build; luma-sync is deployed anyway."
+  # build there leaves the deploy itself good. One shut down from the
+  # dashboard gets the new image but stays stopped.
+  if agent_stopped; then
+    step "Rebuilding the agent runner (left stopped: it was shut down from the dashboard)"
+    docker compose build agent-runner ||
+      echo "agent-runner did not build; luma-sync is deployed anyway."
+  else
+    step "Rebuilding the agent runner"
+    docker compose up -d --build agent-runner ||
+      echo "agent-runner did not build; luma-sync is deployed anyway."
+  fi
 }
 
 # deploy, plus the closing lines deploy.log has always ended with.
@@ -557,6 +683,7 @@ rm -f "$LOCK_FILE" "$UPDATE_LOCK_FILE"
 
 SELF_HASH="$(script_hash)"
 beat=0
+agent_beat=0
 while true; do
   # Heartbeat every ~10s. DeployConsole.status() reports the button as
   # unbacked when this file goes stale, so a stopped watcher says so
@@ -566,6 +693,12 @@ while true; do
     sync_reboot_required
     sync_wiki_state
     beat=5
+    # The agent runner's auto-start, every third heartbeat (~30s).
+    if [ "$agent_beat" -le 0 ]; then
+      agent_runner_tick
+      agent_beat=3
+    fi
+    agent_beat=$((agent_beat - 1))
   fi
   beat=$((beat - 1))
 
@@ -595,6 +728,8 @@ while true; do
     touch_files
     rm -f "$REQUEST_FILE" "$STATUS_FILE"
     refresher_start
+    # The deploy rebuilds agent-runner too; never alongside an auto-start.
+    agent_start_wait
     write_to "$LOG_FILE" run_deploy
     code=$?
     refresher_stop
@@ -633,20 +768,26 @@ while true; do
     # host file of the container's choosing.
     p_action=""
     p_target=""
+    p_more=""
     if [ -f "$POWER_REQUEST_FILE" ] && [ ! -L "$POWER_REQUEST_FILE" ]; then
-      read -r -n 64 p_action p_target < "$POWER_REQUEST_FILE" || true
+      read -r -n 64 p_action p_target p_more < "$POWER_REQUEST_FILE" || true
     fi
     if [ -n "$fresh" ]; then
       # Log before dropping the request, so the dashboard never sees
       # "no request, empty log" and reads it as finished.
       write_to "$POWER_LOG_FILE" echo "==> Working on it ($(date -Is))"
       rm -f "$POWER_REQUEST_FILE"
-      write_to "$POWER_LOG_FILE" run_power "$p_action" "$p_target"
+      write_to "$POWER_LOG_FILE" run_power "$p_action" "$p_target" ${p_more:+"$p_more"}
+      # Start skips the wait after a failed auto-start.
+      if [ "$p_action" = start ] && { [ "$p_target" = agents ] || [ "$p_more" = agents ]; }; then
+        AGENT_RETRY_AT=0
+      fi
     else
       rm -f "$POWER_REQUEST_FILE"
       write_to "$POWER_LOG_FILE" echo "==> Ignored a request older than two minutes ($(date -Is))."
     fi
     sync_wiki_state
+    agent_runner_tick
     beat=0
   fi
 

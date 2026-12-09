@@ -7,7 +7,7 @@ import 'util.dart';
 
 /// The admin dashboard's Start / Restart / Shut down buttons (top right).
 ///
-/// Three things can be switched off:
+/// Four things can be switched off:
 ///
 /// * **luma** — the app-facing service: sync, accounts, the Assistant, every
 ///   route outside `/admin`. The dashboard is served by this same process, so
@@ -16,6 +16,10 @@ import 'util.dart';
 ///   every non-admin request. It survives restarts until someone presses
 ///   Start (or Restart).
 /// * **wiki** — the separate wiki checkout's containers/service on the host.
+/// * **agents** — the agent-runner container (Add benchmark's coding-agent
+///   CLIs). The watcher starts it on its own; a running test can take 2 CPU
+///   cores and 4 GB of memory, so it can be switched off here, and then it
+///   stays down, through deploys and reboots, until Start.
 /// * **admin** — the whole stack: the wiki, then `docker compose stop` of
 ///   luma-sync, Caddy and SearXNG. Nothing can bring that back from a
 ///   browser, so the response carries the SSH commands that do.
@@ -53,6 +57,8 @@ class PowerConsole {
   File get _logFile => File('$dataDir/power.log');
   File get _wikiStateFile => File('$dataDir/wiki.state');
   File get _wikiStartCmdFile => File('$dataDir/wiki.start-cmd');
+  File get _agentsStateFile => File('$dataDir/agent-runner.state');
+  File get _agentsLogFile => File('$dataDir/agent-runner.log');
   File get _heartbeatFile => File('$dataDir/deploy.watcher');
   File get _deployLock => File('$dataDir/deploy.lock');
   File get _updateLock => File('$dataDir/update-check.lock');
@@ -105,6 +111,25 @@ class PowerConsole {
         : 'unknown';
   }
 
+  /// The agent runner as the watcher last saw it: `running`, `starting`,
+  /// `stopped` (shut down from the dashboard), `failed` (the last start
+  /// failed and is tried again later), `down` (the whole stack is down) or
+  /// `unknown` (no live watcher to ask).
+  Future<String> agentsState() async {
+    if (!await _watcherAlive) return 'unknown';
+    final state = (await _readText(_agentsStateFile)).trim();
+    return const {'running', 'starting', 'stopped', 'failed', 'down'}
+            .contains(state)
+        ? state
+        : 'unknown';
+  }
+
+  /// The end of the last start's output, to show why it failed.
+  Future<String> agentsLog() async {
+    final log = (await _readText(_agentsLogFile)).trimRight();
+    return log.length > 2000 ? log.substring(log.length - 2000) : log;
+  }
+
   /// The commands that bring everything back after an admin shutdown.
   Future<List<String>> startCommands() async {
     final repo = repoPath ?? '~/luma-app';
@@ -119,6 +144,7 @@ class PowerConsole {
         'startedAt': startedAt.toUtc().toIso8601String(),
         'luma': _lumaStopped ? 'stopped' : 'running',
         'wiki': await _wikiState(),
+        'agents': await agentsState(),
         'watcherAlive': await _watcherAlive,
         'pending': await _requestFile.exists(),
         'log': await _readText(_logFile),
@@ -178,14 +204,21 @@ class PowerConsole {
       if (list is! List) return const {};
       return list
           .whereType<String>()
-          .where(const {'luma', 'wiki', 'admin'}.contains)
+          .where(const {'luma', 'wiki', 'agents', 'admin'}.contains)
           .toSet();
     } catch (_) {
       return const {};
     }
   }
 
-  /// POST /admin/power/shutdown  {"targets": ["luma","wiki","admin"],
+  /// The host's share of [targets], in a fixed order, the way power.request
+  /// lists them.
+  static String _hostTargets(Set<String> targets) => [
+        for (final t in const ['wiki', 'agents'])
+          if (targets.contains(t)) t
+      ].join(' ');
+
+  /// POST /admin/power/shutdown  {"targets": ["luma","wiki","agents","admin"],
   /// "confirm": "admin"}. "admin" implies the other two and needs the
   /// confirm field, which the dialog only sends from its second step.
   Future<Response> shutdown(Request request) async {
@@ -209,33 +242,36 @@ class PowerConsole {
       return jsonResponse(200, {'commands': commands});
     }
 
-    if (targets.contains('wiki')) {
+    final host = _hostTargets(targets);
+    if (host.isNotEmpty) {
       final blocked = await _hostBlocked();
       if (blocked != null) return blocked;
     }
     if (targets.contains('luma')) await setLumaStopped(true);
-    if (targets.contains('wiki')) await _fileRequest('stop', 'wiki');
+    if (host.isNotEmpty) await _fileRequest('stop', host);
     return jsonResponse(200, await _status());
   }
 
-  /// POST /admin/power/start  {"targets": ["luma","wiki"]}
+  /// POST /admin/power/start  {"targets": ["luma","wiki","agents"]}
   Future<Response> start(Request request) async {
     final targets = _targets(_body(await request.readAsString()))
       ..remove('admin');
     if (targets.isEmpty) {
       return errorResponse(400, 'no_targets', 'Pick something to start.');
     }
-    if (targets.contains('wiki')) {
+    final host = _hostTargets(targets);
+    if (host.isNotEmpty) {
       final blocked = await _hostBlocked();
       if (blocked != null) return blocked;
     }
     if (targets.contains('luma')) await setLumaStopped(false);
-    if (targets.contains('wiki')) await _fileRequest('start', 'wiki');
+    if (host.isNotEmpty) await _fileRequest('start', host);
     return jsonResponse(200, await _status());
   }
 
   /// POST /admin/power/restart — luma back on, then the host restarts the
-  /// wiki and the whole server stack (this process included).
+  /// wiki and the whole server stack (this process included). An agent
+  /// runner shut down from here stays down.
   Future<Response> restart(Request request) async {
     final blocked = await _hostBlocked();
     if (blocked != null) return blocked;
@@ -259,11 +295,12 @@ class PowerConsole {
     <div id="pwPick" class="pw-pick">
       <label class="pw-opt" data-t="luma"><input type="checkbox" value="luma"><span><strong>luma</strong><span class="muted">Sync, accounts, the Assistant — everything the app talks to. The admin panel stays up.</span></span><span class="pw-state"></span></label>
       <label class="pw-opt" data-t="wiki"><input type="checkbox" value="wiki"><span><strong>Wiki</strong><span class="muted">The wiki website and its builder.</span></span><span class="pw-state"></span></label>
-      <label class="pw-opt pw-opt-danger" data-t="admin"><input type="checkbox" value="admin"><span><strong>Admin panel</strong><span class="muted">Stops the whole server — luma, the wiki and this dashboard. It can only be started again over SSH.</span></span><span class="pw-state"></span></label>
+      <label class="pw-opt" data-t="agents"><input type="checkbox" value="agents"><span><strong>Agent runner</strong><span class="muted">The coding-agent CLIs behind Add benchmark's agent harnesses. A running test can take 2 CPU cores and 4 GB of memory. It starts on its own unless it is shut down here.</span></span><span class="pw-state"></span></label>
+      <label class="pw-opt pw-opt-danger" data-t="admin"><input type="checkbox" value="admin"><span><strong>Admin panel</strong><span class="muted">Stops the whole server — luma, the agent runner, the wiki and this dashboard. It can only be started again over SSH.</span></span><span class="pw-state"></span></label>
     </div>
     <div id="pwConfirm" class="pw-confirm" hidden>
       <p><strong>Shut down the admin panel?</strong></p>
-      <p class="muted">luma, the wiki and this dashboard all go offline. Nothing on this page can start them again — you will need SSH access to the server and the commands shown on the next screen.</p>
+      <p class="muted">luma, the agent runner, the wiki and this dashboard all go offline. Nothing on this page can start them again — you will need SSH access to the server and the commands shown on the next screen.</p>
     </div>
     <div id="pwDone" hidden>
       <p>Everything is shutting down. To start it all again, SSH into the server and run:</p>
@@ -289,7 +326,7 @@ class PowerConsole {
 .pw-opt.pw-off{opacity:.5;cursor:not-allowed}
 .pw-opt-danger strong{color:#e07e7e}
 .pw-state{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;color:#6f688a}
-.pw-state.up{color:#7ee08a}.pw-state.down{color:#e07e7e}
+.pw-state.up{color:#7ee08a}.pw-state.down{color:#e07e7e}.pw-state.busy{color:#e0c87e}
 .pw-confirm{border:1px solid #443030;border-radius:10px;padding:12px 14px;background:rgba(224,126,126,.06)}
 .pw-confirm p{margin:0 0 6px}
 .pw-cmds{white-space:pre-wrap;word-break:break-all;user-select:all}
@@ -308,7 +345,16 @@ class PowerConsole {
       logEl = $('pwLog'), go = $('pwGo'), back = $('pwBack'), count = $('pwStartCount');
   var GREY = '#a49fb8', AMBER = '#e0c87e', GREEN = '#7ee08a', RED = '#e07e7e';
   var mode = null, status = null, busy = false;
-  var LABEL = { running: 'Running', stopped: 'Stopped', none: 'Not found', unknown: 'Unknown' };
+  var LABEL = { running: 'Running', stopped: 'Stopped', none: 'Not found', unknown: 'Unknown',
+    starting: 'Starting', failed: 'Failed to start', down: 'Stack down' };
+  var NAME = { luma: 'luma', wiki: 'Wiki', agents: 'Agent runner' };
+  var THE = { wiki: 'the wiki', agents: 'the agent runner' };
+  // What each option's state allows. The agent runner can also be started
+  // after a failed start, and shut down while starting or between retries.
+  function canStart(t, state) { return state === 'stopped' || (t === 'agents' && state === 'failed'); }
+  function canStop(t, state) {
+    return state === 'running' || (t === 'agents' && (state === 'starting' || state === 'failed'));
+  }
 
   function setNote(text, color) { note.textContent = text || ''; note.style.color = color || GREY; }
   function showLog(text) { logEl.style.display = text ? 'block' : 'none'; logEl.textContent = text || ''; }
@@ -345,6 +391,7 @@ class PowerConsole {
     var out = [];
     if (status.luma === 'stopped') out.push('luma');
     if (status.wiki === 'stopped') out.push('wiki');
+    if (canStart('agents', status.agents)) out.push('agent runner');
     return out;
   }
   function paintHeader() {
@@ -360,14 +407,15 @@ class PowerConsole {
       var t = o.dataset.t, input = o.querySelector('input'), st = o.querySelector('.pw-state');
       var state = t === 'admin' ? 'running' : (status ? status[t] : 'unknown');
       st.textContent = LABEL[state] || state;
-      st.className = 'pw-state' + (state === 'running' ? ' up' : state === 'stopped' ? ' down' : '');
+      st.className = 'pw-state' + (state === 'running' ? ' up'
+        : state === 'stopped' || state === 'failed' ? ' down' : state === 'starting' ? ' busy' : '');
       var usable;
       if (mode === 'start') {
         o.hidden = t === 'admin';
-        usable = state === 'stopped';
+        usable = canStart(t, state);
       } else {
         o.hidden = false;
-        usable = t === 'admin' || state === 'running';
+        usable = t === 'admin' || canStop(t, state);
         if (t !== 'admin' && adminOn) { usable = false; input.checked = true; }
       }
       input.disabled = !usable;
@@ -424,14 +472,30 @@ class PowerConsole {
     return data;
   }
 
-  // Polls until the wiki reaches [want] (or the watcher reports a failure).
-  function waitWiki(want, since) {
+  // Whether host target [t] got where a start or stop was taking it. A
+  // starting agent runner counts: its first start builds an image for minutes.
+  function reached(s, t, starting) {
+    if (t === 'agents' && starting) return s.agents === 'running' || s.agents === 'starting';
+    return s[t] === (starting ? 'running' : 'stopped');
+  }
+  function names(list) { return list.map(function (t) { return NAME[t]; }).join(' and '); }
+
+  // Polls until every host target in [list] is done (or the watcher reports
+  // a failure).
+  function waitHost(list, starting, since) {
     fetchStatus().then(function (s) {
-      if (s.wiki === want) { setNote('Wiki ' + (want === 'running' ? 'started' : 'stopped') + '.', GREEN); showLog(''); busy = false; paintOpts(); return; }
-      if (!s.pending && s.log && /FAILED|Ignored/.test(s.log)) { busy = false; showLog(s.log); setNote('The wiki did not change — see below.', RED); paintOpts(); return; }
+      if (!s.pending && list.every(function (t) { return reached(s, t, starting); })) {
+        var text = names(list) + (starting ? ' started.' : ' stopped.');
+        if (starting && list.indexOf('agents') !== -1 && s.agents === 'starting') {
+          text = (list.length > 1 ? 'Wiki started. ' : '')
+            + 'The agent runner is starting — its first start builds the image, which takes a few minutes.';
+        }
+        setNote(text, GREEN); showLog(''); busy = false; paintOpts(); return;
+      }
+      if (!s.pending && s.log && /FAILED|Ignored/.test(s.log)) { busy = false; showLog(s.log); setNote(names(list) + ' did not change — see below.', RED); paintOpts(); return; }
       if (Date.now() - since > 3 * 60 * 1000) { busy = false; showLog(s.log); setNote('Still waiting after 3 minutes — check the server.', RED); paintOpts(); return; }
-      setTimeout(function () { waitWiki(want, since); }, 2000);
-    }).catch(function () { setTimeout(function () { waitWiki(want, since); }, 2000); });
+      setTimeout(function () { waitHost(list, starting, since); }, 2000);
+    }).catch(function () { setTimeout(function () { waitHost(list, starting, since); }, 2000); });
   }
 
   go.addEventListener('click', function () {
@@ -456,9 +520,12 @@ class PowerConsole {
     setNote(mode === 'start' ? 'Starting…' : 'Shutting down…', AMBER);
     post(path, { targets: targets }).then(answer).then(function (s) {
       status = s; paintHeader();
-      if (targets.indexOf('wiki') !== -1) {
-        setNote(mode === 'start' ? 'Starting the wiki…' : 'Stopping the wiki…', AMBER);
-        waitWiki(mode === 'start' ? 'running' : 'stopped', Date.now());
+      var host = targets.filter(function (t) { return t === 'wiki' || t === 'agents'; });
+      if (host.length) {
+        var starting = mode === 'start';
+        setNote((starting ? 'Starting ' : 'Stopping ')
+          + host.map(function (t) { return THE[t]; }).join(' and ') + '…', AMBER);
+        waitHost(host, starting, Date.now());
       } else {
         busy = false; setNote('luma ' + (mode === 'start' ? 'started' : 'shut down') + '.', GREEN); paintOpts();
       }
@@ -471,8 +538,9 @@ class PowerConsole {
   shutBtn.addEventListener('click', function () { open('shutdown'); });
 
   restartBtn.addEventListener('click', function () {
-    if (!confirm('Restart luma and the wiki? luma is switched back on if it was '
-        + 'shut down, and the server and this dashboard are briefly unreachable.')) return;
+    if (!confirm('Restart luma, the agent runner and the wiki? luma is switched back on if it was '
+        + 'shut down (a shut-down agent runner stays off), and the server and this dashboard '
+        + 'are briefly unreachable.')) return;
     restartBtn.disabled = true;
     var label = restartBtn.textContent;
     restartBtn.textContent = 'Restarting…';

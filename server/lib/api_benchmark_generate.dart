@@ -628,10 +628,16 @@ extension BenchmarkGenerateApi on Api {
           if (j.status == 'running') j.id,
       }));
     }
+    final agentHost = agentDir == null ? null : await _power.agentsState();
     return jsonResponse(200, {
       if (agentDir != null)
-        'agentRunner': agentStatus?.toJson(DateTime.now()) ??
-            {'online': false, 'harnesses': const []},
+        'agentRunner': {
+          ...agentStatus?.toJson(DateTime.now()) ??
+              {'online': false, 'harnesses': const []},
+          // What the host watcher, which starts it, says about it.
+          'host': agentHost,
+          if (agentHost == 'failed') 'hostLog': await _power.agentsLog(),
+        },
       'tests': [
         for (final e in kBenchmarkPrompts.entries)
           {
@@ -1101,6 +1107,19 @@ extension BenchmarkGenerateApi on Api {
     }
   }
 
+  /// What to do about an offline agent runner, given the host watcher's
+  /// [state] for it (see [PowerConsole.agentsState]).
+  static String _agentHostHint(String state) => switch (state) {
+        'starting' || 'running' =>
+          'It is starting up; its first start builds the image, which takes a few minutes.',
+        'stopped' =>
+          'It was shut down from the dashboard; start it with the Start button at the top right.',
+        'failed' =>
+          'The server could not start it and tries again every 30 minutes; '
+              'the Start button at the top right tries now.',
+        _ => 'Start it with `docker compose up -d --build agent-runner` in server/.',
+      };
+
   /// Why an agent-harness run on [model] can't start now, or null when it
   /// can: the runner is down, the harness isn't installed or signed in.
   Future<String?> _agentRunRefusal(String model) async {
@@ -1113,10 +1132,12 @@ extension BenchmarkGenerateApi on Api {
     }
     final status = await AgentJobFolder(dir).status();
     if (status == null || !status.onlineAt(DateTime.now())) {
-      final why = status != null && status.network.startsWith('error')
-          ? ' Its firewall didn\'t come up, so it refuses jobs: ${status.network}'
-          : ' Start it with `docker compose up -d --build agent-runner` in server/.';
-      return 'The agent runner isn\'t running.$why';
+      if (status != null && status.network.startsWith('error')) {
+        return 'The agent runner isn\'t running. Its firewall didn\'t come up, '
+            'so it refuses jobs: ${status.network}';
+      }
+      return 'The agent runner isn\'t running. '
+          '${_agentHostHint(await _power.agentsState())}';
     }
     final harness = status.harness(parsed.harness);
     if (harness == null || !harness.installed) {
@@ -2602,6 +2623,8 @@ button.bg-prov-row[aria-checked=true]{background:#1a1530;box-shadow:inset 3px 0 
 .bg-agent-head{font-size:12.5px;color:#b7b0cc}
 .bg-agent-head code,.bg-agent-login{font-size:11.5px;background:#0f0d16;border:1px solid #2c2640;border-radius:6px;padding:1px 6px;color:#d9d3f0;overflow-wrap:anywhere}
 .bg-agent-bad{color:#ec9a9a}
+.bg-agent-warn{color:#e0c87e}
+.bg-agent-log{margin:8px 0 0;max-height:140px;overflow:auto;white-space:pre-wrap;font-size:11px;background:#0f0d16;border:1px solid #2c2640;border-radius:6px;padding:6px 8px;color:#b7b0cc}
 .bg-agent-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding-top:8px;border-top:1px solid #241f34}
 .bg-agent-name{font-size:13px;font-weight:600;color:#ece8f7;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .bg-agent-st{font-size:11.5px;font-weight:650;align-self:center}
@@ -2691,8 +2714,16 @@ const _bgScript = r'''
     const r = state && state.agentRunner;
     agentPanel.hidden = key !== AGENT || !r;
     if (agentPanel.hidden) return;
+    const offline = {
+      starting: '<b class="bg-agent-warn">Agent runner starting…</b> The server is bringing it up; its first start builds the image, which takes a few minutes.',
+      running: '<b class="bg-agent-warn">Agent runner starting…</b> Its container is up and checking its CLIs.',
+      stopped: '<b class="bg-agent-bad">Agent runner shut down.</b> It was switched off from the dashboard; turn it back on with <b>Start</b> at the top right.',
+      failed: '<b class="bg-agent-bad">Agent runner failed to start.</b> The server tries again every 30 minutes; <b>Start</b> at the top right tries now.'
+        + (r.hostLog ? '<pre class="bg-agent-log">' + esc(r.hostLog) + '</pre>' : ''),
+      unknown: '<b class="bg-agent-bad">Agent runner offline.</b> The deploy watcher, which starts it on its own, isn\'t running on the host. Start the runner by hand: <code>docker compose up -d --build agent-runner</code> (in server/).',
+    }[r.host] || '<b class="bg-agent-bad">Agent runner offline.</b> Start it on the server: <code>docker compose up -d --build agent-runner</code> (in server/).';
     const net = !r.online
-      ? '<b class="bg-agent-bad">Agent runner offline.</b> Start it on the server: <code>docker compose up -d --build agent-runner</code> (in server/).'
+      ? offline
       : r.network === 'locked' ? 'Agent runner online · firewall up: agents reach the internet, never this host or the LAN.'
       : 'Agent runner online · <b class="bg-agent-bad">firewall: ' + esc(r.network) + '</b>';
     agentPanel.innerHTML = '<div class="bg-agent-head">' + net + '</div>' + (r.harnesses || []).map((h) => {

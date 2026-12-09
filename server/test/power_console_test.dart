@@ -112,4 +112,43 @@ void main() {
         await console().status(Request('GET', Uri.parse('http://x/'))));
     expect(s['wiki'], 'stopped');
   });
+
+  test('the agent runner is switched through the watcher', () async {
+    final down = await console().shutdown(post({
+      'targets': ['agents']
+    }));
+    expect(down.statusCode, 409);
+    expect(await file('power.request').exists(), isFalse);
+
+    await watcherAlive();
+    final stop = await console().shutdown(post({
+      'targets': ['agents', 'wiki', 'luma']
+    }));
+    expect(stop.statusCode, 200);
+    // One request for both host targets, in the order the watcher expects.
+    expect(await file('power.request').readAsString(), 'stop wiki agents\n');
+    expect(console().lumaStopped, isTrue);
+
+    await file('power.request').delete();
+    final start = await console().start(post({
+      'targets': ['agents']
+    }));
+    expect(start.statusCode, 200);
+    expect(await file('power.request').readAsString(), 'start agents\n');
+  });
+
+  test('agent runner state comes from the watcher, and only known values',
+      () async {
+    await file('agent-runner.state').writeAsString('failed\n');
+    expect(await console().agentsState(), 'unknown');
+
+    await watcherAlive();
+    expect(await console().agentsState(), 'failed');
+    final s = await json(
+        await console().status(Request('GET', Uri.parse('http://x/'))));
+    expect(s['agents'], 'failed');
+
+    await file('agent-runner.state').writeAsString('<b>pwned</b>\n');
+    expect(await console().agentsState(), 'unknown');
+  });
 }
