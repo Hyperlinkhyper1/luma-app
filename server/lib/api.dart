@@ -79,15 +79,19 @@ import 'team_library.dart';
 import 'transcribe.dart';
 import 'util.dart';
 import 'web_search.dart';
+import 'weapon_skin_scene.dart';
 import 'wiki_flags.dart';
 
 part 'api_ai_chat_stream.dart';
 part 'api_assistant_routines.dart';
 part 'api_benchmark_generate.dart';
+part 'api_benchmark_edit.dart';
+part 'api_benchmark_edit_model.dart';
 part 'api_benchmark_votes.dart';
 part 'api_promo_models.dart';
 part 'api_public_benchmarks.dart';
 part 'api_benchmark_repair.dart';
+part 'admin_benchmark_edit.dart';
 part 'api_classroom.dart';
 part 'api_cs2_datasets.dart';
 part 'api_decider_tests.dart';
@@ -647,6 +651,7 @@ class Api {
   final RecipeStore recipeStore;
   final AiModelCatalogStore aiCatalog;
   final AiBenchmarkStore aiBenchmarks;
+  final Map<String, _BenchmarkEditJob> _benchmarkEditJobs = {};
   late final _assistantRoutines = AssistantRoutineStore.open(config.dataDir);
   Timer? _routineTimer;
   bool _runningRoutines = false;
@@ -1265,6 +1270,21 @@ class Api {
           _requireAdmin(_adminBenchmarkAddToManifest))
       ..get('/admin/benchmarks/entries',
           _requireAdmin(_adminBenchmarkEntries))
+      ..get('/admin/benchmarks/edit/catalog',
+          _requireAdmin(_adminBenchmarkEditCatalog))
+      ..get('/admin/benchmarks/edit/models',
+          _requireAdmin(_adminBenchmarkEditModelList))
+      ..get('/admin/benchmarks/edit/current/<id>',
+          _requireAdmin(_adminBenchmarkEditCurrent))
+      ..get('/admin/benchmarks/edit', _requireAdmin(_adminBenchmarkEditState))
+      ..post('/admin/benchmarks/edit',
+          _requireAdmin(_sameOriginOnly(_adminBenchmarkEditStart)))
+      ..get('/admin/benchmarks/edit/<id>/preview/<version>',
+          _requireAdmin(_adminBenchmarkEditPreview))
+      ..post('/admin/benchmarks/edit/<id>/decide',
+          _requireAdmin(_sameOriginOnly(_adminBenchmarkEditDecide)))
+      ..post('/admin/benchmarks/edit/<id>/dismiss',
+          _requireAdmin(_sameOriginOnly(_adminBenchmarkEditDismiss)))
       ..get('/admin/benchmarks/generate',
           _requireAdmin(_adminBenchmarkGenState))
       ..post('/admin/benchmarks/generate',
@@ -12803,7 +12823,7 @@ syncToolbar();
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '$_adminFavicon'
         '<title>luma admin</title>'
-        '<style>$_adminCss$_bannersCss$_bmCss$_adminPolishCss$_bgCss${PowerConsole.css}${AdminProjects.css}${AdminFishLibrary.css}${AdminDatabases.css}</style>'
+        '<style>$_adminCss$_bannersCss$_bmCss$_adminPolishCss$_bgCss$_benchmarkEditCss${PowerConsole.css}${AdminProjects.css}${AdminFishLibrary.css}${AdminDatabases.css}</style>'
         '</head><body class="no-js"><div class="wrap admin-wrap">'
         '<header class="top">${AdminProjects.switcherHtml}'
         '<div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">'
@@ -13111,6 +13131,8 @@ syncToolbar();
         '<a class="btn btn-ghost" href="#benchmark-reports">Benchmark reports'
         '${pendingReports.isEmpty ? '' : ' (${pendingReports.length})'}</a>'
         '</div>'
+        '<div id="beJobs" class="bg-runs" aria-live="polite"></div>'
+        '<div id="beJobsStatus" class="maint-status" role="status" hidden></div>'
         '<div id="bmPullStatus" class="maint-status" aria-live="polite"></div>'
         '<details id="bmPullUnlisted" hidden>'
         '<summary>Scenes missing from manifest.json</summary>'
@@ -13123,6 +13145,7 @@ syncToolbar();
         '<div id="bgRuns" class="bg-runs" aria-live="polite"></div>'
         '<div id="bgRepairs" class="bg-runs" aria-live="polite"></div>'
         '$_bmUploadDialogHtml'
+        '$_benchmarkEditHtml'
         '$_bmCoverageDialogHtml'
         '${_bgDialogHtml(deciderView: _adminDeciderView(), ttsView: _adminTtsView(), wikiView: _wikiView())}'
         '</div>'
@@ -13188,6 +13211,7 @@ syncToolbar();
         '<script>$_adminAssistantScript</script>'
         '<script>$_adminBannersScript</script>'
         '<script>$_adminBenchmarkUploadScript</script>'
+        '<script>$_benchmarkEditScript</script>'
         '<script>$_adminBenchmarkPullScript</script>'
         '<script>$_adminBenchmarkReportsScript</script>'
         '<script>$_adminBenchmarkCoverageScript</script>'
@@ -16804,7 +16828,7 @@ window.lumaAskReason = function (form, message) {
   const effort = $('bmEffort'), desc = $('bmDesc'), file = $('bmFile');
   const idBox = $('bmId'), status = $('bmStatus'), submit = $('bmSubmit');
   const summary = $('bmUploadSummary');
-  const entryPick = $('bmEntry'), editBtn = $('bmEditBtn');
+  const entryPick = $('bmEntry');
   let idEdited = false;
   let maxBytes = 60 * 1024 * 1024;
   let entries = [];
@@ -16891,7 +16915,7 @@ window.lumaAskReason = function (form, message) {
   // [prefill] comes from the coverage grid's empty cells: the test, the
   // model's name as the roster already spells it, the effort, the company
   // and the id its other runs use. [editId] from its filled ones.
-  function open(edit, prefill, editId) {
+  function open(prefill, editId) {
     status.textContent = '';
     submit.disabled = false;
     entryPick.value = '';
@@ -16911,7 +16935,6 @@ window.lumaAskReason = function (form, message) {
     if (prefill) $('bmPaste').focus();
     loadEntries().then(function () {
       if (editId) { entryPick.value = editId; applyEntry(); }
-      else if (edit) entryPick.focus();
     });
     fetch('/admin/benchmarks/upload/status').then(function (r) { return r.json(); })
       .then(function (j) {
@@ -16922,11 +16945,10 @@ window.lumaAskReason = function (form, message) {
       })
       .catch(function () { $('bmGithubNote').textContent = ''; });
   }
-  btn.addEventListener('click', function () { open(false); });
-  if (editBtn) editBtn.addEventListener('click', function () { open(true); });
+  btn.addEventListener('click', function () { open(); });
   window.lumaBmUpload = {
-    add: function (prefill) { open(false, prefill); },
-    edit: function (id) { open(true, null, id); },
+    add: function (prefill) { open(prefill); },
+    edit: function (id) { open(null, id); },
   };
 
   form.addEventListener('submit', function (e) {

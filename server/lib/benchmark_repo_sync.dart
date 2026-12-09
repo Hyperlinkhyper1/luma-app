@@ -104,7 +104,7 @@ class BenchmarkRepoSync {
   /// the repository has one; otherwise from the same model's entry on another
   /// test (`pagoda_x_low` names `lego_scene_x_low`), switching the effort in
   /// brackets when only another effort exists; otherwise from the id itself.
-  /// "Edit test…" fixes a name that came out wrong.
+  /// The entry picker in "Upload test…" can fix a name that came out wrong.
   Future<({List<String> added, Map<String, String> skipped, String? commitUrl})>
       addToManifest(List<String> ids) async {
     final added = <Map<String, dynamic>>[];

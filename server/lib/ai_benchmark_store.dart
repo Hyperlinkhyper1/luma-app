@@ -213,41 +213,69 @@ class AiBenchmarkStore {
     required String description,
     required List<int>? bytes,
   }) async {
-    if (bytes != null && extForKind(kind) == 'html') bytes = trimToPage(bytes);
+    final scene = bytes != null && extForKind(kind) == 'html'
+        ? trimToPage(bytes)
+        : bytes;
     final entry = validateUpload(
       kind: kind,
       id: id,
       model: model,
       vendor: vendor,
       description: description,
-      bytes: bytes,
+      bytes: scene,
     );
-    if (bytes == null) {
-      if (await _sceneFile(id) == null) {
-        throw ArgumentError('There is no test "$id" to edit.');
+    return _serialized(_sceneWriteKey(id), () async {
+      if (scene == null) {
+        if (await _sceneFile(id) == null) {
+          throw ArgumentError('There is no test "$id" to edit.');
+        }
+      } else {
+        await Directory(_uploadsDir).create(recursive: true);
+        await atomicWriteBytes(_uploadedScenePath(id), scene);
       }
-    } else {
-      final dir = Directory(_uploadsDir);
-      await dir.create(recursive: true);
-      final target = File('${dir.path}/$id.${extForKind(kind)}');
-      final tmp = File('${target.path}.tmp');
-      await tmp.writeAsBytes(bytes, flush: true);
-      await tmp.rename(target.path);
-    }
 
-    await _serialized(_uploadsRoster.path, () async {
-      final uploads = await _readUploads();
-      uploads.removeWhere((e) => e['id'] == id);
-      uploads.add({
-        ...entry,
-        'uploadedAtMs': DateTime.now().millisecondsSinceEpoch,
+      await _serialized(_uploadsRoster.path, () async {
+        final uploads = await _readUploads();
+        uploads.removeWhere((e) => e['id'] == id);
+        uploads.add({
+          ...entry,
+          'uploadedAtMs': DateTime.now().millisecondsSinceEpoch,
+        });
+        final rosterTmp = File('${_uploadsRoster.path}.tmp');
+        await rosterTmp.writeAsString(jsonEncode(uploads));
+        await renameReplacing(rosterTmp, _uploadsRoster.path);
       });
-      final rosterTmp = File('${_uploadsRoster.path}.tmp');
-      await rosterTmp.writeAsString(jsonEncode(uploads));
-      await renameReplacing(rosterTmp, _uploadsRoster.path);
+      return entry;
     });
-    return entry;
   }
+
+  String _sceneWriteKey(String id) => '$_dir:scene:$id';
+
+  String _uploadedScenePath(String id) => '$_uploadsDir/$id.${_extOf(id)}';
+
+  bool _isOperatorScene(String id, File file) =>
+      file.path == '$_dir/$id.${_extOf(id)}' ||
+      file.path == '$_dir/$id/index.html';
+
+  /// Applies a reviewed HTML patch to the live scene only if its source is
+  /// still the one the operator reviewed. The roster is independent of it.
+  Future<bool> replaceSceneIfCurrent(
+          String id, Digest originalHash, List<int> bytes) =>
+      _serialized(_sceneWriteKey(id), () async {
+        final kind = kindOfId(id);
+        if (kind == null || extForKind(kind) != 'html') return false;
+        final current = await _sceneFile(id);
+        if (current == null ||
+            sha256.convert(await current.readAsBytes()) != originalHash) {
+          return false;
+        }
+        final target = _isOperatorScene(id, current)
+            ? current.path
+            : _uploadedScenePath(id);
+        await File(target).parent.create(recursive: true);
+        await atomicWriteBytes(target, bytes);
+        return true;
+      });
 
   /// A pasted model reply often keeps the model's closing prose before the
   /// page, or the markdown fence around it, and the WebView shows that as
@@ -643,13 +671,10 @@ class AiBenchmarkStore {
     if (!_validId(id)) return null;
     final file = await _sceneFile(id);
     if (file == null) return null;
-    final ext = _extOf(id);
-    final operatorFile =
-        file.path == '$_dir/$id.$ext' || file.path == '$_dir/$id/index.html';
     return (
       bytes: await file.readAsBytes(),
       modified: await file.lastModified(),
-      operatorFile: operatorFile,
+      operatorFile: _isOperatorScene(id, file),
     );
   }
 
@@ -741,7 +766,7 @@ class AiBenchmarkStore {
       seed = File('$_seedDir/scenes/$id/index.html');
     }
     final seedExists = seed != null && await seed.exists();
-    final upload = File('$_uploadsDir/$id.$ext');
+    final upload = File(_uploadedScenePath(id));
     if (await upload.exists() &&
         (!seedExists ||
             (await upload.lastModified()).isAfter(await seed.lastModified()))) {
@@ -810,8 +835,11 @@ class AiBenchmarkStore {
     );
   }
 
-  Future<List<int>> _readSceneBytes(String id, File file) async {
-    final bytes = await file.readAsBytes();
+  Future<List<int>> _readSceneBytes(String id, File file) async =>
+      sceneForViewing(id, await file.readAsBytes());
+
+  /// Resolves shared viewer assets for a stored scene or a review snapshot.
+  Future<List<int>> sceneForViewing(String id, List<int> bytes) async {
     if (!id.startsWith('weapon_skin_')) return bytes;
     final viewer = await _weaponSkinViewer();
     if (viewer == null) return bytes;
