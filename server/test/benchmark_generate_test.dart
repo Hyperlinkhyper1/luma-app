@@ -383,6 +383,139 @@ void main() {
       expect(benchmarkUpstreamModelIds(AiUpstream.ollama, 'nope'), isEmpty);
     });
 
+    test('the newer benchmark keys never serve a mode', () {
+      for (final u in [
+        AiUpstream.kado,
+        AiUpstream.zai,
+        AiUpstream.cloudflare,
+        AiUpstream.groq,
+        AiUpstream.cohere,
+        AiUpstream.huggingface,
+        AiUpstream.nvidia,
+      ]) {
+        expect(AiUpstream.parse(u.name), isNull, reason: u.name);
+        expect(AiUpstream.parseAny(u.name), u, reason: u.name);
+        expect(u.servesModes, isFalse, reason: u.name);
+      }
+    });
+
+    test('each newer key tags its free models', () {
+      bool? free(AiUpstream u, String id) => benchmarkModelIsFree(u, id);
+      expect(free(AiUpstream.kado, 'kado'), isTrue);
+      expect(free(AiUpstream.kado, 'kado-overflow'), isTrue);
+      expect(free(AiUpstream.kado, 'gpt-5.5'), isFalse);
+
+      expect(free(AiUpstream.zai, 'glm-4.7-flash'), isTrue);
+      expect(free(AiUpstream.zai, 'glm-4.5-flash'), isTrue);
+      expect(free(AiUpstream.zai, 'glm-4.6v-flash'), isTrue);
+      expect(free(AiUpstream.zai, 'glm-5.3-flash'), isFalse);
+      expect(free(AiUpstream.zai, 'glm-4.7-flashx'), isFalse);
+      expect(free(AiUpstream.zai, 'glm-5.4'), isFalse);
+
+      expect(free(AiUpstream.cloudflare, '@cf/meta/llama-3.3-70b-instruct-fp8-fast'),
+          isTrue);
+      expect(free(AiUpstream.cloudflare, '@cf/openai/gpt-oss-120b'), isTrue);
+      expect(free(AiUpstream.cloudflare, '@cf/zai-org/glm-4.7-flash'), isTrue);
+      expect(free(AiUpstream.cloudflare, '@cf/moonshotai/kimi-k2-instruct'),
+          isTrue);
+      expect(free(AiUpstream.cloudflare,
+          '@cf/deepseek-ai/deepseek-r1-distill-qwen-32b'), isTrue);
+      for (final id in [
+        '@cf/moonshotai/kimi-k2.6',
+        '@cf/moonshotai/kimi-k2.7-code',
+        '@cf/zai-org/glm-5.2',
+        '@cf/zai-org/glm-5.3-flash',
+        '@cf/deepseek-ai/deepseek-v4-flash-0731',
+        '@cf/deepseek-ai/deepseek-v4.1-flash-1017',
+        '@cf/deepseek-ai/deepseek-v4-pro-0813',
+        '@cf/thinkingmachines/inkling-2-small',
+      ]) {
+        expect(free(AiUpstream.cloudflare, id), isFalse, reason: id);
+      }
+
+      expect(free(AiUpstream.groq, 'openai/gpt-oss-120b'), isTrue);
+      expect(free(AiUpstream.cohere, 'command-a-03-2025'), isTrue);
+      expect(free(AiUpstream.nvidia, 'meta/llama-3.3-70b-instruct'), isTrue);
+      // Hugging Face bills every call to credits: no split, no tag.
+      expect(free(AiUpstream.huggingface, 'deepseek-ai/DeepSeek-V4'), isNull);
+    });
+
+    test('newer keys read their model lists', () {
+      expect(
+          benchmarkUpstreamModelIds(AiUpstream.cohere, {
+            'models': [
+              {'name': 'command-a-03-2025', 'endpoints': ['chat']},
+              {'name': 'command-r-old', 'is_deprecated': true},
+            ]
+          }),
+          ['command-a-03-2025']);
+      expect(
+          benchmarkUpstreamModelIds(AiUpstream.cloudflare, {
+            'success': true,
+            'result': [
+              {
+                'id': '9b9c87c6-d4b7-494c-b177-87feab5904db',
+                'name': '@cf/meta/llama-3.1-8b-instruct',
+              },
+            ]
+          }),
+          ['@cf/meta/llama-3.1-8b-instruct']);
+      expect(
+          benchmarkUpstreamModelIds(AiUpstream.groq, {
+            'data': [
+              {'id': 'llama-3.3-70b-versatile'},
+              {'id': 'whisper-large-v3'},
+              {'id': 'meta-llama/llama-prompt-guard-2-86m'},
+              {'id': 'canopylabs/orpheus-v1-english'},
+              {'id': 'openai/gpt-oss-120b'},
+            ]
+          }),
+          ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b']);
+      expect(
+          benchmarkUpstreamModelIds(AiUpstream.nvidia, {
+            'data': [
+              {'id': 'nvidia/nv-embedqa-e5-v5'},
+              {'id': 'nvidia/llama-3.1-nemoguard-8b-content-safety'},
+              {'id': 'deepseek-ai/deepseek-v4-pro'},
+            ]
+          }),
+          ['deepseek-ai/deepseek-v4-pro']);
+    });
+
+    test('newer keys name the company', () {
+      const known = {'meta-llama', 'deepseek', 'z-ai', 'openai', 'qwen', 'cohere'};
+      expect(benchmarkVendorFor(AiUpstream.kado, 'kado', known), 'deepseek');
+      expect(benchmarkVendorFor(AiUpstream.zai, 'glm-4.7-flash', known), 'z-ai');
+      expect(benchmarkVendorFor(AiUpstream.cohere, 'command-a', known), 'cohere');
+      expect(
+          benchmarkVendorFor(
+              AiUpstream.cloudflare, '@cf/meta/llama-3.1-8b-instruct', known),
+          'meta-llama');
+      expect(
+          benchmarkVendorFor(
+              AiUpstream.cloudflare, '@cf/zai-org/glm-4.7-flash', known),
+          'z-ai');
+      expect(
+          benchmarkVendorFor(
+              AiUpstream.huggingface, 'deepseek-ai/DeepSeek-V4', known),
+          'deepseek');
+      expect(benchmarkVendorFor(AiUpstream.groq, 'llama-3.3-70b-versatile', known),
+          'meta-llama');
+      expect(benchmarkVendorFor(AiUpstream.nvidia, 'openai/gpt-oss-120b', known),
+          'openai');
+      expect(benchmarkVendorFor(AiUpstream.nvidia, 'acme/thing', known), '');
+    });
+
+    test('Cloudflare needs both its token and a valid account id', () {
+      expect(cloudflareAccountIdFrom(' 0123456789ABCDEF0123456789abcdef '),
+          '0123456789abcdef0123456789abcdef');
+      expect(cloudflareAccountIdFrom('../x'), isNull);
+      expect(cloudflareAccountIdFrom(''), isNull);
+      expect(benchmarkUpstreamBodyExtras(AiUpstream.kado),
+          {'safety_identifier': 'luma-benchmark'});
+      expect(benchmarkUpstreamBodyExtras(AiUpstream.groq), isEmpty);
+    });
+
     test('scene id matches the upload dialog and never reuses an id', () {
       expect(benchmarkSceneId('pagoda', 'Sonnet 5.5 (High)', 'high', {}),
           'pagoda_sonnet_55_high');

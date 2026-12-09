@@ -603,8 +603,25 @@ String benchmarkDisplayName(String modelName, String effort) {
 /// segment (`x-ai/grok-5`); it only counts when the app knows the company.
 /// Ollama serves open models from many companies under names like
 /// `qwen3-coder:480b`, so the company comes from the name's family.
+///
+/// Cloudflare, Groq, Hugging Face and NVIDIA ids name the publisher as
+/// their first segment (`@cf/meta/llama-3.3-70b`, `openai/gpt-oss-120b`,
+/// `deepseek-ai/DeepSeek-V4`), under that publisher's own spelling, which
+/// [_orgVendorOf] maps to the app's key; an id without one falls back to
+/// its family. Kado serves DeepSeek, Z.ai its own GLM, Cohere its Command.
 String benchmarkVendorFor(
     AiUpstream upstream, String modelId, Set<String> known) {
+  if (const {
+    AiUpstream.cloudflare,
+    AiUpstream.groq,
+    AiUpstream.huggingface,
+    AiUpstream.nvidia,
+  }.contains(upstream)) {
+    final org = _orgVendorOf(modelId);
+    if (known.contains(org)) return org;
+    final family = _ollamaVendorOf(modelId.substring(modelId.lastIndexOf('/') + 1));
+    return known.contains(family) ? family : '';
+  }
   final String key = switch (upstream) {
     AiUpstream.google => 'google',
     AiUpstream.mistral => 'mistralai',
@@ -617,8 +634,41 @@ String benchmarkVendorFor(
             : _ollamaVendorOf(modelId),
     AiUpstream.openrouter =>
       modelId.contains('/') ? modelId.substring(0, modelId.indexOf('/')) : '',
+    AiUpstream.kado => 'deepseek',
+    AiUpstream.zai => 'z-ai',
+    AiUpstream.cohere => 'cohere',
+    AiUpstream.cloudflare ||
+    AiUpstream.groq ||
+    AiUpstream.huggingface ||
+    AiUpstream.nvidia =>
+      '',
   };
   return known.contains(key) ? key : '';
+}
+
+/// Publisher spellings the hosted-model providers use, as the app's keys.
+const _orgAliases = {
+  'meta': 'meta-llama',
+  'deepseek-ai': 'deepseek',
+  'zai-org': 'z-ai',
+  'thudm': 'z-ai',
+  'zhipuai': 'z-ai',
+  'minimaxai': 'minimax',
+  'mistral': 'mistralai',
+  'moonshot': 'moonshotai',
+  'ibm-granite': 'ibm',
+  'cohereforai': 'cohere',
+  'coherelabs': 'cohere',
+  'tencent-hunyuan': 'tencent',
+  'baidu': 'baidu',
+};
+
+String _orgVendorOf(String modelId) {
+  final id = modelId.toLowerCase().replaceFirst(RegExp(r'^@(cf|hf)/'), '');
+  final slash = id.indexOf('/');
+  if (slash <= 0) return '';
+  final org = id.substring(0, slash);
+  return _orgAliases[org] ?? org;
 }
 
 const _ollamaFamilies = {
@@ -1000,8 +1050,13 @@ String? readBenchmarkBatch(Map batch, ChatStreamAccumulator acc) {
   return null;
 }
 
-/// The chat models in a `/v1/models` (OpenAI, Ollama) or `/api/tags`
-/// (Ollama's own shape) reply, sorted, for the Add benchmark dialog.
+/// The chat models in a `/v1/models` (OpenAI, Ollama, Kado, Z.ai, Groq,
+/// Hugging Face, NVIDIA), `/api/tags` (Ollama's own shape), Cohere
+/// `/v1/models` (`models`, each with a `name`) or Workers AI
+/// `/models/search` (`result`, where `id` is a UUID and `name` is the model)
+/// reply, sorted, for the Add benchmark dialog. Deprecated models and the
+/// speech, embedding, reranking and guard models some of these list
+/// alongside chat models are dropped.
 ///
 /// OpenAI lists every model the key can see, most of which can't answer a
 /// chat completion: speech, images, embeddings, moderation, and the ones
@@ -1013,11 +1068,23 @@ List<String> benchmarkUpstreamModelIds(AiUpstream upstream, Object? decoded) {
     for (final m in [
       if (decoded['data'] is List) ...decoded['data'] as List,
       if (decoded['models'] is List) ...decoded['models'] as List,
+      if (decoded['result'] is List) ...decoded['result'] as List,
     ]) {
       if (m is! Map) continue;
-      final id = m['id'] ?? m['model'] ?? m['name'];
+      if (m['is_deprecated'] == true || m['deprecated'] == true) continue;
+      final id = upstream == AiUpstream.cloudflare
+          ? m['name']
+          : m['id'] ?? m['model'] ?? m['name'];
       if (id is String && isValidAiModelId(id)) ids.add(id);
     }
+  }
+  if (const {
+    AiUpstream.groq,
+    AiUpstream.huggingface,
+    AiUpstream.nvidia,
+    AiUpstream.cloudflare,
+  }.contains(upstream)) {
+    ids.removeWhere((id) => _notChatModel.hasMatch(id.toLowerCase()));
   }
   if (upstream == AiUpstream.openai) {
     ids.retainWhere(_isOpenAiChatModel);
@@ -1101,6 +1168,14 @@ int? azureRateCappedMaxTokens(
   return azureOutputCapped(deployment, min(requested, max(1000, room)));
 }
 
+/// Ids the hosted-model providers list that can't answer a chat
+/// completion: speech, embeddings, rerankers, retrievers, guard and reward
+/// models, OCR and parsers.
+final _notChatModel = RegExp(
+    r'whisper|orpheus|playai|tts|embed|rerank|retriev|prompt-guard|guard-|'
+    r'-guard|safeguard|safety|reward|ocr|parse|clip|-pii|stable-diffusion|'
+    r'flux|melotts|nova-3|aura-|bge-|m2m100|resnet|detr|llava-hf|deepgram');
+
 bool _isOpenAiChatModel(String id) {
   if (!RegExp(r'^(gpt-|o\d|chatgpt-)').hasMatch(id)) return false;
   const notChat = [
@@ -1141,13 +1216,43 @@ bool _isOpenAiChatModel(String id) {
 ///   complimentary tokens for traffic shared with OpenAI (2.5M a day on the
 ///   mini/nano models, 250K on the larger ones),
 ///   help.openai.com/en/articles/10306912.
+/// - Kado: its two managed models (`kado`, `kado-overflow`, DeepSeek Flash
+///   on Azure) are its permanent ad-funded $0 tier (kado.so/docs, December
+///   2026); any other id goes through a BYOK key and bills that upstream.
+/// - Z.ai: the pricing page's free models, GLM-4.7-Flash, GLM-4.5-Flash and
+///   GLM-4.6V-Flash (docs.z.ai/guides/overview/pricing, December 2026). An
+///   allowlist: GLM-5.x Flash and every FlashX are paid.
+/// - Cloudflare Workers AI: the 10,000 free Neurons a day cover every model
+///   except the ones its pricing page says need a paid plan (the Kimi K2.6+,
+///   GLM-5 family, DeepSeek V4 and Inkling models), matched by family so a
+///   new release in one of those stays paid.
+/// - Groq: the free plan serves every model it lists, rate-limited.
+/// - Cohere: a trial key is free on every chat model, 1,000 calls a month.
+/// - NVIDIA: build.nvidia.com's API catalogue is free for prototyping with
+///   a developer account, rate-limited, on every hosted model.
+/// - Hugging Face: no free model. Inference Providers bills every call
+///   against credits (none on the free plan, $2 a month on PRO), so its key
+///   has no split and nothing is tagged free.
 bool? benchmarkModelIsFree(AiUpstream upstream, String modelId) {
   final id = modelId.toLowerCase();
   switch (upstream) {
     case AiUpstream.openrouter:
     case AiUpstream.ollama:
     case AiUpstream.azure:
+    case AiUpstream.huggingface:
       return null;
+    case AiUpstream.kado:
+      return id == 'kado' || id == 'kado-overflow';
+    case AiUpstream.zai:
+      return _zaiFreeModels.contains(id);
+    case AiUpstream.cloudflare:
+      return !RegExp(r'^@cf/(moonshotai/kimi-k(2\.[6-9]|[3-9])|zai-org/glm-[5-9]|'
+              r'deepseek-ai/deepseek-v[4-9]|thinkingmachines/)')
+          .hasMatch(id);
+    case AiUpstream.groq:
+    case AiUpstream.cohere:
+    case AiUpstream.nvidia:
+      return true;
     case AiUpstream.google:
       if (id.startsWith('gemma')) return true;
       if (RegExp(r'image|omni|banana|lyria|genie|veo|imagen').hasMatch(id)) {
@@ -1165,6 +1270,17 @@ bool? benchmarkModelIsFree(AiUpstream upstream, String modelId) {
       return _openAiComplimentary.contains(base);
   }
 }
+
+/// Z.ai's free models, as its API names them.
+const _zaiFreeModels = {'glm-4.7-flash', 'glm-4.5-flash', 'glm-4.6v-flash'};
+
+/// Models a benchmark-only key always lists, even when its provider's model
+/// list is unreachable or leaves them out: Kado's two managed models, and
+/// Z.ai's free ones (its API reference doesn't list the GLM-4.x Flash ids).
+const kBenchmarkUpstreamSeedModels = {
+  AiUpstream.kado: ['kado', 'kado-overflow'],
+  AiUpstream.zai: ['glm-4.7-flash', 'glm-4.5-flash', 'glm-4.6v-flash'],
+};
 
 /// The Gemini API models with a free tier that the plain flash pattern in
 /// [benchmarkModelIsFree] doesn't already cover.

@@ -8,7 +8,8 @@ import 'util.dart';
 /// model.
 ///
 /// [servesModes] is false for the upstreams only the admin's Add benchmark
-/// dialog uses (OpenAI, Ollama Cloud, Azure AI Foundry). They never serve the
+/// dialog uses (OpenAI, Ollama Cloud, Azure AI Foundry, Kado, Z.ai,
+/// Cloudflare Workers AI, Groq, Cohere, Hugging Face, NVIDIA). They never serve the
 /// Luma AI modes, pictures, tests or anything else: [parse] and
 /// [modeUpstreams] leave them out, so no admin form can route a feature to
 /// them. Benchmark code uses [parseAny] and [values].
@@ -25,7 +26,23 @@ enum AiUpstream {
   /// Every Azure resource has a host of its own, so [endpoint] is empty and
   /// `ServerConfig.aiUpstreamEndpoint` builds the URL from the resource the
   /// operator set. Its models are that resource's deployments.
-  azure('Azure AI Foundry', '', servesModes: false);
+  azure('Azure AI Foundry', '', servesModes: false),
+  kado('Kado', 'https://api.kado.so/v1/chat/completions', servesModes: false),
+  zai('Z.ai', 'https://api.z.ai/api/paas/v4/chat/completions',
+      servesModes: false),
+
+  /// Workers AI's URL carries the account id, so [endpoint] is empty and
+  /// `ServerConfig.aiUpstreamEndpoint` builds it from
+  /// LUMA_CLOUDFLARE_ACCOUNT_ID.
+  cloudflare('Cloudflare Workers AI', '', servesModes: false),
+  groq('Groq', 'https://api.groq.com/openai/v1/chat/completions',
+      servesModes: false),
+  cohere('Cohere', 'https://api.cohere.ai/compatibility/v1/chat/completions',
+      servesModes: false),
+  huggingface('Hugging Face', 'https://router.huggingface.co/v1/chat/completions',
+      servesModes: false),
+  nvidia('NVIDIA', 'https://integrate.api.nvidia.com/v1/chat/completions',
+      servesModes: false);
 
   const AiUpstream(this.label, this.endpoint, {this.servesModes = true});
 
@@ -52,6 +69,14 @@ enum AiUpstream {
   }
 }
 
+/// Fields [upstream] needs in every chat completion body beyond the OpenAI
+/// shape. Kado's free tier asks for a stable, pseudonymous end-user id on
+/// each request; benchmark runs all come from the admin, so they share one.
+Map<String, Object> benchmarkUpstreamBodyExtras(AiUpstream upstream) =>
+    upstream == AiUpstream.kado
+        ? const {'safety_identifier': 'luma-benchmark'}
+        : const {};
+
 /// The app's three modes, keyed by the id the client sends as `model`.
 const kAiModeNames = {
   'normal': 'Aurora',
@@ -71,6 +96,14 @@ bool isValidAiModelId(String raw) => _modelPattern.hasMatch(raw);
 /// `o4-mini`), as Azure deployments usually are.
 bool isOpenAiModelName(String id) =>
     RegExp(r'^(gpt-|o\d|chatgpt-)', caseSensitive: false).hasMatch(id);
+
+/// A Cloudflare account id as LUMA_CLOUDFLARE_ACCOUNT_ID gives it (the
+/// 32 hex characters on the dashboard's Workers AI page), or null when it is
+/// empty or not one, so it can go into a URL path safely.
+String? cloudflareAccountIdFrom(String? raw) {
+  final id = raw?.trim().toLowerCase() ?? '';
+  return RegExp(r'^[0-9a-f]{32}$').hasMatch(id) ? id : null;
+}
 
 /// An Azure AI Foundry resource's OpenAI v1 base, `https://<host>/openai/v1`,
 /// from whatever address of it the operator pasted: the bare resource, its

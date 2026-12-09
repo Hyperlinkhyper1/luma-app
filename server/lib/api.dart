@@ -161,6 +161,14 @@ class ServerConfig {
     this.openRouterApiKey,
     this.openAiApiKey,
     this.ollamaApiKey,
+    this.kadoApiKey,
+    this.zaiApiKey,
+    this.cloudflareApiToken,
+    this.cloudflareAccountId,
+    this.groqApiKey,
+    this.cohereApiKey,
+    this.huggingfaceApiKey,
+    this.nvidiaApiKey,
     this.azureFoundryApiKey,
     this.azureFoundryEndpoint,
     this.azureFoundryDeployments = const [],
@@ -283,6 +291,20 @@ class ServerConfig {
   final String? openAiApiKey;
   final String? ollamaApiKey;
 
+  /// More benchmark-only keys, kept out of [configuredAiUpstreams] too:
+  /// LUMA_KADO_API_KEY, LUMA_ZAI_API_KEY, LUMA_GROQ_API_KEY,
+  /// LUMA_COHERE_API_KEY, LUMA_HUGGINGFACE_API_KEY (an HF access token),
+  /// LUMA_NVIDIA_API_KEY, and LUMA_CLOUDFLARE_API_TOKEN, which only counts
+  /// once LUMA_CLOUDFLARE_ACCOUNT_ID is set too.
+  final String? kadoApiKey;
+  final String? zaiApiKey;
+  final String? cloudflareApiToken;
+  final String? cloudflareAccountId;
+  final String? groqApiKey;
+  final String? cohereApiKey;
+  final String? huggingfaceApiKey;
+  final String? nvidiaApiKey;
+
   /// LUMA_AZURE_FOUNDRY_API_KEY and LUMA_AZURE_FOUNDRY_ENDPOINT: an Azure AI
   /// Foundry resource, the third benchmark-only key. The endpoint is kept as
   /// the resource's OpenAI v1 base (see [azureFoundryBaseUrl]); the key only
@@ -316,13 +338,27 @@ class ServerConfig {
         AiUpstream.ollama => ollamaApiKey,
         AiUpstream.azure =>
           azureFoundryEndpoint == null ? null : azureFoundryApiKey,
+        AiUpstream.kado => kadoApiKey,
+        AiUpstream.zai => zaiApiKey,
+        AiUpstream.cloudflare =>
+          cloudflareAccountId == null ? null : cloudflareApiToken,
+        AiUpstream.groq => groqApiKey,
+        AiUpstream.cohere => cohereApiKey,
+        AiUpstream.huggingface => huggingfaceApiKey,
+        AiUpstream.nvidia => nvidiaApiKey,
       };
 
+  /// Workers AI's API base for the configured account, or null.
+  String? get cloudflareAiBase => cloudflareAccountId == null
+      ? null
+      : 'https://api.cloudflare.com/client/v4/accounts/$cloudflareAccountId/ai';
+
   /// Where [upstream]'s chat completions go.
-  String aiUpstreamEndpoint(AiUpstream upstream) =>
-      upstream == AiUpstream.azure
-          ? '${azureFoundryEndpoint ?? ''}/chat/completions'
-          : upstream.endpoint;
+  String aiUpstreamEndpoint(AiUpstream upstream) => switch (upstream) {
+        AiUpstream.azure => '${azureFoundryEndpoint ?? ''}/chat/completions',
+        AiUpstream.cloudflare => '${cloudflareAiBase ?? ''}/v1/chat/completions',
+        _ => upstream.endpoint,
+      };
 
   /// The header carrying [upstream]'s key. Azure takes its resource keys in
   /// `api-key`; a Bearer token there would be read as an Entra ID token.
@@ -497,6 +533,14 @@ class ServerConfig {
       openRouterApiKey: env['LUMA_OPENROUTER_API_KEY'],
       openAiApiKey: env['LUMA_OPENAI_API_KEY']?.trim(),
       ollamaApiKey: env['LUMA_OLLAMA_API_KEY']?.trim(),
+      kadoApiKey: env['LUMA_KADO_API_KEY']?.trim(),
+      zaiApiKey: env['LUMA_ZAI_API_KEY']?.trim(),
+      cloudflareApiToken: env['LUMA_CLOUDFLARE_API_TOKEN']?.trim(),
+      cloudflareAccountId: cloudflareAccountIdFrom(env['LUMA_CLOUDFLARE_ACCOUNT_ID']),
+      groqApiKey: env['LUMA_GROQ_API_KEY']?.trim(),
+      cohereApiKey: env['LUMA_COHERE_API_KEY']?.trim(),
+      huggingfaceApiKey: env['LUMA_HUGGINGFACE_API_KEY']?.trim(),
+      nvidiaApiKey: env['LUMA_NVIDIA_API_KEY']?.trim(),
       azureFoundryApiKey: env['LUMA_AZURE_FOUNDRY_API_KEY']?.trim(),
       azureFoundryEndpoint:
           azureFoundryBaseUrl(env['LUMA_AZURE_FOUNDRY_ENDPOINT']),
@@ -12261,10 +12305,17 @@ syncToolbar();
   Future<Response> _adminDashboard(Request request) async {
     final googleModels = await _googleModelIdsForSuggestions();
     final mistralModels = await _mistralModelIdsForSuggestions();
-    final openAiModels =
-        await benchmarkUpstreamModels(config, AiUpstream.openai);
-    final ollamaModels =
-        await benchmarkUpstreamModels(config, AiUpstream.ollama);
+    // Each benchmark-only key's list is fetched at once, not one after
+    // another: each is cached, but a cold dashboard would otherwise wait on
+    // every provider in turn.
+    final listed = await Future.wait([
+      for (final u in kBenchmarkListedUpstreams)
+        benchmarkUpstreamModels(config, u),
+    ]);
+    final upstreamModels = {
+      for (var i = 0; i < kBenchmarkListedUpstreams.length; i++)
+        kBenchmarkListedUpstreams[i]: listed[i],
+    };
     final azureModels = await azureFoundryModels(config);
     final stats = _adminStatsJson();
     final serverStorage = await _measureLumaStorage();
@@ -12861,7 +12912,7 @@ syncToolbar();
         '<button class="tab-btn" data-tab="tests">Tests</button>'
         '<button class="tab-btn" data-tab="control">Maintenance</button>'
         '</div>'
-        '${_adminAssistantPanel(googleModels, mistralModels, openAiModels: openAiModels, ollamaModels: ollamaModels, azureModels: azureModels)}'
+        '${_adminAssistantPanel(googleModels, mistralModels, upstreamModels: upstreamModels, azureModels: azureModels)}'
         '${AdminDatabases.html}'
         '<div class="tab-panel" id="panel-users">'
         '<div class="card table-card users-table-card">'
@@ -13243,8 +13294,7 @@ syncToolbar();
   /// the same suggestions and the already refreshed leaderboard catalogue.
   String _adminAssistantPanel(
       List<String> googleModels, List<String> mistralModels,
-      {List<String> openAiModels = const [],
-      List<String> ollamaModels = const [],
+      {Map<AiUpstream, List<String>> upstreamModels = const {},
       List<AzureFoundryModel> azureModels = const []}) {
     final configured = config.configuredAiUpstreams;
     String esc(String s) => _htmlEscape(s);
@@ -13321,21 +13371,27 @@ syncToolbar();
       // Benchmark-only upstreams: the Assistant's picker never offers
       // them (no mode row can pick their upstream); the Add benchmark
       // dialog does. OpenAI is priced by the same model on OpenRouter.
-      for (final id in openAiModels)
+      for (final id in upstreamModels[AiUpstream.openai] ?? const <String>[])
         {
           'upstream': 'openai',
           'free': benchmarkModelIsFree(AiUpstream.openai, id),
           'id': id,
           ...modelStats(catalogById['openai/$id'], pricing: false),
         },
-      for (final id in ollamaModels)
-        {
-          'upstream': 'ollama',
-          'free': benchmarkModelIsFree(AiUpstream.ollama, id),
-          'id': id,
-          ...modelStats(null, pricing: false),
-          'name': id,
-        },
+      // The other benchmark-only keys list by their own ids. A hosted copy
+      // of a model OpenRouter lists under the same id (Groq's and NVIDIA's
+      // `openai/gpt-oss-120b`) borrows its stats, never its price: these
+      // keys bill (or don't) on their own terms.
+      for (final e in upstreamModels.entries)
+        if (e.key != AiUpstream.openai)
+          for (final id in e.value)
+            {
+              'upstream': e.key.name,
+              'free': benchmarkModelIsFree(e.key, id),
+              'id': id,
+              ...modelStats(catalogById[id.toLowerCase()], pricing: false),
+              'name': id,
+            },
       // Azure: a deployment's id is its name, priced by the OpenAI model
       // behind it where there is one; the rest of the resource's catalogue
       // follows, marked not deployed.

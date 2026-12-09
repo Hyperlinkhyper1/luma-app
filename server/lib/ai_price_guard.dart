@@ -66,7 +66,15 @@ AiModel? catalogModelFor(AiModelCatalogStore catalog, AiModeRoute route) {
     AiUpstream.google => 'google/',
     AiUpstream.mistral => 'mistralai/',
     AiUpstream.openai => 'openai/',
-    AiUpstream.ollama => null,
+    AiUpstream.ollama ||
+    AiUpstream.kado ||
+    AiUpstream.zai ||
+    AiUpstream.cloudflare ||
+    AiUpstream.groq ||
+    AiUpstream.cohere ||
+    AiUpstream.huggingface ||
+    AiUpstream.nvidia =>
+      null,
     // Azure bills its OpenAI models at OpenAI's list prices. Other
     // deployments carry names OpenRouter doesn't use, so they stay unpriced.
     AiUpstream.azure => isOpenAiModelName(id) ? 'openai/' : null,

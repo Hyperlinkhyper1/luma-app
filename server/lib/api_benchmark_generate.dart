@@ -324,27 +324,69 @@ Future<void> _benchmarkStateWrite = Future.value();
 final _benchmarkProviderCache =
     <String, (DateTime, List<Map<String, Object?>>)>{};
 
-/// The benchmark-only upstreams' model lists (OpenAI, Ollama Cloud), kept
-/// 15 minutes so opening the dashboard doesn't ask every time.
+/// The benchmark-only upstreams' model lists (OpenAI, Ollama Cloud, and the
+/// other keys in [kBenchmarkListedUpstreams]), kept 15 minutes so opening
+/// the dashboard doesn't ask every time.
 final _benchmarkUpstreamModelCache = <AiUpstream, (DateTime, List<String>)>{};
 
-/// Where each benchmark-only upstream lists its models. Ollama's
-/// OpenAI-compatible `/v1/models` comes first, its own `/api/tags` second.
-const _benchmarkUpstreamModelUrls = {
-  AiUpstream.openai: ['https://api.openai.com/v1/models'],
-  AiUpstream.ollama: [
-    'https://ollama.com/v1/models',
-    'https://ollama.com/api/tags',
-  ],
-};
+/// The benchmark-only upstreams whose models [benchmarkUpstreamModels]
+/// lists for the Add benchmark dialog. Azure lists deployments its own way.
+const kBenchmarkListedUpstreams = [
+  AiUpstream.openai,
+  AiUpstream.ollama,
+  AiUpstream.kado,
+  AiUpstream.zai,
+  AiUpstream.cloudflare,
+  AiUpstream.groq,
+  AiUpstream.cohere,
+  AiUpstream.huggingface,
+  AiUpstream.nvidia,
+];
 
-/// The chat models [upstream]'s key can use, for the Add benchmark dialog.
-/// Empty without a key; a failed fetch keeps the last good list.
+/// Where each benchmark-only upstream lists its models, tried in order.
+/// Ollama's OpenAI-compatible `/v1/models` comes first, its own `/api/tags`
+/// second. Cohere lists on its `.com` host, chat models only; Workers AI
+/// under the account, text generation only.
+List<String> _benchmarkUpstreamModelUrls(
+        ServerConfig config, AiUpstream upstream) =>
+    switch (upstream) {
+      AiUpstream.openai => ['https://api.openai.com/v1/models'],
+      AiUpstream.ollama => [
+          'https://ollama.com/v1/models',
+          'https://ollama.com/api/tags',
+        ],
+      AiUpstream.kado => ['https://api.kado.so/v1/models'],
+      AiUpstream.zai => ['https://api.z.ai/api/paas/v4/models'],
+      AiUpstream.cloudflare => [
+          if (config.cloudflareAiBase case final base?)
+            '$base/models/search?task=Text%20Generation&per_page=1000',
+        ],
+      AiUpstream.groq => ['https://api.groq.com/openai/v1/models'],
+      AiUpstream.cohere => [
+          'https://api.cohere.com/v1/models?endpoint=chat&page_size=1000',
+        ],
+      AiUpstream.huggingface => ['https://router.huggingface.co/v1/models'],
+      AiUpstream.nvidia => ['https://integrate.api.nvidia.com/v1/models'],
+      _ => const [],
+    };
+
+/// The chat models [upstream]'s key can use, for the Add benchmark dialog,
+/// with its [kBenchmarkUpstreamSeedModels] always among them. Empty without
+/// a key; a failed fetch keeps the last good list.
 Future<List<String>> benchmarkUpstreamModels(
     ServerConfig config, AiUpstream upstream) async {
   final key = config.aiUpstreamKey(upstream);
-  final urls = _benchmarkUpstreamModelUrls[upstream];
-  if (key == null || key.isEmpty || urls == null) return const [];
+  if (key == null || key.isEmpty) return const [];
+  final seeds = kBenchmarkUpstreamSeedModels[upstream] ?? const <String>[];
+  final listed = await _fetchBenchmarkUpstreamModels(config, upstream, key);
+  if (seeds.isEmpty) return listed;
+  return ({...seeds, ...listed}.toList())..sort();
+}
+
+Future<List<String>> _fetchBenchmarkUpstreamModels(
+    ServerConfig config, AiUpstream upstream, String key) async {
+  final urls = _benchmarkUpstreamModelUrls(config, upstream);
+  if (urls.isEmpty) return const [];
   final cached = _benchmarkUpstreamModelCache[upstream];
   if (cached != null &&
       DateTime.now().difference(cached.$1) < const Duration(minutes: 15)) {
@@ -356,6 +398,7 @@ Future<List<String>> benchmarkUpstreamModels(
       try {
         final req = await client.getUrl(Uri.parse(url));
         req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $key');
+        req.headers.set(HttpHeaders.acceptHeader, 'application/json');
         final res = await req.close().timeout(const Duration(seconds: 8));
         final body = await res
             .transform(utf8.decoder)
@@ -1523,6 +1566,7 @@ extension BenchmarkGenerateApi on Api {
           'reasoning_effort': effort,
         if (job.provider != null)
           'provider': benchmarkProviderRouting(job.provider!),
+        ...benchmarkUpstreamBodyExtras(route.upstream),
       };
     }
 
@@ -1626,6 +1670,7 @@ extension BenchmarkGenerateApi on Api {
         'reasoning_effort': effort,
       if (job.provider != null)
         'provider': benchmarkProviderRouting(job.provider!),
+      ...benchmarkUpstreamBodyExtras(route.upstream),
     };
   }
 
@@ -2406,9 +2451,11 @@ const _bgScript = r'''
   let pressing = false, deferredJobs = null;
   const skipTested = $('bgSkipTested');
   // On these keys only free models are listed until "Show paid models" is
-  // on; the server sets m.free (benchmarkModelIsFree). OpenRouter lists
-  // its own prices, and Ollama lists every model.
-  const FREE_SPLIT = new Set(['google', 'mistral', 'openai']);
+  // on, and each free one carries a Free tag; the server sets m.free
+  // (benchmarkModelIsFree). OpenRouter lists its own prices, Ollama lists
+  // every model, and Hugging Face has no free model to tell apart.
+  const FREE_SPLIT = new Set(['google', 'mistral', 'openai', 'kado', 'zai',
+    'cloudflare', 'groq', 'cohere', 'nvidia']);
   const showPaid = $('bgShowPaid'), paidWrap = $('bgPaidWrap');
   // OpenRouter's providers for the model in provFor; provTag is the one
   // picked, '' for letting OpenRouter route.
@@ -2775,7 +2822,9 @@ const _bgScript = r'''
       return deployed + ' deployed of ' + all.length + ' listed';
     }
     if (!FREE_SPLIT.has(u)) return all.length + ' models listed';
-    return all.filter((m) => m.free !== false).length + ' free of ' + all.length + ' listed';
+    const free = all.filter((m) => m.free === true).length;
+    return free === all.length && free ? 'All ' + free + ' free'
+      : free + ' free of ' + all.length + ' listed';
   }
   function labelOf(u) { const k = state && state.keys.find((x) => x.upstream === u); return k ? k.label : u; }
   function renderKeys() {
@@ -2896,13 +2945,17 @@ const _bgScript = r'''
     }).join('');
   }
 
+  const MODEL_PLACEHOLDER = { azure: 'deployment-name', ollama: 'model:tag', kado: 'kado',
+    zai: 'glm-4.7-flash', cloudflare: '@cf/vendor/model-name', cohere: 'command-a-03-2025',
+    groq: 'llama-3.3-70b-versatile', openai: 'gpt-5-mini', google: 'gemini-flash-latest',
+    mistral: 'mistral-small-latest' };
   function pickKey(u) {
     if (key === u) return;
     key = u;
     radio(keysBox, u);
     model = null;
     modelId.value = '';
-    modelId.placeholder = u === 'azure' ? 'deployment-name' : 'vendor/model-name';
+    modelId.placeholder = MODEL_PLACEHOLDER[u] || 'vendor/model-name';
     search.value = '';
     renderModels();
     if (multi) renderEfforts();
@@ -2963,11 +3016,27 @@ const _bgScript = r'''
     if (/^grok/i.test(inner)) return 'x-ai';
     return ollamaVendor(inner);
   }
+  // Cloudflare, Groq, Hugging Face and NVIDIA ids lead with the publisher
+  // in its own spelling (@cf/meta/…, deepseek-ai/…); benchmarkVendorFor on
+  // the server keeps the same table. An id without one goes by family.
+  const ORG_ALIASES = { 'meta': 'meta-llama', 'deepseek-ai': 'deepseek', 'zai-org': 'z-ai',
+    'thudm': 'z-ai', 'zhipuai': 'z-ai', 'minimaxai': 'minimax', 'mistral': 'mistralai',
+    'moonshot': 'moonshotai', 'ibm-granite': 'ibm', 'cohereforai': 'cohere',
+    'coherelabs': 'cohere', 'tencent-hunyuan': 'tencent' };
+  function orgVendor(id) {
+    const s = id.toLowerCase().replace(/^@(cf|hf)\//, ''), i = s.indexOf('/');
+    const org = i > 0 ? ORG_ALIASES[s.slice(0, i)] || s.slice(0, i) : '';
+    if (org && [...vendor.options].some((o) => o.value === org)) return org;
+    return ollamaVendor(s.slice(s.lastIndexOf('/') + 1));
+  }
+  const HOSTED = new Set(['cloudflare', 'groq', 'huggingface', 'nvidia']);
   function entryVendor() {
     const id = modelId.value.trim();
     const author = key === 'google' ? 'google' : key === 'mistral' ? 'mistralai'
       : key === 'openai' ? 'openai' : key === 'ollama' ? ollamaVendor(id)
       : key === 'azure' ? azureVendor(id)
+      : key === 'kado' ? 'deepseek' : key === 'zai' ? 'z-ai' : key === 'cohere' ? 'cohere'
+      : HOSTED.has(key) ? orgVendor(id)
       : id.includes('/') ? id.slice(0, id.indexOf('/')) : '';
     const v = author === 'tencent' ? 'hy4' : author === 'poolside' ? 'laguna' : author;
     return [...vendor.options].some((o) => o.value === v) ? v : '';

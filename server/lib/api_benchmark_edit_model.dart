@@ -39,12 +39,10 @@ extension BenchmarkEditModelApi on Api {
         ],
       AiUpstream.google => await _googleModelIdsForSuggestions(),
       AiUpstream.mistral => await _mistralModelIdsForSuggestions(),
-      AiUpstream.openai ||
-      AiUpstream.ollama =>
-        await benchmarkUpstreamModels(config, upstream),
       AiUpstream.azure => [
           for (final (name, _) in await azureFoundryDeployments(config)) name,
         ],
+      _ => await benchmarkUpstreamModels(config, upstream),
     };
     final fallbacks = models.isEmpty ? kDefaultAiModeModels[upstream] : null;
     return {...?fallbacks?.values, ...models}.where(isValidAiModelId).toList()
@@ -118,6 +116,7 @@ extension BenchmarkEditModelApi on Api {
             'stream_options': {'include_usage': true},
             if (route.reasoningEffort?.isNotEmpty ?? false)
               ..._repairReasoning(route, model, catalog),
+            ...benchmarkUpstreamBodyExtras(route.upstream),
           },
           acc);
     } finally {
