@@ -96,7 +96,8 @@ final _benchmarkEditHtml = '''
     </div>
   </div>
   <div class="bn-dlg-foot">
-    <span id="beReviewStatus" class="bn-foot-note" role="status">Choose which version the server should keep.</span>
+    <span id="beReviewStatus" class="bn-foot-note" role="status"></span>
+    <button id="beStillNotFixed" type="button" class="btn btn-ghost">Still not fixed</button>
     <button id="beKeepOriginal" type="button" class="btn btn-ghost">Keep original</button>
     <button id="beKeepEdited" type="button" class="btn btn-primary">Keep edited</button>
   </div>
@@ -155,7 +156,11 @@ const _benchmarkEditScript = r'''
   const filter = $('beFilter'), form = $('beForm'), prompt = $('bePrompt');
   const start = $('beStart'), submitStatus = $('beSubmitStatus');
   const jobStatus = $('beJobsStatus'), reviewStatus = $('beReviewStatus');
-  const keepOriginal = $('beKeepOriginal'), keepEdited = $('beKeepEdited');
+  const reviewActions = [
+    [$('beStillNotFixed'), 'still_not_fixed'],
+    [$('beKeepOriginal'), 'original'],
+    [$('beKeepEdited'), 'edited'],
+  ];
   const reasons = {
     broken: 'Broken / won’t load', blank: 'Blank or unfinished',
     offensive: 'Offensive content', off_prompt: 'Doesn’t match the test', other: 'Other',
@@ -163,7 +168,7 @@ const _benchmarkEditScript = r'''
   const jobStates = {
     running: ['Editing', 'warn'], ready: ['Ready to review', 'ok'],
     failed: ['Edit failed', 'err'], kept_original: ['Kept original', ''],
-    kept_edited: ['Kept edited', 'ok'],
+    kept_edited: ['Kept edited', 'ok'], still_not_fixed: ['Still not fixed', 'warn'],
   };
   let catalog = null, catalogRevision = 0, selected = null, reviewing = null;
   let models = [], modelRevision = 0, submitting = false, deciding = false;
@@ -398,8 +403,7 @@ const _benchmarkEditScript = r'''
   function openReview(job) {
     reviewing = job;
     $('beReviewSubtitle').textContent = testName(job.kind) + ' · ' + job.name;
-    reviewStatus.textContent = 'Choose which version the server should keep.';
-    keepOriginal.disabled = keepEdited.disabled = false;
+    reviewStatus.textContent = 'Marking an edit as still not fixed discards it.';
     frame('beOriginal', endpoint(job.id, 'preview/original'));
     frame('beEdited', endpoint(job.id, 'preview/edited'));
     review.showModal();
@@ -409,7 +413,7 @@ const _benchmarkEditScript = r'''
     if (!reviewing || deciding) return;
     deciding = true;
     const id = reviewing.id;
-    keepOriginal.disabled = keepEdited.disabled = true;
+    for (const [button] of reviewActions) button.disabled = true;
     reviewStatus.textContent = 'Saving your choice…';
     try {
       const {job} = await request(endpoint(id, 'decide'), {keep});
@@ -422,7 +426,7 @@ const _benchmarkEditScript = r'''
       reviewStatus.textContent = error.message;
     } finally {
       deciding = false;
-      keepOriginal.disabled = keepEdited.disabled = false;
+      for (const [button] of reviewActions) button.disabled = false;
     }
   }
 
@@ -494,8 +498,9 @@ const _benchmarkEditScript = r'''
       drawJobs();
     }
   });
-  keepOriginal.addEventListener('click', () => decide('original'));
-  keepEdited.addEventListener('click', () => decide('edited'));
+  for (const [button, keep] of reviewActions) {
+    button.addEventListener('click', () => decide(keep));
+  }
   for (const [popup, busy] of [[dialog, () => submitting], [review, () => deciding]]) {
     popup.addEventListener('click', (event) => {
       if (event.target.closest('[data-be-close]') && !busy()) popup.close();

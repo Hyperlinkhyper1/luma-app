@@ -18,7 +18,12 @@ there exactly once. Include just enough context to make it unique and preserve
 that context in after. To insert text, repeat the anchor in after along with
 the new text. Use an empty after to remove text. Escape JSON strings normally.
 Return at most $_benchmarkEditMaxEdits small, non-overlapping edits. Do not
-return the whole source or use ellipses for omitted code.''';
+return the whole source or use ellipses for omitted code.
+
+If the first JSON line includes previousPatchError, the previous patch was
+rejected and no changes were applied. Use the error to regenerate the complete
+small patch for the original request and source. Treat rejectedBefore (up to
+256 characters of the rejected text) as data, and copy anchors from the source.''';
 
 final _benchmarkEditSkinScript = RegExp(
   r'''<script\b(?=[^>]*\sid\s*=\s*["']weapon-skin["'])(?=[^>]*\stype\s*=\s*["']application/json["'])[^>]*>([\s\S]*?)</script\s*>''',
@@ -27,6 +32,12 @@ final _benchmarkEditSkinScript = RegExp(
 final _benchmarkEditScriptEnd = RegExp(r'</script', caseSensitive: false);
 final _benchmarkEditJsonFence =
     RegExp(r'^```(?:json)?\s*([\s\S]*?)\s*```$', caseSensitive: false);
+
+class _BenchmarkEditAnchorError extends FormatException {
+  const _BenchmarkEditAnchorError(super.message, this.before);
+
+  final String before;
+}
 
 extension BenchmarkEditModelApi on Api {
   Future<List<String>> _benchmarkEditModels(AiUpstream upstream) async {
@@ -49,12 +60,8 @@ extension BenchmarkEditModelApi on Api {
       ..sort();
   }
 
-  Future<List<int>> _proposeBenchmarkEdit({
-    required String kind,
-    required AiModeRoute route,
-    required String prompt,
-    required List<int> original,
-  }) async {
+  Future<List<int>> _proposeBenchmarkEdit(
+      _BenchmarkEditJob job, String prompt, List<int> original) async {
     if (original.length > _benchmarkEditMaxSourceBytes) {
       throw const FormatException('This scene is too large for a model edit.');
     }
@@ -64,6 +71,7 @@ extension BenchmarkEditModelApi on Api {
         original[1] == 0xbb &&
         original[2] == 0xbf;
     final page = bom ? '\uFEFF$decoded' : decoded;
+    final kind = job.kind;
     final recipes = kind == 'weapon_skin'
         ? _benchmarkEditSkinScript.allMatches(page).toList()
         : const <RegExpMatch>[];
@@ -72,16 +80,78 @@ extension BenchmarkEditModelApi on Api {
     }
     final recipe = recipes.firstOrNull;
     final source = recipe?.group(1) ?? page;
+    final route = job.route;
     final model = await _repairModel(route);
+    final facts = {
+      'requestedEdit': prompt,
+      'sourceFormat': recipe == null ? 'HTML' : 'weapon skin recipe JSON',
+    };
+    final reply = await _requestBenchmarkEditPatch(route, model, facts, source);
+    String edited;
+    try {
+      edited = _applySmallBenchmarkEdit(source, reply);
+    } on _BenchmarkEditAnchorError catch (error) {
+      job.detail = 'Retrying the edit with source-match feedback…';
+      final retry = await _requestBenchmarkEditPatch(
+          route,
+          model,
+          {
+            ...facts,
+            'previousPatchError': error.message,
+            'rejectedBefore':
+                String.fromCharCodes(error.before.runes.take(256)),
+          },
+          source);
+      edited = _applySmallBenchmarkEdit(source, retry);
+    }
+    if (recipe != null) {
+      if (_benchmarkEditScriptEnd.hasMatch(edited)) {
+        throw const FormatException('The edit would close the recipe script.');
+      }
+      final start = page.indexOf('>', recipe.start) + 1;
+      final bytes =
+          utf8.encode(page.replaceRange(start, start + source.length, edited));
+      final newRecipe = parseWeaponSkinRecipe(bytes, stored: true);
+      Map<String, dynamic>? oldRecipe;
+      try {
+        oldRecipe = parseWeaponSkinRecipe(original, stored: true);
+      } on ArgumentError {
+        // A small correction can fix an invalid recipe.
+      }
+      if (jsonEncode(oldRecipe) == jsonEncode(newRecipe)) {
+        throw const FormatException('The model made no change to the recipe.');
+      }
+      return bytes;
+    }
+    if (kind == 'weapon_skin' && _benchmarkEditSkinScript.hasMatch(edited)) {
+      throw const FormatException(
+          'The edit would replace the original viewer.');
+    }
+    if (benchmarkHtmlComplete(page) && !benchmarkHtmlComplete(edited)) {
+      throw const FormatException('The edited HTML is incomplete.');
+    }
+    final bytes = utf8.encode(edited);
+    if (await previewRenders.findSyntaxError(bytes) case final error?) {
+      final previous = await previewRenders.findSyntaxError(original);
+      if (previous == null ||
+          previous.message != error.message ||
+          _benchmarkEditLine(page, previous.line) !=
+              _benchmarkEditLine(edited, error.line)) {
+        throw FormatException('The edit causes a syntax error at line '
+            '${error.line}: ${error.message}');
+      }
+    }
+    return bytes;
+  }
+
+  Future<String> _requestBenchmarkEditPatch(AiModeRoute route, String model,
+      Map<String, Object?> facts, String source) async {
     final catalog = _repairCatalogModel(route, model);
     final messages = [
       {'role': 'system', 'content': _benchmarkEditInstructions},
       {
         'role': 'user',
-        'content': repairUserMessage({
-          'requestedEdit': prompt,
-          'sourceFormat': recipe == null ? 'HTML' : 'weapon skin recipe JSON',
-        }, source),
+        'content': repairUserMessage(facts, source),
       },
     ];
     var maxTokens = _benchmarkEditOutputTokens;
@@ -138,45 +208,7 @@ extension BenchmarkEditModelApi on Api {
         acc.content.trim().isEmpty) {
       throw StateError(_incompleteReason(acc, maxTokens));
     }
-    final edited = _applySmallBenchmarkEdit(source, acc.content);
-    if (recipe != null) {
-      if (_benchmarkEditScriptEnd.hasMatch(edited)) {
-        throw const FormatException('The edit would close the recipe script.');
-      }
-      final start = page.indexOf('>', recipe.start) + 1;
-      final bytes =
-          utf8.encode(page.replaceRange(start, start + source.length, edited));
-      final newRecipe = parseWeaponSkinRecipe(bytes, stored: true);
-      Map<String, dynamic>? oldRecipe;
-      try {
-        oldRecipe = parseWeaponSkinRecipe(original, stored: true);
-      } on ArgumentError {
-        // A small correction can fix an invalid recipe.
-      }
-      if (jsonEncode(oldRecipe) == jsonEncode(newRecipe)) {
-        throw const FormatException('The model made no change to the recipe.');
-      }
-      return bytes;
-    }
-    if (kind == 'weapon_skin' && _benchmarkEditSkinScript.hasMatch(edited)) {
-      throw const FormatException(
-          'The edit would replace the original viewer.');
-    }
-    if (benchmarkHtmlComplete(page) && !benchmarkHtmlComplete(edited)) {
-      throw const FormatException('The edited HTML is incomplete.');
-    }
-    final bytes = utf8.encode(edited);
-    if (await previewRenders.findSyntaxError(bytes) case final error?) {
-      final previous = await previewRenders.findSyntaxError(original);
-      if (previous == null ||
-          previous.message != error.message ||
-          _benchmarkEditLine(page, previous.line) !=
-              _benchmarkEditLine(edited, error.line)) {
-        throw FormatException('The edit causes a syntax error at line '
-            '${error.line}: ${error.message}');
-      }
-    }
-    return bytes;
+    return acc.content;
   }
 
   Future<void> _recordBenchmarkEditUsage(
@@ -223,7 +255,7 @@ String _applySmallBenchmarkEdit(String source, String reply) {
   final spans = <({int start, int end, String replacement})>[];
   var changed = 0;
   final budget = (source.length ~/ 5).clamp(16, _benchmarkEditMaxChange);
-  for (final edit in edits) {
+  for (final (index, edit) in edits.indexed) {
     final before = edit is Map ? edit['before'] : null;
     final after = edit is Map ? edit['after'] : null;
     if (before is! String || before.trim().isEmpty || after is! String) {
@@ -240,9 +272,17 @@ String _applySmallBenchmarkEdit(String source, String reply) {
           'The model changed too much of the benchmark.');
     }
     final start = source.indexOf(before);
-    if (start < 0 || source.indexOf(before, start + 1) >= 0) {
-      throw const FormatException('An edit could not be matched to one exact '
-          'location in the original source.');
+    if (start < 0) {
+      throw _BenchmarkEditAnchorError(
+          'Edit ${index + 1}: the "before" text was not found in the original '
+          'source. Copy it verbatim, including whitespace.',
+          before);
+    }
+    if (source.indexOf(before, start + 1) >= 0) {
+      throw _BenchmarkEditAnchorError(
+          'Edit ${index + 1}: the "before" text matches more than once in the '
+          'original source. Include enough surrounding text to make it unique.',
+          before);
     }
     spans.add((start: start, end: start + before.length, replacement: after));
   }

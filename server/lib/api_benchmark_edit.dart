@@ -179,12 +179,7 @@ extension BenchmarkEditApi on Api {
   Future<void> _runBenchmarkEdit(
       _BenchmarkEditJob job, String prompt, List<int> original) async {
     try {
-      job.edited = await _proposeBenchmarkEdit(
-        kind: job.kind,
-        route: job.route,
-        prompt: prompt,
-        original: original,
-      );
+      job.edited = await _proposeBenchmarkEdit(job, prompt, original);
       job.state = 'ready';
       job.detail = 'Ready to compare.';
     } on ArgumentError catch (error) {
@@ -247,19 +242,25 @@ extension BenchmarkEditApi on Api {
       return errorResponse(404, 'not_found', 'No edit with that id.');
     }
     final keep = (await Api._readJson(request, maxBytes: 1024))['keep'];
-    if (keep != 'original' && keep != 'edited') {
-      return errorResponse(
-          400, 'bad_choice', 'Choose the original or edited scene.');
+    final result = switch (keep) {
+      'original' => 'kept_original',
+      'edited' => 'kept_edited',
+      'still_not_fixed' => 'still_not_fixed',
+      _ => null,
+    };
+    if (result == null) {
+      return errorResponse(400, 'bad_choice', 'Choose a review action.');
     }
-    if (job.state == 'kept_$keep')
+    if (job.state == result) {
       return jsonResponse(200, {'job': job.toJson()});
+    }
     final edited = job.edited;
     if (job.state != 'ready' || edited == null || job.deciding) {
       return errorResponse(
           409, 'edit_not_ready', 'This edit is not available for review.');
     }
-    if (keep == 'original') {
-      job.finish('kept_original', 'Edit discarded.');
+    if (result != 'kept_edited') {
+      job.finish(result, 'Edit discarded.');
       return jsonResponse(200, {'job': job.toJson()});
     }
 
@@ -270,7 +271,7 @@ extension BenchmarkEditApi on Api {
         return errorResponse(409, 'scene_changed',
             'The live scene changed after this edit started. Discard this edit and start from the current scene.');
       }
-      job.finish('kept_edited', 'Edited scene saved.');
+      job.finish(result, 'Edited scene saved.');
       try {
         final render = await previewRenders.enqueue([job.sceneId]);
         if (render == null || render == 'queued') {

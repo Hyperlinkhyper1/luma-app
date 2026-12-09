@@ -38,6 +38,7 @@ void main() {
   late RepairRenderer renderer;
   late List<Map<String, dynamic>> calls;
   late String reply;
+  String? firstReply;
   Completer<void>? releaseModel;
   final edited = _original.replaceFirst(_oldTitle, _newTitle);
 
@@ -116,6 +117,7 @@ void main() {
     await putScene(_otherId, _original, model: 'Alpha unreported');
     renderer = RepairRenderer(dataDir: dir.path);
     calls = [];
+    firstReply = null;
     releaseModel = null;
     reply = jsonEncode({
       'edits': [
@@ -181,7 +183,9 @@ void main() {
               'model': route.model,
               'choices': [
                 {
-                  'delta': {'content': reply},
+                  'delta': {
+                    'content': calls.length == 1 ? firstReply ?? reply : reply,
+                  },
                   'finish_reason': 'stop',
                 },
               ],
@@ -314,6 +318,84 @@ void main() {
     await json('POST', '$_editPath/$id/decide',
         body: {'keep': 'edited'}, expected: 409);
     expect(await storedScene(), newer);
+    expect(renderer.rendered, isEmpty);
+  });
+
+  test('still not fixed discards the edit and keeps the report open', () async {
+    final (report, _) = await api.benchmarkReports.file(
+      userId: 'user-1',
+      email: 'user-1@example.com',
+      kind: 'pagoda',
+      contestant: _sceneId,
+      model: 'Zeta original',
+      reason: 'broken',
+      note: 'The scene will not load.',
+    );
+    final id = (await startEdit())['id'] as String;
+    final job = await waitForResult(id);
+    expect(job['state'], 'ready', reason: '${job['detail']}');
+
+    Future<Map<String, dynamic>> markUnfixed() =>
+        json('POST', '$_editPath/$id/decide',
+            body: {'keep': 'still_not_fixed'});
+
+    final decision = await markUnfixed();
+    expect(decision['job']['state'], 'still_not_fixed');
+    expect(await markUnfixed(), decision);
+    await json('POST', '$_editPath/$id/decide',
+        body: {'keep': 'edited'}, expected: 409);
+    expect(await storedScene(), _original);
+    expect(renderer.rendered, isEmpty);
+    expect(api.benchmarkReports.pending, [report]);
+
+    final retryId = (await startEdit())['id'] as String;
+    expect((await waitForResult(retryId))['state'], 'ready');
+  });
+
+  for (final (anchor, problem) in [
+    ('Mist GARDEn', 'was not found'),
+    ('canvas', 'matches more than once'),
+  ]) {
+    test('retries when the edit anchor $problem', () async {
+      firstReply = jsonEncode({
+        'edits': [
+          {'before': anchor, 'after': _newTitle},
+        ],
+      });
+
+      final id = (await startEdit())['id'] as String;
+      final job = await waitForResult(id);
+      expect(job['state'], 'ready', reason: '${job['detail']}');
+      expect(calls, hasLength(2));
+      expect(calls.last, containsPair('model', _model));
+      expect(calls.last['reasoning'], containsPair('effort', 'low'));
+      final messages = calls.last['messages'] as List;
+      final retry = messages.last['content'] as String;
+      final facts = jsonDecode(retry.split('\n').first);
+      expect(facts['requestedEdit'], _prompt);
+      expect(facts['previousPatchError'], contains(problem));
+      expect(facts['rejectedBefore'], anchor);
+      expect(retry, endsWith(_original));
+      expect(await preview('$_editPath/$id/preview/edited'), edited);
+      expect(await storedScene(), _original);
+      expect(renderer.rendered, isEmpty);
+    });
+  }
+
+  test('stops after one retry if the edit anchor still cannot be matched',
+      () async {
+    reply = jsonEncode({
+      'edits': [
+        {'before': 'canvas', 'after': 'garden'},
+      ],
+    });
+
+    final id = (await startEdit())['id'] as String;
+    final job = await waitForResult(id);
+    expect(job['state'], 'failed');
+    expect(job['detail'], contains('matches more than once'));
+    expect(calls, hasLength(2));
+    expect(await storedScene(), _original);
     expect(renderer.rendered, isEmpty);
   });
 
