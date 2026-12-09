@@ -9,7 +9,8 @@ import 'util.dart';
 ///
 /// [servesModes] is false for the upstreams only the admin's Add benchmark
 /// dialog uses (OpenAI, Ollama Cloud, Azure AI Foundry, Kado, Z.ai,
-/// Cloudflare Workers AI, Groq, Cohere, Hugging Face, NVIDIA). They never serve the
+/// Cloudflare Workers AI, Groq, Cohere, Hugging Face, NVIDIA, Command Code).
+/// They never serve the
 /// Luma AI modes, pictures, tests or anything else: [parse] and
 /// [modeUpstreams] leave them out, so no admin form can route a feature to
 /// them. Benchmark code uses [parseAny] and [values].
@@ -42,6 +43,13 @@ enum AiUpstream {
   huggingface('Hugging Face', 'https://router.huggingface.co/v1/chat/completions',
       servesModes: false),
   nvidia('NVIDIA', 'https://integrate.api.nvidia.com/v1/chat/completions',
+      servesModes: false),
+
+  /// Command Code's Provider API. Its chat completions serve every model
+  /// but Claude (and a few others), which only its Anthropic-shaped
+  /// `/messages` route takes; [benchmarkUpstreamModelIds] leaves those out.
+  commandcode('Command Code',
+      'https://api.commandcode.ai/provider/v1/chat/completions',
       servesModes: false);
 
   const AiUpstream(this.label, this.endpoint, {this.servesModes = true});

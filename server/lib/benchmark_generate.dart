@@ -637,6 +637,7 @@ String benchmarkVendorFor(
     AiUpstream.kado => 'deepseek',
     AiUpstream.zai => 'z-ai',
     AiUpstream.cohere => 'cohere',
+    AiUpstream.commandcode => _commandCodeVendorOf(modelId),
     AiUpstream.cloudflare ||
     AiUpstream.groq ||
     AiUpstream.huggingface ||
@@ -661,7 +662,22 @@ const _orgAliases = {
   'coherelabs': 'cohere',
   'tencent-hunyuan': 'tencent',
   'baidu': 'baidu',
+  'xai': 'x-ai',
 };
+
+/// Command Code names most models `vendor/model` like the hosted-model
+/// keys (`zai-org/GLM-5.2`, `moonshotai/Kimi-K3`), but the big labs' and
+/// its own models go bare (`gpt-5.5`, `claude-sonnet-5-5`, `grok-4.7`).
+String _commandCodeVendorOf(String modelId) {
+  final id = modelId.toLowerCase();
+  if (!id.contains('/')) {
+    if (isOpenAiModelName(id)) return 'openai';
+    if (id.startsWith('claude')) return 'anthropic';
+    if (id.startsWith('grok')) return 'x-ai';
+    return _ollamaVendorOf(id);
+  }
+  return _orgVendorOf(id);
+}
 
 String _orgVendorOf(String modelId) {
   final id = modelId.toLowerCase().replaceFirst(RegExp(r'^@(cf|hf)/'), '');
@@ -1051,7 +1067,7 @@ String? readBenchmarkBatch(Map batch, ChatStreamAccumulator acc) {
 }
 
 /// The chat models in a `/v1/models` (OpenAI, Ollama, Kado, Z.ai, Groq,
-/// Hugging Face, NVIDIA), `/api/tags` (Ollama's own shape), Cohere
+/// Hugging Face, NVIDIA, Command Code), `/api/tags` (Ollama's own shape), Cohere
 /// `/v1/models` (`models`, each with a `name`) or Workers AI
 /// `/models/search` (`result`, where `id` is a UUID and `name` is the model)
 /// reply, sorted, for the Add benchmark dialog. Deprecated models and the
@@ -1072,6 +1088,10 @@ List<String> benchmarkUpstreamModelIds(AiUpstream upstream, Object? decoded) {
     ]) {
       if (m is! Map) continue;
       if (m['is_deprecated'] == true || m['deprecated'] == true) continue;
+      if (upstream == AiUpstream.commandcode &&
+          !_servesChatCompletions(m['supported_endpoints'])) {
+        continue;
+      }
       final id = upstream == AiUpstream.cloudflare
           ? m['name']
           : m['id'] ?? m['model'] ?? m['name'];
@@ -1085,6 +1105,11 @@ List<String> benchmarkUpstreamModelIds(AiUpstream upstream, Object? decoded) {
     AiUpstream.cloudflare,
   }.contains(upstream)) {
     ids.removeWhere((id) => _notChatModel.hasMatch(id.toLowerCase()));
+  }
+  if (upstream == AiUpstream.commandcode) {
+    ids.removeWhere((id) =>
+        id.toLowerCase().startsWith('claude') ||
+        _notChatModel.hasMatch(id.toLowerCase()));
   }
   if (upstream == AiUpstream.openai) {
     ids.retainWhere(_isOpenAiChatModel);
@@ -1168,6 +1193,23 @@ int? azureRateCappedMaxTokens(
   return azureOutputCapped(deployment, min(requested, max(1000, room)));
 }
 
+/// Whether a Command Code model entry's `supported_endpoints` takes a chat
+/// completion. Its docs name the field but not its shape, so any entry
+/// mentioning chat counts, and an entry without the field is kept (the
+/// Claude ids, which never do, are dropped by name).
+bool _servesChatCompletions(Object? endpoints) {
+  if (endpoints == null) return true;
+  final values = switch (endpoints) {
+    List l => l,
+    Map m => [
+        for (final e in m.entries)
+          if (e.value != false) e.key,
+      ],
+    _ => [endpoints],
+  };
+  return values.any((e) => '$e'.toLowerCase().contains('chat'));
+}
+
 /// Ids the hosted-model providers list that can't answer a chat
 /// completion: speech, embeddings, rerankers, retrievers, guard and reward
 /// models, OCR and parsers.
@@ -1230,6 +1272,11 @@ bool _isOpenAiChatModel(String id) {
 /// - Cohere: a trial key is free on every chat model, 1,000 calls a month.
 /// - NVIDIA: build.nvidia.com's API catalogue is free for prototyping with
 ///   a developer account, rate-limited, on every hosted model.
+/// - Command Code: its `:free` models (`flint-v1.1:free`, …) cost nothing,
+///   with a daily request cap; everything else bills credits at the model's
+///   own API rate (commandcode.ai/docs/resources/pricing-limits, December
+///   2026). Its pricing page says a free model still needs $1 of credits on
+///   the account.
 /// - Hugging Face: no free model. Inference Providers bills every call
 ///   against credits (none on the free plan, $2 a month on PRO), so its key
 ///   has no split and nothing is tagged free.
@@ -1253,6 +1300,8 @@ bool? benchmarkModelIsFree(AiUpstream upstream, String modelId) {
     case AiUpstream.cohere:
     case AiUpstream.nvidia:
       return true;
+    case AiUpstream.commandcode:
+      return id.endsWith(':free');
     case AiUpstream.google:
       if (id.startsWith('gemma')) return true;
       if (RegExp(r'image|omni|banana|lyria|genie|veo|imagen').hasMatch(id)) {

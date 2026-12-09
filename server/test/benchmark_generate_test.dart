@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:luma_sync_server/ai_benchmark_store.dart';
 import 'package:luma_sync_server/ai_mode_routing.dart';
+import 'package:luma_sync_server/api.dart';
 import 'package:luma_sync_server/benchmark_generate.dart';
 import 'package:luma_sync_server/benchmark_prompts.dart';
 import 'package:test/test.dart';
@@ -392,6 +393,7 @@ void main() {
         AiUpstream.cohere,
         AiUpstream.huggingface,
         AiUpstream.nvidia,
+        AiUpstream.commandcode,
       ]) {
         expect(AiUpstream.parse(u.name), isNull, reason: u.name);
         expect(AiUpstream.parseAny(u.name), u, reason: u.name);
@@ -504,6 +506,68 @@ void main() {
       expect(benchmarkVendorFor(AiUpstream.nvidia, 'openai/gpt-oss-120b', known),
           'openai');
       expect(benchmarkVendorFor(AiUpstream.nvidia, 'acme/thing', known), '');
+    });
+
+    group('Command Code', () {
+      test('lists only models its chat completions serve', () {
+        expect(
+            benchmarkUpstreamModelIds(AiUpstream.commandcode, {
+              'data': [
+                {
+                  'id': 'deepseek/deepseek-v4.1-flash',
+                  'supported_endpoints': ['/messages', '/chat/completions'],
+                },
+                {'id': 'gpt-5.5', 'supported_endpoints': ['chat_completions']},
+                {'id': 'moonshotai/Kimi-K3', 'supported_endpoints': ['/messages']},
+                {'id': 'claude-sonnet-5-5'},
+                {'id': 'flint-v1.1:free'},
+              ]
+            }),
+            ['deepseek/deepseek-v4.1-flash', 'flint-v1.1:free', 'gpt-5.5']);
+      });
+
+      test('tags only the :free models free', () {
+        expect(benchmarkModelIsFree(AiUpstream.commandcode, 'flint-v1.1:free'),
+            isTrue);
+        expect(
+            benchmarkModelIsFree(
+                AiUpstream.commandcode, 'deepseek/deepseek-v4-flash'),
+            isFalse);
+      });
+
+      test('names the company from bare and vendor/model ids', () {
+        const known = {'openai', 'anthropic', 'x-ai', 'z-ai', 'moonshotai'};
+        expect(benchmarkVendorFor(AiUpstream.commandcode, 'gpt-5.5', known),
+            'openai');
+        expect(benchmarkVendorFor(AiUpstream.commandcode, 'grok-4.7', known),
+            'x-ai');
+        expect(
+            benchmarkVendorFor(AiUpstream.commandcode, 'xai/grok-4.7', known),
+            'x-ai');
+        expect(
+            benchmarkVendorFor(AiUpstream.commandcode, 'zai-org/GLM-5.2', known),
+            'z-ai');
+        expect(
+            benchmarkVendorFor(
+                AiUpstream.commandcode, 'moonshotai/Kimi-K3', known),
+            'moonshotai');
+        expect(benchmarkVendorFor(AiUpstream.commandcode, 'typesafe/jev', known),
+            '');
+      });
+
+      test('reads its key from LUMA_COMMAND_CODE_API_KEY', () {
+        final config = ServerConfig.fromEnvironment(
+            const {'LUMA_COMMAND_CODE_API_KEY': ' cmd-key '});
+        expect(config.aiUpstreamKey(AiUpstream.commandcode), 'cmd-key');
+        expect(config.benchmarkAiUpstreams, contains(AiUpstream.commandcode));
+        expect(config.aiUpstreamEndpoint(AiUpstream.commandcode),
+            'https://api.commandcode.ai/provider/v1/chat/completions');
+        expect(config.aiUpstreamAuthHeader(AiUpstream.commandcode).value,
+            'Bearer cmd-key');
+        expect(
+            ServerConfig.fromEnvironment(const {}).benchmarkAiUpstreams,
+            isNot(contains(AiUpstream.commandcode)));
+      });
     });
 
     test('Cloudflare needs both its token and a valid account id', () {

@@ -169,6 +169,7 @@ class ServerConfig {
     this.cohereApiKey,
     this.huggingfaceApiKey,
     this.nvidiaApiKey,
+    this.commandCodeApiKey,
     this.azureFoundryApiKey,
     this.azureFoundryEndpoint,
     this.azureFoundryDeployments = const [],
@@ -294,7 +295,8 @@ class ServerConfig {
   /// More benchmark-only keys, kept out of [configuredAiUpstreams] too:
   /// LUMA_KADO_API_KEY, LUMA_ZAI_API_KEY, LUMA_GROQ_API_KEY,
   /// LUMA_COHERE_API_KEY, LUMA_HUGGINGFACE_API_KEY (an HF access token),
-  /// LUMA_NVIDIA_API_KEY, and LUMA_CLOUDFLARE_API_TOKEN, which only counts
+  /// LUMA_NVIDIA_API_KEY, LUMA_COMMAND_CODE_API_KEY (Command Code's Provider
+  /// API), and LUMA_CLOUDFLARE_API_TOKEN, which only counts
   /// once LUMA_CLOUDFLARE_ACCOUNT_ID is set too.
   final String? kadoApiKey;
   final String? zaiApiKey;
@@ -304,6 +306,7 @@ class ServerConfig {
   final String? cohereApiKey;
   final String? huggingfaceApiKey;
   final String? nvidiaApiKey;
+  final String? commandCodeApiKey;
 
   /// LUMA_AZURE_FOUNDRY_API_KEY and LUMA_AZURE_FOUNDRY_ENDPOINT: an Azure AI
   /// Foundry resource, the third benchmark-only key. The endpoint is kept as
@@ -346,6 +349,7 @@ class ServerConfig {
         AiUpstream.cohere => cohereApiKey,
         AiUpstream.huggingface => huggingfaceApiKey,
         AiUpstream.nvidia => nvidiaApiKey,
+        AiUpstream.commandcode => commandCodeApiKey,
       };
 
   /// Workers AI's API base for the configured account, or null.
@@ -541,6 +545,7 @@ class ServerConfig {
       cohereApiKey: env['LUMA_COHERE_API_KEY']?.trim(),
       huggingfaceApiKey: env['LUMA_HUGGINGFACE_API_KEY']?.trim(),
       nvidiaApiKey: env['LUMA_NVIDIA_API_KEY']?.trim(),
+      commandCodeApiKey: env['LUMA_COMMAND_CODE_API_KEY']?.trim(),
       azureFoundryApiKey: env['LUMA_AZURE_FOUNDRY_API_KEY']?.trim(),
       azureFoundryEndpoint:
           azureFoundryBaseUrl(env['LUMA_AZURE_FOUNDRY_ENDPOINT']),

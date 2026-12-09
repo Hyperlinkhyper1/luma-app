@@ -341,6 +341,7 @@ const kBenchmarkListedUpstreams = [
   AiUpstream.cohere,
   AiUpstream.huggingface,
   AiUpstream.nvidia,
+  AiUpstream.commandcode,
 ];
 
 /// Where each benchmark-only upstream lists its models, tried in order.
@@ -367,6 +368,9 @@ List<String> _benchmarkUpstreamModelUrls(
         ],
       AiUpstream.huggingface => ['https://router.huggingface.co/v1/models'],
       AiUpstream.nvidia => ['https://integrate.api.nvidia.com/v1/models'],
+      AiUpstream.commandcode => [
+          'https://api.commandcode.ai/provider/v1/models',
+        ],
       _ => const [],
     };
 
@@ -2455,7 +2459,7 @@ const _bgScript = r'''
   // (benchmarkModelIsFree). OpenRouter lists its own prices, Ollama lists
   // every model, and Hugging Face has no free model to tell apart.
   const FREE_SPLIT = new Set(['google', 'mistral', 'openai', 'kado', 'zai',
-    'cloudflare', 'groq', 'cohere', 'nvidia']);
+    'cloudflare', 'groq', 'cohere', 'nvidia', 'commandcode']);
   const showPaid = $('bgShowPaid'), paidWrap = $('bgPaidWrap');
   // OpenRouter's providers for the model in provFor; provTag is the one
   // picked, '' for letting OpenRouter route.
@@ -2947,7 +2951,8 @@ const _bgScript = r'''
 
   const MODEL_PLACEHOLDER = { azure: 'deployment-name', ollama: 'model:tag', kado: 'kado',
     zai: 'glm-4.7-flash', cloudflare: '@cf/vendor/model-name', cohere: 'command-a-03-2025',
-    groq: 'llama-3.3-70b-versatile', openai: 'gpt-5-mini', google: 'gemini-flash-latest',
+    groq: 'llama-3.3-70b-versatile', commandcode: 'deepseek/deepseek-v4.1-flash',
+    openai: 'gpt-5-mini', google: 'gemini-flash-latest',
     mistral: 'mistral-small-latest' };
   function pickKey(u) {
     if (key === u) return;
@@ -3022,7 +3027,7 @@ const _bgScript = r'''
   const ORG_ALIASES = { 'meta': 'meta-llama', 'deepseek-ai': 'deepseek', 'zai-org': 'z-ai',
     'thudm': 'z-ai', 'zhipuai': 'z-ai', 'minimaxai': 'minimax', 'mistral': 'mistralai',
     'moonshot': 'moonshotai', 'ibm-granite': 'ibm', 'cohereforai': 'cohere',
-    'coherelabs': 'cohere', 'tencent-hunyuan': 'tencent' };
+    'coherelabs': 'cohere', 'tencent-hunyuan': 'tencent', 'xai': 'x-ai' };
   function orgVendor(id) {
     const s = id.toLowerCase().replace(/^@(cf|hf)\//, ''), i = s.indexOf('/');
     const org = i > 0 ? ORG_ALIASES[s.slice(0, i)] || s.slice(0, i) : '';
@@ -3030,12 +3035,24 @@ const _bgScript = r'''
     return ollamaVendor(s.slice(s.lastIndexOf('/') + 1));
   }
   const HOSTED = new Set(['cloudflare', 'groq', 'huggingface', 'nvidia']);
+  // Command Code names most models vendor/model like the hosted keys, but
+  // its own and the big labs' models go bare (gpt-5.5, claude-…, grok-…).
+  function commandCodeVendor(id) {
+    const s = id.toLowerCase();
+    if (!s.includes('/')) {
+      if (/^(gpt-|o\d|chatgpt-)/.test(s)) return 'openai';
+      if (s.startsWith('claude')) return 'anthropic';
+      if (s.startsWith('grok')) return 'x-ai';
+    }
+    return orgVendor(id);
+  }
   function entryVendor() {
     const id = modelId.value.trim();
     const author = key === 'google' ? 'google' : key === 'mistral' ? 'mistralai'
       : key === 'openai' ? 'openai' : key === 'ollama' ? ollamaVendor(id)
       : key === 'azure' ? azureVendor(id)
       : key === 'kado' ? 'deepseek' : key === 'zai' ? 'z-ai' : key === 'cohere' ? 'cohere'
+      : key === 'commandcode' ? commandCodeVendor(id)
       : HOSTED.has(key) ? orgVendor(id)
       : id.includes('/') ? id.slice(0, id.indexOf('/')) : '';
     const v = author === 'tencent' ? 'hy4' : author === 'poolside' ? 'laguna' : author;
