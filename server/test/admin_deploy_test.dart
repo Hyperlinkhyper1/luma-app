@@ -500,6 +500,24 @@ void main() {
       expect(await postWith('same-origin'), isNot(403));
     });
 
+    test('agent sign-in requires admin authentication and a same-origin post',
+        () async {
+      handler = await buildHandler();
+      const path = '/admin/benchmarks/agent-login';
+      Future<Response> submit(Map<String, String> headers) async =>
+          await handler(Request('POST', Uri.parse('http://localhost$path'),
+              headers: {'Content-Type': 'application/json', ...headers},
+              body: '{"action":"start","harness":"kimi"}'));
+      final anonymous = await submit({'Origin': 'http://localhost'});
+      expect(anonymous.headers['location'], '/admin/login');
+      final crossOrigin = await submit({
+        'x-admin-key': 'test-admin-key',
+        'Origin': 'https://other.example',
+      });
+      expect(crossOrigin.statusCode, 403);
+      expect((await post(path))['httpStatus'], 503);
+    });
+
     test('cookie writes without Origin are rejected', () async {
       handler = await buildHandler();
       final cookie = await signIn();

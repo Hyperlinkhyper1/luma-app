@@ -602,7 +602,8 @@ async function shootSvgScene(page) {
   await sleep(15000);
 }
 
-const SCENE_KINDS = ['engine', 'pc', 'cathedral', 'keyboard', 'cruise_ship', 'server_rack',
+const SCORED_TASK_KINDS = new Set(['bug_fixing', 'data_analysis', 'document_understanding', 'planning_optimization', 'security_review']);
+const SCENE_KINDS = ['engine', 'pc', 'cathedral', 'keyboard', 'cruise_ship', 'server_rack', ...SCORED_TASK_KINDS,
   'sports_car', 'train_world', 'world_timeline', 'fluid_sim', 'galaxy', 'cruise_port', 'website_landing_page', 'butterfly_knife', 'weapon_skin', 'motherboard_pcb', 'lego_scene'];
 const CANVAS_SCENE_KINDS = new Set(['sports_car', 'train_world', 'fluid_sim', 'galaxy', 'cruise_port', 'butterfly_knife', 'weapon_skin', 'motherboard_pcb', 'lego_scene']);
 
@@ -1179,6 +1180,7 @@ async function main() {
         else if (kind === 'cruise_ship') await shootCruiseShip(page);
         else if (kind === 'world_timeline') await shootSvgScene(page);
         else if (kind === 'website_landing_page') await shootWebsiteLandingPage(page);
+        else if (SCORED_TASK_KINDS.has(kind)) await page.waitForSelector('main h2');
         else if (kind === 'weapon_skin') await shootWeaponSkin(page);
         else if (CANVAS_SCENE_KINDS.has(kind)) await shootCanvasScene(page);
         else await shootPc(page);

@@ -36,6 +36,7 @@ import 'benchmark_generate.dart';
 import 'benchmark_github.dart';
 import 'benchmark_repo_sync.dart';
 import 'benchmark_prompts.dart';
+import 'benchmark_tasks.dart';
 import 'benchmark_proxy.dart';
 import 'benchmark_repair.dart';
 import 'chat_store.dart';
@@ -1358,6 +1359,8 @@ class Api {
           _requireAdmin(_adminBenchmarkGenStart))
       ..get('/admin/benchmarks/generate/providers',
           _requireAdmin(_adminBenchmarkGenProviders))
+      ..post('/admin/benchmarks/agent-login',
+          _requireAdmin(_sameOriginOnly(_adminBenchmarkAgentLogin)))
       ..post('/admin/benchmarks/generate/cancel-queued',
           _requireAdmin(_adminBenchmarkGenCancelQueued))
       ..post('/admin/benchmarks/generate/<id>/stop',
@@ -16314,6 +16317,11 @@ window.lumaAskReason = function (form, message) {
     'weapon_skin': 'Weapon Skin (.html)',
     'motherboard_pcb': 'Motherboard PCB (.html)',
     'lego_scene': 'LEGO Scene (.html)',
+    'bug_fixing': 'Bug Fixing (.html)',
+    'data_analysis': 'Data Analysis (.html)',
+    'document_understanding': 'Document Understanding (.html)',
+    'planning_optimization': 'Planning and Optimization (.html)',
+    'security_review': 'Security Review (.html)',
     'cathedral': 'Cathedral (3D model, .glb)',
   };
 
@@ -16349,6 +16357,11 @@ window.lumaAskReason = function (form, message) {
     'weapon_skin': 'Weapon Skin',
     'motherboard_pcb': 'Motherboard PCB',
     'lego_scene': 'LEGO Scene',
+    'bug_fixing': 'Bug Fixing',
+    'data_analysis': 'Data Analysis',
+    'document_understanding': 'Document Understanding',
+    'planning_optimization': 'Planning and Optimization',
+    'security_review': 'Security Review',
     'cathedral': 'Cathedral',
   };
 
@@ -16934,7 +16947,7 @@ window.lumaAskReason = function (form, message) {
   let idEdited = false;
   let maxBytes = 60 * 1024 * 1024;
   let entries = [];
-  const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene' };
+  const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene', bug_fixing: 'Bug Fixing', data_analysis: 'Data Analysis', document_understanding: 'Document Understanding', planning_optimization: 'Planning and Optimization', security_review: 'Security Review' };
 
   function editing() {
     return entries.find(function (e) { return e.id === entryPick.value; }) || null;
@@ -18068,7 +18081,7 @@ window.lumaAskReason = function (form, message) {
     const selCount = $('bnSelCount');
     const renderSel = $('bnRenderSelected');
     const countLine = $('bnCatalogCount');
-    const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene' };
+    const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene', bug_fixing: 'Bug Fixing', data_analysis: 'Data Analysis', document_understanding: 'Document Understanding', planning_optimization: 'Planning and Optimization', security_review: 'Security Review' };
     let scenes = [];
     let kind = 'all';
     const selected = new Set();

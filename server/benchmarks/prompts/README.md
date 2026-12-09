@@ -26,4 +26,9 @@ so a reply to it can be uploaded to the same test.
 | Weapon Skin | `weapon_skin` | [weapon_skin.md](weapon_skin.md) |
 | Motherboard PCB | `motherboard_pcb` | [motherboard_pcb.md](motherboard_pcb.md) |
 | LEGO Scene | `lego_scene` | [lego_scene.md](lego_scene.md) |
+| Bug Fixing | `bug_fixing` | [bug_fixing.md](bug_fixing.md) |
+| Data Analysis | `data_analysis` | [data_analysis.md](data_analysis.md) |
+| Document Understanding | `document_understanding` | [document_understanding.md](document_understanding.md) |
+| Planning and Optimization | `planning_optimization` | [planning_optimization.md](planning_optimization.md) |
+| Security Review | `security_review` | [security_review.md](security_review.md) |
 | Website landing page | `website_landing_page` | [website_landing_page.md](website_landing_page.md) |

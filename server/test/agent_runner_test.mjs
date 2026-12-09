@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { freebuffOptions, freebuffReady } from '../agent_runner/freebuff.mjs';
+import { credentialsFor, loginInput } from '../agent_runner/login.mjs';
 import {
   AGENT_CONTRACT,
   HARNESSES,
@@ -22,6 +23,27 @@ test('every harness has its own unprivileged uid', () => {
   const uids = HARNESSES.map((h) => h.uid);
   assert.equal(new Set(uids).size, uids.length);
   for (const uid of uids) assert.ok(uid >= 2000 && uid < 65534, `uid ${uid}`);
+});
+
+test('login accepts terminal keys and single-line responses', () => {
+  assert.equal(loginInput({ key: 'ArrowDown' }), '\x1b[B');
+  assert.equal(loginInput({ text: 'device-code' }), 'device-code\r');
+  assert.equal(loginInput({ key: 'Enter', text: 'extra' }), null);
+  assert.equal(loginInput({ text: 'one\ntwo' }), null);
+  assert.equal(loginInput({ text: '\x1b[A' }), null);
+});
+
+test('login credentials can set only the selected harness dotenv values', () => {
+  const qwen = { apiKey: 'example-key', baseUrl: 'https://example.com/v1', model: 'vendor/model:free' };
+  assert.deepEqual(credentialsFor('qwen', qwen), {
+    OPENAI_API_KEY: qwen.apiKey,
+    OPENAI_BASE_URL: qwen.baseUrl,
+    OPENAI_MODEL: qwen.model,
+  });
+  assert.deepEqual(credentialsFor('gemini', qwen), { GEMINI_API_KEY: qwen.apiKey });
+  assert.equal(credentialsFor('kimi', qwen), null);
+  assert.equal(credentialsFor('qwen', { ...qwen, baseUrl: 'file:///etc/passwd' }), null);
+  assert.equal(credentialsFor('qwen', { ...qwen, apiKey: 'example\nOTHER=value' }), null);
 });
 
 test('the Dart side knows the same harnesses, in the same order', () => {

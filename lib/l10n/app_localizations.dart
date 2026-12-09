@@ -24480,6 +24480,72 @@ abstract class L {
   /// **'A Mini-ITX board design: datasheets, calculations, IR-drop and thermal maps, and a heat prediction.'**
   String get aiTestMotherboardPcbBlurb;
 
+  /// No description provided for @aiTestBugFixingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bug Fixing'**
+  String get aiTestBugFixingTitle;
+
+  /// No description provided for @aiTestBugFixingBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Repair checkout logic from a bug report.'**
+  String get aiTestBugFixingBlurb;
+
+  /// No description provided for @aiTestDataAnalysisTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Data Analysis'**
+  String get aiTestDataAnalysisTitle;
+
+  /// No description provided for @aiTestDataAnalysisBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean a sales export and calculate monthly totals.'**
+  String get aiTestDataAnalysisBlurb;
+
+  /// No description provided for @aiTestDocumentUnderstandingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Document Understanding'**
+  String get aiTestDocumentUnderstandingTitle;
+
+  /// No description provided for @aiTestDocumentUnderstandingBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer questions using a fictional loan manual.'**
+  String get aiTestDocumentUnderstandingBlurb;
+
+  /// No description provided for @aiTestPlanningOptimizationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Planning and Optimization'**
+  String get aiTestPlanningOptimizationTitle;
+
+  /// No description provided for @aiTestPlanningOptimizationBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule deliveries within time and vehicle limits.'**
+  String get aiTestPlanningOptimizationBlurb;
+
+  /// No description provided for @aiTestSecurityReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Security Review'**
+  String get aiTestSecurityReviewTitle;
+
+  /// No description provided for @aiTestSecurityReviewBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Find and explain security flaws in a fictional app.'**
+  String get aiTestSecurityReviewBlurb;
+
+  /// No description provided for @aiTestNoResultsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No benchmark results have been added to this test yet.'**
+  String get aiTestNoResultsYet;
+
   /// No description provided for @aiTestLegoSceneTitle.
   ///
   /// In en, this message translates to:

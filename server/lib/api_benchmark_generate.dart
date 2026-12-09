@@ -645,6 +645,7 @@ extension BenchmarkGenerateApi on Api {
             'label': e.value.label,
             'prompt': benchmarkPromptFor(e.key),
             'manual': kBenchmarkManualKinds.contains(e.key),
+            'scored': benchmarkTasks.containsKey(e.key),
             'lot': benchmarkDealsLot(e.key),
             'pageTokens':
                 benchmarkMedianPageTokens(pageSizes[e.key] ?? const []),
@@ -668,6 +669,42 @@ extension BenchmarkGenerateApi on Api {
       'github': benchmarkGithub.enabled,
       'jobs': [for (final j in _benchmarkGenJobs.reversed) j.toJson()],
     });
+  }
+
+  Future<Response> _adminBenchmarkAgentLogin(Request request) async {
+    final dir = config.agentJobsDir;
+    if (dir == null || !Platform.isLinux) {
+      return errorResponse(503, 'unavailable', 'Agent sign-in is unavailable.');
+    }
+    if (request.mimeType != 'application/json') {
+      return errorResponse(415, 'bad_request', 'Send a JSON sign-in request.');
+    }
+    final Map<String, dynamic> body;
+    try {
+      body = await Api._readJson(request, maxBytes: 4096);
+    } on FormatException {
+      return errorResponse(400, 'bad_request', 'Invalid sign-in request.');
+    }
+    if (!kAgentHarnessIds.contains(body['harness']) ||
+        !const ['start', 'configure', 'status', 'input', 'cancel']
+            .contains(body['action'])) {
+      return errorResponse(
+          400, 'bad_request', 'Pick an agent and sign-in action.');
+    }
+    final credential = _hasValidAdminSession(request)
+        ? _adminSessionToken(request)!
+        : request.headers['x-admin-key']!;
+    final owner = c.Hmac(c.sha256, store.serverSecret)
+        .convert(utf8.encode('agent-login:$credential'))
+        .toString();
+    try {
+      final result = await AgentJobFolder(dir).login({...body, 'owner': owner});
+      return jsonResponse(result['state'] != null ? 200 : 409, result)
+          .change(headers: {'Cache-Control': 'no-store'});
+    } catch (_) {
+      return errorResponse(503, 'unavailable',
+          'The agent runner did not respond. Check its status and try again.');
+    }
   }
 
   /// The providers OpenRouter serves one model through, with their prices,
@@ -828,7 +865,9 @@ extension BenchmarkGenerateApi on Api {
     }
     var prompt =
         !multi && body['prompt'] is String ? body['prompt'] as String : '';
-    if (prompt.trim().isEmpty) prompt = benchmarkPromptFor(kind);
+    if (prompt.trim().isEmpty || benchmarkTasks.containsKey(kind)) {
+      prompt = benchmarkPromptFor(kind);
+    }
     if (prompt.length > _maxPromptChars) {
       return errorResponse(400, 'bad_request',
           'Keep the prompt under ${_maxPromptChars ~/ 1000}k characters.');
@@ -2266,6 +2305,12 @@ extension BenchmarkGenerateApi on Api {
       job.resultReason = result.reason;
       return;
     }
+    if (benchmarkTasks.containsKey(job.kind)) {
+      final checks =
+          scoreBenchmarkTask(job.kind, parseBenchmarkTaskAnswer(page!));
+      final passed = checks.values.where((value) => value).length;
+      job.validation = '$passed of ${checks.length} scored checks passed';
+    }
     final effort = job.route.reasoningEffort;
     var model = job.route.model;
     if (model.length > 120) model = '${model.substring(0, 120)}…';
@@ -2460,7 +2505,7 @@ String _bgDialogHtml(
     '<span id="bgPromptNote" class="muted"></span></summary>'
     '<textarea id="bgPrompt" class="bn-input bm-paste" spellcheck="false" '
     'aria-label="Prompt sent to the model"></textarea>'
-    '<div class="bg-prompt-foot"><span class="muted">Edits apply to this '
+    '<div id="bgPromptEdits" class="bg-prompt-foot"><span class="muted">Edits apply to this '
     'run only.</span><button id="bgPromptReset" type="button" '
     'class="btn btn-ghost btn-sm">Restore default</button></div>'
     '</details>'
@@ -2500,7 +2545,41 @@ String _bgDialogHtml(
     '<button type="button" class="btn btn-ghost" data-close>Cancel</button>'
     '<button id="bgStart" type="submit" class="btn btn-primary">Start run'
     '</button></div>'
-    '</form>$deciderView$ttsView$wikiView</dialog>';
+    '</form>$deciderView$ttsView$wikiView</dialog>'
+    '<dialog id="bgLoginDialog" class="bn-dialog bg-login-dialog" '
+    'aria-labelledby="bgLoginTitle">'
+    '<div class="bn-dlg-head"><h2 id="bgLoginTitle"></h2>'
+    '<button type="button" class="bn-icon-btn" id="bgLoginClose" aria-label="Close">'
+    '${Api._bnCloseIcon}</button></div>'
+    '<div class="bg-login-body">'
+    '<div id="bgLoginTerminal" hidden>'
+    '<pre id="bgLoginOutput" tabindex="0" aria-label="Sign-in terminal output"></pre>'
+    '<div id="bgLoginLinks" class="bg-login-actions"></div>'
+    '<form id="bgLoginInput" class="bg-login-actions" hidden>'
+    '<input id="bgLoginText" class="bn-input" type="password" maxlength="2048" '
+    'autocomplete="off" placeholder="Code or key from the prompt" aria-label="Code or key from the prompt">'
+    '<button class="btn btn-ghost" type="submit">Send</button></form>'
+    '<div id="bgLoginKeys" class="bg-login-actions" aria-label="Terminal keys" hidden>'
+    '<button type="button" class="btn btn-ghost btn-sm" data-key="ArrowUp" aria-label="Up">↑</button>'
+    '<button type="button" class="btn btn-ghost btn-sm" data-key="ArrowDown" aria-label="Down">↓</button>'
+    '<button type="button" class="btn btn-ghost btn-sm" data-key="ArrowLeft" aria-label="Left">←</button>'
+    '<button type="button" class="btn btn-ghost btn-sm" data-key="ArrowRight" aria-label="Right">→</button>'
+    '<button type="button" class="btn btn-ghost btn-sm" data-key="Tab">Tab</button>'
+    '<button type="button" class="btn btn-ghost btn-sm" data-key="Enter">Enter</button>'
+    '<button type="button" class="btn btn-ghost btn-sm" data-key="Escape">Esc</button>'
+    '</div></div>'
+    '<form id="bgLoginConfig" class="bg-login-config" hidden>'
+    '<label class="bm-field"><span>API key</span><input id="bgLoginKey" class="bn-input" '
+    'type="password" autocomplete="off" required maxlength="2048"></label>'
+    '<div id="bgLoginEndpoint" class="bg-login-config" hidden>'
+    '<label class="bm-field"><span>OpenAI-compatible base URL</span><input id="bgLoginBase" '
+    'class="bn-input" type="url" placeholder="https://openrouter.ai/api/v1" maxlength="512"></label>'
+    '<label class="bm-field"><span>Default model ID</span><input id="bgLoginModel" '
+    'class="bn-input" autocomplete="off" spellcheck="false" maxlength="200"></label></div>'
+    '<button class="btn btn-primary" type="submit" id="bgLoginSave">Save API key</button></form>'
+    '</div><div class="bn-dlg-foot"><span class="bn-foot-note" '
+    'id="bgLoginStatus" role="status"></span>'
+    '<button type="button" class="btn btn-ghost" id="bgLoginDone">Close</button></div></dialog>';
 
 const _bgCss = r'''
 .bg-dialog{width:min(820px,calc(100vw - 32px))}
@@ -2629,7 +2708,7 @@ button.bg-prov-row[aria-checked=true]{background:#1a1530;box-shadow:inset 3px 0 
 .bg-agent{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#16131f;border:1px solid #2c2640;display:flex;flex-direction:column;gap:8px}
 .bg-agent[hidden]{display:none}
 .bg-agent-head{font-size:12.5px;color:#b7b0cc}
-.bg-agent-head code,.bg-agent-login{font-size:11.5px;background:#0f0d16;border:1px solid #2c2640;border-radius:6px;padding:1px 6px;color:#d9d3f0;overflow-wrap:anywhere}
+.bg-agent-head code,code.bg-agent-login{font-size:11.5px;background:#0f0d16;border:1px solid #2c2640;border-radius:6px;padding:1px 6px;color:#d9d3f0;overflow-wrap:anywhere}
 .bg-agent-bad{color:#ec9a9a}
 .bg-agent-warn{color:#e0c87e}
 .bg-agent-log{margin:8px 0 0;max-height:140px;overflow:auto;white-space:pre-wrap;font-size:11px;background:#0f0d16;border:1px solid #2c2640;border-radius:6px;padding:6px 8px;color:#b7b0cc}
@@ -2638,7 +2717,15 @@ button.bg-prov-row[aria-checked=true]{background:#1a1530;box-shadow:inset 3px 0 
 .bg-agent-st{font-size:11.5px;font-weight:650;align-self:center}
 .bg-agent-st.is-ok{color:#8fd4a4}.bg-agent-st.is-warn{color:#e2c48a}.bg-agent-st.is-bad{color:#ec9a9a}.bg-agent-st.is-busy{color:#b9b0f5}
 .bg-agent-free{grid-column:1/-1;font-size:12px;color:#9a93b0;line-height:1.45}
-.bg-agent-login{grid-column:1/-1;justify-self:start;display:block}
+.bg-agent-login{grid-column:1/-1;justify-self:start;margin-top:3px}
+.bg-login-dialog{width:min(720px,calc(100vw - 32px))}
+.bg-login-body{padding:0 22px 16px;min-height:0;overflow:auto}
+.bg-login-dialog .bn-dlg-foot{flex-shrink:0}
+.bg-login-config{display:grid;gap:12px}
+.bg-login-config button{justify-self:start}
+.bg-login-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.bg-login-actions input{flex:1;min-width:175px}
+#bgLoginOutput{margin:0;min-height:5em;max-height:42vh;overflow:auto;padding:10px 12px;border:1px solid #2c2640;border-radius:8px;background:#0f0d16;color:#ece8f7;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
 .bg-agent-log{grid-column:1/-1;font-size:12px}
 .bg-agent-log summary{cursor:pointer;color:#b7b0cc}
 .bg-agent-log pre{margin:6px 0 0;max-height:220px;overflow:auto;padding:8px 10px;border-radius:8px;background:#0f0d16;border:1px solid #241f34;color:#cfc8e6;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11.5px}
@@ -2764,7 +2851,11 @@ const _bgScript = r'''
         + '<span class="bg-agent-st is-' + st[1] + '">' + st[0] + (h.queued ? ' · ' + h.queued + ' queued' : '') + '</span>'
         + '<div class="bg-agent-free">' + esc(h.free) + '</div>'
         + (h.id === 'freebuff' && h.ready ? '<div class="bg-agent-free">' + esc(freebuffBalance(h)) + '</div>' : '')
-        + (h.installed && !h.signedIn ? '<code class="bg-agent-login">' + esc(h.login) + '</code>' : '')
+        + (h.installed && r.online && r.loginAvailable
+          ? '<button type="button" class="btn btn-ghost btn-sm bg-agent-login" data-login="' + esc(h.id) + '"'
+            + (h.busy || h.queued ? ' disabled' : '') + '>'
+            + (h.id === 'gemini' || h.id === 'qwen' ? 'Configure API key' : h.signedIn ? 'Sign in again' : 'Sign in') + '</button>'
+          : h.installed && !h.signedIn ? '<code class="bg-agent-login">' + esc(h.login) + '</code>' : '')
         + '</div>';
     }).join('');
   }
@@ -2783,6 +2874,144 @@ const _bgScript = r'''
     return fetch(url, { method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }).then(json);
   }
+  const loginDialog = $('bgLoginDialog'), loginStatus = $('bgLoginStatus');
+  const loginOutput = $('bgLoginOutput'), loginLinks = $('bgLoginLinks');
+  const loginConfig = $('bgLoginConfig'), loginInput = $('bgLoginInput');
+  let login = null;
+
+  const loginPost = (flow, action, fields) => post('/admin/benchmarks/agent-login', {
+    harness: flow.harness, session: flow.session, action, ...fields,
+  });
+  function refreshAgentPanel() {
+    fetch('/admin/benchmarks/generate', { credentials: 'same-origin' }).then(json).then((s) => {
+      if (!state || !s.agentRunner) return;
+      state.agentRunner = s.agentRunner;
+      syncAgentModels(state);
+      model = modelsFor(key).find((m) => m.id === modelId.value.trim()) || null;
+      renderAgentPanel();
+      renderModels();
+      syncStart();
+    }).catch(() => {});
+  }
+  function showLoginOutput(output) {
+    if (loginOutput.textContent === output) return;
+    const atBottom = loginOutput.scrollTop + loginOutput.clientHeight >= loginOutput.scrollHeight - 4;
+    loginOutput.textContent = output;
+    if (atBottom) loginOutput.scrollTop = loginOutput.scrollHeight;
+    loginLinks.replaceChildren();
+    const urls = new Set((output.match(/https:\/\/[^\s<>"']+/g) || [])
+      .map((url) => url.replace(/[.,;)\]│]+$/, '')));
+    for (const url of [...urls].slice(-5)) {
+      const parsed = URL.parse(url);
+      if (!parsed || parsed.protocol !== 'https:' || parsed.username || parsed.password) continue;
+      const link = document.createElement('a');
+      link.className = 'btn btn-ghost btn-sm';
+      link.href = parsed.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Open ' + parsed.hostname;
+      loginLinks.append(link);
+    }
+  }
+  async function loginRequest(flow, action, fields) {
+    clearTimeout(flow.timer);
+    if (action !== 'status') flow.pending = true;
+    const revision = flow.revision = (flow.revision || 0) + 1;
+    try {
+      const r = await loginPost(flow, action, fields);
+      if (flow !== login || !loginDialog.open) {
+        if (action === 'start' && r.session) {
+          flow.session = r.session;
+          loginPost(flow, 'cancel').catch(() => {});
+        }
+        if (r.state === 'done') refreshAgentPanel();
+        return;
+      }
+      if (revision !== flow.revision) return;
+      flow.session = r.session || flow.session;
+      flow.running = r.state === 'running' || r.state === 'finishing';
+      loginInput.hidden = $('bgLoginKeys').hidden = r.state !== 'running';
+      showLoginOutput(r.output || '');
+      loginStatus.textContent = r.message || (r.state === 'finishing' ? 'Refreshing the harness…'
+        : flow.running ? 'Follow the prompt above to sign in.' : 'The runner did not complete sign-in.');
+      $('bgLoginDone').textContent = flow.running ? 'End session' : 'Close';
+      if (flow.running) flow.timer = setTimeout(() => loginRequest(flow, 'status'), 800);
+      else if (r.state === 'done') {
+        loginConfig.hidden = true;
+        refreshAgentPanel();
+      }
+    } catch (e) {
+      if (flow !== login || !loginDialog.open || revision !== flow.revision) return;
+      loginStatus.textContent = 'Could not reach the runner.';
+      if (flow.running) flow.timer = setTimeout(() => loginRequest(flow, 'status'), 2000);
+    } finally {
+      if (action !== 'status') flow.pending = false;
+    }
+  }
+  agentPanel.addEventListener('click', (e) => {
+    const button = e.target.closest('button[data-login]');
+    const h = state?.agentRunner?.harnesses.find((item) => item.id === button?.dataset.login);
+    if (!h || button.disabled || loginDialog.open) return;
+    const configure = h.id === 'gemini' || h.id === 'qwen';
+    login = { harness: h.id };
+    $('bgLoginTitle').textContent = (configure ? 'Configure ' : 'Sign in to ') + h.name;
+    $('bgLoginTerminal').hidden = configure;
+    $('bgLoginEndpoint').hidden = h.id !== 'qwen';
+    $('bgLoginBase').required = $('bgLoginModel').required = h.id === 'qwen';
+    loginConfig.hidden = !configure;
+    loginInput.hidden = $('bgLoginKeys').hidden = true;
+    $('bgLoginSave').disabled = false;
+    showLoginOutput('');
+    loginStatus.textContent = configure ? '' : 'Starting sign-in…';
+    $('bgLoginDone').textContent = 'Close';
+    loginDialog.showModal();
+    if (configure) $('bgLoginKey').focus();
+    else {
+      loginOutput.focus();
+      loginRequest(login, 'start');
+    }
+  });
+  $('bgLoginClose').onclick = $('bgLoginDone').onclick = () => loginDialog.close();
+  loginDialog.addEventListener('close', () => {
+    const flow = login;
+    login = null;
+    clearTimeout(flow?.timer);
+    if (flow?.running) loginPost(flow, 'cancel').catch(() => {});
+    loginInput.reset();
+    loginConfig.reset();
+    showLoginOutput('');
+    if (flow) agentPanel.querySelector('[data-login="' + CSS.escape(flow.harness) + '"]')?.focus();
+  });
+  loginConfig.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!login || login.pending || loginConfig.hidden) return;
+    $('bgLoginSave').disabled = true;
+    loginStatus.textContent = 'Saving API key…';
+    const fields = { apiKey: $('bgLoginKey').value.trim(), baseUrl: $('bgLoginBase').value.trim(),
+      model: $('bgLoginModel').value.trim() };
+    $('bgLoginKey').value = '';
+    await loginRequest(login, 'configure', fields);
+    $('bgLoginSave').disabled = false;
+  });
+  loginInput.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!login?.running || login.pending) return;
+    const input = $('bgLoginText');
+    loginRequest(login, 'input', { text: input.value });
+    input.value = '';
+  });
+  function sendLoginKey(key) {
+    if (login?.running && !login.pending) loginRequest(login, 'input', { key });
+  }
+  $('bgLoginKeys').addEventListener('click', (e) => {
+    const button = e.target.closest('button[data-key]');
+    if (button) sendLoginKey(button.dataset.key);
+  });
+  loginOutput.addEventListener('keydown', (e) => {
+    if (!login?.running || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Backspace', ' '].includes(e.key)) return;
+    e.preventDefault();
+    sendLoginKey(e.key);
+  });
   function kfmt(n) { return n >= 1000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(n); }
   function price(p) { return p == null ? null : '$' + (p < 1 ? +p.toFixed(3) : p.toFixed(2)); }
   function usd(c) { return c == null ? null : '$' + (c >= 1 ? c.toFixed(2) : c > 0 ? String(+c.toPrecision(3)) : '0'); }
@@ -3312,8 +3541,10 @@ const _bgScript = r'''
     radio(testsBox, k);
     const t = state.tests.find((x) => x.kind === k);
     prompt.value = t ? t.prompt : '';
+    prompt.readOnly = !!t?.scored;
+    $('bgPromptEdits').hidden = prompt.readOnly;
     promptNote.textContent = t
-      ? '· default for ' + t.label + (t.lot ? ' · design lot dealt per run' : '')
+      ? '· ' + (t.scored ? 'fixed scoring task for ' : 'default for ') + t.label + (t.lot ? ' · design lot dealt per run' : '')
       : '';
     manualNote = !!(t && t.manual);
     renderModels();

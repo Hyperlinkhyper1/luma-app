@@ -14164,6 +14164,39 @@ class LZh extends L {
       'Mini-ITX 主板设计：数据手册、计算、压降与热分布图，以及发热预测。';
 
   @override
+  String get aiTestBugFixingTitle => '缺陷修复';
+
+  @override
+  String get aiTestBugFixingBlurb => '根据缺陷报告修复结算逻辑。';
+
+  @override
+  String get aiTestDataAnalysisTitle => '数据分析';
+
+  @override
+  String get aiTestDataAnalysisBlurb => '清理销售数据并计算月度总额。';
+
+  @override
+  String get aiTestDocumentUnderstandingTitle => '文档理解';
+
+  @override
+  String get aiTestDocumentUnderstandingBlurb => '根据虚构的借用手册回答问题。';
+
+  @override
+  String get aiTestPlanningOptimizationTitle => '规划与优化';
+
+  @override
+  String get aiTestPlanningOptimizationBlurb => '在时间窗口和车辆容量限制内安排配送。';
+
+  @override
+  String get aiTestSecurityReviewTitle => '安全审查';
+
+  @override
+  String get aiTestSecurityReviewBlurb => '找出并解释虚构应用中的安全缺陷。';
+
+  @override
+  String get aiTestNoResultsYet => '此测试尚无基准结果。';
+
+  @override
   String get aiTestLegoSceneTitle => '乐高场景测试';
 
   @override

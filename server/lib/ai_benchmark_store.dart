@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 
 import 'benchmark_generate.dart';
+import 'benchmark_tasks.dart';
 import 'util.dart';
 import 'weapon_skin_scene.dart';
 
@@ -142,6 +143,11 @@ class AiBenchmarkStore {
     'weapon_skin',
     'motherboard_pcb',
     'lego_scene',
+    'bug_fixing',
+    'data_analysis',
+    'document_understanding',
+    'planning_optimization',
+    'security_review',
   ];
 
   static final RegExp vendorPattern = RegExp(r'^[a-z0-9-]{0,40}$');
@@ -156,6 +162,10 @@ class AiBenchmarkStore {
 
   /// Resolve the shared mesh and viewer before storing or publishing a skin.
   Future<List<int>> prepareScene(String kind, List<int> bytes) async {
+    if (benchmarkTasks.containsKey(kind)) {
+      final page = utf8.decode(bytes, allowMalformed: true);
+      return utf8.encode(renderBenchmarkTask(kind, parseBenchmarkTaskAnswer(page)));
+    }
     if (kind != 'weapon_skin') return bytes;
     final recipe = parseWeaponSkinRecipe(bytes);
     final viewer = await _weaponSkinViewer();
@@ -425,7 +435,7 @@ class AiBenchmarkStore {
   static String describe(String kind, String model, String description) {
     final text = description.trim();
     if (!_placeholder.hasMatch(text)) return text;
-    final subject = _testSubjects[kind] ?? 'Benchmark scene';
+    final subject = _testSubjects[kind] ?? benchmarkTasks[kind]?.label ?? 'Benchmark scene';
     final name = model.trim();
     if (name.isEmpty) return '$subject.';
     final match = _effortSuffix.firstMatch(name);

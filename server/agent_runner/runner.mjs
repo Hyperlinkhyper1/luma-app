@@ -18,6 +18,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { freebuffReady } from './freebuff.mjs';
+import { serveLogin } from './login.mjs';
 import {
   AGENT_CONTRACT,
   HARNESSES,
@@ -37,6 +38,7 @@ const MAX_PAGE = 12 * 1024 * 1024;
 const MAX_STDOUT = 8 * 1024 * 1024;
 const MODELS_EVERY_MS = 30 * 60 * 1000;
 const FREEBUFF_HELPER = fileURLToPath(new URL('./freebuff.mjs', import.meta.url));
+const LOGIN_HELPER = fileURLToPath(new URL('./login.mjs', import.meta.url));
 
 export const BLOCKED_V4 = [
   '0.0.0.0/8',
@@ -73,6 +75,9 @@ const status = {
 };
 const queues = new Map(HARNESSES.map((h) => [h.id, []]));
 const running = new Map();
+const signingIn = new Set();
+let loginAvailable = false;
+let heartbeatWrite = Promise.resolve();
 
 const homeOf = (h) => `${HOMES}/${h.id}`;
 const workOf = (h) => `${WORK}/${h.id}`;
@@ -89,13 +94,13 @@ export function asUserCommand(cwd, cmd, args) {
   return ['/bin/sh', ['-c', 'cd "$0" && exec "$@"', cwd, cmd, ...args]];
 }
 
-function spawnAs(h, cmd, args, { cwd } = {}) {
+function spawnAs(h, cmd, args, { cwd, env } = {}) {
   const [bin, argv] = asUserCommand(cwd ?? homeOf(h), cmd, args);
   return spawn(bin, argv, {
     uid: h.uid,
     gid: h.uid,
     cwd: '/',
-    env: harnessEnv(h, homeOf(h)),
+    env: { ...harnessEnv(h, homeOf(h)), ...env },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
 }
@@ -223,16 +228,22 @@ async function writeControl(name, data) {
 
 async function heartbeat() {
   for (const h of HARNESSES) {
+    if (signingIn.has(h.id)) continue;
     try {
       await refreshHarness(h);
     } catch (e) {
       log(`could not check ${h.id}: ${e.message ?? e}`);
     }
   }
-  await writeControl('harnesses.json', {
+  await publishHeartbeat();
+}
+
+function publishHeartbeat() {
+  heartbeatWrite = heartbeatWrite.then(() => writeControl('harnesses.json', {
     updatedAtMs: Date.now(),
     network: status.network,
     accepting: status.accepting,
+    loginAvailable,
     harnesses: HARNESSES.map((h) => {
       const s = status.harnesses.get(h.id) ?? {};
       return {
@@ -253,7 +264,8 @@ async function heartbeat() {
         login: `docker compose exec agent-runner agent-login ${h.id}`,
       };
     }),
-  }).catch((e) => log(`could not write harnesses.json: ${e.message ?? e}`));
+  })).catch((e) => log(`could not write harnesses.json: ${e.message ?? e}`));
+  return heartbeatWrite;
 }
 
 async function scan() {
@@ -296,7 +308,7 @@ async function scan() {
     log(`queued ${id} on ${job.harness.id}${job.model ? ` (${job.model})` : ''}`);
   }
   for (const h of HARNESSES) {
-    if (running.has(h.id)) continue;
+    if (running.has(h.id) || signingIn.has(h.id)) continue;
     const next = queues.get(h.id).shift();
     if (next) runJob(next).catch((e) => log(`job ${next.id} crashed: ${e.stack ?? e}`));
   }
@@ -559,6 +571,37 @@ async function main() {
     if (name.endsWith('.claimed.json')) {
       await finish(name.slice(0, -'.claimed.json'.length), { state: 'failed', error: 'The agent runner restarted during this run.' });
     }
+  }
+  try {
+    await serveLogin({
+      socketPath: path.join(CONTROL, 'login.sock'),
+      active: signingIn,
+      available: (h) => status.accepting && status.harnesses.get(h.id)?.installed,
+      busy: (h) => running.has(h.id) || queues.get(h.id).length > 0,
+      spawnTerminal: (h, cols, rows) => spawnAs(h, 'timeout', [
+        '--kill-after=3', '600', 'script', '-qfe', '-E', 'never', '-c',
+        `stty cols ${cols} rows ${rows} && exec ${[h.bin, ...h.login].join(' ')}`, '/dev/null',
+      ], { env: { TERM: 'xterm-256color', NO_BROWSER: 'true' } }),
+      configure: async (h, body) => {
+        const result = await runAs(h, process.execPath, [LOGIN_HELPER, h.id], {
+          input: JSON.stringify(body), timeoutMs: 5000,
+        });
+        if (result.code !== 0) return false;
+        await refreshHarness(h);
+        await publishHeartbeat();
+        return true;
+      },
+      stop: killAll,
+      cleanup: async (h) => {
+        await killAll(h);
+        await refreshHarness(h, { models: true });
+        await publishHeartbeat();
+        return status.harnesses.get(h.id)?.signedIn;
+      },
+    });
+    loginAvailable = true;
+  } catch (e) {
+    log(`could not open the admin sign-in socket: ${e.message ?? e}`);
   }
   await heartbeat();
   setInterval(() => heartbeat().catch(() => {}), 60000);

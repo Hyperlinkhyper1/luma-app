@@ -31,10 +31,12 @@ void main() {
     final prompts = File(
       'server/lib/benchmark_prompts.dart',
     ).readAsStringSync();
+    final tasks = File('server/lib/benchmark_tasks.dart').readAsStringSync();
     for (final test in kSceneTests) {
       expect(store, contains("'${test.kind}',"), reason: test.kind);
       expect(
-        RegExp("'${test.kind}':\\s*\\(\\s*label:").hasMatch(prompts),
+        RegExp("'${test.kind}':\\s*\\(\\s*label:")
+            .hasMatch(test.scored ? tasks : prompts),
         isTrue,
         reason: test.kind,
       );

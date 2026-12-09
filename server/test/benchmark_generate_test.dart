@@ -6,6 +6,7 @@ import 'package:luma_sync_server/ai_mode_routing.dart';
 import 'package:luma_sync_server/api.dart';
 import 'package:luma_sync_server/benchmark_generate.dart';
 import 'package:luma_sync_server/benchmark_prompts.dart';
+import 'package:luma_sync_server/benchmark_tasks.dart';
 import 'package:test/test.dart';
 
 /// Covers the pure half of the dashboard's "Add benchmark": pulling the
@@ -709,7 +710,11 @@ void main() {
         if (kBenchmarkManualKinds.contains(kind)) continue;
         final p = benchmarkPromptFor(kind);
         expect(p, contains('<!DOCTYPE html>'));
-        expect(p.trimRight(), endsWith('breaks it.'));
+        expect(
+            p.trimRight(),
+            endsWith(benchmarkTasks.containsKey(kind)
+                ? benchmarkTaskOutputContract.trimRight()
+                : 'breaks it.'));
       }
     });
 
@@ -776,6 +781,95 @@ void main() {
       expect(p, contains('cathedral.glb'));
       expect(p, isNot(contains('<!DOCTYPE html>')));
       expect(AiBenchmarkStore.extForKind('cathedral'), 'glb');
+    });
+  });
+
+  group('scored benchmark tasks', () {
+    String envelope(Map<String, Object> answer) => '<!DOCTYPE html><html><body>'
+        '<script type="application/json" id="benchmark-answer">'
+        '${jsonEncode(answer).replaceAll('<', r'\u003c')}'
+        '</script></body></html>';
+
+    test('each task saves a report with independently scored answers',
+        () async {
+      final dir = await Directory.systemTemp.createTemp('benchmark-tasks-');
+      addTearDown(() => dir.delete(recursive: true));
+      final store = await AiBenchmarkStore.open(dir.path);
+      final answers = {
+        'bug_fixing': {
+          'L1': 'Math.max(0, subtotal - discount)',
+          'L2': 'net >= 5000 ? 0 : shipping'
+        },
+        'data_analysis': {
+          'jan': 5300,
+          'feb': 5700,
+          'mar': 5800,
+          'duplicateRows': 1,
+          'missingRows': 1
+        },
+        'document_understanding': {
+          'days': 3,
+          'extension': false,
+          'returnLocation': 'issuing desk',
+          'rule': 'M5',
+          'lateFee': 'not specified'
+        },
+        'planning_optimization': {
+          'routes': [
+            ['C', 'D'],
+            ['A', 'B']
+          ],
+          'distance': 16
+        },
+        'security_review': {
+          'L1': 'missing ownership check',
+          'L2': 'no finding',
+          'L3': 'sensitive data in logs',
+          'L4': 'no finding'
+        },
+      };
+      expect(answers.keys, unorderedEquals(benchmarkTasks.keys));
+      for (final entry in answers.entries) {
+        final kind = entry.key;
+        final page = envelope({...entry.value, 'notes': '<img src=x>'});
+        final id = '${kind}_demo';
+        expect(
+            benchmarkGenerationResult(reply: page, kind: kind).status, 'PASS');
+        final report = await store.prepareScene(kind, utf8.encode(page));
+        await store.saveUpload(
+            kind: kind,
+            id: id,
+            model: 'Demo',
+            vendor: '',
+            description: '',
+            bytes: report);
+        final saved = utf8.decode((await store.readScene(id))!.bytes);
+        final checks = kind == 'planning_optimization' ? 3 : entry.value.length;
+        expect(saved, contains('$checks of $checks scored checks passed'));
+        expect(saved, contains('&lt;img'));
+        expect(saved, isNot(contains('<script')));
+        if (kind == 'data_analysis') expect(saved, contains('<meter'));
+      }
+    });
+
+    test('rejects executable markup but records an incorrect schedule', () {
+      final page = envelope({
+        'routes': [
+          ['A', 'D'],
+          ['C', 'B']
+        ],
+        'distance': 16,
+      });
+      final forged =
+          page.replaceFirst('</body>', '<script>alert(1)</script></body>');
+      expect(
+          benchmarkGenerationResult(
+                  reply: forged, kind: 'planning_optimization')
+              .status,
+          'INVALID_OUTPUT');
+      final checks = scoreBenchmarkTask(
+          'planning_optimization', parseBenchmarkTaskAnswer(page));
+      expect(checks.values, everyElement(isFalse));
     });
   });
 

@@ -6,6 +6,7 @@ import 'dart:math';
 import 'ai_mode_routing.dart';
 import 'ai_usage_store.dart';
 import 'azure_foundry_models.dart';
+import 'benchmark_tasks.dart';
 import 'weapon_skin_scene.dart';
 
 /// How many compact retries an automatically sized run makes.
@@ -634,6 +635,17 @@ BenchmarkGenerationResult benchmarkGenerationResult({
       reason: 'Provider ended generation: $finishReason',
       validation: validation
     );
+  }
+  if (benchmarkTasks.containsKey(kind)) {
+    try {
+      parseBenchmarkTaskAnswer(page);
+    } on ArgumentError catch (e) {
+      return (
+        status: 'INVALID_OUTPUT',
+        reason: '${e.message}',
+        validation: validation
+      );
+    }
   }
   if (kind == 'weapon_skin') {
     try {

@@ -261,6 +261,7 @@ void main() {
     expect(job['state'], 'ready', reason: '${job['detail']}');
     expect(calls, hasLength(1));
     expect(calls.single, containsPair('model', _model));
+    expect(calls.single['max_tokens'], 65536);
     expect(calls.single['reasoning'], containsPair('effort', 'low'));
     final messages =
         (calls.single['messages'] as List).cast<Map<String, dynamic>>();

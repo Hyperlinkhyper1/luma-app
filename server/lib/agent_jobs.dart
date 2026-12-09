@@ -17,7 +17,8 @@ import 'dart:io';
 ///   counts if the CLI reported any, a log tail;
 /// - `<id>.stop` — written here to end a run;
 /// - `harnesses.json` — the runner's heartbeat: which CLIs are installed and
-///   signed in, and the models each lists.
+///   signed in, and the models each lists;
+/// - `login.sock` — the private stream for admin sign-in requests and output.
 
 /// The harnesses `agent_runner/harnesses.mjs` knows, in its order. A test
 /// keeps the two lists the same.
@@ -243,6 +244,7 @@ class AgentRunnerStatus {
     required this.network,
     required this.accepting,
     required this.harnesses,
+    this.loginAvailable = false,
   });
 
   final int updatedAtMs;
@@ -251,6 +253,7 @@ class AgentRunnerStatus {
   /// it off, `error: …` when it failed (the runner then takes no jobs).
   final String network;
   final bool accepting;
+  final bool loginAvailable;
   final List<AgentHarness> harnesses;
 
   bool onlineAt(DateTime now) =>
@@ -268,6 +271,7 @@ class AgentRunnerStatus {
       updatedAtMs: (raw['updatedAtMs'] as num?)?.toInt() ?? 0,
       network: raw['network'] is String ? raw['network'] as String : '',
       accepting: raw['accepting'] == true,
+      loginAvailable: raw['loginAvailable'] == true,
       harnesses: [
         if (list is List)
           for (final h in list)
@@ -281,6 +285,7 @@ class AgentRunnerStatus {
         'updatedAtMs': updatedAtMs,
         'network': network,
         'accepting': accepting,
+        'loginAvailable': loginAvailable,
         'harnesses': [for (final h in harnesses) h.toJson()],
       };
 }
@@ -407,6 +412,27 @@ class AgentJobFolder {
 
   Future<AgentRunnerStatus?> status() async =>
       AgentRunnerStatus.parse(await _readJson('harnesses.json'));
+
+  /// Login input and output stay in memory over the runner's socket.
+  Future<Map<String, dynamic>> login(Map<String, dynamic> request) async {
+    final socket = await Socket.connect(
+      InternetAddress('$dir/login.sock', type: InternetAddressType.unix),
+      0,
+      timeout: const Duration(seconds: 2),
+    );
+    try {
+      socket.writeln(jsonEncode(request));
+      final response = await socket
+          .cast<List<int>>()
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .first
+          .timeout(const Duration(seconds: 15));
+      return jsonDecode(response) as Map<String, dynamic>;
+    } finally {
+      socket.destroy();
+    }
+  }
 
   /// Hands a run to the runner. [model] is the `<harness>:<model>` id.
   Future<void> submit({

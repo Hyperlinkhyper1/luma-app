@@ -15138,6 +15138,45 @@ class LEs extends L {
       'Un diseño de placa Mini-ITX: hojas de datos, cálculos, mapas de caída de tensión y térmicos, y una predicción de calor.';
 
   @override
+  String get aiTestBugFixingTitle => 'Corrección de errores';
+
+  @override
+  String get aiTestBugFixingBlurb =>
+      'Corrige la lógica de compra a partir de un informe de error.';
+
+  @override
+  String get aiTestDataAnalysisTitle => 'Análisis de datos';
+
+  @override
+  String get aiTestDataAnalysisBlurb =>
+      'Limpia datos de ventas y calcula los totales mensuales.';
+
+  @override
+  String get aiTestDocumentUnderstandingTitle => 'Comprensión de documentos';
+
+  @override
+  String get aiTestDocumentUnderstandingBlurb =>
+      'Responde preguntas usando un manual de préstamos ficticio.';
+
+  @override
+  String get aiTestPlanningOptimizationTitle => 'Planificación y optimización';
+
+  @override
+  String get aiTestPlanningOptimizationBlurb =>
+      'Organiza entregas respetando los horarios y la capacidad.';
+
+  @override
+  String get aiTestSecurityReviewTitle => 'Revisión de seguridad';
+
+  @override
+  String get aiTestSecurityReviewBlurb =>
+      'Detecta y explica fallos de seguridad en una aplicación ficticia.';
+
+  @override
+  String get aiTestNoResultsYet =>
+      'Aún no se han añadido resultados a esta prueba.';
+
+  @override
   String get aiTestLegoSceneTitle => 'Prueba de escena LEGO';
 
   @override

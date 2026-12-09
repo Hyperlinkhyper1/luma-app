@@ -15025,6 +15025,44 @@ class LEn extends L {
       'A Mini-ITX board design: datasheets, calculations, IR-drop and thermal maps, and a heat prediction.';
 
   @override
+  String get aiTestBugFixingTitle => 'Bug Fixing';
+
+  @override
+  String get aiTestBugFixingBlurb => 'Repair checkout logic from a bug report.';
+
+  @override
+  String get aiTestDataAnalysisTitle => 'Data Analysis';
+
+  @override
+  String get aiTestDataAnalysisBlurb =>
+      'Clean a sales export and calculate monthly totals.';
+
+  @override
+  String get aiTestDocumentUnderstandingTitle => 'Document Understanding';
+
+  @override
+  String get aiTestDocumentUnderstandingBlurb =>
+      'Answer questions using a fictional loan manual.';
+
+  @override
+  String get aiTestPlanningOptimizationTitle => 'Planning and Optimization';
+
+  @override
+  String get aiTestPlanningOptimizationBlurb =>
+      'Schedule deliveries within time and vehicle limits.';
+
+  @override
+  String get aiTestSecurityReviewTitle => 'Security Review';
+
+  @override
+  String get aiTestSecurityReviewBlurb =>
+      'Find and explain security flaws in a fictional app.';
+
+  @override
+  String get aiTestNoResultsYet =>
+      'No benchmark results have been added to this test yet.';
+
+  @override
   String get aiTestLegoSceneTitle => 'LEGO Scene Test';
 
   @override

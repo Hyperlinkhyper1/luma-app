@@ -15186,6 +15186,45 @@ class LFr extends L {
       'Une conception de carte Mini-ITX : fiches techniques, calculs, cartes de chute de tension et thermiques, et une prédiction de chaleur.';
 
   @override
+  String get aiTestBugFixingTitle => 'Correction de bugs';
+
+  @override
+  String get aiTestBugFixingBlurb =>
+      'Corriger le calcul du panier à partir d’un rapport de bug.';
+
+  @override
+  String get aiTestDataAnalysisTitle => 'Analyse de données';
+
+  @override
+  String get aiTestDataAnalysisBlurb =>
+      'Nettoyer un export de ventes et calculer les totaux mensuels.';
+
+  @override
+  String get aiTestDocumentUnderstandingTitle => 'Compréhension de documents';
+
+  @override
+  String get aiTestDocumentUnderstandingBlurb =>
+      'Répondre aux questions à partir d’un guide de prêt fictif.';
+
+  @override
+  String get aiTestPlanningOptimizationTitle => 'Planification et optimisation';
+
+  @override
+  String get aiTestPlanningOptimizationBlurb =>
+      'Planifier des livraisons en respectant les horaires et la capacité.';
+
+  @override
+  String get aiTestSecurityReviewTitle => 'Audit de sécurité';
+
+  @override
+  String get aiTestSecurityReviewBlurb =>
+      'Repérer et expliquer des failles dans une application fictive.';
+
+  @override
+  String get aiTestNoResultsYet =>
+      'Aucun résultat n’a encore été ajouté à ce test.';
+
+  @override
   String get aiTestLegoSceneTitle => 'Test de scène LEGO';
 
   @override

@@ -23,6 +23,7 @@ class SceneTest {
     required this.title,
     required this.blurb,
     required this.icon,
+    this.scored = false,
   });
 
   /// The roster's test kind, as in the server's `AiBenchmarkStore.kinds`.
@@ -32,11 +33,47 @@ class SceneTest {
   /// One line under "Benchmark Model" saying what each entry is.
   final String blurb;
   final IconData icon;
+  final bool scored;
 }
 
 /// The scene tests that share [SceneTestPage], in the order the Tests tab
 /// shows their tiles.
 List<SceneTest> sceneTestsOf(L t) => [
+  SceneTest(
+    kind: 'bug_fixing',
+    title: t.aiTestBugFixingTitle,
+    blurb: t.aiTestBugFixingBlurb,
+    icon: Icons.bug_report_outlined,
+    scored: true,
+  ),
+  SceneTest(
+    kind: 'data_analysis',
+    title: t.aiTestDataAnalysisTitle,
+    blurb: t.aiTestDataAnalysisBlurb,
+    icon: Icons.bar_chart_rounded,
+    scored: true,
+  ),
+  SceneTest(
+    kind: 'document_understanding',
+    title: t.aiTestDocumentUnderstandingTitle,
+    blurb: t.aiTestDocumentUnderstandingBlurb,
+    icon: Icons.description_outlined,
+    scored: true,
+  ),
+  SceneTest(
+    kind: 'planning_optimization',
+    title: t.aiTestPlanningOptimizationTitle,
+    blurb: t.aiTestPlanningOptimizationBlurb,
+    icon: Icons.route_outlined,
+    scored: true,
+  ),
+  SceneTest(
+    kind: 'security_review',
+    title: t.aiTestSecurityReviewTitle,
+    blurb: t.aiTestSecurityReviewBlurb,
+    icon: Icons.security_rounded,
+    scored: true,
+  ),
   SceneTest(
     kind: 'lego_scene',
     title: t.aiTestLegoSceneTitle,
@@ -186,15 +223,16 @@ class _SceneTestPageState extends State<SceneTestPage> {
         elevation: 0,
         title: Text(_test.title),
         actions: [
-          ArenaVoteAction(
-            kind: _test.kind,
-            title: _test.title,
-            contestants: repo.benchmarksOfKind(_test.kind),
-            loadScene: (b) async => ArenaScene.file(
-              (await repo.sceneFile(b.id)).path,
-              useWorkshopAwp: _test.kind == 'weapon_skin',
+          if (!_test.scored)
+            ArenaVoteAction(
+              kind: _test.kind,
+              title: _test.title,
+              contestants: repo.benchmarksOfKind(_test.kind),
+              loadScene: (b) async => ArenaScene.file(
+                (await repo.sceneFile(b.id)).path,
+                useWorkshopAwp: _test.kind == 'weapon_skin',
+              ),
             ),
-          ),
         ],
       ),
       body: SingleChildScrollView(
@@ -269,7 +307,9 @@ class _SceneTestPageState extends State<SceneTestPage> {
                 icon: _test.icon,
                 title: t.statsNoEntriesYet,
                 subtitle: repo.canRefresh
-                    ? t.aiTestNoScenesYet
+                    ? (_test.scored
+                          ? t.aiTestNoResultsYet
+                          : t.aiTestNoScenesYet)
                     : t.aiTestScenesDownloadNoAccount,
                 action: LumaGhostButton(
                   label: repo.refreshing

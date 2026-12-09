@@ -1,7 +1,7 @@
 part of 'api.dart';
 
 const _benchmarkEditMaxSourceBytes = 1500000;
-const _benchmarkEditOutputTokens = 8192;
+const _benchmarkEditOutputTokens = 65536;
 const _benchmarkEditMaxEdits = 12;
 const _benchmarkEditMaxChange = 4096;
 

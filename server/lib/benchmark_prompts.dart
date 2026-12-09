@@ -7,6 +7,8 @@
 /// tweak it for one run; these are the defaults it starts from.
 library;
 
+import 'benchmark_tasks.dart';
+
 const _sceneViewportInstruction =
     '''- The page must fill the browser window (no page scrollbars) and start on
   its own when opened. It is shown inside an app's embedded browser.''';
@@ -55,6 +57,7 @@ const kBenchmarkPrompts = <String, ({String label, String prompt})>{
   'weapon_skin': (label: 'Weapon Skin', prompt: _weaponSkin),
   'motherboard_pcb': (label: 'Motherboard PCB', prompt: _motherboardPcb),
   'lego_scene': (label: 'LEGO Scene', prompt: _legoScene),
+  ...benchmarkTasks,
   'website_landing_page': (
     label: 'Website landing page',
     prompt: _websiteLandingPage
@@ -70,6 +73,9 @@ const kBenchmarkManualKinds = {'cathedral'};
 String benchmarkPromptFor(String kind) {
   final p = kBenchmarkPrompts[kind];
   if (p == null) return '';
+  if (benchmarkTasks.containsKey(kind)) {
+    return '${p.prompt.trim()}$benchmarkTaskOutputContract';
+  }
   if (kBenchmarkManualKinds.contains(kind) || kind == 'weapon_skin') {
     return p.prompt.trim();
   }

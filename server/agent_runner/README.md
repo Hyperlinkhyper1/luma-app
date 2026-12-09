@@ -57,8 +57,13 @@ docker compose logs -f agent-runner         # "starting", then no firewall error
 
 After this, every **Update & restart server** rebuilds the runner too.
 
-Sign each harness in **as its own user**, so its credentials land in its
-private home:
+In **Tests → Add benchmark → Agent harness**, click **Sign in** and follow
+the CLI prompt in the dashboard. For Gemini and Qwen, **Configure API key**
+saves the provider settings in the harness's private home. The runner keeps
+one login or benchmark active per harness. Provider flows that require a
+browser redirect to localhost need a separate sign-in method.
+
+For host-side setup, sign each harness in as its own user:
 
 ```sh
 docker compose exec agent-runner agent-login opencode          # optional: other providers
@@ -76,7 +81,7 @@ doesn't, because the container has no browser. Don't sign a harness in while
 it has a test running: the end of a job stops every process its user has.
 
 The dialog's agent panel shows which harnesses are installed, signed in,
-busy or queued, and the sign-in command for each one that isn't.
+busy or queued.
 It also shows the Freebuff account's available models, balance and reported
 session prices. Freebuff applies its own account limits when the CLI starts a
 session. The benchmark runner checks the selected model in the CLI before

@@ -15133,6 +15133,45 @@ class LNl extends L {
       'Een Mini-ITX-bordontwerp: datasheets, berekeningen, spanningsval- en warmtekaarten, en een warmtevoorspelling.';
 
   @override
+  String get aiTestBugFixingTitle => 'Bugs oplossen';
+
+  @override
+  String get aiTestBugFixingBlurb =>
+      'Herstel de afrekenlogica op basis van een bugmelding.';
+
+  @override
+  String get aiTestDataAnalysisTitle => 'Gegevensanalyse';
+
+  @override
+  String get aiTestDataAnalysisBlurb =>
+      'Schoon verkoopgegevens op en bereken maandtotalen.';
+
+  @override
+  String get aiTestDocumentUnderstandingTitle => 'Documentbegrip';
+
+  @override
+  String get aiTestDocumentUnderstandingBlurb =>
+      'Beantwoord vragen met een fictieve uitleenhandleiding.';
+
+  @override
+  String get aiTestPlanningOptimizationTitle => 'Planning en optimalisatie';
+
+  @override
+  String get aiTestPlanningOptimizationBlurb =>
+      'Plan leveringen binnen tijdvensters en voertuiglimieten.';
+
+  @override
+  String get aiTestSecurityReviewTitle => 'Beveiligingscontrole';
+
+  @override
+  String get aiTestSecurityReviewBlurb =>
+      'Vind en verklaar beveiligingsproblemen in een fictieve app.';
+
+  @override
+  String get aiTestNoResultsYet =>
+      'Er zijn nog geen benchmarkresultaten toegevoegd aan deze test.';
+
+  @override
   String get aiTestLegoSceneTitle => 'LEGO-scènetest';
 
   @override
