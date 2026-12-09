@@ -2400,6 +2400,8 @@ String _bgDialogHtml(
     '<h3 id="bgStep2">Model</h3>'
     '<span id="bgModelCount" class="bg-step-hint"></span></div>'
     '<div class="bg-model-tools">'
+    '<label id="bgHarnessWrap" class="bg-inline" hidden><span>Harness</span>'
+    '<select id="bgHarness" class="bn-input"></select></label>'
     '<input id="bgSearch" class="bn-input" type="search" '
     'placeholder="Search name or model ID" aria-label="Search models" '
     'autocomplete="off">'
@@ -2620,6 +2622,7 @@ button.bg-prov-row[aria-checked=true]{background:#1a1530;box-shadow:inset 3px 0 
 .bg-run-line{grid-column:1/-1;font-size:12.5px;color:#c5bed9;font-variant-numeric:tabular-nums}
 .bg-run-err{grid-column:1/-1;font-size:12.5px;color:#ec9a9a;overflow-wrap:anywhere}
 .bg-agent{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#16131f;border:1px solid #2c2640;display:flex;flex-direction:column;gap:8px}
+.bg-agent[hidden]{display:none}
 .bg-agent-head{font-size:12.5px;color:#b7b0cc}
 .bg-agent-head code,.bg-agent-login{font-size:11.5px;background:#0f0d16;border:1px solid #2c2640;border-radius:6px;padding:1px 6px;color:#d9d3f0;overflow-wrap:anywhere}
 .bg-agent-bad{color:#ec9a9a}
@@ -2693,27 +2696,35 @@ const _bgScript = r'''
   // picked, '' for letting OpenRouter route.
   let providers = null, provFor = '', provPending = '', provErr = '', provTag = '', provReq = 0, provTimer = null;
   const providersBox = $('bgProviders');
-  const agentPanel = $('bgAgentPanel');
+  const agentPanel = $('bgAgentPanel'), harnessFilter = $('bgHarness');
   const AGENT = 'agent';
 
   // The agent runner's harnesses as model cards, rebuilt from every state
   // load so a harness signed in since the page loaded shows up at once.
   // `kimi` alone runs the harness's own default model.
   function syncAgentModels(s) {
-    if (!s || !s.agentRunner) return;
+    const harnesses = s.agentRunner?.harnesses || [];
+    const selected = harnessFilter.value;
+    harnessFilter.innerHTML = '<option value="">All harnesses</option>' + harnesses.map((h) =>
+      '<option value="' + esc(h.id) + '">' + esc(h.name) + '</option>').join('');
+    harnessFilter.value = harnesses.some((h) => h.id === selected) ? selected : '';
     for (let i = allModels.length - 1; i >= 0; i--) if (allModels[i].upstream === AGENT) allModels.splice(i, 1);
-    (s.agentRunner.harnesses || []).forEach((h) => {
+    harnesses.forEach((h) => {
       if (!h.installed) return;
       const card = (id, m) => ({ upstream: AGENT, id, name: h.name + ' · ' + m, agentReady: h.ready,
-        experimental: h.experimental, harness: h.name });
+        experimental: h.experimental, harnessId: h.id });
       allModels.push(card(h.id, h.defaultModel || 'default model'));
       (h.models || []).forEach((m) => { if (m !== h.defaultModel) allModels.push(card(h.id + ':' + m, m)); });
     });
   }
   function renderAgentPanel() {
-    const r = state && state.agentRunner;
+    const r = state?.agentRunner;
+    const harnesses = r?.harnesses || [];
+    const selected = harnessFilter.value;
     agentPanel.hidden = key !== AGENT || !r;
+    $('bgHarnessWrap').hidden = agentPanel.hidden || !harnesses.length;
     if (agentPanel.hidden) return;
+    modelId.placeholder = selected ? selected + ':model-name' : MODEL_PLACEHOLDER[AGENT];
     const offline = {
       starting: '<b class="bg-agent-warn">Agent runner starting…</b> The server is bringing it up; its first start builds the image, which takes a few minutes.',
       running: '<b class="bg-agent-warn">Agent runner starting…</b> Its container is up and checking its CLIs.',
@@ -2726,7 +2737,7 @@ const _bgScript = r'''
       ? offline
       : r.network === 'locked' ? 'Agent runner online · firewall up: agents reach the internet, never this host or the LAN.'
       : 'Agent runner online · <b class="bg-agent-bad">firewall: ' + esc(r.network) + '</b>';
-    agentPanel.innerHTML = '<div class="bg-agent-head">' + net + '</div>' + (r.harnesses || []).map((h) => {
+    agentPanel.innerHTML = '<div class="bg-agent-head">' + net + '</div>' + harnesses.filter((h) => !selected || h.id === selected).map((h) => {
       const st = !h.installed ? ['Not installed', 'bad'] : h.busy ? ['Running a test', 'busy']
         : h.ready ? ['Ready', 'ok'] : ['Sign in first', 'warn'];
       return '<div class="bg-agent-row"><div class="bg-agent-name">' + esc(h.name)
@@ -3078,13 +3089,14 @@ const _bgScript = r'''
     const want = norm(name);
     if (!want || !state) return null;
     const ownKey = { google: 'google', mistralai: 'mistral' }[vendorId];
+    const harness = key === AGENT && harnessFilter.value;
     const score = (m) => (vendorId && (m.id.startsWith(vendorId + '/') || m.upstream === ownKey) ? 2 : 0) + (m.upstream === key ? 1 : 0);
     const hits = [];
     state.keys.filter((k) => k.configured).forEach((k) => modelsFor(k.upstream).forEach((m) => {
       if (m.id.endsWith(BATCH)) return;
       if (norm(shortName(m)) === want || norm(m.id.split('/').pop()) === want) hits.push(m);
     }));
-    hits.sort((a, b) => score(b) - score(a));
+    hits.sort((a, b) => score(b) - score(a) || (b.harnessId === harness) - (a.harnessId === harness));
     return hits[0] || null;
   }
   // OpenRouter's `:batch` variants are models of their own that run
@@ -3186,7 +3198,9 @@ const _bgScript = r'''
   function renderModels() {
     const q = search.value.trim().toLowerCase(), nq = norm(q);
     paidWrap.hidden = !FREE_SPLIT.has(key);
-    const all = modelsFor(key);
+    const selected = key === AGENT && harnessFilter.value;
+    const harness = selected && state?.agentRunner?.harnesses?.find((h) => h.id === selected);
+    const all = modelsFor(key).filter((m) => !harness || m.harnessId === harness.id);
     const hidden = hidesPaid() ? all.filter((m) => m.free === false).length : 0;
     const list = all
       .filter((m) => !(hidesPaid() && m.free === false))
@@ -3198,13 +3212,14 @@ const _bgScript = r'''
       .sort((a, b) => (a.deployed === false) - (b.deployed === false)
         || (b.intelligence || 0) - (a.intelligence || 0) || (a.name || a.id).localeCompare(b.name || b.id));
     $('bgModelCount').textContent = !key ? ''
-      : list.length + (hidesPaid() ? ' free' : '') + ' on ' + labelOf(key)
+      : list.length + (hidesPaid() ? ' free' : '') + ' on ' + (harness ? harness.name : labelOf(key))
         + (hidden ? ' · ' + hidden + ' paid hidden' : '');
     if (!key) { modelsBox.innerHTML = '<div class="bg-empty">Pick a key first.</div>'; return; }
     if (!list.length) {
       modelsBox.innerHTML = '<div class="bg-empty">' + (q ? 'No ' + (hidden ? 'free ' : '') + 'model matches “' + esc(q) + '”. '
           + (hidden ? 'Turn on “Show paid models”, or type' : 'Type') + ' its ID below instead.'
         : hidden ? 'No free models on this key. Turn on “Show paid models” to see the other ' + hidden + '.'
+        : harness ? 'No models listed for ' + esc(harness.name) + '.'
         : key === 'azure' ? 'Azure listed no models. Check the key and endpoint, or deploy a model in the Foundry portal and type its deployment name below.'
         : 'No models listed for this key. Refresh model data on the Maintenance tab, or type an ID below.') + '</div>';
       return;
@@ -3452,6 +3467,13 @@ const _bgScript = r'''
     const b = e.target.closest('[role=option]');
     if (b) pickModel(b.dataset.id);
   });
+  harnessFilter.addEventListener('change', () => {
+    const selected = harnessFilter.value;
+    const id = modelId.value.trim();
+    if (selected && id && id.split(':', 1)[0] !== selected) pickModel('');
+    renderAgentPanel();
+    renderModels();
+  });
   search.addEventListener('input', renderModels);
   showPaid.addEventListener('change', renderModels);
   effort.addEventListener('change', () => { renderModels(); autofill(); });
@@ -3518,7 +3540,10 @@ const _bgScript = r'''
       const usable = s.keys.filter((k) => k.configured);
       if (!usable.some((k) => k.upstream === key)) key = '';
       if (!key && usable.length) pickKey(usable[0].upstream);
-      else renderModels();
+      else {
+        renderAgentPanel();
+        renderModels();
+      }
       if (!usable.length) {
         status.textContent = 'The server has no AI keys set. Add one to its environment first.';
         start.disabled = true;
@@ -3559,6 +3584,10 @@ const _bgScript = r'''
     }
     const m = findModel(pre.model, pre.vendor);
     if (m) pickKey(m.upstream);
+    if (m?.harnessId && harnessFilter.value && m.harnessId !== harnessFilter.value) {
+      harnessFilter.value = m.harnessId;
+      renderAgentPanel();
+    }
     if (m && m.free === false) showPaid.checked = true;
     search.value = pre.model || '';
     renderModels();
