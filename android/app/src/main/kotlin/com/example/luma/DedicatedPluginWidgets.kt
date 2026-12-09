@@ -31,6 +31,7 @@ class ModelViewerPluginWidget : PluginWidgetProvider("model-viewer")
 class MonitorSimulationPluginWidget : PluginWidgetProvider("monitor-simulation")
 class MoodJournalPluginWidget : PluginWidgetProvider("mood-journal")
 class NfcTagEditorPluginWidget : PluginWidgetProvider("nfc-tag-editor")
+class PlantCarePluginWidget : PluginWidgetProvider("plant-care")
 class PriceTrackerPluginWidget : PluginWidgetProvider("price-tracker")
 class QrCodeGeneratorPluginWidget : PluginWidgetProvider("qr-code-generator")
 class RecipeBookPluginWidget : PluginWidgetProvider("recipe-book")
@@ -82,6 +83,7 @@ internal object DedicatedPluginWidgets {
         "monitor-simulation" to MonitorSimulationPluginWidget::class.java,
         "mood-journal" to MoodJournalPluginWidget::class.java,
         "nfc-tag-editor" to NfcTagEditorPluginWidget::class.java,
+        "plant-care" to PlantCarePluginWidget::class.java,
         "price-tracker" to PriceTrackerPluginWidget::class.java,
         "qr-code-generator" to QrCodeGeneratorPluginWidget::class.java,
         "recipe-book" to RecipeBookPluginWidget::class.java,
@@ -132,6 +134,7 @@ internal object DedicatedPluginWidgets {
         "monitor-simulation" to R.drawable.plugin_widget_preview_monitor_simulation,
         "mood-journal" to R.drawable.plugin_widget_preview_mood_journal,
         "nfc-tag-editor" to R.drawable.plugin_widget_preview_nfc_tag_editor,
+        "plant-care" to R.drawable.plugin_widget_preview_plant_care,
         "price-tracker" to R.drawable.plugin_widget_preview_price_tracker,
         "qr-code-generator" to R.drawable.plugin_widget_preview_qr_code_generator,
         "recipe-book" to R.drawable.plugin_widget_preview_recipe_book,
@@ -182,6 +185,7 @@ internal object DedicatedPluginWidgets {
         "monitor-simulation" to R.string.plugin_widget_name_monitor_simulation,
         "mood-journal" to R.string.plugin_widget_name_mood_journal,
         "nfc-tag-editor" to R.string.plugin_widget_name_nfc_tag_editor,
+        "plant-care" to R.string.plugin_widget_name_plant_care,
         "price-tracker" to R.string.plugin_widget_name_price_tracker,
         "qr-code-generator" to R.string.plugin_widget_name_qr_code_generator,
         "recipe-book" to R.string.plugin_widget_name_recipe_book,

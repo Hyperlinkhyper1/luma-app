@@ -46786,4 +46786,290 @@ class LEn extends L {
 
   @override
   String get assistantSyncConfirmAction => 'Start syncing';
+
+  @override
+  String get pluginNamePlantCare => 'Plant Care';
+
+  @override
+  String get pluginTagGarden => 'Garden';
+
+  @override
+  String get plantCareAddPlant => 'Add plant';
+
+  @override
+  String get plantCarePlants => 'Plants';
+
+  @override
+  String get plantCareDueToday => 'Due today';
+
+  @override
+  String get plantCareOverdue => 'Overdue';
+
+  @override
+  String get plantCareAllCaughtUp => 'No plants are due for watering.';
+
+  @override
+  String get plantCareEmpty => 'Add a plant to start tracking its care.';
+
+  @override
+  String get plantCareWater => 'Water';
+
+  @override
+  String plantCareNextWatering(String date) {
+    return 'Next watering $date';
+  }
+
+  @override
+  String plantCareEstimatedWatering(String date) {
+    return 'Estimated next watering $date';
+  }
+
+  @override
+  String get plantCareBrowseSpecies => 'Browse species';
+
+  @override
+  String get plantCareSearchSpecies => 'Search common or Latin names';
+
+  @override
+  String get plantCareNoSpecies => 'No species match your search.';
+
+  @override
+  String get plantCareBarcode => 'Barcode';
+
+  @override
+  String get plantCareFindBarcode => 'Look up barcode';
+
+  @override
+  String get plantCareScanCamera => 'Scan barcode';
+
+  @override
+  String get plantCarePhotographLabel => 'Photograph tag';
+
+  @override
+  String get plantCareReadLabelFile => 'Choose tag photo';
+
+  @override
+  String get plantCareLabelReadFailed =>
+      'Could not read the tag. Try another photo or search the catalog.';
+
+  @override
+  String get plantCareCameraFailed => 'Could not open the camera.';
+
+  @override
+  String get plantCareFindManually => 'Choose a species to identify this tag.';
+
+  @override
+  String get plantCareChooseSpecies => 'Choose a species';
+
+  @override
+  String get plantCareNickname => 'Nickname';
+
+  @override
+  String plantCareAcquiredOn(String date) {
+    return 'Acquired $date';
+  }
+
+  @override
+  String get plantCareLocation => 'Location';
+
+  @override
+  String get plantCareIndoor => 'Indoors';
+
+  @override
+  String get plantCareOutdoorPot => 'Outdoor pot';
+
+  @override
+  String get plantCareInGround => 'In the ground';
+
+  @override
+  String get plantCarePotSize => 'Pot size';
+
+  @override
+  String get plantCareSmallPot => 'Small pot';
+
+  @override
+  String get plantCareMediumPot => 'Medium pot';
+
+  @override
+  String get plantCareLargePot => 'Large pot';
+
+  @override
+  String get plantCareAddPhoto => 'Add plant photo';
+
+  @override
+  String get plantCareRemovePhoto => 'Remove plant photo';
+
+  @override
+  String get plantCarePhotoSelected => 'Plant photo selected';
+
+  @override
+  String get plantCarePhotoFailed => 'Could not open the selected photo.';
+
+  @override
+  String get plantCareLoadFailed => 'Could not load Plant Care.';
+
+  @override
+  String get plantCareSaveFailed => 'Could not save your changes.';
+
+  @override
+  String get plantCareSchedule => 'Watering schedule';
+
+  @override
+  String plantCareScheduleSummary(
+    int days,
+    String season,
+    String location,
+    String pot,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Every $days days',
+      one: 'Every day',
+    );
+    return '$_temp0 · $season · $location · $pot';
+  }
+
+  @override
+  String plantCareScheduleCalculation(
+    int base,
+    String location,
+    String pot,
+    String adjustment,
+  ) {
+    return 'Base $base days × location $location × pot size $pot. Soil adjustment $adjustment days.';
+  }
+
+  @override
+  String plantCareGroundCalculation(
+    int base,
+    String location,
+    String adjustment,
+  ) {
+    return 'Base $base days × location $location. Soil adjustment $adjustment days.';
+  }
+
+  @override
+  String get plantCareNoPot => 'No pot';
+
+  @override
+  String get plantCareEstimate => 'Estimate · check the soil before watering.';
+
+  @override
+  String get plantCareSummer => 'Summer';
+
+  @override
+  String get plantCareWinter => 'Winter';
+
+  @override
+  String plantCareRange(int min, int max) {
+    return '$min–$max days';
+  }
+
+  @override
+  String get plantCareCategory => 'Category';
+
+  @override
+  String get plantCareHouseplant => 'Houseplant';
+
+  @override
+  String get plantCareHerb => 'Herb';
+
+  @override
+  String get plantCareVegetable => 'Vegetable';
+
+  @override
+  String get plantCareShrub => 'Shrub';
+
+  @override
+  String get plantCarePerennial => 'Perennial';
+
+  @override
+  String get plantCareSucculent => 'Succulent';
+
+  @override
+  String get plantCareCactus => 'Cactus';
+
+  @override
+  String get plantCareTree => 'Tree';
+
+  @override
+  String get plantCareLight => 'Light';
+
+  @override
+  String get plantCareDirectSun => 'Direct sun';
+
+  @override
+  String get plantCareBrightIndirect => 'Bright indirect light';
+
+  @override
+  String get plantCarePartialShade => 'Partial shade';
+
+  @override
+  String get plantCareShade => 'Shade';
+
+  @override
+  String get plantCareLetTopDry =>
+      'Water when the surface of the soil feels dry.';
+
+  @override
+  String get plantCareKeepEvenlyMoist =>
+      'Keep the soil evenly moist and let excess water drain.';
+
+  @override
+  String get plantCareLetDryBetween => 'Let the soil dry between waterings.';
+
+  @override
+  String get plantCareWaterDeeply =>
+      'Water deeply at the base when the root zone starts to dry.';
+
+  @override
+  String get plantCareSparinglyInWinter =>
+      'Let the soil dry between waterings and water sparingly in winter.';
+
+  @override
+  String get plantCareCheckAfterRain =>
+      'Check the soil after rain before watering.';
+
+  @override
+  String get plantCareTimeline => 'Care history';
+
+  @override
+  String get plantCareNoEvents => 'No care recorded yet.';
+
+  @override
+  String get plantCareLogEvent => 'Log care';
+
+  @override
+  String get plantCareEventType => 'Care type';
+
+  @override
+  String get plantCareWatered => 'Watered';
+
+  @override
+  String get plantCareFertilize => 'Fertilise';
+
+  @override
+  String get plantCareRepot => 'Repot';
+
+  @override
+  String get plantCarePrune => 'Prune';
+
+  @override
+  String get plantCareNote => 'Note';
+
+  @override
+  String get plantCareSoil => 'Soil feedback';
+
+  @override
+  String get plantCareSoilMoist => 'Still moist';
+
+  @override
+  String get plantCareSoilDry => 'Dry';
+
+  @override
+  String get plantCareSoilNone => 'No observation';
+
+  @override
+  String get plantCareSoilCheck => 'Soil check';
 }

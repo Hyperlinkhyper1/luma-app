@@ -31,6 +31,7 @@
     <string name="plugin_widget_name_monitor_simulation">显示器模拟</string>
     <string name="plugin_widget_name_mood_journal">心情日记</string>
     <string name="plugin_widget_name_nfc_tag_editor">NFC 标签编辑器</string>
+    <string name="plugin_widget_name_plant_care">植物养护</string>
     <string name="plugin_widget_name_price_tracker">价格追踪</string>
     <string name="plugin_widget_name_qr_code_generator">二维码生成器</string>
     <string name="plugin_widget_name_recipe_book">食谱本</string>

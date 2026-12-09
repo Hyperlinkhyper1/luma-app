@@ -76732,6 +76732,512 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Start syncing'**
   String get assistantSyncConfirmAction;
+
+  /// No description provided for @pluginNamePlantCare.
+  ///
+  /// In en, this message translates to:
+  /// **'Plant Care'**
+  String get pluginNamePlantCare;
+
+  /// No description provided for @pluginTagGarden.
+  ///
+  /// In en, this message translates to:
+  /// **'Garden'**
+  String get pluginTagGarden;
+
+  /// No description provided for @plantCareAddPlant.
+  ///
+  /// In en, this message translates to:
+  /// **'Add plant'**
+  String get plantCareAddPlant;
+
+  /// No description provided for @plantCarePlants.
+  ///
+  /// In en, this message translates to:
+  /// **'Plants'**
+  String get plantCarePlants;
+
+  /// No description provided for @plantCareDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today'**
+  String get plantCareDueToday;
+
+  /// No description provided for @plantCareOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get plantCareOverdue;
+
+  /// No description provided for @plantCareAllCaughtUp.
+  ///
+  /// In en, this message translates to:
+  /// **'No plants are due for watering.'**
+  String get plantCareAllCaughtUp;
+
+  /// No description provided for @plantCareEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a plant to start tracking its care.'**
+  String get plantCareEmpty;
+
+  /// No description provided for @plantCareWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Water'**
+  String get plantCareWater;
+
+  /// No description provided for @plantCareNextWatering.
+  ///
+  /// In en, this message translates to:
+  /// **'Next watering {date}'**
+  String plantCareNextWatering(String date);
+
+  /// No description provided for @plantCareEstimatedWatering.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated next watering {date}'**
+  String plantCareEstimatedWatering(String date);
+
+  /// No description provided for @plantCareBrowseSpecies.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse species'**
+  String get plantCareBrowseSpecies;
+
+  /// No description provided for @plantCareSearchSpecies.
+  ///
+  /// In en, this message translates to:
+  /// **'Search common or Latin names'**
+  String get plantCareSearchSpecies;
+
+  /// No description provided for @plantCareNoSpecies.
+  ///
+  /// In en, this message translates to:
+  /// **'No species match your search.'**
+  String get plantCareNoSpecies;
+
+  /// No description provided for @plantCareBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode'**
+  String get plantCareBarcode;
+
+  /// No description provided for @plantCareFindBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up barcode'**
+  String get plantCareFindBarcode;
+
+  /// No description provided for @plantCareScanCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan barcode'**
+  String get plantCareScanCamera;
+
+  /// No description provided for @plantCarePhotographLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Photograph tag'**
+  String get plantCarePhotographLabel;
+
+  /// No description provided for @plantCareReadLabelFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose tag photo'**
+  String get plantCareReadLabelFile;
+
+  /// No description provided for @plantCareLabelReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the tag. Try another photo or search the catalog.'**
+  String get plantCareLabelReadFailed;
+
+  /// No description provided for @plantCareCameraFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the camera.'**
+  String get plantCareCameraFailed;
+
+  /// No description provided for @plantCareFindManually.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a species to identify this tag.'**
+  String get plantCareFindManually;
+
+  /// No description provided for @plantCareChooseSpecies.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a species'**
+  String get plantCareChooseSpecies;
+
+  /// No description provided for @plantCareNickname.
+  ///
+  /// In en, this message translates to:
+  /// **'Nickname'**
+  String get plantCareNickname;
+
+  /// No description provided for @plantCareAcquiredOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Acquired {date}'**
+  String plantCareAcquiredOn(String date);
+
+  /// No description provided for @plantCareLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get plantCareLocation;
+
+  /// No description provided for @plantCareIndoor.
+  ///
+  /// In en, this message translates to:
+  /// **'Indoors'**
+  String get plantCareIndoor;
+
+  /// No description provided for @plantCareOutdoorPot.
+  ///
+  /// In en, this message translates to:
+  /// **'Outdoor pot'**
+  String get plantCareOutdoorPot;
+
+  /// No description provided for @plantCareInGround.
+  ///
+  /// In en, this message translates to:
+  /// **'In the ground'**
+  String get plantCareInGround;
+
+  /// No description provided for @plantCarePotSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Pot size'**
+  String get plantCarePotSize;
+
+  /// No description provided for @plantCareSmallPot.
+  ///
+  /// In en, this message translates to:
+  /// **'Small pot'**
+  String get plantCareSmallPot;
+
+  /// No description provided for @plantCareMediumPot.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium pot'**
+  String get plantCareMediumPot;
+
+  /// No description provided for @plantCareLargePot.
+  ///
+  /// In en, this message translates to:
+  /// **'Large pot'**
+  String get plantCareLargePot;
+
+  /// No description provided for @plantCareAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add plant photo'**
+  String get plantCareAddPhoto;
+
+  /// No description provided for @plantCareRemovePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove plant photo'**
+  String get plantCareRemovePhoto;
+
+  /// No description provided for @plantCarePhotoSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Plant photo selected'**
+  String get plantCarePhotoSelected;
+
+  /// No description provided for @plantCarePhotoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the selected photo.'**
+  String get plantCarePhotoFailed;
+
+  /// No description provided for @plantCareLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load Plant Care.'**
+  String get plantCareLoadFailed;
+
+  /// No description provided for @plantCareSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your changes.'**
+  String get plantCareSaveFailed;
+
+  /// No description provided for @plantCareSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Watering schedule'**
+  String get plantCareSchedule;
+
+  /// No description provided for @plantCareScheduleSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, one{Every day} other{Every {days} days}} · {season} · {location} · {pot}'**
+  String plantCareScheduleSummary(
+    int days,
+    String season,
+    String location,
+    String pot,
+  );
+
+  /// No description provided for @plantCareScheduleCalculation.
+  ///
+  /// In en, this message translates to:
+  /// **'Base {base} days × location {location} × pot size {pot}. Soil adjustment {adjustment} days.'**
+  String plantCareScheduleCalculation(
+    int base,
+    String location,
+    String pot,
+    String adjustment,
+  );
+
+  /// No description provided for @plantCareGroundCalculation.
+  ///
+  /// In en, this message translates to:
+  /// **'Base {base} days × location {location}. Soil adjustment {adjustment} days.'**
+  String plantCareGroundCalculation(
+    int base,
+    String location,
+    String adjustment,
+  );
+
+  /// No description provided for @plantCareNoPot.
+  ///
+  /// In en, this message translates to:
+  /// **'No pot'**
+  String get plantCareNoPot;
+
+  /// No description provided for @plantCareEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimate · check the soil before watering.'**
+  String get plantCareEstimate;
+
+  /// No description provided for @plantCareSummer.
+  ///
+  /// In en, this message translates to:
+  /// **'Summer'**
+  String get plantCareSummer;
+
+  /// No description provided for @plantCareWinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Winter'**
+  String get plantCareWinter;
+
+  /// No description provided for @plantCareRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{min}–{max} days'**
+  String plantCareRange(int min, int max);
+
+  /// No description provided for @plantCareCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get plantCareCategory;
+
+  /// No description provided for @plantCareHouseplant.
+  ///
+  /// In en, this message translates to:
+  /// **'Houseplant'**
+  String get plantCareHouseplant;
+
+  /// No description provided for @plantCareHerb.
+  ///
+  /// In en, this message translates to:
+  /// **'Herb'**
+  String get plantCareHerb;
+
+  /// No description provided for @plantCareVegetable.
+  ///
+  /// In en, this message translates to:
+  /// **'Vegetable'**
+  String get plantCareVegetable;
+
+  /// No description provided for @plantCareShrub.
+  ///
+  /// In en, this message translates to:
+  /// **'Shrub'**
+  String get plantCareShrub;
+
+  /// No description provided for @plantCarePerennial.
+  ///
+  /// In en, this message translates to:
+  /// **'Perennial'**
+  String get plantCarePerennial;
+
+  /// No description provided for @plantCareSucculent.
+  ///
+  /// In en, this message translates to:
+  /// **'Succulent'**
+  String get plantCareSucculent;
+
+  /// No description provided for @plantCareCactus.
+  ///
+  /// In en, this message translates to:
+  /// **'Cactus'**
+  String get plantCareCactus;
+
+  /// No description provided for @plantCareTree.
+  ///
+  /// In en, this message translates to:
+  /// **'Tree'**
+  String get plantCareTree;
+
+  /// No description provided for @plantCareLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get plantCareLight;
+
+  /// No description provided for @plantCareDirectSun.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct sun'**
+  String get plantCareDirectSun;
+
+  /// No description provided for @plantCareBrightIndirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Bright indirect light'**
+  String get plantCareBrightIndirect;
+
+  /// No description provided for @plantCarePartialShade.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial shade'**
+  String get plantCarePartialShade;
+
+  /// No description provided for @plantCareShade.
+  ///
+  /// In en, this message translates to:
+  /// **'Shade'**
+  String get plantCareShade;
+
+  /// No description provided for @plantCareLetTopDry.
+  ///
+  /// In en, this message translates to:
+  /// **'Water when the surface of the soil feels dry.'**
+  String get plantCareLetTopDry;
+
+  /// No description provided for @plantCareKeepEvenlyMoist.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the soil evenly moist and let excess water drain.'**
+  String get plantCareKeepEvenlyMoist;
+
+  /// No description provided for @plantCareLetDryBetween.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the soil dry between waterings.'**
+  String get plantCareLetDryBetween;
+
+  /// No description provided for @plantCareWaterDeeply.
+  ///
+  /// In en, this message translates to:
+  /// **'Water deeply at the base when the root zone starts to dry.'**
+  String get plantCareWaterDeeply;
+
+  /// No description provided for @plantCareSparinglyInWinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the soil dry between waterings and water sparingly in winter.'**
+  String get plantCareSparinglyInWinter;
+
+  /// No description provided for @plantCareCheckAfterRain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the soil after rain before watering.'**
+  String get plantCareCheckAfterRain;
+
+  /// No description provided for @plantCareTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Care history'**
+  String get plantCareTimeline;
+
+  /// No description provided for @plantCareNoEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'No care recorded yet.'**
+  String get plantCareNoEvents;
+
+  /// No description provided for @plantCareLogEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Log care'**
+  String get plantCareLogEvent;
+
+  /// No description provided for @plantCareEventType.
+  ///
+  /// In en, this message translates to:
+  /// **'Care type'**
+  String get plantCareEventType;
+
+  /// No description provided for @plantCareWatered.
+  ///
+  /// In en, this message translates to:
+  /// **'Watered'**
+  String get plantCareWatered;
+
+  /// No description provided for @plantCareFertilize.
+  ///
+  /// In en, this message translates to:
+  /// **'Fertilise'**
+  String get plantCareFertilize;
+
+  /// No description provided for @plantCareRepot.
+  ///
+  /// In en, this message translates to:
+  /// **'Repot'**
+  String get plantCareRepot;
+
+  /// No description provided for @plantCarePrune.
+  ///
+  /// In en, this message translates to:
+  /// **'Prune'**
+  String get plantCarePrune;
+
+  /// No description provided for @plantCareNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get plantCareNote;
+
+  /// No description provided for @plantCareSoil.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil feedback'**
+  String get plantCareSoil;
+
+  /// No description provided for @plantCareSoilMoist.
+  ///
+  /// In en, this message translates to:
+  /// **'Still moist'**
+  String get plantCareSoilMoist;
+
+  /// No description provided for @plantCareSoilDry.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry'**
+  String get plantCareSoilDry;
+
+  /// No description provided for @plantCareSoilNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No observation'**
+  String get plantCareSoilNone;
+
+  /// No description provided for @plantCareSoilCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil check'**
+  String get plantCareSoilCheck;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

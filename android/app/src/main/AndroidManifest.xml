@@ -83,6 +83,15 @@
         android:icon="@mipmap/launcher_icon"
         android:requestLegacyExternalStorage="true"
         android:networkSecurityConfig="@xml/network_security_config">
+        <provider
+            android:name=".PlantCareFileProvider"
+            android:authorities="${applicationId}.plant_care"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/plant_care_camera_paths" />
+        </provider>
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -427,6 +436,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/plugin_widget_nfc_tag_editor" />
+        </receiver>
+        <receiver
+            android:name=".PlantCarePluginWidget"
+            android:label="@string/plugin_widget_name_plant_care"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_plant_care" />
         </receiver>
         <receiver
             android:name=".PriceTrackerPluginWidget"

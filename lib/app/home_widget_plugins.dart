@@ -31,6 +31,7 @@ const kHomeWidgetPlugins = <({String id, String icon})>[
   (id: 'monitor-simulation', icon: 'smart_display'),
   (id: 'mood-journal', icon: 'mood'),
   (id: 'nfc-tag-editor', icon: 'nfc'),
+  (id: 'plant-care', icon: 'yard'),
   (id: 'price-tracker', icon: 'show_chart'),
   (id: 'qr-code-generator', icon: 'qr_code_2'),
   (id: 'recipe-book', icon: 'restaurant_menu'),

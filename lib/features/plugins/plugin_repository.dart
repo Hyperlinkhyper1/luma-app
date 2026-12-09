@@ -37,8 +37,7 @@ const kGrantedOnlyPlugins = {
 };
 
 /// CRUD over the local "installed plugins" record, backed by [PluginDatabase].
-/// Installing fetches the plugin's manifest from the repo first, so a
-/// download always involves a real round trip to the source of truth.
+/// Installation resolves the plugin's manifest before writing the local record.
 class PluginRepository {
   PluginRepository(this._db, this._service, {String? Function()? authToken})
       : _authToken = authToken;
@@ -147,7 +146,9 @@ class PluginRepository {
         downloadCount: Value(existing.downloadCount + 1),
       ));
     }
-    unawaited(_reportDownload(entry.id, manifest.name));
+    if (entry.id != 'plant-care') {
+      unawaited(_reportDownload(entry.id, manifest.name));
+    }
   }
 
   static const _reportDownloadTimeout = Duration(seconds: 8);

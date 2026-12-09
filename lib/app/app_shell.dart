@@ -28,6 +28,7 @@ import '../features/plugins/installed/errands/errands_page.dart';
 import '../features/plugins/installed/city_planner/city_planner_page.dart';
 import '../features/plugins/installed/file_tree/file_tree_page.dart';
 import '../features/plugins/installed/gallery/gallery_page.dart';
+import '../features/plugins/installed/plant_care/plant_care_page.dart';
 import '../features/plugins/installed/device_health/device_health_page.dart';
 import '../features/plugins/installed/command_dashboard/command_dashboard_page.dart';
 import '../features/plugins/installed/account_overview/account_overview_shell.dart';
@@ -1059,6 +1060,7 @@ class _AppShellState extends State<AppShell> {
     'team-clipboard' => const TeamClipboardPage(),
     'worth-counter' => const WorthCounterPage(),
     'gallery' => const GalleryPage(),
+    'plant-care' => const PlantCarePage(),
     'nfc-tag-editor' => const NfcTagEditorPage(),
     'device-health' => const DeviceHealthPage(),
     'command-dashboard' => const CommandDashboardPage(),

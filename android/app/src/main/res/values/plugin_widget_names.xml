@@ -31,6 +31,7 @@
     <string name="plugin_widget_name_monitor_simulation">Monitor Simulation</string>
     <string name="plugin_widget_name_mood_journal">Mood Journal</string>
     <string name="plugin_widget_name_nfc_tag_editor">NFC Tag Editor</string>
+    <string name="plugin_widget_name_plant_care">Plant Care</string>
     <string name="plugin_widget_name_price_tracker">Price Tracker</string>
     <string name="plugin_widget_name_qr_code_generator">QR Code Generator</string>
     <string name="plugin_widget_name_recipe_book">Recipe Book</string>

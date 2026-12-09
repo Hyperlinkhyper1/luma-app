@@ -28232,5 +28232,163 @@
   "assistantSyncConfirmTitle": "{count, plural, =1{Start syncing this feature?} other{Start syncing {count} features?}}",
   "@assistantSyncConfirmTitle": {"placeholders": {"count": {"type": "int"}}},
   "assistantSyncConfirmBody": "The Assistant wants to turn on syncing for these. Their data will be copied to your other devices.",
-  "assistantSyncConfirmAction": "Start syncing"
+  "assistantSyncConfirmAction": "Start syncing",
+  "pluginNamePlantCare": "Plant Care",
+  "pluginTagGarden": "Garden",
+  "plantCareAddPlant": "Add plant",
+  "plantCarePlants": "Plants",
+  "plantCareDueToday": "Due today",
+  "plantCareOverdue": "Overdue",
+  "plantCareAllCaughtUp": "No plants are due for watering.",
+  "plantCareEmpty": "Add a plant to start tracking its care.",
+  "plantCareWater": "Water",
+  "plantCareNextWatering": "Next watering {date}",
+  "plantCareEstimatedWatering": "Estimated next watering {date}",
+  "plantCareBrowseSpecies": "Browse species",
+  "plantCareSearchSpecies": "Search common or Latin names",
+  "plantCareNoSpecies": "No species match your search.",
+  "plantCareBarcode": "Barcode",
+  "plantCareFindBarcode": "Look up barcode",
+  "plantCareScanCamera": "Scan barcode",
+  "plantCarePhotographLabel": "Photograph tag",
+  "plantCareReadLabelFile": "Choose tag photo",
+  "plantCareLabelReadFailed": "Could not read the tag. Try another photo or search the catalog.",
+  "plantCareCameraFailed": "Could not open the camera.",
+  "plantCareFindManually": "Choose a species to identify this tag.",
+  "plantCareChooseSpecies": "Choose a species",
+  "plantCareNickname": "Nickname",
+  "plantCareAcquiredOn": "Acquired {date}",
+  "plantCareLocation": "Location",
+  "plantCareIndoor": "Indoors",
+  "plantCareOutdoorPot": "Outdoor pot",
+  "plantCareInGround": "In the ground",
+  "plantCarePotSize": "Pot size",
+  "plantCareSmallPot": "Small pot",
+  "plantCareMediumPot": "Medium pot",
+  "plantCareLargePot": "Large pot",
+  "plantCareAddPhoto": "Add plant photo",
+  "plantCareRemovePhoto": "Remove plant photo",
+  "plantCarePhotoSelected": "Plant photo selected",
+  "plantCarePhotoFailed": "Could not open the selected photo.",
+  "plantCareLoadFailed": "Could not load Plant Care.",
+  "plantCareSaveFailed": "Could not save your changes.",
+  "plantCareSchedule": "Watering schedule",
+  "plantCareScheduleSummary": "{days, plural, one{Every day} other{Every {days} days}} · {season} · {location} · {pot}",
+  "plantCareScheduleCalculation": "Base {base} days × location {location} × pot size {pot}. Soil adjustment {adjustment} days.",
+  "plantCareGroundCalculation": "Base {base} days × location {location}. Soil adjustment {adjustment} days.",
+  "plantCareNoPot": "No pot",
+  "plantCareEstimate": "Estimate · check the soil before watering.",
+  "plantCareSummer": "Summer",
+  "plantCareWinter": "Winter",
+  "plantCareRange": "{min}–{max} days",
+  "plantCareCategory": "Category",
+  "plantCareHouseplant": "Houseplant",
+  "plantCareHerb": "Herb",
+  "plantCareVegetable": "Vegetable",
+  "plantCareShrub": "Shrub",
+  "plantCarePerennial": "Perennial",
+  "plantCareSucculent": "Succulent",
+  "plantCareCactus": "Cactus",
+  "plantCareTree": "Tree",
+  "plantCareLight": "Light",
+  "plantCareDirectSun": "Direct sun",
+  "plantCareBrightIndirect": "Bright indirect light",
+  "plantCarePartialShade": "Partial shade",
+  "plantCareShade": "Shade",
+  "plantCareLetTopDry": "Water when the surface of the soil feels dry.",
+  "plantCareKeepEvenlyMoist": "Keep the soil evenly moist and let excess water drain.",
+  "plantCareLetDryBetween": "Let the soil dry between waterings.",
+  "plantCareWaterDeeply": "Water deeply at the base when the root zone starts to dry.",
+  "plantCareSparinglyInWinter": "Let the soil dry between waterings and water sparingly in winter.",
+  "plantCareCheckAfterRain": "Check the soil after rain before watering.",
+  "plantCareTimeline": "Care history",
+  "plantCareNoEvents": "No care recorded yet.",
+  "plantCareLogEvent": "Log care",
+  "plantCareEventType": "Care type",
+  "plantCareWatered": "Watered",
+  "plantCareFertilize": "Fertilise",
+  "plantCareRepot": "Repot",
+  "plantCarePrune": "Prune",
+  "plantCareNote": "Note",
+  "plantCareSoil": "Soil feedback",
+  "plantCareSoilMoist": "Still moist",
+  "plantCareSoilDry": "Dry",
+  "plantCareSoilNone": "No observation",
+  "plantCareSoilCheck": "Soil check",
+  "@plantCareNextWatering": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@plantCareEstimatedWatering": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@plantCareAcquiredOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@plantCareScheduleSummary": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "season": {
+        "type": "String"
+      },
+      "location": {
+        "type": "String"
+      },
+      "pot": {
+        "type": "String"
+      }
+    }
+  },
+  "@plantCareScheduleCalculation": {
+    "placeholders": {
+      "base": {
+        "type": "int"
+      },
+      "location": {
+        "type": "String"
+      },
+      "pot": {
+        "type": "String"
+      },
+      "adjustment": {
+        "type": "String"
+      }
+    }
+  },
+  "@plantCareGroundCalculation": {
+    "placeholders": {
+      "base": {
+        "type": "int"
+      },
+      "location": {
+        "type": "String"
+      },
+      "adjustment": {
+        "type": "String"
+      }
+    }
+  },
+  "@plantCareRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  }
 }

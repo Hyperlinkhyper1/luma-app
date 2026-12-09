@@ -1396,6 +1396,38 @@
           "description": "通过家庭网络中的 DIRIGERA 网关控制宜家智能灯，并保存一键照明预设。"
         }
       }
+    },
+    {
+      "id": "plant-care",
+      "name": "Plant Care",
+      "description": "Identify plants from garden-centre tags and track when they may need watering.",
+      "icon": "yard",
+      "category": "Utility",
+      "tags": [
+        "Utility",
+        "Garden"
+      ],
+      "free": true,
+      "requiresAccount": false,
+      "version": "1.0.0",
+      "i18n": {
+        "nl": {
+          "name": "Plantenverzorging",
+          "description": "Herken planten aan tuincentrumlabels en houd bij wanneer ze mogelijk water nodig hebben."
+        },
+        "fr": {
+          "name": "Entretien des plantes",
+          "description": "Identifiez les plantes grâce à leur étiquette et estimez quand les arroser."
+        },
+        "es": {
+          "name": "Cuidado de plantas",
+          "description": "Identifica plantas por sus etiquetas y calcula cuándo podrían necesitar riego."
+        },
+        "zh": {
+          "name": "植物养护",
+          "description": "通过园艺中心的标签识别植物并估算浇水时间。"
+        }
+      }
     }
   ]
 }

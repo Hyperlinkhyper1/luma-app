@@ -47131,4 +47131,296 @@ class LNl extends L {
 
   @override
   String get assistantSyncConfirmAction => 'Synchroniseren';
+
+  @override
+  String get pluginNamePlantCare => 'Plantenverzorging';
+
+  @override
+  String get pluginTagGarden => 'Tuin';
+
+  @override
+  String get plantCareAddPlant => 'Plant toevoegen';
+
+  @override
+  String get plantCarePlants => 'Planten';
+
+  @override
+  String get plantCareDueToday => 'Vandaag water geven';
+
+  @override
+  String get plantCareOverdue => 'Te laat';
+
+  @override
+  String get plantCareAllCaughtUp => 'Geen planten hoeven nu water.';
+
+  @override
+  String get plantCareEmpty =>
+      'Voeg een plant toe om de verzorging bij te houden.';
+
+  @override
+  String get plantCareWater => 'Water geven';
+
+  @override
+  String plantCareNextWatering(String date) {
+    return 'Volgende gietbeurt op $date';
+  }
+
+  @override
+  String plantCareEstimatedWatering(String date) {
+    return 'Geschatte volgende gietbeurt op $date';
+  }
+
+  @override
+  String get plantCareBrowseSpecies => 'Plantensoorten bekijken';
+
+  @override
+  String get plantCareSearchSpecies => 'Zoek op gewone of Latijnse naam';
+
+  @override
+  String get plantCareNoSpecies => 'Geen plantensoorten gevonden.';
+
+  @override
+  String get plantCareBarcode => 'Barcode';
+
+  @override
+  String get plantCareFindBarcode => 'Barcode opzoeken';
+
+  @override
+  String get plantCareScanCamera => 'Barcode scannen';
+
+  @override
+  String get plantCarePhotographLabel => 'Label fotograferen';
+
+  @override
+  String get plantCareReadLabelFile => 'Labelfoto kiezen';
+
+  @override
+  String get plantCareLabelReadFailed =>
+      'Het label kon niet worden gelezen. Probeer een andere foto of zoek in de catalogus.';
+
+  @override
+  String get plantCareCameraFailed => 'De camera kon niet worden geopend.';
+
+  @override
+  String get plantCareFindManually =>
+      'Kies een plantensoort om dit label te herkennen.';
+
+  @override
+  String get plantCareChooseSpecies => 'Kies een plantensoort';
+
+  @override
+  String get plantCareNickname => 'Bijnaam';
+
+  @override
+  String plantCareAcquiredOn(String date) {
+    return 'In huis sinds $date';
+  }
+
+  @override
+  String get plantCareLocation => 'Standplaats';
+
+  @override
+  String get plantCareIndoor => 'Binnen';
+
+  @override
+  String get plantCareOutdoorPot => 'Buiten in een pot';
+
+  @override
+  String get plantCareInGround => 'In de volle grond';
+
+  @override
+  String get plantCarePotSize => 'Potmaat';
+
+  @override
+  String get plantCareSmallPot => 'Kleine pot';
+
+  @override
+  String get plantCareMediumPot => 'Middelgrote pot';
+
+  @override
+  String get plantCareLargePot => 'Grote pot';
+
+  @override
+  String get plantCareAddPhoto => 'Plantfoto toevoegen';
+
+  @override
+  String get plantCareRemovePhoto => 'Plantfoto verwijderen';
+
+  @override
+  String get plantCarePhotoSelected => 'Plantfoto gekozen';
+
+  @override
+  String get plantCarePhotoFailed => 'De gekozen foto kon niet worden geopend.';
+
+  @override
+  String get plantCareLoadFailed =>
+      'Plantenverzorging kon niet worden geladen.';
+
+  @override
+  String get plantCareSaveFailed =>
+      'Je wijzigingen konden niet worden opgeslagen.';
+
+  @override
+  String get plantCareSchedule => 'Gietschema';
+
+  @override
+  String plantCareScheduleSummary(
+    int days,
+    String season,
+    String location,
+    String pot,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Elke $days dagen',
+      one: 'Elke dag',
+    );
+    return '$_temp0 · $season · $location · $pot';
+  }
+
+  @override
+  String plantCareScheduleCalculation(
+    int base,
+    String location,
+    String pot,
+    String adjustment,
+  ) {
+    return 'Basis $base dagen × standplaats $location × potmaat $pot. Bodemcorrectie $adjustment dagen.';
+  }
+
+  @override
+  String plantCareGroundCalculation(
+    int base,
+    String location,
+    String adjustment,
+  ) {
+    return 'Basis $base dagen × standplaats $location. Bodemcorrectie $adjustment dagen.';
+  }
+
+  @override
+  String get plantCareNoPot => 'Geen pot';
+
+  @override
+  String get plantCareEstimate =>
+      'Schatting · controleer de grond voordat je water geeft.';
+
+  @override
+  String get plantCareSummer => 'Zomer';
+
+  @override
+  String get plantCareWinter => 'Winter';
+
+  @override
+  String plantCareRange(int min, int max) {
+    return '$min–$max dagen';
+  }
+
+  @override
+  String get plantCareCategory => 'Categorie';
+
+  @override
+  String get plantCareHouseplant => 'Kamerplant';
+
+  @override
+  String get plantCareHerb => 'Kruid';
+
+  @override
+  String get plantCareVegetable => 'Groente';
+
+  @override
+  String get plantCareShrub => 'Struik';
+
+  @override
+  String get plantCarePerennial => 'Vaste plant';
+
+  @override
+  String get plantCareSucculent => 'Vetplant';
+
+  @override
+  String get plantCareCactus => 'Cactus';
+
+  @override
+  String get plantCareTree => 'Boom';
+
+  @override
+  String get plantCareLight => 'Licht';
+
+  @override
+  String get plantCareDirectSun => 'Direct zonlicht';
+
+  @override
+  String get plantCareBrightIndirect => 'Helder, indirect licht';
+
+  @override
+  String get plantCarePartialShade => 'Halfschaduw';
+
+  @override
+  String get plantCareShade => 'Schaduw';
+
+  @override
+  String get plantCareLetTopDry =>
+      'Geef water als het grondoppervlak droog aanvoelt.';
+
+  @override
+  String get plantCareKeepEvenlyMoist =>
+      'Houd de grond gelijkmatig vochtig en laat overtollig water weglopen.';
+
+  @override
+  String get plantCareLetDryBetween =>
+      'Laat de grond tussen gietbeurten drogen.';
+
+  @override
+  String get plantCareWaterDeeply =>
+      'Geef ruim water bij de voet als de grond rond de wortels begint te drogen.';
+
+  @override
+  String get plantCareSparinglyInWinter =>
+      'Laat de grond tussen gietbeurten drogen en geef in de winter weinig water.';
+
+  @override
+  String get plantCareCheckAfterRain =>
+      'Controleer na regen de grond voordat je water geeft.';
+
+  @override
+  String get plantCareTimeline => 'Verzorgingsgeschiedenis';
+
+  @override
+  String get plantCareNoEvents => 'Er is nog geen verzorging bijgehouden.';
+
+  @override
+  String get plantCareLogEvent => 'Verzorging vastleggen';
+
+  @override
+  String get plantCareEventType => 'Soort verzorging';
+
+  @override
+  String get plantCareWatered => 'Water gegeven';
+
+  @override
+  String get plantCareFertilize => 'Bemesten';
+
+  @override
+  String get plantCareRepot => 'Verpotten';
+
+  @override
+  String get plantCarePrune => 'Snoeien';
+
+  @override
+  String get plantCareNote => 'Notitie';
+
+  @override
+  String get plantCareSoil => 'Bodemvocht';
+
+  @override
+  String get plantCareSoilMoist => 'Nog vochtig';
+
+  @override
+  String get plantCareSoilDry => 'Droog';
+
+  @override
+  String get plantCareSoilNone => 'Geen waarneming';
+
+  @override
+  String get plantCareSoilCheck => 'Bodemcontrole';
 }

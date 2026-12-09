@@ -40,16 +40,17 @@ void main() {
     final ids = [for (final p in kHomeWidgetPlugins) p.id];
     String res(String id) => id.replaceAll('-', '_');
 
-    test('46 plugins, the Assistant and the picker make 48 launcher widgets', () {
-      expect(ids.toSet(), hasLength(47));
+    test('47 plugins, the Assistant and the picker make 49 launcher widgets', () {
+      expect(ids.toSet(), hasLength(48));
       expect(ids, contains('assistant'));
+      expect(ids, contains('plant-care'));
       final manifest = File(
         'android/app/src/main/AndroidManifest.xml',
       ).readAsStringSync();
       final receivers = RegExp(
         r'<receiver[^>]*?android:name="\.(\w+)"',
       ).allMatches(manifest).map((m) => m.group(1)).toSet();
-      expect(receivers, hasLength(48));
+      expect(receivers, hasLength(49));
       expect(receivers, contains('PluginWidgetProvider'));
     });
 

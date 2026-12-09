@@ -1,0 +1,38 @@
+{
+  "id": "plant-care",
+  "name": "Plant Care",
+  "description": "Identify plants from garden-centre tags and track when they may need watering.",
+  "icon": "yard",
+  "category": "Utility",
+  "tags": [
+    "Utility",
+    "Garden"
+  ],
+  "free": true,
+  "requiresAccount": false,
+  "version": "1.0.0",
+  "details": "Scan a barcode, read a tag photo on your device, or choose a species from the bundled catalog. Save your plants, log care and check estimated watering dates. Plant Care works without an account.",
+  "screenshots": [],
+  "i18n": {
+    "nl": {
+      "name": "Plantenverzorging",
+      "description": "Herken planten aan tuincentrumlabels en houd bij wanneer ze mogelijk water nodig hebben.",
+      "details": "Scan een barcode, lees een labelfoto op je apparaat of kies een plantensoort uit de ingebouwde catalogus. Bewaar je planten, leg de verzorging vast en bekijk de geschatte gietdatums. Plantenverzorging werkt zonder account."
+    },
+    "fr": {
+      "name": "Entretien des plantes",
+      "description": "Identifiez les plantes grâce à leur étiquette et estimez quand les arroser.",
+      "details": "Scannez un code-barres, lisez une photo d’étiquette sur votre appareil ou choisissez une espèce dans le catalogue intégré. Enregistrez vos plantes et les soins apportés, puis consultez les dates d’arrosage estimées. Aucun compte n’est nécessaire."
+    },
+    "es": {
+      "name": "Cuidado de plantas",
+      "description": "Identifica plantas por sus etiquetas y calcula cuándo podrían necesitar riego.",
+      "details": "Escanea un código de barras, lee una foto de la etiqueta en tu dispositivo o elige una especie del catálogo integrado. Guarda tus plantas, registra los cuidados y consulta las fechas estimadas de riego. No necesitas una cuenta."
+    },
+    "zh": {
+      "name": "植物养护",
+      "description": "通过园艺中心的标签识别植物并估算浇水时间。",
+      "details": "扫描条形码，在设备上读取标签照片，或从内置目录选择物种。保存植物、记录养护情况，并查看预计浇水日期。使用植物养护无需账号。"
+    }
+  }
+}

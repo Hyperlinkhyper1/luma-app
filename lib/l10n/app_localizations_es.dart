@@ -47276,4 +47276,293 @@ class LEs extends L {
 
   @override
   String get assistantSyncConfirmAction => 'Sincronizar';
+
+  @override
+  String get pluginNamePlantCare => 'Cuidado de plantas';
+
+  @override
+  String get pluginTagGarden => 'Jardín';
+
+  @override
+  String get plantCareAddPlant => 'Añadir planta';
+
+  @override
+  String get plantCarePlants => 'Plantas';
+
+  @override
+  String get plantCareDueToday => 'Para regar hoy';
+
+  @override
+  String get plantCareOverdue => 'Riego atrasado';
+
+  @override
+  String get plantCareAllCaughtUp => 'Ninguna planta necesita riego ahora.';
+
+  @override
+  String get plantCareEmpty => 'Añade una planta para registrar sus cuidados.';
+
+  @override
+  String get plantCareWater => 'Regar';
+
+  @override
+  String plantCareNextWatering(String date) {
+    return 'Próximo riego el $date';
+  }
+
+  @override
+  String plantCareEstimatedWatering(String date) {
+    return 'Próximo riego estimado el $date';
+  }
+
+  @override
+  String get plantCareBrowseSpecies => 'Explorar especies';
+
+  @override
+  String get plantCareSearchSpecies => 'Busca por nombre común o latino';
+
+  @override
+  String get plantCareNoSpecies =>
+      'No hay especies que coincidan con la búsqueda.';
+
+  @override
+  String get plantCareBarcode => 'Código de barras';
+
+  @override
+  String get plantCareFindBarcode => 'Buscar código de barras';
+
+  @override
+  String get plantCareScanCamera => 'Escanear código de barras';
+
+  @override
+  String get plantCarePhotographLabel => 'Fotografiar etiqueta';
+
+  @override
+  String get plantCareReadLabelFile => 'Elegir foto de etiqueta';
+
+  @override
+  String get plantCareLabelReadFailed =>
+      'No se pudo leer la etiqueta. Prueba con otra foto o busca en el catálogo.';
+
+  @override
+  String get plantCareCameraFailed => 'No se pudo abrir la cámara.';
+
+  @override
+  String get plantCareFindManually =>
+      'Elige una especie para identificar esta etiqueta.';
+
+  @override
+  String get plantCareChooseSpecies => 'Elegir una especie';
+
+  @override
+  String get plantCareNickname => 'Apodo';
+
+  @override
+  String plantCareAcquiredOn(String date) {
+    return 'Adquirida el $date';
+  }
+
+  @override
+  String get plantCareLocation => 'Ubicación';
+
+  @override
+  String get plantCareIndoor => 'Interior';
+
+  @override
+  String get plantCareOutdoorPot => 'Maceta exterior';
+
+  @override
+  String get plantCareInGround => 'En tierra';
+
+  @override
+  String get plantCarePotSize => 'Tamaño de maceta';
+
+  @override
+  String get plantCareSmallPot => 'Maceta pequeña';
+
+  @override
+  String get plantCareMediumPot => 'Maceta mediana';
+
+  @override
+  String get plantCareLargePot => 'Maceta grande';
+
+  @override
+  String get plantCareAddPhoto => 'Añadir foto de la planta';
+
+  @override
+  String get plantCareRemovePhoto => 'Quitar foto de la planta';
+
+  @override
+  String get plantCarePhotoSelected => 'Foto de la planta seleccionada';
+
+  @override
+  String get plantCarePhotoFailed => 'No se pudo abrir la foto seleccionada.';
+
+  @override
+  String get plantCareLoadFailed => 'No se pudo cargar Cuidado de plantas.';
+
+  @override
+  String get plantCareSaveFailed => 'No se pudieron guardar los cambios.';
+
+  @override
+  String get plantCareSchedule => 'Calendario de riego';
+
+  @override
+  String plantCareScheduleSummary(
+    int days,
+    String season,
+    String location,
+    String pot,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Cada $days días',
+      one: 'Cada día',
+    );
+    return '$_temp0 · $season · $location · $pot';
+  }
+
+  @override
+  String plantCareScheduleCalculation(
+    int base,
+    String location,
+    String pot,
+    String adjustment,
+  ) {
+    return 'Base de $base días × ubicación $location × tamaño de maceta $pot. Ajuste por humedad de $adjustment días.';
+  }
+
+  @override
+  String plantCareGroundCalculation(
+    int base,
+    String location,
+    String adjustment,
+  ) {
+    return 'Base de $base días × ubicación $location. Ajuste por humedad de $adjustment días.';
+  }
+
+  @override
+  String get plantCareNoPot => 'Sin maceta';
+
+  @override
+  String get plantCareEstimate =>
+      'Estimación · comprueba la tierra antes de regar.';
+
+  @override
+  String get plantCareSummer => 'Verano';
+
+  @override
+  String get plantCareWinter => 'Invierno';
+
+  @override
+  String plantCareRange(int min, int max) {
+    return '$min–$max días';
+  }
+
+  @override
+  String get plantCareCategory => 'Categoría';
+
+  @override
+  String get plantCareHouseplant => 'Planta de interior';
+
+  @override
+  String get plantCareHerb => 'Hierba aromática';
+
+  @override
+  String get plantCareVegetable => 'Hortaliza';
+
+  @override
+  String get plantCareShrub => 'Arbusto';
+
+  @override
+  String get plantCarePerennial => 'Planta perenne';
+
+  @override
+  String get plantCareSucculent => 'Planta suculenta';
+
+  @override
+  String get plantCareCactus => 'Cactus';
+
+  @override
+  String get plantCareTree => 'Árbol';
+
+  @override
+  String get plantCareLight => 'Luz';
+
+  @override
+  String get plantCareDirectSun => 'Sol directo';
+
+  @override
+  String get plantCareBrightIndirect => 'Luz indirecta intensa';
+
+  @override
+  String get plantCarePartialShade => 'Semisombra';
+
+  @override
+  String get plantCareShade => 'Sombra';
+
+  @override
+  String get plantCareLetTopDry =>
+      'Riega cuando la superficie de la tierra esté seca al tacto.';
+
+  @override
+  String get plantCareKeepEvenlyMoist =>
+      'Mantén la tierra uniformemente húmeda y deja drenar el exceso de agua.';
+
+  @override
+  String get plantCareLetDryBetween => 'Deja secar la tierra entre riegos.';
+
+  @override
+  String get plantCareWaterDeeply =>
+      'Riega a fondo en la base cuando empiece a secarse la zona de las raíces.';
+
+  @override
+  String get plantCareSparinglyInWinter =>
+      'Deja secar la tierra entre riegos y riega poco en invierno.';
+
+  @override
+  String get plantCareCheckAfterRain =>
+      'Después de la lluvia, comprueba la tierra antes de regar.';
+
+  @override
+  String get plantCareTimeline => 'Historial de cuidados';
+
+  @override
+  String get plantCareNoEvents => 'Aún no se han registrado cuidados.';
+
+  @override
+  String get plantCareLogEvent => 'Registrar cuidado';
+
+  @override
+  String get plantCareEventType => 'Tipo de cuidado';
+
+  @override
+  String get plantCareWatered => 'Riego';
+
+  @override
+  String get plantCareFertilize => 'Abonar';
+
+  @override
+  String get plantCareRepot => 'Trasplantar';
+
+  @override
+  String get plantCarePrune => 'Podar';
+
+  @override
+  String get plantCareNote => 'Nota';
+
+  @override
+  String get plantCareSoil => 'Humedad de la tierra';
+
+  @override
+  String get plantCareSoilMoist => 'Aún húmeda';
+
+  @override
+  String get plantCareSoilDry => 'Seca';
+
+  @override
+  String get plantCareSoilNone => 'Sin observación';
+
+  @override
+  String get plantCareSoilCheck => 'Revisión de la tierra';
 }

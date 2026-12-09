@@ -145,6 +145,9 @@ import 'features/plugins/installed/transport_tracker/transport_prefs.dart';
 import 'features/plugins/installed/worth_counter/worth_counter_store.dart';
 import 'features/plugins/installed/gallery/gallery_repository.dart';
 import 'features/plugins/installed/gallery/gallery_scope.dart';
+import 'features/plugins/installed/plant_care/data/plant_care_database.dart';
+import 'features/plugins/installed/plant_care/data/plant_care_repository.dart';
+import 'features/plugins/installed/plant_care/plant_care_scope.dart';
 import 'features/plugins/installed/sftp/share/device_share_repository.dart';
 import 'features/plugins/installed/sftp/share/device_share_scope.dart';
 import 'features/plugins/installed/sftp/share/shared_folder.dart';
@@ -360,6 +363,11 @@ class _LumaAppState extends State<LumaApp> {
   // its own, only a rebuildable cache next to the thumbnails. The scan starts
   // when the page is first opened, not here.
   late final GalleryRepository _galleryRepository = GalleryRepository();
+  late final PlantCareDatabase _plantCareDb = PlantCareDatabase();
+  late final PlantCareRepository _plantCareRepository = PlantCareRepository(
+    _plantCareDb,
+    onStorageChanged: _storageGuard.scheduleRefresh,
+  );
 
   // Device Health reads live hardware/process/update state on demand — every
   // reading is stale the moment it's taken, so there's nothing to persist and
@@ -1001,6 +1009,7 @@ class _LumaAppState extends State<LumaApp> {
     _pluginDb.close();
     _qrCodeDb.close();
     _cardWalletDb.close();
+    _plantCareDb.close();
     _errandsDb.close();
     _chatDb.close();
     _bulletinBoardDb.close();
@@ -1068,7 +1077,10 @@ class _LumaAppState extends State<LumaApp> {
 
   @override
   Widget build(BuildContext context) {
-    final app = _buildApp();
+    final app = PlantCareScope(
+      repository: _plantCareRepository,
+      child: _buildApp(),
+    );
     return MailScope(
       repository: _mailRepository,
       child: ModelViewerScope(repository: _modelViewerRepository, child: app),

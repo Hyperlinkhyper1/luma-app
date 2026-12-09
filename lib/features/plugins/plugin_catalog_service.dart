@@ -157,6 +157,7 @@ class PluginCatalogService {
       'plugins/monitor-simulation/manifest.json';
   static const _modelViewerManifestAsset = 'plugins/model-viewer/manifest.json';
   static const _pluginI18nAsset = 'assets/plugin_i18n.json';
+  static const _plantCareManifestAsset = 'plugins/plant-care/manifest.json';
 
   Future<Map<String, dynamic>>? _i18nCatalog;
 
@@ -176,11 +177,13 @@ class PluginCatalogService {
       await _bundledMonitorSimulation(),
     );
     final modelViewer = PluginCatalogEntry.fromJson(await _bundledModelViewer());
+    final plantCare = PluginCatalogEntry.fromJson(await _bundledPlantCare());
     return [
       _withCatalogI18n(smartHome, pluginI18n),
       _withCatalogI18n(smallGames, pluginI18n),
       _withCatalogI18n(monitorSimulation, pluginI18n),
       _withCatalogI18n(modelViewer, pluginI18n),
+      plantCare,
       ...list
           .map(PluginCatalogEntry.fromJson)
           .map((entry) => _withCatalogI18n(entry, pluginI18n))
@@ -189,7 +192,8 @@ class PluginCatalogService {
                 entry.id != smartHome.id &&
                 entry.id != smallGames.id &&
                 entry.id != monitorSimulation.id &&
-                entry.id != modelViewer.id,
+                entry.id != modelViewer.id &&
+                entry.id != plantCare.id,
           ),
     ];
   }
@@ -200,6 +204,7 @@ class PluginCatalogService {
       'small-games' => await _bundledSmallGames(),
       'monitor-simulation' => await _bundledMonitorSimulation(),
       'model-viewer' => await _bundledModelViewer(),
+      'plant-care' => await _bundledPlantCare(),
       _ => await _getJson('$_rawBase/$pluginId/manifest.json'),
     };
     final manifest = PluginManifest.fromJson(body);
@@ -261,6 +266,10 @@ class PluginCatalogService {
 
   Future<Map<String, dynamic>> _bundledModelViewer() async =>
       jsonDecode(await rootBundle.loadString(_modelViewerManifestAsset))
+          as Map<String, dynamic>;
+
+  Future<Map<String, dynamic>> _bundledPlantCare() async =>
+      jsonDecode(await rootBundle.loadString(_plantCareManifestAsset))
           as Map<String, dynamic>;
 
   /// Resolves a screenshot filename (as listed in a manifest) to the raw

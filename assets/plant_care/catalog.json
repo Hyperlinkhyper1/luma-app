@@ -1,0 +1,5535 @@
+{
+  "species": [
+    {
+      "id": "acer-campestre",
+      "latinName": "Acer campestre",
+      "commonNames": {
+        "en": "Field maple",
+        "nl": "Veldesdoorn",
+        "fr": "Érable champêtre",
+        "es": "Arce campestre",
+        "zh": "田野槭"
+      },
+      "aliases": [
+        "Spaanse aak",
+        "Haagesdoorn"
+      ],
+      "category": "tree",
+      "light": "partialShade",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "acer-palmatum",
+      "latinName": "Acer palmatum",
+      "commonNames": {
+        "en": "Japanese maple",
+        "nl": "Japanse esdoorn",
+        "fr": "Érable du Japon",
+        "es": "Arce japonés",
+        "zh": "鸡爪槭"
+      },
+      "category": "tree",
+      "light": "partialShade",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "achillea-millefolium",
+      "latinName": "Achillea millefolium",
+      "commonNames": {
+        "en": "Common yarrow",
+        "nl": "Duizendblad",
+        "fr": "Achillée millefeuille",
+        "es": "Milenrama",
+        "zh": "欧蓍草"
+      },
+      "category": "perennial",
+      "light": "directSun",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "adiantum-raddianum",
+      "latinName": "Adiantum raddianum",
+      "commonNames": {
+        "en": "Delta maidenhair fern",
+        "nl": "Venushaar",
+        "fr": "Capillaire de Raddi",
+        "es": "Culantrillo de Raddi",
+        "zh": "铁线蕨"
+      },
+      "aliases": [
+        "Adiantum cuneatum"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 2,
+        "max": 5
+      },
+      "winter": {
+        "min": 4,
+        "max": 9
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "aeonium-arboreum",
+      "latinName": "Aeonium arboreum",
+      "commonNames": {
+        "en": "Tree aeonium",
+        "nl": "Boomaeonium",
+        "fr": "Aéonium en arbre",
+        "es": "Aeonio arbóreo",
+        "zh": "莲花掌"
+      },
+      "category": "succulent",
+      "light": "directSun",
+      "summer": {
+        "min": 13,
+        "max": 26
+      },
+      "winter": {
+        "min": 7,
+        "max": 16
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "agave-americana",
+      "latinName": "Agave americana",
+      "commonNames": {
+        "en": "Century plant",
+        "nl": "Amerikaanse agave",
+        "fr": "Agave américain",
+        "es": "Maguey americano",
+        "zh": "龙舌兰"
+      },
+      "category": "succulent",
+      "light": "directSun",
+      "summer": {
+        "min": 9,
+        "max": 18
+      },
+      "winter": {
+        "min": 18,
+        "max": 36
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "aglaonema-commutatum",
+      "latinName": "Aglaonema commutatum",
+      "commonNames": {
+        "en": "Chinese evergreen",
+        "nl": "Chinese aglaonema",
+        "fr": "Aglaonéma changeant",
+        "es": "Aglaonema de Filipinas",
+        "zh": "粗肋草"
+      },
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "alchemilla-mollis",
+      "latinName": "Alchemilla mollis",
+      "commonNames": {
+        "en": "Lady’s mantle",
+        "nl": "Vrouwenmantel",
+        "fr": "Alchémille molle",
+        "es": "Pie de león",
+        "zh": "软毛斗篷草"
+      },
+      "category": "perennial",
+      "light": "partialShade",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "allium-ampeloprasum",
+      "latinName": "Allium ampeloprasum",
+      "commonNames": {
+        "en": "Leek",
+        "nl": "Prei",
+        "fr": "Poireau",
+        "es": "Puerro",
+        "zh": "韭葱"
+      },
+      "aliases": [
+        "Allium porrum",
+        "Elephant garlic"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "allium-cepa",
+      "latinName": "Allium cepa",
+      "commonNames": {
+        "en": "Onion",
+        "nl": "Ui",
+        "fr": "Oignon",
+        "es": "Cebolla",
+        "zh": "洋葱"
+      },
+      "aliases": [
+        "Shallot",
+        "Sjalot",
+        "Échalote"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "allium-fistulosum",
+      "latinName": "Allium fistulosum",
+      "commonNames": {
+        "en": "Welsh onion",
+        "nl": "Bosui",
+        "fr": "Ciboule",
+        "es": "Cebolleta",
+        "zh": "葱"
+      },
+      "aliases": [
+        "Spring onion",
+        "Bunching onion",
+        "Stengelui"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 2,
+        "max": 6
+      },
+      "winter": {
+        "min": 6,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "allium-sativum",
+      "latinName": "Allium sativum",
+      "commonNames": {
+        "en": "Garlic",
+        "nl": "Knoflook",
+        "fr": "Ail",
+        "es": "Ajo",
+        "zh": "大蒜"
+      },
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "allium-schoenoprasum",
+      "latinName": "Allium schoenoprasum",
+      "commonNames": {
+        "en": "Chives",
+        "nl": "Bieslook",
+        "fr": "Ciboulette",
+        "es": "Cebollino",
+        "zh": "细香葱"
+      },
+      "category": "herb",
+      "light": "directSun",
+      "summer": {
+        "min": 2,
+        "max": 6
+      },
+      "winter": {
+        "min": 6,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "allium-tuberosum",
+      "latinName": "Allium tuberosum",
+      "commonNames": {
+        "en": "Garlic chives",
+        "nl": "Knoflookbieslook",
+        "fr": "Ciboulette chinoise",
+        "es": "Cebollino chino",
+        "zh": "韭菜"
+      },
+      "category": "herb",
+      "light": "directSun",
+      "summer": {
+        "min": 2,
+        "max": 6
+      },
+      "winter": {
+        "min": 6,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "alocasia-micholitziana",
+      "latinName": "Alocasia micholitziana",
+      "commonNames": {
+        "en": "Green velvet alocasia",
+        "nl": "Groene fluweelalocasia",
+        "fr": "Alocasia velours vert",
+        "es": "Alocasia de terciopelo verde",
+        "zh": "绿绒海芋"
+      },
+      "aliases": [
+        "Alocasia Frydek"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "alocasia-zebrina",
+      "latinName": "Alocasia zebrina",
+      "commonNames": {
+        "en": "Zebra elephant ear",
+        "nl": "Zebra-olifantsoor",
+        "fr": "Alocasia zébré",
+        "es": "Alocasia cebra",
+        "zh": "斑马海芋"
+      },
+      "aliases": [
+        "Alocasia zebra"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "aloe-arborescens",
+      "latinName": "Aloe arborescens",
+      "commonNames": {
+        "en": "Torch aloe",
+        "nl": "Boomaloë",
+        "fr": "Aloès arborescent",
+        "es": "Aloe candelabro",
+        "zh": "木立芦荟"
+      },
+      "aliases": [
+        "Candelabra aloe"
+      ],
+      "category": "succulent",
+      "light": "directSun",
+      "summer": {
+        "min": 9,
+        "max": 18
+      },
+      "winter": {
+        "min": 18,
+        "max": 36
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "aloe-vera",
+      "latinName": "Aloe vera",
+      "commonNames": {
+        "en": "Aloe vera",
+        "nl": "Aloë vera",
+        "fr": "Aloès vera",
+        "es": "Sábila",
+        "zh": "库拉索芦荟"
+      },
+      "aliases": [
+        "Aloe barbadensis",
+        "Aloès des Barbades",
+        "芦荟"
+      ],
+      "category": "succulent",
+      "light": "directSun",
+      "summer": {
+        "min": 9,
+        "max": 18
+      },
+      "winter": {
+        "min": 18,
+        "max": 36
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "aloysia-citrodora",
+      "latinName": "Aloysia citrodora",
+      "commonNames": {
+        "en": "Lemon verbena",
+        "nl": "Citroenverbena",
+        "fr": "Verveine citronnelle",
+        "es": "Hierba luisa",
+        "zh": "柠檬马鞭草"
+      },
+      "aliases": [
+        "Lippia citriodora",
+        "Aloysia triphylla",
+        "Lippia triphylla"
+      ],
+      "category": "herb",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "amelanchier-lamarckii",
+      "latinName": "Amelanchier lamarckii",
+      "commonNames": {
+        "en": "Juneberry",
+        "nl": "Krentenboompje",
+        "fr": "Amélanchier de Lamarck",
+        "es": "Guillomo de Lamarck",
+        "zh": "拉马克唐棣"
+      },
+      "aliases": [
+        "Snowy mespilus",
+        "Serviceberry"
+      ],
+      "category": "tree",
+      "light": "partialShade",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "anethum-graveolens",
+      "latinName": "Anethum graveolens",
+      "commonNames": {
+        "en": "Dill",
+        "nl": "Dille",
+        "fr": "Aneth",
+        "es": "Eneldo",
+        "zh": "莳萝"
+      },
+      "category": "herb",
+      "light": "directSun",
+      "summer": {
+        "min": 2,
+        "max": 6
+      },
+      "winter": {
+        "min": 6,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "anthurium-andraeanum",
+      "latinName": "Anthurium andraeanum",
+      "commonNames": {
+        "en": "Flamingo flower",
+        "nl": "Flamingoplant",
+        "fr": "Langue de feu",
+        "es": "Anturio",
+        "zh": "红掌"
+      },
+      "aliases": [
+        "Flamingo lily"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "apium-graveolens",
+      "latinName": "Apium graveolens",
+      "commonNames": {
+        "en": "Celery",
+        "nl": "Bleekselderij",
+        "fr": "Céleri branche",
+        "es": "Apio",
+        "zh": "芹菜"
+      },
+      "aliases": [
+        "Celeriac",
+        "Knolselderij",
+        "Céleri-rave",
+        "Apionabo"
+      ],
+      "category": "vegetable",
+      "light": "partialShade",
+      "summer": {
+        "min": 1,
+        "max": 4
+      },
+      "winter": {
+        "min": 4,
+        "max": 9
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "aquilegia-vulgaris",
+      "latinName": "Aquilegia vulgaris",
+      "commonNames": {
+        "en": "Common columbine",
+        "nl": "Wilde akelei",
+        "fr": "Ancolie commune",
+        "es": "Aguileña común",
+        "zh": "欧洲耧斗菜"
+      },
+      "category": "perennial",
+      "light": "partialShade",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "artemisia-dracunculus",
+      "latinName": "Artemisia dracunculus",
+      "commonNames": {
+        "en": "Tarragon",
+        "nl": "Dragon",
+        "fr": "Estragon",
+        "es": "Estragón",
+        "zh": "龙蒿"
+      },
+      "aliases": [
+        "French tarragon",
+        "Russian tarragon"
+      ],
+      "category": "herb",
+      "light": "directSun",
+      "summer": {
+        "min": 5,
+        "max": 12
+      },
+      "winter": {
+        "min": 12,
+        "max": 24
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "asparagus-officinalis",
+      "latinName": "Asparagus officinalis",
+      "commonNames": {
+        "en": "Asparagus",
+        "nl": "Asperge",
+        "fr": "Asperge officinale",
+        "es": "Espárrago",
+        "zh": "芦笋"
+      },
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "aspidistra-elatior",
+      "latinName": "Aspidistra elatior",
+      "commonNames": {
+        "en": "Cast-iron plant",
+        "nl": "Kwartjesplant",
+        "fr": "Aspidistra élevée",
+        "es": "Aspidistra",
+        "zh": "蜘蛛抱蛋"
+      },
+      "aliases": [
+        "Slagersplant"
+      ],
+      "category": "houseplant",
+      "light": "shade",
+      "summer": {
+        "min": 7,
+        "max": 14
+      },
+      "winter": {
+        "min": 12,
+        "max": 24
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "asplenium-nidus",
+      "latinName": "Asplenium nidus",
+      "commonNames": {
+        "en": "Bird’s-nest fern",
+        "nl": "Nestvaren",
+        "fr": "Fougère nid-d’oiseau",
+        "es": "Helecho nido de ave",
+        "zh": "鸟巢蕨"
+      },
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "astilbe-chinensis",
+      "latinName": "Astilbe chinensis",
+      "commonNames": {
+        "en": "Chinese astilbe",
+        "nl": "Chinese prachtspirea",
+        "fr": "Astilbe de Chine",
+        "es": "Astilbe chino",
+        "zh": "落新妇"
+      },
+      "category": "perennial",
+      "light": "partialShade",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "athyrium-filix-femina",
+      "latinName": "Athyrium filix-femina",
+      "commonNames": {
+        "en": "Lady fern",
+        "nl": "Wijfjesvaren",
+        "fr": "Fougère femelle",
+        "es": "Helecho hembra",
+        "zh": "蹄盖蕨"
+      },
+      "category": "perennial",
+      "light": "shade",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "beaucarnea-recurvata",
+      "latinName": "Beaucarnea recurvata",
+      "commonNames": {
+        "en": "Ponytail palm",
+        "nl": "Olifantspoot",
+        "fr": "Pied d’éléphant",
+        "es": "Pata de elefante",
+        "zh": "酒瓶兰"
+      },
+      "aliases": [
+        "Nolina recurvata"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 12,
+        "max": 24
+      },
+      "winter": {
+        "min": 21,
+        "max": 42
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "bergenia-cordifolia",
+      "latinName": "Bergenia cordifolia",
+      "commonNames": {
+        "en": "Heartleaf bergenia",
+        "nl": "Schoenlappersplant",
+        "fr": "Bergénia à feuilles cordées",
+        "es": "Bergenia de hoja acorazonada",
+        "zh": "心叶岩白菜"
+      },
+      "aliases": [
+        "Bergenia crassifolia",
+        "Elephant ears"
+      ],
+      "category": "perennial",
+      "light": "partialShade",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "beta-vulgaris",
+      "latinName": "Beta vulgaris",
+      "commonNames": {
+        "en": "Beetroot",
+        "nl": "Rode biet",
+        "fr": "Betterave",
+        "es": "Remolacha",
+        "zh": "根甜菜"
+      },
+      "aliases": [
+        "Swiss chard",
+        "Chard",
+        "Snijbiet",
+        "Blette",
+        "Acelga",
+        "牛皮菜"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "betula-pendula",
+      "latinName": "Betula pendula",
+      "commonNames": {
+        "en": "Silver birch",
+        "nl": "Ruwe berk",
+        "fr": "Bouleau verruqueux",
+        "es": "Abedul común",
+        "zh": "垂枝桦"
+      },
+      "category": "tree",
+      "light": "directSun",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "brassica-oleracea",
+      "latinName": "Brassica oleracea",
+      "commonNames": {
+        "en": "Cabbage",
+        "nl": "Kool",
+        "fr": "Chou potager",
+        "es": "Col",
+        "zh": "甘蓝"
+      },
+      "aliases": [
+        "Broccoli",
+        "Cauliflower",
+        "Kale",
+        "Brussels sprouts",
+        "Kohlrabi",
+        "Savoy cabbage",
+        "White cabbage",
+        "Red cabbage",
+        "Bloemkool",
+        "Boerenkool",
+        "Spruitjes",
+        "Koolrabi",
+        "Rode kool",
+        "Chou-fleur",
+        "Coliflor",
+        "西兰花"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 2,
+        "max": 5
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "brassica-rapa",
+      "latinName": "Brassica rapa",
+      "commonNames": {
+        "en": "Turnip",
+        "nl": "Raap",
+        "fr": "Navet",
+        "es": "Nabo",
+        "zh": "芜菁"
+      },
+      "aliases": [
+        "Pak choi",
+        "Bok choy",
+        "Napa cabbage",
+        "Tatsoi",
+        "Paksoi",
+        "Chinese kool",
+        "小白菜",
+        "大白菜"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 2,
+        "max": 6
+      },
+      "winter": {
+        "min": 6,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "brunnera-macrophylla",
+      "latinName": "Brunnera macrophylla",
+      "commonNames": {
+        "en": "Siberian bugloss",
+        "nl": "Kaukasisch vergeet-mij-nietje",
+        "fr": "Brunnéra à grandes feuilles",
+        "es": "Nomeolvides siberiano",
+        "zh": "大叶布鲁纳"
+      },
+      "aliases": [
+        "Heartleaf brunnera"
+      ],
+      "category": "perennial",
+      "light": "partialShade",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "buddleja-davidii",
+      "latinName": "Buddleja davidii",
+      "commonNames": {
+        "en": "Butterfly bush",
+        "nl": "Vlinderstruik",
+        "fr": "Arbre aux papillons",
+        "es": "Arbusto de las mariposas",
+        "zh": "大叶醉鱼草"
+      },
+      "aliases": [
+        "Buddleia davidii"
+      ],
+      "category": "shrub",
+      "light": "directSun",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "buxus-sempervirens",
+      "latinName": "Buxus sempervirens",
+      "commonNames": {
+        "en": "Common box",
+        "nl": "Buxus",
+        "fr": "Buis commun",
+        "es": "Boj común",
+        "zh": "欧洲黄杨"
+      },
+      "aliases": [
+        "Boxwood",
+        "Palmboompje"
+      ],
+      "category": "shrub",
+      "light": "partialShade",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "callisia-repens",
+      "latinName": "Callisia repens",
+      "commonNames": {
+        "en": "Turtle vine",
+        "nl": "Schildpadplant",
+        "fr": "Callisie rampante",
+        "es": "Calisia rastrera",
+        "zh": "匍匐锦竹草"
+      },
+      "aliases": [
+        "Creeping inch plant"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "camellia-japonica",
+      "latinName": "Camellia japonica",
+      "commonNames": {
+        "en": "Japanese camellia",
+        "nl": "Japanse camelia",
+        "fr": "Camélia du Japon",
+        "es": "Camelia japonesa",
+        "zh": "山茶"
+      },
+      "aliases": [
+        "Common camellia"
+      ],
+      "category": "shrub",
+      "light": "partialShade",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "camellia-sasanqua",
+      "latinName": "Camellia sasanqua",
+      "commonNames": {
+        "en": "Sasanqua camellia",
+        "nl": "Herfstcamelia",
+        "fr": "Camélia d’automne",
+        "es": "Camelia de otoño",
+        "zh": "茶梅"
+      },
+      "category": "shrub",
+      "light": "partialShade",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "campanula-persicifolia",
+      "latinName": "Campanula persicifolia",
+      "commonNames": {
+        "en": "Peach-leaved bellflower",
+        "nl": "Perzikbladklokje",
+        "fr": "Campanule à feuilles de pêcher",
+        "es": "Campánula de hoja de melocotonero",
+        "zh": "桃叶风铃草"
+      },
+      "category": "perennial",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "campanula-portenschlagiana",
+      "latinName": "Campanula portenschlagiana",
+      "commonNames": {
+        "en": "Dalmatian bellflower",
+        "nl": "Dalmatiëklokje",
+        "fr": "Campanule des murailles",
+        "es": "Campánula dálmata",
+        "zh": "匍匐风铃草"
+      },
+      "category": "perennial",
+      "light": "partialShade",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "capsicum-annuum",
+      "latinName": "Capsicum annuum",
+      "commonNames": {
+        "en": "Bell pepper",
+        "nl": "Paprika",
+        "fr": "Poivron",
+        "es": "Pimiento",
+        "zh": "甜椒"
+      },
+      "aliases": [
+        "Sweet pepper",
+        "Jalapeño",
+        "Cayenne pepper"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 2,
+        "max": 5
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "capsicum-chinense",
+      "latinName": "Capsicum chinense",
+      "commonNames": {
+        "en": "Habanero pepper",
+        "nl": "Habaneropeper",
+        "fr": "Piment habanero",
+        "es": "Chile habanero",
+        "zh": "哈瓦那辣椒"
+      },
+      "aliases": [
+        "Scotch bonnet"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 2,
+        "max": 5
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "cercis-siliquastrum",
+      "latinName": "Cercis siliquastrum",
+      "commonNames": {
+        "en": "Judas tree",
+        "nl": "Judasboom",
+        "fr": "Arbre de Judée",
+        "es": "Árbol de Judas",
+        "zh": "欧洲紫荆"
+      },
+      "category": "tree",
+      "light": "directSun",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "ceropegia-woodii",
+      "latinName": "Ceropegia woodii",
+      "commonNames": {
+        "en": "String of hearts",
+        "nl": "Chinees lantaarnplantje",
+        "fr": "Chaîne des cœurs",
+        "es": "Collar de corazones",
+        "zh": "爱之蔓"
+      },
+      "aliases": [
+        "Ceropegia linearis subsp. woodii",
+        "Rosary vine"
+      ],
+      "category": "succulent",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 9,
+        "max": 18
+      },
+      "winter": {
+        "min": 18,
+        "max": 36
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "chamaedorea-elegans",
+      "latinName": "Chamaedorea elegans",
+      "commonNames": {
+        "en": "Parlor palm",
+        "nl": "Mexicaanse dwergpalm",
+        "fr": "Palmier nain du Mexique",
+        "es": "Palmera de salón",
+        "zh": "袖珍椰子"
+      },
+      "aliases": [
+        "Parlour palm"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "chlorophytum-comosum",
+      "latinName": "Chlorophytum comosum",
+      "commonNames": {
+        "en": "Spider plant",
+        "nl": "Graslelie",
+        "fr": "Plante araignée",
+        "es": "Cinta",
+        "zh": "吊兰"
+      },
+      "aliases": [
+        "Vliegende Hollander",
+        "Malamadre"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "chrysalidocarpus-lutescens",
+      "latinName": "Chrysalidocarpus lutescens",
+      "commonNames": {
+        "en": "Areca palm",
+        "nl": "Goudpalm",
+        "fr": "Palmier d’Arec",
+        "es": "Palmera areca",
+        "zh": "散尾葵"
+      },
+      "aliases": [
+        "Dypsis lutescens",
+        "Butterfly palm"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "citrus-limon",
+      "latinName": "Citrus limon",
+      "commonNames": {
+        "en": "Lemon tree",
+        "nl": "Citroenboom",
+        "fr": "Citronnier",
+        "es": "Limonero",
+        "zh": "柠檬树"
+      },
+      "aliases": [
+        "Citrus × limon"
+      ],
+      "category": "tree",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "citrus-reticulata",
+      "latinName": "Citrus reticulata",
+      "commonNames": {
+        "en": "Mandarin tree",
+        "nl": "Mandarijnboom",
+        "fr": "Mandarinier",
+        "es": "Mandarino",
+        "zh": "橘树"
+      },
+      "aliases": [
+        "Mandarin orange"
+      ],
+      "category": "tree",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "clivia-miniata",
+      "latinName": "Clivia miniata",
+      "commonNames": {
+        "en": "Bush lily",
+        "nl": "Clivia",
+        "fr": "Clivie vermillon",
+        "es": "Clivia naranja",
+        "zh": "君子兰"
+      },
+      "aliases": [
+        "Kaffir lily"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "coriandrum-sativum",
+      "latinName": "Coriandrum sativum",
+      "commonNames": {
+        "en": "Coriander",
+        "nl": "Koriander",
+        "fr": "Coriandre",
+        "es": "Cilantro",
+        "zh": "芫荽"
+      },
+      "aliases": [
+        "香菜"
+      ],
+      "category": "herb",
+      "light": "directSun",
+      "summer": {
+        "min": 2,
+        "max": 6
+      },
+      "winter": {
+        "min": 6,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "crassula-ovata",
+      "latinName": "Crassula ovata",
+      "commonNames": {
+        "en": "Jade plant",
+        "nl": "Geldboom",
+        "fr": "Arbre de jade",
+        "es": "Árbol de jade",
+        "zh": "玉树"
+      },
+      "aliases": [
+        "Crassula argentea",
+        "Crassula portulacea"
+      ],
+      "category": "succulent",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 9,
+        "max": 18
+      },
+      "winter": {
+        "min": 18,
+        "max": 36
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "ctenanthe-burle-marxii",
+      "latinName": "Ctenanthe burle-marxii",
+      "commonNames": {
+        "en": "Fishbone prayer plant",
+        "nl": "Visgraat-calathea",
+        "fr": "Cténanthe de Burle-Marx",
+        "es": "Ctenanthe espina de pez",
+        "zh": "鱼骨竹芋"
+      },
+      "aliases": [
+        "Calathea burle-marxii"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "cucumis-melo",
+      "latinName": "Cucumis melo",
+      "commonNames": {
+        "en": "Melon",
+        "nl": "Meloen",
+        "fr": "Melon",
+        "es": "Melón",
+        "zh": "甜瓜"
+      },
+      "aliases": [
+        "Muskmelon",
+        "Cantaloupe"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 2,
+        "max": 5
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "cucumis-sativus",
+      "latinName": "Cucumis sativus",
+      "commonNames": {
+        "en": "Cucumber",
+        "nl": "Komkommer",
+        "fr": "Concombre",
+        "es": "Pepino",
+        "zh": "黄瓜"
+      },
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 1,
+        "max": 4
+      },
+      "winter": {
+        "min": 4,
+        "max": 9
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "cucurbita-maxima",
+      "latinName": "Cucurbita maxima",
+      "commonNames": {
+        "en": "Winter squash",
+        "nl": "Reuzenpompoen",
+        "fr": "Potiron",
+        "es": "Zapallo",
+        "zh": "南瓜"
+      },
+      "aliases": [
+        "Giant pumpkin",
+        "Hokkaido pumpkin"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "cucurbita-moschata",
+      "latinName": "Cucurbita moschata",
+      "commonNames": {
+        "en": "Butternut squash",
+        "nl": "Flespompoen",
+        "fr": "Courge musquée",
+        "es": "Calabaza moscada",
+        "zh": "笋瓜"
+      },
+      "aliases": [
+        "Butternut"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "cucurbita-pepo",
+      "latinName": "Cucurbita pepo",
+      "commonNames": {
+        "en": "Zucchini",
+        "nl": "Courgette",
+        "fr": "Courgette",
+        "es": "Calabacín",
+        "zh": "西葫芦"
+      },
+      "aliases": [
+        "Summer squash"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 2,
+        "max": 5
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "curio-rowleyanus",
+      "latinName": "Curio rowleyanus",
+      "commonNames": {
+        "en": "String of pearls",
+        "nl": "Erwtenplant",
+        "fr": "Séneçon de Rowley",
+        "es": "Collar de perlas",
+        "zh": "佛珠吊兰"
+      },
+      "aliases": [
+        "Senecio rowleyanus",
+        "String of beads"
+      ],
+      "category": "succulent",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 9,
+        "max": 18
+      },
+      "winter": {
+        "min": 18,
+        "max": 36
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "cyclamen-persicum",
+      "latinName": "Cyclamen persicum",
+      "commonNames": {
+        "en": "Florist’s cyclamen",
+        "nl": "Kamercyclaam",
+        "fr": "Cyclamen de Perse",
+        "es": "Ciclamen de Persia",
+        "zh": "仙客来"
+      },
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 12,
+        "max": 24
+      },
+      "winter": {
+        "min": 5,
+        "max": 10
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "cymbopogon-citratus",
+      "latinName": "Cymbopogon citratus",
+      "commonNames": {
+        "en": "Lemongrass",
+        "nl": "Citroengras",
+        "fr": "Citronnelle",
+        "es": "Hierba limón",
+        "zh": "柠檬草"
+      },
+      "aliases": [
+        "Sereh"
+      ],
+      "category": "herb",
+      "light": "directSun",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "daucus-carota",
+      "latinName": "Daucus carota",
+      "commonNames": {
+        "en": "Carrot",
+        "nl": "Wortel",
+        "fr": "Carotte",
+        "es": "Zanahoria",
+        "zh": "胡萝卜"
+      },
+      "aliases": [
+        "Daucus carota subsp. sativus",
+        "Peen"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "dendrobium-nobile",
+      "latinName": "Dendrobium nobile",
+      "commonNames": {
+        "en": "Noble dendrobium",
+        "nl": "Edele dendrobium",
+        "fr": "Dendrobium noble",
+        "es": "Dendrobio noble",
+        "zh": "金钗石斛"
+      },
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "dianthus-barbatus",
+      "latinName": "Dianthus barbatus",
+      "commonNames": {
+        "en": "Sweet William",
+        "nl": "Duizendschoon",
+        "fr": "Œillet de poète",
+        "es": "Clavel del poeta",
+        "zh": "须苞石竹"
+      },
+      "category": "perennial",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "dieffenbachia-seguine",
+      "latinName": "Dieffenbachia seguine",
+      "commonNames": {
+        "en": "Dumb cane",
+        "nl": "Dieffenbachia",
+        "fr": "Canne des muets",
+        "es": "Diefembaquia",
+        "zh": "黛粉叶"
+      },
+      "aliases": [
+        "Dieffenbachia maculata",
+        "Dieffenbachia picta"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "digitalis-purpurea",
+      "latinName": "Digitalis purpurea",
+      "commonNames": {
+        "en": "Common foxglove",
+        "nl": "Vingerhoedskruid",
+        "fr": "Digitale pourpre",
+        "es": "Dedalera",
+        "zh": "毛地黄"
+      },
+      "aliases": [
+        "Purple foxglove"
+      ],
+      "category": "perennial",
+      "light": "partialShade",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "disocactus-anguliger",
+      "latinName": "Disocactus anguliger",
+      "commonNames": {
+        "en": "Fishbone cactus",
+        "nl": "Zaagcactus",
+        "fr": "Cactus zigzag",
+        "es": "Cactus espina de pescado",
+        "zh": "鱼骨令箭"
+      },
+      "aliases": [
+        "Epiphyllum anguliger",
+        "Ric rac cactus"
+      ],
+      "category": "cactus",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 17
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "dracaena-fragrans",
+      "latinName": "Dracaena fragrans",
+      "commonNames": {
+        "en": "Corn plant",
+        "nl": "Geurige drakenboom",
+        "fr": "Dragonnier parfumé",
+        "es": "Tronco de Brasil",
+        "zh": "香龙血树"
+      },
+      "aliases": [
+        "Dracaena deremensis",
+        "Palo de agua"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 7,
+        "max": 14
+      },
+      "winter": {
+        "min": 12,
+        "max": 24
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "dracaena-reflexa",
+      "latinName": "Dracaena reflexa",
+      "commonNames": {
+        "en": "Song of India",
+        "nl": "Drakenboom Song of India",
+        "fr": "Dragonnier réfléchi",
+        "es": "Pleomele",
+        "zh": "百合竹"
+      },
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false,
+      "aliases": [
+        "Dracaena marginata",
+        "Dracaena reflexa var. angustifolia",
+        "Madagascar dragon tree",
+        "Smalbladige drakenboom"
+      ]
+    },
+    {
+      "id": "dracaena-trifasciata",
+      "latinName": "Dracaena trifasciata",
+      "commonNames": {
+        "en": "Snake plant",
+        "nl": "Vrouwentong",
+        "fr": "Langue de belle-mère",
+        "es": "Lengua de suegra",
+        "zh": "虎尾兰"
+      },
+      "aliases": [
+        "Sansevieria trifasciata",
+        "Sanseveria",
+        "Sansevieria",
+        "Saint George’s sword"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 12,
+        "max": 24
+      },
+      "winter": {
+        "min": 21,
+        "max": 42
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "dryopteris-filix-mas",
+      "latinName": "Dryopteris filix-mas",
+      "commonNames": {
+        "en": "Male fern",
+        "nl": "Mannetjesvaren",
+        "fr": "Fougère mâle",
+        "es": "Helecho macho",
+        "zh": "鳞毛蕨"
+      },
+      "category": "perennial",
+      "light": "shade",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "echeveria-agavoides",
+      "latinName": "Echeveria agavoides",
+      "commonNames": {
+        "en": "Molded wax agave",
+        "nl": "Agave-echeveria",
+        "fr": "Échéveria faux-agave",
+        "es": "Echeveria agavoide",
+        "zh": "东云"
+      },
+      "aliases": [
+        "Lipstick echeveria"
+      ],
+      "category": "succulent",
+      "light": "directSun",
+      "summer": {
+        "min": 9,
+        "max": 18
+      },
+      "winter": {
+        "min": 18,
+        "max": 36
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "echeveria-elegans",
+      "latinName": "Echeveria elegans",
+      "commonNames": {
+        "en": "Mexican snowball",
+        "nl": "Mexicaanse echeveria",
+        "fr": "Échéveria élégante",
+        "es": "Rosa de alabastro",
+        "zh": "月影"
+      },
+      "category": "succulent",
+      "light": "directSun",
+      "summer": {
+        "min": 9,
+        "max": 18
+      },
+      "winter": {
+        "min": 18,
+        "max": 36
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "echinacea-purpurea",
+      "latinName": "Echinacea purpurea",
+      "commonNames": {
+        "en": "Purple coneflower",
+        "nl": "Rode zonnehoed",
+        "fr": "Échinacée pourpre",
+        "es": "Equinácea púrpura",
+        "zh": "紫锥菊"
+      },
+      "category": "perennial",
+      "light": "directSun",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "echinopsis-oxygona",
+      "latinName": "Echinopsis oxygona",
+      "commonNames": {
+        "en": "Easter lily cactus",
+        "nl": "Zee-egelcactus",
+        "fr": "Cactus oursin",
+        "es": "Cactus erizo",
+        "zh": "短毛丸"
+      },
+      "aliases": [
+        "Echinopsis multiplex"
+      ],
+      "category": "cactus",
+      "light": "directSun",
+      "summer": {
+        "min": 12,
+        "max": 24
+      },
+      "winter": {
+        "min": 25,
+        "max": 50
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "epipremnum-aureum",
+      "latinName": "Epipremnum aureum",
+      "commonNames": {
+        "en": "Golden pothos",
+        "nl": "Drakenklimop",
+        "fr": "Pothos doré",
+        "es": "Poto dorado",
+        "zh": "绿萝"
+      },
+      "aliases": [
+        "Pothos",
+        "Devil’s ivy",
+        "Scindapsus aureus"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "eriocapitella-hupehensis",
+      "latinName": "Eriocapitella hupehensis",
+      "commonNames": {
+        "en": "Japanese anemone",
+        "nl": "Herfstanemoon",
+        "fr": "Anémone du Japon",
+        "es": "Anémona del Japón",
+        "zh": "秋牡丹"
+      },
+      "aliases": [
+        "Anemone hupehensis"
+      ],
+      "category": "perennial",
+      "light": "partialShade",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "eruca-vesicaria",
+      "latinName": "Eruca vesicaria",
+      "commonNames": {
+        "en": "Arugula",
+        "nl": "Rucola",
+        "fr": "Roquette",
+        "es": "Rúcula",
+        "zh": "芝麻菜"
+      },
+      "aliases": [
+        "Rocket",
+        "Eruca sativa"
+      ],
+      "category": "vegetable",
+      "light": "partialShade",
+      "summer": {
+        "min": 1,
+        "max": 4
+      },
+      "winter": {
+        "min": 4,
+        "max": 9
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "ficus-benjamina",
+      "latinName": "Ficus benjamina",
+      "commonNames": {
+        "en": "Weeping fig",
+        "nl": "Treurvijg",
+        "fr": "Figuier pleureur",
+        "es": "Ficus llorón",
+        "zh": "垂叶榕"
+      },
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "ficus-carica",
+      "latinName": "Ficus carica",
+      "commonNames": {
+        "en": "Common fig",
+        "nl": "Vijgenboom",
+        "fr": "Figuier commun",
+        "es": "Higuera común",
+        "zh": "无花果"
+      },
+      "aliases": [
+        "Edible fig"
+      ],
+      "category": "tree",
+      "light": "directSun",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "ficus-elastica",
+      "latinName": "Ficus elastica",
+      "commonNames": {
+        "en": "Rubber plant",
+        "nl": "Rubberplant",
+        "fr": "Caoutchouc",
+        "es": "Gomero",
+        "zh": "橡皮树"
+      },
+      "aliases": [
+        "Rubber fig",
+        "Ficus robusta"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "ficus-lyrata",
+      "latinName": "Ficus lyrata",
+      "commonNames": {
+        "en": "Fiddle-leaf fig",
+        "nl": "Vioolbladplant",
+        "fr": "Figuier lyre",
+        "es": "Ficus lira",
+        "zh": "琴叶榕"
+      },
+      "aliases": [
+        "Tabaksplant"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "ficus-microcarpa",
+      "latinName": "Ficus microcarpa",
+      "commonNames": {
+        "en": "Chinese banyan",
+        "nl": "Chinese vijg",
+        "fr": "Figuier de Chine",
+        "es": "Ficus de la India",
+        "zh": "细叶榕"
+      },
+      "aliases": [
+        "Ficus ginseng"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "fittonia-albivenis",
+      "latinName": "Fittonia albivenis",
+      "commonNames": {
+        "en": "Nerve plant",
+        "nl": "Mozaïekplant",
+        "fr": "Plante mosaïque",
+        "es": "Fitonia",
+        "zh": "网纹草"
+      },
+      "aliases": [
+        "Fittonia verschaffeltii",
+        "Fittonia argyroneura"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "forsythia-suspensa",
+      "latinName": "Forsythia suspensa",
+      "commonNames": {
+        "en": "Weeping forsythia",
+        "nl": "Hangende forsythia",
+        "fr": "Forsythia pleureur",
+        "es": "Forsitia llorona",
+        "zh": "连翘"
+      },
+      "category": "shrub",
+      "light": "directSun",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "fragaria-vesca",
+      "latinName": "Fragaria vesca",
+      "commonNames": {
+        "en": "Woodland strawberry",
+        "nl": "Bosaardbei",
+        "fr": "Fraisier des bois",
+        "es": "Fresa silvestre",
+        "zh": "森林草莓"
+      },
+      "aliases": [
+        "Alpine strawberry"
+      ],
+      "category": "perennial",
+      "light": "partialShade",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "galanthus-nivalis",
+      "latinName": "Galanthus nivalis",
+      "commonNames": {
+        "en": "Common snowdrop",
+        "nl": "Gewoon sneeuwklokje",
+        "fr": "Perce-neige",
+        "es": "Campanilla de invierno",
+        "zh": "雪花莲"
+      },
+      "category": "perennial",
+      "light": "partialShade",
+      "summer": {
+        "min": 14,
+        "max": 28
+      },
+      "winter": {
+        "min": 8,
+        "max": 21
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "geranium-macrorrhizum",
+      "latinName": "Geranium macrorrhizum",
+      "commonNames": {
+        "en": "Bigroot geranium",
+        "nl": "Rotsooievaarsbek",
+        "fr": "Géranium à grosses racines",
+        "es": "Geranio de raíz grande",
+        "zh": "大根老鹳草"
+      },
+      "category": "perennial",
+      "light": "partialShade",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "geranium-sanguineum",
+      "latinName": "Geranium sanguineum",
+      "commonNames": {
+        "en": "Bloody cranesbill",
+        "nl": "Bloedooievaarsbek",
+        "fr": "Géranium sanguin",
+        "es": "Geranio sanguíneo",
+        "zh": "血红老鹳草"
+      },
+      "category": "perennial",
+      "light": "directSun",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "ginkgo-biloba",
+      "latinName": "Ginkgo biloba",
+      "commonNames": {
+        "en": "Maidenhair tree",
+        "nl": "Japanse notenboom",
+        "fr": "Ginkgo",
+        "es": "Ginkgo",
+        "zh": "银杏"
+      },
+      "category": "tree",
+      "light": "directSun",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "goeppertia-makoyana",
+      "latinName": "Goeppertia makoyana",
+      "commonNames": {
+        "en": "Peacock plant",
+        "nl": "Pauwenplant",
+        "fr": "Plante paon",
+        "es": "Calatea pavo real",
+        "zh": "孔雀竹芋"
+      },
+      "aliases": [
+        "Calathea makoyana"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "goeppertia-orbifolia",
+      "latinName": "Goeppertia orbifolia",
+      "commonNames": {
+        "en": "Round-leaf calathea",
+        "nl": "Rondbladcalathea",
+        "fr": "Calathéa à feuilles rondes",
+        "es": "Calatea de hoja redonda",
+        "zh": "圆叶竹芋"
+      },
+      "aliases": [
+        "Calathea orbifolia"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "goeppertia-roseopicta",
+      "latinName": "Goeppertia roseopicta",
+      "commonNames": {
+        "en": "Rose-painted calathea",
+        "nl": "Rozengeschilderde calathea",
+        "fr": "Calathéa peint en rose",
+        "es": "Calatea pintada de rosa",
+        "zh": "彩虹竹芋"
+      },
+      "aliases": [
+        "Calathea roseopicta"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "haworthiopsis-attenuata",
+      "latinName": "Haworthiopsis attenuata",
+      "commonNames": {
+        "en": "Zebra haworthia",
+        "nl": "Gestreepte haworthia",
+        "fr": "Haworthie zèbre",
+        "es": "Haworthia cebra",
+        "zh": "条纹十二卷"
+      },
+      "aliases": [
+        "Haworthia attenuata"
+      ],
+      "category": "succulent",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 9,
+        "max": 18
+      },
+      "winter": {
+        "min": 18,
+        "max": 36
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "haworthiopsis-fasciata",
+      "latinName": "Haworthiopsis fasciata",
+      "commonNames": {
+        "en": "Banded haworthia",
+        "nl": "Gebandeerde haworthia",
+        "fr": "Haworthie fasciée",
+        "es": "Haworthia listada",
+        "zh": "斑马十二卷"
+      },
+      "aliases": [
+        "Haworthia fasciata"
+      ],
+      "category": "succulent",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 9,
+        "max": 18
+      },
+      "winter": {
+        "min": 18,
+        "max": 36
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "helleborus-niger",
+      "latinName": "Helleborus niger",
+      "commonNames": {
+        "en": "Christmas rose",
+        "nl": "Kerstroos",
+        "fr": "Rose de Noël",
+        "es": "Rosa de Navidad",
+        "zh": "黑嚏根草"
+      },
+      "category": "perennial",
+      "light": "partialShade",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "hemerocallis-fulva",
+      "latinName": "Hemerocallis fulva",
+      "commonNames": {
+        "en": "Orange daylily",
+        "nl": "Bruine daglelie",
+        "fr": "Hémérocalle fauve",
+        "es": "Lirio de día anaranjado",
+        "zh": "萱草"
+      },
+      "category": "perennial",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "heptapleurum-arboricola",
+      "latinName": "Heptapleurum arboricola",
+      "commonNames": {
+        "en": "Dwarf umbrella tree",
+        "nl": "Vingersboom",
+        "fr": "Scheffléra nain",
+        "es": "Cheflera enana",
+        "zh": "鹅掌藤"
+      },
+      "aliases": [
+        "Schefflera arboricola"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "heuchera-sanguinea",
+      "latinName": "Heuchera sanguinea",
+      "commonNames": {
+        "en": "Coral bells",
+        "nl": "Purperklokje",
+        "fr": "Heuchère sanguine",
+        "es": "Campanas de coral",
+        "zh": "红花矾根"
+      },
+      "category": "perennial",
+      "light": "partialShade",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "hibiscus-rosa-sinensis",
+      "latinName": "Hibiscus rosa-sinensis",
+      "commonNames": {
+        "en": "Chinese hibiscus",
+        "nl": "Chinese hibiscus",
+        "fr": "Rose de Chine",
+        "es": "Rosa de China tropical",
+        "zh": "朱槿"
+      },
+      "aliases": [
+        "Tropical hibiscus"
+      ],
+      "category": "shrub",
+      "light": "directSun",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "hibiscus-syriacus",
+      "latinName": "Hibiscus syriacus",
+      "commonNames": {
+        "en": "Rose of Sharon",
+        "nl": "Tuinhibiscus",
+        "fr": "Althéa",
+        "es": "Altea arbustiva",
+        "zh": "木槿"
+      },
+      "category": "shrub",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "hosta-plantaginea",
+      "latinName": "Hosta plantaginea",
+      "commonNames": {
+        "en": "Fragrant plantain lily",
+        "nl": "Hartlelie",
+        "fr": "Hosta odorant",
+        "es": "Hosta fragante",
+        "zh": "玉簪"
+      },
+      "aliases": [
+        "August lily"
+      ],
+      "category": "perennial",
+      "light": "partialShade",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "howea-forsteriana",
+      "latinName": "Howea forsteriana",
+      "commonNames": {
+        "en": "Kentia palm",
+        "nl": "Kentiapalm",
+        "fr": "Palmier kentia",
+        "es": "Palmera kentia",
+        "zh": "肯氏椰子"
+      },
+      "aliases": [
+        "Thatch palm"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "hoya-carnosa",
+      "latinName": "Hoya carnosa",
+      "commonNames": {
+        "en": "Wax plant",
+        "nl": "Wasbloem",
+        "fr": "Fleur de porcelaine",
+        "es": "Flor de cera",
+        "zh": "球兰"
+      },
+      "aliases": [
+        "Porcelain flower"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 7,
+        "max": 14
+      },
+      "winter": {
+        "min": 12,
+        "max": 24
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "hydrangea-arborescens",
+      "latinName": "Hydrangea arborescens",
+      "commonNames": {
+        "en": "Smooth hydrangea",
+        "nl": "Boomhortensia",
+        "fr": "Hortensia de Virginie",
+        "es": "Hortensia de Virginia",
+        "zh": "乔木绣球"
+      },
+      "aliases": [
+        "Annabelle hydrangea"
+      ],
+      "category": "shrub",
+      "light": "partialShade",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "hydrangea-macrophylla",
+      "latinName": "Hydrangea macrophylla",
+      "commonNames": {
+        "en": "Bigleaf hydrangea",
+        "nl": "Boerenhortensia",
+        "fr": "Hortensia à grandes feuilles",
+        "es": "Hortensia de hoja grande",
+        "zh": "大叶绣球"
+      },
+      "aliases": [
+        "Hortensia",
+        "Mophead hydrangea",
+        "Lacecap hydrangea"
+      ],
+      "category": "shrub",
+      "light": "partialShade",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "hydrangea-paniculata",
+      "latinName": "Hydrangea paniculata",
+      "commonNames": {
+        "en": "Panicle hydrangea",
+        "nl": "Pluimhortensia",
+        "fr": "Hortensia paniculé",
+        "es": "Hortensia paniculada",
+        "zh": "圆锥绣球"
+      },
+      "category": "shrub",
+      "light": "partialShade",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "hypoestes-phyllostachya",
+      "latinName": "Hypoestes phyllostachya",
+      "commonNames": {
+        "en": "Polka dot plant",
+        "nl": "Stippenplant",
+        "fr": "Plante aux éphélides",
+        "es": "Planta de lunares",
+        "zh": "嫣红蔓"
+      },
+      "aliases": [
+        "Hypoestes sanguinolenta"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "ilex-aquifolium",
+      "latinName": "Ilex aquifolium",
+      "commonNames": {
+        "en": "English holly",
+        "nl": "Hulst",
+        "fr": "Houx commun",
+        "es": "Acebo",
+        "zh": "欧洲冬青"
+      },
+      "category": "shrub",
+      "light": "partialShade",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "ilex-crenata",
+      "latinName": "Ilex crenata",
+      "commonNames": {
+        "en": "Japanese holly",
+        "nl": "Japanse hulst",
+        "fr": "Houx crénelé",
+        "es": "Acebo japonés",
+        "zh": "齿叶冬青"
+      },
+      "category": "shrub",
+      "light": "partialShade",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "iris-germanica",
+      "latinName": "Iris germanica",
+      "commonNames": {
+        "en": "Bearded iris",
+        "nl": "Baardiris",
+        "fr": "Iris d’Allemagne",
+        "es": "Lirio alemán",
+        "zh": "德国鸢尾"
+      },
+      "aliases": [
+        "German iris"
+      ],
+      "category": "perennial",
+      "light": "directSun",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "iris-sibirica",
+      "latinName": "Iris sibirica",
+      "commonNames": {
+        "en": "Siberian iris",
+        "nl": "Siberische lis",
+        "fr": "Iris de Sibérie",
+        "es": "Lirio siberiano",
+        "zh": "西伯利亚鸢尾"
+      },
+      "category": "perennial",
+      "light": "directSun",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "kalanchoe-blossfeldiana",
+      "latinName": "Kalanchoe blossfeldiana",
+      "commonNames": {
+        "en": "Flaming Katy",
+        "nl": "Kalanchoë",
+        "fr": "Kalanchoé de Blossfeld",
+        "es": "Calanchoe",
+        "zh": "长寿花"
+      },
+      "aliases": [
+        "Florist kalanchoe"
+      ],
+      "category": "succulent",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 9,
+        "max": 18
+      },
+      "winter": {
+        "min": 18,
+        "max": 36
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "kroenleinia-grusonii",
+      "latinName": "Kroenleinia grusonii",
+      "commonNames": {
+        "en": "Golden barrel cactus",
+        "nl": "Schoonmoedersstoel",
+        "fr": "Coussin de belle-mère",
+        "es": "Asiento de suegra",
+        "zh": "金琥"
+      },
+      "aliases": [
+        "Echinocactus grusonii",
+        "Golden barrel"
+      ],
+      "category": "cactus",
+      "light": "directSun",
+      "summer": {
+        "min": 12,
+        "max": 24
+      },
+      "winter": {
+        "min": 25,
+        "max": 50
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "lactuca-sativa",
+      "latinName": "Lactuca sativa",
+      "commonNames": {
+        "en": "Lettuce",
+        "nl": "Sla",
+        "fr": "Laitue",
+        "es": "Lechuga",
+        "zh": "生菜"
+      },
+      "category": "vegetable",
+      "light": "partialShade",
+      "summer": {
+        "min": 1,
+        "max": 4
+      },
+      "winter": {
+        "min": 4,
+        "max": 9
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "laurus-nobilis",
+      "latinName": "Laurus nobilis",
+      "commonNames": {
+        "en": "Bay laurel",
+        "nl": "Echte laurier",
+        "fr": "Laurier-sauce",
+        "es": "Laurel",
+        "zh": "月桂"
+      },
+      "aliases": [
+        "Bay leaf"
+      ],
+      "category": "herb",
+      "light": "partialShade",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "lavandula-angustifolia",
+      "latinName": "Lavandula angustifolia",
+      "commonNames": {
+        "en": "English lavender",
+        "nl": "Echte lavendel",
+        "fr": "Lavande vraie",
+        "es": "Lavanda inglesa",
+        "zh": "狭叶薰衣草"
+      },
+      "aliases": [
+        "Lavandula officinalis",
+        "Lavandula vera"
+      ],
+      "category": "shrub",
+      "light": "directSun",
+      "summer": {
+        "min": 5,
+        "max": 12
+      },
+      "winter": {
+        "min": 12,
+        "max": 24
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "lavandula-stoechas",
+      "latinName": "Lavandula stoechas",
+      "commonNames": {
+        "en": "French lavender",
+        "nl": "Kuiflavendel",
+        "fr": "Lavande papillon",
+        "es": "Cantueso",
+        "zh": "头状薰衣草"
+      },
+      "aliases": [
+        "Spanish lavender"
+      ],
+      "category": "shrub",
+      "light": "directSun",
+      "summer": {
+        "min": 5,
+        "max": 12
+      },
+      "winter": {
+        "min": 12,
+        "max": 24
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "leucanthemum-vulgare",
+      "latinName": "Leucanthemum vulgare",
+      "commonNames": {
+        "en": "Oxeye daisy",
+        "nl": "Gewone margriet",
+        "fr": "Marguerite commune",
+        "es": "Margarita común",
+        "zh": "滨菊"
+      },
+      "aliases": [
+        "Chrysanthemum leucanthemum"
+      ],
+      "category": "perennial",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "levisticum-officinale",
+      "latinName": "Levisticum officinale",
+      "commonNames": {
+        "en": "Lovage",
+        "nl": "Lavas",
+        "fr": "Livèche",
+        "es": "Levístico",
+        "zh": "欧当归"
+      },
+      "aliases": [
+        "Maggiplant"
+      ],
+      "category": "herb",
+      "light": "partialShade",
+      "summer": {
+        "min": 2,
+        "max": 6
+      },
+      "winter": {
+        "min": 6,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "lilium-candidum",
+      "latinName": "Lilium candidum",
+      "commonNames": {
+        "en": "Madonna lily",
+        "nl": "Witte lelie",
+        "fr": "Lis de la Madone",
+        "es": "Azucena blanca",
+        "zh": "圣母百合"
+      },
+      "category": "perennial",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "magnolia-stellata",
+      "latinName": "Magnolia stellata",
+      "commonNames": {
+        "en": "Star magnolia",
+        "nl": "Stermagnolia",
+        "fr": "Magnolia étoilé",
+        "es": "Magnolia estrellada",
+        "zh": "星花木兰"
+      },
+      "category": "tree",
+      "light": "partialShade",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "malus-domestica",
+      "latinName": "Malus domestica",
+      "commonNames": {
+        "en": "Apple tree",
+        "nl": "Appelboom",
+        "fr": "Pommier domestique",
+        "es": "Manzano",
+        "zh": "苹果树"
+      },
+      "category": "tree",
+      "light": "directSun",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "mammillaria-elongata",
+      "latinName": "Mammillaria elongata",
+      "commonNames": {
+        "en": "Ladyfinger cactus",
+        "nl": "Vingercactus",
+        "fr": "Mammillaire allongée",
+        "es": "Biznaga de dedos",
+        "zh": "金手指"
+      },
+      "category": "cactus",
+      "light": "directSun",
+      "summer": {
+        "min": 12,
+        "max": 24
+      },
+      "winter": {
+        "min": 25,
+        "max": 50
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "mammillaria-hahniana",
+      "latinName": "Mammillaria hahniana",
+      "commonNames": {
+        "en": "Old lady cactus",
+        "nl": "Oude-damesscactus",
+        "fr": "Mammillaire de Hahn",
+        "es": "Biznaga de viejita",
+        "zh": "玉翁"
+      },
+      "category": "cactus",
+      "light": "directSun",
+      "summer": {
+        "min": 12,
+        "max": 24
+      },
+      "winter": {
+        "min": 25,
+        "max": 50
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "maranta-leuconeura",
+      "latinName": "Maranta leuconeura",
+      "commonNames": {
+        "en": "Prayer plant",
+        "nl": "Gebedsplant",
+        "fr": "Dormeuse",
+        "es": "Planta de la oración",
+        "zh": "白脉竹芋"
+      },
+      "aliases": [
+        "Visgraatplant"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "melissa-officinalis",
+      "latinName": "Melissa officinalis",
+      "commonNames": {
+        "en": "Lemon balm",
+        "nl": "Citroenmelisse",
+        "fr": "Mélisse citronnelle",
+        "es": "Toronjil",
+        "zh": "香蜂草"
+      },
+      "aliases": [
+        "Melisa"
+      ],
+      "category": "herb",
+      "light": "partialShade",
+      "summer": {
+        "min": 2,
+        "max": 6
+      },
+      "winter": {
+        "min": 6,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "mentha-spicata",
+      "latinName": "Mentha spicata",
+      "commonNames": {
+        "en": "Spearmint",
+        "nl": "Groene munt",
+        "fr": "Menthe verte",
+        "es": "Hierbabuena",
+        "zh": "留兰香"
+      },
+      "aliases": [
+        "Garden mint",
+        "Kruizemunt"
+      ],
+      "category": "herb",
+      "light": "partialShade",
+      "summer": {
+        "min": 1,
+        "max": 4
+      },
+      "winter": {
+        "min": 4,
+        "max": 9
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "miscanthus-sinensis",
+      "latinName": "Miscanthus sinensis",
+      "commonNames": {
+        "en": "Chinese silver grass",
+        "nl": "Prachtriet",
+        "fr": "Roseau de Chine",
+        "es": "Miscanto chino",
+        "zh": "芒草"
+      },
+      "category": "perennial",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "monstera-adansonii",
+      "latinName": "Monstera adansonii",
+      "commonNames": {
+        "en": "Swiss cheese vine",
+        "nl": "Kleine gatenplant",
+        "fr": "Monstéra d’Adanson",
+        "es": "Monstera de Adanson",
+        "zh": "多孔龟背竹"
+      },
+      "aliases": [
+        "Monkey Mask"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "monstera-deliciosa",
+      "latinName": "Monstera deliciosa",
+      "commonNames": {
+        "en": "Swiss cheese plant",
+        "nl": "Gatenplant",
+        "fr": "Monstéra délicieux",
+        "es": "Costilla de Adán",
+        "zh": "龟背竹"
+      },
+      "aliases": [
+        "Monstera",
+        "Ceriman",
+        "Grootbladige gatenplant"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 4,
+        "max": 8
+      },
+      "winter": {
+        "min": 8,
+        "max": 16
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "musa-acuminata",
+      "latinName": "Musa acuminata",
+      "commonNames": {
+        "en": "Banana plant",
+        "nl": "Bananenplant",
+        "fr": "Bananier acuminé",
+        "es": "Platanera enana",
+        "zh": "小果野蕉"
+      },
+      "aliases": [
+        "Dwarf Cavendish"
+      ],
+      "category": "houseplant",
+      "light": "directSun",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "muscari-armeniacum",
+      "latinName": "Muscari armeniacum",
+      "commonNames": {
+        "en": "Armenian grape hyacinth",
+        "nl": "Blauwe druifjes",
+        "fr": "Muscari d’Arménie",
+        "es": "Nazareno armenio",
+        "zh": "亚美尼亚葡萄风信子"
+      },
+      "category": "perennial",
+      "light": "partialShade",
+      "summer": {
+        "min": 14,
+        "max": 28
+      },
+      "winter": {
+        "min": 8,
+        "max": 21
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "narcissus-pseudonarcissus",
+      "latinName": "Narcissus pseudonarcissus",
+      "commonNames": {
+        "en": "Wild daffodil",
+        "nl": "Wilde narcis",
+        "fr": "Jonquille sauvage",
+        "es": "Narciso silvestre",
+        "zh": "喇叭水仙"
+      },
+      "category": "perennial",
+      "light": "partialShade",
+      "summer": {
+        "min": 14,
+        "max": 28
+      },
+      "winter": {
+        "min": 8,
+        "max": 21
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "nepeta-racemosa",
+      "latinName": "Nepeta racemosa",
+      "commonNames": {
+        "en": "Dwarf catmint",
+        "nl": "Blauw kattenkruid",
+        "fr": "Népéta à grappes",
+        "es": "Menta de gato enana",
+        "zh": "总状荆芥"
+      },
+      "aliases": [
+        "Nepeta mussinii"
+      ],
+      "category": "perennial",
+      "light": "directSun",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "nephrolepis-exaltata",
+      "latinName": "Nephrolepis exaltata",
+      "commonNames": {
+        "en": "Boston fern",
+        "nl": "Krulvaren",
+        "fr": "Fougère de Boston",
+        "es": "Helecho de Boston",
+        "zh": "肾蕨"
+      },
+      "aliases": [
+        "Sword fern"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "nerium-oleander",
+      "latinName": "Nerium oleander",
+      "commonNames": {
+        "en": "Oleander",
+        "nl": "Oleander",
+        "fr": "Laurier-rose",
+        "es": "Adelfa",
+        "zh": "夹竹桃"
+      },
+      "category": "shrub",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "ocimum-basilicum",
+      "latinName": "Ocimum basilicum",
+      "commonNames": {
+        "en": "Sweet basil",
+        "nl": "Basilicum",
+        "fr": "Basilic",
+        "es": "Albahaca",
+        "zh": "罗勒"
+      },
+      "aliases": [
+        "Genovese basil"
+      ],
+      "category": "herb",
+      "light": "directSun",
+      "summer": {
+        "min": 1,
+        "max": 4
+      },
+      "winter": {
+        "min": 4,
+        "max": 9
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "olea-europaea",
+      "latinName": "Olea europaea",
+      "commonNames": {
+        "en": "Olive tree",
+        "nl": "Olijfboom",
+        "fr": "Olivier",
+        "es": "Olivo",
+        "zh": "油橄榄"
+      },
+      "category": "tree",
+      "light": "directSun",
+      "summer": {
+        "min": 5,
+        "max": 12
+      },
+      "winter": {
+        "min": 12,
+        "max": 24
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "opuntia-ficus-indica",
+      "latinName": "Opuntia ficus-indica",
+      "commonNames": {
+        "en": "Prickly pear",
+        "nl": "Vijgencactus",
+        "fr": "Figuier de Barbarie",
+        "es": "Chumbera",
+        "zh": "梨果仙人掌"
+      },
+      "aliases": [
+        "Indian fig",
+        "Nopal"
+      ],
+      "category": "cactus",
+      "light": "directSun",
+      "summer": {
+        "min": 12,
+        "max": 24
+      },
+      "winter": {
+        "min": 25,
+        "max": 50
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "opuntia-microdasys",
+      "latinName": "Opuntia microdasys",
+      "commonNames": {
+        "en": "Bunny ears cactus",
+        "nl": "Konijnenorencactus",
+        "fr": "Oponce à petites épines",
+        "es": "Nopal cegador",
+        "zh": "黄毛掌"
+      },
+      "aliases": [
+        "Polka dot cactus"
+      ],
+      "category": "cactus",
+      "light": "directSun",
+      "summer": {
+        "min": 12,
+        "max": 24
+      },
+      "winter": {
+        "min": 25,
+        "max": 50
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "origanum-majorana",
+      "latinName": "Origanum majorana",
+      "commonNames": {
+        "en": "Sweet marjoram",
+        "nl": "Echte marjolein",
+        "fr": "Marjolaine des jardins",
+        "es": "Mejorana",
+        "zh": "甘牛至"
+      },
+      "category": "herb",
+      "light": "directSun",
+      "summer": {
+        "min": 5,
+        "max": 12
+      },
+      "winter": {
+        "min": 12,
+        "max": 24
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "origanum-vulgare",
+      "latinName": "Origanum vulgare",
+      "commonNames": {
+        "en": "Oregano",
+        "nl": "Wilde marjolein",
+        "fr": "Origan commun",
+        "es": "Orégano",
+        "zh": "牛至"
+      },
+      "aliases": [
+        "Wild marjoram"
+      ],
+      "category": "herb",
+      "light": "directSun",
+      "summer": {
+        "min": 5,
+        "max": 12
+      },
+      "winter": {
+        "min": 12,
+        "max": 24
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "oxalis-triangularis",
+      "latinName": "Oxalis triangularis",
+      "commonNames": {
+        "en": "Purple shamrock",
+        "nl": "Paarse klaverzuring",
+        "fr": "Oxalis triangulaire",
+        "es": "Trébol morado",
+        "zh": "紫叶酢浆草"
+      },
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 12,
+        "max": 24
+      },
+      "winter": {
+        "min": 5,
+        "max": 10
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "pachira-aquatica",
+      "latinName": "Pachira aquatica",
+      "commonNames": {
+        "en": "Money tree",
+        "nl": "Watercacao",
+        "fr": "Châtaignier de Guyane",
+        "es": "Pachira de agua",
+        "zh": "瓜栗"
+      },
+      "aliases": [
+        "Geluksboom",
+        "发财树"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "paeonia-lactiflora",
+      "latinName": "Paeonia lactiflora",
+      "commonNames": {
+        "en": "Chinese peony",
+        "nl": "Chinese pioenroos",
+        "fr": "Pivoine de Chine",
+        "es": "Peonía china",
+        "zh": "芍药"
+      },
+      "category": "perennial",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "peperomia-argyreia",
+      "latinName": "Peperomia argyreia",
+      "commonNames": {
+        "en": "Watermelon peperomia",
+        "nl": "Watermeloenpeperomia",
+        "fr": "Pépéromia pastèque",
+        "es": "Peperomia sandía",
+        "zh": "西瓜皮椒草"
+      },
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 7,
+        "max": 14
+      },
+      "winter": {
+        "min": 12,
+        "max": 24
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "peperomia-obtusifolia",
+      "latinName": "Peperomia obtusifolia",
+      "commonNames": {
+        "en": "Baby rubber plant",
+        "nl": "Krokodillentranen",
+        "fr": "Pépéromia à feuilles obtuses",
+        "es": "Peperomia obtusifolia",
+        "zh": "豆瓣绿"
+      },
+      "aliases": [
+        "American rubber plant"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 7,
+        "max": 14
+      },
+      "winter": {
+        "min": 12,
+        "max": 24
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "petroselinum-crispum",
+      "latinName": "Petroselinum crispum",
+      "commonNames": {
+        "en": "Parsley",
+        "nl": "Peterselie",
+        "fr": "Persil",
+        "es": "Perejil",
+        "zh": "欧芹"
+      },
+      "aliases": [
+        "Curly parsley",
+        "Flat-leaf parsley"
+      ],
+      "category": "herb",
+      "light": "partialShade",
+      "summer": {
+        "min": 2,
+        "max": 6
+      },
+      "winter": {
+        "min": 6,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "phalaenopsis-amabilis",
+      "latinName": "Phalaenopsis amabilis",
+      "commonNames": {
+        "en": "Moon orchid",
+        "nl": "Maanorchidee",
+        "fr": "Orchidée de lune",
+        "es": "Orquídea luna",
+        "zh": "白花蝴蝶兰"
+      },
+      "aliases": [
+        "Moth orchid",
+        "Vlinderorchidee",
+        "Orquídea mariposa"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 17
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "phaseolus-vulgaris",
+      "latinName": "Phaseolus vulgaris",
+      "commonNames": {
+        "en": "Common bean",
+        "nl": "Gewone boon",
+        "fr": "Haricot commun",
+        "es": "Frijol común",
+        "zh": "菜豆"
+      },
+      "aliases": [
+        "Sperzieboon",
+        "Green bean",
+        "French bean",
+        "Haricot vert",
+        "Judía verde"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 2,
+        "max": 5
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "philodendron-erubescens",
+      "latinName": "Philodendron erubescens",
+      "commonNames": {
+        "en": "Blushing philodendron",
+        "nl": "Roodstamfilodendron",
+        "fr": "Philodendron rougissant",
+        "es": "Filodendro rojo",
+        "zh": "红柄蔓绿绒"
+      },
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "philodendron-gloriosum",
+      "latinName": "Philodendron gloriosum",
+      "commonNames": {
+        "en": "Glorious philodendron",
+        "nl": "Hartvormige filodendron",
+        "fr": "Philodendron glorieux",
+        "es": "Filodendro glorioso",
+        "zh": "龟纹蔓绿绒"
+      },
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "philodendron-hederaceum",
+      "latinName": "Philodendron hederaceum",
+      "commonNames": {
+        "en": "Heartleaf philodendron",
+        "nl": "Hartbladfilodendron",
+        "fr": "Philodendron grimpant",
+        "es": "Filodendro de corazón",
+        "zh": "心叶蔓绿绒"
+      },
+      "aliases": [
+        "Philodendron scandens",
+        "Philodendron oxycardium"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "phlox-paniculata",
+      "latinName": "Phlox paniculata",
+      "commonNames": {
+        "en": "Garden phlox",
+        "nl": "Vlambloem",
+        "fr": "Phlox paniculé",
+        "es": "Flox de jardín",
+        "zh": "宿根福禄考"
+      },
+      "category": "perennial",
+      "light": "directSun",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "physalis-peruviana",
+      "latinName": "Physalis peruviana",
+      "commonNames": {
+        "en": "Cape gooseberry",
+        "nl": "Ananaskers",
+        "fr": "Coqueret du Pérou",
+        "es": "Uchuva",
+        "zh": "灯笼果"
+      },
+      "aliases": [
+        "Goldenberry",
+        "Physalis"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 2,
+        "max": 5
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "pieris-japonica",
+      "latinName": "Pieris japonica",
+      "commonNames": {
+        "en": "Japanese andromeda",
+        "nl": "Rotsheide",
+        "fr": "Andromède du Japon",
+        "es": "Andrómeda japonesa",
+        "zh": "日本马醉木"
+      },
+      "aliases": [
+        "Japanese pieris"
+      ],
+      "category": "shrub",
+      "light": "partialShade",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "pilea-peperomioides",
+      "latinName": "Pilea peperomioides",
+      "commonNames": {
+        "en": "Chinese money plant",
+        "nl": "Pannenkoekenplant",
+        "fr": "Plante à monnaie chinoise",
+        "es": "Planta china del dinero",
+        "zh": "镜面草"
+      },
+      "aliases": [
+        "Missionary plant"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "pisum-sativum",
+      "latinName": "Pisum sativum",
+      "commonNames": {
+        "en": "Pea",
+        "nl": "Erwt",
+        "fr": "Pois",
+        "es": "Guisante",
+        "zh": "豌豆"
+      },
+      "aliases": [
+        "Snow pea",
+        "Sugar snap pea",
+        "Peultje",
+        "Doperwt"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 2,
+        "max": 5
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "platycerium-bifurcatum",
+      "latinName": "Platycerium bifurcatum",
+      "commonNames": {
+        "en": "Elkhorn fern",
+        "nl": "Hertshoornvaren",
+        "fr": "Corne d’élan",
+        "es": "Cuerno de alce",
+        "zh": "鹿角蕨"
+      },
+      "aliases": [
+        "Staghorn fern"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 17
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "portulacaria-afra",
+      "latinName": "Portulacaria afra",
+      "commonNames": {
+        "en": "Elephant bush",
+        "nl": "Spekboom",
+        "fr": "Pourpier en arbre",
+        "es": "Árbol de la abundancia",
+        "zh": "马齿苋树"
+      },
+      "aliases": [
+        "Dwarf jade"
+      ],
+      "category": "succulent",
+      "light": "directSun",
+      "summer": {
+        "min": 9,
+        "max": 18
+      },
+      "winter": {
+        "min": 18,
+        "max": 36
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "prunus-avium",
+      "latinName": "Prunus avium",
+      "commonNames": {
+        "en": "Sweet cherry tree",
+        "nl": "Zoete kers",
+        "fr": "Merisier",
+        "es": "Cerezo dulce",
+        "zh": "甜樱桃"
+      },
+      "category": "tree",
+      "light": "directSun",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "prunus-persica",
+      "latinName": "Prunus persica",
+      "commonNames": {
+        "en": "Peach tree",
+        "nl": "Perzikboom",
+        "fr": "Pêcher",
+        "es": "Melocotonero",
+        "zh": "桃树"
+      },
+      "aliases": [
+        "Nectarine",
+        "Nectarine tree"
+      ],
+      "category": "tree",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "pulmonaria-officinalis",
+      "latinName": "Pulmonaria officinalis",
+      "commonNames": {
+        "en": "Common lungwort",
+        "nl": "Gevlekt longkruid",
+        "fr": "Pulmonaire officinale",
+        "es": "Pulmonaria",
+        "zh": "药用肺草"
+      },
+      "category": "perennial",
+      "light": "partialShade",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "pyrus-communis",
+      "latinName": "Pyrus communis",
+      "commonNames": {
+        "en": "European pear",
+        "nl": "Perenboom",
+        "fr": "Poirier commun",
+        "es": "Peral común",
+        "zh": "西洋梨"
+      },
+      "category": "tree",
+      "light": "directSun",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "raphanus-sativus",
+      "latinName": "Raphanus sativus",
+      "commonNames": {
+        "en": "Radish",
+        "nl": "Radijs",
+        "fr": "Radis",
+        "es": "Rábano",
+        "zh": "萝卜"
+      },
+      "aliases": [
+        "Daikon"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 1,
+        "max": 4
+      },
+      "winter": {
+        "min": 4,
+        "max": 9
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "rhaphidophora-tetrasperma",
+      "latinName": "Rhaphidophora tetrasperma",
+      "commonNames": {
+        "en": "Mini monstera",
+        "nl": "Mini-gatenplant",
+        "fr": "Mini monstéra",
+        "es": "Monstera mini",
+        "zh": "姬龟背竹"
+      },
+      "aliases": [
+        "Philodendron Minima"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "rheum-rhabarbarum",
+      "latinName": "Rheum rhabarbarum",
+      "commonNames": {
+        "en": "Rhubarb",
+        "nl": "Rabarber",
+        "fr": "Rhubarbe",
+        "es": "Ruibarbo",
+        "zh": "食用大黄"
+      },
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "rhipsalidopsis-gaertneri",
+      "latinName": "Rhipsalidopsis gaertneri",
+      "commonNames": {
+        "en": "Easter cactus",
+        "nl": "Paascactus",
+        "fr": "Cactus de Pâques",
+        "es": "Cactus de Pascua",
+        "zh": "仙人指"
+      },
+      "aliases": [
+        "Hatiora gaertneri",
+        "Schlumbergera gaertneri"
+      ],
+      "category": "cactus",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 17
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "rhipsalis-baccifera",
+      "latinName": "Rhipsalis baccifera",
+      "commonNames": {
+        "en": "Mistletoe cactus",
+        "nl": "Koraalcactus",
+        "fr": "Cactus gui",
+        "es": "Cactus muérdago",
+        "zh": "丝苇"
+      },
+      "category": "cactus",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 17
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "rhododendron-ponticum",
+      "latinName": "Rhododendron ponticum",
+      "commonNames": {
+        "en": "Pontic rhododendron",
+        "nl": "Pontische rododendron",
+        "fr": "Rhododendron pontique",
+        "es": "Rododendro póntico",
+        "zh": "黑海杜鹃"
+      },
+      "category": "shrub",
+      "light": "partialShade",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "rhododendron-simsii",
+      "latinName": "Rhododendron simsii",
+      "commonNames": {
+        "en": "Florist’s azalea",
+        "nl": "Kamerazalea",
+        "fr": "Azalée des fleuristes",
+        "es": "Azalea de floristería",
+        "zh": "杜鹃花"
+      },
+      "aliases": [
+        "Indian azalea"
+      ],
+      "category": "shrub",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "ribes-nigrum",
+      "latinName": "Ribes nigrum",
+      "commonNames": {
+        "en": "Blackcurrant",
+        "nl": "Zwarte bes",
+        "fr": "Cassissier",
+        "es": "Grosellero negro",
+        "zh": "黑醋栗"
+      },
+      "aliases": [
+        "Cassis"
+      ],
+      "category": "shrub",
+      "light": "partialShade",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "ribes-rubrum",
+      "latinName": "Ribes rubrum",
+      "commonNames": {
+        "en": "Redcurrant",
+        "nl": "Rode bes",
+        "fr": "Groseillier à grappes",
+        "es": "Grosellero rojo",
+        "zh": "红醋栗"
+      },
+      "aliases": [
+        "Aalbes"
+      ],
+      "category": "shrub",
+      "light": "partialShade",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "rosa-chinensis",
+      "latinName": "Rosa chinensis",
+      "commonNames": {
+        "en": "China rose",
+        "nl": "Chinese roos",
+        "fr": "Rosier de Chine",
+        "es": "Rosa de China",
+        "zh": "月季"
+      },
+      "aliases": [
+        "Rosa indica"
+      ],
+      "category": "shrub",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "rosa-rugosa",
+      "latinName": "Rosa rugosa",
+      "commonNames": {
+        "en": "Rugosa rose",
+        "nl": "Rimpelroos",
+        "fr": "Rosier rugueux",
+        "es": "Rosa rugosa",
+        "zh": "玫瑰"
+      },
+      "aliases": [
+        "Beach rose"
+      ],
+      "category": "shrub",
+      "light": "directSun",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "rubus-idaeus",
+      "latinName": "Rubus idaeus",
+      "commonNames": {
+        "en": "Raspberry",
+        "nl": "Framboos",
+        "fr": "Framboisier",
+        "es": "Frambueso",
+        "zh": "覆盆子"
+      },
+      "category": "shrub",
+      "light": "directSun",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "rudbeckia-fulgida",
+      "latinName": "Rudbeckia fulgida",
+      "commonNames": {
+        "en": "Orange coneflower",
+        "nl": "Gele zonnehoed",
+        "fr": "Rudbeckie brillante",
+        "es": "Rudbeckia brillante",
+        "zh": "光叶金光菊"
+      },
+      "category": "perennial",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "salix-caprea",
+      "latinName": "Salix caprea",
+      "commonNames": {
+        "en": "Goat willow",
+        "nl": "Boswilg",
+        "fr": "Saule marsault",
+        "es": "Sauce cabruno",
+        "zh": "黄花柳"
+      },
+      "category": "tree",
+      "light": "directSun",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "salvia-nemorosa",
+      "latinName": "Salvia nemorosa",
+      "commonNames": {
+        "en": "Woodland sage",
+        "nl": "Bossalie",
+        "fr": "Sauge des bois",
+        "es": "Salvia de bosque",
+        "zh": "林地鼠尾草"
+      },
+      "category": "perennial",
+      "light": "directSun",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "salvia-officinalis",
+      "latinName": "Salvia officinalis",
+      "commonNames": {
+        "en": "Sage",
+        "nl": "Echte salie",
+        "fr": "Sauge officinale",
+        "es": "Salvia común",
+        "zh": "药用鼠尾草"
+      },
+      "aliases": [
+        "Common sage",
+        "Keukensalie"
+      ],
+      "category": "herb",
+      "light": "directSun",
+      "summer": {
+        "min": 5,
+        "max": 12
+      },
+      "winter": {
+        "min": 12,
+        "max": 24
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "salvia-rosmarinus",
+      "latinName": "Salvia rosmarinus",
+      "commonNames": {
+        "en": "Rosemary",
+        "nl": "Rozemarijn",
+        "fr": "Romarin",
+        "es": "Romero",
+        "zh": "迷迭香"
+      },
+      "aliases": [
+        "Rosmarinus officinalis"
+      ],
+      "category": "herb",
+      "light": "directSun",
+      "summer": {
+        "min": 5,
+        "max": 12
+      },
+      "winter": {
+        "min": 12,
+        "max": 24
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "sambucus-nigra",
+      "latinName": "Sambucus nigra",
+      "commonNames": {
+        "en": "European elder",
+        "nl": "Gewone vlier",
+        "fr": "Sureau noir",
+        "es": "Saúco negro",
+        "zh": "欧洲接骨木"
+      },
+      "aliases": [
+        "Elderberry"
+      ],
+      "category": "shrub",
+      "light": "partialShade",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "satureja-montana",
+      "latinName": "Satureja montana",
+      "commonNames": {
+        "en": "Winter savory",
+        "nl": "Bergbonenkruid",
+        "fr": "Sarriette des montagnes",
+        "es": "Ajedrea de montaña",
+        "zh": "山香薄荷"
+      },
+      "category": "herb",
+      "light": "directSun",
+      "summer": {
+        "min": 5,
+        "max": 12
+      },
+      "winter": {
+        "min": 12,
+        "max": 24
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "schlumbergera-truncata",
+      "latinName": "Schlumbergera truncata",
+      "commonNames": {
+        "en": "Thanksgiving cactus",
+        "nl": "Lidcactus",
+        "fr": "Cactus de Noël tronqué",
+        "es": "Cactus navideño truncado",
+        "zh": "蟹爪兰"
+      },
+      "aliases": [
+        "Zygocactus truncatus",
+        "Crab cactus",
+        "Kerstcactus",
+        "Christmas cactus"
+      ],
+      "category": "cactus",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 7,
+        "max": 14
+      },
+      "winter": {
+        "min": 12,
+        "max": 24
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "scindapsus-pictus",
+      "latinName": "Scindapsus pictus",
+      "commonNames": {
+        "en": "Satin pothos",
+        "nl": "Zilverrank",
+        "fr": "Scindapsus argenté",
+        "es": "Poto satinado",
+        "zh": "银斑葛"
+      },
+      "aliases": [
+        "Silver vine"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "sedum-album",
+      "latinName": "Sedum album",
+      "commonNames": {
+        "en": "White stonecrop",
+        "nl": "Wit vetkruid",
+        "fr": "Orpin blanc",
+        "es": "Uña de gato blanca",
+        "zh": "白景天"
+      },
+      "category": "succulent",
+      "light": "directSun",
+      "summer": {
+        "min": 8,
+        "max": 20
+      },
+      "winter": {
+        "min": 18,
+        "max": 38
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "sedum-morganianum",
+      "latinName": "Sedum morganianum",
+      "commonNames": {
+        "en": "Burro’s tail",
+        "nl": "Ezelsstaart",
+        "fr": "Sédum de Morgan",
+        "es": "Cola de burro",
+        "zh": "玉缀"
+      },
+      "aliases": [
+        "Donkey’s tail"
+      ],
+      "category": "succulent",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 9,
+        "max": 18
+      },
+      "winter": {
+        "min": 18,
+        "max": 36
+      },
+      "wateringHint": "sparinglyInWinter",
+      "reviewed": false
+    },
+    {
+      "id": "sempervivum-tectorum",
+      "latinName": "Sempervivum tectorum",
+      "commonNames": {
+        "en": "Common houseleek",
+        "nl": "Huislook",
+        "fr": "Joubarbe des toits",
+        "es": "Siempreviva mayor",
+        "zh": "屋顶长生草"
+      },
+      "aliases": [
+        "Hen and chicks",
+        "Hens and chicks"
+      ],
+      "category": "succulent",
+      "light": "directSun",
+      "summer": {
+        "min": 8,
+        "max": 20
+      },
+      "winter": {
+        "min": 18,
+        "max": 38
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "skimmia-japonica",
+      "latinName": "Skimmia japonica",
+      "commonNames": {
+        "en": "Japanese skimmia",
+        "nl": "Japanse skimmia",
+        "fr": "Skimmia du Japon",
+        "es": "Esquimia japonesa",
+        "zh": "日本茵芋"
+      },
+      "category": "shrub",
+      "light": "partialShade",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "solanum-lycopersicum",
+      "latinName": "Solanum lycopersicum",
+      "commonNames": {
+        "en": "Tomato",
+        "nl": "Tomaat",
+        "fr": "Tomate",
+        "es": "Tomate",
+        "zh": "番茄"
+      },
+      "aliases": [
+        "Lycopersicon esculentum",
+        "Tomatenplant"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 2,
+        "max": 5
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "solanum-melongena",
+      "latinName": "Solanum melongena",
+      "commonNames": {
+        "en": "Eggplant",
+        "nl": "Aubergine",
+        "fr": "Aubergine",
+        "es": "Berenjena",
+        "zh": "茄子"
+      },
+      "aliases": [
+        "Brinjal"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 2,
+        "max": 5
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "solanum-tuberosum",
+      "latinName": "Solanum tuberosum",
+      "commonNames": {
+        "en": "Potato",
+        "nl": "Aardappel",
+        "fr": "Pomme de terre",
+        "es": "Patata",
+        "zh": "马铃薯"
+      },
+      "aliases": [
+        "Papa",
+        "土豆"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "sorbus-aucuparia",
+      "latinName": "Sorbus aucuparia",
+      "commonNames": {
+        "en": "Rowan",
+        "nl": "Wilde lijsterbes",
+        "fr": "Sorbier des oiseleurs",
+        "es": "Serbal de los cazadores",
+        "zh": "欧洲花楸"
+      },
+      "category": "tree",
+      "light": "directSun",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "spathiphyllum-wallisii",
+      "latinName": "Spathiphyllum wallisii",
+      "commonNames": {
+        "en": "Peace lily",
+        "nl": "Lepelplant",
+        "fr": "Fleur de lune",
+        "es": "Espatifilo",
+        "zh": "白鹤芋"
+      },
+      "aliases": [
+        "Vredeslelie",
+        "White sail plant",
+        "Cuna de Moisés",
+        "一帆风顺"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "spinacia-oleracea",
+      "latinName": "Spinacia oleracea",
+      "commonNames": {
+        "en": "Spinach",
+        "nl": "Spinazie",
+        "fr": "Épinard",
+        "es": "Espinaca",
+        "zh": "菠菜"
+      },
+      "category": "vegetable",
+      "light": "partialShade",
+      "summer": {
+        "min": 1,
+        "max": 4
+      },
+      "winter": {
+        "min": 4,
+        "max": 9
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "spiraea-japonica",
+      "latinName": "Spiraea japonica",
+      "commonNames": {
+        "en": "Japanese spirea",
+        "nl": "Japanse spirea",
+        "fr": "Spirée du Japon",
+        "es": "Espirea japonesa",
+        "zh": "日本绣线菊"
+      },
+      "category": "shrub",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "strelitzia-nicolai",
+      "latinName": "Strelitzia nicolai",
+      "commonNames": {
+        "en": "White bird of paradise",
+        "nl": "Witte paradijsvogelplant",
+        "fr": "Oiseau de paradis blanc",
+        "es": "Ave del paraíso blanca",
+        "zh": "白花鹤望兰"
+      },
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "strelitzia-reginae",
+      "latinName": "Strelitzia reginae",
+      "commonNames": {
+        "en": "Orange bird of paradise",
+        "nl": "Paradijsvogelbloem",
+        "fr": "Oiseau de paradis orange",
+        "es": "Ave del paraíso naranja",
+        "zh": "鹤望兰"
+      },
+      "aliases": [
+        "Kraanvogelbloem"
+      ],
+      "category": "houseplant",
+      "light": "directSun",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "streptocarpus-ionanthus",
+      "latinName": "Streptocarpus ionanthus",
+      "commonNames": {
+        "en": "African violet",
+        "nl": "Kaaps viooltje",
+        "fr": "Violette africaine",
+        "es": "Violeta africana",
+        "zh": "非洲紫罗兰"
+      },
+      "aliases": [
+        "Saintpaulia ionantha",
+        "Usambaraviooltje"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "stromanthe-thalia",
+      "latinName": "Stromanthe thalia",
+      "commonNames": {
+        "en": "Triostar stromanthe",
+        "nl": "Stromanthe Triostar",
+        "fr": "Stromanthe tricolore",
+        "es": "Estromante tricolor",
+        "zh": "血叶竹芋"
+      },
+      "aliases": [
+        "Stromanthe sanguinea"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 5,
+        "max": 12
+      },
+      "wateringHint": "keepEvenlyMoist",
+      "reviewed": false
+    },
+    {
+      "id": "syngonium-podophyllum",
+      "latinName": "Syngonium podophyllum",
+      "commonNames": {
+        "en": "Arrowhead vine",
+        "nl": "Pijlpuntplant",
+        "fr": "Syngonium à feuilles pédalées",
+        "es": "Singonio",
+        "zh": "合果芋"
+      },
+      "aliases": [
+        "Arrowhead plant"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "syringa-vulgaris",
+      "latinName": "Syringa vulgaris",
+      "commonNames": {
+        "en": "Common lilac",
+        "nl": "Gewone sering",
+        "fr": "Lilas commun",
+        "es": "Lilo común",
+        "zh": "欧洲丁香"
+      },
+      "category": "shrub",
+      "light": "directSun",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "thuja-occidentalis",
+      "latinName": "Thuja occidentalis",
+      "commonNames": {
+        "en": "Northern white cedar",
+        "nl": "Westerse levensboom",
+        "fr": "Thuya occidental",
+        "es": "Tuya occidental",
+        "zh": "北美香柏"
+      },
+      "aliases": [
+        "American arborvitae"
+      ],
+      "category": "tree",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "thymus-vulgaris",
+      "latinName": "Thymus vulgaris",
+      "commonNames": {
+        "en": "Common thyme",
+        "nl": "Echte tijm",
+        "fr": "Thym commun",
+        "es": "Tomillo común",
+        "zh": "百里香"
+      },
+      "aliases": [
+        "Garden thyme"
+      ],
+      "category": "herb",
+      "light": "directSun",
+      "summer": {
+        "min": 5,
+        "max": 12
+      },
+      "winter": {
+        "min": 12,
+        "max": 24
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "tradescantia-zebrina",
+      "latinName": "Tradescantia zebrina",
+      "commonNames": {
+        "en": "Inch plant",
+        "nl": "Vaderplant",
+        "fr": "Misère zébrée",
+        "es": "Amor de hombre rayado",
+        "zh": "吊竹梅"
+      },
+      "aliases": [
+        "Zebrina pendula",
+        "Silver inch plant"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 5,
+        "max": 10
+      },
+      "winter": {
+        "min": 9,
+        "max": 18
+      },
+      "wateringHint": "letTopDry",
+      "reviewed": false
+    },
+    {
+      "id": "tulipa-gesneriana",
+      "latinName": "Tulipa gesneriana",
+      "commonNames": {
+        "en": "Garden tulip",
+        "nl": "Tuintulp",
+        "fr": "Tulipe des jardins",
+        "es": "Tulipán de jardín",
+        "zh": "郁金香"
+      },
+      "category": "perennial",
+      "light": "directSun",
+      "summer": {
+        "min": 14,
+        "max": 28
+      },
+      "winter": {
+        "min": 8,
+        "max": 21
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "vaccinium-corymbosum",
+      "latinName": "Vaccinium corymbosum",
+      "commonNames": {
+        "en": "Highbush blueberry",
+        "nl": "Blauwe bes",
+        "fr": "Myrtillier arbustif",
+        "es": "Arándano alto",
+        "zh": "高丛蓝莓"
+      },
+      "category": "shrub",
+      "light": "directSun",
+      "summer": {
+        "min": 3,
+        "max": 7
+      },
+      "winter": {
+        "min": 8,
+        "max": 18
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "verbena-bonariensis",
+      "latinName": "Verbena bonariensis",
+      "commonNames": {
+        "en": "Tall verbena",
+        "nl": "IJzerhard",
+        "fr": "Verveine de Buenos Aires",
+        "es": "Verbena de Buenos Aires",
+        "zh": "柳叶马鞭草"
+      },
+      "aliases": [
+        "Purpletop vervain"
+      ],
+      "category": "perennial",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "viburnum-tinus",
+      "latinName": "Viburnum tinus",
+      "commonNames": {
+        "en": "Laurustinus",
+        "nl": "Sneeuwbal",
+        "fr": "Laurier-tin",
+        "es": "Durillo",
+        "zh": "法国荚蒾"
+      },
+      "category": "shrub",
+      "light": "partialShade",
+      "summer": {
+        "min": 6,
+        "max": 14
+      },
+      "winter": {
+        "min": 14,
+        "max": 28
+      },
+      "wateringHint": "checkAfterRain",
+      "reviewed": false
+    },
+    {
+      "id": "vicia-faba",
+      "latinName": "Vicia faba",
+      "commonNames": {
+        "en": "Broad bean",
+        "nl": "Tuinboon",
+        "fr": "Fève",
+        "es": "Haba",
+        "zh": "蚕豆"
+      },
+      "aliases": [
+        "Fava bean"
+      ],
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    },
+    {
+      "id": "yucca-gigantea",
+      "latinName": "Yucca gigantea",
+      "commonNames": {
+        "en": "Spineless yucca",
+        "nl": "Palmlelie",
+        "fr": "Yucca géant",
+        "es": "Yuca gigante",
+        "zh": "巨丝兰"
+      },
+      "aliases": [
+        "Yucca elephantipes",
+        "Yucca guatemalensis"
+      ],
+      "category": "houseplant",
+      "light": "directSun",
+      "summer": {
+        "min": 12,
+        "max": 24
+      },
+      "winter": {
+        "min": 21,
+        "max": 42
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "zamioculcas-zamiifolia",
+      "latinName": "Zamioculcas zamiifolia",
+      "commonNames": {
+        "en": "ZZ plant",
+        "nl": "Zamioculcas",
+        "fr": "Zamioculcas",
+        "es": "Zamioculca",
+        "zh": "雪铁芋"
+      },
+      "aliases": [
+        "Eternity plant",
+        "金钱树"
+      ],
+      "category": "houseplant",
+      "light": "brightIndirect",
+      "summer": {
+        "min": 12,
+        "max": 24
+      },
+      "winter": {
+        "min": 21,
+        "max": 42
+      },
+      "wateringHint": "letDryBetween",
+      "reviewed": false
+    },
+    {
+      "id": "zea-mays",
+      "latinName": "Zea mays",
+      "commonNames": {
+        "en": "Sweet corn",
+        "nl": "Suikermaïs",
+        "fr": "Maïs doux",
+        "es": "Maíz dulce",
+        "zh": "甜玉米"
+      },
+      "category": "vegetable",
+      "light": "directSun",
+      "summer": {
+        "min": 4,
+        "max": 10
+      },
+      "winter": {
+        "min": 10,
+        "max": 21
+      },
+      "wateringHint": "waterDeeply",
+      "reviewed": false
+    }
+  ],
+  "barcodes": {}
+}

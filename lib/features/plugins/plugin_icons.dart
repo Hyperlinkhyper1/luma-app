@@ -31,6 +31,8 @@ IconData pluginIconFor(String? name) {
       return Icons.download_rounded;
     case 'photo_library':
       return Icons.photo_library_rounded;
+    case 'yard':
+      return Icons.yard_rounded;
     case 'video_library':
       return Icons.video_library_rounded;
     case 'rocket_launch':

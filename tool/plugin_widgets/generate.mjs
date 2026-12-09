@@ -53,6 +53,7 @@ const PLUGINS = [
   'monitor-simulation',
   'mood-journal',
   'nfc-tag-editor',
+  'plant-care',
   'price-tracker',
   'qr-code-generator',
   'recipe-book',

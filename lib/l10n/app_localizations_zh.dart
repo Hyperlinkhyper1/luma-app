@@ -44568,4 +44568,278 @@ class LZh extends L {
 
   @override
   String get assistantSyncConfirmAction => '开始同步';
+
+  @override
+  String get pluginNamePlantCare => '植物养护';
+
+  @override
+  String get pluginTagGarden => '园艺';
+
+  @override
+  String get plantCareAddPlant => '添加植物';
+
+  @override
+  String get plantCarePlants => '植物';
+
+  @override
+  String get plantCareDueToday => '今天应浇水';
+
+  @override
+  String get plantCareOverdue => '浇水已逾期';
+
+  @override
+  String get plantCareAllCaughtUp => '目前没有需要浇水的植物。';
+
+  @override
+  String get plantCareEmpty => '添加植物以记录养护情况。';
+
+  @override
+  String get plantCareWater => '浇水';
+
+  @override
+  String plantCareNextWatering(String date) {
+    return '下次浇水 $date';
+  }
+
+  @override
+  String plantCareEstimatedWatering(String date) {
+    return '预计下次浇水 $date';
+  }
+
+  @override
+  String get plantCareBrowseSpecies => '浏览物种';
+
+  @override
+  String get plantCareSearchSpecies => '按俗名或拉丁名搜索';
+
+  @override
+  String get plantCareNoSpecies => '没有找到匹配的物种。';
+
+  @override
+  String get plantCareBarcode => '条形码';
+
+  @override
+  String get plantCareFindBarcode => '查找条形码';
+
+  @override
+  String get plantCareScanCamera => '扫描条形码';
+
+  @override
+  String get plantCarePhotographLabel => '拍摄标签';
+
+  @override
+  String get plantCareReadLabelFile => '选择标签照片';
+
+  @override
+  String get plantCareLabelReadFailed => '无法读取标签。请换一张照片或搜索目录。';
+
+  @override
+  String get plantCareCameraFailed => '无法打开相机。';
+
+  @override
+  String get plantCareFindManually => '请选择物种以识别此标签。';
+
+  @override
+  String get plantCareChooseSpecies => '选择物种';
+
+  @override
+  String get plantCareNickname => '昵称';
+
+  @override
+  String plantCareAcquiredOn(String date) {
+    return '购入日期 $date';
+  }
+
+  @override
+  String get plantCareLocation => '摆放位置';
+
+  @override
+  String get plantCareIndoor => '室内';
+
+  @override
+  String get plantCareOutdoorPot => '室外盆栽';
+
+  @override
+  String get plantCareInGround => '地栽';
+
+  @override
+  String get plantCarePotSize => '花盆大小';
+
+  @override
+  String get plantCareSmallPot => '小盆';
+
+  @override
+  String get plantCareMediumPot => '中盆';
+
+  @override
+  String get plantCareLargePot => '大盆';
+
+  @override
+  String get plantCareAddPhoto => '添加植物照片';
+
+  @override
+  String get plantCareRemovePhoto => '移除植物照片';
+
+  @override
+  String get plantCarePhotoSelected => '已选择植物照片';
+
+  @override
+  String get plantCarePhotoFailed => '无法打开所选照片。';
+
+  @override
+  String get plantCareLoadFailed => '无法加载植物养护。';
+
+  @override
+  String get plantCareSaveFailed => '无法保存更改。';
+
+  @override
+  String get plantCareSchedule => '浇水计划';
+
+  @override
+  String plantCareScheduleSummary(
+    int days,
+    String season,
+    String location,
+    String pot,
+  ) {
+    return '每 $days 天 · $season · $location · $pot';
+  }
+
+  @override
+  String plantCareScheduleCalculation(
+    int base,
+    String location,
+    String pot,
+    String adjustment,
+  ) {
+    return '基础 $base 天 × 位置系数 $location × 花盆系数 $pot。土壤湿度调整 $adjustment 天。';
+  }
+
+  @override
+  String plantCareGroundCalculation(
+    int base,
+    String location,
+    String adjustment,
+  ) {
+    return '基础 $base 天 × 位置系数 $location。土壤湿度调整 $adjustment 天。';
+  }
+
+  @override
+  String get plantCareNoPot => '无花盆';
+
+  @override
+  String get plantCareEstimate => '估算 · 浇水前请检查土壤。';
+
+  @override
+  String get plantCareSummer => '夏季';
+
+  @override
+  String get plantCareWinter => '冬季';
+
+  @override
+  String plantCareRange(int min, int max) {
+    return '$min–$max 天';
+  }
+
+  @override
+  String get plantCareCategory => '类别';
+
+  @override
+  String get plantCareHouseplant => '室内植物';
+
+  @override
+  String get plantCareHerb => '香草';
+
+  @override
+  String get plantCareVegetable => '蔬菜';
+
+  @override
+  String get plantCareShrub => '灌木';
+
+  @override
+  String get plantCarePerennial => '多年生植物';
+
+  @override
+  String get plantCareSucculent => '多肉植物';
+
+  @override
+  String get plantCareCactus => '仙人掌';
+
+  @override
+  String get plantCareTree => '乔木';
+
+  @override
+  String get plantCareLight => '光照';
+
+  @override
+  String get plantCareDirectSun => '阳光直射';
+
+  @override
+  String get plantCareBrightIndirect => '明亮的间接光';
+
+  @override
+  String get plantCarePartialShade => '半阴';
+
+  @override
+  String get plantCareShade => '阴处';
+
+  @override
+  String get plantCareLetTopDry => '土壤表面摸起来干燥时再浇水。';
+
+  @override
+  String get plantCareKeepEvenlyMoist => '保持土壤均匀湿润，让多余的水排出。';
+
+  @override
+  String get plantCareLetDryBetween => '等土壤干透后再浇水。';
+
+  @override
+  String get plantCareWaterDeeply => '根部土壤开始变干时，在植株基部浇透。';
+
+  @override
+  String get plantCareSparinglyInWinter => '等土壤干透后再浇水，冬季少浇水。';
+
+  @override
+  String get plantCareCheckAfterRain => '雨后先检查土壤，再决定是否浇水。';
+
+  @override
+  String get plantCareTimeline => '养护记录';
+
+  @override
+  String get plantCareNoEvents => '暂无养护记录。';
+
+  @override
+  String get plantCareLogEvent => '记录养护';
+
+  @override
+  String get plantCareEventType => '养护类型';
+
+  @override
+  String get plantCareWatered => '已浇水';
+
+  @override
+  String get plantCareFertilize => '施肥';
+
+  @override
+  String get plantCareRepot => '换盆';
+
+  @override
+  String get plantCarePrune => '修剪';
+
+  @override
+  String get plantCareNote => '备注';
+
+  @override
+  String get plantCareSoil => '土壤湿度';
+
+  @override
+  String get plantCareSoilMoist => '仍然湿润';
+
+  @override
+  String get plantCareSoilDry => '干燥';
+
+  @override
+  String get plantCareSoilNone => '无观察记录';
+
+  @override
+  String get plantCareSoilCheck => '土壤检查';
 }

@@ -29,6 +29,7 @@ class MainActivity : FlutterActivity() {
     private var displayOverride = 0
     private var displayInfoCallback: Any? = null
     private var homeWidgetChannel: MethodChannel? = null
+    private val plantCareChannel = PlantCareChannel(this)
 
     /** A plugin to open once Dart asks, from a widget tap that started luma. */
     private var launchPlugin: String? = null
@@ -41,6 +42,7 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler(::handleStorageCall)
         homeWidgetChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, HOME_WIDGET_CHANNEL)
             .apply { setMethodCallHandler(::handleHomeWidgetCall) }
+        plantCareChannel.attach(flutterEngine.dartExecutor.binaryMessenger)
         launchPlugin = takePluginId(intent)
         startDisplayInfoListener()
     }
@@ -150,6 +152,17 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         stopDisplayInfoListener()
         super.onDestroy()
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        plantCareChannel.detach()
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        plantCareChannel.onActivityResult(requestCode, resultCode, data)
     }
 
     private fun handleCall(call: MethodCall, result: MethodChannel.Result) {
@@ -305,6 +318,7 @@ class MainActivity : FlutterActivity() {
         grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (plantCareChannel.onRequestPermissionsResult(requestCode, grantResults)) return
         if (requestCode == STORAGE_REQUEST_CODE) {
             val storage = pendingStorage
             pendingStorage = null

@@ -31,6 +31,7 @@
     <string name="plugin_widget_name_monitor_simulation">Monitorsimulatie</string>
     <string name="plugin_widget_name_mood_journal">Stemmingsdagboek</string>
     <string name="plugin_widget_name_nfc_tag_editor">NFC-tagbewerker</string>
+    <string name="plugin_widget_name_plant_care">Plantenverzorging</string>
     <string name="plugin_widget_name_price_tracker">Prijsvolger</string>
     <string name="plugin_widget_name_qr_code_generator">QR-codegenerator</string>
     <string name="plugin_widget_name_recipe_book">Receptenboek</string>
