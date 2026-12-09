@@ -165,10 +165,10 @@ export const HARNESSES = [
     args: () => [],
     models: null,
     defaultModel: '',
-    credentials: ['.config/manicode', '.codebuff', '.config/freebuff'],
+    credentials: ['.config/manicode/credentials.json'],
     needsLogin: true,
     login: ['login'],
-    free: 'Ad-funded, no key. No headless mode: driven through a terminal, so treat runs as experimental. Run it once from the login shell to accept its notices first.',
+    free: 'Freebuff charges metered models against your account allowance when a one-hour session starts. Each model has its own rate. Open Freebuff once after signing in to handle its first-run prompts.',
   },
 ];
 
@@ -279,7 +279,8 @@ export function validateJob(raw) {
   const parsed = parseAgentModel(model);
   if (!parsed) return null;
   if (typeof prompt !== 'string' || prompt.length < 1 || prompt.length > 400000) return null;
-  const timeout = Number.isFinite(timeoutSec) ? Math.min(Math.max(timeoutSec, 60), 4 * 3600) : 3600;
+  const maxTimeout = parsed.harness.id === 'freebuff' ? 3600 : 4 * 3600;
+  const timeout = Number.isFinite(timeoutSec) ? Math.min(Math.max(timeoutSec, 60), maxTimeout) : 3600;
   return { id, harness: parsed.harness, model: parsed.model, prompt, timeoutSec: timeout };
 }
 

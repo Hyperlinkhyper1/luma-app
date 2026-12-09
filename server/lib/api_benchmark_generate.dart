@@ -1147,6 +1147,11 @@ extension BenchmarkGenerateApi on Api {
       return '${harness.name} isn\'t signed in yet. On the server, run: '
           '${harness.login}';
     }
+    if (harness.id == 'freebuff' &&
+        parsed.model.isNotEmpty &&
+        !(harness.freebuff?.models.containsKey(parsed.model) ?? false)) {
+      return 'Freebuff does not currently list that model for the runner account.';
+    }
     return null;
   }
 
@@ -2711,11 +2716,24 @@ const _bgScript = r'''
     for (let i = allModels.length - 1; i >= 0; i--) if (allModels[i].upstream === AGENT) allModels.splice(i, 1);
     harnesses.forEach((h) => {
       if (!h.installed) return;
-      const card = (id, m) => ({ upstream: AGENT, id, name: h.name + ' · ' + m, agentReady: h.ready,
-        experimental: h.experimental, harnessId: h.id });
+      const card = (id, m, info) => ({ upstream: AGENT, id, name: h.name + ' · ' + (info?.name || m), agentReady: h.ready,
+        experimental: h.experimental, harnessId: h.id, freebuffPrice: info?.freebucks });
       allModels.push(card(h.id, h.defaultModel || 'default model'));
-      (h.models || []).forEach((m) => { if (m !== h.defaultModel) allModels.push(card(h.id + ':' + m, m)); });
+      (h.models || []).forEach((m) => {
+        if (m !== h.defaultModel) allModels.push(card(h.id + ':' + m, m, h.freebuff?.models?.[m]));
+      });
     });
+  }
+  const allowanceHours = (freebucks) => (freebucks / 5).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  function freebuffBalance(h) {
+    if (h.id !== 'freebuff' || !h.ready) return '';
+    const b = h.freebuff;
+    if (b?.dailyRemaining == null) return 'Freebuff account allowance unavailable.';
+    const daily = 'Daily allowance ' + allowanceHours(b.dailyRemaining)
+      + (b.dailyLimit == null ? '' : ' / ' + allowanceHours(b.dailyLimit)) + ' h';
+    const wallet = b.wallet == null ? '' : ' · Wallet ' + allowanceHours(b.wallet) + ' h';
+    const reset = b.resetsAt ? ' · Resets ' + new Date(b.resetsAt).toLocaleString() : '';
+    return daily + wallet + reset;
   }
   function renderAgentPanel() {
     const r = state?.agentRunner;
@@ -2745,6 +2763,7 @@ const _bgScript = r'''
         + (h.version ? ' <span class="muted">' + esc(h.version) + '</span>' : '') + '</div>'
         + '<span class="bg-agent-st is-' + st[1] + '">' + st[0] + (h.queued ? ' · ' + h.queued + ' queued' : '') + '</span>'
         + '<div class="bg-agent-free">' + esc(h.free) + '</div>'
+        + (h.id === 'freebuff' && h.ready ? '<div class="bg-agent-free">' + esc(freebuffBalance(h)) + '</div>' : '')
         + (h.installed && !h.signedIn ? '<code class="bg-agent-login">' + esc(h.login) + '</code>' : '')
         + '</div>';
     }).join('');
@@ -3226,6 +3245,9 @@ const _bgScript = r'''
     }
     modelsBox.innerHTML = list.slice(0, 240).map((m) => {
       const stats = [];
+      if (m.freebuffPrice != null) stats.push(m.freebuffPrice === 0
+        ? '<span>Unmetered</span>'
+        : '<span><b>' + esc(allowanceHours(m.freebuffPrice)) + ' h</b> per 1-hour session</span>');
       if (m.intelligence != null) stats.push('<span>Intel <b>' + Math.round(m.intelligence) + '</b></span>');
       if (m.maxOutput) stats.push('<span>Out <b>' + kfmt(m.maxOutput) + '</b></span>');
       if (price(m.output)) stats.push('<span><b>' + price(m.input) + '</b> / <b>' + price(m.output) + '</b> per M</span>');
@@ -3309,7 +3331,8 @@ const _bgScript = r'''
     const h = (state && state.agentRunner && state.agentRunner.harnesses || []).find((x) => x.id === (at < 0 ? id : id.slice(0, at)));
     if (!h) return '';
     const m = at < 0 ? h.defaultModel : id.slice(at + 1);
-    return ((m ? m.split('/').pop() : 'Default') + ' (' + h.name + ')').slice(0, 80);
+    const name = m ? h.freebuff?.models?.[m]?.name || m.split('/').pop() : 'Default';
+    return (name + ' (' + h.name + ')').slice(0, 80);
   }
   function entryName() {
     if (key === AGENT && !baseName) return agentEntryName();

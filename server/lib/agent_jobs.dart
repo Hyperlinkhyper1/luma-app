@@ -73,6 +73,62 @@ const kAgentHeartbeatStale = Duration(minutes: 3);
 final _agentModelPattern = RegExp(r'^[A-Za-z0-9._:/@+-]{1,200}$');
 final _agentJobIdPattern = RegExp(r'^[a-z0-9]{6,32}$');
 
+num? _freebucksAmount(Object? value) =>
+    value is num && value.isFinite && value >= 0 ? value : null;
+
+class FreebuffAllowance {
+  const FreebuffAllowance({
+    required this.models,
+    this.dailyRemaining,
+    this.dailyLimit,
+    this.wallet,
+    this.resetsAt,
+  });
+
+  final Map<String, ({String name, num? freebucks})> models;
+  final num? dailyRemaining;
+  final num? dailyLimit;
+  final num? wallet;
+  final DateTime? resetsAt;
+
+  static FreebuffAllowance? parse(Object? raw) {
+    if (raw is! Map || raw['models'] is! Map) return null;
+    final models = raw['models'] as Map;
+    return FreebuffAllowance(
+      models: {
+        for (final entry in models.entries.take(250))
+          if (entry.key case final String id when _agentModelPattern.hasMatch(id))
+            if (entry.value case {'name': final String name}
+                when name.isNotEmpty && name.length <= 100)
+              id: (
+                name: name,
+                freebucks: _freebucksAmount((entry.value as Map)['freebucks']),
+              ),
+      },
+      dailyRemaining: _freebucksAmount(raw['dailyRemaining']),
+      dailyLimit: _freebucksAmount(raw['dailyLimit']),
+      wallet: _freebucksAmount(raw['wallet']),
+      resetsAt: raw['resetsAt'] is String
+          ? DateTime.tryParse(raw['resetsAt'] as String)
+          : null,
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+        'models': {
+          for (final entry in models.entries)
+            entry.key: {
+              'name': entry.value.name,
+              'freebucks': entry.value.freebucks,
+            },
+        },
+        'dailyRemaining': dailyRemaining,
+        'dailyLimit': dailyLimit,
+        'wallet': wallet,
+        'resetsAt': resetsAt?.toUtc().toIso8601String(),
+      };
+}
+
 /// The harness and model in an Add benchmark model id (`opencode:opencode/
 /// big-pickle`, or just `kimi` for the harness's default model). Null when
 /// it names no harness the runner knows.
@@ -99,6 +155,7 @@ class AgentHarness {
     this.models = const [],
     this.listsModels = false,
     this.free = '',
+    this.freebuff,
     this.busy,
     this.queued = 0,
     this.login = '',
@@ -115,6 +172,7 @@ class AgentHarness {
   final List<String> models;
   final bool listsModels;
   final String free;
+  final FreebuffAllowance? freebuff;
   final String? busy;
   final int queued;
   final String login;
@@ -151,6 +209,7 @@ class AgentHarness {
       ],
       listsModels: raw['listsModels'] == true,
       free: str('free'),
+      freebuff: id == 'freebuff' ? FreebuffAllowance.parse(raw['freebuff']) : null,
       busy: raw['busy'] is String ? raw['busy'] as String : null,
       queued: (raw['queued'] as num?)?.toInt() ?? 0,
       login: str('login', 120),
@@ -170,6 +229,7 @@ class AgentHarness {
         'models': models,
         'listsModels': listsModels,
         'free': free,
+        if (freebuff case final allowance?) 'freebuff': allowance.toJson(),
         'busy': busy,
         'queued': queued,
         'login': login,

@@ -83,6 +83,33 @@ void main() {
       expect(agentModelIds(status),
           ['opencode', 'opencode:opencode/x-free', 'kimi']);
     });
+
+    test('relays Freebuff model prices and the account allowance', () {
+      final harness = AgentHarness.parse({
+        'id': 'freebuff',
+        'installed': true,
+        'signedIn': true,
+        'models': ['deepseek-flash', 'solar-pro'],
+        'freebuff': {
+          'models': {
+            'deepseek-flash': {'name': 'DeepSeek Flash', 'freebucks': 10},
+            'solar-pro': {'name': 'Solar Pro', 'freebucks': 0},
+            'invalid id': {'name': 'Invalid', 'freebucks': 5},
+          },
+          'dailyRemaining': 75,
+          'dailyLimit': 150,
+          'wallet': 15,
+          'resetsAt': '2026-12-10T00:00:00.000Z',
+        },
+      })!;
+      expect(harness.freebuff!.models.keys, ['deepseek-flash', 'solar-pro']);
+      expect(harness.freebuff!.models['deepseek-flash'],
+          (name: 'DeepSeek Flash', freebucks: 10));
+      expect(harness.freebuff!.models['solar-pro']!.freebucks, 0);
+      expect(harness.freebuff!.dailyRemaining, 75);
+      expect(AgentHarness.parse(harness.toJson())!.freebuff!.resetsAt,
+          DateTime.utc(2026, 12, 10));
+    });
   });
 
   group('job folder', () {

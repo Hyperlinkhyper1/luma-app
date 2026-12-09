@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
+import { freebuffOptions, freebuffReady } from '../agent_runner/freebuff.mjs';
 import {
   AGENT_CONTRACT,
   HARNESSES,
@@ -70,6 +71,44 @@ test('reads model lists', () => {
   ]);
 });
 
+test('Freebuff uses the account catalog and reported hourly session prices', () => {
+  const rows = [
+    { key: 'deepseek', displayName: 'DeepSeek Flash', access: 'open', handle: 'opaque-flash' },
+    { key: 'solar', displayName: 'Solar Pro', access: 'open' },
+    { key: 'plan-model', displayName: 'Locked model', access: 'locked' },
+    { key: 'future-model', displayName: 'Future model', access: 'open', opensAt: 1001 },
+    { key: 'stalled-model', displayName: 'Stalled model', access: 'open', badges: [{ kind: 'stalled' }] },
+  ];
+  const freebucks = {
+    prices: { 'opaque-flash': 10, solar: 0 },
+    daily: { remaining: 75, limit: 150, resetAt: '2026-12-10T00:00:00.000Z' },
+    wallet: { balance: 15 },
+  };
+  assert.deepEqual(freebuffOptions({ issuedAt: 1000, rows }, { freebucks }), {
+    models: {
+      deepseek: { name: 'DeepSeek Flash', freebucks: 10 },
+      solar: { name: 'Solar Pro', freebucks: 0 },
+    },
+    dailyRemaining: 75,
+    dailyLimit: 150,
+    wallet: 15,
+    resetsAt: '2026-12-10T00:00:00.000Z',
+  });
+  assert.deepEqual(freebuffOptions(null, { freebucks: {
+    prices: { 'upstage/solar-pro4': 0, 'openai/gpt-6-luna': 20, 'archived/model': 1 },
+    planRequiredModelIds: ['openai/gpt-6-luna'],
+  } }).models, { 'upstage/solar-pro4': { name: 'Solar Pro 4', freebucks: 0 } });
+});
+
+test('Freebuff only types after the requested model opens in chat', () => {
+  const footer = ' Claude Haiku 5.5 · 100k context • Medium · /work/freebuff/x · /model to change · Chat: New chat';
+  assert.ok(freebuffReady(footer, 'Claude Haiku 5.5 · 100k context'));
+  assert.ok(freebuffReady(footer, ''));
+  assert.equal(freebuffReady(footer, 'Claude Haiku 5.5'), false);
+  assert.equal(freebuffReady(footer, 'DeepSeek V4.1 Flash'), false);
+  assert.equal(freebuffReady('› Claude Haiku 5.5 · 100k context', 'Claude Haiku 5.5 · 100k context'), false);
+});
+
 test('sums token usage from JSON event streams and summaries', () => {
   const stream = [
     '{"type":"step_start"}',
@@ -100,6 +139,9 @@ test('rejects malformed jobs', () => {
   assert.equal(validateJob({ ...ok, model: 'bash:x' }), null);
   assert.equal(validateJob({ ...ok, prompt: '' }), null);
   assert.equal(validateJob({ ...ok, timeoutSec: 1e9 }).timeoutSec, 4 * 3600);
+  const freebuff = validateJob({ ...ok, model: 'freebuff:solar-pro', timeoutSec: 4500 });
+  assert.equal(freebuff.model, 'solar-pro');
+  assert.equal(freebuff.timeoutSec, 3600);
 });
 
 test('the firewall shuts private ranges and keeps loopback for DNS', () => {

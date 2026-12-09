@@ -17,6 +17,7 @@ import fs from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { freebuffReady } from './freebuff.mjs';
 import {
   AGENT_CONTRACT,
   HARNESSES,
@@ -35,6 +36,7 @@ const ALLOW_LAN = process.env.LUMA_AGENT_ALLOW_LAN === '1';
 const MAX_PAGE = 12 * 1024 * 1024;
 const MAX_STDOUT = 8 * 1024 * 1024;
 const MODELS_EVERY_MS = 30 * 60 * 1000;
+const FREEBUFF_HELPER = fileURLToPath(new URL('./freebuff.mjs', import.meta.url));
 
 export const BLOCKED_V4 = [
   '0.0.0.0/8',
@@ -180,21 +182,37 @@ async function refreshHarness(h, { models = false } = {}) {
   let version = prev.version ?? '';
   if (installed && !version) {
     const v = await runAs(h, h.bin, ['--version'], { timeoutMs: 30000 });
-    version = (v.stdout.toString('utf8') || v.stderr).trim().split('\n')[0].slice(0, 80);
+    const output = (v.stdout.toString('utf8') || v.stderr).trim();
+    version = h.id === 'freebuff'
+      ? output.match(/^(?:Freebuff(?: CLI)?\s+)?v?(\d+\.\d+\.\d+)\s*$/im)?.[1] ?? ''
+      : output.split('\n')[0].slice(0, 80);
   }
   const creds = await runAs(h, 'sh', ['-c', 'for p; do [ -e "$HOME/$p" ] && exit 0; done; exit 1', 'sh', ...h.credentials], {
     timeoutMs: 10000,
   });
-  const signedIn = creds.code === 0;
+  let signedIn = creds.code === 0;
   let list = prev.models ?? [];
   let modelsAt = prev.modelsAt ?? 0;
+  let freebuff = prev.freebuff ?? null;
   const due = models || Date.now() - modelsAt > MODELS_EVERY_MS || signedIn !== prev.signedIn;
   if (installed && h.models && due && !running.has(h.id)) {
     const r = await runAs(h, h.bin, h.models, { timeoutMs: 90000 });
     if (r.code === 0) list = parseModelList(r.stdout.toString('utf8'));
     modelsAt = Date.now();
   }
-  status.harnesses.set(h.id, { installed, version, signedIn, models: list, modelsAt });
+  if (h.id === 'freebuff' && installed) {
+    if (signedIn) {
+      const account = await runAs(h, process.execPath, [FREEBUFF_HELPER, 'snapshot', version], { timeoutMs: 15000 });
+      if (account.code === 0) {
+        const { signedIn: authenticated, ...catalog } = JSON.parse(account.stdout.toString('utf8'));
+        signedIn = authenticated;
+        if (catalog.models) freebuff = catalog;
+      }
+    }
+    if (!signedIn) freebuff = null;
+    list = Object.keys(freebuff?.models ?? {});
+  }
+  status.harnesses.set(h.id, { installed, version, signedIn, models: list, modelsAt, freebuff });
 }
 
 async function writeControl(name, data) {
@@ -227,7 +245,8 @@ async function heartbeat() {
         experimental: h.mode === 'tty',
         defaultModel: h.defaultModel,
         models: s.models ?? [],
-        listsModels: !!h.models,
+        listsModels: !!h.models || h.id === 'freebuff',
+        ...(s.freebuff ? { freebuff: s.freebuff } : {}),
         free: h.free,
         busy: running.get(h.id)?.job.id ?? null,
         queued: queues.get(h.id).length,
@@ -296,7 +315,8 @@ async function stopJob(id) {
   for (const run of running.values()) {
     if (run.job.id === id) {
       run.stopped = true;
-      await killAll(run.job.harness);
+      if (run.stopCli) await run.stopCli();
+      else await killAll(run.job.harness);
       log(`stopped ${id}`);
     }
   }
@@ -357,13 +377,28 @@ async function runJob(job) {
     });
     if (mk.code !== 0) throw new Error(`could not make the job folder: ${mk.stderr.trim()}`);
 
-    const tty = h.mode === 'tty';
+    const tty = h.id === 'freebuff';
+    let terminal;
+    let modelName;
+    if (tty) {
+      if (job.model) {
+        const models = status.harnesses.get(h.id)?.freebuff?.models ?? {};
+        if (!Object.hasOwn(models, job.model)) throw new Error('Freebuff no longer lists this model for the runner account. Refresh the model picker.');
+        modelName = models[job.model].name;
+      }
+      const configured = await runAs(h, process.execPath, [FREEBUFF_HELPER, 'select', job.model], { timeoutMs: 10000 });
+      if (configured.code !== 0) throw new Error('Could not set the Freebuff CLI model preference.');
+      const { default: { Terminal } } = await import('@xterm/headless');
+      terminal = new Terminal({ cols: 160, rows: 50, scrollback: 0, allowProposedApi: true });
+    }
+    if (run.stopped) throw new Error('Stopped.');
     const command = tty
-      ? ['script', '-qfec', h.bin, '/dev/null']
+      ? ['script', '-qfec', 'stty cols 160 rows 50 && exec freebuff', '/dev/null']
       : [h.bin, ...h.args(job.model, INSTRUCTION)];
     const child = spawnAs(h, 'timeout', ['-k', '30', String(job.timeoutSec), ...command], { cwd: dir });
     let lastOutputAt = Date.now();
     const onData = (b) => {
+      terminal?.write(b);
       lastOutputAt = Date.now();
       if (run.stdoutBytes < MAX_STDOUT) run.stdout.push(b);
       run.stdoutBytes += b.length;
@@ -378,14 +413,24 @@ async function runJob(job) {
       child.on('error', (e) => resolve({ code: -1, error: e.message }));
       child.on('close', (code, signal) => resolve({ code, signal }));
     });
+    if (tty) {
+      run.stopCli = async () => {
+        // SIGINT lets Freebuff end the hour and return unused allowance.
+        await runAs(h, 'pkill', ['-INT', '-u', String(h.uid), '-x', 'freebuff'], { timeoutMs: 3000 });
+        const closed = await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 6000))]);
+        if (!closed && running.get(h.id) === run) await killAll(h);
+      };
+    }
+    child.stdin.on('error', () => {});
     if (!tty) child.stdin.end();
 
     const ticker = setInterval(() => state('working'), 5000);
     let settle = null;
-    if (tty) settle = driveTty(h, child, dir, () => lastOutputAt, run);
+    if (tty) settle = driveFreebuff(h, child, terminal, dir, modelName, () => lastOutputAt, run);
     const exit = await exited;
     clearInterval(ticker);
     if (settle) settle.cancel();
+    terminal?.dispose();
     await state('collecting');
 
     const files = await listFiles(h, dir);
@@ -405,9 +450,9 @@ async function runJob(job) {
     if (!html && !error) {
       error = run.stopped
         ? 'Stopped.'
-        : timedOut
+        : run.ttyError ?? (timedOut
           ? `No page after ${Math.round(job.timeoutSec / 60)} minutes.`
-          : `The agent ended (exit ${exit.code ?? exit.signal}) without writing index.html.`;
+          : `The agent ended (exit ${exit.code ?? exit.signal}) without writing index.html.`);
     }
     const stdout = Buffer.concat(run.stdout).toString('utf8');
     await finish(job.id, {
@@ -426,45 +471,67 @@ async function runJob(job) {
     });
     log(`${job.id} on ${h.id}: ${html ? 'page' : error}`);
   } catch (e) {
-    await finish(job.id, { state: 'failed', error: String(e.message ?? e), logTail: run.tail.slice(-8000), harness: h.id });
+    await finish(job.id, { state: run.stopped ? 'stopped' : 'failed', error: String(e.message ?? e), logTail: run.tail.slice(-8000), harness: h.id });
     log(`${job.id} failed: ${e.message ?? e}`);
   } finally {
     await killAll(h).catch(() => {});
+    if (h.id === 'freebuff') {
+      const restored = await runAs(h, process.execPath, [FREEBUFF_HELPER, 'restore'], { timeoutMs: 10000 });
+      if (restored.code !== 0) log('could not restore the Freebuff CLI model preference');
+    }
     await runAs(h, 'rm', ['-rf', dir], { timeoutMs: 60000 }).catch(() => {});
     running.delete(h.id);
     scan().catch(() => {});
   }
 }
 
-/** Freebuff and other TUI-only harnesses: wait for the interface to come up,
- * type the instruction, then end the session once index.html exists and has
- * not changed for 90 seconds with the terminal quiet for 60. */
-function driveTty(h, child, dir, lastOutputAt, run) {
+/** Use the rendered footer to confirm the CLI's actual choice before typing.
+ * A saved row can be unavailable or replaced by the Freebuff default. */
+function driveFreebuff(h, child, terminal, dir, modelName, lastOutputAt, run) {
   let cancelled = false;
+  const interrupted = () => cancelled || run.stopped;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const screen = () => Array.from({ length: terminal.rows }, (_, i) =>
+    terminal.buffer.active.getLine(i)?.translateToString(true) ?? '',
+  ).join('\n');
   (async () => {
-    const t0 = Date.now();
-    while (!cancelled && Date.now() - t0 < 45000 && Date.now() - lastOutputAt() < 6000) await sleep(1000);
-    await sleep(2000);
-    if (cancelled) return;
+    const readyBy = Date.now() + 90000;
+    while (!interrupted() && Date.now() < readyBy && !freebuffReady(screen(), modelName)) await sleep(500);
+    if (interrupted()) return;
+    if (!freebuffReady(screen(), modelName)) {
+      run.ttyError = modelName
+        ? `Freebuff did not open ${modelName}. Check the account's model access and first-run prompts.`
+        : 'Freebuff did not open its chat. Check sign-in and first-run prompts.';
+      await killAll(h);
+      return;
+    }
     child.stdin.write(INSTRUCTION);
     await sleep(500);
+    if (interrupted()) return;
     child.stdin.write('\r');
-    let lastSize = -1;
+    let lastFile = '';
     let stableSince = 0;
-    while (!cancelled) {
+    while (!interrupted()) {
       await sleep(15000);
-      const r = await runAs(h, 'stat', ['-c', '%s', `${dir}/index.html`], { timeoutMs: 10000 });
-      const size = r.code === 0 ? Number(r.stdout.toString('utf8').trim()) : -1;
-      if (size > 0 && size === lastSize) {
+      if (interrupted()) return;
+      const view = screen().replace(/\s+/g, ' ');
+      if (/Not enough hours for |Take over that session\?|This ends your current model session|Uses [\d.]+ .* from your wallet/.test(view)) {
+        run.ttyError = 'Freebuff needs approval or more allowance to start the session. Check the balance and active session in Freebuff.';
+        await killAll(h);
+        return;
+      }
+      const r = await runAs(h, 'stat', ['-c', '%s %y', `${dir}/index.html`], { timeoutMs: 10000 });
+      if (interrupted()) return;
+      const file = r.code === 0 ? r.stdout.toString('utf8').trim() : '';
+      if (file && !file.startsWith('0 ') && file === lastFile) {
         stableSince ||= Date.now();
         if (Date.now() - stableSince >= 90000 && Date.now() - lastOutputAt() >= 60000) {
           run.settled = true;
-          await killAll(h);
+          await run.stopCli();
           return;
         }
       } else stableSince = 0;
-      lastSize = size;
+      lastFile = file;
     }
   })().catch(() => {});
   return { cancel: () => (cancelled = true) };

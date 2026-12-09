@@ -33,7 +33,9 @@ RUN uv tool install --python 3.13 kimi-cli==1.52.0 \
     && rm -rf /root/.cache
 
 WORKDIR /app
-COPY harnesses.mjs runner.mjs ./
+RUN npm install --no-fund --no-audit --no-save @xterm/headless@5.5.0 \
+    && npm cache clean --force
+COPY freebuff.mjs harnesses.mjs runner.mjs ./
 COPY agent-login.sh /usr/local/bin/agent-login
 RUN chmod 0755 /usr/local/bin/agent-login \
     && mkdir -p /control /agents /work

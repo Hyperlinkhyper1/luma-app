@@ -14,7 +14,7 @@ the app's banners.
 | Gemini CLI | `gemini -p … --yolo -m M --output-format json` | Free sign-in moved to Antigravity CLI in June 2026; use an AI Studio key |
 | Qwen Code | `qwen -p … --yolo -m M --output-format json` | Qwen OAuth free tier ended April 2026; use any OpenAI-compatible key |
 | Kimi CLI | `kimi --print -p … --output-format stream-json` | Kimi Code sign-in |
-| Freebuff | typed into its terminal UI (no headless mode) | Ad-funded, no key. Experimental |
+| Freebuff | selects the model and types the prompt in the terminal UI | Account allowance, with metered one-hour sessions. Experimental |
 
 iFlow CLI shut down in April 2026, and Antigravity CLI has no headless mode,
 so neither is here. To add a harness: an entry in `harnesses.mjs`, its
@@ -66,7 +66,7 @@ docker compose exec agent-runner agent-login kilo
 docker compose exec agent-runner agent-login cline
 docker compose exec agent-runner agent-login kimi
 docker compose exec agent-runner agent-login freebuff          # then run it once:
-docker compose exec agent-runner agent-login freebuff -- freebuff   # accept its notices, pick a model, quit
+docker compose exec agent-runner agent-login freebuff --       # accept first-run notices, then quit
 docker compose exec agent-runner agent-login gemini shell      # write GEMINI_API_KEY=… to ~/.gemini/.env
 docker compose exec agent-runner agent-login qwen shell        # write OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL to ~/.qwen/.env
 ```
@@ -77,6 +77,10 @@ it has a test running: the end of a job stops every process its user has.
 
 The dialog's agent panel shows which harnesses are installed, signed in,
 busy or queued, and the sign-in command for each one that isn't.
+It also shows the Freebuff account's available models, balance and reported
+session prices. Freebuff applies its own account limits when the CLI starts a
+session. The benchmark runner checks the selected model in the CLI before
+submitting the benchmark prompt and gives each Freebuff job up to one hour.
 
 ## Settings (`server/.env`)
 
