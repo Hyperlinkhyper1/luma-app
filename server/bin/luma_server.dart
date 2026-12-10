@@ -6,6 +6,7 @@ import 'package:luma_sync_server/ai_benchmark_store.dart';
 import 'package:luma_sync_server/ai_model_catalog.dart';
 import 'package:luma_sync_server/ai_usage_store.dart';
 import 'package:luma_sync_server/api.dart';
+import 'package:luma_sync_server/document_benchmarks.dart';
 import 'package:luma_sync_server/chat_store.dart';
 import 'package:luma_sync_server/cs2_offline_store.dart';
 import 'package:luma_sync_server/family_store.dart';
@@ -46,9 +47,12 @@ Future<void> main() async {
     config.dataDir,
     historicalCatalog: await _historicalModelCatalog(),
   );
+  final documentJobsDir =
+      (Platform.environment['LUMA_DOCUMENT_JOBS_DIR'] ?? '').trim();
   final aiBenchmarks = await AiBenchmarkStore.open(
     config.dataDir,
     seedDir: await _benchmarkSeedDir(),
+    documents: documentJobsDir.isEmpty ? null : DocumentRunner(documentJobsDir),
   );
   final api = Api(
       store,

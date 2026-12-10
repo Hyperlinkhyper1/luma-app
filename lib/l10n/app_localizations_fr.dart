@@ -1982,6 +1982,19 @@ class LFr extends L {
   }
 
   @override
+  String get assistantSwitchChat => 'Chat';
+
+  @override
+  String get assistantSwitchAssistant => 'Assistant';
+
+  @override
+  String get assistantWorkInProgressTitle => 'En cours de développement';
+
+  @override
+  String get assistantWorkInProgressBody =>
+      'L\'assistant est encore en construction. Vos discussions se trouvent sous Chat.';
+
+  @override
   String get assistantNewChat => 'Nouvelle discussion';
 
   @override
@@ -14153,6 +14166,20 @@ class LFr extends L {
   }
 
   @override
+  String aiUsageAssetsGeneratedIntro(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count modèles créés par IA.',
+      one: '1 modèle créé par IA.',
+    );
+    return 'Plus $_temp0';
+  }
+
+  @override
+  String get aiUsageAssetDownloadGlb => 'Télécharger le GLB';
+
+  @override
   String get aiUsageAssetsSearchHint => 'Rechercher des modèles';
 
   @override
@@ -15312,6 +15339,32 @@ class LFr extends L {
   @override
   String get aiTestSecurityReviewBlurb =>
       'Distinguer les vraies failles des faux-semblants dans 33 extraits de code.';
+
+  @override
+  String get aiTestExcelTitle => 'Classeur Excel';
+
+  @override
+  String get aiTestExcelBlurb =>
+      'Créer un classeur soigné avec un tableau de bord, des graphiques et des formules actives.';
+
+  @override
+  String get aiTestPowerPointTitle => 'Présentation PowerPoint';
+
+  @override
+  String get aiTestPowerPointBlurb =>
+      'Concevoir une présentation complète pour investisseurs, avec graphiques et schémas.';
+
+  @override
+  String get aiTestWordTitle => 'Document Word';
+
+  @override
+  String get aiTestWordBlurb =>
+      'Mettre en page un rapport annuel, de la couverture à la dernière page.';
+
+  @override
+  String aiTestOpenInApp(String app) {
+    return 'Ouvrir dans $app';
+  }
 
   @override
   String get aiTestNoResultsYet =>

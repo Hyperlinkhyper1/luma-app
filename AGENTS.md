@@ -64,6 +64,9 @@ server/                      Standalone Dart HTTP server; deploy via docker-comp
   agent_runner/              Isolated container of coding-agent CLIs (OpenCode, Kilo, Gemini CLI, …)
                              for free Add benchmark runs; talks to luma-sync only through a job
                              folder (lib/agent_jobs.dart). Scenes are tagged harness api/agent
+  document_runner/           Isolated, network-less container for the Excel/PowerPoint/Word benchmarks:
+                             runs the model's Python script and draws the file's pages with
+                             LibreOffice; lib/document_benchmarks.dart is luma-sync's side
 plugins/
   registry.json              Catalog of available plugins (fetched at runtime)
   <id>/manifest.json         Per-plugin metadata

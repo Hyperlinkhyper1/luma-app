@@ -1871,6 +1871,18 @@ class LZh extends L {
   }
 
   @override
+  String get assistantSwitchChat => '聊天';
+
+  @override
+  String get assistantSwitchAssistant => '助手';
+
+  @override
+  String get assistantWorkInProgressTitle => '开发中';
+
+  @override
+  String get assistantWorkInProgressBody => '助手仍在开发中。你的对话在“聊天”中。';
+
+  @override
   String get assistantNewChat => '新对话';
 
   @override
@@ -13202,6 +13214,19 @@ class LZh extends L {
   }
 
   @override
+  String aiUsageAssetsGeneratedIntro(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个由 AI 制作的模型。',
+    );
+    return '另有$_temp0';
+  }
+
+  @override
+  String get aiUsageAssetDownloadGlb => '下载 GLB';
+
+  @override
   String get aiUsageAssetsSearchHint => '搜索模型';
 
   @override
@@ -14280,6 +14305,29 @@ class LZh extends L {
 
   @override
   String get aiTestSecurityReviewBlurb => '在 33 段代码中区分真正的漏洞与无害的相似写法。';
+
+  @override
+  String get aiTestExcelTitle => 'Excel 工作簿';
+
+  @override
+  String get aiTestExcelBlurb => '制作一份精美的商业工作簿，包含仪表板、图表和实时公式。';
+
+  @override
+  String get aiTestPowerPointTitle => 'PowerPoint 演示文稿';
+
+  @override
+  String get aiTestPowerPointBlurb => '设计一份完整的投资者演示文稿，包含图表和示意图。';
+
+  @override
+  String get aiTestWordTitle => 'Word 文档';
+
+  @override
+  String get aiTestWordBlurb => '排版一份年度报告，从封面到最后一页。';
+
+  @override
+  String aiTestOpenInApp(String app) {
+    return '在 $app 中打开';
+  }
 
   @override
   String get aiTestNoResultsYet => '此测试尚无基准结果。';

@@ -19,11 +19,19 @@ services:
       # Where Add benchmark hands agent-harness runs to agent-runner, and
       # reads their pages back. The two containers share only this folder.
       LUMA_AGENT_JOBS_DIR: /agent-jobs
+      # Where the Excel, PowerPoint and Word benchmarks hand a model's script
+      # to document-runner, and read the finished file back.
+      LUMA_DOCUMENT_JOBS_DIR: /document-jobs
+      # The same for "Add models" Blender scripts and blender-runner.
+      LUMA_BLENDER_JOBS_DIR: /blender-jobs
     volumes:
       - /opt/luma-sync-data:/data
       # Job files for agent-runner (prompts in, pages out). Nothing else of
       # luma is in there; docker-entrypoint.sh makes it owner + root-group only.
       - /opt/luma-agent-jobs:/agent-jobs
+      # The same for document-runner (scripts in, Office files out).
+      - /opt/luma-document-jobs:/document-jobs
+      - /opt/luma-blender-jobs:/blender-jobs
       # The wiki checkout, for the /admin/website editor. Read-only apart
       # from the two folders the editor writes. The rest of that folder is
       # the wiki stack itself (its compose file, Dockerfile, build script,
@@ -190,6 +198,66 @@ services:
       LUMA_AGENT_ALLOW_LAN: ${LUMA_AGENT_ALLOW_LAN:-}
     networks:
       - agents
+
+  # Headless Blender for the Tests tab's "Add models": runs the AI-written
+  # scripts and hands back .glb files through /opt/luma-blender-jobs, the only
+  # thing it shares with luma-sync. It has no network, and each script runs as
+  # a user that can't open that folder. See blender_runner/runner.py.
+  blender-runner:
+    build:
+      context: ./blender_runner
+    restart: unless-stopped
+    init: true
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=512m,mode=1777
+      - /run:rw,nosuid,nodev,noexec,size=256m,mode=0700
+      - /work:rw,nosuid,nodev,size=1g,mode=0711
+    volumes:
+      - /opt/luma-blender-jobs:/control
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - CHOWN
+      - KILL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: ${LUMA_BLENDER_MEMORY:-4g}
+    cpus: ${LUMA_BLENDER_CPUS:-2}
+
+  # Runs the Python a model writes for the Excel, PowerPoint and Word
+  # benchmarks, and draws the resulting file with LibreOffice. See
+  # document_runner/README.md. That script is untrusted code: no network at
+  # all, no /data, no .env, and only /opt/luma-document-jobs shared.
+  document-runner:
+    build:
+      context: ./document_runner
+    restart: unless-stopped
+    init: true
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=256m,mode=1777
+      - /work:rw,nosuid,nodev,noexec,size=1g,mode=0711
+    volumes:
+      - /opt/luma-document-jobs:/control
+    # Root inside with only these: SETUID/SETGID to become the docs user,
+    # CHOWN to hand it a job's folder. Scripts run as that user, with none.
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - CHOWN
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: ${LUMA_DOCUMENT_MEMORY:-3g}
+    cpus: ${LUMA_DOCUMENT_CPUS:-2}
 
   # Optional US exit for benchmark runs, for models whose providers refuse
   # requests from the EU. A Proton VPN WireGuard tunnel with an HTTP proxy

@@ -1,0 +1,103 @@
+Make a polished, finished Excel workbook: the 2025 business review of
+Spaak & Co, a small bicycle shop that rents, repairs and sells bikes and
+runs guided tours. The owner will open it, look at the first sheet, and
+decide on the spot whether it looks professional.
+
+You are judged on how GOOD the workbook looks and how well it is organised.
+Correct numbers are the minimum; the layout and styling are the test.
+
+THE DATA (all amounts in euros)
+
+Month,Rentals,Repairs,Bike sales,Tours,Staff,Rent,Parts and stock,Marketing,Revenue budget
+Jan,4200,6100,9800,0,9200,3400,6900,600,21500
+Feb,4600,6400,10400,0,9200,3400,7200,600,22000
+Mar,7800,8200,15600,900,9800,3400,10100,1400,30000
+Apr,12400,9100,21300,3200,11600,3400,13200,2100,42000
+May,17900,9600,24800,6100,13400,3400,15100,2300,54000
+Jun,22600,9900,23100,8800,14900,3400,14300,1900,63000
+Jul,27300,9200,19700,12600,15800,3400,12500,1500,70000
+Aug,28800,8800,17200,13900,15800,3400,11100,1200,72000
+Sep,18200,9700,16900,7400,13100,3400,10800,1300,54000
+Oct,9700,8900,13200,2600,10700,3400,8900,900,37000
+Nov,5100,7300,11900,0,9500,3400,8000,1600,27000
+Dec,4300,5800,16400,0,9300,3400,10700,2400,25000
+
+Rentals, Repairs, Bike sales and Tours are revenue. Staff, Rent, Parts and
+stock, and Marketing are costs. Use exactly these figures, and write the
+workbook in English.
+
+THE SHEETS
+
+1. Dashboard. The showpiece, readable without scrolling much: a title, a row
+   of headline figures (such as total revenue, total costs, profit, margin
+   and revenue against budget), at least three real Excel charts of
+   different kinds, and a short written summary of what the year shows.
+2. Monthly. Every month with revenue per stream, total revenue, total costs,
+   profit, margin, and the difference from budget, with a totals row.
+3. Streams. The four revenue streams compared: total, share of revenue, best
+   and worst month, and first half against second half.
+4. Costs. The same care for the four kinds of cost.
+5. What if. A few clearly marked input cells (such as a change in rental
+   prices, staff costs or bike sales) that recalculate the year's profit
+   next to the real result.
+6. Data. The raw table above, as a proper Excel table.
+
+You may add a sheet if it earns its place.
+
+WHAT GOOD MEANS
+
+- Live formulas: every total, share and comparison is a formula reading the
+  Data sheet, never a typed-in number. No cell shows an error.
+- One design across all sheets: a small colour palette, one or two fonts,
+  clear title, header and total styles, and charts in the same colours.
+- Number formats that fit: euros with thousands separators, percentages,
+  negatives that stand out.
+- Columns wide enough for their contents (no ####, nothing cut off), text
+  left and numbers right, generous spacing, and gridlines hidden where they
+  only add noise.
+- Conditional formatting where it helps someone see something: data bars,
+  colour scales or icons, used sparingly.
+- Charts with a title, labelled axes and a readable legend, lined up neatly
+  and never covering cells or each other.
+- Practical touches: frozen header rows, sheet tab colours, a sensible print
+  setup, and the Dashboard opening first at the top left.
+
+WHAT FAILS
+
+Default, unstyled tables; a wall of numbers; clashing colours; charts on top
+of data; empty sheets; borders around everything.
+
+============================================================
+HOW TO DELIVER THE FILE
+============================================================
+
+You reply with a Python script. It is run once, and the file it saves is
+your result.
+
+- Save the file as `output.xlsx` in the current folder.
+- Python 3.13 with XlsxWriter 3.3 and openpyxl 3.1, plus
+  matplotlib 3.11, Pillow 13, NumPy and lxml. Nothing else can be installed.
+- There is no network and there are no other files: no downloads, no logos,
+  no templates. Draw any picture you need in the script.
+- The script must finish within 120 seconds. If it raises an error, you have
+  no result: there is no second try, so use only library features you are
+  sure of.
+- Fonts: use Calibri, Cambria, Arial, Times New Roman or Courier New. Others
+  are replaced, which breaks your layout.
+- The file is opened in LibreOffice, and pictures of its pages are what
+  people see first and vote on. It can also be opened in Microsoft
+  Excel. It must look right in both, and no page may show an error, a
+  repair message or a blank area.
+- No macros, and nothing linked from outside the file.
+
+Put the script in this exact envelope, with your code in place of the
+comment:
+
+<!DOCTYPE html>
+<html><body><script type="text/x-python" id="benchmark-document">
+# your Python script
+</script></body></html>
+
+Write the code exactly as Python reads it: do not HTML-escape anything, and
+never write a closing script tag inside the code. Reply with that document
+and nothing else: no explanation, and no Markdown code fences.

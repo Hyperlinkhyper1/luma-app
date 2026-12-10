@@ -49,11 +49,13 @@ import 'decider_test.dart';
 import 'tts_test.dart';
 import 'wiki_search_test.dart';
 import 'deploy_console.dart';
+import 'document_benchmarks.dart';
 import 'power_console.dart';
 import 'admin_databases.dart';
 import 'admin_projects.dart';
 import 'admin_totp.dart';
 import 'arena_bot_guard.dart';
+import 'asset_models.dart';
 import 'admin_fish_library.dart';
 import 'fish_library.dart';
 import 'fishing_waters.dart';
@@ -85,6 +87,7 @@ import 'weapon_skin_scene.dart';
 import 'wiki_flags.dart';
 
 part 'api_ai_chat_stream.dart';
+part 'api_asset_models.dart';
 part 'api_assistant_routines.dart';
 part 'api_benchmark_generate.dart';
 part 'api_benchmark_edit.dart';
@@ -173,6 +176,7 @@ class ServerConfig {
     this.nvidiaApiKey,
     this.commandCodeApiKey,
     this.agentJobsDir,
+    this.blenderJobsDir,
     this.azureFoundryApiKey,
     this.azureFoundryEndpoint,
     this.azureFoundryDeployments = const [],
@@ -315,6 +319,10 @@ class ServerConfig {
   /// where Add benchmark's agent-harness runs are handed over. Null when the
   /// runner isn't set up, which hides the "Agent harness" key.
   final String? agentJobsDir;
+
+  /// LUMA_BLENDER_JOBS_DIR: the folder shared with the blender-runner
+  /// container, which builds "Add models" Blender models. Null without it.
+  final String? blenderJobsDir;
 
   /// LUMA_AZURE_FOUNDRY_API_KEY and LUMA_AZURE_FOUNDRY_ENDPOINT: an Azure AI
   /// Foundry resource, the third benchmark-only key. The endpoint is kept as
@@ -565,6 +573,9 @@ class ServerConfig {
       agentJobsDir: (env['LUMA_AGENT_JOBS_DIR'] ?? '').trim().isEmpty
           ? null
           : env['LUMA_AGENT_JOBS_DIR']!.trim(),
+      blenderJobsDir: (env['LUMA_BLENDER_JOBS_DIR'] ?? '').trim().isEmpty
+          ? null
+          : env['LUMA_BLENDER_JOBS_DIR']!.trim(),
       azureFoundryApiKey: env['LUMA_AZURE_FOUNDRY_API_KEY']?.trim(),
       azureFoundryEndpoint:
           azureFoundryBaseUrl(env['LUMA_AZURE_FOUNDRY_ENDPOINT']),
@@ -1353,6 +1364,11 @@ class Api {
           _requireAdmin(_sameOriginOnly(_adminBenchmarkEditDecide)))
       ..post('/admin/benchmarks/edit/<id>/dismiss',
           _requireAdmin(_sameOriginOnly(_adminBenchmarkEditDismiss)))
+      ..get('/admin/models', _requireAdmin(_adminAssetModels))
+      ..post('/admin/models/generate',
+          _requireAdmin(_sameOriginOnly(_adminAssetModelsStart)))
+      ..post('/admin/models/<id>/delete',
+          _requireAdmin(_sameOriginOnly(_adminAssetModelsDelete)))
       ..get('/admin/benchmarks/generate',
           _requireAdmin(_adminBenchmarkGenState))
       ..post('/admin/benchmarks/generate',
@@ -6446,7 +6462,9 @@ class Api {
           'id': r.key,
           'model': entries[r.key]?['model'] ?? r.key,
           'kind': entries[r.key]?['kind'] ?? '',
-          'repairable': r.value.sceneFault && !r.key.startsWith('cathedral_'),
+          'repairable': r.value.sceneFault &&
+              AiBenchmarkStore.rewritable(
+                  AiBenchmarkStore.kindOfId(r.key) ?? 'cathedral'),
           ...r.value.toJson(),
         },
     ];
@@ -6498,7 +6516,9 @@ class Api {
   Future<Response> _adminBannerScene(Request request) async {
     final id = request.params['id']!;
     final scene = await aiBenchmarks.readScene(id);
-    if (scene == null || id.startsWith('cathedral_')) {
+    if (scene == null ||
+        id.startsWith('cathedral_') ||
+        id.startsWith('${kAssetBlender}_')) {
       return errorResponse(404, 'not_found', 'No framable scene with that id.');
     }
     final script = await previewRenders.editorScript();
@@ -6669,6 +6689,8 @@ class Api {
       );
     } on ArgumentError catch (e) {
       return errorResponse(400, 'bad_upload', '${e.message}');
+    } on DocumentRunnerUnavailable catch (e) {
+      return errorResponse(503, 'documents', e.message);
     }
     return jsonResponse(200, {
       'saved': true,
@@ -13205,6 +13227,8 @@ syncToolbar();
         '<div class="maint-actions">'
         '<button id="bgOpenBtn" type="button" class="btn btn-primary">'
         '${_ico('plus')}Add benchmark…</button>'
+        '<button id="amOpenBtn" type="button" class="btn btn-primary">'
+        '${_ico('cube')}Add models…</button>'
         '<button id="bmUploadBtn" type="button" class="btn btn-ghost">'
         'Upload test…</button>'
         '<button id="bmEditBtn" type="button" class="btn btn-ghost">'
@@ -13233,6 +13257,7 @@ syncToolbar();
         '$_benchmarkEditHtml'
         '$_bmCoverageDialogHtml'
         '${_bgDialogHtml(deciderView: _adminDeciderView(), ttsView: _adminTtsView(), wikiView: _wikiView())}'
+        '${_amDialogHtml()}'
         '</div>'
         '<div class="card">'
         '${_cardHead('image', 'AI benchmark banners', extra: '<button id="bannersRepairSettingsBtn" type="button" class="bn-icon-btn bn-icon-btn--sm" aria-label="Banner render settings" title="Banner render settings">${_ico('cog')}</button>')}'
@@ -13301,6 +13326,7 @@ syncToolbar();
         '<script>$_adminBenchmarkReportsScript</script>'
         '<script>$_adminBenchmarkCoverageScript</script>'
         '<script>$_bgScript</script>'
+        '<script>$_amScript</script>'
         '<script>$_adminSchoolTestsScript</script>'
         '<script>$_adminTtsScript</script>'
         '<script>$_adminDeciderScript</script>'
@@ -16327,6 +16353,9 @@ window.lumaAskReason = function (form, message) {
     'lego_scene': 'LEGO Scene (.html)',
     'fighter_jet': 'Sixth-Generation Fighter Jet (.html)',
     'weather_sim': 'Weather Simulation (.html)',
+    'excel_workbook': 'Excel Workbook (.xlsx, or .html with its script)',
+    'powerpoint_deck': 'PowerPoint Deck (.pptx, or .html with its script)',
+    'word_document': 'Word Document (.docx, or .html with its script)',
     'bug_fixing': 'Bug Fixing (.html)',
     'data_analysis': 'Data Analysis (.html)',
     'document_understanding': 'Document Understanding (.html)',
@@ -16369,6 +16398,9 @@ window.lumaAskReason = function (form, message) {
     'lego_scene': 'LEGO Scene',
     'fighter_jet': 'Fighter Jet',
     'weather_sim': 'Weather Simulation',
+    'excel_workbook': 'Excel',
+    'powerpoint_deck': 'PowerPoint',
+    'word_document': 'Word',
     'bug_fixing': 'Bug Fixing',
     'data_analysis': 'Data Analysis',
     'document_understanding': 'Document Understanding',
@@ -16537,6 +16569,7 @@ window.lumaAskReason = function (form, message) {
   function build(entries) {
     const models = {};
     entries.forEach(function (e) {
+      if (!KINDS[e.kind]) return;
       const p = parse(e);
       const g = models[p.key] || (models[p.key] = { names: [], named: [], vendors: [], slugs: [], efforts: {} });
       g.names.push(p.name);
@@ -16959,7 +16992,8 @@ window.lumaAskReason = function (form, message) {
   let idEdited = false;
   let maxBytes = 60 * 1024 * 1024;
   let entries = [];
-  const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene', fighter_jet: 'Fighter Jet', weather_sim: 'Weather Simulation', bug_fixing: 'Bug Fixing', data_analysis: 'Data Analysis', document_understanding: 'Document Understanding', planning_optimization: 'Planning and Optimization', security_review: 'Security Review' };
+  const OFFICE_EXT = { excel_workbook: 'xlsx', powerpoint_deck: 'pptx', word_document: 'docx' };
+  const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene', fighter_jet: 'Fighter Jet', weather_sim: 'Weather Simulation', asset_threejs: '3D Model', asset_blender: 'Blender Model', excel_workbook: 'Excel Workbook', powerpoint_deck: 'PowerPoint Deck', word_document: 'Word Document', bug_fixing: 'Bug Fixing', data_analysis: 'Data Analysis', document_understanding: 'Document Understanding', planning_optimization: 'Planning and Optimization', security_review: 'Security Review' };
 
   function editing() {
     return entries.find(function (e) { return e.id === entryPick.value; }) || null;
@@ -16968,7 +17002,8 @@ window.lumaAskReason = function (form, message) {
     return fetch('/admin/benchmarks/entries').then(function (r) { return r.json(); })
       .then(function (j) {
         const keep = entryPick.value;
-        entries = (j.entries || []).slice().sort(function (a, b) {
+        // "Add models" assets are managed in their own dialog.
+        entries = (j.entries || []).filter(function (e) { return !/^asset_/.test(e.kind); }).sort(function (a, b) {
           return a.kind === b.kind ? a.model.localeCompare(b.model) : a.kind.localeCompare(b.kind);
         });
         entryPick.innerHTML = '<option value="">New test</option>';
@@ -17023,7 +17058,8 @@ window.lumaAskReason = function (form, message) {
       const s = slug(model.value);
       idBox.value = s ? [kind.value, s, effort.value].filter(Boolean).join('_') : '';
     }
-    file.accept = kind.value === 'cathedral' ? '.glb' : '.html,.htm';
+    file.accept = kind.value === 'cathedral' ? '.glb'
+      : '.html,.htm' + (OFFICE_EXT[kind.value] ? ',.' + OFFICE_EXT[kind.value] : '');
     $('bmPasteField').hidden = kind.value === 'cathedral';
     $('bmPreviewName').textContent = displayName() || '—';
     $('bmPreviewVendor').textContent = vendor.value
@@ -17096,10 +17132,14 @@ window.lumaAskReason = function (form, message) {
       status.textContent = 'That file is over ' + Math.round(maxBytes / 1048576) + ' MB.';
       return;
     }
-    const want = kind.value === 'cathedral' ? /\.glb$/i : /\.html?$/i;
+    const office = OFFICE_EXT[kind.value];
+    const want = kind.value === 'cathedral' ? /\.glb$/i
+      : office ? new RegExp('\\.(html?|' + office + ')$', 'i') : /\.html?$/i;
     if (picked && !want.test(picked.name)) {
       status.textContent = kind.value === 'cathedral'
-        ? 'The Cathedral test takes a .glb file.' : 'This test takes an .html file.';
+        ? 'The Cathedral test takes a .glb file.'
+        : office ? 'This test takes a .' + office + ' file, or the model\'s .html reply.'
+        : 'This test takes an .html file.';
       return;
     }
     const q = new URLSearchParams({
@@ -18098,7 +18138,7 @@ window.lumaAskReason = function (form, message) {
     const selCount = $('bnSelCount');
     const renderSel = $('bnRenderSelected');
     const countLine = $('bnCatalogCount');
-    const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene', fighter_jet: 'Fighter Jet', weather_sim: 'Weather Simulation', bug_fixing: 'Bug Fixing', data_analysis: 'Data Analysis', document_understanding: 'Document Understanding', planning_optimization: 'Planning and Optimization', security_review: 'Security Review' };
+    const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene', fighter_jet: 'Fighter Jet', weather_sim: 'Weather Simulation', asset_threejs: '3D Model', asset_blender: 'Blender Model', excel_workbook: 'Excel Workbook', powerpoint_deck: 'PowerPoint Deck', word_document: 'Word Document', bug_fixing: 'Bug Fixing', data_analysis: 'Data Analysis', document_understanding: 'Document Understanding', planning_optimization: 'Planning and Optimization', security_review: 'Security Review' };
     let scenes = [];
     let kind = 'all';
     const selected = new Set();

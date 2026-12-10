@@ -53,7 +53,7 @@ class _BenchmarkEditJob {
 
 extension BenchmarkEditApi on Api {
   bool _isEditableBenchmark(String? kind) =>
-      kind != null && AiBenchmarkStore.extForKind(kind) == 'html';
+      kind != null && AiBenchmarkStore.rewritable(kind);
 
   Future<Response> _adminBenchmarkEditCatalog(Request request) async {
     final reports = <String, List<Map<String, String>>>{};

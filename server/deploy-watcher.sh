@@ -540,6 +540,17 @@ deploy() {
     docker compose up -d --build agent-runner ||
       echo "agent-runner did not build; luma-sync is deployed anyway."
   fi
+
+  # Blender for the Tests tab's "Add models", optional in the same way.
+  step "Rebuilding the Blender runner"
+  docker compose up -d --build blender-runner ||
+    echo "blender-runner did not build; luma-sync is deployed anyway."
+
+  # The document runner (the Excel, PowerPoint and Word benchmarks), likewise.
+  # Its first build downloads LibreOffice, several hundred MB.
+  step "Rebuilding the document runner"
+  docker compose up -d --build document-runner ||
+    echo "document-runner did not build; luma-sync is deployed anyway."
 }
 
 # deploy, plus the closing lines deploy.log has always ended with.

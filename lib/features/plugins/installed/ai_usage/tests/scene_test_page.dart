@@ -5,11 +5,14 @@ import 'package:flutter/material.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
+import '../../../../chat/widgets/assistant_file_panel.dart'
+    show openAssistantFileExternally;
 import 'ai_benchmark.dart';
 import 'ai_benchmark_scope.dart';
 import 'arena/arena_page.dart';
 import 'benchmark_score_chart.dart';
 import 'benchmark_webview.dart';
+import 'document_file.dart';
 import 'model_banner.dart';
 import 'model_search_field.dart';
 import 'pagoda_test_page.dart' show ModelButton;
@@ -25,6 +28,7 @@ class SceneTest {
     required this.blurb,
     required this.icon,
     this.scored = false,
+    this.document,
   });
 
   /// The roster's test kind, as in the server's `AiBenchmarkStore.kinds`.
@@ -35,6 +39,10 @@ class SceneTest {
   final String blurb;
   final IconData icon;
   final bool scored;
+
+  /// For a test whose entries are Office files: the app that opens them and
+  /// their extension. The scene shown is then pictures of the file's pages.
+  final ({String app, String extension})? document;
 }
 
 /// The scene tests that share [SceneTestPage], in the order the Tests tab
@@ -74,6 +82,27 @@ List<SceneTest> sceneTestsOf(L t) => [
     blurb: t.aiTestSecurityReviewBlurb,
     icon: Icons.security_rounded,
     scored: true,
+  ),
+  SceneTest(
+    kind: 'excel_workbook',
+    title: t.aiTestExcelTitle,
+    blurb: t.aiTestExcelBlurb,
+    icon: Icons.table_chart_outlined,
+    document: (app: 'Excel', extension: 'xlsx'),
+  ),
+  SceneTest(
+    kind: 'powerpoint_deck',
+    title: t.aiTestPowerPointTitle,
+    blurb: t.aiTestPowerPointBlurb,
+    icon: Icons.slideshow_rounded,
+    document: (app: 'PowerPoint', extension: 'pptx'),
+  ),
+  SceneTest(
+    kind: 'word_document',
+    title: t.aiTestWordTitle,
+    blurb: t.aiTestWordBlurb,
+    icon: Icons.article_outlined,
+    document: (app: 'Word', extension: 'docx'),
   ),
   SceneTest(
     kind: 'weather_sim',
@@ -364,6 +393,24 @@ class _SceneTestPageState extends State<SceneTestPage> {
     );
   }
 
+  Future<void> _openDocument(AiBenchmark benchmark, String extension) async {
+    final t = L.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final scene = await AiBenchmarkScope.of(context).sceneFile(benchmark.id);
+      final file = await extractDocument(scene, extension);
+      if (!mounted) return;
+      if (file == null) throw StateError(t.aiTestDownloadFailed);
+      await openAssistantFileExternally(context, file.path);
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(t.aiTestLoadFailedBody(e is StateError ? e.message : '$e')),
+        ),
+      );
+    }
+  }
+
   Widget _sceneView(BuildContext context, AiBenchmark benchmark) {
     final luma = context.luma;
     final t = L.of(context);
@@ -373,6 +420,19 @@ class _SceneTestPageState extends State<SceneTestPage> {
       onPressed: () => setState(() => _selectedId = null),
     );
 
+    final document = _test.document;
+    final actions = [
+      if (document != null)
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: TextButton.icon(
+            onPressed: () => _openDocument(benchmark, document.extension),
+            icon: const Icon(Icons.open_in_new_rounded, size: 18),
+            label: Text(t.aiTestOpenInApp(document.app)),
+          ),
+        ),
+    ];
+
     if (!BenchmarkWebview.supported) {
       return Scaffold(
         backgroundColor: luma.background,
@@ -381,6 +441,7 @@ class _SceneTestPageState extends State<SceneTestPage> {
           elevation: 0,
           title: Text(_test.title),
           leading: back,
+          actions: actions,
         ),
         body: Padding(
           padding: const EdgeInsets.all(24),
@@ -400,6 +461,7 @@ class _SceneTestPageState extends State<SceneTestPage> {
         elevation: 0,
         title: Text(_test.title),
         leading: back,
+        actions: actions,
       ),
       body: FutureBuilder<File>(
         future: repo.sceneFile(benchmark.id),

@@ -44,13 +44,20 @@ for dir in /data /wiki; do
   find "$dir" -xdev -user 0 -exec chown -h "$uid:$gid" {} + 2>/dev/null || true
 done
 
-# The folder shared with agent-runner: this user owns it, root's group is
-# agent-runner (root there without DAC_OVERRIDE), everyone else is shut out,
-# which includes every harness user over in agent-runner.
-if [ -d /agent-jobs ]; then
+# The folders shared with agent-runner and document-runner: this user owns
+# them, root's group is the runner (root there without DAC_OVERRIDE), everyone
+# else is shut out, which includes every unprivileged user over there.
+for dir in /agent-jobs /document-jobs; do
+  [ -d "$dir" ] || continue
   # Mode first, while root may still own it (no CAP_FOWNER here).
-  chmod 0770 /agent-jobs 2>/dev/null || true
-  chown "$uid:0" /agent-jobs || true
+  chmod 0770 "$dir" 2>/dev/null || true
+  chown "$uid:0" "$dir" || true
+done
+
+# The same for the folder shared with blender-runner.
+if [ -d /blender-jobs ]; then
+  chmod 0770 /blender-jobs 2>/dev/null || true
+  chown "$uid:0" /blender-jobs || true
 fi
 
 export HOME=/tmp

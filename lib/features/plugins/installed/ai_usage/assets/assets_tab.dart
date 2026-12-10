@@ -7,13 +7,18 @@ import 'package:flutter/services.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
+import '../tests/ai_benchmark.dart';
+import '../tests/ai_benchmark_repository.dart';
+import '../tests/ai_benchmark_scope.dart';
 import 'asset_studio.dart';
 import 'asset_studio_view.dart';
+import 'generated_asset.dart';
 
 /// The plugin's **Assets** section: every procedural model made for the
 /// airport game, each opening in the asset studio (a live 3D preview with
 /// its source, footprint checks and export) and downloadable as a
-/// self-contained HTML file.
+/// self-contained HTML file. The models AIs made on the luma server (the
+/// dashboard's "Add models") are listed along with them.
 class AssetsTab extends StatefulWidget {
   const AssetsTab({super.key});
 
@@ -26,9 +31,30 @@ class _AssetsTabState extends State<AssetsTab> {
     rootBundle,
   );
   StudioAsset? _open;
+  String? _openGenerated;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final repo = AiBenchmarkScope.maybeOf(context);
+    if (_started || repo == null) return;
+    _started = true;
+    unawaited(repo.load());
+  }
 
   @override
   Widget build(BuildContext context) {
+    final repo = AiBenchmarkScope.maybeOf(context);
+    final generated = repo?.byId(_openGenerated ?? '');
+    if (repo != null && generated != null) {
+      return GeneratedAssetDetail(
+        key: ValueKey((generated.id, generated.sha256)),
+        asset: generated,
+        repository: repo,
+        onBack: () => setState(() => _openGenerated = null),
+      );
+    }
     final open = _open;
     if (open != null) {
       return _AssetDetail(
@@ -59,7 +85,9 @@ class _AssetsTabState extends State<AssetsTab> {
         }
         return _AssetGallery(
           assets: assets,
+          repository: repo,
           onOpen: (a) => setState(() => _open = a),
+          onOpenGenerated: (a) => setState(() => _openGenerated = a.id),
         );
       },
     );
@@ -76,6 +104,8 @@ class _AssetsTabState extends State<AssetsTab> {
       'entertainment' => (icon: Icons.sports_esports_outlined, tint: const Color(0xFF8C6BB1)),
       'security' => (icon: Icons.verified_user_outlined, tint: const Color(0xFF4F7FA8)),
       'passenger' => (icon: Icons.flight_takeoff_rounded, tint: const Color(0xFF3F8C86)),
+      'asset_threejs' => (icon: Icons.view_in_ar_rounded, tint: const Color(0xFF6F7FD8)),
+      'asset_blender' => (icon: Icons.view_in_ar_rounded, tint: const Color(0xFFD98236)),
       _ => (icon: Icons.chair_outlined, tint: const Color(0xFF6B8F5E)),
     };
 
@@ -89,10 +119,17 @@ String _categoryLabel(L t, String c) => switch (c) {
 };
 
 class _AssetGallery extends StatefulWidget {
-  const _AssetGallery({required this.assets, required this.onOpen});
+  const _AssetGallery({
+    required this.assets,
+    required this.repository,
+    required this.onOpen,
+    required this.onOpenGenerated,
+  });
 
   final List<StudioAsset> assets;
+  final AiBenchmarkRepository? repository;
   final ValueChanged<StudioAsset> onOpen;
+  final ValueChanged<AiBenchmark> onOpenGenerated;
 
   @override
   State<_AssetGallery> createState() => _AssetGalleryState();
@@ -129,11 +166,31 @@ class _AssetGalleryState extends State<_AssetGallery> {
     ];
   }
 
+  /// Every AI-made model, newest first.
+  List<AiBenchmark> get _generated => [
+    for (final kind in kGeneratedAssetKinds.keys)
+      ...?widget.repository?.benchmarksOfKind(kind),
+  ]..sort((a, b) {
+    final epoch = DateTime.fromMillisecondsSinceEpoch(0);
+    return (b.updatedAt ?? epoch).compareTo(a.updatedAt ?? epoch);
+  });
+
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
     final categories = _categories;
+    final repo = widget.repository;
+    final generated = _generated;
+    final q = _search.text.trim().toLowerCase();
+    final generatedVisible = [
+      for (final a in generated)
+        if ((_category == 'all' || a.kind == _category) &&
+            (q.isEmpty ||
+                a.model.toLowerCase().contains(q) ||
+                a.description.toLowerCase().contains(q)))
+          a,
+    ];
     final visible = _visible;
     final phone = context.isPhoneWidth;
     return CustomScrollView(
@@ -144,19 +201,38 @@ class _AssetGalleryState extends State<_AssetGallery> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  t.aiUsageSectionAssets,
-                  style: TextStyle(
-                    color: luma.textPrimary,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        t.aiUsageSectionAssets,
+                        style: TextStyle(
+                          color: luma.textPrimary,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (repo != null && repo.canRefresh)
+                      IconButton(
+                        tooltip: t.commonRefresh,
+                        icon: const Icon(Icons.refresh_rounded, size: 20),
+                        onPressed: repo.refreshing
+                            ? null
+                            : () => repo.refreshFromServer(force: true),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 4),
                 Text(
                   t.aiUsageAssetsIntro(widget.assets.length),
                   style: TextStyle(color: luma.textMuted, fontSize: 13),
                 ),
+                if (generated.isNotEmpty)
+                  Text(
+                    t.aiUsageAssetsGeneratedIntro(generated.length),
+                    style: TextStyle(color: luma.textMuted, fontSize: 13),
+                  ),
                 const SizedBox(height: 18),
                 TextField(
                   controller: _search,
@@ -181,10 +257,20 @@ class _AssetGalleryState extends State<_AssetGallery> {
                   children: [
                     _CategoryChip(
                       label: t.aiUsageAssetsCategoryAll,
-                      count: widget.assets.length,
+                      count: widget.assets.length + generated.length,
                       selected: _category == 'all',
                       onTap: () => setState(() => _category = 'all'),
                     ),
+                    for (final MapEntry(key: kind, value: label)
+                        in kGeneratedAssetKinds.entries)
+                      if (_category == kind ||
+                          generated.any((a) => a.kind == kind))
+                        _CategoryChip(
+                          label: label,
+                          count: generated.where((a) => a.kind == kind).length,
+                          selected: _category == kind,
+                          onTap: () => setState(() => _category = kind),
+                        ),
                     for (final c in categories)
                       _CategoryChip(
                         label: _categoryLabel(t, c),
@@ -199,7 +285,7 @@ class _AssetGalleryState extends State<_AssetGallery> {
             ),
           ),
         ),
-        if (visible.isEmpty)
+        if (visible.isEmpty && generatedVisible.isEmpty)
           SliverFillRemaining(
             hasScrollBody: false,
             child: LumaEmptyState(
@@ -218,11 +304,37 @@ class _AssetGalleryState extends State<_AssetGallery> {
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
               ),
-              itemCount: visible.length,
-              itemBuilder: (context, i) => _AssetCard(
-                asset: visible[i],
-                onTap: () => widget.onOpen(visible[i]),
-              ),
+              itemCount: generatedVisible.length + visible.length,
+              itemBuilder: (context, i) {
+                if (i < generatedVisible.length) {
+                  final a = generatedVisible[i];
+                  return _AssetCard(
+                    name: a.model,
+                    blurb: a.description,
+                    detail: generatedAssetFormat(a),
+                    detailIcon: Icons.insert_drive_file_outlined,
+                    category: kGeneratedAssetKinds[a.kind]!,
+                    style: _categoryStyle(a.kind),
+                    image: switch (repo?.previewFile(a.id)) {
+                      final file? => FileImage(file),
+                      null => null,
+                    },
+                    onTap: () => widget.onOpenGenerated(a),
+                  );
+                }
+                final a = visible[i - generatedVisible.length];
+                return _AssetCard(
+                  name: a.name,
+                  blurb: a.keywords,
+                  detail: a.footprint,
+                  detailIcon: Icons.straighten_rounded,
+                  category: _categoryLabel(t, a.category),
+                  code: a.collectionCode,
+                  style: _categoryStyle(a.category),
+                  image: AssetImage(a.thumbnail),
+                  onTap: () => widget.onOpen(a),
+                );
+              },
             ),
           ),
       ],
@@ -276,9 +388,30 @@ class _CategoryChip extends StatelessWidget {
 }
 
 class _AssetCard extends StatefulWidget {
-  const _AssetCard({required this.asset, required this.onTap});
+  const _AssetCard({
+    required this.name,
+    required this.blurb,
+    required this.detail,
+    required this.detailIcon,
+    required this.category,
+    required this.style,
+    required this.image,
+    required this.onTap,
+    this.code = '',
+  });
 
-  final StudioAsset asset;
+  final String name;
+  final String blurb;
+
+  /// The card's bottom-left corner, e.g. the footprint.
+  final String detail;
+  final IconData detailIcon;
+  final String category;
+
+  /// Small catalogue code over the thumbnail.
+  final String code;
+  final ({IconData icon, Color tint}) style;
+  final ImageProvider? image;
   final VoidCallback onTap;
 
   @override
@@ -292,11 +425,10 @@ class _AssetCardState extends State<_AssetCard> {
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
-    final a = widget.asset;
-    final style = _categoryStyle(a.category);
+    final style = widget.style;
     return Semantics(
       button: true,
-      label: t.aiUsageAssetOpenLabel(a.name),
+      label: t.aiUsageAssetOpenLabel(widget.name),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hover = true),
@@ -321,7 +453,12 @@ class _AssetCardState extends State<_AssetCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _Thumbnail(asset: a, tint: style.tint, icon: style.icon),
+                  _Thumbnail(
+                    image: widget.image,
+                    code: widget.code,
+                    tint: style.tint,
+                    icon: style.icon,
+                  ),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
@@ -329,7 +466,7 @@ class _AssetCardState extends State<_AssetCard> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            a.name,
+                            widget.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -341,7 +478,7 @@ class _AssetCardState extends State<_AssetCard> {
                           const SizedBox(height: 4),
                           Expanded(
                             child: Text(
-                              a.keywords,
+                              widget.blurb,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -361,14 +498,14 @@ class _AssetCardState extends State<_AssetCard> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(
-                                      Icons.straighten_rounded,
+                                      widget.detailIcon,
                                       size: 14,
                                       color: luma.textMuted,
                                     ),
                                     const SizedBox(width: 5),
                                     Flexible(
                                       child: Text(
-                                        a.footprint,
+                                        widget.detail,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
@@ -383,7 +520,7 @@ class _AssetCardState extends State<_AssetCard> {
                               const SizedBox(width: 8),
                               Flexible(
                                 child: Text(
-                                  _categoryLabel(t, a.category),
+                                  widget.category,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   textAlign: TextAlign.end,
@@ -410,14 +547,21 @@ class _AssetCardState extends State<_AssetCard> {
   }
 }
 
-/// The baked isometric render, on a soft wash of its category colour.
+/// The model's picture, on a soft wash of its category colour.
 ///
-/// The image has a transparent background, so it sits on the card in both
-/// themes; the icon stands in while it decodes or if it is ever missing.
+/// The airport models' baked renders have a transparent background, so they
+/// sit on the card in both themes; the icon stands in while a picture
+/// decodes or if there is none.
 class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({required this.asset, required this.tint, required this.icon});
+  const _Thumbnail({
+    required this.image,
+    required this.code,
+    required this.tint,
+    required this.icon,
+  });
 
-  final StudioAsset asset;
+  final ImageProvider? image;
+  final String code;
   final Color tint;
   final IconData icon;
 
@@ -442,21 +586,22 @@ class _Thumbnail extends StatelessWidget {
             ),
           ),
           Center(child: Icon(icon, size: 26, color: tint.withValues(alpha: .35))),
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Image.asset(
-              asset.thumbnail,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.medium,
-              excludeFromSemantics: true,
-              errorBuilder: (context, _, _) => const SizedBox.shrink(),
+          if (image case final image?)
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Image(
+                image: image,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.medium,
+                excludeFromSemantics: true,
+                errorBuilder: (context, _, _) => const SizedBox.shrink(),
+              ),
             ),
-          ),
           Positioned(
             top: 8,
             right: 10,
             child: Text(
-              asset.collectionCode,
+              code,
               style: TextStyle(
                 color: luma.textMuted,
                 fontSize: 10,

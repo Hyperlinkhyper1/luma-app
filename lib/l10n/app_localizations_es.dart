@@ -1976,6 +1976,19 @@ class LEs extends L {
   }
 
   @override
+  String get assistantSwitchChat => 'Chat';
+
+  @override
+  String get assistantSwitchAssistant => 'Asistente';
+
+  @override
+  String get assistantWorkInProgressTitle => 'En desarrollo';
+
+  @override
+  String get assistantWorkInProgressBody =>
+      'El asistente aún está en construcción. Tus chats están en Chat.';
+
+  @override
   String get assistantNewChat => 'Nuevo chat';
 
   @override
@@ -14108,6 +14121,20 @@ class LEs extends L {
   }
 
   @override
+  String aiUsageAssetsGeneratedIntro(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count modelos creados con IA.',
+      one: '1 modelo creado con IA.',
+    );
+    return 'Además, $_temp0';
+  }
+
+  @override
+  String get aiUsageAssetDownloadGlb => 'Descargar GLB';
+
+  @override
   String get aiUsageAssetsSearchHint => 'Buscar modelos';
 
   @override
@@ -15264,6 +15291,32 @@ class LEs extends L {
   @override
   String get aiTestSecurityReviewBlurb =>
       'Distingue fallos reales de imitaciones inofensivas en 33 fragmentos de código.';
+
+  @override
+  String get aiTestExcelTitle => 'Libro de Excel';
+
+  @override
+  String get aiTestExcelBlurb =>
+      'Crea un libro cuidado con un panel de control, gráficos y fórmulas activas.';
+
+  @override
+  String get aiTestPowerPointTitle => 'Presentación de PowerPoint';
+
+  @override
+  String get aiTestPowerPointBlurb =>
+      'Diseña una presentación completa para inversores, con gráficos y diagramas.';
+
+  @override
+  String get aiTestWordTitle => 'Documento de Word';
+
+  @override
+  String get aiTestWordBlurb =>
+      'Maqueta un informe anual, de la portada a la última página.';
+
+  @override
+  String aiTestOpenInApp(String app) {
+    return 'Abrir en $app';
+  }
 
   @override
   String get aiTestNoResultsYet =>

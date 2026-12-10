@@ -418,6 +418,21 @@ m.src=URL.createObjectURL(new Blob([a],{type:'model/gltf-binary'}));
 </script></body></html>''';
 }
 
+/// A page next to [glb] that shows it with orbit controls, written once per
+/// download. The model is inlined because a `file://` page cannot fetch a
+/// sibling file.
+Future<File> glbViewerFile(File glb) async {
+  final viewer = File('${glb.path}.viewer.html');
+  if (!await viewer.exists() ||
+      (await viewer.lastModified()).isBefore(await glb.lastModified())) {
+    await viewer.writeAsString(
+      _viewerHtml(base64Encode(await glb.readAsBytes())),
+      flush: true,
+    );
+  }
+  return viewer;
+}
+
 String _viewerHtml(String base64Glb) =>
     '''<!doctype html>
 <html><head><meta charset="utf-8">

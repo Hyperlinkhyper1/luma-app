@@ -250,10 +250,9 @@ extension BenchmarkRepairApi on Api {
     final entries = await aiBenchmarks.editableEntries();
     final matches = entries.where((e) => e['id'] == id);
     if (matches.isEmpty ||
-        AiBenchmarkStore.extForKind(matches.first['kind'] as String) !=
-            'html') {
+        !AiBenchmarkStore.rewritable(matches.first['kind'] as String)) {
       throw _RepairRefusal('unsupported',
-          'Only HTML render errors can be repaired. Binary GLB files require a source repair.');
+          'Only HTML render errors can be repaired. Binary GLB files and Office documents need a new run.');
     }
     final scene = await aiBenchmarks.readScene(id);
     if (scene == null) {
@@ -399,7 +398,9 @@ extension BenchmarkRepairApi on Api {
     final recorded = await previewRenders.recordedFailures();
     return [
       for (final e in recorded.entries)
-        if (e.value.trim().isNotEmpty && !e.key.startsWith('cathedral_'))
+        if (e.value.trim().isNotEmpty && 
+            AiBenchmarkStore.rewritable(
+                AiBenchmarkStore.kindOfId(e.key) ?? 'cathedral'))
           (id: e.key, diagnostic: e.value),
     ];
   }

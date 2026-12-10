@@ -12,9 +12,11 @@ part of 'api.dart';
 /// limits apply. Scenes hidden from the arena by a report stay hidden here.
 extension PublicBenchmarksApi on Api {
   /// Scenes the website can show: HTML ones only (the cathedral's .glb has no
-  /// viewer on the site) and nothing the dashboard took out of the arena.
+  /// viewer on the site), no "Add models" assets, and nothing the dashboard took out of the arena.
   bool _publicSceneAllowed(String id, String kind) =>
-      kind != 'cathedral' && !benchmarkReports.hiddenIn(kind).contains(id);
+      kind != 'cathedral' &&
+      !isAssetKind(kind) &&
+      !benchmarkReports.hiddenIn(kind).contains(id);
 
   /// Origins allowed to frame a public scene: the website, plus a local
   /// `astro dev` for working on the page.

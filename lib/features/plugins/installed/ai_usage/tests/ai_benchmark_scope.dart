@@ -10,6 +10,10 @@ class AiBenchmarkScope extends InheritedNotifier<AiBenchmarkRepository> {
     required super.child,
   }) : super(notifier: repository);
 
+  static AiBenchmarkRepository? maybeOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<AiBenchmarkScope>()
+      ?.notifier;
+
   static AiBenchmarkRepository of(BuildContext context) {
     final scope =
         context.dependOnInheritedWidgetOfExactType<AiBenchmarkScope>();

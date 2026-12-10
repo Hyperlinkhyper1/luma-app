@@ -53,6 +53,48 @@ void main() {
     ),
   );
 
+  testWidgets('the sidebar switch swaps the chat list for the assistant', (
+    tester,
+  ) async {
+    final sync = _Sync();
+    addTearDown(sync.dispose);
+    var view = 'chat';
+    await tester.pumpWidget(
+      host(
+        SizedBox(
+          width: 264,
+          child: StatefulBuilder(
+            builder: (context, setState) => AssistantSidebar(
+              activeConversationId: null,
+              syncService: sync,
+              onSelect: (_) {},
+              onCollapse: () {},
+              onOpenPlugin: (_) {},
+              onProjects: () {},
+              onOpenProject: (_) {},
+              onArtifacts: () {},
+              onRoutines: () {},
+              selectedView: view,
+              onAssistantModeChanged: (assistant) =>
+                  setState(() => view = assistant ? 'assistant' : 'chat'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Assistant'));
+    await tester.pumpAndSettle();
+    expect(view, 'assistant');
+    expect(find.byType(TextField), findsNothing);
+    await tester.tap(find.text('Chat'));
+    await tester.pumpAndSettle();
+    expect(view, 'chat');
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets(
     'reference sidebar order, navigation and content search at 320px',
     (tester) async {
@@ -90,6 +132,7 @@ void main() {
             onArtifacts: () => artifacts++,
             onRoutines: () => routines++,
             selectedView: 'chat',
+            onAssistantModeChanged: (_) {},
           ),
         ),
       );
@@ -171,6 +214,7 @@ void main() {
           onArtifacts: () {},
           onRoutines: () {},
           selectedView: 'chat',
+          onAssistantModeChanged: (_) {},
         ),
       ),
     );

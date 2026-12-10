@@ -985,6 +985,10 @@
       }
     }
   },
+  "assistantSwitchChat": "Chat",
+  "assistantSwitchAssistant": "Assistant",
+  "assistantWorkInProgressTitle": "Work in progress",
+  "assistantWorkInProgressBody": "The assistant is still being built. Your chats are under Chat.",
   "assistantNewChat": "New chat",
   "assistantSearchChats": "Search chats",
   "assistantStarred": "Starred",
@@ -8437,6 +8441,15 @@
       }
     }
   },
+  "aiUsageAssetsGeneratedIntro": "Plus {count, plural, =1{1 model made by AI.} other{{count} models made by AI.}}",
+  "@aiUsageAssetsGeneratedIntro": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiUsageAssetDownloadGlb": "Download GLB",
   "aiUsageAssetsSearchHint": "Search models",
   "aiUsageAssetsClearSearch": "Clear search",
   "aiUsageAssetsCategoryAll": "All",
@@ -9132,6 +9145,20 @@
   "aiTestPlanningOptimizationBlurb": "Solve five routing, scheduling and selection problems to optimality.",
   "aiTestSecurityReviewTitle": "Security Review",
   "aiTestSecurityReviewBlurb": "Sort real flaws from harmless look-alikes in 33 code excerpts.",
+  "aiTestExcelTitle": "Excel Workbook",
+  "aiTestExcelBlurb": "Build a polished business workbook with a dashboard, charts and live formulas.",
+  "aiTestPowerPointTitle": "PowerPoint Deck",
+  "aiTestPowerPointBlurb": "Design a complete investor presentation with charts and diagrams.",
+  "aiTestWordTitle": "Word Document",
+  "aiTestWordBlurb": "Lay out a printed annual report, from the cover to the last page.",
+  "aiTestOpenInApp": "Open in {app}",
+  "@aiTestOpenInApp": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
   "aiTestNoResultsYet": "No benchmark results have been added to this test yet.",
   "aiTestScoreChartTitle": "Score per model",
   "aiTestScoreChartSubtitle": "Share of the {total} checks each model got right. Select a bar to open its report.",

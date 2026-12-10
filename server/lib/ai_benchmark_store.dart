@@ -3,8 +3,10 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 
+import 'asset_models.dart';
 import 'benchmark_generate.dart';
 import 'benchmark_tasks.dart';
+import 'document_benchmarks.dart';
 import 'util.dart';
 import 'weapon_skin_scene.dart';
 
@@ -116,10 +118,14 @@ const kBenchmarkHarnessTags = {'api', 'agent'};
 /// operator who adds a scene and edits the manifest needs no restart and no
 /// rescan step — the next manifest fetch simply lists it.
 class AiBenchmarkStore {
-  AiBenchmarkStore._(this._dataDir, this._seedDir);
+  AiBenchmarkStore._(this._dataDir, this._seedDir, this.documents);
 
   final String _dataDir;
   final String? _seedDir;
+
+  /// Builds the Excel, PowerPoint and Word tests' files; null without the
+  /// document-runner container.
+  final DocumentRunner? documents;
   WeaponSkinViewer? _loadedWeaponSkinViewer;
 
   Future<WeaponSkinViewer?> _weaponSkinViewer() async =>
@@ -157,6 +163,11 @@ class AiBenchmarkStore {
     'document_understanding',
     'planning_optimization',
     'security_review',
+    'excel_workbook',
+    'powerpoint_deck',
+    'word_document',
+    kAssetThreejs,
+    kAssetBlender,
   ];
 
   static final RegExp vendorPattern = RegExp(r'^[a-z0-9-]{0,40}$');
@@ -167,10 +178,31 @@ class AiBenchmarkStore {
   static const maxUploadBytes = 60 * 1024 * 1024;
 
   /// File extension a scene of [kind] is stored under.
-  static String extForKind(String kind) => kind == 'cathedral' ? 'glb' : 'html';
+  static String extForKind(String kind) =>
+      kind == 'cathedral' || kind == kAssetBlender ? 'glb' : 'html';
 
-  /// Resolve the shared mesh and viewer before storing or publishing a skin.
+  /// Whether a model can rewrite a scene of [kind]: a page it wrote itself,
+  /// not a binary model or the viewer around an Office file.
+  static bool rewritable(String kind) =>
+      extForKind(kind) == 'html' && !documentBenchmarks.containsKey(kind);
+
+  /// Resolve the shared mesh and viewer before storing or publishing a skin,
+  /// and build a document test's file.
   Future<List<int>> prepareScene(String kind, List<int> bytes) async {
+    if (documentBenchmarks[kind] case final test?) {
+      final file = isOfficeFile(bytes);
+      final script = file
+          ? null
+          : parseDocumentScript(utf8.decode(bytes, allowMalformed: true));
+      final runner = documents;
+      if (runner == null) {
+        throw const DocumentRunnerUnavailable(
+            'The document runner isn\'t set up (LUMA_DOCUMENT_JOBS_DIR).');
+      }
+      final build = await runner.build(
+          ext: test.ext, script: script, file: file ? bytes : null);
+      return utf8.encode(renderDocumentPage(kind, build));
+    }
     if (benchmarkTasks.containsKey(kind)) {
       final page = utf8.decode(bytes, allowMalformed: true);
       return utf8.encode(renderBenchmarkTask(kind, parseBenchmarkTaskAnswer(page)));
@@ -193,10 +225,10 @@ class AiBenchmarkStore {
   static final RegExp _previewFilePattern = RegExp(r'^[a-z0-9_-]+\.png$');
 
   static Future<AiBenchmarkStore> open(String dataDir,
-      {String? seedDir}) async {
+      {String? seedDir, DocumentRunner? documents}) async {
     await Directory('$dataDir/$dirName').create(recursive: true);
     await Directory('$dataDir/$dirName/previews').create(recursive: true);
-    return AiBenchmarkStore._(dataDir, seedDir);
+    return AiBenchmarkStore._(dataDir, seedDir, documents);
   }
 
   String get _dir => '$_dataDir/$dirName';
@@ -311,6 +343,29 @@ class AiBenchmarkStore {
         await renameReplacing(rosterTmp, _uploadsRoster.path);
       });
       return entry;
+    });
+  }
+
+  /// Deletes an uploaded scene with its roster stanza and preview. False
+  /// when there is no such upload.
+  Future<bool> deleteUpload(String id) async {
+    if (!_validId(id)) return false;
+    return _serialized(_sceneWriteKey(id), () async {
+      final scene = File(_uploadedScenePath(id));
+      if (!await scene.exists()) return false;
+      await scene.delete();
+      for (final file in [
+        File('$_dir/previews/$id.png'),
+        File('$_dir/framing/$id.json'),
+      ]) {
+        if (await file.exists()) await file.delete();
+      }
+      await _serialized(_uploadsRoster.path, () async {
+        final uploads = await _readUploads();
+        uploads.removeWhere((e) => e['id'] == id);
+        await atomicWriteString(_uploadsRoster.path, jsonEncode(uploads));
+      });
+      return true;
     });
   }
 
@@ -448,6 +503,10 @@ class AiBenchmarkStore {
         'animated cockpit, physics-based flight and aerial training',
     'weather_sim': 'Interactive 3D weather simulation with evolving supercells, '
         'tornadoes and other weather systems',
+    'excel_workbook': 'Excel business review with a dashboard, charts and '
+        'live formulas',
+    'powerpoint_deck': 'PowerPoint investor deck',
+    'word_document': 'Word annual report',
   };
 
   static const _efforts = {
@@ -526,6 +585,7 @@ class AiBenchmarkStore {
     'lego_scene',
     'fighter_jet',
     'weather_sim',
+    kAssetThreejs,
   };
 
   static final RegExp _drawsOnCanvas = RegExp(
@@ -953,7 +1013,9 @@ class AiBenchmarkStore {
       '"${stat.size}-${stat.modified.millisecondsSinceEpoch}"';
 
   static String _extOf(String id) =>
-      id.startsWith('cathedral_') ? 'glb' : 'html';
+      id.startsWith('cathedral_') || id.startsWith('${kAssetBlender}_')
+          ? 'glb'
+          : 'html';
 
   static String _kindOf(String id) {
     for (final kind in kinds) {

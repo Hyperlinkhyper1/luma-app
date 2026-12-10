@@ -28,6 +28,9 @@ so a reply to it can be uploaded to the same test.
 | LEGO Scene | `lego_scene` | [lego_scene.md](lego_scene.md) |
 | Sixth-Generation Fighter Jet | `fighter_jet` | [fighter_jet.md](fighter_jet.md) |
 | Weather Simulation | `weather_sim` | [weather_sim.md](weather_sim.md) |
+| Excel Workbook | `excel_workbook` | [excel_workbook.md](excel_workbook.md) |
+| PowerPoint Deck | `powerpoint_deck` | [powerpoint_deck.md](powerpoint_deck.md) |
+| Word Document | `word_document` | [word_document.md](word_document.md) |
 | Bug Fixing | `bug_fixing` | [bug_fixing.md](bug_fixing.md) |
 | Data Analysis | `data_analysis` | [data_analysis.md](data_analysis.md) |
 | Document Understanding | `document_understanding` | [document_understanding.md](document_understanding.md) |

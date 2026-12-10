@@ -3449,6 +3449,30 @@ abstract class L {
   /// **'{name} plan'**
   String planSuffix(String name);
 
+  /// No description provided for @assistantSwitchChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get assistantSwitchChat;
+
+  /// No description provided for @assistantSwitchAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant'**
+  String get assistantSwitchAssistant;
+
+  /// No description provided for @assistantWorkInProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Work in progress'**
+  String get assistantWorkInProgressTitle;
+
+  /// No description provided for @assistantWorkInProgressBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The assistant is still being built. Your chats are under Chat.'**
+  String get assistantWorkInProgressBody;
+
   /// No description provided for @assistantNewChat.
   ///
   /// In en, this message translates to:
@@ -22800,6 +22824,18 @@ abstract class L {
   /// **'{count, plural, =1{1 procedural model from the airport game. Open it to inspect it in 3D, or download it as an HTML file.} other{{count} procedural models from the airport game. Open one to inspect it in 3D, or download it as an HTML file.}}'**
   String aiUsageAssetsIntro(int count);
 
+  /// No description provided for @aiUsageAssetsGeneratedIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Plus {count, plural, =1{1 model made by AI.} other{{count} models made by AI.}}'**
+  String aiUsageAssetsGeneratedIntro(int count);
+
+  /// No description provided for @aiUsageAssetDownloadGlb.
+  ///
+  /// In en, this message translates to:
+  /// **'Download GLB'**
+  String get aiUsageAssetDownloadGlb;
+
   /// No description provided for @aiUsageAssetsSearchHint.
   ///
   /// In en, this message translates to:
@@ -24683,6 +24719,48 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sort real flaws from harmless look-alikes in 33 code excerpts.'**
   String get aiTestSecurityReviewBlurb;
+
+  /// No description provided for @aiTestExcelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Excel Workbook'**
+  String get aiTestExcelTitle;
+
+  /// No description provided for @aiTestExcelBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Build a polished business workbook with a dashboard, charts and live formulas.'**
+  String get aiTestExcelBlurb;
+
+  /// No description provided for @aiTestPowerPointTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PowerPoint Deck'**
+  String get aiTestPowerPointTitle;
+
+  /// No description provided for @aiTestPowerPointBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Design a complete investor presentation with charts and diagrams.'**
+  String get aiTestPowerPointBlurb;
+
+  /// No description provided for @aiTestWordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Word Document'**
+  String get aiTestWordTitle;
+
+  /// No description provided for @aiTestWordBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Lay out a printed annual report, from the cover to the last page.'**
+  String get aiTestWordBlurb;
+
+  /// No description provided for @aiTestOpenInApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in {app}'**
+  String aiTestOpenInApp(String app);
 
   /// No description provided for @aiTestNoResultsYet.
   ///

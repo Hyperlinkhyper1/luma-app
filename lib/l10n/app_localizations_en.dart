@@ -1963,6 +1963,19 @@ class LEn extends L {
   }
 
   @override
+  String get assistantSwitchChat => 'Chat';
+
+  @override
+  String get assistantSwitchAssistant => 'Assistant';
+
+  @override
+  String get assistantWorkInProgressTitle => 'Work in progress';
+
+  @override
+  String get assistantWorkInProgressBody =>
+      'The assistant is still being built. Your chats are under Chat.';
+
+  @override
   String get assistantNewChat => 'New chat';
 
   @override
@@ -14007,6 +14020,20 @@ class LEn extends L {
   }
 
   @override
+  String aiUsageAssetsGeneratedIntro(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count models made by AI.',
+      one: '1 model made by AI.',
+    );
+    return 'Plus $_temp0';
+  }
+
+  @override
+  String get aiUsageAssetDownloadGlb => 'Download GLB';
+
+  @override
   String get aiUsageAssetsSearchHint => 'Search models';
 
   @override
@@ -15150,6 +15177,32 @@ class LEn extends L {
   @override
   String get aiTestSecurityReviewBlurb =>
       'Sort real flaws from harmless look-alikes in 33 code excerpts.';
+
+  @override
+  String get aiTestExcelTitle => 'Excel Workbook';
+
+  @override
+  String get aiTestExcelBlurb =>
+      'Build a polished business workbook with a dashboard, charts and live formulas.';
+
+  @override
+  String get aiTestPowerPointTitle => 'PowerPoint Deck';
+
+  @override
+  String get aiTestPowerPointBlurb =>
+      'Design a complete investor presentation with charts and diagrams.';
+
+  @override
+  String get aiTestWordTitle => 'Word Document';
+
+  @override
+  String get aiTestWordBlurb =>
+      'Lay out a printed annual report, from the cover to the last page.';
+
+  @override
+  String aiTestOpenInApp(String app) {
+    return 'Open in $app';
+  }
 
   @override
   String get aiTestNoResultsYet =>

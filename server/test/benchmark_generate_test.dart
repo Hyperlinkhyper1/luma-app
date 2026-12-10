@@ -7,6 +7,7 @@ import 'package:luma_sync_server/ai_mode_routing.dart';
 import 'package:luma_sync_server/api.dart';
 import 'package:luma_sync_server/benchmark_generate.dart';
 import 'package:luma_sync_server/benchmark_prompts.dart';
+import 'package:luma_sync_server/document_benchmarks.dart';
 import 'package:luma_sync_server/benchmark_tasks.dart';
 import 'package:test/test.dart';
 
@@ -738,7 +739,9 @@ void main() {
         expect(p, contains('<!DOCTYPE html>'));
         expect(
             p.trimRight(),
-            endsWith(benchmarkTasks.containsKey(kind)
+            endsWith(documentBenchmarks.containsKey(kind)
+                ? documentOutputContract(kind).trimRight()
+                : benchmarkTasks.containsKey(kind)
                 ? benchmarkTaskOutputContract.trimRight()
                 : 'breaks it.'));
       }

@@ -8,6 +8,7 @@
 library;
 
 import 'benchmark_tasks.dart';
+import 'document_benchmarks.dart';
 
 const _sceneViewportInstruction =
     '''- The page must fill the browser window (no page scrollbars) and start on
@@ -39,7 +40,7 @@ document breaks it.
 ''';
 
 /// Test kind (as in `AiBenchmarkStore.kinds`) → its display name and prompt.
-const kBenchmarkPrompts = <String, ({String label, String prompt})>{
+final kBenchmarkPrompts = <String, ({String label, String prompt})>{
   'pagoda': (label: 'Pagoda', prompt: _pagoda),
   'engine': (label: 'V8 Engine', prompt: _engine),
   'pc': (label: 'PC Build', prompt: _pc),
@@ -62,6 +63,8 @@ const kBenchmarkPrompts = <String, ({String label, String prompt})>{
     prompt: _fighterJet
   ),
   'weather_sim': (label: 'Weather Simulation', prompt: _weatherSim),
+  for (final e in documentBenchmarks.entries)
+    e.key: (label: e.value.label, prompt: e.value.prompt),
   ...benchmarkTasks,
   'website_landing_page': (
     label: 'Website landing page',
@@ -80,6 +83,9 @@ String benchmarkPromptFor(String kind) {
   if (p == null) return '';
   if (benchmarkTasks.containsKey(kind)) {
     return '${p.prompt.trim()}$benchmarkTaskOutputContract';
+  }
+  if (documentBenchmarks.containsKey(kind)) {
+    return '${p.prompt.trim()}${documentOutputContract(kind)}';
   }
   if (kBenchmarkManualKinds.contains(kind) || kind == 'weapon_skin') {
     return p.prompt.trim();

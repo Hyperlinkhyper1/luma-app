@@ -603,9 +603,12 @@ async function shootSvgScene(page) {
 }
 
 const SCORED_TASK_KINDS = new Set(['bug_fixing', 'data_analysis', 'document_understanding', 'planning_optimization', 'security_review']);
-const SCENE_KINDS = ['engine', 'pc', 'cathedral', 'keyboard', 'cruise_ship', 'server_rack', ...SCORED_TASK_KINDS,
-  'sports_car', 'train_world', 'world_timeline', 'fluid_sim', 'galaxy', 'cruise_port', 'website_landing_page', 'butterfly_knife', 'weapon_skin', 'motherboard_pcb', 'lego_scene', 'fighter_jet', 'weather_sim'];
-const CANVAS_SCENE_KINDS = new Set(['sports_car', 'train_world', 'fluid_sim', 'galaxy', 'cruise_port', 'butterfly_knife', 'weapon_skin', 'motherboard_pcb', 'lego_scene', 'fighter_jet', 'weather_sim']);
+const DOCUMENT_KINDS = new Set(['excel_workbook', 'powerpoint_deck', 'word_document']);
+const SCENE_KINDS = [...DOCUMENT_KINDS, 'engine', 'pc', 'cathedral', 'keyboard', 'cruise_ship', 'server_rack', ...SCORED_TASK_KINDS,
+  'sports_car', 'train_world', 'world_timeline', 'fluid_sim', 'galaxy', 'cruise_port', 'website_landing_page', 'butterfly_knife', 'weapon_skin', 'motherboard_pcb', 'lego_scene', 'fighter_jet', 'weather_sim', 'asset_threejs', 'asset_blender'];
+// Kinds stored as a .glb rather than a page.
+const GLB_KINDS = new Set(['cathedral', 'asset_blender']);
+const CANVAS_SCENE_KINDS = new Set(['sports_car', 'train_world', 'fluid_sim', 'galaxy', 'cruise_port', 'butterfly_knife', 'weapon_skin', 'motherboard_pcb', 'lego_scene', 'fighter_jet', 'weather_sim', 'asset_threejs']);
 
 async function shootWeaponSkin(page) {
   step(0.25, 'applying the skin');
@@ -624,6 +627,14 @@ async function shootWeaponSkin(page) {
   const mesh = await page.evaluate(() => document.documentElement.dataset.awpMesh);
   note(mesh === 'cs2' ? 'mesh: CS2 Workshop AWP' : 'mesh: stand-in AWP (Workshop AWP unavailable)');
   await hideOverlays(page);
+}
+
+// An Office file's viewer: the first pages, without the viewer's own bars.
+async function shootDocument(page) {
+  step(0.3, 'opening the document');
+  await page.waitForSelector('html[data-ready="true"]', { timeout: 60000 });
+  await page.evaluate(() => window.lumaDocumentBanner());
+  await sleep(500);
 }
 
 async function shootWebsiteLandingPage(page) {
@@ -939,6 +950,62 @@ function cathedralViewerHtml(base64Glb) {
 </script></body></html>`;
 }
 
+// A Blender asset, seen from outside with the whole model in frame.
+function modelViewerHtml(base64Glb) {
+  const three = 'https://cdn.jsdelivr.net/npm/three@0.160.0';
+  return `<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#20222b}canvas{display:block}</style>
+</head><body>
+<script type="module">
+  window.__lumaCathedral = null;
+  try {
+    const THREE = await import('${three}/build/three.module.js');
+    const { GLTFLoader } = await import('${three}/examples/jsm/loaders/GLTFLoader.js');
+    const { RoomEnvironment } = await import('${three}/examples/jsm/environments/RoomEnvironment.js');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(1);
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    document.body.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x20222b);
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+    const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+    sun.position.set(3, 5, 4);
+    scene.add(sun);
+    const binary = atob('${base64Glb}'), bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const gltf = await new GLTFLoader().parseAsync(bytes.buffer, '');
+    scene.add(gltf.scene);
+    gltf.scene.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(gltf.scene);
+    if (box.isEmpty()) throw new Error('the GLB has no geometry');
+    const centre = box.getCenter(new THREE.Vector3());
+    const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.01, 1e6);
+    const forward = new THREE.Vector3(-0.75, -0.45, -1).normalize();
+    const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
+    const up = new THREE.Vector3().crossVectors(right, forward);
+    const tanY = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.88, tanX = tanY * camera.aspect;
+    let distance = 0;
+    for (let i = 0; i < 8; i++) {
+      const p = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y,
+        i & 4 ? box.max.z : box.min.z).sub(centre);
+      distance = Math.max(distance, Math.max(Math.abs(p.dot(right)) / tanX, Math.abs(p.dot(up)) / tanY) - p.dot(forward));
+    }
+    camera.position.copy(centre).addScaledVector(forward, -distance);
+    camera.near = distance / 1000;
+    camera.far = distance * 10;
+    camera.updateProjectionMatrix();
+    camera.lookAt(centre);
+    renderer.render(scene, camera);
+    window.__lumaCathedral = { ok: true };
+  } catch (e) {
+    window.__lumaCathedral = { error: 'GLB load failed: ' + (e && e.message || e) };
+  }
+</script></body></html>`;
+}
+
 // Models often write a wrong total length (or a wrong last-chunk length) into
 // the GLB header. Loaders reject that outright, so rewrite the lengths from
 // the bytes actually present before validating.
@@ -1000,7 +1067,7 @@ async function main() {
   const kindOf = (id) =>
     manifest.benchmarks.find((x) => x.id === id)?.kind ??
     (SCENE_KINDS.find((k) => id.startsWith(`${k}_`)) ?? 'pagoda');
-  const sceneExtension = (id) => (kindOf(id) === 'cathedral' ? 'glb' : 'html');
+  const sceneExtension = (id) => (GLB_KINDS.has(kindOf(id)) ? 'glb' : 'html');
   const sceneFile = (id) => {
     const staged = sceneDir && path.join(sceneDir, `${id}.${sceneExtension(id)}`);
     if (staged && fs.existsSync(staged)) return staged;
@@ -1146,16 +1213,16 @@ async function main() {
       // Engine and PC scenes keep their own clock; with a saved framing
       // they get just the camera hook.
       if (kind !== 'pagoda' && maxFps > 0) await page.evaluateOnNewDocument(capFrameRate, maxFps);
-      if (kind !== 'cathedral') await page.evaluateOnNewDocument(relaxWebGl);
+      if (!GLB_KINDS.has(kind)) await page.evaluateOnNewDocument(relaxWebGl);
       if (kind === 'weapon_skin') {
         await page.evaluateOnNewDocument(() => { window.__lumaWeaponSkinBanner = true; });
       }
       if (kind === 'pagoda') await page.evaluateOnNewDocument(installShotControl);
       else if (framing) await page.evaluateOnNewDocument(installShotControl, { clock: false });
-      if (kind === 'cathedral') {
+      if (GLB_KINDS.has(kind)) {
         const glb = repairGlb(await fs.promises.readFile(file));
         validateGlb(glb, id);
-        await isolatePage(page, cathedralViewerHtml(glb.toString('base64')));
+        await isolatePage(page, (kind === 'cathedral' ? cathedralViewerHtml : modelViewerHtml)(glb.toString('base64')));
         await page.goto(sceneUrl, { waitUntil: 'domcontentloaded', timeout: 120000 });
         const modelLoad = await page.waitForFunction(
           '(() => window.__lumaCathedral)()',
@@ -1166,20 +1233,21 @@ async function main() {
           if (/no enclosed interior|no geometry/.test(loadResult.error)) throw new BadSceneError(loadResult.error);
           throw new Error(loadResult.error);
         }
-        note(`interior camera ${loadResult.eye} -> ${loadResult.target}`);
+        if (kind === 'cathedral') note(`interior camera ${loadResult.eye} -> ${loadResult.target}`);
         await sleep(1000);
       } else {
         await isolatePage(page, source.toString('utf8'));
         await page.goto(sceneUrl, { waitUntil: 'domcontentloaded', timeout: 120000 });
       }
       if (kind === 'pagoda') await shootPagoda(page, framing);
-      else if (kind !== 'cathedral') {
+      else if (!GLB_KINDS.has(kind)) {
         if (kind === 'engine') await shootEngine(page);
         else if (kind === 'server_rack') await shootServerRack(page);
         else if (kind === 'keyboard') await shootKeyboard(page);
         else if (kind === 'cruise_ship') await shootCruiseShip(page);
         else if (kind === 'world_timeline') await shootSvgScene(page);
         else if (kind === 'website_landing_page') await shootWebsiteLandingPage(page);
+        else if (DOCUMENT_KINDS.has(kind)) await shootDocument(page);
         else if (SCORED_TASK_KINDS.has(kind)) await page.waitForSelector('main h2');
         else if (kind === 'weapon_skin') await shootWeaponSkin(page);
         else if (CANVAS_SCENE_KINDS.has(kind)) await shootCanvasScene(page);

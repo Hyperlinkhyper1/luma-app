@@ -224,7 +224,7 @@ export async function renderWithProcess(scene, signal, { pool = renderBrowserPoo
       });
     }
     await fs.mkdir(path.join(scratch, 'scenes'));
-    await fs.writeFile(path.join(scratch, 'scenes', `${scene.id}.${scene.kind === 'cathedral' ? 'glb' : 'html'}`), scene.scene);
+    await fs.writeFile(path.join(scratch, 'scenes', `${scene.id}.${['cathedral', 'asset_blender'].includes(scene.kind) ? 'glb' : 'html'}`), scene.scene);
     await fs.writeFile(path.join(scratch, 'manifest.json'), JSON.stringify({ benchmarks: [{ id: scene.id, kind: scene.kind }] }));
     if (scene.framing) {
       await fs.mkdir(path.join(scratch, 'framing'));

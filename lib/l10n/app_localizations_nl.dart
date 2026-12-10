@@ -1975,6 +1975,19 @@ class LNl extends L {
   }
 
   @override
+  String get assistantSwitchChat => 'Chat';
+
+  @override
+  String get assistantSwitchAssistant => 'Assistent';
+
+  @override
+  String get assistantWorkInProgressTitle => 'In ontwikkeling';
+
+  @override
+  String get assistantWorkInProgressBody =>
+      'Aan de assistent wordt nog gewerkt. Je chats staan onder Chat.';
+
+  @override
   String get assistantNewChat => 'Nieuwe chat';
 
   @override
@@ -14102,6 +14115,20 @@ class LNl extends L {
   }
 
   @override
+  String aiUsageAssetsGeneratedIntro(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count modellen gemaakt door AI.',
+      one: '1 model gemaakt door AI.',
+    );
+    return 'Plus $_temp0';
+  }
+
+  @override
+  String get aiUsageAssetDownloadGlb => 'GLB downloaden';
+
+  @override
   String get aiUsageAssetsSearchHint => 'Modellen zoeken';
 
   @override
@@ -15259,6 +15286,32 @@ class LNl extends L {
   @override
   String get aiTestSecurityReviewBlurb =>
       'Scheid echte lekken van onschuldige lookalikes in 33 codefragmenten.';
+
+  @override
+  String get aiTestExcelTitle => 'Excel-werkmap';
+
+  @override
+  String get aiTestExcelBlurb =>
+      'Maak een verzorgde bedrijfswerkmap met een dashboard, grafieken en werkende formules.';
+
+  @override
+  String get aiTestPowerPointTitle => 'PowerPoint-presentatie';
+
+  @override
+  String get aiTestPowerPointBlurb =>
+      'Ontwerp een complete investeerderspresentatie met grafieken en diagrammen.';
+
+  @override
+  String get aiTestWordTitle => 'Word-document';
+
+  @override
+  String get aiTestWordBlurb =>
+      'Maak een jaarverslag op, van de omslag tot de laatste pagina.';
+
+  @override
+  String aiTestOpenInApp(String app) {
+    return 'Openen in $app';
+  }
 
   @override
   String get aiTestNoResultsYet =>

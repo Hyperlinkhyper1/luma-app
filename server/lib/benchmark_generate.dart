@@ -8,6 +8,8 @@ import 'ai_mode_routing.dart';
 import 'ai_usage_store.dart';
 import 'azure_foundry_models.dart';
 import 'benchmark_tasks.dart';
+import 'asset_models.dart';
+import 'document_benchmarks.dart';
 import 'weapon_skin_scene.dart';
 
 /// How many compact retries an automatically sized run makes.
@@ -648,6 +650,25 @@ BenchmarkGenerationResult benchmarkGenerationResult({
   if (benchmarkTasks.containsKey(kind)) {
     try {
       parseBenchmarkTaskAnswer(page);
+    } on ArgumentError catch (e) {
+      return (
+        status: 'INVALID_OUTPUT',
+        reason: '${e.message}',
+        validation: validation
+      );
+    }
+  }
+  if (kind == kAssetBlender && blenderScriptFrom(page) == null) {
+    return (
+      status: 'INVALID_OUTPUT',
+      reason: 'The reply has no Blender script in a '
+          '<script type="text/x-blender-python"> element',
+      validation: 'No Blender script'
+    );
+  }
+  if (documentBenchmarks.containsKey(kind)) {
+    try {
+      parseDocumentScript(page);
     } on ArgumentError catch (e) {
       return (
         status: 'INVALID_OUTPUT',

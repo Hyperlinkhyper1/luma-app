@@ -68,6 +68,8 @@ class BenchmarkGenJob {
       ..retryEffort = j['retryEffort'] as String?
       ..overthought = j['overthought'] == true
       ..compactFeedback = j['compactFeedback'] as String?
+      ..idea = j['idea'] as String? ?? ''
+      ..buildFixes = (j['buildFixes'] as num?)?.toInt() ?? 0
       ..status = j['status'] == 'failed' || j['status'] == 'stopped'
           ? j['status'] as String
           : 'running'
@@ -107,6 +109,11 @@ class BenchmarkGenJob {
   String? retryEffort;
   bool overthought = false;
   String? compactFeedback;
+
+  /// For an "Add models" run: the description it makes, and how many times
+  /// Blender already sent its script back.
+  String idea = '';
+  int buildFixes = 0;
 
   /// Set once a reply thought its whole budget away and its planning was
   /// handed back: every Azure follow-up after that runs with reasoning off.
@@ -222,7 +229,7 @@ class BenchmarkGenJob {
   Map<String, Object?> toJson() => {
         'id': id,
         'kind': kind,
-        'kindLabel': kBenchmarkPrompts[kind]?.label ?? kind,
+        'kindLabel': kBenchmarkPrompts[kind]?.label ?? kAssetKinds[kind] ?? kind,
         'sceneId': sceneId,
         'name': name,
         'vendor': vendor,
@@ -295,6 +302,8 @@ class BenchmarkGenJob {
         'retryEffort': retryEffort,
         'overthought': overthought,
         'compactFeedback': compactFeedback,
+        if (idea.isNotEmpty) 'idea': idea,
+        if (buildFixes > 0) 'buildFixes': buildFixes,
         'prompt': prompt,
         'batchStartedAtMs': batchStartedAtMs,
         'priorInputTokens': priorInputTokens,
@@ -628,11 +637,13 @@ extension BenchmarkGenerateApi on Api {
     final tested = <String>{};
     final skinOverhead = await aiBenchmarks.weaponSkinSceneOverhead();
     for (final entry in await aiBenchmarks.list()) {
+      tested.add(benchmarkTestedKey(entry.kind, entry.model));
+      // The stored page is mostly pictures, not what the model wrote.
+      if (documentBenchmarks.containsKey(entry.kind)) continue;
       final size = entry.kind == 'weapon_skin'
           ? (skinOverhead == null ? 0 : entry.sizeBytes - skinOverhead)
           : entry.sizeBytes;
       (pageSizes[entry.kind] ??= []).add(size);
-      tested.add(benchmarkTestedKey(entry.kind, entry.model));
     }
     final agentDir = config.agentJobsDir;
     final agentStatus =
@@ -825,6 +836,13 @@ extension BenchmarkGenerateApi on Api {
     if (kinds.isEmpty || kinds.any((k) => !kBenchmarkPrompts.containsKey(k))) {
       return errorResponse(400, 'bad_request',
           multi ? 'Pick at least one test.' : 'Pick a test.');
+    }
+    if (kinds.any(documentBenchmarks.containsKey)) {
+      final refusal = await aiBenchmarks.documents?.refusal();
+      if (aiBenchmarks.documents == null || refusal != null) {
+        return errorResponse(409, 'documents',
+            refusal ?? 'The document runner isn\'t set up (LUMA_DOCUMENT_JOBS_DIR).');
+      }
     }
     for (final kind in kinds) {
       if (kBenchmarkManualKinds.contains(kind)) {
@@ -2370,13 +2388,17 @@ extension BenchmarkGenerateApi on Api {
       final passed = checks.values.where((value) => value).length;
       job.validation = '$passed of ${checks.length} scored checks passed';
     }
+    final asset = isAssetKind(job.kind);
     final effort = job.route.reasoningEffort;
     var model = job.route.model;
     if (model.length > 120) model = '${model.substring(0, 120)}…';
     // Every generated entry is tagged: "API" for one model call, "Agent" for
     // a coding-agent CLI that could test and revise its page.
     final agent = job.route.upstream == AiUpstream.agent;
-    final description = '${agent ? 'Agent' : 'API'} · '
+    final description = asset
+        ? assetDescription(
+            job.idea, agent ? agentRunLabel(job.route.model) : model)
+        : '${agent ? 'Agent' : 'API'} · '
         '${job.replaces ? 'Regenerated' : 'Generated'} '
         'from the admin dashboard: '
         '${agent ? agentRunLabel(job.route.model) : '${job.route.upstream.label} · $model'}'
@@ -2388,7 +2410,15 @@ extension BenchmarkGenerateApi on Api {
     final List<int> bytes;
     final Map<String, dynamic> entry;
     try {
-      bytes = await aiBenchmarks.prepareScene(job.kind, utf8.encode(page!));
+      if (job.kind == kAssetBlender) {
+        final glb = await _buildAssetModel(job, page!);
+        if (glb == null) return;
+        bytes = glb;
+        job.phase = 'saving';
+      } else {
+        if (documentBenchmarks.containsKey(job.kind)) job.phase = 'document';
+        bytes = await aiBenchmarks.prepareScene(job.kind, utf8.encode(page!));
+      }
       entry = await aiBenchmarks.saveUpload(
         kind: job.kind,
         id: job.sceneId,
@@ -2410,8 +2440,10 @@ extension BenchmarkGenerateApi on Api {
       job.error = '${e.message}';
       return;
     }
-    job.publish = await _publishBenchmarkScene(entry,
-        kind: job.kind, id: job.sceneId, bytes: bytes);
+    job.publish = asset
+        ? await _publishAssetModel(job.sceneId)
+        : await _publishBenchmarkScene(entry,
+            kind: job.kind, id: job.sceneId, bytes: bytes);
     job.status = 'done';
   }
 
@@ -4003,7 +4035,7 @@ const _bgScript = r'''
     }).catch(() => { start.disabled = false; status.textContent = 'Could not start the run (network error).'; });
   });
 
-  const PHASE = { connecting: 'Connecting', thinking: 'Thinking', writing: 'Writing', saving: 'Saving', compacting: 'Preparing compact retry', summarizing: 'Summarizing its thinking',
+  const PHASE = { connecting: 'Connecting', thinking: 'Thinking', writing: 'Writing', saving: 'Saving', building: 'Building in Blender', document: 'Building the file', compacting: 'Preparing compact retry', summarizing: 'Summarizing its thinking',
     retrying: 'Upstream failed, retrying', rate_limited: 'Rate limited, waiting to retry',
     pacing: 'Waiting for the per-minute quota',
     submitting: 'Submitting', queued: 'Queued', generating: 'In batch',
@@ -4063,7 +4095,8 @@ const _bgScript = r'''
       bits.push(took);
       let pub = '';
       if (j.status === 'done' && j.resultStatus !== 'SUPERSEDED') {
-        pub = j.github === 'committed' ? ' · committed to GitHub'
+        pub = j.github === 'asset' ? ' · in the app under AI Tools, Assets'
+          : j.github === 'committed' ? ' · committed to GitHub'
           : j.github === 'failed' ? ' · GitHub commit failed: ' + (j.githubError || '')
           : ' · not pushed (no GitHub token)';
         if (j.render === 'started') pub += ' · banner rendering';
@@ -4142,6 +4175,7 @@ const _bgScript = r'''
       if (showRuns(s.jobs)) timer = setTimeout(poll, 2000);
     }).catch(() => { timer = setTimeout(poll, 8000); });
   }
+  window.lumaBgPoll = poll;
   poll();
 })();
 ''';
