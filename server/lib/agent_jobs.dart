@@ -142,6 +142,10 @@ class FreebuffAllowance {
   return (harness: harness, model: model);
 }
 
+/// The reasoning levels a harness may report it can be told to use, in
+/// order. The runner says which of them each CLI takes.
+const kAgentEfforts = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'];
+
 /// One harness as the runner last reported it.
 class AgentHarness {
   const AgentHarness({
@@ -153,6 +157,7 @@ class AgentHarness {
     this.needsLogin = true,
     this.experimental = false,
     this.defaultModel = '',
+    this.efforts = const [],
     this.models = const [],
     this.listsModels = false,
     this.free = '',
@@ -170,6 +175,10 @@ class AgentHarness {
   final bool needsLogin;
   final bool experimental;
   final String defaultModel;
+
+  /// The reasoning levels this CLI takes a flag for, with their labels.
+  /// Empty when it takes none; a run without a level always works.
+  final List<({String value, String label})> efforts;
   final List<String> models;
   final bool listsModels;
   final String free;
@@ -192,6 +201,7 @@ class AgentHarness {
     }
 
     final models = raw['models'];
+    final efforts = raw['efforts'];
     return AgentHarness(
       id: id,
       name: str('name', 60).isEmpty ? id : str('name', 60),
@@ -203,6 +213,16 @@ class AgentHarness {
       defaultModel: _agentModelPattern.hasMatch(str('defaultModel'))
           ? str('defaultModel')
           : '',
+      efforts: [
+        if (efforts is List)
+          for (final e in efforts.take(12))
+            if (e case {'value': final String value, 'label': final String label}
+                when kAgentEfforts.contains(value))
+              (
+                value: value,
+                label: label.length > 40 ? label.substring(0, 40) : label,
+              ),
+      ],
       models: [
         if (models is List)
           for (final m in models.take(500))
@@ -227,6 +247,9 @@ class AgentHarness {
         'experimental': experimental,
         'ready': ready,
         'defaultModel': defaultModel,
+        'efforts': [
+          for (final e in efforts) {'value': e.value, 'label': e.label},
+        ],
         'models': models,
         'listsModels': listsModels,
         'free': free,
@@ -439,6 +462,7 @@ class AgentJobFolder {
     required String id,
     required String model,
     required String prompt,
+    String effort = '',
     Duration timeout = kAgentRunTimeout,
   }) async {
     _checkId(id);
@@ -449,6 +473,7 @@ class AgentJobFolder {
       'id': id,
       'model': model,
       'prompt': prompt,
+      if (effort.isNotEmpty) 'effort': effort,
       'timeoutSec': timeout.inSeconds,
     });
   }

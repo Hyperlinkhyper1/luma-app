@@ -74,6 +74,23 @@ test('commands carry the instruction, never the prompt itself', () => {
   assert.match(AGENT_CONTRACT, /index\.html/);
 });
 
+test('passes a reasoning level only to CLIs that take one', () => {
+  const by = Object.fromEntries(HARNESSES.map((h) => [h.id, h]));
+  const tail = (id, effort) => by[id].args('m', INSTRUCTION, effort).join(' ');
+  assert.match(tail('opencode', 'high'), /--variant high/);
+  assert.match(tail('kilo', 'low'), /--variant low/);
+  assert.match(tail('cline', 'xhigh'), /--thinking xhigh/);
+  assert.match(tail('kimi', 'high'), /--thinking$/);
+  assert.match(tail('kimi', 'none'), /--no-thinking$/);
+  for (const h of HARNESSES) {
+    if (h.mode === 'tty') continue;
+    const plain = h.args('m', INSTRUCTION).join(' ');
+    assert.equal(h.args('m', INSTRUCTION, '').join(' '), plain, `${h.id} adds a flag for no level`);
+    assert.doesNotMatch(plain, /--variant|--thinking/, h.id);
+  }
+  for (const id of ['gemini', 'qwen', 'freebuff']) assert.equal(by[id].efforts, undefined, id);
+});
+
 test('parses harness:model ids', () => {
   assert.equal(parseAgentModel('opencode:opencode/big-pickle').model, 'opencode/big-pickle');
   assert.equal(parseAgentModel('opencode').model, 'opencode/big-pickle');
@@ -161,6 +178,11 @@ test('rejects malformed jobs', () => {
   assert.equal(validateJob({ ...ok, model: 'bash:x' }), null);
   assert.equal(validateJob({ ...ok, prompt: '' }), null);
   assert.equal(validateJob({ ...ok, timeoutSec: 1e9 }).timeoutSec, 4 * 3600);
+  assert.equal(validateJob(ok).effort, '');
+  assert.equal(validateJob({ ...ok, effort: 'high' }).effort, 'high');
+  assert.equal(validateJob({ ...ok, effort: 'turbo' }), null);
+  assert.equal(validateJob({ ...ok, effort: '--yolo' }), null);
+  assert.equal(validateJob({ ...ok, model: 'gemini', effort: 'high' }), null);
   const freebuff = validateJob({ ...ok, model: 'freebuff:solar-pro', timeoutSec: 4500 });
   assert.equal(freebuff.model, 'solar-pro');
   assert.equal(freebuff.timeoutSec, 3600);

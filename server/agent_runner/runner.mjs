@@ -255,6 +255,7 @@ function publishHeartbeat() {
         needsLogin: h.needsLogin,
         experimental: h.mode === 'tty',
         defaultModel: h.defaultModel,
+        efforts: Object.entries(h.efforts ?? {}).map(([value, label]) => ({ value, label })),
         models: s.models ?? [],
         listsModels: !!h.models || h.id === 'freebuff',
         ...(s.freebuff ? { freebuff: s.freebuff } : {}),
@@ -406,7 +407,7 @@ async function runJob(job) {
     if (run.stopped) throw new Error('Stopped.');
     const command = tty
       ? ['script', '-qfec', 'stty cols 160 rows 50 && exec freebuff', '/dev/null']
-      : [h.bin, ...h.args(job.model, INSTRUCTION)];
+      : [h.bin, ...h.args(job.model, INSTRUCTION, job.effort)];
     const child = spawnAs(h, 'timeout', ['-k', '30', String(job.timeoutSec), ...command], { cwd: dir });
     let lastOutputAt = Date.now();
     const onData = (b) => {

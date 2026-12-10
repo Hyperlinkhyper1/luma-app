@@ -110,6 +110,21 @@ void main() {
       expect(AgentHarness.parse(harness.toJson())!.freebuff!.resetsAt,
           DateTime.utc(2026, 12, 10));
     });
+
+    test('keeps only the reasoning levels it knows', () {
+      final harness = AgentHarness.parse({
+        'id': 'opencode',
+        'efforts': [
+          {'value': 'low', 'label': 'Low'},
+          {'value': 'turbo', 'label': 'Turbo'},
+          {'value': 'high', 'label': 'High'},
+          {'value': 'xhigh'},
+        ],
+      })!;
+      expect(harness.efforts.map((e) => e.value), ['low', 'high']);
+      expect(AgentHarness.parse(harness.toJson())!.efforts, harness.efforts);
+      expect(AgentHarness.parse({'id': 'gemini'})!.efforts, isEmpty);
+    });
   });
 
   group('job folder', () {
@@ -130,6 +145,13 @@ void main() {
       expect(job['model'], 'opencode');
       expect(job['prompt'], 'Build a pagoda.');
       expect(job['timeoutSec'], kAgentRunTimeout.inSeconds);
+      expect(job.containsKey('effort'), isFalse);
+      await folder.submit(
+          id: 'abc123xyz', model: 'opencode', prompt: 'p', effort: 'high');
+      expect(
+          (jsonDecode(await File('${dir.path}/abc123xyz.job.json')
+                  .readAsString()) as Map)['effort'],
+          'high');
       expect(await folder.claimed('abc123def'), isFalse);
       expect(await folder.result('abc123def'), isNull);
 

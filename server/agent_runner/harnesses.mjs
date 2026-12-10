@@ -4,7 +4,9 @@
 // provider's agent can never read another's sign-in or work. A job's folder
 // holds only PROMPT.md; nothing of luma's ever sits next to it.
 //
-// `args(model, instruction)` builds the one-shot command line. `mode: 'tty'`
+// `args(model, instruction, effort)` builds the one-shot command line.
+// `efforts` maps the reasoning levels a CLI can be told to use to their
+// labels; the dashboard offers only those, and '' (no flag) always works. `mode: 'tty'`
 // marks a CLI with no non-interactive mode (Freebuff): the runner types the
 // instruction into a pseudo-terminal and stops it once the page has settled.
 
@@ -35,19 +37,25 @@ const opencodeConfig = JSON.stringify(
   2,
 );
 
+// OpenCode and its fork Kilo pick reasoning effort as a model "variant"
+// (`--variant`). Which variants exist depends on the model.
+const VARIANT_EFFORTS = { minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Xhigh' };
+
 export const HARNESSES = [
   {
     id: 'opencode',
     name: 'OpenCode',
     uid: 2101,
     bin: 'opencode',
-    args: (model, instruction) => [
+    args: (model, instruction, effort) => [
       'run',
       ...(model ? ['--model', model] : []),
+      ...(effort ? ['--variant', effort] : []),
       '--format',
       'json',
       instruction,
     ],
+    efforts: VARIANT_EFFORTS,
     models: ['models'],
     defaultModel: 'opencode/big-pickle',
     credentials: ['.local/share/opencode/auth.json'],
@@ -62,14 +70,16 @@ export const HARNESSES = [
     name: 'Kilo',
     uid: 2102,
     bin: 'kilo',
-    args: (model, instruction) => [
+    args: (model, instruction, effort) => [
       'run',
       '--auto',
       ...(model ? ['--model', model] : []),
+      ...(effort ? ['--variant', effort] : []),
       '--format',
       'json',
       instruction,
     ],
+    efforts: VARIANT_EFFORTS,
     models: ['models'],
     defaultModel: '',
     credentials: ['.local/share/kilo/auth.json', '.config/kilo/kilo.jsonc'],
@@ -82,13 +92,15 @@ export const HARNESSES = [
     name: 'Cline',
     uid: 2103,
     bin: 'cline',
-    args: (model, instruction) => [
+    args: (model, instruction, effort) => [
       '--json',
       '--auto-approve',
       'true',
       ...(model ? ['--model', model] : []),
+      ...(effort ? ['--thinking', effort] : []),
       instruction,
     ],
+    efforts: { none: 'Off', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Xhigh' },
     models: null,
     defaultModel: '',
     credentials: ['.cline'],
@@ -141,14 +153,16 @@ export const HARNESSES = [
     name: 'Kimi CLI',
     uid: 2106,
     bin: 'kimi',
-    args: (model, instruction) => [
+    args: (model, instruction, effort) => [
       '--print',
       '-p',
       instruction,
       '--output-format',
       'stream-json',
       ...(model ? ['--model', model] : []),
+      ...(effort === 'none' ? ['--no-thinking'] : effort ? ['--thinking'] : []),
     ],
+    efforts: { none: 'Thinking off', high: 'Thinking on' },
     models: null,
     defaultModel: '',
     credentials: ['.kimi/credentials', '.kimi/config.toml'],
@@ -275,13 +289,15 @@ const jobIdPattern = /^[a-z0-9]{6,32}$/;
 export function validateJob(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const { id, model, prompt, timeoutSec } = raw;
+  const effort = raw.effort ?? '';
   if (typeof id !== 'string' || !jobIdPattern.test(id)) return null;
   const parsed = parseAgentModel(model);
   if (!parsed) return null;
   if (typeof prompt !== 'string' || prompt.length < 1 || prompt.length > 400000) return null;
+  if (effort !== '' && !Object.hasOwn(parsed.harness.efforts ?? {}, effort)) return null;
   const maxTimeout = parsed.harness.id === 'freebuff' ? 3600 : 4 * 3600;
   const timeout = Number.isFinite(timeoutSec) ? Math.min(Math.max(timeoutSec, 60), maxTimeout) : 3600;
-  return { id, harness: parsed.harness, model: parsed.model, prompt, timeoutSec: timeout };
+  return { id, harness: parsed.harness, model: parsed.model, effort, prompt, timeoutSec: timeout };
 }
 
 /** The environment a harness runs with: nothing from the runner's own. */

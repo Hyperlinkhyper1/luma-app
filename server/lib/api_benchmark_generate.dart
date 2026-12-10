@@ -801,15 +801,19 @@ extension BenchmarkGenerateApi on Api {
               if (v is String) v.trim()
           ].toSet().toList()
         : const [];
-    // A coding-agent CLI takes no reasoning level from here, so an agent
-    // run is one run per test whatever the dialog sent.
-    final efforts = agent
-        ? const ['']
-        : multi
-            ? strings('efforts')
-            : [str('effort')];
+    // An agent run's level must be one its harness's CLI takes a flag for
+    // (the runner reports them); none means the CLI's own default.
+    final efforts = multi ? strings('efforts') : [str('effort')];
+    final agentEfforts = agent
+        ? {
+            '',
+            ...?(await _agentHarnessFor(model))?.efforts.map((e) => e.value),
+          }
+        : null;
     if (efforts.isEmpty ||
-        efforts.any((e) => !kBenchmarkEfforts.containsKey(e))) {
+        efforts.any((e) => agentEfforts != null
+            ? !agentEfforts.contains(e)
+            : !kBenchmarkEfforts.containsKey(e))) {
       return errorResponse(
           400,
           'bad_request',
@@ -1204,6 +1208,14 @@ extension BenchmarkGenerateApi on Api {
 
   /// Why an agent-harness run on [model] can't start now, or null when it
   /// can: the runner is down, the harness isn't installed or signed in.
+  /// The harness an agent model id names, as the runner last reported it.
+  Future<AgentHarness?> _agentHarnessFor(String model) async {
+    final dir = config.agentJobsDir;
+    final parsed = parseAgentModelId(model);
+    if (dir == null || parsed == null) return null;
+    return (await AgentJobFolder(dir).status())?.harness(parsed.harness);
+  }
+
   Future<String?> _agentRunRefusal(String model) async {
     final dir = config.agentJobsDir;
     if (dir == null) return 'The agent runner isn\'t set up (LUMA_AGENT_JOBS_DIR).';
@@ -1250,7 +1262,11 @@ extension BenchmarkGenerateApi on Api {
     }
     final folder = AgentJobFolder(config.agentJobsDir!);
     job.phase = 'submitting';
-    await folder.submit(id: job.id, model: job.route.model, prompt: job.prompt);
+    await folder.submit(
+        id: job.id,
+        model: job.route.model,
+        prompt: job.prompt,
+        effort: job.route.reasoningEffort ?? '');
     final deadline = DateTime.now().add(kAgentRunTimeout + kAgentQueueGrace);
     DateTime? stopSentAt;
     AgentRunResult? result;
@@ -3098,7 +3114,37 @@ const _bgScript = r'''
   }
   function currentTest() { return state && state.costModel ? state.tests.find((x) => x.kind === kind) : null; }
   function multiTests() { return state ? state.tests.filter((t) => pickedKinds.has(t.kind) && !t.manual) : []; }
-  function effortsInOrder() { if (key === AGENT) return ['']; return state ?state.efforts.map((e) => e.value).filter((v) => pickedEfforts.has(v)) : [...pickedEfforts]; }
+  function effortsInOrder() {
+    if (key === AGENT) {
+      if (!agentEfforts().length) return [''];
+      return effortChoices().map((e) => e.value).filter((v) => pickedEfforts.has(v));
+    }
+    return state ? state.efforts.map((e) => e.value).filter((v) => pickedEfforts.has(v)) : [...pickedEfforts];
+  }
+  // The levels the picked agent model's harness takes a flag for, as
+  // [{ value, label }]; empty when its CLI takes none.
+  function agentEfforts() {
+    const id = (modelId.value.trim() || harnessFilter.value).split(':', 1)[0];
+    const h = (state?.agentRunner?.harnesses || []).find((x) => x.id === id);
+    return h?.efforts || [];
+  }
+  function effortChoices() {
+    if (key === AGENT) return [{ value: '', label: 'CLI default' }, ...agentEfforts()];
+    return state ? state.efforts.map((e) => ({ value: e.value, label: EFFORT_LABEL[e.value] || e.label })) : [];
+  }
+  function fillEffortSelect() {
+    const was = effort.value;
+    const choices = effortChoices();
+    effort.innerHTML = choices.map((e) => '<option value="' + esc(e.value) + '">' + esc(e.label) + '</option>').join('');
+    effort.value = choices.some((e) => e.value === was) ? was : '';
+  }
+  // An agent harness whose CLI takes no reasoning flag hides the controls.
+  function syncEffortUi() {
+    if (state) fillEffortSelect();
+    const none = key === AGENT && !agentEfforts().length;
+    $('bgEffortWrap').hidden = multi || none;
+    $('bgEffortsField').hidden = !multi || none;
+  }
   // Tests the roster or a run already has, keyed like benchmarkTestedKey on
   // the server: "kind|model", the model as benchmarkModelKey has it, so a
   // model already run on another key (GLM 4.5 on OpenRouter, glm-4.5 on
@@ -3444,6 +3490,11 @@ const _bgScript = r'''
   // offered (lists go stale), just marked.
   function renderEfforts() {
     if (!state) return;
+    if (key === AGENT) {
+      effortsBox.innerHTML = effortChoices().map((e) => '<button type="button" role="checkbox" class="bg-chip" data-value="'
+        + esc(e.value) + '" aria-checked="' + (pickedEfforts.has(e.value) ? 'true' : 'false') + '">' + esc(e.label) + '</button>').join('');
+      return;
+    }
     const b = baseOf(model);
     const listed = b && Array.isArray(b.efforts) ? b.efforts : [];
     effortsBox.innerHTML = state.efforts.map((e) => {
@@ -3472,8 +3523,7 @@ const _bgScript = r'''
       if (!pickedKinds.size && t && !t.manual) pickedKinds.add(kind);
       if (hintShown) { status.textContent = ''; hintShown = false; }
     } else if (manualNote && state && kind) pickTest(kind);
-    $('bgEffortWrap').hidden = multi || key === AGENT;
-    $('bgEffortsField').hidden = !multi || key === AGENT;
+    syncEffortUi();
     $('bgPromptBox').hidden = multi;
     $('bgTestTools').hidden = !multi;
     $('bgStep3').textContent = multi ? 'Tests' : 'Test';
@@ -3561,8 +3611,7 @@ const _bgScript = r'''
     modelId.value = '';
     modelId.placeholder = MODEL_PLACEHOLDER[u] || 'vendor/model-name';
     search.value = '';
-    $('bgEffortWrap').hidden = multi || u === AGENT;
-    $('bgEffortsField').hidden = !multi || u === AGENT;
+    syncEffortUi();
     renderAgentPanel();
     renderModels();
     if (multi) renderEfforts();
@@ -3573,6 +3622,7 @@ const _bgScript = r'''
     modelId.value = id;
     modelsBox.querySelectorAll('[role=option]').forEach((b) =>
       b.setAttribute('aria-selected', b.dataset.id === id ? 'true' : 'false'));
+    if (key === AGENT) syncEffortUi();
     if (multi) renderEfforts();
     autofill();
   }
@@ -3766,6 +3816,8 @@ const _bgScript = r'''
     const id = modelId.value.trim();
     if (selected && id && id.split(':', 1)[0] !== selected) pickModel('');
     renderAgentPanel();
+    syncEffortUi();
+    if (multi) renderEfforts();
     renderModels();
   });
   search.addEventListener('input', renderModels);
@@ -3777,6 +3829,7 @@ const _bgScript = r'''
     model = modelsFor(key).find((m) => m.id === id) || null;
     modelsBox.querySelectorAll('[role=option]').forEach((b) =>
       b.setAttribute('aria-selected', model && b.dataset.id === id ? 'true' : 'false'));
+    if (key === AGENT) syncEffortUi();
     if (multi) renderEfforts();
     autofill();
   });
@@ -3825,10 +3878,7 @@ const _bgScript = r'''
       state = s;
       syncAgentModels(s);
       showRuns(s.jobs);
-      if (!effort.options.length) {
-        effort.innerHTML = s.efforts.map((e) => '<option value="' + esc(e.value) + '">'
-          + esc(EFFORT_LABEL[e.value] || e.label) + '</option>').join('');
-      }
+      syncEffortUi();
       renderKeys();
       renderTests();
       const usable = s.keys.filter((k) => k.configured);
