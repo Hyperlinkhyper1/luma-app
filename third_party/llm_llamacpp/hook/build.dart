@@ -424,15 +424,9 @@ Future<List<Uri>?> _tryDownloadPrebuilt(
     }
     extractDir.createSync(recursive: true);
 
-    final result = await Process.run('unzip', [
-      '-o',
-      zipFile.path,
-      '-d',
-      extractDir.path,
-    ]);
-
-    if (result.exitCode != 0) {
-      logger.warning('Failed to extract: ${result.stderr}');
+    final error = await _extractZip(zipFile, extractDir);
+    if (error != null) {
+      logger.warning('Failed to extract: $error');
       return null;
     }
   } catch (e) {
@@ -449,6 +443,37 @@ Future<List<Uri>?> _tryDownloadPrebuilt(
     bundleDirectory: extractDir,
     logger: logger,
   );
+}
+
+/// Unpacks [zipFile] into [extractDir], returning null on success or the last
+/// error otherwise.
+///
+/// GitHub's Windows runners have no `unzip` on PATH, but Windows 10+ ships
+/// bsdtar as `tar`, which reads zip archives. Each tool is tried in turn so a
+/// missing binary falls through to the next instead of abandoning the prebuilt.
+Future<String?> _extractZip(File zipFile, Directory extractDir) async {
+  final attempts = <List<String>>[
+    if (Platform.isWindows) [
+      '${Platform.environment['SystemRoot'] ?? r'C:\Windows'}\\System32\\tar.exe',
+      '-xf',
+      zipFile.path,
+      '-C',
+      extractDir.path,
+    ],
+    ['unzip', '-o', zipFile.path, '-d', extractDir.path],
+    ['tar', '-xf', zipFile.path, '-C', extractDir.path],
+  ];
+  String? lastError;
+  for (final cmd in attempts) {
+    try {
+      final result = await Process.run(cmd.first, cmd.sublist(1));
+      if (result.exitCode == 0) return null;
+      lastError = '${cmd.first} exited ${result.exitCode}: ${result.stderr}';
+    } on ProcessException catch (e) {
+      lastError = '${cmd.first}: ${e.message}';
+    }
+  }
+  return lastError;
 }
 
 /// Collects a downloaded bundle, degrading to a source build when it is
