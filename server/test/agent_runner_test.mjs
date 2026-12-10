@@ -211,7 +211,8 @@ test('a harness command changes directory only once it is that user', () => {
 test('compose keeps agent-runner apart from the rest of luma', () => {
   const compose = read('../docker-compose.yml');
   const start = compose.indexOf('\n  agent-runner:');
-  const end = compose.indexOf('\n  # Optional US exit', start);
+  // The section ends at the next service or the comment above it.
+  const end = start + 1 + compose.slice(start + 1).search(/\n  [#\w]/);
   const svc = compose.slice(start, end);
   assert.ok(start > 0 && end > start);
   assert.doesNotMatch(svc, /luma-sync-data|\/data\b|env_file|docker\.sock|privileged/);
