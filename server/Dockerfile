@@ -51,6 +51,7 @@ ENV LUMA_CS2_REPLAY_PARSER=/usr/local/bin/luma-cs2-replay
 # server/benchmarks/README.md). Baked in read-only; the /data volume holds
 # per-file operator overrides.
 COPY --from=build /app/benchmarks/ /seed/benchmarks/
+COPY ai_model_history.json /seed/ai_model_history.json
 
 ENV LUMA_DATA_DIR=/data
 ENV LUMA_PORT=8080

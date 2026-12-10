@@ -335,6 +335,22 @@ int benchmarkCompactAttemptLimit(AiUpstream upstream) =>
 
 final _benchmarkGenJobs = <BenchmarkGenJob>[];
 Future<void> _benchmarkStateWrite = Future.value();
+var _nextBenchmarkRunNumber = 0;
+
+final _generatedBenchmarkDescription = RegExp(
+    r'^(?:(?:API|Agent) · )?(?:Generated|Regenerated) from the admin dashboard: ');
+final _generatedBenchmarkEffort =
+    RegExp(r' · (none|minimal|low|medium|high|xhigh) reasoning\b');
+
+bool _matchesSavedBenchmarkEffort(String description, String effort) {
+  if (!_generatedBenchmarkDescription.hasMatch(description)) {
+    // Older entries identify their reasoning level in the display name.
+    // An unsuffixed legacy name counts as the model's default.
+    return effort != 'none';
+  }
+  return (_generatedBenchmarkEffort.firstMatch(description)?[1] ?? '') ==
+      effort;
+}
 
 /// OpenRouter's provider list per model, kept a few minutes so opening the
 /// list and then starting the run read the same prices.
@@ -743,9 +759,8 @@ extension BenchmarkGenerateApi on Api {
     return providers;
   }
 
-  /// Starts a run. The scene id is picked here, never by the client, so a
-  /// run only ever adds a new contestant, unless the request names an
-  /// existing test to regenerate (`replaceId`).
+  /// Starts a run with a server-selected scene id. Explicit regenerations
+  /// and multi-test reruns with skipping off reuse the matching scene id.
   Future<Response> _adminBenchmarkGenStart(Request request) async {
     if (!_sameOrigin(request)) {
       return errorResponse(403, 'bad_origin', 'Cross-origin request rejected.');
@@ -917,6 +932,15 @@ extension BenchmarkGenerateApi on Api {
       }
     }
     final entries = await aiBenchmarks.editableEntries();
+    final replaceMatches = multi && body['skipTested'] == false;
+    final matchingEntries = <String, List<Map<String, dynamic>>>{};
+    if (replaceMatches) {
+      for (final entry in entries) {
+        final key = benchmarkTestedKey(
+            entry['kind'] as String, entry['model'] as String);
+        (matchingEntries[key] ??= []).add(entry);
+      }
+    }
     final taken = {
       for (final e in entries) e['id'] as String,
       for (final j in _benchmarkGenJobs)
@@ -935,18 +959,36 @@ extension BenchmarkGenerateApi on Api {
     var skipped = 0;
     // An empty max output uses the model's own maximum and allows retries.
     final auto = rawMax is! num && existingBatch.isEmpty;
-    final idBase = DateTime.now().microsecondsSinceEpoch;
+    final now = DateTime.now().microsecondsSinceEpoch;
+    final idBase = now < _nextBenchmarkRunNumber ? _nextBenchmarkRunNumber : now;
     final jobs = <BenchmarkGenJob>[];
     for (final effort in efforts) {
       for (final k in kinds) {
         final entryName = multi ? benchmarkDisplayName(name, effort) : name;
-        if (tested.contains(benchmarkTestedKey(k, entryName))) {
+        final key = benchmarkTestedKey(k, entryName);
+        if (tested.contains(key)) {
           skipped++;
           continue;
         }
-        final sceneId = replacing != null
-            ? replaceId
-            : benchmarkSceneId(k, entryName, effort, taken);
+        String? matchedId;
+        if (replaceMatches) {
+          final matches = _benchmarkGenJobs.reversed.where((j) =>
+              (j.route.reasoningEffort ?? '') == effort &&
+              benchmarkTestedKey(j.kind, j.name) == key);
+          final pending =
+              matches.where((j) => j.status == 'running' || j.active).firstOrNull;
+          final saved = matchingEntries[key]
+              ?.where((e) => _matchesSavedBenchmarkEffort(
+                  e['description'] as String, effort))
+              .firstOrNull;
+          final recheckable = matches
+              .where((j) => j.batchId != null && j.status != 'done')
+              .firstOrNull;
+          matchedId =
+              pending?.sceneId ?? (saved?['id'] as String?) ?? recheckable?.sceneId;
+        }
+        final sceneId = (replacing != null ? replaceId : matchedId) ??
+            benchmarkSceneId(k, entryName, effort, taken);
         taken.add(sceneId);
         final runPrompt = multi ? benchmarkPromptFor(k) : prompt;
         final fullPrompt = benchmarkPromptWithLot(k, runPrompt, sceneId);
@@ -965,7 +1007,7 @@ extension BenchmarkGenerateApi on Api {
           id: (idBase + jobs.length).toRadixString(36),
           kind: k,
           sceneId: sceneId,
-          replaces: replacing != null,
+          replaces: replacing != null || matchedId != null,
           name: entryName,
           vendor: vendor,
           route: AiModeRoute(upstream, model,
@@ -986,6 +1028,7 @@ extension BenchmarkGenerateApi on Api {
       return errorResponse(409, 'already_tested',
           'Every picked test already has a run for $name at those reasoning levels.');
     }
+    _nextBenchmarkRunNumber = idBase + jobs.length;
     _benchmarkGenJobs.addAll(jobs);
     await _pruneBenchmarkGenJobs();
     await _saveBenchmarkBatches();
@@ -2314,16 +2357,6 @@ extension BenchmarkGenerateApi on Api {
     final effort = job.route.reasoningEffort;
     var model = job.route.model;
     if (model.length > 120) model = '${model.substring(0, 120)}…';
-    if (job.replaces) {
-      // The page being replaced is kept, next to the ones repairs back up.
-      final old = await aiBenchmarks.readScene(job.sceneId);
-      if (old != null) {
-        final backup = File('${config.dataDir}/benchmark_repairs/'
-            '${job.sceneId}/${DateTime.now().microsecondsSinceEpoch}.html');
-        await backup.parent.create(recursive: true);
-        await backup.writeAsBytes(old.bytes, flush: true);
-      }
-    }
     // Every generated entry is tagged: "API" for one model call, "Agent" for
     // a coding-agent CLI that could test and revise its page.
     final agent = job.route.upstream == AiUpstream.agent;
@@ -2348,7 +2381,13 @@ extension BenchmarkGenerateApi on Api {
         description: description,
         bytes: bytes,
         harness: agent ? 'agent' : 'api',
+        generationOrder: int.parse(job.id, radix: 36),
       );
+    } on BenchmarkGenerationSuperseded {
+      job.status = 'done';
+      job.resultStatus = 'SUPERSEDED';
+      job.resultReason = 'A newer generation already saved this benchmark.';
+      return;
     } on ArgumentError catch (e) {
       job.status = 'failed';
       job.resultStatus = 'INVALID_OUTPUT';
@@ -2413,8 +2452,7 @@ String _bgDialogHtml(
     '<form id="bgForm" novalidate>'
     '<div class="bn-dlg-head"><div><h2 id="bgTitle">Add a benchmark</h2>'
     '<div id="bgSub" class="bn-dlg-sub">A model on one of the server\'s keys writes the '
-    'scene from the test\'s prompt. It is added as a new entry; existing '
-    'entries are never touched.</div>'
+    'scene from the test\'s prompt.</div>'
     '${deciderView.isEmpty ? '' : '<div class="bg-mode" role="tablist" '
         'aria-label="Benchmark kind">'
         '<button type="button" role="tab" data-mode="scene" '
@@ -2499,7 +2537,9 @@ String _bgDialogHtml(
     '<button type="button" class="btn btn-ghost btn-sm" data-tests="all">'
     'Select all</button><button type="button" class="btn btn-ghost btn-sm" '
     'data-tests="none">Clear</button>'
-    '<label class="bg-skip"><input id="bgSkipTested" type="checkbox" checked>'
+    '<label class="bg-skip" title="When off, a successful run replaces the '
+    'matching test at the same reasoning level.">'
+    '<input id="bgSkipTested" type="checkbox" checked>'
     'Skip tests this model already has</label></div>'
     '<details id="bgPromptBox" class="bg-prompt"><summary>Prompt '
     '<span id="bgPromptNote" class="muted"></span></summary>'
@@ -3942,6 +3982,7 @@ const _bgScript = r'''
       const running = j.status === 'running';
       const took = elapsed((j.finishedAtMs || Date.now()) - j.startedAtMs);
       const badge = running ? '<span class="badge warn">' + esc(PHASE[j.phase] || 'Running') + '</span>'
+        : j.resultStatus === 'SUPERSEDED' ? '<span class="badge">Superseded</span>'
         : j.status === 'done' ? '<span class="badge ok">PASS</span>'
         : j.status === 'stopped' ? '<span class="badge">Stopped</span>'
         : '<span class="badge ' + (j.resultStatus === 'TRUNCATED' ? 'warn' : 'err') + '">'
@@ -3967,7 +4008,7 @@ const _bgScript = r'''
       if (j.batch && running) bits.push('OpenRouter batch ' + (j.batchStatus || 'not submitted yet').replace(/_/g, ' '));
       bits.push(took);
       let pub = '';
-      if (j.status === 'done') {
+      if (j.status === 'done' && j.resultStatus !== 'SUPERSEDED') {
         pub = j.github === 'committed' ? ' · committed to GitHub'
           : j.github === 'failed' ? ' · GitHub commit failed: ' + (j.githubError || '')
           : ' · not pushed (no GitHub token)';

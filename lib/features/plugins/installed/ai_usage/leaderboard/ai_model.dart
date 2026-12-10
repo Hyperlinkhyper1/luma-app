@@ -68,6 +68,19 @@ class AiEffortProfile {
         inputPricePerM: (j['inputPricePerM'] as num?)?.toDouble(),
         outputPricePerM: (j['outputPricePerM'] as num?)?.toDouble(),
       );
+  Map<String, dynamic> toJson() => {
+    'effort': effort,
+    if (intelligenceIndex != null) 'intelligenceIndex': intelligenceIndex,
+    if (medianOutputTokens != null) 'medianOutputTokens': medianOutputTokens,
+    if (reasoningIndex != null) 'reasoningIndex': reasoningIndex,
+    if (codingIndex != null) 'codingIndex': codingIndex,
+    if (agentIndex != null) 'agentIndex': agentIndex,
+    if (mathIndex != null) 'mathIndex': mathIndex,
+    if (speedTokensPerSec != null) 'speedTokensPerSec': speedTokensPerSec,
+    if (latencyMs != null) 'latencyMs': latencyMs,
+    if (inputPricePerM != null) 'inputPricePerM': inputPricePerM,
+    if (outputPricePerM != null) 'outputPricePerM': outputPricePerM,
+  };
 }
 
 /// A model on the leaderboard, as the luma server publishes it.

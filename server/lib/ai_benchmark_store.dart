@@ -41,7 +41,13 @@ class AiBenchmarkEntry {
     this.previewSha256 = '',
     this.vendor = '',
     this.harness = '',
+    this.score,
   });
+
+  /// For a scored text test, how many of the report's checks the model got
+  /// right against the current `benchmarkTaskSet`. Null for every other test
+  /// and for reports scored against an older, easier task set.
+  final ({int passed, int total})? score;
 
   /// How the scene was made: `api` (one model call, the default) or `agent`
   /// (a coding-agent CLI that could test and revise its page). '' for an
@@ -93,6 +99,7 @@ class AiBenchmarkEntry {
         'previewSha256': previewSha256,
         if (vendor.isNotEmpty) 'vendor': vendor,
         if (harness.isNotEmpty) 'harness': harness,
+        if (score case final s?) 'score': {'passed': s.passed, 'total': s.total},
       };
 }
 
@@ -143,6 +150,8 @@ class AiBenchmarkStore {
     'weapon_skin',
     'motherboard_pcb',
     'lego_scene',
+    'fighter_jet',
+    'weather_sim',
     'bug_fixing',
     'data_analysis',
     'document_understanding',
@@ -226,6 +235,8 @@ class AiBenchmarkStore {
   ///
   /// With [bytes] null this edits an existing entry: only the stanza
   /// changes, and the scene already served for [id] stays.
+  /// A [generationOrder] allows only the latest successful run to write
+  /// the scene, including when an older batch is rechecked after a restart.
   Future<Map<String, dynamic>> saveUpload({
     required String kind,
     required String id,
@@ -234,6 +245,7 @@ class AiBenchmarkStore {
     required String description,
     required List<int>? bytes,
     String? harness,
+    int? generationOrder,
   }) async {
     final scene = bytes != null && extForKind(kind) == 'html'
         ? trimToPage(bytes)
@@ -257,13 +269,33 @@ class AiBenchmarkStore {
       harness: tag,
     );
     return _serialized(_sceneWriteKey(id), () async {
+      final currentGeneration = (await _readUploads())
+          .where((e) => e['id'] == id)
+          .firstOrNull?['generationOrder'] as int?;
+      final order = generationOrder ?? currentGeneration;
+      if (generationOrder != null &&
+          currentGeneration != null &&
+          generationOrder < currentGeneration) {
+        throw const BenchmarkGenerationSuperseded();
+      }
       if (scene == null) {
         if (await _sceneFile(id) == null) {
           throw ArgumentError('There is no test "$id" to edit.');
         }
       } else {
-        await Directory(_uploadsDir).create(recursive: true);
-        await atomicWriteBytes(_uploadedScenePath(id), scene);
+        final current = generationOrder == null ? null : await _sceneFile(id);
+        if (current != null) {
+          final backup = File('$_dataDir/benchmark_repairs/'
+              '$id/${DateTime.now().microsecondsSinceEpoch}.html');
+          await backup.parent.create(recursive: true);
+          await backup.writeAsBytes(await _readSceneBytes(id, current),
+              flush: true);
+        }
+        final target = current != null && _isOperatorScene(id, current)
+            ? current
+            : File(_uploadedScenePath(id));
+        await target.parent.create(recursive: true);
+        await atomicWriteBytes(target.path, scene);
       }
 
       await _serialized(_uploadsRoster.path, () async {
@@ -272,6 +304,7 @@ class AiBenchmarkStore {
         uploads.add({
           ...entry,
           'uploadedAtMs': DateTime.now().millisecondsSinceEpoch,
+          if (order != null) 'generationOrder': order,
         });
         final rosterTmp = File('${_uploadsRoster.path}.tmp');
         await rosterTmp.writeAsString(jsonEncode(uploads));
@@ -411,6 +444,10 @@ class AiBenchmarkStore {
         'analysis maps and heat prediction',
     'lego_scene': 'Huge brick-built LEGO diorama with working mechanisms and '
         'walking minifigures',
+    'fighter_jet': 'Original sixth-generation fighter jet simulator with an '
+        'animated cockpit, physics-based flight and aerial training',
+    'weather_sim': 'Interactive 3D weather simulation with evolving supercells, '
+        'tornadoes and other weather systems',
   };
 
   static const _efforts = {
@@ -487,6 +524,8 @@ class AiBenchmarkStore {
     'weapon_skin',
     'motherboard_pcb',
     'lego_scene',
+    'fighter_jet',
+    'weather_sim',
   };
 
   static final RegExp _drawsOnCanvas = RegExp(
@@ -806,7 +845,7 @@ class AiBenchmarkStore {
     final upload = File(_uploadedScenePath(id));
     if (await upload.exists() &&
         (!seedExists ||
-            (await upload.lastModified()).isAfter(await seed.lastModified()))) {
+            !(await upload.lastModified()).isBefore(await seed.lastModified()))) {
       return upload;
     }
     if (seedExists) return seed;
@@ -870,6 +909,9 @@ class AiBenchmarkStore {
       previewSha256: preview == null ? '' : await _fileHash(preview),
       vendor: item.vendor,
       harness: item.harness,
+      score: benchmarkTasks.containsKey(item.kind)
+          ? benchmarkTaskScore(utf8.decode(bytes, allowMalformed: true))
+          : null,
     );
   }
 
@@ -983,6 +1025,11 @@ class AiBenchmarkStore {
     }
     return const _Roster.empty();
   }
+}
+
+/// A newer generation has already saved this scene.
+class BenchmarkGenerationSuperseded implements Exception {
+  const BenchmarkGenerationSuperseded();
 }
 
 class _RosterItem {

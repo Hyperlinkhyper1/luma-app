@@ -9,6 +9,59 @@ class LEs extends L {
   LEs([String locale = 'es']) : super(locale);
 
   @override
+  String get spotifyHistoryImport => 'Importar historial de Spotify';
+
+  @override
+  String get spotifyHistoryReplace => 'Reemplazar importación';
+
+  @override
+  String get spotifyHistoryRemove => 'Eliminar importación';
+
+  @override
+  String get spotifyHistoryLocal => 'Historial importado';
+
+  @override
+  String get spotifyHistoryPrivacy =>
+      'Tu historial de escucha se queda en este dispositivo.';
+
+  @override
+  String get spotifyHistoryConnectedStats => 'Estadísticas de la cuenta';
+
+  @override
+  String get spotifyHistoryAll => 'Todo el historial importado';
+
+  @override
+  String get spotifyHistoryMinutes => 'Tiempo de escucha de música';
+
+  @override
+  String get spotifyHistoryPlays => 'Reproducciones de música';
+
+  @override
+  String spotifyHistoryDates(String first, String last) {
+    return 'Del $first al $last';
+  }
+
+  @override
+  String get spotifyHistoryRanking =>
+      'Ordenado por tiempo de escucha. Los períodos terminan en la última reproducción importada.';
+
+  @override
+  String get spotifyHistoryInvalid =>
+      'Elige un archivo ZIP o JSON de Spotify con reproducciones de música que esté dentro del límite de 128 MB.';
+
+  @override
+  String get spotifyHistoryImportFailed =>
+      'No se pudo importar el historial de Spotify.';
+
+  @override
+  String get spotifyHistoryRemoveFailed =>
+      'No se pudo eliminar el historial importado de Spotify.';
+
+  @override
+  String get spotifyHistoryReadFailed =>
+      'No se pudo leer el historial guardado de Spotify.';
+
+  @override
   String get settingsUsage => 'Uso';
 
   @override
@@ -2468,6 +2521,46 @@ class LEs extends L {
   @override
   String get assistantUsageHeadlineOut =>
       'Has alcanzado un límite. Se libera de nuevo con el tiempo.';
+
+  @override
+  String get assistantUsageBreakdown => 'Desglose de uso';
+
+  @override
+  String assistantUsagePercentRemaining(int percent) {
+    return 'Queda el $percent %';
+  }
+
+  @override
+  String assistantUsageAmountRemaining(String amount) {
+    return 'Disponible: $amount';
+  }
+
+  @override
+  String assistantUsageUnitsOf(String used, String limit) {
+    return '$used de $limit unidades de uso consumidas';
+  }
+
+  @override
+  String assistantUsageClearsAt(String time) {
+    return 'El cupo se recupera por completo $time';
+  }
+
+  @override
+  String get assistantUsageSharedAllowance =>
+      'Los modos de Luma AI comparten este cupo. Se recupera gradualmente a medida que las solicitudes salen del período móvil.';
+
+  @override
+  String get assistantUsageModeRates => 'Uso por modo';
+
+  @override
+  String assistantUsageModeRate(String multiplier) {
+    return 'Consumo ×$multiplier';
+  }
+
+  @override
+  String assistantUsageReviewExchange(int percent) {
+    return 'Tras agotar las revisiones incluidas, cada revisión adicional consume el $percent % del cupo semanal de Luma AI.';
+  }
 
   @override
   String get assistantUsageLumaAi => 'Luma AI';
@@ -15142,39 +15235,74 @@ class LEs extends L {
 
   @override
   String get aiTestBugFixingBlurb =>
-      'Corrige la lógica de compra a partir de un informe de error.';
+      'Encuentra los errores de seis funciones y predice qué devuelve el código corregido.';
 
   @override
   String get aiTestDataAnalysisTitle => 'Análisis de datos';
 
   @override
   String get aiTestDataAnalysisBlurb =>
-      'Limpia datos de ventas y calcula los totales mensuales.';
+      'Limpia una exportación desordenada en dos monedas y responde 18 preguntas exactas.';
 
   @override
   String get aiTestDocumentUnderstandingTitle => 'Comprensión de documentos';
 
   @override
   String get aiTestDocumentUnderstandingBlurb =>
-      'Responde preguntas usando un manual de préstamos ficticio.';
+      'Aplica un reglamento de préstamos entrelazado a 11 casos difíciles.';
 
   @override
   String get aiTestPlanningOptimizationTitle => 'Planificación y optimización';
 
   @override
   String get aiTestPlanningOptimizationBlurb =>
-      'Organiza entregas respetando los horarios y la capacidad.';
+      'Resuelve de forma óptima cinco problemas de rutas, planificación y selección.';
 
   @override
   String get aiTestSecurityReviewTitle => 'Revisión de seguridad';
 
   @override
   String get aiTestSecurityReviewBlurb =>
-      'Detecta y explica fallos de seguridad en una aplicación ficticia.';
+      'Distingue fallos reales de imitaciones inofensivas en 33 fragmentos de código.';
 
   @override
   String get aiTestNoResultsYet =>
       'Aún no se han añadido resultados a esta prueba.';
+
+  @override
+  String get aiTestScoreChartTitle => 'Puntuación por modelo';
+
+  @override
+  String aiTestScoreChartSubtitle(int total) {
+    return 'Proporción de las $total comprobaciones que acertó cada modelo. Selecciona una barra para abrir su informe.';
+  }
+
+  @override
+  String get aiTestScoreChartEmpty =>
+      'Ningún modelo tiene aún un resultado en el conjunto de tareas actual.';
+
+  @override
+  String aiTestScoreChecks(int passed, int total) {
+    return '$passed de $total comprobaciones';
+  }
+
+  @override
+  String aiTestScoreOlderSet(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count resultados anteriores respondieron a un conjunto de tareas previo, mucho más fácil, y no aparecen en el gráfico.',
+      one:
+          '1 resultado anterior respondió a un conjunto de tareas previo, mucho más fácil, y no aparece en el gráfico.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String aiTestScorePercent(int value) {
+    return '$value %';
+  }
 
   @override
   String get aiTestLegoSceneTitle => 'Prueba de escena LEGO';
@@ -15182,6 +15310,20 @@ class LEs extends L {
   @override
   String get aiTestLegoSceneBlurb =>
       'Un enorme diorama de ladrillos elegido por el propio modelo, con mecanismos que funcionan y minifiguras que hacen su vida.';
+
+  @override
+  String get aiTestFighterJetTitle => 'Caza de sexta generación';
+
+  @override
+  String get aiTestFighterJetBlurb =>
+      'Pilota el caza original del modelo, con cabina animada, física de vuelo realista y ejercicios aéreos ficticios.';
+
+  @override
+  String get aiTestWeatherSimTitle => 'Simulación meteorológica';
+
+  @override
+  String get aiTestWeatherSimBlurb =>
+      'Explora cómo evolucionan las supercélulas, los tornados, los ciclones tropicales, las tormentas invernales y el buen tiempo en un paisaje 3D interactivo.';
 
   @override
   String get aiTestButterflyKnifeTitle => 'Prueba de navaja mariposa';

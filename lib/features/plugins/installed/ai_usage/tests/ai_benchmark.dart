@@ -22,6 +22,8 @@ class AiBenchmark {
     this.tokens = 0,
     this.durationSec = 0,
     this.harness = 'api',
+    this.scorePassed = 0,
+    this.scoreTotal = 0,
   });
 
   /// File stem of the scene, e.g. `pagoda_haiku45`. Also the cache key the
@@ -68,12 +70,30 @@ class AiBenchmark {
 
   bool get isAgentRun => harness == 'agent';
 
+  /// For a scored text test: how many of the report's checks the model got
+  /// right, out of [scoreTotal]. Both stay 0 for scene tests and for reports
+  /// the server scored against an older, easier task set.
+  final int scorePassed;
+  final int scoreTotal;
+
+  bool get hasScore => scoreTotal > 0;
+
+  /// [scorePassed] as a share of [scoreTotal], 0 to 1.
+  double get scoreFraction => hasScore ? scorePassed / scoreTotal : 0;
+
   bool get isPagoda => kind == 'pagoda';
   bool get isEngine => kind == 'engine';
   bool get isPc => kind == 'pc';
 
   factory AiBenchmark.fromJson(Map<String, dynamic> j) {
     final updatedAtMs = (j['updatedAtMs'] as num?)?.toInt();
+    final score = j['score'];
+    var passed = 0, total = 0;
+    if (score is Map && score['passed'] is int && score['total'] is int) {
+      passed = score['passed'] as int;
+      total = score['total'] as int;
+      if (total <= 0 || passed < 0 || passed > total) passed = total = 0;
+    }
     return AiBenchmark(
       id: j['id'] as String? ?? '',
       kind: j['kind'] as String? ?? 'pagoda',
@@ -90,6 +110,8 @@ class AiBenchmark {
       tokens: (j['tokens'] as num?)?.toInt() ?? 0,
       durationSec: (j['durationSec'] as num?)?.toInt() ?? 0,
       harness: j['harness'] == 'agent' ? 'agent' : 'api',
+      scorePassed: passed,
+      scoreTotal: total,
     );
   }
 }
@@ -142,8 +164,10 @@ class AiBenchmarkManifest {
 
   bool get isEmpty => benchmarks.isEmpty;
 
-  List<AiBenchmark> ofKind(String kind) =>
-      [for (final b in benchmarks) if (b.kind == kind) b];
+  List<AiBenchmark> ofKind(String kind) => [
+    for (final b in benchmarks)
+      if (b.kind == kind) b,
+  ];
 
   AiBenchmark? byId(String id) {
     for (final b in benchmarks) {

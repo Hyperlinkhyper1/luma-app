@@ -49,6 +49,41 @@ void main() {
       expect(byId['pagoda_dropped_in_high']!['model'], 'Dropped In High');
     });
 
+    test('an older generation cannot overwrite a newer saved scene', () async {
+      const id = 'pagoda_demo';
+      final store = await AiBenchmarkStore.open(dir.path, seedDir: seed.path);
+      final newest = utf8.encode('<html><canvas></canvas>newest</html>');
+      Future<Map<String, dynamic>> save(AiBenchmarkStore target,
+          {required String description, List<int>? bytes, int? order}) {
+        return target.saveUpload(
+          kind: 'pagoda',
+          id: id,
+          model: 'Demo 1.0',
+          vendor: '',
+          description: description,
+          bytes: bytes,
+          generationOrder: order,
+        );
+      }
+
+      await save(store, description: 'Newest', bytes: newest, order: 2);
+      final seedScene = File('${seed.path}/scenes/$id.html');
+      final uploaded =
+          File('${dir.path}/${AiBenchmarkStore.dirName}/uploads/$id.html');
+      await uploaded.setLastModified(await seedScene.lastModified());
+      final reopened = await AiBenchmarkStore.open(dir.path, seedDir: seed.path);
+      await save(reopened, description: 'Edited');
+      await expectLater(
+        save(reopened,
+            description: 'Older batch',
+            bytes: utf8.encode('<html><canvas></canvas>old</html>'),
+            order: 1),
+        throwsA(isA<BenchmarkGenerationSuperseded>()),
+      );
+      expect((await reopened.readScene(id))?.bytes, newest);
+      expect((await reopened.rosterEntry(id))?.description, 'Edited');
+    });
+
     test(
       'landing pages without a canvas are listed, editable and served as HTML',
       () async {

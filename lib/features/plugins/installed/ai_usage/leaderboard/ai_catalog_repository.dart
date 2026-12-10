@@ -18,6 +18,10 @@ import 'ai_model.dart';
 /// user never created.
 const String kAiCatalogCacheDir = 'ai_catalog_cache';
 
+// Older caches omitted several per-effort stats. Keep showing those caches
+// offline and request a full copy the next time the server is available.
+const int _cacheVersion = 1;
+
 /// Where the leaderboard the app is showing came from.
 enum AiCatalogSource {
   /// Nothing loaded yet — no cache on disk and no approved account to fetch
@@ -175,7 +179,9 @@ class AiCatalogRepository extends ChangeNotifier {
       if (body is! Map<String, dynamic>) return null;
       return (
         catalog: AiCatalog.fromJson(body),
-        etag: decoded['etag'] as String?,
+        etag: decoded['version'] == _cacheVersion
+            ? decoded['etag'] as String?
+            : null,
       );
     } catch (_) {
       // Corrupt cache — fall through to the bundled snapshot.
@@ -188,6 +194,7 @@ class AiCatalogRepository extends ChangeNotifier {
       final file = await _cacheFile();
       await file.parent.create(recursive: true);
       await file.writeAsString(jsonEncode({
+        'version': _cacheVersion,
         'etag': etag,
         'catalog': {
           'refreshedAtMs': catalog.refreshedAt?.millisecondsSinceEpoch,
@@ -247,16 +254,7 @@ class AiCatalogRepository extends ChangeNotifier {
           'supportedEfforts': m.supportedEfforts,
         if (m.defaultEffort != null) 'defaultEffort': m.defaultEffort,
         if (m.effortProfiles.isNotEmpty)
-          'effortProfiles': [
-            for (final e in m.effortProfiles)
-              {
-                'effort': e.effort,
-                if (e.intelligenceIndex != null)
-                  'intelligenceIndex': e.intelligenceIndex,
-                if (e.medianOutputTokens != null)
-                  'medianOutputTokens': e.medianOutputTokens,
-              },
-          ],
+          'effortProfiles': [for (final e in m.effortProfiles) e.toJson()],
       };
 
   Map<String, dynamic> _newsToJson(AiNewsItem n) => {

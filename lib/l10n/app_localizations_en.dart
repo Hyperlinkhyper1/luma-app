@@ -9,6 +9,58 @@ class LEn extends L {
   LEn([String locale = 'en']) : super(locale);
 
   @override
+  String get spotifyHistoryImport => 'Import Spotify history';
+
+  @override
+  String get spotifyHistoryReplace => 'Replace import';
+
+  @override
+  String get spotifyHistoryRemove => 'Remove import';
+
+  @override
+  String get spotifyHistoryLocal => 'Imported history';
+
+  @override
+  String get spotifyHistoryPrivacy =>
+      'Your listening history stays on this device.';
+
+  @override
+  String get spotifyHistoryConnectedStats => 'Connected stats';
+
+  @override
+  String get spotifyHistoryAll => 'All imported history';
+
+  @override
+  String get spotifyHistoryMinutes => 'Music listening time';
+
+  @override
+  String get spotifyHistoryPlays => 'Music plays';
+
+  @override
+  String spotifyHistoryDates(String first, String last) {
+    return '$first to $last';
+  }
+
+  @override
+  String get spotifyHistoryRanking =>
+      'Ranked by listening time. Periods end on the latest imported play.';
+
+  @override
+  String get spotifyHistoryInvalid =>
+      'Choose a Spotify streaming history ZIP or JSON file that contains music plays and is within the 128 MB import limit.';
+
+  @override
+  String get spotifyHistoryImportFailed => 'Could not import Spotify history.';
+
+  @override
+  String get spotifyHistoryRemoveFailed =>
+      'Could not remove the imported Spotify history.';
+
+  @override
+  String get spotifyHistoryReadFailed =>
+      'Could not read the saved Spotify history.';
+
+  @override
   String get settingsUsage => 'Usage';
 
   @override
@@ -2452,6 +2504,46 @@ class LEn extends L {
   @override
   String get assistantUsageHeadlineOut =>
       'You\'ve hit a limit. It frees up again as the window rolls on.';
+
+  @override
+  String get assistantUsageBreakdown => 'Usage breakdown';
+
+  @override
+  String assistantUsagePercentRemaining(int percent) {
+    return '$percent% left';
+  }
+
+  @override
+  String assistantUsageAmountRemaining(String amount) {
+    return '$amount left';
+  }
+
+  @override
+  String assistantUsageUnitsOf(String used, String limit) {
+    return '$used of $limit usage units used';
+  }
+
+  @override
+  String assistantUsageClearsAt(String time) {
+    return 'Fully clears $time';
+  }
+
+  @override
+  String get assistantUsageSharedAllowance =>
+      'Luma AI modes share this allowance. Usage gradually frees up as each request ages out.';
+
+  @override
+  String get assistantUsageModeRates => 'Usage by mode';
+
+  @override
+  String assistantUsageModeRate(String multiplier) {
+    return '$multiplier× usage';
+  }
+
+  @override
+  String assistantUsageReviewExchange(int percent) {
+    return 'After the included reviews, each extra review uses $percent% of the weekly Luma AI allowance.';
+  }
 
   @override
   String get assistantUsageLumaAi => 'Luma AI';
@@ -15028,39 +15120,75 @@ class LEn extends L {
   String get aiTestBugFixingTitle => 'Bug Fixing';
 
   @override
-  String get aiTestBugFixingBlurb => 'Repair checkout logic from a bug report.';
+  String get aiTestBugFixingBlurb =>
+      'Find the bugs in six functions and predict what the fixed code returns.';
 
   @override
   String get aiTestDataAnalysisTitle => 'Data Analysis';
 
   @override
   String get aiTestDataAnalysisBlurb =>
-      'Clean a sales export and calculate monthly totals.';
+      'Clean a messy two-currency export and answer 18 exact questions.';
 
   @override
   String get aiTestDocumentUnderstandingTitle => 'Document Understanding';
 
   @override
   String get aiTestDocumentUnderstandingBlurb =>
-      'Answer questions using a fictional loan manual.';
+      'Apply an interlocking lending policy to 11 tricky cases.';
 
   @override
   String get aiTestPlanningOptimizationTitle => 'Planning and Optimization';
 
   @override
   String get aiTestPlanningOptimizationBlurb =>
-      'Schedule deliveries within time and vehicle limits.';
+      'Solve five routing, scheduling and selection problems to optimality.';
 
   @override
   String get aiTestSecurityReviewTitle => 'Security Review';
 
   @override
   String get aiTestSecurityReviewBlurb =>
-      'Find and explain security flaws in a fictional app.';
+      'Sort real flaws from harmless look-alikes in 33 code excerpts.';
 
   @override
   String get aiTestNoResultsYet =>
       'No benchmark results have been added to this test yet.';
+
+  @override
+  String get aiTestScoreChartTitle => 'Score per model';
+
+  @override
+  String aiTestScoreChartSubtitle(int total) {
+    return 'Share of the $total checks each model got right. Select a bar to open its report.';
+  }
+
+  @override
+  String get aiTestScoreChartEmpty =>
+      'No model has a result on the current task set yet.';
+
+  @override
+  String aiTestScoreChecks(int passed, int total) {
+    return '$passed of $total checks';
+  }
+
+  @override
+  String aiTestScoreOlderSet(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count older results answered an earlier, much easier task set and aren\'t charted.',
+      one:
+          '1 older result answered an earlier, much easier task set and isn\'t charted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String aiTestScorePercent(int value) {
+    return '$value%';
+  }
 
   @override
   String get aiTestLegoSceneTitle => 'LEGO Scene Test';
@@ -15068,6 +15196,20 @@ class LEn extends L {
   @override
   String get aiTestLegoSceneBlurb =>
       'A huge brick-built diorama of the model\'s own choosing, with working mechanisms and minifigures going about their day.';
+
+  @override
+  String get aiTestFighterJetTitle => 'Sixth-Generation Fighter Jet';
+
+  @override
+  String get aiTestFighterJetBlurb =>
+      'Fly the model\'s original fighter jet with an animated cockpit, physics-based handling, and fictional aerial training exercises.';
+
+  @override
+  String get aiTestWeatherSimTitle => 'Weather Simulation';
+
+  @override
+  String get aiTestWeatherSimBlurb =>
+      'Explore evolving supercells, tornadoes, tropical cyclones, winter storms, and fair weather in an interactive 3D landscape.';
 
   @override
   String get aiTestButterflyKnifeTitle => 'Butterfly Knife Test';

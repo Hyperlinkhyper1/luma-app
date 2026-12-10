@@ -1,4 +1,25 @@
 {
+  "spotifyHistoryImport": "Import Spotify history",
+  "spotifyHistoryReplace": "Replace import",
+  "spotifyHistoryRemove": "Remove import",
+  "spotifyHistoryLocal": "Imported history",
+  "spotifyHistoryPrivacy": "Your listening history stays on this device.",
+  "spotifyHistoryConnectedStats": "Connected stats",
+  "spotifyHistoryAll": "All imported history",
+  "spotifyHistoryMinutes": "Music listening time",
+  "spotifyHistoryPlays": "Music plays",
+  "spotifyHistoryDates": "{first} to {last}",
+  "spotifyHistoryRanking": "Ranked by listening time. Periods end on the latest imported play.",
+  "spotifyHistoryInvalid": "Choose a Spotify streaming history ZIP or JSON file that contains music plays and is within the 128 MB import limit.",
+  "spotifyHistoryImportFailed": "Could not import Spotify history.",
+  "spotifyHistoryRemoveFailed": "Could not remove the imported Spotify history.",
+  "spotifyHistoryReadFailed": "Could not read the saved Spotify history.",
+  "@spotifyHistoryDates": {
+    "placeholders": {
+      "first": { "type": "String" },
+      "last": { "type": "String" }
+    }
+  },
   "settingsUsage": "Usage",
   "settingsUsageResetsAt": "Resets {time}",
   "@settingsUsageResetsAt": {"placeholders": {"time": {"type": "String"}}},
@@ -1277,6 +1298,33 @@
   "assistantUsageHeadlineOnTrack": "You're on track, with room to spare.",
   "assistantUsageHeadlineClose": "Heads up. You're close to a limit.",
   "assistantUsageHeadlineOut": "You've hit a limit. It frees up again as the window rolls on.",
+  "assistantUsageBreakdown": "Usage breakdown",
+  "assistantUsagePercentRemaining": "{percent}% left",
+  "@assistantUsagePercentRemaining": {
+    "placeholders": {"percent": {"type": "int"}}
+  },
+  "assistantUsageAmountRemaining": "{amount} left",
+  "@assistantUsageAmountRemaining": {
+    "placeholders": {"amount": {"type": "String"}}
+  },
+  "assistantUsageUnitsOf": "{used} of {limit} usage units used",
+  "@assistantUsageUnitsOf": {
+    "placeholders": {"used": {"type": "String"}, "limit": {"type": "String"}}
+  },
+  "assistantUsageClearsAt": "Fully clears {time}",
+  "@assistantUsageClearsAt": {
+    "placeholders": {"time": {"type": "String"}}
+  },
+  "assistantUsageSharedAllowance": "Luma AI modes share this allowance. Usage gradually frees up as each request ages out.",
+  "assistantUsageModeRates": "Usage by mode",
+  "assistantUsageModeRate": "{multiplier}× usage",
+  "@assistantUsageModeRate": {
+    "placeholders": {"multiplier": {"type": "String"}}
+  },
+  "assistantUsageReviewExchange": "After the included reviews, each extra review uses {percent}% of the weekly Luma AI allowance.",
+  "@assistantUsageReviewExchange": {
+    "placeholders": {"percent": {"type": "int"}}
+  },
   "assistantUsageLumaAi": "Luma AI",
   "assistantUsageLumaAiSubtitle": "Aurora, Nebula and Pulsar, through your luma account",
   "assistantUsageCurrentSession": "Current session",
@@ -9075,18 +9123,59 @@
   "aiTestMotherboardPcbTitle": "Motherboard PCB Test",
   "aiTestMotherboardPcbBlurb": "A Mini-ITX board design: datasheets, calculations, IR-drop and thermal maps, and a heat prediction.",
   "aiTestBugFixingTitle": "Bug Fixing",
-  "aiTestBugFixingBlurb": "Repair checkout logic from a bug report.",
+  "aiTestBugFixingBlurb": "Find the bugs in six functions and predict what the fixed code returns.",
   "aiTestDataAnalysisTitle": "Data Analysis",
-  "aiTestDataAnalysisBlurb": "Clean a sales export and calculate monthly totals.",
+  "aiTestDataAnalysisBlurb": "Clean a messy two-currency export and answer 18 exact questions.",
   "aiTestDocumentUnderstandingTitle": "Document Understanding",
-  "aiTestDocumentUnderstandingBlurb": "Answer questions using a fictional loan manual.",
+  "aiTestDocumentUnderstandingBlurb": "Apply an interlocking lending policy to 11 tricky cases.",
   "aiTestPlanningOptimizationTitle": "Planning and Optimization",
-  "aiTestPlanningOptimizationBlurb": "Schedule deliveries within time and vehicle limits.",
+  "aiTestPlanningOptimizationBlurb": "Solve five routing, scheduling and selection problems to optimality.",
   "aiTestSecurityReviewTitle": "Security Review",
-  "aiTestSecurityReviewBlurb": "Find and explain security flaws in a fictional app.",
+  "aiTestSecurityReviewBlurb": "Sort real flaws from harmless look-alikes in 33 code excerpts.",
   "aiTestNoResultsYet": "No benchmark results have been added to this test yet.",
+  "aiTestScoreChartTitle": "Score per model",
+  "aiTestScoreChartSubtitle": "Share of the {total} checks each model got right. Select a bar to open its report.",
+  "@aiTestScoreChartSubtitle": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "aiTestScoreChartEmpty": "No model has a result on the current task set yet.",
+  "aiTestScoreChecks": "{passed} of {total} checks",
+  "@aiTestScoreChecks": {
+    "placeholders": {
+      "passed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "aiTestScoreOlderSet": "{count, plural, =1{1 older result answered an earlier, much easier task set and isn't charted.} other{{count} older results answered an earlier, much easier task set and aren't charted.}}",
+  "@aiTestScoreOlderSet": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiTestScorePercent": "{value}%",
+  "@aiTestScorePercent": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
   "aiTestLegoSceneTitle": "LEGO Scene Test",
   "aiTestLegoSceneBlurb": "A huge brick-built diorama of the model's own choosing, with working mechanisms and minifigures going about their day.",
+  "aiTestFighterJetTitle": "Sixth-Generation Fighter Jet",
+  "aiTestFighterJetBlurb": "Fly the model's original fighter jet with an animated cockpit, physics-based handling, and fictional aerial training exercises.",
+  "aiTestWeatherSimTitle": "Weather Simulation",
+  "aiTestWeatherSimBlurb": "Explore evolving supercells, tornadoes, tropical cyclones, winter storms, and fair weather in an interactive 3D landscape.",
   "aiTestButterflyKnifeTitle": "Butterfly Knife Test",
   "aiTestOpenScreen": "Open the test screen",
   "aiTestNewOpenScreen": "New · Open the test screen",

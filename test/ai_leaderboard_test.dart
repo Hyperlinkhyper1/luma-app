@@ -310,6 +310,23 @@ void main() {
       expect(single.hasEffortGraph, isFalse);
     });
 
+    test('an offline effort profile retains every published measurement', () {
+      const measurements = {
+        'effort': 'high',
+        'intelligenceIndex': 55.0,
+        'medianOutputTokens': 6000,
+        'reasoningIndex': 69.0,
+        'codingIndex': 77.0,
+        'agentIndex': 45.0,
+        'mathIndex': 64.0,
+        'speedTokensPerSec': 90.0,
+        'latencyMs': 500.0,
+        'inputPricePerM': 2.0,
+        'outputPricePerM': 12.0,
+      };
+      expect(AiEffortProfile.fromJson(measurements).toJson(), measurements);
+    });
+
     test('missing fields decode to nulls rather than throwing', () {
       final catalog = AiCatalog.fromJson({
         'models': [

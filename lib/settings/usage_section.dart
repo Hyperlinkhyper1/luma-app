@@ -5,12 +5,16 @@ import '../account/plan.dart';
 import '../account/plan_selection_page.dart';
 import '../app/widgets.dart';
 import '../features/chat/account/assistant_panels.dart';
-import '../features/chat/chat_usage.dart';
+import '../features/chat/assistant_effort.dart';
+import '../features/chat/memory/assistant_memory_repository.dart';
 import '../features/chat/memory/assistant_memory_scope.dart';
 import '../features/chat/providers/ai_modes.dart';
+import '../features/chat/providers/ai_usage.dart';
+import '../features/chat/widgets/assistant_effort_menu.dart';
 import '../features/plugins/plugin_repository.dart';
 import '../features/plugins/plugin_scope.dart';
 import '../l10n/app_localizations.dart';
+import '../sync/sync_api.dart';
 import '../sync/sync_scope.dart';
 import '../sync/sync_service.dart';
 import '../theme/luma_theme.dart';
@@ -18,10 +22,7 @@ import 'settings_scope.dart';
 
 const _aiUsagePluginId = 'ai-usage';
 
-/// Settings → Usage, laid out like the Claude app's usage page: the plan
-/// beside the title, a one-line verdict, the Luma AI session and weekly
-/// limits with when each resets, the weekly extras, storage, and finally
-/// the purchased credits that take over once a limit is hit.
+/// The shared Usage view in Settings and the Assistant account menu.
 class UsageSection extends StatefulWidget {
   const UsageSection({super.key, this.onOpenPlugin});
 
@@ -33,47 +34,47 @@ class UsageSection extends StatefulWidget {
 
 class _UsageSectionState extends State<UsageSection> {
   Future<AiServerStatus?>? _status;
-  SyncService? _usageSync;
-  int? _usageRevision;
-  String? _usageToken;
+  SyncService? _sync;
+  RemoteAccount? _account;
+  ({bool ready, String? token, int revision})? _request;
+  bool _aiEnabled = true;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final sync = SyncScope.of(context);
-    if (!identical(_usageSync, sync)) {
-      _usageSync?.removeListener(_onUsageChanged);
-      _usageSync = sync;
+    if (!identical(_sync, sync)) {
+      _sync?.removeListener(_onUsageChanged);
+      _sync = sync;
       sync.addListener(_onUsageChanged);
-      _status = null;
+      _request = null;
     }
-    if (_status == null ||
-        _usageRevision != sync.aiUsageRevision ||
-        _usageToken != sync.authToken) {
-      _reloadUsage(sync);
-    }
+    _aiEnabled = !SettingsScope.of(context).noAi;
+    _refresh(sync);
   }
 
-  void _reloadUsage(SyncService sync) {
-    _usageRevision = sync.aiUsageRevision;
-    _usageToken = sync.authToken;
-    _status = sync.aiStatus();
+  bool _refresh(SyncService sync) {
+    final account = sync.serverReady ? sync.account : null;
+    final accountChanged = !identical(account, _account);
+    _account = account;
+    final request = (
+      ready: _aiEnabled && sync.serverReady,
+      token: sync.authToken,
+      revision: sync.aiUsageRevision,
+    );
+    if (request == _request) return accountChanged;
+    _request = request;
+    _status = request.ready ? sync.aiStatus() : null;
+    return true;
   }
 
   void _onUsageChanged() {
-    final sync = _usageSync;
-    if (!mounted ||
-        sync == null ||
-        (_usageRevision == sync.aiUsageRevision &&
-            _usageToken == sync.authToken)) {
-      return;
-    }
-    setState(() => _reloadUsage(sync));
+    if (mounted && _refresh(_sync!)) setState(() {});
   }
 
   @override
   void dispose() {
-    _usageSync?.removeListener(_onUsageChanged);
+    _sync?.removeListener(_onUsageChanged);
     super.dispose();
   }
 
@@ -82,528 +83,574 @@ class _UsageSectionState extends State<UsageSection> {
     final luma = context.luma;
     final t = L.of(context);
     final settings = SettingsScope.of(context);
-    final sync = SyncScope.of(context);
     final memory = AssistantMemoryScope.maybeOf(context);
     final plan = planById(settings.selectedPlanId);
-    final ai = !settings.noAi;
+    final account = _account;
+    final memoryBytes =
+        account?.collections[kAssistantMemoryCollectionId]?.size ??
+        memory?.approximateBytes ??
+        0;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final integers = NumberFormat.decimalPattern(locale);
+
     return FutureBuilder<AiServerStatus?>(
       future: _status,
-      builder: (context, snap) {
-        final status = snap.data;
-        final loading = snap.connectionState != ConnectionState.done;
+      builder: (context, snapshot) {
+        final loading = snapshot.connectionState == ConnectionState.waiting;
+        final status = loading || !_aiEnabled || !_sync!.serverReady
+            ? null
+            : snapshot.data;
         final shared = status?.shared;
-        final fractions = [
-          if (status != null && shared != null) ...[
-            shared.fiveHourPct / 100,
-            shared.weeklyPct / 100,
-            if (status.webSearchLimit > 0)
-              status.webSearchUsed / status.webSearchLimit,
-          ],
-        ];
-        final peak = fractions.fold<double>(0, (a, b) => b > a ? b : a);
-        final headline = peak >= 1
-            ? t.assistantUsageHeadlineOut
-            : peak >= 0.8
-            ? t.assistantUsageHeadlineClose
-            : peak >= 0.5
-            ? t.assistantUsageHeadlineOnTrack
-            : t.assistantUsageHeadlinePlenty;
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        final storage = _UsageCard(
+          title: t.assistantUsageStorage,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Flexible(
-                  child: Text(
-                    t.assistantYourUsage,
-                    style: TextStyle(
-                      color: luma.textPrimary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
+            if (account != null)
+              _Quota(
+                label: t.assistantUsageServerStorage,
+                remaining: t.assistantUsageAmountRemaining(
+                  formatStorageBytes(
+                    (account.quotaBytes - account.usedBytes).clamp(
+                      0,
+                      account.quotaBytes,
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Text(
-                  plan.name,
-                  style: TextStyle(color: luma.textMuted, fontSize: 14),
-                ),
-              ],
-            ),
-            const SizedBox(height: 26),
-            if (ai && status != null)
-              Text(
-                headline,
-                style: TextStyle(
-                  color: luma.textPrimary,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  height: 1.35,
-                ),
+                details: [
+                  t.assistantUsageStorageOf(
+                    formatStorageBytes(account.usedBytes),
+                    formatStorageBytes(account.quotaBytes),
+                  ),
+                ],
+                fraction: account.quotaBytes > 0
+                    ? account.usedBytes / account.quotaBytes
+                    : 0,
               ),
-            const SizedBox(height: 14),
-            Divider(height: 1, color: luma.border),
-            const SizedBox(height: 10),
-            if (!ai)
-              const SizedBox.shrink()
-            else if (loading)
-              const _Loading()
-            else if (status == null || shared == null)
-              _Note(
-                sync.serverReady
-                    ? t.assistantUsageUnavailable
-                    : t.settingsUsageSignedOut,
-              )
-            else ...[
-              _LimitRow(
-                label: t.assistantUsageCurrentSession,
-                caption: _resetCaption(
-                  context,
-                  shared.fiveHourResetsAt,
-                  longWeekday: false,
-                  fallback: t.assistantUsageRollingFiveHours,
-                ),
-                help: _drainNote(status, plan.id),
-                fraction: shared.fiveHourPct / 100,
-                trailing: t.assistantUsagePercentUsed(shared.fiveHourPct),
+            if (account != null && _aiEnabled)
+              Divider(height: 22, color: luma.border),
+            if (_aiEnabled)
+              _UsageValue(
+                label: t.assistantUsageMemoryStorage,
+                value: formatStorageBytes(memoryBytes),
               ),
-              _LimitRow(
-                label: t.assistantUsageThisWeek,
-                caption: _resetCaption(
-                  context,
-                  shared.weeklyResetsAt,
-                  longWeekday: true,
-                  fallback: t.assistantUsageRollingWeek,
-                ),
-                fraction: shared.weeklyPct / 100,
-                trailing: t.assistantUsagePercentUsed(shared.weeklyPct),
-              ),
-              if (status.webSearchLimit > 0 || status.aiCheckLimit > 0)
-                _Section(
-                  title: t.settingsUsageExtras,
+            if (account == null && !_aiEnabled)
+              _UsageNote(t.settingsUsageSignedOut),
+          ],
+        );
+        final hasExtras =
+            status != null &&
+            (status.webSearchLimit > 0 || status.aiCheckLimit > 0);
+
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 900),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    if (status.webSearchLimit > 0)
-                      _LimitRow(
-                        label: t.assistantUsageWebSearch,
-                        caption: t.assistantUsageRollingWeek,
-                        fraction: status.webSearchUsed / status.webSearchLimit,
-                        trailing: t.assistantUsageCountOf(
-                          status.webSearchUsed,
-                          status.webSearchLimit,
+                    Text(
+                      t.assistantYourUsage,
+                      style: TextStyle(
+                        color: luma.textPrimary,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: luma.accent.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        child: Text(
+                          plan.name,
+                          style: TextStyle(
+                            color: luma.textPrimary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    if (status.aiCheckLimit > 0)
-                      _LimitRow(
-                        label: t.settingsUsageAiChecks,
-                        caption: t.assistantUsageRollingWeek,
-                        fraction: status.aiCheckUsed / status.aiCheckLimit,
-                        trailing: t.assistantUsageCountOf(
-                          status.aiCheckUsed,
-                          status.aiCheckLimit,
-                        ),
-                      ),
+                    ),
                   ],
                 ),
-            ],
-            _Section(
-              title: t.assistantUsageStorage,
-              children: [
-                if (sync.account case final account?)
-                  _LimitRow(
-                    label: t.assistantUsageServerStorage,
-                    caption: t.assistantUsageStorageOf(
-                      formatStorageBytes(account.usedBytes),
-                      formatStorageBytes(account.quotaBytes),
-                    ),
-                    fraction: account.quotaBytes == 0
-                        ? 0
-                        : account.usedBytes / account.quotaBytes,
-                    trailing: t.assistantUsagePercentUsed(
-                      account.quotaBytes == 0
-                          ? 0
-                          : (account.usedBytes * 100 / account.quotaBytes)
-                                .round(),
-                    ),
+                const SizedBox(height: 16),
+                if (_aiEnabled) ...[
+                  _UsageCard(
+                    title: t.assistantUsageLumaAi,
+                    children: [
+                      if (loading)
+                        const LinearProgressIndicator(minHeight: 4)
+                      else if (shared == null)
+                        _UsageNote(
+                          _sync!.serverReady
+                              ? t.assistantUsageUnavailable
+                              : t.settingsUsageSignedOut,
+                        )
+                      else
+                        _UsagePair(
+                          breakpoint: 560,
+                          first: _allowance(
+                            context,
+                            label: t.assistantUsageCurrentSession,
+                            percentage: shared.fiveHourPct,
+                            window: t.assistantUsageRollingFiveHours,
+                            clearsAt: shared.fiveHourResetsAt,
+                          ),
+                          second: _allowance(
+                            context,
+                            label: t.assistantUsageThisWeek,
+                            percentage: shared.weeklyPct,
+                            window: t.assistantUsageRollingWeek,
+                            clearsAt: shared.weeklyResetsAt,
+                          ),
+                        ),
+                    ],
                   ),
-                if (ai)
-                  _ValueRow(
-                  label: t.assistantUsageMemoryStorage,
-                  caption: t.assistantUsageMemoryStorageCaption,
-                  value: formatStorageBytes(memory?.approximateBytes ?? 0),
-                ),
+                  const SizedBox(height: 12),
+                ],
+                if (hasExtras)
+                  _UsagePair(
+                    first: _UsageCard(
+                      title: t.settingsUsageExtras,
+                      subtitle: t.assistantUsageRollingWeek,
+                      children: [
+                        if (status.webSearchLimit > 0)
+                          _included(
+                            t,
+                            integers,
+                            t.assistantUsageWebSearch,
+                            status.webSearchUsed,
+                            status.webSearchLimit,
+                          ),
+                        if (status.webSearchLimit > 0 && status.aiCheckLimit > 0)
+                          Divider(height: 22, color: luma.border),
+                        if (status.aiCheckLimit > 0)
+                          _included(
+                            t,
+                            integers,
+                            t.settingsUsageAiChecks,
+                            status.aiCheckUsed,
+                            status.aiCheckLimit,
+                          ),
+                      ],
+                    ),
+                    second: storage,
+                  )
+                else
+                  storage,
+                if (status != null) ...[
+                  const SizedBox(height: 12),
+                  _UsageCard(
+                    title: t.settingsUsageCredits,
+                    value: t.settingsUsageCreditsTokens(
+                      integers.format(status.creditBalance),
+                    ),
+                    children: [
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          _UsageNote(t.settingsUsageCreditsNote),
+                          TextButton(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const PlanSelectionPage(),
+                              ),
+                            ),
+                            child: Text(t.settingsUsageCreditsGet),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+                if (_aiEnabled) ...[
+                  const SizedBox(height: 12),
+                  _UsageBreakdown(
+                    status: status,
+                    planId: plan.id,
+                    messages: settings.modelUsage,
+                    integers: integers,
+                    onOpenPlugin: widget.onOpenPlugin,
+                  ),
+                ],
               ],
             ),
-            if (ai && status != null) _Credits(balance: status.creditBalance),
-            if (widget.onOpenPlugin case final open? when ai)
-              StreamBuilder<List<InstalledPluginRecord>>(
-                stream: PluginScope.of(context).watchInstalled(),
-                builder: (context, installed) {
-                  final hasPlugin = (installed.data ?? const []).any(
-                    (p) => p.pluginId == _aiUsagePluginId,
-                  );
-                  if (!hasPlugin) return const SizedBox.shrink();
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 36),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: LumaGhostButton(
-                        label: t.assistantDetailedBreakdown,
-                        icon: Icons.query_stats_rounded,
-                        onTap: () => open(_aiUsagePluginId),
-                      ),
-                    ),
-                  );
-                },
-              ),
-          ],
+          ),
         );
       },
     );
   }
 }
 
-/// "Resets Tue 4:10 AM" (the weekday spelled out for the weekly limit, left
-/// off when the reset is later today), or [fallback] when the server didn't
-/// say — an older server, or a window with nothing in it.
-String _resetCaption(
-  BuildContext context,
-  DateTime? at, {
-  required bool longWeekday,
-  required String fallback,
+Widget _allowance(
+  BuildContext context, {
+  required String label,
+  required int percentage,
+  required String window,
+  required DateTime? clearsAt,
 }) {
+  final t = L.of(context);
+  final used = percentage.clamp(0, 100);
   final now = DateTime.now();
-  if (at == null || !at.isAfter(now)) return fallback;
-  final local = at.toLocal();
+  final local = clearsAt?.toLocal();
   final locale = Localizations.localeOf(context).toLanguageTag();
-  final sameDay =
-      local.year == now.year &&
-      local.month == now.month &&
-      local.day == now.day;
-  final format = sameDay
-      ? DateFormat.jm(locale)
-      : (longWeekday ? DateFormat.EEEE(locale) : DateFormat.E(locale)).add_jm();
-  return L.of(context).settingsUsageResetsAt(format.format(local));
-}
-
-/// "Nebula ×1.5 · Pulsar ×2.5": how much faster each better mode drains the
-/// one shared allowance than Aurora. Null when the server reports no weights.
-String? _drainNote(AiServerStatus status, String planId) {
-  final parts = [
-    for (final mode in AiMode.values)
-      if (mode.availableForPlan(planId) &&
-          (status.modeWeights[mode.name] ?? 1) != 1)
-        '${mode.baseName} ×${formatAiModeWeight(status.modeWeights[mode.name]!)}',
-  ];
-  return parts.isEmpty ? null : parts.join(' · ');
-}
-
-/// A titled group further down the page, set apart by whitespace alone.
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.children});
-
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 34),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          title,
-          style: TextStyle(
-            color: context.luma.textPrimary,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
+  return _Quota(
+    label: label,
+    remaining: t.assistantUsagePercentRemaining(100 - used),
+    fraction: used / 100,
+    details: [
+      '${t.assistantUsagePercentUsed(used)} · $window',
+      if (local != null && local.isAfter(now))
+        t.assistantUsageClearsAt(
+          (DateUtils.isSameDay(now, local)
+                  ? DateFormat.jm(locale)
+                  : DateFormat.EEEE(locale).add_jm())
+              .format(local),
         ),
-        const SizedBox(height: 6),
-        ...children,
-      ],
+    ],
+  );
+}
+
+Widget _included(L t, NumberFormat integers, String label, int used, int limit) {
+  return _UsageValue(
+    label: label,
+    caption: t.assistantUsageCountOf(used, limit),
+    value: t.assistantUsageAmountRemaining(
+      integers.format((limit - used).clamp(0, limit)),
     ),
   );
 }
 
-/// One limit: its name and reset on the left, a thin rounded bar across
-/// the middle and "12% used" on the right — stacked on narrow screens.
-/// [help] adds an ⓘ whose tooltip explains the limit.
-class _LimitRow extends StatelessWidget {
-  const _LimitRow({
+class _UsagePair extends StatelessWidget {
+  const _UsagePair({
+    required this.first,
+    required this.second,
+    this.breakpoint = 620,
+  });
+
+  final Widget first;
+  final Widget second;
+  final double breakpoint;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= breakpoint) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: first),
+              const SizedBox(width: 12),
+              Expanded(child: second),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [first, const SizedBox(height: 14), second],
+        );
+      },
+    );
+  }
+}
+
+class _UsageCard extends StatelessWidget {
+  const _UsageCard({
+    required this.title,
+    required this.children,
+    this.subtitle,
+    this.value,
+  });
+
+  final String title;
+  final String? subtitle;
+  final String? value;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return LumaCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _UsageValue(
+            label: title,
+            caption: subtitle,
+            value: value,
+            heading: true,
+          ),
+          const SizedBox(height: 12),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+class _Quota extends StatelessWidget {
+  const _Quota({
     required this.label,
-    required this.caption,
+    required this.remaining,
+    required this.details,
     required this.fraction,
-    required this.trailing,
-    this.help,
   });
 
   final String label;
-  final String caption;
+  final String remaining;
+  final List<String> details;
   final double fraction;
-  final String trailing;
-  final String? help;
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
     final value = fraction.clamp(0.0, 1.0);
-    final color = value >= 0.9
+    final color = value >= 1
         ? luma.danger
-        : value >= 0.75
+        : value >= 0.8
         ? luma.warning
         : luma.accent;
-    final bar = ClipRRect(
-      borderRadius: BorderRadius.circular(3),
-      child: LinearProgressIndicator(
-        value: value,
-        minHeight: 5,
-        backgroundColor: value == 0
-            ? luma.border
-            : color.withValues(alpha: 0.14),
-        color: color,
-      ),
-    );
-    final labels = _Labels(label: label, caption: caption, help: help);
-    final trailingText = Text(
-      trailing,
-      textAlign: TextAlign.right,
-      style: TextStyle(
-        color: value >= 0.9 ? luma.danger : luma.textSecondary,
-        fontSize: 14,
-        fontFeatures: const [FontFeature.tabularFigures()],
-      ),
-    );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth < 560) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: labels),
-                    const SizedBox(width: 12),
-                    trailingText,
-                  ],
-                ),
-                const SizedBox(height: 12),
-                bar,
-              ],
-            );
-          }
-          return Row(
-            children: [
-              SizedBox(width: constraints.maxWidth * 0.3, child: labels),
-              const SizedBox(width: 24),
-              Expanded(child: bar),
-              const SizedBox(width: 32),
-              SizedBox(width: 110, child: trailingText),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _Labels extends StatelessWidget {
-  const _Labels({required this.label, required this.caption, this.help});
-
-  final String label;
-  final String caption;
-  final String? help;
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: luma.textPrimary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
+        _UsageValue(label: label, value: remaining),
+        const SizedBox(height: 8),
+        ExcludeSemantics(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: value,
+              minHeight: 6,
+              color: color,
+              backgroundColor: luma.border,
             ),
-            if (help != null) ...[
-              const SizedBox(width: 6),
-              Tooltip(
-                message: help!,
-                child: Icon(
-                  Icons.info_outline_rounded,
-                  size: 15,
-                  color: luma.textMuted,
-                ),
-              ),
-            ],
-          ],
+          ),
         ),
-        const SizedBox(height: 5),
-        Text(caption, style: TextStyle(color: luma.textMuted, fontSize: 13)),
+        const SizedBox(height: 6),
+        for (final detail in details) _UsageNote(detail),
       ],
     );
   }
 }
 
-class _ValueRow extends StatelessWidget {
-  const _ValueRow({
+class _UsageValue extends StatelessWidget {
+  const _UsageValue({
     required this.label,
-    required this.caption,
-    required this.value,
+    this.caption,
+    this.value,
+    this.heading = false,
   });
 
   final String label;
-  final String caption;
-  final String value;
+  final String? caption;
+  final String? value;
+  final bool heading;
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      child: Row(
-        children: [
-          Expanded(
-            child: _Labels(label: label, caption: caption),
-          ),
-          const SizedBox(width: 16),
-          Text(
-            value,
-            style: TextStyle(
-              color: luma.textPrimary,
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// "Usage credits": the purchased tokens left, which the server spends on
-/// its own once a plan limit runs out, with the way to get more.
-class _Credits extends StatelessWidget {
-  const _Credits({required this.balance});
-
-  final int balance;
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    final t = L.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 30),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 3,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      t.settingsUsageCredits,
-                      style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      t.settingsUsageCreditsSub,
-                      style: TextStyle(color: luma.textMuted, fontSize: 13),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 16),
-              Text(
-                t.settingsUsageCreditsTokens(compactTokens(balance)),
-                style: TextStyle(
-                  color: luma.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 6,
-            children: [
-              Text(
-                t.settingsUsageCreditsNote,
-                style: TextStyle(color: luma.textMuted, fontSize: 13.5),
-              ),
-              InkWell(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const PlanSelectionPage()),
-                ),
+              Semantics(
+                header: heading,
                 child: Text(
-                  t.settingsUsageCreditsGet,
+                  label,
                   style: TextStyle(
-                    color: luma.accent,
-                    fontSize: 13.5,
-                    decoration: TextDecoration.underline,
-                    decorationColor: luma.accent,
+                    color: luma.textPrimary,
+                    fontSize: heading ? 16 : 14,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
+              if (caption != null) ...[
+                const SizedBox(height: 3),
+                _UsageNote(caption!),
+              ],
             ],
           ),
+        ),
+        if (value != null) ...[
+          const SizedBox(width: 10),
+          Flexible(
+            flex: 2,
+            child: Text(
+              value!,
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                color: luma.textPrimary,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _UsageBreakdown extends StatelessWidget {
+  const _UsageBreakdown({
+    required this.status,
+    required this.planId,
+    required this.messages,
+    required this.integers,
+    required this.onOpenPlugin,
+  });
+
+  final AiServerStatus? status;
+  final String planId;
+  final Map<String, int> messages;
+  final NumberFormat integers;
+  final ValueChanged<String>? onOpenPlugin;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = L.of(context);
+    final luma = context.luma;
+    final shared = status?.shared;
+    final modeRates = status?.modeWeights ?? const <String, double>{};
+    final effortRates = status?.effortWeights ?? const <String, double>{};
+    final rows = [
+      for (final entry in kModelUsageEntries)
+        if ((messages[entry.key] ?? 0) > 0)
+          (name: entry.labelFor(status?.modeVersions ?? const {}), count: messages[entry.key]!),
+    ]..sort((a, b) => b.count.compareTo(a.count));
+    final decimal = NumberFormat('0.#', integers.locale);
+
+    return LumaCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.only(bottom: 14),
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+        shape: const Border(),
+        collapsedShape: const Border(),
+        title: Text(
+          t.assistantUsageBreakdown,
+          style: TextStyle(
+            color: luma.textPrimary,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        children: [
+          if (shared != null) ...[
+            _UsageNote(t.assistantUsageSharedAllowance),
+            if (shared.fiveHourLimit > 0 || shared.weeklyLimit > 0)
+              const SizedBox(height: 10),
+            if (shared.fiveHourLimit > 0)
+              _UsageValue(
+                label: t.assistantUsageCurrentSession,
+                caption: t.assistantUsageUnitsOf(
+                  integers.format(shared.fiveHourUsed),
+                  integers.format(shared.fiveHourLimit),
+                ),
+              ),
+            if (shared.weeklyLimit > 0) ...[
+              const SizedBox(height: 8),
+              _UsageValue(
+                label: t.assistantUsageThisWeek,
+                caption: t.assistantUsageUnitsOf(
+                  integers.format(shared.weeklyUsed),
+                  integers.format(shared.weeklyLimit),
+                ),
+              ),
+            ],
+            if (modeRates.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _UsageValue(label: t.assistantUsageModeRates, heading: true),
+              const SizedBox(height: 4),
+              _UsageNote([
+                for (final mode in AiMode.values)
+                  if (modeRates[mode.name] case final weight?
+                      when mode.availableForPlan(planId))
+                    '${mode.baseName} ${t.assistantUsageModeRate(decimal.format(weight))}',
+              ].join(' · ')),
+            ],
+            if (effortRates.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _UsageValue(label: t.assistantEffortTitle, heading: true),
+              const SizedBox(height: 4),
+              _UsageNote([
+                for (final effort in AssistantEffort.values)
+                  if (effortRates[effort.name] case final weight?)
+                    '${assistantEffortLabel(t, effort)} ${t.assistantUsageModeRate(decimal.format(weight))}',
+              ].join(' · ')),
+            ],
+            if (status!.aiCheckLimit > 0 && status!.aiCheckExchangePct > 0) ...[
+              const SizedBox(height: 12),
+              _UsageNote(t.assistantUsageReviewExchange(status!.aiCheckExchangePct)),
+            ],
+            Divider(height: 24, color: luma.border),
+          ],
+          _UsageValue(
+            label: t.assistantUsageByModel,
+            caption: t.assistantUsageByModelSubtitle,
+            heading: true,
+          ),
+          const SizedBox(height: 8),
+          if (rows.isEmpty)
+            _UsageNote(t.assistantUsageNoMessages)
+          else
+            for (final row in rows)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: _UsageValue(
+                  label: row.name,
+                  value: t.assistantUsageMessageCount(row.count),
+                ),
+              ),
+          if (onOpenPlugin case final open?)
+            StreamBuilder<List<InstalledPluginRecord>>(
+              stream: PluginScope.of(context).watchInstalled(),
+              builder: (context, snapshot) {
+                final hasPlugin = (snapshot.data ?? const []).any(
+                  (plugin) => plugin.pluginId == _aiUsagePluginId,
+                );
+                if (!hasPlugin) return const SizedBox.shrink();
+                return Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: () => open(_aiUsagePluginId),
+                    icon: const Icon(Icons.query_stats_rounded, size: 18),
+                    label: Text(t.assistantAgentsOpenBuilder),
+                  ),
+                );
+              },
+            ),
         ],
       ),
     );
   }
 }
 
-class _Note extends StatelessWidget {
-  const _Note(this.text);
+class _UsageNote extends StatelessWidget {
+  const _UsageNote(this.text);
+
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 16),
-    child: Text(
-      text,
-      style: TextStyle(color: context.luma.textMuted, fontSize: 13.5),
-    ),
-  );
-}
-
-class _Loading extends StatelessWidget {
-  const _Loading();
-
-  @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: 20),
-    child: Align(
-      alignment: Alignment.centerLeft,
-      child: SizedBox(
-        width: 18,
-        height: 18,
-        child: CircularProgressIndicator(strokeWidth: 2),
-      ),
-    ),
+  Widget build(BuildContext context) => Text(
+    text,
+    style: TextStyle(color: context.luma.textSecondary, fontSize: 12),
   );
 }

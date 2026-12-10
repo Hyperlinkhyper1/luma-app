@@ -256,13 +256,16 @@ class _AccountOverviewPageState extends State<AccountOverviewPage> {
                 AccountService.github: repository.connected,
                 AccountService.minecraft: mc.configured,
                 AccountService.youtube: youtube.connected,
-                AccountService.spotify: spotify.connected,
+                AccountService.spotify:
+                    spotify.connected || spotify.history != null,
               },
               subtitles: {
                 AccountService.github: repository.credentials?.login,
                 AccountService.minecraft: _mcSubtitle(mc),
                 AccountService.youtube: youtube.credentials?.channelTitle,
-                AccountService.spotify: spotify.credentials?.displayName,
+                AccountService.spotify: spotify.history != null
+                    ? t.spotifyHistoryLocal
+                    : spotify.credentials?.displayName,
               },
               expandedService: _expandedService,
               onSelect: _selectSection,
@@ -478,7 +481,9 @@ class _SectionHeader extends StatelessWidget {
       final spotify = SpotifyScope.of(context);
       chip = spotify.credentials?.displayName ?? '';
       refreshing = spotify.loading;
-      onRefresh = refreshing ? null : spotify.unawaitedRefresh;
+      onRefresh = refreshing || !spotify.connected
+          ? null
+          : spotify.unawaitedRefresh;
       onSettings = () => showSpotifyConnectDialog(context);
     }
     final hasActions = onSettings != null;
@@ -543,7 +548,9 @@ class _SectionHeader extends StatelessWidget {
           if (hasActions) ...[
             const SizedBox(width: 4),
             IconButton(
-              tooltip: refreshing ? t.accountOverviewRefreshing : t.commonRefresh,
+              tooltip: refreshing
+                  ? t.accountOverviewRefreshing
+                  : t.commonRefresh,
               onPressed: onRefresh,
               icon: const Icon(Icons.refresh_rounded, size: 19),
               color: luma.textSecondary,

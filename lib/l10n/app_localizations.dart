@@ -103,6 +103,96 @@ abstract class L {
     Locale('zh'),
   ];
 
+  /// No description provided for @spotifyHistoryImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Spotify history'**
+  String get spotifyHistoryImport;
+
+  /// No description provided for @spotifyHistoryReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace import'**
+  String get spotifyHistoryReplace;
+
+  /// No description provided for @spotifyHistoryRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove import'**
+  String get spotifyHistoryRemove;
+
+  /// No description provided for @spotifyHistoryLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported history'**
+  String get spotifyHistoryLocal;
+
+  /// No description provided for @spotifyHistoryPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your listening history stays on this device.'**
+  String get spotifyHistoryPrivacy;
+
+  /// No description provided for @spotifyHistoryConnectedStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected stats'**
+  String get spotifyHistoryConnectedStats;
+
+  /// No description provided for @spotifyHistoryAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All imported history'**
+  String get spotifyHistoryAll;
+
+  /// No description provided for @spotifyHistoryMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Music listening time'**
+  String get spotifyHistoryMinutes;
+
+  /// No description provided for @spotifyHistoryPlays.
+  ///
+  /// In en, this message translates to:
+  /// **'Music plays'**
+  String get spotifyHistoryPlays;
+
+  /// No description provided for @spotifyHistoryDates.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} to {last}'**
+  String spotifyHistoryDates(String first, String last);
+
+  /// No description provided for @spotifyHistoryRanking.
+  ///
+  /// In en, this message translates to:
+  /// **'Ranked by listening time. Periods end on the latest imported play.'**
+  String get spotifyHistoryRanking;
+
+  /// No description provided for @spotifyHistoryInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a Spotify streaming history ZIP or JSON file that contains music plays and is within the 128 MB import limit.'**
+  String get spotifyHistoryInvalid;
+
+  /// No description provided for @spotifyHistoryImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not import Spotify history.'**
+  String get spotifyHistoryImportFailed;
+
+  /// No description provided for @spotifyHistoryRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not remove the imported Spotify history.'**
+  String get spotifyHistoryRemoveFailed;
+
+  /// No description provided for @spotifyHistoryReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the saved Spotify history.'**
+  String get spotifyHistoryReadFailed;
+
   /// No description provided for @settingsUsage.
   ///
   /// In en, this message translates to:
@@ -4288,6 +4378,60 @@ abstract class L {
   /// In en, this message translates to:
   /// **'You\'ve hit a limit. It frees up again as the window rolls on.'**
   String get assistantUsageHeadlineOut;
+
+  /// No description provided for @assistantUsageBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage breakdown'**
+  String get assistantUsageBreakdown;
+
+  /// No description provided for @assistantUsagePercentRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% left'**
+  String assistantUsagePercentRemaining(int percent);
+
+  /// No description provided for @assistantUsageAmountRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left'**
+  String assistantUsageAmountRemaining(String amount);
+
+  /// No description provided for @assistantUsageUnitsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {limit} usage units used'**
+  String assistantUsageUnitsOf(String used, String limit);
+
+  /// No description provided for @assistantUsageClearsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Fully clears {time}'**
+  String assistantUsageClearsAt(String time);
+
+  /// No description provided for @assistantUsageSharedAllowance.
+  ///
+  /// In en, this message translates to:
+  /// **'Luma AI modes share this allowance. Usage gradually frees up as each request ages out.'**
+  String get assistantUsageSharedAllowance;
+
+  /// No description provided for @assistantUsageModeRates.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage by mode'**
+  String get assistantUsageModeRates;
+
+  /// No description provided for @assistantUsageModeRate.
+  ///
+  /// In en, this message translates to:
+  /// **'{multiplier}× usage'**
+  String assistantUsageModeRate(String multiplier);
+
+  /// No description provided for @assistantUsageReviewExchange.
+  ///
+  /// In en, this message translates to:
+  /// **'After the included reviews, each extra review uses {percent}% of the weekly Luma AI allowance.'**
+  String assistantUsageReviewExchange(int percent);
 
   /// No description provided for @assistantUsageLumaAi.
   ///
@@ -24489,7 +24633,7 @@ abstract class L {
   /// No description provided for @aiTestBugFixingBlurb.
   ///
   /// In en, this message translates to:
-  /// **'Repair checkout logic from a bug report.'**
+  /// **'Find the bugs in six functions and predict what the fixed code returns.'**
   String get aiTestBugFixingBlurb;
 
   /// No description provided for @aiTestDataAnalysisTitle.
@@ -24501,7 +24645,7 @@ abstract class L {
   /// No description provided for @aiTestDataAnalysisBlurb.
   ///
   /// In en, this message translates to:
-  /// **'Clean a sales export and calculate monthly totals.'**
+  /// **'Clean a messy two-currency export and answer 18 exact questions.'**
   String get aiTestDataAnalysisBlurb;
 
   /// No description provided for @aiTestDocumentUnderstandingTitle.
@@ -24513,7 +24657,7 @@ abstract class L {
   /// No description provided for @aiTestDocumentUnderstandingBlurb.
   ///
   /// In en, this message translates to:
-  /// **'Answer questions using a fictional loan manual.'**
+  /// **'Apply an interlocking lending policy to 11 tricky cases.'**
   String get aiTestDocumentUnderstandingBlurb;
 
   /// No description provided for @aiTestPlanningOptimizationTitle.
@@ -24525,7 +24669,7 @@ abstract class L {
   /// No description provided for @aiTestPlanningOptimizationBlurb.
   ///
   /// In en, this message translates to:
-  /// **'Schedule deliveries within time and vehicle limits.'**
+  /// **'Solve five routing, scheduling and selection problems to optimality.'**
   String get aiTestPlanningOptimizationBlurb;
 
   /// No description provided for @aiTestSecurityReviewTitle.
@@ -24537,7 +24681,7 @@ abstract class L {
   /// No description provided for @aiTestSecurityReviewBlurb.
   ///
   /// In en, this message translates to:
-  /// **'Find and explain security flaws in a fictional app.'**
+  /// **'Sort real flaws from harmless look-alikes in 33 code excerpts.'**
   String get aiTestSecurityReviewBlurb;
 
   /// No description provided for @aiTestNoResultsYet.
@@ -24545,6 +24689,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'No benchmark results have been added to this test yet.'**
   String get aiTestNoResultsYet;
+
+  /// No description provided for @aiTestScoreChartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Score per model'**
+  String get aiTestScoreChartTitle;
+
+  /// No description provided for @aiTestScoreChartSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share of the {total} checks each model got right. Select a bar to open its report.'**
+  String aiTestScoreChartSubtitle(int total);
+
+  /// No description provided for @aiTestScoreChartEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No model has a result on the current task set yet.'**
+  String get aiTestScoreChartEmpty;
+
+  /// No description provided for @aiTestScoreChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'{passed} of {total} checks'**
+  String aiTestScoreChecks(int passed, int total);
+
+  /// No description provided for @aiTestScoreOlderSet.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 older result answered an earlier, much easier task set and isn\'t charted.} other{{count} older results answered an earlier, much easier task set and aren\'t charted.}}'**
+  String aiTestScoreOlderSet(int count);
+
+  /// No description provided for @aiTestScorePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{value}%'**
+  String aiTestScorePercent(int value);
 
   /// No description provided for @aiTestLegoSceneTitle.
   ///
@@ -24557,6 +24737,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'A huge brick-built diorama of the model\'s own choosing, with working mechanisms and minifigures going about their day.'**
   String get aiTestLegoSceneBlurb;
+
+  /// No description provided for @aiTestFighterJetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sixth-Generation Fighter Jet'**
+  String get aiTestFighterJetTitle;
+
+  /// No description provided for @aiTestFighterJetBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Fly the model\'s original fighter jet with an animated cockpit, physics-based handling, and fictional aerial training exercises.'**
+  String get aiTestFighterJetBlurb;
+
+  /// No description provided for @aiTestWeatherSimTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather Simulation'**
+  String get aiTestWeatherSimTitle;
+
+  /// No description provided for @aiTestWeatherSimBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore evolving supercells, tornadoes, tropical cyclones, winter storms, and fair weather in an interactive 3D landscape.'**
+  String get aiTestWeatherSimBlurb;
 
   /// No description provided for @aiTestButterflyKnifeTitle.
   ///

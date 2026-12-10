@@ -92,29 +92,6 @@ const Map<String, String> kAiVendorNames = {
   'openrouter': 'OpenRouter',
 };
 
-/// The only vendors the leaderboard shows. OpenRouter carries dozens of
-/// smaller labs and research groups; the app deliberately narrows that down
-/// to the names people actually recognize, so every refresh re-applies this
-/// filter rather than it being a one-time trim.
-///
-/// `meta` and `meta-llama` both appear on OpenRouter for different Meta
-/// releases; both map to the same brand here.
-const Set<String> kAllowedVendors = {
-  'openai',
-  'anthropic',
-  'google',
-  'x-ai',
-  'z-ai',
-  'qwen',
-  'deepseek',
-  'meta',
-  'meta-llama',
-  'moonshotai',
-  'mistralai',
-  'nvidia',
-  'minimax',
-};
-
 /// One vendor blog polled for the leaderboard's news rail.
 ///
 /// Most are RSS/Atom. Anthropic, Meta, Mistral and xAI publish no public
@@ -171,14 +148,15 @@ class AiCatalogFetcher {
 
   // ---- OpenRouter ---------------------------------------------------------
 
-  /// Fetches both the complete routing roster and the vendor-filtered
-  /// leaderboard roster. Only the leaderboard excludes these duplicates:
+  /// Fetches the routing roster and the leaderboard roster across all
+  /// vendors. The leaderboard excludes entries that aren't distinct models:
   ///
   /// * `~vendor/model-latest` aliases, which are pointers at whichever model
   ///   is newest rather than models in their own right.
   /// * `:free` / `:batch` / `:thinking` routing variants of a model already
   ///   listed — a $0 free-tier row in particular would sit at the origin of
   ///   the price-vs-performance chart and distort the whole frontier.
+  /// * Routers whose target model is picked at request time.
   Future<
       ({
         List<AiModel> models,
@@ -209,9 +187,7 @@ class AiCatalogFetcher {
             parseOpenRouterModel(entry, nowMs: now, forRouting: true);
         if (routing != null) routingModels.add(routing);
         final model = parseOpenRouterModel(entry, nowMs: now);
-        if (model != null && kAllowedVendors.contains(model.vendor)) {
-          models.add(model);
-        }
+        if (model != null) models.add(model);
       }
       return (
         models: models,
@@ -501,6 +477,7 @@ AiModel? parseOpenRouterModel(Map<String, dynamic> j,
 
   final pricing = _map(j['pricing']);
   final architecture = _map(j['architecture']);
+  if (!forRouting && architecture['tokenizer'] == 'Router') return null;
   final topProvider = _map(j['top_provider']);
   final benchmarks = _map(j['benchmarks']);
   final aa = _map(benchmarks['artificial_analysis']);
@@ -999,21 +976,6 @@ String _normalizeName(String raw) =>
   return (name, null);
 }
 
-/// Effort tiers, cheapest first — the order the effort graph plots them in.
-const List<String> kEffortTiers = [
-  'minimal',
-  'low',
-  'medium',
-  'high',
-  'xhigh',
-  'max',
-];
-
-int _effortRank(String effort) {
-  final index = kEffortTiers.indexOf(effort.toLowerCase());
-  return index < 0 ? kEffortTiers.length : index;
-}
-
 /// Turns Artificial Analysis' `data` array into overlays for the models in
 /// [known], matched on normalised display name (AA shares no id with
 /// OpenRouter).
@@ -1122,8 +1084,7 @@ List<AiModel> aaOverlays(List<Object?> raw, List<AiModel> known) {
   final merged = <AiModel>[];
   for (final id in {...overlays.keys, ...efforts.keys}) {
     final profiles = efforts[id] ?? const <AiEffortProfile>[];
-    final sorted = [...profiles]
-      ..sort((a, b) => _effortRank(a.effort).compareTo(_effortRank(b.effort)));
+    final sorted = [...profiles]..sort(AiEffortProfile.compareByEffort);
     final headline = _headlineRow(overlays[id], bestTier[id]);
     if (headline != null) {
       merged.add(_withEfforts(headline, sorted));

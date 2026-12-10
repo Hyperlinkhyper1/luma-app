@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../l10n/current_l.dart';
 import '../../../../security/secure_secret_store.dart';
 import 'spotify_api.dart';
+import 'spotify_history.dart';
 import 'spotify_models.dart';
 import 'spotify_oauth.dart';
 
@@ -58,6 +59,7 @@ class SpotifyRepository extends ChangeNotifier {
        _secrets = secrets ?? SecureSecretStore.instance;
 
   static const _storageKey = 'account_overview.spotify';
+  static const _historyKey = 'account_overview.spotify.local_history';
   static String _minutesKey(String accountId) =>
       'account_overview.spotify.minutes.$accountId';
   final SpotifyApi _api;
@@ -69,6 +71,10 @@ class SpotifyRepository extends ChangeNotifier {
   bool get connected => _credentials != null;
   SpotifySnapshot? _snapshot;
   SpotifySnapshot? get snapshot => _snapshot;
+  SpotifyHistory? _history;
+  SpotifyHistory? get history => _history;
+  bool _updatingHistory = false;
+  bool get updatingHistory => _updatingHistory;
   bool _loaded = false;
   bool get loaded => _loaded;
   bool _loading = false;
@@ -135,9 +141,43 @@ class SpotifyRepository extends ChangeNotifier {
     } catch (e) {
       _error = currentL.accountOverviewSpotifyReadSavedFailed('$e');
     }
+    try {
+      final raw = await _secrets.read(_historyKey);
+      if (raw != null) {
+        _history = SpotifyHistory.fromJson(
+          jsonDecode(raw) as Map<String, dynamic>,
+        );
+      }
+    } catch (_) {
+      _error ??= currentL.spotifyHistoryReadFailed;
+    }
     _loaded = true;
     _notify();
     if (connected) unawaitedRefresh();
+  }
+
+  Future<void> importHistory(Uint8List bytes, {required bool zip}) =>
+      _updateHistory(() => compute(_parseHistory, (bytes, zip)));
+
+  Future<void> clearHistory() => _updateHistory(() async => null);
+
+  Future<void> _updateHistory(Future<SpotifyHistory?> Function() update) async {
+    if (_updatingHistory) return;
+    _updatingHistory = true;
+    _notify();
+    try {
+      await load();
+      final history = await update();
+      await _store(
+        () => history == null
+            ? _secrets.delete(_historyKey)
+            : _secrets.write(_historyKey, jsonEncode(history.toJson())),
+      );
+      _history = history;
+    } finally {
+      _updatingHistory = false;
+      _notify();
+    }
   }
 
   Future<void> connect(String clientId) async {
@@ -482,3 +522,6 @@ class SpotifyRepository extends ChangeNotifier {
     super.dispose();
   }
 }
+
+SpotifyHistory _parseHistory((Uint8List, bool) input) =>
+    SpotifyHistory.parse(input.$1, zip: input.$2);

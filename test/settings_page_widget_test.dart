@@ -7,6 +7,7 @@ import 'package:luma/pet/pet_scope.dart';
 import 'package:luma/settings/settings_controller.dart';
 import 'package:luma/settings/settings_page.dart';
 import 'package:luma/settings/settings_scope.dart';
+import 'package:luma/sync/sync_api.dart';
 import 'package:luma/sync/sync_scope.dart';
 import 'package:luma/sync/sync_service.dart';
 import 'package:luma/theme/luma_theme.dart';
@@ -32,6 +33,7 @@ Future<SettingsController> _pump(
   Brightness brightness = Brightness.dark,
   double textScale = 1,
   VoidCallback? onEditHome,
+  SyncService? usageSync,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -43,7 +45,8 @@ Future<SettingsController> _pump(
     brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
   );
   final pet = PetRepository();
-  final sync = SyncService(collections: const []);
+  final sync = usageSync ?? SyncService(collections: const []);
+  addTearDown(sync.dispose);
   await tester.pumpWidget(
     ListenableBuilder(
       listenable: settings,
@@ -75,6 +78,44 @@ Future<SettingsController> _pump(
   );
   await tester.pump();
   return settings;
+}
+
+class _UsageSync extends SyncService {
+  _UsageSync({this.modes = const {}}) : super(collections: const []);
+
+  final Map<String, AiModeUsage> modes;
+
+  @override
+  bool get serverReady => true;
+
+  @override
+  String get authToken => 'usage-test';
+
+  @override
+  RemoteAccount get account => const RemoteAccount(
+    email: 'usage@example.com',
+    usedBytes: 4 * 1024 * 1024,
+    quotaBytes: 30 * 1024 * 1024,
+    collections: {},
+  );
+
+  @override
+  Future<AiServerStatus?> aiStatus() async => AiServerStatus(
+    mistralConfigured: false,
+    googleConfigured: true,
+    fiveHourPct: 30,
+    weeklyPct: 45,
+    supportUsed: 0,
+    supportLimit: 0,
+    webSearchUsed: 12,
+    webSearchLimit: 100,
+    aiCheckUsed: 7,
+    aiCheckLimit: 30,
+    creditBalance: 800,
+    modeWeights: const {'normal': 1, 'smarter': 1.5, 'smartest': 2.5},
+    modeVersions: const {'smarter': '2.1'},
+    modes: modes,
+  );
 }
 
 Future<void> _selectCategory(WidgetTester tester, String category) async {
@@ -226,6 +267,98 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Assistant memory'), findsOneWidget);
+    });
+
+    testWidgets('usage summarizes allowances and expands exact figures', (
+      tester,
+    ) async {
+      final settings = await _pump(
+        tester,
+        plan: 'nova',
+        size: const Size(1400, 1000),
+        usageSync: _UsageSync(
+          modes: {
+            'normal': AiModeUsage(
+              fiveHourPct: 30,
+              weeklyPct: 45,
+              fiveHourUsed: 3000,
+              fiveHourLimit: 10000,
+              weeklyUsed: 9000,
+              weeklyLimit: 20000,
+              fiveHourResetsAt: DateTime.now().add(const Duration(hours: 2)),
+              weeklyResetsAt: DateTime.now().add(const Duration(days: 3)),
+            ),
+          },
+        ),
+      );
+      settings.recordModelUsage('google:smarter');
+      await _selectCategory(tester, 'usage');
+
+      for (final label in [
+        'Luma AI',
+        'Current session',
+        'This week',
+        'Weekly extras',
+        'Web searches',
+        'AI Detector reviews',
+        'Server storage',
+        'Assistant memory',
+        'Usage credits',
+        '800 tokens',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      expect(find.textContaining('70% left'), findsOneWidget);
+      expect(find.textContaining('55% left'), findsOneWidget);
+      expect(find.textContaining('12 of 100'), findsOneWidget);
+      expect(find.textContaining('7 of 30'), findsOneWidget);
+      expect(find.textContaining('4.0 MB'), findsOneWidget);
+      expect(find.textContaining('Fully clears '), findsNWidgets(2));
+      expect(find.text('Rolling 7-day window'), findsOneWidget);
+
+      final breakdown = find.text('Usage breakdown');
+      final units = find.text('3,000 of 10,000 usage units used');
+      final messages = find.text('Messages by model');
+      expect(units, findsNothing);
+      expect(messages, findsNothing);
+      await tester.ensureVisible(breakdown);
+      await tester.tap(breakdown);
+      await tester.pumpAndSettle();
+      expect(units, findsOneWidget);
+      expect(find.text('9,000 of 20,000 usage units used'), findsOneWidget);
+      expect(find.textContaining('1.5× usage'), findsWidgets);
+      expect(messages, findsOneWidget);
+      expect(find.text('Luma Nebula 2.1'), findsOneWidget);
+      expect(find.text('1 message'), findsOneWidget);
+
+      await tester.tap(breakdown);
+      await tester.pumpAndSettle();
+      expect(units, findsNothing);
+      expect(messages, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('older usage data fits a narrow layout with large text', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        plan: 'nova',
+        size: const Size(360, 900),
+        textScale: 1.6,
+        usageSync: _UsageSync(),
+      );
+      await _selectCategory(tester, 'usage');
+
+      expect(find.textContaining('30% used'), findsOneWidget);
+      expect(find.textContaining('45% used'), findsOneWidget);
+      final breakdown = find.text('Usage breakdown');
+      await tester.ensureVisible(breakdown);
+      await tester.tap(breakdown);
+      await tester.pumpAndSettle();
+      expect(find.text('Messages by model'), findsOneWidget);
+      expect(find.textContaining('0 of 0 usage units'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
   });
 

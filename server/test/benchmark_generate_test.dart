@@ -9,6 +9,8 @@ import 'package:luma_sync_server/benchmark_prompts.dart';
 import 'package:luma_sync_server/benchmark_tasks.dart';
 import 'package:test/test.dart';
 
+import 'benchmark_task_answers.dart';
+
 /// Covers the pure half of the dashboard's "Add benchmark": pulling the
 /// page out of a model's reply, reading the stream, and naming the entry.
 void main() {
@@ -757,6 +759,8 @@ void main() {
         'butterfly_knife',
         'motherboard_pcb',
         'lego_scene',
+        'fighter_jet',
+        'weather_sim',
       ]) {
         expect(benchmarkPromptFor(kind), contains('three@0.160.0'));
         expect(
@@ -795,39 +799,7 @@ void main() {
       final dir = await Directory.systemTemp.createTemp('benchmark-tasks-');
       addTearDown(() => dir.delete(recursive: true));
       final store = await AiBenchmarkStore.open(dir.path);
-      final answers = {
-        'bug_fixing': {
-          'L1': 'Math.max(0, subtotal - discount)',
-          'L2': 'net >= 5000 ? 0 : shipping'
-        },
-        'data_analysis': {
-          'jan': 5300,
-          'feb': 5700,
-          'mar': 5800,
-          'duplicateRows': 1,
-          'missingRows': 1
-        },
-        'document_understanding': {
-          'days': 3,
-          'extension': false,
-          'returnLocation': 'issuing desk',
-          'rule': 'M5',
-          'lateFee': 'not specified'
-        },
-        'planning_optimization': {
-          'routes': [
-            ['C', 'D'],
-            ['A', 'B']
-          ],
-          'distance': 16
-        },
-        'security_review': {
-          'L1': 'missing ownership check',
-          'L2': 'no finding',
-          'L3': 'sensitive data in logs',
-          'L4': 'no finding'
-        },
-      };
+      const answers = benchmarkTaskReferenceAnswers;
       expect(answers.keys, unorderedEquals(benchmarkTasks.keys));
       for (final entry in answers.entries) {
         final kind = entry.key;
@@ -844,8 +816,9 @@ void main() {
             description: '',
             bytes: report);
         final saved = utf8.decode((await store.readScene(id))!.bytes);
-        final checks = kind == 'planning_optimization' ? 3 : entry.value.length;
+        final checks = scoreBenchmarkTask(kind, entry.value).length;
         expect(saved, contains('$checks of $checks scored checks passed'));
+        expect(benchmarkTaskScore(saved), (passed: checks, total: checks));
         expect(saved, contains('&lt;img'));
         expect(saved, isNot(contains('<script')));
         if (kind == 'data_analysis') expect(saved, contains('<meter'));
@@ -854,11 +827,13 @@ void main() {
 
     test('rejects executable markup but records an incorrect schedule', () {
       final page = envelope({
-        'routes': [
-          ['A', 'D'],
-          ['C', 'B']
-        ],
-        'distance': 16,
+        'P1': {
+          'routes': [
+            ['E', 'G', 'C'],
+            ['B', 'F', 'D', 'H', 'A']
+          ],
+          'distance': 52,
+        },
       });
       final forged =
           page.replaceFirst('</body>', '<script>alert(1)</script></body>');

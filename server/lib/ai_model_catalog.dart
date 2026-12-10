@@ -6,6 +6,16 @@ import 'util.dart';
 /// How many news items the catalogue keeps.
 const int kAiNewsRetained = 40;
 
+/// Effort tiers, cheapest first, in the order the effort graph plots them.
+const List<String> kEffortTiers = [
+  'minimal',
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+  'max',
+];
+
 /// One reasoning-effort tier a model supports, with what that tier costs in
 /// thinking: a higher effort buys a higher [intelligenceIndex] but burns more
 /// [medianOutputTokens] to get there. Populated from Artificial Analysis,
@@ -43,6 +53,19 @@ class AiEffortProfile {
   final double? latencyMs;
   final double? inputPricePerM;
   final double? outputPricePerM;
+
+  static int compareByEffort(AiEffortProfile a, AiEffortProfile b) {
+    int rank(String effort) {
+      final index = kEffortTiers.indexOf(effort.toLowerCase());
+      return index < 0 ? kEffortTiers.length : index;
+    }
+
+    final byRank = rank(a.effort).compareTo(rank(b.effort));
+    return byRank != 0 ? byRank : a.effort.compareTo(b.effort);
+  }
+
+  AiEffortProfile mergedWith(AiEffortProfile other) =>
+      AiEffortProfile.fromJson({...toJson(), ...other.toJson()});
 
   factory AiEffortProfile.fromJson(Map<String, dynamic> j) => AiEffortProfile(
         effort: j['effort'] as String,
@@ -304,25 +327,6 @@ class AiModel {
         if (sources.isNotEmpty) 'sources': sources,
       };
 
-  /// Returns a copy with the three benchmark columns the leaderboard sorts on
-  /// cleared, so the row shows a dash instead of a number.
-  ///
-  /// Artificial Analysis rebases its Intelligence Index every so often, and
-  /// when it does it retires the old models' scores rather than restating
-  /// them — the model's row comes back with `intelligence_index: null`. Since
-  /// [mergedWith] never blanks a value, a stored score from a retired scale
-  /// would otherwise sit on the board forever and outrank everything measured
-  /// on the current one. See [AiModelCatalogStore.retireRatingsExcept].
-  ///
-  /// Goes through the JSON form rather than restating three dozen fields, so
-  /// a field added later can't be silently dropped here.
-  AiModel withRatingsRetired() => AiModel.fromJson(
-        toJson()
-          ..remove('llmStatsIndex')
-          ..remove('codingIndex')
-          ..remove('agentIndex'),
-      );
-
   /// Returns a copy with every non-null field of [other] laid over this one.
   /// Merge order is OpenRouter → Artificial Analysis → Hugging Face, so a
   /// later source refines earlier values but never blanks them.
@@ -368,11 +372,23 @@ class AiModel {
             ? other.supportedEfforts
             : supportedEfforts,
         defaultEffort: other.defaultEffort ?? defaultEffort,
-        effortProfiles: other.effortProfiles.isNotEmpty
-            ? other.effortProfiles
-            : effortProfiles,
+        effortProfiles: _mergeEffortProfiles(other.effortProfiles),
         sources: {...sources, ...other.sources}.toList(),
       );
+
+  List<AiEffortProfile> _mergeEffortProfiles(List<AiEffortProfile> incoming) {
+    if (incoming.isEmpty) return effortProfiles;
+    final byEffort = {
+      for (final profile in effortProfiles)
+        profile.effort.toLowerCase(): profile,
+    };
+    for (final profile in incoming) {
+      final effort = profile.effort.toLowerCase();
+      final previous = byEffort[effort];
+      byEffort[effort] = previous?.mergedWith(profile) ?? profile;
+    }
+    return byEffort.values.toList()..sort(AiEffortProfile.compareByEffort);
+  }
 }
 
 /// One dated item in the leaderboard's news rail, aggregated from the model
@@ -521,7 +537,10 @@ class AiModelCatalogStore {
 
   AiRefreshStatus _status = const AiRefreshStatus.idle();
 
-  static Future<AiModelCatalogStore> open(String dataDir) async {
+  static Future<AiModelCatalogStore> open(
+    String dataDir, {
+    File? historicalCatalog,
+  }) async {
     final file = File('$dataDir${Platform.pathSeparator}ai_models.json');
     final models = <String, AiModel>{};
     var news = <AiNewsItem>[];
@@ -558,9 +577,37 @@ class AiModelCatalogStore {
         // next admin refresh rebuilds it from the upstreams.
       }
     }
-    return AiModelCatalogStore._(file, models, news, refreshedAtMs)
+    final store = AiModelCatalogStore._(file, models, news, refreshedAtMs)
       .._routingModels = routingModels
       ..routingRefreshedAtMs = routingRefreshedAtMs;
+    if (historicalCatalog != null) {
+      await store._restoreHistoricalModels(historicalCatalog);
+    }
+    return store;
+  }
+
+  /// Recovers models and measurements from the bundled catalogue snapshots.
+  /// The persisted value takes precedence wherever both copies have data.
+  Future<void> _restoreHistoricalModels(File history) async {
+    final decoded = jsonDecode(await history.readAsString());
+    final restored = <String, AiModel>{};
+    for (final raw in decoded['models'] as List) {
+      final archived = AiModel.fromJson(raw as Map<String, dynamic>);
+      final current = _models[archived.id];
+      final merged = current == null ? archived : archived.mergedWith(current);
+      if (current == null ||
+          jsonEncode(merged.toJson()) != jsonEncode(current.toJson())) {
+        restored[archived.id] = merged;
+      }
+    }
+    if (restored.isEmpty) return;
+
+    // Older stores use the leaderboard as their routing fallback. Keep that
+    // roster from expanding when archive-only models join the leaderboard.
+    _routingModels ??= Map.of(_models);
+    _models.addAll(restored);
+    _refreshedAtMs = DateTime.now().millisecondsSinceEpoch;
+    await _persist();
   }
 
   /// Every model, best-rated first, with unrated models after the rated ones
@@ -591,8 +638,8 @@ class AiModelCatalogStore {
 
   AiModel? byId(String id) => _models[id];
 
-  /// The complete OpenRouter roster for Assistant routing, independent of
-  /// the leaderboard's vendor and variant filters. Older caches fall back
+  /// The complete OpenRouter roster for Assistant routing, including aliases,
+  /// variants and routers excluded from the leaderboard. Older caches fall back
   /// to the leaderboard until the first successful price refresh.
   List<AiModel> get routingModels =>
       (_routingModels ?? _models).values.toList();
@@ -648,57 +695,6 @@ class AiModelCatalogStore {
           _refreshedAtMs = DateTime.now().millisecondsSinceEpoch;
         await _persist();
         return changed;
-      });
-
-  /// Clears the benchmark columns of every stored model *not* in [rated],
-  /// and returns the ids it cleared.
-  ///
-  /// [rated] is the set of models the OpenRouter pass just came back with a
-  /// live Intelligence Index for. Anything else either lost its score when
-  /// Artificial Analysis rebased the index, or stopped being listed at all —
-  /// in both cases the number we hold is on a scale nothing else on the board
-  /// uses, so it reads as a retired model outranking current ones. Like
-  /// [pruneVendorsNotIn] this is deliberately a separate, explicit step:
-  /// [upsertModels] is additive on purpose so a mid-refresh hiccup can't wipe
-  /// the board, which means only a caller that knows the pass succeeded may
-  /// blank anything.
-  Future<List<String>> retireRatingsExcept(Set<String> rated) =>
-      _lock.synchronized(() async {
-        final retired = <String>[];
-        for (final m in _models.values.toList()) {
-          if (rated.contains(m.id)) continue;
-          if (m.llmStatsIndex == null &&
-              m.codingIndex == null &&
-              m.agentIndex == null) {
-            continue;
-          }
-          _models[m.id] = m.withRatingsRetired();
-          retired.add(m.id);
-        }
-        if (retired.isEmpty) return retired;
-        await _persist();
-        return retired;
-      });
-
-  /// Removes every stored model whose vendor isn't in [allowed].
-  ///
-  /// [upsertModels] alone can't shrink the roster the leaderboard covers —
-  /// it's deliberately additive so an upstream hiccup mid-refresh never
-  /// wipes models out — so narrowing the vendor list is a real, permanent
-  /// deletion, not something the ordinary refresh path can do on its own.
-  /// Returns the ids removed, for the admin dashboard's refresh log.
-  Future<List<String>> pruneVendorsNotIn(Set<String> allowed) =>
-      _lock.synchronized(() async {
-        final removed = [
-          for (final m in _models.values)
-            if (!allowed.contains(m.vendor)) m.id,
-        ];
-        if (removed.isEmpty) return removed;
-        for (final id in removed) {
-          _models.remove(id);
-        }
-        await _persist();
-        return removed;
       });
 
   Future<void> upsertNews(Iterable<AiNewsItem> items) =>

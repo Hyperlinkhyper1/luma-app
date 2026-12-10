@@ -939,7 +939,6 @@ class _AiUsageBody extends StatelessWidget {
       for (var i = 0; i < companiesByTokens.length; i++)
         companiesByTokens[i].company: _tokenSliceColor(i),
     };
-    final providerTokens = snapshot.providerTokens;
     final otherModelTokens = modelTotals
         .skip(_kTopModelLimit)
         .fold(0, (sum, model) => sum + model.totalTokens);
@@ -1063,34 +1062,15 @@ class _AiUsageBody extends StatelessWidget {
                       ),
                 ],
               );
-              final providers = _TokenPieCard(
-                title: t.aiUsageProviders,
-                showTokenCounts: true,
-                slices: [
-                  for (final (index, total) in providerTokens.indexed)
-                    if (total.totalTokens > 0)
-                      (
-                        label: switch ((total.provider, total.viaOpenRouter)) {
-                          (null, _) => t.aiUsageOther,
-                          (final name?, true) => t.aiUsageProviderViaOpenRouter(
-                            name,
-                          ),
-                          (final name?, false) => name,
-                        },
-                        tokens: total.totalTokens,
-                        color: _tokenSliceColor(index),
-                      ),
-                ],
-              );
               final columns = switch (constraints.maxWidth) {
                 >= 1660 => 4,
-                >= 1140 => 3,
                 >= 760 => 2,
                 _ => 1,
               };
               const gap = 16.0;
-              final cardWidth = (constraints.maxWidth - (columns - 1) * gap) / columns;
-              final barsOnTheirOwn = columns == 1 || columns == 3;
+              final cardWidth =
+                  (constraints.maxWidth - (columns - 1) * gap) / columns;
+              final barsOnTheirOwn = columns < 4;
               final today = preset == AiUsageRangePreset.today;
               final bars = LumaCard(
                 child: SizedBox(
@@ -1117,10 +1097,12 @@ class _AiUsageBody extends StatelessWidget {
                 spacing: gap,
                 runSpacing: gap,
                 children: [
-                  for (final chart in [models, companies, providers])
-                    SizedBox(width: cardWidth, child: chart),
+                  SizedBox(width: cardWidth, child: models),
+                  SizedBox(width: cardWidth, child: companies),
                   SizedBox(
-                    width: barsOnTheirOwn ? constraints.maxWidth : cardWidth,
+                    width: barsOnTheirOwn
+                        ? constraints.maxWidth
+                        : 2 * cardWidth + gap,
                     child: bars,
                   ),
                 ],

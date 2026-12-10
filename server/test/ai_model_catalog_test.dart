@@ -391,75 +391,70 @@ void main() {
       expect(store.byId('a/two'), isNotNull);
     });
 
-    test('retireRatingsExcept blanks scores from a retired index scale',
-        () async {
-      final store = await AiModelCatalogStore.open(dir.path);
-      // 63.1 is Opus 5 on AA's previous scale; 50.7 is the same model on the
-      // current one. Left alone, the old number outranks every live model.
-      await store.upsertModels([
-        model('a/current', index: 50.7),
-        model('a/retired', index: 63.1),
-        model('a/unrated'),
-      ]);
-
-      expect(await store.retireRatingsExcept({'a/current'}), ['a/retired']);
-      expect(store.byId('a/current')!.llmStatsIndex, 50.7);
-      expect(store.byId('a/retired')!.llmStatsIndex, isNull);
-      // Still on the board, just without a rating — not deleted.
-      expect(store.byId('a/retired'), isNotNull);
-      // Nothing to clear, so nothing is reported as cleared.
-      expect(await store.retireRatingsExcept({'a/current'}), isEmpty);
-    });
-
-    test('retireRatingsExcept keeps everything a rating is not derived from',
+    test('restores archived models and scores without overriding stored data',
         () async {
       final store = await AiModelCatalogStore.open(dir.path);
       await store.upsertModels([
-        AiModel(
-          id: 'a/one',
-          slug: 'one',
-          name: 'One',
-          vendor: 'a',
-          vendorName: 'Vendor',
-          updatedAtMs: 1,
-          llmStatsIndex: 63.1,
-          codingIndex: 73.6,
-          agentIndex: 39.5,
-          contextTokens: 200000,
-          inputPricePerM: 5,
-          openWeights: true,
-          licenseName: 'MIT',
-        ),
+        model('anthropic/claude-opus-5', index: 52),
+        model('anthropic/claude-opus-4.7'),
       ]);
 
-      await store.retireRatingsExcept(const {});
-      final m = store.byId('a/one')!;
-      expect(m.llmStatsIndex, isNull);
-      expect(m.codingIndex, isNull);
-      expect(m.agentIndex, isNull);
-      expect(m.contextTokens, 200000);
-      expect(m.inputPricePerM, 5);
-      expect(m.openWeights, isTrue);
-      expect(m.licenseName, 'MIT');
+      final history = File('ai_model_history.json');
+      final restored = await AiModelCatalogStore.open(
+        dir.path,
+        historicalCatalog: history,
+      );
+      expect(restored.byId('anthropic/claude-opus-5')?.llmStatsIndex, 52);
+      expect(restored.byId('anthropic/claude-opus-4.7')?.llmStatsIndex, 55);
+      expect(restored.byId('anthropic/claude-3-haiku')?.llmStatsIndex, 3.5);
+      expect(restored.routingModelById('anthropic/claude-3-haiku'), isNull);
+      expect(restored.routingModelById('anthropic/claude-opus-5'), isNotNull);
+      expect(restored.etag, isNot(store.etag));
+
+      final persisted = await AiModelCatalogStore.open(dir.path);
+      expect(persisted.toJson(), restored.toJson());
+      final reopened = await AiModelCatalogStore.open(
+        dir.path,
+        historicalCatalog: history,
+      );
+      expect(reopened.etag, restored.etag);
     });
 
-    test('pruneVendorsNotIn removes only disallowed vendors, permanently',
+    test('preserves missing effort tiers and measurements across updates',
         () async {
       final store = await AiModelCatalogStore.open(dir.path);
-      await store.upsertModels(
-          [model('openai/gpt'), model('baidu/ernie'), model('qwen/max')]);
+      AiModel measured(List<AiEffortProfile> profiles) => AiModel.fromJson({
+            ...model('anthropic/one').toJson(),
+            'effortProfiles': [
+              for (final profile in profiles) profile.toJson()
+            ],
+          });
+      await store.upsertModels([
+        measured(const [
+          AiEffortProfile(effort: 'max', intelligenceIndex: 55),
+          AiEffortProfile(
+            effort: 'high',
+            intelligenceIndex: 50,
+            medianOutputTokens: 3500,
+            codingIndex: 72,
+          ),
+        ])
+      ]);
+      await store.upsertModels([
+        measured(const [
+          AiEffortProfile(effort: 'medium', intelligenceIndex: 42),
+          AiEffortProfile(effort: 'high', intelligenceIndex: 51),
+        ])
+      ]);
 
-      final removed = await store.pruneVendorsNotIn({'openai', 'qwen'});
-      expect(removed, ['baidu/ernie']);
-      expect(store.byId('baidu/ernie'), isNull);
-      expect(store.byId('openai/gpt'), isNotNull);
-      expect(store.byId('qwen/max'), isNotNull);
-
-      // A later upsertModels can't bring it back on its own — the vendor
-      // filter runs upstream of the store, so nothing should be re-adding
-      // pruned vendors in the first place.
-      await store.upsertModels([model('a/one')]);
-      expect(store.byId('baidu/ernie'), isNull);
+      final reopened = await AiModelCatalogStore.open(dir.path);
+      final profiles = reopened.byId('anthropic/one')!.effortProfiles;
+      expect(
+          profiles.map((profile) => profile.effort), ['medium', 'high', 'max']);
+      expect(
+          profiles.map((profile) => profile.intelligenceIndex), [42, 51, 55]);
+      expect(profiles[1].medianOutputTokens, 3500);
+      expect(profiles[1].codingIndex, 72);
     });
 
     test('sorts rated models first and leaves unrated ones at the end',

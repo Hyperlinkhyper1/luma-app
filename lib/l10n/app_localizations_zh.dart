@@ -9,6 +9,54 @@ class LZh extends L {
   LZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get spotifyHistoryImport => '导入 Spotify 历史记录';
+
+  @override
+  String get spotifyHistoryReplace => '替换导入';
+
+  @override
+  String get spotifyHistoryRemove => '删除导入';
+
+  @override
+  String get spotifyHistoryLocal => '已导入的历史记录';
+
+  @override
+  String get spotifyHistoryPrivacy => '你的收听历史仅保存在此设备上。';
+
+  @override
+  String get spotifyHistoryConnectedStats => '已连接账号的统计';
+
+  @override
+  String get spotifyHistoryAll => '全部导入记录';
+
+  @override
+  String get spotifyHistoryMinutes => '音乐收听时长';
+
+  @override
+  String get spotifyHistoryPlays => '音乐播放次数';
+
+  @override
+  String spotifyHistoryDates(String first, String last) {
+    return '$first至$last';
+  }
+
+  @override
+  String get spotifyHistoryRanking => '按收听时长排名。统计时段截至最近一条导入的播放记录。';
+
+  @override
+  String get spotifyHistoryInvalid =>
+      '请选择包含音乐播放记录且符合 128 MB 导入限制的 Spotify ZIP 或 JSON 文件。';
+
+  @override
+  String get spotifyHistoryImportFailed => '无法导入 Spotify 历史记录。';
+
+  @override
+  String get spotifyHistoryRemoveFailed => '无法删除已导入的 Spotify 历史记录。';
+
+  @override
+  String get spotifyHistoryReadFailed => '无法读取已保存的 Spotify 历史记录。';
+
+  @override
   String get settingsUsage => '用量';
 
   @override
@@ -2339,6 +2387,46 @@ class LZh extends L {
 
   @override
   String get assistantUsageHeadlineOut => '你已达到上限，时间窗口滚动后会重新释放。';
+
+  @override
+  String get assistantUsageBreakdown => '用量明细';
+
+  @override
+  String assistantUsagePercentRemaining(int percent) {
+    return '剩余 $percent%';
+  }
+
+  @override
+  String assistantUsageAmountRemaining(String amount) {
+    return '剩余 $amount';
+  }
+
+  @override
+  String assistantUsageUnitsOf(String used, String limit) {
+    return '已使用 $used / $limit 个用量单位';
+  }
+
+  @override
+  String assistantUsageClearsAt(String time) {
+    return '$time 完全恢复';
+  }
+
+  @override
+  String get assistantUsageSharedAllowance =>
+      'Luma AI 各模式共用此额度。每次请求超出滚动时间窗口后，其占用的额度就会恢复。';
+
+  @override
+  String get assistantUsageModeRates => '各模式的用量倍率';
+
+  @override
+  String assistantUsageModeRate(String multiplier) {
+    return '用量 ×$multiplier';
+  }
+
+  @override
+  String assistantUsageReviewExchange(int percent) {
+    return '用完包含的检测次数后，每次额外检测会消耗每周 Luma AI 额度的 $percent%。';
+  }
 
   @override
   String get assistantUsageLumaAi => 'Luma AI';
@@ -14167,40 +14255,85 @@ class LZh extends L {
   String get aiTestBugFixingTitle => '缺陷修复';
 
   @override
-  String get aiTestBugFixingBlurb => '根据缺陷报告修复结算逻辑。';
+  String get aiTestBugFixingBlurb => '找出六个函数中的缺陷，并预测修正后代码的返回值。';
 
   @override
   String get aiTestDataAnalysisTitle => '数据分析';
 
   @override
-  String get aiTestDataAnalysisBlurb => '清理销售数据并计算月度总额。';
+  String get aiTestDataAnalysisBlurb => '清理一份混乱的双币种导出数据，并回答 18 个精确问题。';
 
   @override
   String get aiTestDocumentUnderstandingTitle => '文档理解';
 
   @override
-  String get aiTestDocumentUnderstandingBlurb => '根据虚构的借用手册回答问题。';
+  String get aiTestDocumentUnderstandingBlurb => '将环环相扣的借用规则应用于 11 个棘手案例。';
 
   @override
   String get aiTestPlanningOptimizationTitle => '规划与优化';
 
   @override
-  String get aiTestPlanningOptimizationBlurb => '在时间窗口和车辆容量限制内安排配送。';
+  String get aiTestPlanningOptimizationBlurb => '求出五个路线、排程与选择问题的最优解。';
 
   @override
   String get aiTestSecurityReviewTitle => '安全审查';
 
   @override
-  String get aiTestSecurityReviewBlurb => '找出并解释虚构应用中的安全缺陷。';
+  String get aiTestSecurityReviewBlurb => '在 33 段代码中区分真正的漏洞与无害的相似写法。';
 
   @override
   String get aiTestNoResultsYet => '此测试尚无基准结果。';
+
+  @override
+  String get aiTestScoreChartTitle => '各模型得分';
+
+  @override
+  String aiTestScoreChartSubtitle(int total) {
+    return '每个模型答对的检查项占全部 $total 项的比例。选择一个条形即可打开其报告。';
+  }
+
+  @override
+  String get aiTestScoreChartEmpty => '还没有模型在当前任务集上取得结果。';
+
+  @override
+  String aiTestScoreChecks(int passed, int total) {
+    return '$total 项检查中答对 $passed 项';
+  }
+
+  @override
+  String aiTestScoreOlderSet(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个旧结果针对的是更早、更简单的任务集，未计入图表。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String aiTestScorePercent(int value) {
+    return '$value%';
+  }
 
   @override
   String get aiTestLegoSceneTitle => '乐高场景测试';
 
   @override
   String get aiTestLegoSceneBlurb => '由模型自选主题的超大积木场景，带有可运转的机关和四处活动的人仔。';
+
+  @override
+  String get aiTestFighterJetTitle => '第六代战斗机';
+
+  @override
+  String get aiTestFighterJetBlurb =>
+      '驾驶由模型原创设计的战斗机，体验动态驾驶舱、基于物理的飞行操控和虚构的空中训练演习。';
+
+  @override
+  String get aiTestWeatherSimTitle => '天气模拟';
+
+  @override
+  String get aiTestWeatherSimBlurb =>
+      '在交互式 3D 景观中观察超级单体、龙卷风、热带气旋、冬季风暴和晴朗天气的演变。';
 
   @override
   String get aiTestButterflyKnifeTitle => '蝴蝶刀测试';

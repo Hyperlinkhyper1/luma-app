@@ -1417,6 +1417,108 @@ const s = "y";
             message['content'], contains('Spring / Summer / Autumn / Winter'));
       }, createHttpClient: (_) => _BenchmarkPromptClient(upstream));
     });
+    test('multi-test reruns replace only the matching model and effort',
+        () async {
+      const path = '/admin/benchmarks/generate';
+      const existingId = 'pagoda_v1_nemo_high';
+      await scenes.saveUpload(
+        kind: 'pagoda',
+        id: existingId,
+        model: 'Nemo (High)',
+        vendor: 'mistralai',
+        description: 'Existing high-effort entry',
+        bytes: utf8.encode(original),
+      );
+
+      Future<Map> run(String effort, String page,
+          {String model = 'mistralai/mistral-nemo',
+          Completer<void>? started,
+          Future<void>? holdReply}) async {
+        final completion = jsonEncode({
+          'choices': [
+            {
+              'delta': {'content': page},
+              'finish_reason': 'stop',
+            },
+          ],
+        });
+        return HttpOverrides.runZoned(() async {
+          final queued = await request('POST', path, body: {
+            'multi': true,
+            'upstream': 'openrouter',
+            'model': model,
+            'name': 'Nemo',
+            'vendor': 'mistralai',
+            'kinds': ['pagoda'],
+            'efforts': [effort],
+            'skipTested': false,
+            'maxTokens': 8000,
+          });
+          expect(queued['httpStatus'], 200, reason: '$queued');
+          final job = (queued['jobs'] as List).single as Map;
+          final resultPath = '$path/${job['id']}';
+          final deadline = DateTime.now().add(const Duration(seconds: 5));
+          Map result;
+          do {
+            result = await request('GET', '$resultPath/result');
+            if (result['httpStatus'] == 200) break;
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          } while (DateTime.now().isBefore(deadline));
+          expect(result['httpStatus'], 200, reason: '$result');
+          await request('POST', '$resultPath/dismiss');
+          return result;
+        }, createHttpClient: (_) {
+          return _BenchmarkPromptClient(_BenchmarkPromptRequest(
+            respond: (_) async {
+              started?.complete();
+              await holdReply;
+              return _BenchmarkPromptResponse(
+                  HttpStatus.ok, 'data: $completion\n\ndata: [DONE]\n\n');
+            },
+          ));
+        });
+      }
+
+      final newest = original.replaceFirst('broken()', 'newest()');
+      final high = await run('high', newest);
+      expect(high['resultStatus'], 'PASS');
+      expect(high['sceneId'], existingId);
+      expect((await scenes.list()).map((e) => e.id), ['pagoda_demo', existingId]);
+
+      final invalid = await run('high', 'No scene');
+      expect(invalid['resultStatus'], 'INVALID_OUTPUT');
+      expect((await scenes.readScene(existingId))?.bytes, utf8.encode(newest));
+
+      final defaultEffort = await run('', original);
+      final off = await run('none', original);
+      expect(off['sceneId'], isNot(defaultEffort['sceneId']));
+      final newOff = await run('none', newest);
+      expect(newOff['resultStatus'], 'PASS');
+      expect(newOff['sceneId'], off['sceneId']);
+      expect((await scenes.readScene(defaultEffort['sceneId'] as String))?.bytes,
+          utf8.encode(original));
+      expect((await scenes.readScene(off['sceneId'] as String))?.bytes,
+          utf8.encode(newest));
+
+      final olderStarted = Completer<void>();
+      final releaseOlder = Completer<void>();
+      final older = run('medium', original,
+          started: olderStarted, holdReply: releaseOlder.future);
+      Map newer;
+      Map superseded;
+      try {
+        await olderStarted.future.timeout(const Duration(seconds: 5));
+        newer = await run('medium', newest, model: 'mistralai/mistral-nemo:free');
+      } finally {
+        releaseOlder.complete();
+        superseded = await older;
+      }
+      expect(superseded['sceneId'], newer['sceneId']);
+      expect(superseded['resultStatus'], 'SUPERSEDED');
+      expect(newer['resultStatus'], 'PASS');
+      expect((await scenes.readScene(newer['sceneId'] as String))?.bytes,
+          utf8.encode(newest));
+    });
     test('Azure Phi retries a stopped partial page and saves the valid scene',
         () async {
       api = await createApi(directProviders: true);
@@ -2332,7 +2434,7 @@ class _BenchmarkPromptClient implements HttpClient {
 class _BenchmarkPromptRequest implements HttpClientRequest {
   _BenchmarkPromptRequest({this.respond});
 
-  final HttpClientResponse Function(Map<String, dynamic>)? respond;
+  final FutureOr<HttpClientResponse> Function(Map<String, dynamic>)? respond;
   final body = Completer<Map<String, dynamic>>();
   Uri? postedTo;
 

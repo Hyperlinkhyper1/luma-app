@@ -42,7 +42,10 @@ Future<void> main() async {
   final aiUsage = await AiUsageStore.open(config.dataDir);
   final subwayStore = await SubwayStore.open(config.dataDir);
   final recipeStore = await RecipeStore.open(config.dataDir);
-  final aiCatalog = await AiModelCatalogStore.open(config.dataDir);
+  final aiCatalog = await AiModelCatalogStore.open(
+    config.dataDir,
+    historicalCatalog: await _historicalModelCatalog(),
+  );
   final aiBenchmarks = await AiBenchmarkStore.open(
     config.dataDir,
     seedDir: await _benchmarkSeedDir(),
@@ -127,6 +130,18 @@ Future<void> main() async {
 Future<String?> _benchmarkSeedDir() async {
   for (final candidate in ['benchmarks', '/seed/benchmarks']) {
     if (await Directory(candidate).exists()) return candidate;
+  }
+  return null;
+}
+
+Future<File?> _historicalModelCatalog() async {
+  for (final path in [
+    'ai_model_history.json',
+    'server/ai_model_history.json',
+    '/seed/ai_model_history.json',
+  ]) {
+    final file = File(path);
+    if (await file.exists()) return file;
   }
   return null;
 }

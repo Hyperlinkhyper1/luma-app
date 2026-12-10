@@ -8,6 +8,7 @@ import '../../../../../theme/luma_theme.dart';
 import 'ai_benchmark.dart';
 import 'ai_benchmark_scope.dart';
 import 'arena/arena_page.dart';
+import 'benchmark_score_chart.dart';
 import 'benchmark_webview.dart';
 import 'model_banner.dart';
 import 'model_search_field.dart';
@@ -73,6 +74,18 @@ List<SceneTest> sceneTestsOf(L t) => [
     blurb: t.aiTestSecurityReviewBlurb,
     icon: Icons.security_rounded,
     scored: true,
+  ),
+  SceneTest(
+    kind: 'weather_sim',
+    title: t.aiTestWeatherSimTitle,
+    blurb: t.aiTestWeatherSimBlurb,
+    icon: Icons.thunderstorm_outlined,
+  ),
+  SceneTest(
+    kind: 'fighter_jet',
+    title: t.aiTestFighterJetTitle,
+    blurb: t.aiTestFighterJetBlurb,
+    icon: Icons.flight_rounded,
   ),
   SceneTest(
     kind: 'lego_scene',
@@ -259,6 +272,13 @@ class _SceneTestPageState extends State<SceneTestPage> {
               onChanged: (v) => setState(() => _query = v),
             ),
             const SizedBox(height: 20),
+            if (_test.scored && !repo.loading && filtered.isNotEmpty) ...[
+              BenchmarkScoreChart(
+                entries: filtered,
+                onPick: (b) => setState(() => _selectedId = b.id),
+              ),
+              const SizedBox(height: 20),
+            ],
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,

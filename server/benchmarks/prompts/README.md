@@ -26,6 +26,8 @@ so a reply to it can be uploaded to the same test.
 | Weapon Skin | `weapon_skin` | [weapon_skin.md](weapon_skin.md) |
 | Motherboard PCB | `motherboard_pcb` | [motherboard_pcb.md](motherboard_pcb.md) |
 | LEGO Scene | `lego_scene` | [lego_scene.md](lego_scene.md) |
+| Sixth-Generation Fighter Jet | `fighter_jet` | [fighter_jet.md](fighter_jet.md) |
+| Weather Simulation | `weather_sim` | [weather_sim.md](weather_sim.md) |
 | Bug Fixing | `bug_fixing` | [bug_fixing.md](bug_fixing.md) |
 | Data Analysis | `data_analysis` | [data_analysis.md](data_analysis.md) |
 | Document Understanding | `document_understanding` | [document_understanding.md](document_understanding.md) |

@@ -6303,12 +6303,6 @@ class Api {
   /// two per scene), so this only launches the job; the dashboard follows
   /// it via [_adminBannersStatus].
   Future<Response> _adminBannersRender(Request request) async {
-    if (benchmarkRepairStarting ||
-        benchmarkRepairAll.running ||
-        benchmarkRepairJobs.values.any((j) => j.state == 'running')) {
-      return errorResponse(
-          409, 'repair_running', 'Wait for the requested repair to finish.');
-    }
     final mode = switch (request.url.queryParameters['mode']) {
       'all' => PreviewRenderMode.all,
       'selected' => PreviewRenderMode.selected,
@@ -6326,15 +6320,29 @@ class Api {
       if (only.isEmpty) {
         return errorResponse(400, 'no_scenes', 'Pick at least one scene.');
       }
-      // Picked scenes wait behind a running job rather than bouncing.
-      if (previewRenders.status.running) {
-        await previewRenders.enqueue(only);
+      // Picked scenes are always accepted: they wait behind a running job
+      // rather than bouncing, and a repair in flight doesn't block them
+      // (repairs queue their own banners the same way).
+      final queued = await previewRenders.enqueue(only);
+      if (queued == null || queued == 'queued') {
         return jsonResponse(202, {
-          'started': false,
-          'queued': true,
-          'count': previewRenders.status.queued.length,
+          'started': queued == null,
+          'queued': queued == 'queued',
+          'count': queued == null
+              ? previewRenders.status.items.length
+              : previewRenders.status.queued.length,
         });
       }
+      if (previewRenders.status.error == queued) {
+        return errorResponse(503, 'renderer_unavailable', queued);
+      }
+      return jsonResponse(200, {'started': false, 'message': queued});
+    }
+    if (benchmarkRepairStarting ||
+        benchmarkRepairAll.running ||
+        benchmarkRepairJobs.values.any((j) => j.state == 'running')) {
+      return errorResponse(
+          409, 'repair_running', 'Wait for the requested repair to finish.');
     }
     if (previewRenders.status.running) {
       return errorResponse(
@@ -16317,6 +16325,8 @@ window.lumaAskReason = function (form, message) {
     'weapon_skin': 'Weapon Skin (.html)',
     'motherboard_pcb': 'Motherboard PCB (.html)',
     'lego_scene': 'LEGO Scene (.html)',
+    'fighter_jet': 'Sixth-Generation Fighter Jet (.html)',
+    'weather_sim': 'Weather Simulation (.html)',
     'bug_fixing': 'Bug Fixing (.html)',
     'data_analysis': 'Data Analysis (.html)',
     'document_understanding': 'Document Understanding (.html)',
@@ -16357,6 +16367,8 @@ window.lumaAskReason = function (form, message) {
     'weapon_skin': 'Weapon Skin',
     'motherboard_pcb': 'Motherboard PCB',
     'lego_scene': 'LEGO Scene',
+    'fighter_jet': 'Fighter Jet',
+    'weather_sim': 'Weather Simulation',
     'bug_fixing': 'Bug Fixing',
     'data_analysis': 'Data Analysis',
     'document_understanding': 'Document Understanding',
@@ -16947,7 +16959,7 @@ window.lumaAskReason = function (form, message) {
   let idEdited = false;
   let maxBytes = 60 * 1024 * 1024;
   let entries = [];
-  const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene', bug_fixing: 'Bug Fixing', data_analysis: 'Data Analysis', document_understanding: 'Document Understanding', planning_optimization: 'Planning and Optimization', security_review: 'Security Review' };
+  const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene', fighter_jet: 'Fighter Jet', weather_sim: 'Weather Simulation', bug_fixing: 'Bug Fixing', data_analysis: 'Data Analysis', document_understanding: 'Document Understanding', planning_optimization: 'Planning and Optimization', security_review: 'Security Review' };
 
   function editing() {
     return entries.find(function (e) { return e.id === entryPick.value; }) || null;
@@ -17846,7 +17858,7 @@ window.lumaAskReason = function (form, message) {
         + (f.count > 1 && f.firstAtMs ? ' · first failed ' + esc(when(f.firstAtMs)) : '')
         + (f.mode ? ' · during a “' + esc(f.mode) + '” render' : '') + '</div>'
         + '<div class="bn-problem-actions">'
-        + '<button type="button" class="btn btn-ghost btn-sm" data-problem-render="' + esc(f.id) + '"' + (busy ? ' disabled' : '') + '>Re-render</button>'
+        + '<button type="button" class="btn btn-ghost btn-sm" data-problem-render="' + esc(f.id) + '"' + (busy ? ' title="Waits for the running job, then renders"' : '') + '>Re-render</button>'
         + (f.repairable ? '<button type="button" class="btn btn-ghost btn-sm" data-problem-repair="' + esc(f.id) + '"' + (repairing ? ' disabled title="One repair at a time"' : '') + '>Repair</button>' : '')
         + '<button type="button" class="btn btn-ghost btn-sm" data-problem-copy="' + esc(f.id) + '">Copy error</button>'
         + '</div></div></details>';
@@ -17866,7 +17878,12 @@ window.lumaAskReason = function (form, message) {
       if (renderBtn) {
         renderBtn.disabled = true;
         const r = await start('selected', [renderBtn.dataset.problemRender]);
-        if (!r.ok) renderBtn.disabled = false;
+        renderBtn.textContent = r.ok ? (r.queued ? 'Queued' : 'Rendering…') : 'Re-render';
+        setTimeout(() => {
+          if (!renderBtn.isConnected) return;
+          renderBtn.disabled = false;
+          renderBtn.textContent = 'Re-render';
+        }, r.ok ? 3000 : 0);
       } else if (repairBtn) {
         repairBtn.disabled = true;
         summary.textContent = 'Starting one repair…';
@@ -18081,7 +18098,7 @@ window.lumaAskReason = function (form, message) {
     const selCount = $('bnSelCount');
     const renderSel = $('bnRenderSelected');
     const countLine = $('bnCatalogCount');
-    const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene', bug_fixing: 'Bug Fixing', data_analysis: 'Data Analysis', document_understanding: 'Document Understanding', planning_optimization: 'Planning and Optimization', security_review: 'Security Review' };
+    const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene', fighter_jet: 'Fighter Jet', weather_sim: 'Weather Simulation', bug_fixing: 'Bug Fixing', data_analysis: 'Data Analysis', document_understanding: 'Document Understanding', planning_optimization: 'Planning and Optimization', security_review: 'Security Review' };
     let scenes = [];
     let kind = 'all';
     const selected = new Set();

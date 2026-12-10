@@ -7,6 +7,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:luma/app/widgets.dart';
 import 'package:luma/features/plugins/installed/ai_usage/ai_usage_page.dart';
 import 'package:luma/features/plugins/installed/ai_usage/ai_usage_repository.dart';
 import 'package:luma/features/plugins/installed/ai_usage/ai_usage_scope.dart';
@@ -34,7 +35,7 @@ class _NoScheduleStorageGuard extends StorageGuardService {
 /// Stub scanners: none of them may touch the real home directory from a
 /// widget test — this machine has real `~/.codex/sessions` and friends, and
 /// a real scan under FakeAsync never settles. Only the Claude stub reports
-/// found. It seeds two turns so the dashboard renders both provider routes.
+/// found. It seeds usage across sources and date ranges.
 class _FoundClaudeScanner extends ClaudeCodeScanner {
   const _FoundClaudeScanner();
 
@@ -122,10 +123,10 @@ void main() {
   // The scan consults the app-wide storage cap, which only main.dart sets.
   setUpAll(() => StorageGuardService.instance = _NoScheduleStorageGuard());
 
-  testWidgets('dashboard shows all token charts and right-aligns its actions', (
+  testWidgets('dashboard widens the usage chart and right-aligns its actions', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1652, 800);
+    tester.view.physicalSize = const Size(1800, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -181,11 +182,11 @@ void main() {
     await settleReal(
       () => find.byTooltip('Anthropic · 1,250 tokens').evaluate().isNotEmpty,
     );
-    expect(find.byType(PieChart), findsNWidgets(3));
+    final pies = find.byType(PieChart);
+    expect(pies, findsNWidgets(2));
     expect(find.text('Companies'), findsOneWidget);
-    expect(find.text('Providers'), findsOneWidget);
-    expect(find.byTooltip('Anthropic · 1,250 tokens'), findsNWidgets(2));
-    expect(find.byTooltip('Novita via OpenRouter · 3,000 tokens'), findsOneWidget);
+    expect(find.text('Providers'), findsNothing);
+    expect(find.byTooltip('Anthropic · 1,250 tokens'), findsOneWidget);
     expect(find.text('Claude Code'), findsOneWidget);
     expect(find.text('OpenRouter'), findsOneWidget);
     expect(find.text('Codex CLI'), findsNothing);
@@ -226,20 +227,46 @@ void main() {
     await tester.tap(find.byType(Switch));
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    expect(find.byType(PieChart), findsNWidgets(3));
+    expect(pies, findsNWidgets(2));
     expect(find.text('Companies'), findsNWidgets(2));
+
+    await tester.tap(find.text('7d'));
+    final timeline = find.text('Usage over time');
+    await settleReal(() => timeline.evaluate().isNotEmpty);
+    expect(timeline, findsOneWidget);
+    expect(find.text('Codex CLI'), findsOneWidget);
+
+    Rect cardRect(Finder chart) => tester.getRect(
+      find.ancestor(of: chart, matching: find.byType(LumaCard)),
+    );
+
+    final models = cardRect(pies.first);
+    final companies = cardRect(pies.last);
+    final usage = cardRect(timeline);
+    expect(companies.top, models.top);
+    expect(usage.top, models.top);
+    expect(usage.right, moreOrLessEquals(contentRight, epsilon: 0.5));
+    expect(usage.width, moreOrLessEquals(2 * models.width + 16, epsilon: 0.5));
+
+    tester.view.physicalSize = const Size(1100, 800);
+    await tester.pumpAndSettle();
+    final mediumModels = cardRect(pies.first);
+    final mediumCompanies = cardRect(pies.last);
+    final mediumUsage = cardRect(timeline);
+    expect(mediumCompanies.top, mediumModels.top);
+    expect(mediumUsage.top, greaterThan(mediumCompanies.bottom));
+    expect(mediumUsage.left, mediumModels.left);
+    expect(mediumUsage.right, mediumCompanies.right);
 
     tester.view.physicalSize = const Size(800, 800);
     await tester.pumpAndSettle();
-    final charts = find.byType(PieChart);
-    expect(
-      tester.getTopLeft(charts.first).dy,
-      lessThan(tester.getTopLeft(charts.last).dy),
-    );
+    final narrowModels = cardRect(pies.first);
+    final narrowCompanies = cardRect(pies.last);
+    final narrowUsage = cardRect(timeline);
+    expect(narrowCompanies.top, greaterThan(narrowModels.bottom));
+    expect(narrowUsage.top, greaterThan(narrowCompanies.bottom));
+    expect(narrowUsage.width, narrowModels.width);
 
-    await tester.tap(find.text('7d'));
-    await settleReal(() => find.text('Codex CLI').evaluate().isNotEmpty);
-    expect(find.text('Codex CLI'), findsOneWidget);
     await tester.tap(find.text('Codex CLI'));
     await settleReal(
       () => find.byTooltip('Anthropic · 1,250 tokens').evaluate().isEmpty,

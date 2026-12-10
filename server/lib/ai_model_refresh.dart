@@ -19,9 +19,8 @@ import 'ai_model_sources.dart';
 /// week stale still beats a blank one. Only an unexpected failure of the
 /// orchestration itself lands in [AiRefreshStatus.error].
 ///
-/// [artificialAnalysisKey] is optional: without it the reasoning column, the
-/// speed figures and the per-effort measurements stay empty and every other
-/// column is unaffected.
+/// [artificialAnalysisKey] is optional. A refresh without it retains the
+/// reasoning, speed, and per-effort measurements already in the catalogue.
 Future<AiRefreshStatus> refreshAiCatalog(
   AiModelCatalogStore store, {
   String? artificialAnalysisKey,
@@ -50,33 +49,6 @@ Future<AiRefreshStatus> refreshAiCatalog(
     }
     if (openRouter.models.isNotEmpty) {
       added.addAll(await store.upsertModels(openRouter.models));
-
-      // Only a pass that actually came back may blank anything — see
-      // [AiModelCatalogStore.retireRatingsExcept] for why scores from a
-      // retired index scale have to go rather than linger.
-      final retired = await store.retireRatingsExcept({
-        for (final m in openRouter.models)
-          if (m.llmStatsIndex != null) m.id,
-      });
-      if (retired.isNotEmpty) {
-        results.add(AiRefreshSourceResult(
-          source: 'retired-ratings',
-          ok: true,
-          applied: retired.length,
-        ));
-      }
-    }
-
-    // Fetching already only keeps the allowed vendors, but that alone can't
-    // remove anything a catalogue built before the allowlist existed is
-    // still carrying — so every refresh also actively prunes down to it.
-    final removedVendors = await store.pruneVendorsNotIn(kAllowedVendors);
-    if (removedVendors.isNotEmpty) {
-      results.add(AiRefreshSourceResult(
-        source: 'vendor-filter',
-        ok: true,
-        applied: removedVendors.length,
-      ));
     }
 
     if (artificialAnalysisKey != null && artificialAnalysisKey.isNotEmpty) {

@@ -57,6 +57,11 @@ const kBenchmarkPrompts = <String, ({String label, String prompt})>{
   'weapon_skin': (label: 'Weapon Skin', prompt: _weaponSkin),
   'motherboard_pcb': (label: 'Motherboard PCB', prompt: _motherboardPcb),
   'lego_scene': (label: 'LEGO Scene', prompt: _legoScene),
+  'fighter_jet': (
+    label: 'Sixth-Generation Fighter Jet',
+    prompt: _fighterJet
+  ),
+  'weather_sim': (label: 'Weather Simulation', prompt: _weatherSim),
   ...benchmarkTasks,
   'website_landing_page': (
     label: 'Website landing page',
@@ -116,6 +121,136 @@ Map<String, String> benchmarkPromptFiles() {
   files['README.md'] = index.toString();
   return files;
 }
+
+const _weatherSim = r'''
+# WEATHER SIMULATION BENCHMARK — SUPERCELLS, TORNADOES AND BEYOND
+
+Create an interactive 3D weather simulator that looks like a beautifully
+photographed landscape and behaves like an evolving atmosphere. Design the
+landscapes, cloud systems, lighting, cameras and interface yourself. Generate
+the scenery and effects in code. The scene must render immediately on open,
+with a mature supercell in view and the simulation already running.
+
+## The signature scene: a tornadic supercell
+
+- Simulate a storm building from growing cumulus into a tilted, rotating
+  updraft with an anvil, wall cloud, distinct rain and hail cores, and an
+  outflow boundary. Show inflow and downdraft in the motion of the clouds,
+  precipitation and surface winds. Include a separate supercell replay that
+  produces hail and strong winds without forming a tornado.
+- In the tornadic replay, let the low-level circulation develop from a rotating
+  wall cloud to an elevated funnel, ground contact, a mature tornado, roping
+  out and dissipation. Use a localized, moving vortex with swirling dust and
+  debris near the surface. Keep the visible condensation funnel separate from
+  the underlying circulation, so a partially condensed funnel can coexist
+  with surface rotation. Include slender, wedge, rain-wrapped and multi-vortex
+  tornado variants with visibly distinct behavior.
+- Offer reflectivity and radial velocity views from a virtual radar, derived
+  from the same precipitation and wind fields that drive the scene. The hook
+  echo should emerge from precipitation wrapping around the updraft. Use
+  opposing inbound and outbound velocity colors for concentrated rotation.
+
+## Weather library
+
+Provide playable presets for each family below. Presets should initialize
+distinct environments that evolve over time. Give each event its own cloud
+structure, motion, visibility and surface effects.
+
+- Fair weather: clear skies, fair-weather cumulus, high cirrus and overcast.
+- Cool or damp weather: ground fog, drizzle and widespread frontal rain.
+- Convective weather: pulse thunderstorms, squall lines with shelf clouds,
+  downbursts, lightning, heavy hail, and both supercell replays above.
+- Tropical weather: a coastal cyclone with an eye, eyewall, spiral rainbands,
+  strong onshore winds and rising water along the coast.
+- Winter weather: steady snow, blizzard with blowing snow, sleet and freezing
+  rain. Use a vertical temperature profile to distinguish precipitation types.
+  Show snow accumulation and ice glazing where appropriate.
+- Dry or windy weather: heat haze and a dust storm with a moving dust front.
+- Transitions and aftermath: a passing front, flash flooding under sustained
+  heavy rain, and a rainbow when sunlight returns behind receding showers.
+
+## Simulation and presentation
+
+- Track enough atmospheric state to show why events differ: temperature,
+  humidity, pressure, wind by height, cloud water and precipitation. A stable,
+  simplified time-stepped model is sufficient. Drive wind shear, cloud growth,
+  storm motion, precipitation and surface response from shared state. Snow,
+  water and ice should accumulate over time in the appropriate scenarios.
+- Use layered or volumetric clouds with depth and self-shadowing, atmospheric
+  perspective, cloud shadows on the ground, sunlight that changes with cloud
+  cover, and precipitation that moves through world space. Show how trees,
+  grass, water and visibility respond to local conditions. Make both a ground
+  camera and a movable aerial camera available so the viewer can read the storm
+  structure and see the landscape from useful angles.
+- Include a compact preset picker, pause, replay, time speed and time-of-day
+  controls. Provide a timeline for jumping to major phases in the supercell and
+  tornado replays. Show simulated local readings with units for temperature,
+  wind, pressure, visibility and precipitation. Keep the viewport clear and
+  support both mouse and touch. Provide a reduced-flash setting for lightning.
+
+Use a WebGL canvas. The only optional external dependency is Three.js from
+https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js (or its
+examples/jsm/ modules from the same package and version). Keep all assets and
+other code in the HTML. The simulator runs entirely from its own weather state.
+''';
+
+const _fighterJet = r'''
+# SIXTH-GENERATION FIGHTER JET BENCHMARK
+
+Build a playable 3D flight simulator around an original fictional
+sixth-generation fighter jet. Invent the entire aircraft and its identity.
+Choose its silhouette, wing planform, fuselage, intakes, propulsion layout,
+control surfaces, cockpit and finish yourself. Model all geometry and scenery
+procedurally. Use coherent proportions, believable materials and fine details
+that hold up in both exterior and cockpit views.
+
+## Aircraft and cockpit
+
+- Start with a clear exterior view of the aircraft on a runway, ready to fly.
+  Allow switching between a chase camera and a seated first-person cockpit
+  without interrupting flight. The cockpit has a modeled canopy, controls and
+  instruments, with a HUD driven by the simulator's actual state: airspeed,
+  altitude, heading, attitude, vertical speed, throttle and gear status.
+- Animate control surfaces as the player commands pitch, roll and yaw. Animate
+  gear doors, struts and wheels through extension, retraction and touchdown.
+  Tie other effects such as exhaust glow to the aircraft's current state.
+- Provide a runway with readable markings, terrain and a visible horizon.
+  Use lighting, shadows and atmospheric depth to communicate scale and speed.
+
+## Flight simulation
+
+- The player controls throttle, pitch, roll, yaw, gear and brakes. Support
+  keyboard and touch, show the bindings in the page, and offer pause and reset.
+  A complete flight must support taxi, takeoff, maneuvering, approach and
+  landing. Include an optional airborne start for quick evaluation.
+- Integrate aircraft position, velocity, attitude and angular motion with a
+  fixed simulation timestep. Use coherent units and derive flight from lift,
+  drag, thrust and gravity. Use air-relative velocity and angle of attack to
+  vary aerodynamic forces. Model stall and recovery, speed-dependent control
+  authority, engine response and sustained energy loss through tight turns.
+- The aircraft should accelerate during the takeoff roll and lift off only
+  when it has enough airspeed and rotates. Banking should tilt the lift vector
+  and turn the aircraft. A hard touchdown should have a different outcome from
+  a stabilized touchdown, with wheel contact, braking and friction on the runway.
+
+## Fictional aerial training
+
+- Include a repeatable air-to-air exercise against uncrewed virtual drones in
+  an invented range. Invent two distinct, non-destructive tagging tools with
+  different game rules, readable feedback and visible animations. Use
+  abstract game mechanics for tags, cooldowns and scoring. Keep the aircraft,
+  flight dynamics and audiovisual presentation believable. Use fictional
+  effects and game rules for all engagements.
+- Make the drones move, show the exercise objective and progress in the
+  cockpit, and allow restarting the exercise. Free flight should also be
+  available for testing takeoff, stall recovery and landing.
+
+Use a WebGL canvas. The only optional external dependency is Three.js from
+https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js (or its
+examples/jsm/ modules from the same package and version). Keep all assets and
+other code in the HTML. Make the initial runway scene render without any
+interaction so it appears in the benchmark preview.
+''';
 
 const _weaponSkin = r'''
 # WEAPON SKIN BENCHMARK — CS2 AWP

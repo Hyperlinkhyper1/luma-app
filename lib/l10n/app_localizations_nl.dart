@@ -9,6 +9,59 @@ class LNl extends L {
   LNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get spotifyHistoryImport => 'Spotify-geschiedenis importeren';
+
+  @override
+  String get spotifyHistoryReplace => 'Import vervangen';
+
+  @override
+  String get spotifyHistoryRemove => 'Import verwijderen';
+
+  @override
+  String get spotifyHistoryLocal => 'Geïmporteerde geschiedenis';
+
+  @override
+  String get spotifyHistoryPrivacy =>
+      'Je luistergeschiedenis blijft op dit apparaat.';
+
+  @override
+  String get spotifyHistoryConnectedStats => 'Gekoppelde statistieken';
+
+  @override
+  String get spotifyHistoryAll => 'Alle geïmporteerde geschiedenis';
+
+  @override
+  String get spotifyHistoryMinutes => 'Luistertijd voor muziek';
+
+  @override
+  String get spotifyHistoryPlays => 'Afgespeelde nummers';
+
+  @override
+  String spotifyHistoryDates(String first, String last) {
+    return '$first tot $last';
+  }
+
+  @override
+  String get spotifyHistoryRanking =>
+      'Gerangschikt op luistertijd. Periodes eindigen bij de meest recente geïmporteerde afspeelbeurt.';
+
+  @override
+  String get spotifyHistoryInvalid =>
+      'Kies een Spotify-geschiedenisbestand (ZIP of JSON) dat afgespeelde nummers bevat en binnen de importlimiet van 128 MB valt.';
+
+  @override
+  String get spotifyHistoryImportFailed =>
+      'Kan de Spotify-geschiedenis niet importeren.';
+
+  @override
+  String get spotifyHistoryRemoveFailed =>
+      'Kan de geïmporteerde Spotify-geschiedenis niet verwijderen.';
+
+  @override
+  String get spotifyHistoryReadFailed =>
+      'Kan de opgeslagen Spotify-geschiedenis niet lezen.';
+
+  @override
   String get settingsUsage => 'Gebruik';
 
   @override
@@ -2468,6 +2521,46 @@ class LNl extends L {
   @override
   String get assistantUsageHeadlineOut =>
       'Je hebt een limiet bereikt. Die komt vanzelf weer vrij.';
+
+  @override
+  String get assistantUsageBreakdown => 'Gebruiksdetails';
+
+  @override
+  String assistantUsagePercentRemaining(int percent) {
+    return 'Nog $percent%';
+  }
+
+  @override
+  String assistantUsageAmountRemaining(String amount) {
+    return 'Nog $amount';
+  }
+
+  @override
+  String assistantUsageUnitsOf(String used, String limit) {
+    return '$used van $limit gebruikseenheden verbruikt';
+  }
+
+  @override
+  String assistantUsageClearsAt(String time) {
+    return 'Volledig beschikbaar $time';
+  }
+
+  @override
+  String get assistantUsageSharedAllowance =>
+      'Alle Luma AI-modi delen dit tegoed. Tegoed komt geleidelijk vrij zodra aanvragen buiten het tijdvenster vallen.';
+
+  @override
+  String get assistantUsageModeRates => 'Verbruik per modus';
+
+  @override
+  String assistantUsageModeRate(String multiplier) {
+    return '$multiplier× verbruik';
+  }
+
+  @override
+  String assistantUsageReviewExchange(int percent) {
+    return 'Zodra de inbegrepen controles op zijn, kost elke extra controle $percent% van het wekelijkse Luma AI-tegoed.';
+  }
 
   @override
   String get assistantUsageLumaAi => 'Luma AI';
@@ -15137,39 +15230,74 @@ class LNl extends L {
 
   @override
   String get aiTestBugFixingBlurb =>
-      'Herstel de afrekenlogica op basis van een bugmelding.';
+      'Vind de bugs in zes functies en voorspel wat de verbeterde code teruggeeft.';
 
   @override
   String get aiTestDataAnalysisTitle => 'Gegevensanalyse';
 
   @override
   String get aiTestDataAnalysisBlurb =>
-      'Schoon verkoopgegevens op en bereken maandtotalen.';
+      'Schoon een rommelige export in twee valuta op en beantwoord 18 exacte vragen.';
 
   @override
   String get aiTestDocumentUnderstandingTitle => 'Documentbegrip';
 
   @override
   String get aiTestDocumentUnderstandingBlurb =>
-      'Beantwoord vragen met een fictieve uitleenhandleiding.';
+      'Pas een ingewikkeld uitleenreglement toe op 11 lastige gevallen.';
 
   @override
   String get aiTestPlanningOptimizationTitle => 'Planning en optimalisatie';
 
   @override
   String get aiTestPlanningOptimizationBlurb =>
-      'Plan leveringen binnen tijdvensters en voertuiglimieten.';
+      'Los vijf route-, plannings- en selectieproblemen optimaal op.';
 
   @override
   String get aiTestSecurityReviewTitle => 'Beveiligingscontrole';
 
   @override
   String get aiTestSecurityReviewBlurb =>
-      'Vind en verklaar beveiligingsproblemen in een fictieve app.';
+      'Scheid echte lekken van onschuldige lookalikes in 33 codefragmenten.';
 
   @override
   String get aiTestNoResultsYet =>
       'Er zijn nog geen benchmarkresultaten toegevoegd aan deze test.';
+
+  @override
+  String get aiTestScoreChartTitle => 'Score per model';
+
+  @override
+  String aiTestScoreChartSubtitle(int total) {
+    return 'Aandeel van de $total controles dat elk model goed had. Kies een balk om het rapport te openen.';
+  }
+
+  @override
+  String get aiTestScoreChartEmpty =>
+      'Nog geen model heeft een resultaat op de huidige takenset.';
+
+  @override
+  String aiTestScoreChecks(int passed, int total) {
+    return '$passed van $total controles';
+  }
+
+  @override
+  String aiTestScoreOlderSet(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count oudere resultaten beantwoordden een eerdere, veel makkelijkere takenset en staan niet in de grafiek.',
+      one:
+          '1 ouder resultaat beantwoordde een eerdere, veel makkelijkere takenset en staat niet in de grafiek.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String aiTestScorePercent(int value) {
+    return '$value%';
+  }
 
   @override
   String get aiTestLegoSceneTitle => 'LEGO-scènetest';
@@ -15177,6 +15305,21 @@ class LNl extends L {
   @override
   String get aiTestLegoSceneBlurb =>
       'Een enorm diorama van bouwstenen naar eigen keuze van het model, met werkende mechanismen en minifiguren die hun dag doorbrengen.';
+
+  @override
+  String get aiTestFighterJetTitle =>
+      'Gevechtsvliegtuig van de zesde generatie';
+
+  @override
+  String get aiTestFighterJetBlurb =>
+      'Vlieg in het originele gevechtsvliegtuig van het model, met een geanimeerde cockpit, realistische vliegfysica en fictieve luchtoefeningen.';
+
+  @override
+  String get aiTestWeatherSimTitle => 'Weersimulatie';
+
+  @override
+  String get aiTestWeatherSimBlurb =>
+      'Ontdek hoe supercellen, tornado’s, tropische cyclonen, winterstormen en rustig weer zich ontwikkelen in een interactief 3D-landschap.';
 
   @override
   String get aiTestButterflyKnifeTitle => 'Vlindermestest';
