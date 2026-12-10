@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:luma_sync_server/agent_jobs.dart';
 import 'package:luma_sync_server/ai_benchmark_store.dart';
 import 'package:luma_sync_server/ai_mode_routing.dart';
 import 'package:luma_sync_server/api.dart';
@@ -184,6 +185,29 @@ void main() {
       expect(k('gemma-3-4b'), isNot(k('Gemma 3.4B')));
       expect(k('Qwen3 235B A22B 2507'), isNot(k('Qwen3 235B A22B')));
       expect(k('Opus 5.5 / Ultra'), isNot(k('Ultra')));
+    });
+
+    test('tested key counts an agent run as its model', () {
+      String k(String n) => benchmarkTestedKey('pagoda', n);
+      expect(k('mimo-v2.6-flash-free (OpenCode) (Xhigh)'),
+          k('Xiaomi: MiMo-V2.6-Flash (Xhigh)'));
+      expect(k('DeepSeek V4.1 Flash (Freebuff)'),
+          k('deepseek-v4.1-flash-free (OpenCode)'));
+      expect(k('mimo-v2.6-flash-free (OpenCode) (Low)'),
+          isNot(k('MiMo-V2.6-Flash (Xhigh)')));
+      expect(k('Default (Kimi CLI)'), isNot(k('Default (Cline)')));
+      expect(k('Default (Kimi CLI) (Low)'), isNot(k('Default (Cline) (Low)')));
+      for (final name in kAgentHarnessNames.values) {
+        expect(k('glm-4.5 ($name)'), k('GLM 4.5'));
+      }
+    });
+
+    test('the dashboard strips every harness name too', () {
+      final script =
+          File('lib/api_benchmark_generate.dart').readAsStringSync();
+      final names =
+          kAgentHarnessNames.values.map((n) => n.toLowerCase()).join('|');
+      expect(script, contains('MODEL_KEY_HARNESS = /\\((?:$names)\\)/g'));
     });
 
     test('model key matches OpenRouter ids to hosted ids', () {

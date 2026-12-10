@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'agent_jobs.dart';
 import 'ai_mode_routing.dart';
 import 'ai_usage_store.dart';
 import 'azure_foundry_models.dart';
@@ -358,11 +359,16 @@ final _testedKeyGaps = RegExp(r'[^\p{L}\p{N}.]+', unicode: true);
 /// effort in the name. Dropped: the company prefix, the publisher path of
 /// an id, release dates, `4-5` written for `4.5`, and the words hosts add
 /// to the same weights (`instruct`, `it`, `fp8`, `fast`, `versatile`,
-/// `:free`, `-cloud`, …). The dashboard's `modelKey` keeps the same rules.
+/// `:free`, `-cloud`, …). An agent run's harness (`mimo-v2.6-flash-free
+/// (OpenCode)`) goes too, so it is the same model as its API run; only a
+/// name with no model in it (`Default (Kimi CLI)`) keeps it. The
+/// dashboard's `modelKey` keeps the same rules.
 String benchmarkModelKey(String nameOrId) {
   var s = nameOrId.toLowerCase().trim();
   final colon = s.indexOf(': ');
   if (colon > 0 && colon < 30) s = s.substring(colon + 2);
+  final plain = s.replaceAll(_modelKeyHarness, ' ').trim();
+  if (!_modelKeyNoModel.hasMatch(plain)) s = plain;
   if (!s.contains(RegExp(r'\s'))) s = s.substring(s.lastIndexOf('/') + 1);
   s = s
       .replaceAll(_modelKeyDate, ' ')
@@ -373,6 +379,9 @@ String benchmarkModelKey(String nameOrId) {
       .join(' ');
 }
 
+final _modelKeyHarness = RegExp(
+    '\\((?:${kAgentHarnessNames.values.map((n) => n.toLowerCase()).join('|')})\\)');
+final _modelKeyNoModel = RegExp(r'^(?:default|free|auto)?\s*(?:\(|$)');
 final _modelKeyDate =
     RegExp(r'(?<![\d.])(?:20\d\d-?[01]\d-?[0-3]\d|[01]\d-20\d\d)(?![\d.])');
 final _modelKeyDashVersion = RegExp(r'(?<![\d.])(\d{1,2})-(\d)(?![\w.])');

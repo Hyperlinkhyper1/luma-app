@@ -3151,10 +3151,14 @@ const _bgScript = r'''
   // Z.ai) counts as tested. Keep the two in step.
   const MODEL_KEY_NOISE = new Set(['instruct', 'it', 'hf', 'fp8', 'fp16', 'bf16', 'int4', 'int8', 'awq',
     'gguf', 'fast', 'lora', 'versatile', 'cloud', 'free', 'batch', 'latest']);
+  const MODEL_KEY_HARNESS = /\((?:opencode|kilo|cline|gemini cli|qwen code|kimi cli|freebuff)\)/g;
   function modelKey(name) {
     let s = String(name || '').toLowerCase().trim();
     const colon = s.indexOf(': ');
     if (colon > 0 && colon < 30) s = s.slice(colon + 2);
+    // An agent run counts as its model, unless the harness is all it names.
+    const plain = s.replace(MODEL_KEY_HARNESS, ' ').trim();
+    if (!/^(?:default|free|auto)?\s*(?:\(|$)/.test(plain)) s = plain;
     if (!/\s/.test(s)) s = s.slice(s.lastIndexOf('/') + 1);
     s = s.replace(/(?<![\d.])(?:20\d\d-?[01]\d-?[0-3]\d|[01]\d-20\d\d)(?![\d.])/g, ' ')
       .replace(/(?<![\d.])(\d{1,2})-(\d)(?![\w.])/g, '$1.$2');
