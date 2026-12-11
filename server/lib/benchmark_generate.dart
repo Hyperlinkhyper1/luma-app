@@ -681,9 +681,9 @@ BenchmarkGenerationResult benchmarkGenerationResult({
       );
     }
   }
-  if (kind == 'weapon_skin') {
+  if (kWeaponSkinGuns[kind] case final gun?) {
     try {
-      parseWeaponSkinRecipe(utf8.encode(page));
+      parseWeaponSkinRecipe(utf8.encode(page), gun: gun);
     } on ArgumentError catch (e) {
       return (
         status: 'INVALID_OUTPUT',

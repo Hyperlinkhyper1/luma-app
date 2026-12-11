@@ -14411,10 +14411,28 @@ class LZh extends L {
   String get aiTestCruisePortTitle => '邮轮港口测试';
 
   @override
-  String get aiTestWeaponSkinTitle => '武器皮肤';
+  String get aiTestWeaponSkinTitle => '武器皮肤：AWP';
 
   @override
   String get aiTestWeaponSkinBlurb => '为统一的 AWP 模型设计的原创皮肤。';
+
+  @override
+  String get aiTestDeagleSkinTitle => '武器皮肤：沙漠之鹰';
+
+  @override
+  String get aiTestDeagleSkinBlurb => '为沙漠之鹰设计的原创皮肤，可选择修改模型。';
+
+  @override
+  String get aiTestM4a1sSkinTitle => '武器皮肤：M4A1-S';
+
+  @override
+  String get aiTestM4a1sSkinBlurb => '为 M4A1-S 设计的原创皮肤，可选择修改模型。';
+
+  @override
+  String get aiTestXm1014SkinTitle => '武器皮肤：XM1014';
+
+  @override
+  String get aiTestXm1014SkinBlurb => '为 XM1014 霰弹枪设计的原创皮肤，可选择修改模型。';
 
   @override
   String get aiTestMotherboardPcbTitle => '主板 PCB 测试';

@@ -24,6 +24,9 @@ so a reply to it can be uploaded to the same test.
 | Cruise Port | `cruise_port` | [cruise_port.md](cruise_port.md) |
 | Butterfly Knife | `butterfly_knife` | [butterfly_knife.md](butterfly_knife.md) |
 | Weapon Skin | `weapon_skin` | [weapon_skin.md](weapon_skin.md) |
+| Desert Eagle Skin | `deagle_skin` | [deagle_skin.md](deagle_skin.md) |
+| M4A1-S Skin | `m4a1s_skin` | [m4a1s_skin.md](m4a1s_skin.md) |
+| XM1014 Skin | `xm1014_skin` | [xm1014_skin.md](xm1014_skin.md) |
 | Motherboard PCB | `motherboard_pcb` | [motherboard_pcb.md](motherboard_pcb.md) |
 | LEGO Scene | `lego_scene` | [lego_scene.md](lego_scene.md) |
 | Sixth-Generation Fighter Jet | `fighter_jet` | [fighter_jet.md](fighter_jet.md) |

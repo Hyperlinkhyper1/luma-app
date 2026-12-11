@@ -27,15 +27,17 @@ import 'arena_votes.dart';
 /// asset, the two sources [BenchmarkWebview] can open.
 @immutable
 class ArenaScene {
-  const ArenaScene.file(String this.path, {this.useWorkshopAwp = false})
+  const ArenaScene.file(String this.path, {this.workshopGun})
     : assetPath = null;
   const ArenaScene.asset(String this.assetPath)
     : path = null,
-      useWorkshopAwp = false;
+      workshopGun = null;
 
   final String? path;
   final String? assetPath;
-  final bool useWorkshopAwp;
+
+  /// The Weapon Skin test kind whose Workshop gun the scene is shown on.
+  final String? workshopGun;
 }
 
 typedef ArenaSceneLoader = Future<ArenaScene> Function(AiBenchmark benchmark);
@@ -1292,7 +1294,7 @@ class _ArenaSideState extends State<_ArenaSide> {
                         key: ValueKey(scene.path ?? scene.assetPath),
                         path: scene.path,
                         assetPath: scene.assetPath,
-                        useWorkshopAwp: scene.useWorkshopAwp,
+                        workshopGun: scene.workshopGun,
                         hideOverlays: true,
                         onKey: widget.onKey,
                         onLoaded: () {

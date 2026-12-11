@@ -479,7 +479,13 @@ void main() {
         () async {
       final token = await seedApprovedUser();
       final assets = await Directory('${seed.path}/weapon_skin').create();
-      for (final name in ['viewer.html', 'awp.glb', 'workshop_awp.js']) {
+      await Directory('${assets.path}/weapons').create();
+      for (final name in [
+        'viewer.html',
+        'awp.glb',
+        'workshop_mesh.js',
+        'weapons/awp.js',
+      ]) {
         await File('benchmarks/weapon_skin/$name').copy('${assets.path}/$name');
       }
       const id = 'weapon_skin_archived';

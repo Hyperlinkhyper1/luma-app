@@ -605,10 +605,12 @@ async function shootSvgScene(page) {
 const SCORED_TASK_KINDS = new Set(['bug_fixing', 'data_analysis', 'document_understanding', 'planning_optimization', 'security_review']);
 const DOCUMENT_KINDS = new Set(['excel_workbook', 'powerpoint_deck', 'word_document']);
 const SCENE_KINDS = [...DOCUMENT_KINDS, 'engine', 'pc', 'cathedral', 'keyboard', 'cruise_ship', 'server_rack', ...SCORED_TASK_KINDS,
-  'sports_car', 'train_world', 'world_timeline', 'fluid_sim', 'galaxy', 'cruise_port', 'website_landing_page', 'butterfly_knife', 'weapon_skin', 'motherboard_pcb', 'lego_scene', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'asset_threejs', 'asset_blender'];
+  'sports_car', 'train_world', 'world_timeline', 'fluid_sim', 'galaxy', 'cruise_port', 'website_landing_page', 'butterfly_knife', 'weapon_skin', 'deagle_skin', 'm4a1s_skin', 'xm1014_skin', 'motherboard_pcb', 'lego_scene', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'asset_threejs', 'asset_blender'];
 // Kinds stored as a .glb rather than a page.
 const GLB_KINDS = new Set(['cathedral', 'asset_blender']);
-const CANVAS_SCENE_KINDS = new Set(['sports_car', 'train_world', 'fluid_sim', 'galaxy', 'cruise_port', 'butterfly_knife', 'weapon_skin', 'motherboard_pcb', 'lego_scene', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'asset_threejs']);
+const CANVAS_SCENE_KINDS = new Set(['sports_car', 'train_world', 'fluid_sim', 'galaxy', 'cruise_port', 'butterfly_knife', 'weapon_skin', 'deagle_skin', 'm4a1s_skin', 'xm1014_skin', 'motherboard_pcb', 'lego_scene', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'asset_threejs']);
+
+const WEAPON_SKIN_KINDS = new Set(['weapon_skin', 'deagle_skin', 'm4a1s_skin', 'xm1014_skin']);
 
 async function shootWeaponSkin(page) {
   step(0.25, 'applying the skin');
@@ -625,7 +627,7 @@ async function shootWeaponSkin(page) {
     throw new BadSceneError(await page.$eval('#status', (status) => status.textContent));
   }
   const mesh = await page.evaluate(() => document.documentElement.dataset.awpMesh);
-  note(mesh === 'cs2' ? 'mesh: CS2 Workshop AWP' : 'mesh: stand-in AWP (Workshop AWP unavailable)');
+  note(mesh === 'cs2' ? 'mesh: CS2 Workshop gun' : 'mesh: stand-in AWP (Workshop AWP unavailable)');
   await hideOverlays(page);
 }
 
@@ -1214,7 +1216,7 @@ async function main() {
       // they get just the camera hook.
       if (kind !== 'pagoda' && maxFps > 0) await page.evaluateOnNewDocument(capFrameRate, maxFps);
       if (!GLB_KINDS.has(kind)) await page.evaluateOnNewDocument(relaxWebGl);
-      if (kind === 'weapon_skin') {
+      if (WEAPON_SKIN_KINDS.has(kind)) {
         await page.evaluateOnNewDocument(() => { window.__lumaWeaponSkinBanner = true; });
       }
       if (kind === 'pagoda') await page.evaluateOnNewDocument(installShotControl);
@@ -1249,7 +1251,7 @@ async function main() {
         else if (kind === 'website_landing_page') await shootWebsiteLandingPage(page);
         else if (DOCUMENT_KINDS.has(kind)) await shootDocument(page);
         else if (SCORED_TASK_KINDS.has(kind)) await page.waitForSelector('main h2');
-        else if (kind === 'weapon_skin') await shootWeaponSkin(page);
+        else if (WEAPON_SKIN_KINDS.has(kind)) await shootWeaponSkin(page);
         else if (CANVAS_SCENE_KINDS.has(kind)) await shootCanvasScene(page);
         else await shootPc(page);
         if (framing) note(`framing: ${(await applyFraming(page, framing)).camera}`);

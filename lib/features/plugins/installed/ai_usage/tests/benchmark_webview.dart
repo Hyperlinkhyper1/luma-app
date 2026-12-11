@@ -100,7 +100,7 @@ class BenchmarkWebview extends StatefulWidget {
     this.path,
     this.assetPath,
     this.html,
-    this.useWorkshopAwp = false,
+    this.workshopGun,
     this.onLoaded,
     this.onMessage,
     this.onKey,
@@ -116,7 +116,9 @@ class BenchmarkWebview extends StatefulWidget {
   final String? path;
   final String? assetPath;
   final String? html;
-  final bool useWorkshopAwp;
+
+  /// A Weapon Skin test kind: its Workshop gun is fetched and embedded.
+  final String? workshopGun;
   final VoidCallback? onLoaded;
   final ValueChanged<dynamic>? onMessage;
 
@@ -243,7 +245,7 @@ class _BenchmarkWebviewState extends State<BenchmarkWebview> {
     if (oldWidget.path != widget.path ||
         oldWidget.assetPath != widget.assetPath ||
         oldWidget.html != widget.html ||
-        oldWidget.useWorkshopAwp != widget.useWorkshopAwp) {
+        oldWidget.workshopGun != widget.workshopGun) {
       _loadedFallback?.cancel();
       unawaited(_messages?.cancel());
       _messages = null;
@@ -251,7 +253,7 @@ class _BenchmarkWebviewState extends State<BenchmarkWebview> {
       _failed = false;
       _error = null;
       if (oldWidget.path != widget.path ||
-          oldWidget.useWorkshopAwp != widget.useWorkshopAwp) {
+          oldWidget.workshopGun != widget.workshopGun) {
         _prepare();
       }
     }
@@ -264,7 +266,10 @@ class _BenchmarkWebviewState extends State<BenchmarkWebview> {
     if (path == null || !BenchmarkWebview.supported) return;
     sandboxedScene(
       path,
-      workshopAwp: widget.useWorkshopAwp ? loadWorkshopAwp : null,
+      workshopAwp: switch (widget.workshopGun) {
+        final kind? => () => loadWorkshopMesh(kind),
+        null => null,
+      },
     ).then(
       (copy) {
         if (mounted && generation == _preparing) {

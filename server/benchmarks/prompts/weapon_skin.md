@@ -38,6 +38,41 @@ STYLE RECIPE
   the cylinder. Y=128 faces the initial view, Y=64 is on top, and Y=0 and
   Y=256 meet on the far side.
 
+MESH EDITS (OPTIONAL)
+
+You may also change the gun's shape with an optional "mesh" object. Leave it
+out to paint Valve's mesh as it is. Edits are judged like the paint: they
+should look deliberate and well fitted, not stuck on.
+
+- Coordinates are the Workshop mesh's own units. +z points toward the
+  muzzle, +y up, and +x toward the gun's far side: the initial view looks at
+  the -x side, with the muzzle to the right.
+- The AWP spans x -2.78 to 1.67, y -1.55 to 8.94 and z -12.89 (butt) to
+  40.77 (muzzle). The bore runs along x 0, y 4.53; the scope's axis is
+  x 0, y 7 from z -0.21 to 13.75. The magazine hangs below z 4.9 to 8.2.
+- "zones" changes whole zones: { "<zone>": { "hidden": true } } removes one,
+  "scale": [x, y, z] (each 0.5 to 2) resizes it about its own center, and
+  "offset": [x, y, z] moves it. A zone keeps its paint when it is moved or
+  scaled.
+- "parts" adds up to 48 parts. Each has a "shape", a "position" [x, y, z]
+  for its center (on or near the gun), an optional "rotation" [x, y, z] in
+  degrees, and a "material": either a zone name, to share that zone's
+  finish and artwork, or its own properties ("color", "metalness",
+  "roughness", "clearcoat", "iridescence", "emissive",
+  "emissiveIntensity"). The shapes are:
+  "box" with "size" [x, y, z];
+  "cylinder" with "radius" (or "radiusTop" and "radiusBottom") and
+  "length", along z;
+  "sphere" with "radius";
+  "torus" with "radius" and "tube", a ring around the z axis;
+  "capsule" with "radius" and "length", along z;
+  "lathe" with "profile", 2 to 64 [radius, along] points turned around the
+  part's z axis (muzzle devices, bands, knobs);
+  "extrude" with "path" (SVG path data whose x runs along z and whose y is
+  up, both in mesh units around the part's position), "depth" (the
+  thickness along x) and an optional "bevel".
+  Sizes go up to the gun's length.
+
 OUTPUT FORMAT
 
 Reply with one complete HTML document beginning with <!DOCTYPE html> and

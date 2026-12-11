@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Weapon Skin · AWP</title>
+  <title>Weapon Skin · __LUMA_WEAPON_NAME__</title>
   <style>
     * { box-sizing: border-box; }
     html, body { width: 100%; height: 100%; }
@@ -58,21 +58,21 @@
   </script>
 </head>
 <body>
-  <canvas id="prop" aria-label="3D AWP skin preview"></canvas>
+  <canvas id="prop" aria-label="3D __LUMA_WEAPON_NAME__ skin preview"></canvas>
   <header hidden>
     <h1 id="skin-name"></h1>
     <p id="skin-description" hidden></p>
   </header>
   <nav aria-label="Preview controls" hidden>
-    <button id="change-workshop" type="button">Change AWP file</button>
+    <button id="change-workshop" type="button">Change __LUMA_WEAPON_NAME__ file</button>
     <button id="flip" type="button">Other side</button>
     <button id="reset" type="button">Reset view</button>
   </nav>
   <div id="workshop-setup" hidden>
-    <p id="workshop-hint" role="status">Select Valve’s Workshop OBJ to view this skin on the CS2 AWP.</p>
-    <button id="load-workshop" type="button">Load CS2 AWP</button>
+    <p id="workshop-hint" role="status">Select Valve’s Workshop OBJ to view this skin on the CS2 __LUMA_WEAPON_NAME__.</p>
+    <button id="load-workshop" type="button">Load CS2 __LUMA_WEAPON_NAME__</button>
   </div>
-  <input type="file" id="workshop-file" aria-label="Valve Workshop AWP OBJ" accept=".obj" hidden>
+  <input type="file" id="workshop-file" aria-label="Valve Workshop __LUMA_WEAPON_NAME__ OBJ" accept=".obj" hidden>
   <p id="status" role="status">Loading skin…</p>
   <script type="application/json" id="weapon-skin">__LUMA_WEAPON_SKIN_JSON__</script>
   <script type="application/octet-stream" id="awp-model">__LUMA_AWP_GLB__</script>
@@ -123,7 +123,7 @@ __LUMA_WORKSHOP_AWP_JS__
       });
       const art = useWorkshopArt ? finish.workshopArt ?? finish.art : finish.art;
       if (art) {
-        const wraps = original.name === 'scope' || original.name === 'barrel';
+        const wraps = workshopWeapon.zones[original.name]?.axisHeight !== undefined;
         try {
           material.map = await artTexture(art, '#' + material.color.getHexString(), wraps);
         } catch {
@@ -138,26 +138,40 @@ __LUMA_WORKSHOP_AWP_JS__
     async function showSkin() {
       const recipe = JSON.parse(document.getElementById('weapon-skin').textContent);
       const forBanner = window.__lumaWeaponSkinBanner === true;
-      const glb = Uint8Array.from(atob(document.getElementById('awp-model').textContent),
-        (character) => character.charCodeAt(0));
-      const { scene: prop } = await new GLTFLoader().parseAsync(glb.buffer, '');
+      // Only the AWP has a bundled stand-in mesh, for banners made while
+      // Valve's file is unreachable. Other guns name their default finishes.
+      const standIn = document.getElementById('awp-model').textContent.trim();
+      let prop = null;
       const defaults = new Map();
-      prop.traverse((object) => {
-        if (object.isMesh) defaults.set(object.material.name, object.material);
-      });
+      if (standIn) {
+        const glb = Uint8Array.from(atob(standIn), (character) => character.charCodeAt(0));
+        ({ scene: prop } = await new GLTFLoader().parseAsync(glb.buffer, ''));
+        prop.traverse((object) => {
+          if (object.isMesh) defaults.set(object.material.name, object.material);
+        });
+      } else {
+        for (const [zone, finish] of Object.entries(workshopWeapon.defaults)) {
+          const material = new THREE.MeshStandardMaterial(finish);
+          material.name = zone;
+          defaults.set(zone, material);
+        }
+      }
+      const finishMaterial = (finish) => styledMaterial(defaults.get('trim'), finish, false);
+      const buildModel = (file, materials) =>
+        workshopModel(file, materials, recipe.mesh, finishMaterial);
       const skinMaterials = async (useWorkshopArt) => new Map(await Promise.all(
         [...defaults].map(async ([name, material]) => [
           name,
           Object.hasOwn(recipe.materials, name) ?
             await styledMaterial(material, recipe.materials[name], useWorkshopArt) : material,
         ])));
-      const dressProp = (byName) => prop.traverse((object) => {
+      const dressProp = (byName) => prop?.traverse((object) => {
         if (object.isMesh) object.material = byName.get(object.material.name);
       });
 
-      // The banner renderer embeds Valve's AWP when the server could fetch
+      // The banner renderer embeds Valve's mesh when the server could fetch
       // it, so the banner shows the same mesh and artwork as the app. Without
-      // it the bundled stand-in mesh carries the recipe's generic artwork.
+      // it the AWP's bundled stand-in carries the recipe's generic artwork.
       let bannerModel = null;
       let materials;
       if (forBanner) {
@@ -165,10 +179,13 @@ __LUMA_WORKSHOP_AWP_JS__
         if (embedded) {
           try {
             materials = await skinMaterials(true);
-            bannerModel = await workshopAwp(embedded, materials);
+            bannerModel = await buildModel(embedded, materials);
           } catch (error) {
-            console.warn('Workshop AWP unusable for the banner: ' + error.message);
+            console.warn('Workshop mesh unusable for the banner: ' + error.message);
           }
+        }
+        if (!bannerModel && !prop) {
+          throw new Error('Valve’s Workshop ' + workshopWeapon.name + ' is unavailable.');
         }
         if (!bannerModel) materials = await skinMaterials(false);
       } else {
@@ -268,8 +285,8 @@ __LUMA_WORKSHOP_AWP_JS__
         loadButton.disabled = true;
         changeButton.disabled = true;
         try {
-          const model = await workshopAwp(file, materials);
-          if (displayed) displayed.geometry.dispose();
+          const model = await buildModel(file, materials);
+          if (displayed) displayed.traverse((object) => object.geometry?.dispose());
           showModel(model, 'cs2');
           document.querySelector('nav').hidden = false;
           workshopSetup.hidden = true;

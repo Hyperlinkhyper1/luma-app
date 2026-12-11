@@ -653,13 +653,19 @@ extension BenchmarkGenerateApi on Api {
     final configured = config.benchmarkAiUpstreams;
     final pageSizes = <String, List<int>>{};
     final tested = <String>{};
-    final skinOverhead = await aiBenchmarks.weaponSkinSceneOverhead();
+    final skinOverheads = {
+      for (final kind in kWeaponSkinGuns.keys)
+        kind: await aiBenchmarks.weaponSkinSceneOverhead(kind),
+    };
     for (final entry in await aiBenchmarks.list()) {
       tested.add(benchmarkTestedKey(entry.kind, entry.model));
       // The stored page is mostly pictures, not what the model wrote.
       if (documentBenchmarks.containsKey(entry.kind)) continue;
-      final size = entry.kind == 'weapon_skin'
-          ? (skinOverhead == null ? 0 : entry.sizeBytes - skinOverhead)
+      final size = kWeaponSkinGuns.containsKey(entry.kind)
+          ? switch (skinOverheads[entry.kind]) {
+              final overhead? => entry.sizeBytes - overhead,
+              null => 0,
+            }
           : entry.sizeBytes;
       (pageSizes[entry.kind] ??= []).add(size);
     }

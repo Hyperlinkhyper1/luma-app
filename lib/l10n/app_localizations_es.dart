@@ -15394,11 +15394,32 @@ class LEs extends L {
   String get aiTestCruisePortTitle => 'Prueba de puerto de cruceros';
 
   @override
-  String get aiTestWeaponSkinTitle => 'Diseño de arma';
+  String get aiTestWeaponSkinTitle => 'Diseño de arma: AWP';
 
   @override
   String get aiTestWeaponSkinBlurb =>
       'Un acabado original para el modelo AWP común a todos los participantes.';
+
+  @override
+  String get aiTestDeagleSkinTitle => 'Diseño de arma: Desert Eagle';
+
+  @override
+  String get aiTestDeagleSkinBlurb =>
+      'Un acabado original para la Desert Eagle, con cambios opcionales en el modelo.';
+
+  @override
+  String get aiTestM4a1sSkinTitle => 'Diseño de arma: M4A1-S';
+
+  @override
+  String get aiTestM4a1sSkinBlurb =>
+      'Un acabado original para el M4A1-S, con cambios opcionales en el modelo.';
+
+  @override
+  String get aiTestXm1014SkinTitle => 'Diseño de arma: XM1014';
+
+  @override
+  String get aiTestXm1014SkinBlurb =>
+      'Un acabado original para la escopeta XM1014, con cambios opcionales en el modelo.';
 
   @override
   String get aiTestMotherboardPcbTitle => 'Prueba de PCB de placa base';

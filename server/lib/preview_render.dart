@@ -211,10 +211,12 @@ class PreviewRenderService {
     Future<ProcessResult> Function(String exe, List<String> args)? runProcess,
     Future<Process> Function(String exe, List<String> args)? startProcess,
     Future<bool> Function(String path)? fileExists,
-    WorkshopAwp? workshopAwp,
-  })  : _workshopAwp = workshopAwp ??
-            WorkshopAwp('$dataDir${Platform.pathSeparator}cache'
-                '${Platform.pathSeparator}weapon_skin'),
+    WorkshopMesh Function(WeaponSkinGun gun)? workshopMesh,
+  })  : _workshopMesh = workshopMesh ??
+            ((gun) => WorkshopMesh(
+                '$dataDir${Platform.pathSeparator}cache'
+                '${Platform.pathSeparator}weapon_skin',
+                gun)),
         _environment = environment ?? Platform.environment,
         _runProcess = runProcess ??
             ((exe, args) => Process.run(exe, args,
@@ -246,7 +248,11 @@ class PreviewRenderService {
   final Future<Process> Function(String exe, List<String> args) _startProcess;
   final Future<bool> Function(String path) _fileExists;
   final bool? _enabledOverride;
-  final WorkshopAwp _workshopAwp;
+  final WorkshopMesh Function(WeaponSkinGun gun) _workshopMesh;
+  final _workshopMeshes = <String, WorkshopMesh>{};
+
+  WorkshopMesh _meshFor(WeaponSkinGun gun) =>
+      _workshopMeshes[gun.kind] ??= _workshopMesh(gun);
 
   static Map<String, String> childEnvironment(Map<String, String> source) => {
         for (final name in const [
@@ -444,7 +450,7 @@ class PreviewRenderService {
         runProcess: _runProcess,
         startProcess: _startProcess,
         fileExists: _fileExists,
-        workshopAwp: _workshopAwp,
+        workshopMesh: _meshFor,
         enabled: false,
       );
       final problem =
@@ -613,14 +619,16 @@ class PreviewRenderService {
   }
 
   /// The page the renderer shoots for [id]. Weapon Skin pages get Valve's
-  /// AWP embedded, so the banner shows the mesh and artwork the app shows;
-  /// when it cannot be fetched they fall back to the bundled stand-in.
+  /// mesh for their gun embedded, so the banner shows the mesh and artwork
+  /// the app shows; when it cannot be fetched the AWP falls back to its
+  /// bundled stand-in and the other guns fail that one banner.
   Future<List<int>> _bannerScene(String id, List<int> bytes) async {
-    if (!id.startsWith('weapon_skin_')) return bytes;
+    final gun = weaponSkinGunForId(id);
+    if (gun == null) return bytes;
     try {
-      return embedWorkshopAwp(bytes, await _workshopAwp.gzipped());
+      return embedWorkshopAwp(bytes, await _meshFor(gun).gzipped());
     } catch (e) {
-      stdout.writeln('[luma] preview-render: $id uses the stand-in AWP: $e');
+      stdout.writeln('[luma] preview-render: $id has no Workshop ${gun.name}: $e');
       return bytes;
     }
   }
@@ -631,7 +639,7 @@ class PreviewRenderService {
   /// the renderer checks first. Null when no Weapon Skin is in [ids].
   Future<String?> _stageBannerScenes(
       AiBenchmarkStore store, List<String> ids) async {
-    final skins = ids.where((id) => id.startsWith('weapon_skin_')).toList();
+    final skins = ids.where((id) => weaponSkinGunForId(id) != null).toList();
     if (skins.isEmpty) return null;
     final dir = Directory('$dataDir${Platform.pathSeparator}banner_scenes');
     if (await dir.exists()) await dir.delete(recursive: true);

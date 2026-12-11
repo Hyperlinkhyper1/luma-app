@@ -15442,11 +15442,32 @@ class LFr extends L {
   String get aiTestCruisePortTitle => 'Test du port de croisière';
 
   @override
-  String get aiTestWeaponSkinTitle => 'Skin d’arme';
+  String get aiTestWeaponSkinTitle => 'Skin d’arme : AWP';
 
   @override
   String get aiTestWeaponSkinBlurb =>
       'Un habillage original pour le modèle AWP commun à tous les participants.';
+
+  @override
+  String get aiTestDeagleSkinTitle => 'Skin d’arme : Desert Eagle';
+
+  @override
+  String get aiTestDeagleSkinBlurb =>
+      'Un habillage original pour le Desert Eagle, avec des retouches facultatives du modèle.';
+
+  @override
+  String get aiTestM4a1sSkinTitle => 'Skin d’arme : M4A1-S';
+
+  @override
+  String get aiTestM4a1sSkinBlurb =>
+      'Un habillage original pour le M4A1-S, avec des retouches facultatives du modèle.';
+
+  @override
+  String get aiTestXm1014SkinTitle => 'Skin d’arme : XM1014';
+
+  @override
+  String get aiTestXm1014SkinBlurb =>
+      'Un habillage original pour le fusil à pompe XM1014, avec des retouches facultatives du modèle.';
 
   @override
   String get aiTestMotherboardPcbTitle => 'Test de carte mère (PCB)';

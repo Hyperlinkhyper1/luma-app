@@ -24867,7 +24867,7 @@ abstract class L {
   /// No description provided for @aiTestWeaponSkinTitle.
   ///
   /// In en, this message translates to:
-  /// **'Weapon Skin'**
+  /// **'Weapon Skin: AWP'**
   String get aiTestWeaponSkinTitle;
 
   /// No description provided for @aiTestWeaponSkinBlurb.
@@ -24875,6 +24875,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'An original cosmetic skin designed for the shared AWP model.'**
   String get aiTestWeaponSkinBlurb;
+
+  /// No description provided for @aiTestDeagleSkinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weapon Skin: Desert Eagle'**
+  String get aiTestDeagleSkinTitle;
+
+  /// No description provided for @aiTestDeagleSkinBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'An original cosmetic skin for the Desert Eagle, with optional mesh edits.'**
+  String get aiTestDeagleSkinBlurb;
+
+  /// No description provided for @aiTestM4a1sSkinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weapon Skin: M4A1-S'**
+  String get aiTestM4a1sSkinTitle;
+
+  /// No description provided for @aiTestM4a1sSkinBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'An original cosmetic skin for the M4A1-S, with optional mesh edits.'**
+  String get aiTestM4a1sSkinBlurb;
+
+  /// No description provided for @aiTestXm1014SkinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weapon Skin: XM1014'**
+  String get aiTestXm1014SkinTitle;
+
+  /// No description provided for @aiTestXm1014SkinBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'An original cosmetic skin for the XM1014 shotgun, with optional mesh edits.'**
+  String get aiTestXm1014SkinBlurb;
 
   /// No description provided for @aiTestMotherboardPcbTitle.
   ///

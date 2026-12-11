@@ -145,7 +145,7 @@ void main() {
           seedDir: Directory('benchmarks').absolute.path,
           rendererUrl: 'http://127.0.0.1:${renderer.port}',
           environment: const {},
-          workshopAwp: awp);
+          workshopMesh: (_) => awp);
       expect(
           await service.start(PreviewRenderMode.selected, only: [id]), isNull);
       return received.future;

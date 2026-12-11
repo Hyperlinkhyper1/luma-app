@@ -15389,11 +15389,32 @@ class LNl extends L {
   String get aiTestCruisePortTitle => 'Cruisehaventest';
 
   @override
-  String get aiTestWeaponSkinTitle => 'Wapenskin';
+  String get aiTestWeaponSkinTitle => 'Wapenskin: AWP';
 
   @override
   String get aiTestWeaponSkinBlurb =>
       'Een originele skin voor het gedeelde AWP-model.';
+
+  @override
+  String get aiTestDeagleSkinTitle => 'Wapenskin: Desert Eagle';
+
+  @override
+  String get aiTestDeagleSkinBlurb =>
+      'Een originele skin voor de Desert Eagle, met optionele aanpassingen aan het model.';
+
+  @override
+  String get aiTestM4a1sSkinTitle => 'Wapenskin: M4A1-S';
+
+  @override
+  String get aiTestM4a1sSkinBlurb =>
+      'Een originele skin voor de M4A1-S, met optionele aanpassingen aan het model.';
+
+  @override
+  String get aiTestXm1014SkinTitle => 'Wapenskin: XM1014';
+
+  @override
+  String get aiTestXm1014SkinBlurb =>
+      'Een originele skin voor het XM1014-jachtgeweer, met optionele aanpassingen aan het model.';
 
   @override
   String get aiTestMotherboardPcbTitle => 'Moederbord-PCB-test';

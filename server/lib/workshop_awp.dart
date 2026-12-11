@@ -4,20 +4,20 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
-/// Valve's CS2 Workshop AWP, the mesh the app shows Weapon Skin results on.
+import 'weapon_skin_scene.dart';
+
+/// Valve's CS2 Workshop mesh for one Weapon Skin gun, the mesh the app shows
+/// that test's results on.
 ///
 /// The app fetches it on each device (`workshop_awp_asset.dart`); the banner
 /// renderer's network is sealed off, so the server fetches the same verified
 /// file here and hands it over inside the page it asks to be rendered. It is
 /// cached under the data directory and never served to clients.
-class WorkshopAwp {
-  WorkshopAwp(this.cacheDir, {Future<Uint8List> Function()? download})
+class WorkshopMesh {
+  WorkshopMesh(this.cacheDir, this.gun,
+      {Future<Uint8List> Function()? download})
       : _download = download ?? _downloadArchive;
 
-  static const memberName = 'weapon_snip_awp.obj';
-  static const size = 5038096;
-  static const sha256Hex =
-      '6a7f6fd0d4e532935b02a9b6537acd0aa9d5b46a24cef770576e047ef2baa814';
   static final url = Uri.parse(
       'https://media.steampowered.com/apps/csgo/images/workshop/workshop/'
       'cs2_weapon_model_geometry.zip');
@@ -25,10 +25,12 @@ class WorkshopAwp {
   static const _timeout = Duration(seconds: 30);
 
   final String cacheDir;
+  final WeaponSkinGun gun;
   final Future<Uint8List> Function() _download;
   Future<List<int>>? _pending;
 
-  File get _cache => File('$cacheDir${Platform.pathSeparator}$sha256Hex.obj.gz');
+  File _cacheOf(WeaponSkinGun gun) =>
+      File('$cacheDir${Platform.pathSeparator}${gun.sha256Hex}.obj.gz');
 
   /// The verified OBJ, gzip-compressed the way the viewer's
   /// `workshop-awp-gzip` slot expects it.
@@ -39,16 +41,32 @@ class WorkshopAwp {
       });
 
   Future<List<int>> _load() async {
-    final cache = _cache;
-    if (await cache.exists() && await cache.length() <= size) {
+    final cache = _cacheOf(gun);
+    if (await cache.exists() && await cache.length() <= gun.size) {
       final bytes = await cache.readAsBytes();
       try {
-        if (isWorkshopAwp(gzip.decode(bytes))) return bytes;
+        if (isWorkshopMesh(gzip.decode(bytes), gun)) return bytes;
       } on FormatException {
         // Corrupt cache: fetch it again.
       }
     }
-    final compressed = gzip.encode(extractWorkshopAwp(await _download()));
+    final archive = await _download();
+    final compressed = gzip.encode(extractWorkshopMesh(archive, gun));
+    await _store(gun, compressed);
+    // One download serves every gun: cache the others while it is here.
+    for (final other in kWeaponSkinGuns.values) {
+      if (other == gun || await _cacheOf(other).exists()) continue;
+      try {
+        await _store(other, gzip.encode(extractWorkshopMesh(archive, other)));
+      } on FormatException {
+        // Only the requested gun has to be there.
+      }
+    }
+    return compressed;
+  }
+
+  Future<void> _store(WeaponSkinGun gun, List<int> compressed) async {
+    final cache = _cacheOf(gun);
     try {
       await cache.parent.create(recursive: true);
       final partial = File('${cache.path}.part');
@@ -57,11 +75,10 @@ class WorkshopAwp {
     } on FileSystemException {
       // Still usable for this run when the disk refuses the cache.
     }
-    return compressed;
   }
 
-  static bool isWorkshopAwp(List<int> obj) =>
-      obj.length == size && sha256.convert(obj).toString() == sha256Hex;
+  static bool isWorkshopMesh(List<int> obj, WeaponSkinGun gun) =>
+      obj.length == gun.size && sha256.convert(obj).toString() == gun.sha256Hex;
 
   static Future<Uint8List> _downloadArchive() async {
     final client = HttpClient()..connectionTimeout = _timeout;
@@ -86,14 +103,26 @@ class WorkshopAwp {
   }
 }
 
-/// Pulls [WorkshopAwp.memberName] out of Valve's zip and verifies it. Reads
-/// the central directory directly: the archive is a plain (non-Zip64) zip of
-/// stored or deflated members.
-Uint8List extractWorkshopAwp(Uint8List archive) {
+/// The AWP's [WorkshopMesh], under the name it always had.
+class WorkshopAwp extends WorkshopMesh {
+  WorkshopAwp(String cacheDir, {Future<Uint8List> Function()? download})
+      : super(cacheDir, kWeaponSkinGuns['weapon_skin']!, download: download);
+
+  static final memberName = kWeaponSkinGuns['weapon_skin']!.member;
+}
+
+Uint8List extractWorkshopAwp(Uint8List archive) =>
+    extractWorkshopMesh(archive, kWeaponSkinGuns['weapon_skin']!);
+
+/// Pulls [gun]'s member out of Valve's zip and verifies it. Reads the central
+/// directory directly: the archive is a plain (non-Zip64) zip of stored or
+/// deflated members.
+Uint8List extractWorkshopMesh(Uint8List archive, WeaponSkinGun gun) {
   final data = ByteData.sublistView(archive);
   int u16(int at) => data.getUint16(at, Endian.little);
   int u32(int at) => data.getUint32(at, Endian.little);
-  const unverified = FormatException('Valve’s Workshop AWP could not be verified.');
+  final unverified = FormatException(
+      'Valve’s Workshop ${gun.name} could not be verified.');
 
   var end = -1;
   for (var at = archive.length - 22; at >= 0 && at >= archive.length - 65557; at--) {
@@ -116,8 +145,8 @@ Uint8List extractWorkshopAwp(Uint8List archive) {
     final name = String.fromCharCodes(archive, at + 46, at + 46 + nameLength);
     final local = u32(at + 42);
     at = next;
-    if (name != WorkshopAwp.memberName ||
-        uncompressedSize != WorkshopAwp.size ||
+    if (name != gun.member ||
+        uncompressedSize != gun.size ||
         local + 30 > archive.length ||
         u32(local) != 0x04034b50) {
       continue;
@@ -130,7 +159,7 @@ Uint8List extractWorkshopAwp(Uint8List archive) {
       8 => ZLibDecoder(raw: true).convert(stored),
       _ => throw unverified,
     };
-    if (WorkshopAwp.isWorkshopAwp(obj)) return Uint8List.fromList(obj);
+    if (WorkshopMesh.isWorkshopMesh(obj, gun)) return Uint8List.fromList(obj);
   }
   throw unverified;
 }

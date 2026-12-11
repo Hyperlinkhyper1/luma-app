@@ -9,6 +9,7 @@ library;
 
 import 'benchmark_tasks.dart';
 import 'document_benchmarks.dart';
+import 'weapon_skin_scene.dart';
 
 const _sceneViewportInstruction =
     '''- The page must fill the browser window (no page scrollbars) and start on
@@ -55,7 +56,16 @@ final kBenchmarkPrompts = <String, ({String label, String prompt})>{
   'galaxy': (label: 'Galaxy Voyage', prompt: _galaxyVoyage),
   'cruise_port': (label: 'Cruise Port', prompt: _cruisePort),
   'butterfly_knife': (label: 'Butterfly Knife', prompt: _butterflyKnife),
-  'weapon_skin': (label: 'Weapon Skin', prompt: _weaponSkin),
+  'weapon_skin': (label: 'Weapon Skin', prompt: _weaponSkinPrompt(_awpSkin)),
+  'deagle_skin': (
+    label: 'Desert Eagle Skin',
+    prompt: _weaponSkinPrompt(_deagleSkin)
+  ),
+  'm4a1s_skin': (label: 'M4A1-S Skin', prompt: _weaponSkinPrompt(_m4a1sSkin)),
+  'xm1014_skin': (
+    label: 'XM1014 Skin',
+    prompt: _weaponSkinPrompt(_xm1014Skin)
+  ),
   'motherboard_pcb': (label: 'Motherboard PCB', prompt: _motherboardPcb),
   'lego_scene': (label: 'LEGO Scene', prompt: _legoScene),
   'fighter_jet': (
@@ -95,7 +105,8 @@ String benchmarkPromptFor(String kind) {
   if (documentBenchmarks.containsKey(kind)) {
     return '${p.prompt.trim()}${documentOutputContract(kind)}';
   }
-  if (kBenchmarkManualKinds.contains(kind) || kind == 'weapon_skin') {
+  if (kBenchmarkManualKinds.contains(kind) ||
+      kWeaponSkinGuns.containsKey(kind)) {
     return p.prompt.trim();
   }
   final contract = kind == 'website_landing_page'
@@ -394,28 +405,156 @@ is it beautifully shot, and does it tell a story in under a minute?
 ''' +
     _shortFilmRules;
 
-const _weaponSkin = r'''
-# WEAPON SKIN BENCHMARK — CS2 AWP
+/// One gun's part of a Weapon Skin prompt: what the Workshop mesh looks like,
+/// its zones and their canvases, and where things are for mesh edits.
+typedef _SkinGun = ({
+  String title,
+  String gun,
+  String layout,
+  String zones,
+  String canvases,
+  String coordinates,
+});
 
-Design an original cosmetic skin for Valve’s CS2 Workshop AWP.
+const _awpSkin = (
+  title: 'CS2 AWP',
+  gun: 'AWP',
+  layout: '''
+The model has a thumbhole stock on the left, a fore-end and
+receiver in the middle, a folded bipod under the fore-end, a long barrel on the
+right, and a scope above. The viewer provides orbit and zoom.''',
+  zones: '''
+- Include at least one entry in "materials". The available zones are
+  "stock" (rear body and grip), "fore_end" (wide middle body),
+  "receiver" (slim upper body), "scope", "barrel", "magazine", "trim"
+  (pad, guards, mounts, and fittings), and "lens".''',
+  canvases: '''
+- On the stock, fore-end, receiver, and magazine, the SVG is a rectangular
+  side projection, clipped to the shape of the mesh. X runs left to right
+  as seen from either side and Y runs from top to bottom. The stock includes
+  a gap below its upper rail. The fore-end has the broadest continuous
+  canvas. On the barrel and scope, X runs rear to front and Y wraps around
+  the cylinder. Y=128 faces the initial view, Y=64 is on top, and Y=0 and
+  Y=256 meet on the far side.''',
+  coordinates: '''
+- The AWP spans x -2.78 to 1.67, y -1.55 to 8.94 and z -12.89 (butt) to
+  40.77 (muzzle). The bore runs along x 0, y 4.53; the scope's axis is
+  x 0, y 7 from z -0.21 to 13.75. The magazine hangs below z 4.9 to 8.2.''',
+);
+
+const _deagleSkin = (
+  title: 'CS2 DESERT EAGLE',
+  gun: 'Desert Eagle',
+  layout: '''
+The pistol points right. A slab-sided fixed barrel with a top rib
+sits over the front of the frame, the slide with its rear serrations and
+safety lever is behind and below it, the frame with its trigger guard and
+accessory rail runs underneath, and the grip drops down at the rear with the
+magazine's base plate showing at its bottom. The viewer provides orbit and
+zoom.''',
+  zones: '''
+- Include at least one entry in "materials". The available zones are
+  "slide", "barrel" (the large fixed barrel block on top), "frame" (trigger
+  guard, dust cover and rail), "grip" (the grip and its panels), "magazine"
+  (only its base plate shows below the grip), and "trim" (hammer, trigger,
+  safety, slide stop, sights and pins).''',
+  canvases: '''
+- Every painted zone is a rectangular side projection, clipped to the shape
+  of the mesh. X runs left to right as seen from either side and Y runs from
+  top to bottom. The canvases are stretched: the slide is about 9.3 by 1.9
+  units, the barrel 6.8 by 1.8, the frame 10.9 by 2.5, the grip 4.4 by 4.0
+  (so its art is squeezed four times as much vertically as horizontally) and
+  the magazine 2.8 by 5.6, of which only the bottom strip is visible.''',
+  coordinates: '''
+- The Desert Eagle spans x -0.88 to 0.87, y -1.80 to 4.86 and z -1.50 (back
+  of the grip) to 10.05 (muzzle). The bore runs along x -0.03, y 4.05 and
+  leaves the barrel's front face at z 10.05. The slide's top is at y 4.86,
+  the rail under the frame ends near z 9.4, and the grip runs from y 2.45
+  down to y -1.6.''',
+);
+
+const _m4a1sSkin = (
+  title: 'CS2 M4A1-S',
+  gun: 'M4A1-S',
+  layout: '''
+The rifle points right. A collapsible stock on a buffer tube is
+on the left, then the pistol grip below the lower receiver, the upper
+receiver with its carry handle, the magazine below, a ribbed round handguard,
+the front sight tower and barrel, and a long cylindrical silencer on the
+muzzle. The viewer provides orbit and zoom.''',
+  zones: '''
+- Include at least one entry in "materials". The available zones are
+  "stock" (stock and buffer tube), "grip" (pistol grip), "receiver" (upper
+  and lower receiver with the carry handle), "handguard", "barrel" (front
+  sight tower, gas block and exposed barrel), "silencer", "magazine", and
+  "trim" (charging handle, selector, trigger, pins, sling swivels).''',
+  canvases: '''
+- On the stock, grip, receiver, handguard and magazine, the SVG is a
+  rectangular side projection, clipped to the shape of the mesh. X runs left
+  to right as seen from either side and Y runs from top to bottom. The
+  canvases are stretched: the stock is about 11.3 by 4.8 units, the grip 4.7
+  by 4.8, the receiver 10.4 by 7.0, the handguard 9.5 by 2.7 and the
+  magazine 4.2 by 7.3. On the barrel and silencer, X runs rear to front and
+  Y wraps around the cylinder. Y=128 faces the initial view, Y=64 is on top,
+  and Y=0 and Y=256 meet on the far side. The silencer is about 7.9 units
+  long and 0.9 across.''',
+  coordinates: '''
+- The M4A1-S spans x -1.88 to 1.14, y -3.92 to 7.85 and z -13.49 (butt) to
+  32.85 (end of the silencer). The bore runs along x -0.31, y 4.58. The
+  handguard covers z 7.9 to 17.4, the front sight tower stands at z 17.5,
+  the silencer covers z 24.9 to 32.85, the carry handle tops out at y 7.85
+  and the magazine hangs below z 4.1 to 8.3.''',
+);
+
+const _xm1014Skin = (
+  title: 'CS2 XM1014',
+  gun: 'XM1014',
+  layout: '''
+The shotgun points right. A skeletal adjustable stock with a
+cheek riser is on the left, then the pistol grip, the receiver with a top
+rail, a fore-end around the tube magazine, and a long barrel with the tube
+magazine running underneath it to a capped end near the muzzle. The viewer
+provides orbit and zoom.''',
+  zones: '''
+- Include at least one entry in "materials". The available zones are
+  "stock" (stock, its arm and cheek riser), "grip", "receiver", "fore_end",
+  "barrel", "magazine" (the tube magazine under the barrel and its cap), and
+  "trim" (rail, sights, trigger, bolt handle, pins and clamps).''',
+  canvases: '''
+- On the stock, grip, receiver and fore-end, the SVG is a rectangular side
+  projection, clipped to the shape of the mesh. X runs left to right as seen
+  from either side and Y runs from top to bottom. The canvases are
+  stretched: the stock is about 10.1 by 4.9 units, the grip 3.4 by 3.7, the
+  receiver 9.0 by 4.0 and the fore-end 6.9 by 1.9. On the barrel and the
+  tube magazine, X runs rear to front and Y wraps around the cylinder.
+  Y=128 faces the initial view, Y=64 is on top, and Y=0 and Y=256 meet on
+  the far side. The barrel canvas covers z 8.7 to 24.9; the magazine's covers
+  z 15.6 to 24.9.''',
+  coordinates: '''
+- The XM1014 spans x -1.52 to 0.70, y -2.04 to 4.85 and z -10.44 (butt) to
+  24.90 (muzzle). The bore runs along x 0, y 3.57 (barrel radius about 0.36)
+  and the tube magazine along x 0, y 2.56 (radius about 0.52). The receiver
+  covers z -0.3 to 8.7, the fore-end z 8.7 to 15.6, and the top rail sits at
+  y 4.1 to 4.4 over z 3.9 to 8.6.''',
+);
+
+String _weaponSkinPrompt(_SkinGun g) => '''
+# WEAPON SKIN BENCHMARK — ${g.title}
+
+Design an original cosmetic skin for Valve’s CS2 Workshop ${g.gun}.
 You choose the entire concept. A clean flat repaint, subtle
 material changes, and an elaborate illustrated or iridescent wrap are all
 valid. There is no assigned theme, palette, wear level, or complexity target.
 Choose a design that looks intentional on the model from both sides.
 
 Luma applies each recipe to the same Workshop mesh and studio lighting in the
-local CS2 preview. The model has a thumbhole stock on the left, a fore-end and
-receiver in the middle, a folded bipod under the fore-end, a long barrel on the
-right, and a scope above. The viewer provides orbit and zoom.
+local CS2 preview. ${g.layout.trim()}
 
 STYLE RECIPE
 
 - Give the skin a name of up to 72 characters. You may add a description
   of up to 240 characters.
-- Include at least one entry in "materials". The available zones are
-  "stock" (rear body and grip), "fore_end" (wide middle body),
-  "receiver" (slim upper body), "scope", "barrel", "magazine", "trim"
-  (pad, guards, mounts, and fittings), and "lens".
+${g.zones.trim()}
 - Every property is optional. Use "#RRGGBB" for "color" and "emissive".
   Use numbers from 0 to 1 for "metalness", "roughness", "clearcoat", and
   "iridescence", and from 0 to 2 for "emissiveIntensity" (default 0.35).
@@ -426,14 +565,41 @@ STYLE RECIPE
   paths, shapes, gradients, or patterns. Luma wraps these in a 1024 by 256
   SVG and paints them over the zone color. Use valid XML and escape quotes,
   backslashes and newlines for JSON. Use only artwork in that string.
-  "trim" and "lens" take material properties only.
-- On the stock, fore-end, receiver, and magazine, the SVG is a rectangular
-  side projection, clipped to the shape of the mesh. X runs left to right
-  as seen from either side and Y runs from top to bottom. The stock includes
-  a gap below its upper rail. The fore-end has the broadest continuous
-  canvas. On the barrel and scope, X runs rear to front and Y wraps around
-  the cylinder. Y=128 faces the initial view, Y=64 is on top, and Y=0 and
-  Y=256 meet on the far side.
+  "trim"${g.gun == 'AWP' ? ' and "lens" take' : ' takes'} material properties only.
+${g.canvases.trim()}
+
+MESH EDITS (OPTIONAL)
+
+You may also change the gun's shape with an optional "mesh" object. Leave it
+out to paint Valve's mesh as it is. Edits are judged like the paint: they
+should look deliberate and well fitted, not stuck on.
+
+- Coordinates are the Workshop mesh's own units. +z points toward the
+  muzzle, +y up, and +x toward the gun's far side: the initial view looks at
+  the -x side, with the muzzle to the right.
+${g.coordinates.trim()}
+- "zones" changes whole zones: { "<zone>": { "hidden": true } } removes one,
+  "scale": [x, y, z] (each 0.5 to 2) resizes it about its own center, and
+  "offset": [x, y, z] moves it. A zone keeps its paint when it is moved or
+  scaled.
+- "parts" adds up to 48 parts. Each has a "shape", a "position" [x, y, z]
+  for its center (on or near the gun), an optional "rotation" [x, y, z] in
+  degrees, and a "material": either a zone name, to share that zone's
+  finish and artwork, or its own properties ("color", "metalness",
+  "roughness", "clearcoat", "iridescence", "emissive",
+  "emissiveIntensity"). The shapes are:
+  "box" with "size" [x, y, z];
+  "cylinder" with "radius" (or "radiusTop" and "radiusBottom") and
+  "length", along z;
+  "sphere" with "radius";
+  "torus" with "radius" and "tube", a ring around the z axis;
+  "capsule" with "radius" and "length", along z;
+  "lathe" with "profile", 2 to 64 [radius, along] points turned around the
+  part's z axis (muzzle devices, bands, knobs);
+  "extrude" with "path" (SVG path data whose x runs along z and whose y is
+  up, both in mesh units around the part's position), "depth" (the
+  thickness along x) and an optional "bevel".
+  Sizes go up to the gun's length.
 
 OUTPUT FORMAT
 
@@ -452,8 +618,8 @@ Invent your own name and design.
 {
   "name": "Example",
   "materials": {
-    "fore_end": { "color": "#5e746f", "roughness": 0.52 },
-    "stock": { "color": "#30373d" }
+    "${g.zones.contains('"fore_end"') ? 'fore_end' : g.zones.contains('"slide"') ? 'slide' : 'receiver'}": { "color": "#5e746f", "roughness": 0.52 },
+    "${g.zones.contains('"stock"') ? 'stock' : 'grip'}": { "color": "#30373d" }
   }
 }
 </script>

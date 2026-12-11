@@ -17,6 +17,7 @@ import 'model_banner.dart';
 import 'model_search_field.dart';
 import 'pagoda_test_page.dart' show ModelButton;
 import 'test_view_prefs.dart';
+import 'workshop_awp_asset.dart' show workshopGuns;
 
 /// One of the server-only scene tests: every entry is a model's own HTML
 /// page, generated from the admin dashboard's "Add benchmark" (prompts in
@@ -147,6 +148,24 @@ List<SceneTest> sceneTestsOf(L t) => [
     icon: Icons.palette_outlined,
   ),
   SceneTest(
+    kind: 'deagle_skin',
+    title: t.aiTestDeagleSkinTitle,
+    blurb: t.aiTestDeagleSkinBlurb,
+    icon: Icons.palette_outlined,
+  ),
+  SceneTest(
+    kind: 'm4a1s_skin',
+    title: t.aiTestM4a1sSkinTitle,
+    blurb: t.aiTestM4a1sSkinBlurb,
+    icon: Icons.palette_outlined,
+  ),
+  SceneTest(
+    kind: 'xm1014_skin',
+    title: t.aiTestXm1014SkinTitle,
+    blurb: t.aiTestXm1014SkinBlurb,
+    icon: Icons.palette_outlined,
+  ),
+  SceneTest(
     kind: 'butterfly_knife',
     title: t.aiTestButterflyKnifeTitle,
     blurb: t.aiTestButterflyKnifeBlurb,
@@ -215,6 +234,8 @@ class _SceneTestPageState extends State<SceneTestPage> {
   bool _started = false;
 
   SceneTest get _test => widget.test;
+  String? get _workshopGun =>
+      workshopGuns.containsKey(_test.kind) ? _test.kind : null;
 
   @override
   void didChangeDependencies() {
@@ -284,7 +305,7 @@ class _SceneTestPageState extends State<SceneTestPage> {
               contestants: repo.benchmarksOfKind(_test.kind),
               loadScene: (b) async => ArenaScene.file(
                 (await repo.sceneFile(b.id)).path,
-                useWorkshopAwp: _test.kind == 'weapon_skin',
+                workshopGun: _workshopGun,
               ),
             ),
         ],
@@ -514,7 +535,7 @@ class _SceneTestPageState extends State<SceneTestPage> {
           }
           return _SceneWebview(
             path: snapshot.data!.path,
-            useWorkshopAwp: _test.kind == 'weapon_skin',
+            workshopGun: _workshopGun,
           );
         },
       ),
@@ -523,10 +544,10 @@ class _SceneTestPageState extends State<SceneTestPage> {
 }
 
 class _SceneWebview extends StatefulWidget {
-  const _SceneWebview({required this.path, required this.useWorkshopAwp});
+  const _SceneWebview({required this.path, required this.workshopGun});
 
   final String path;
-  final bool useWorkshopAwp;
+  final String? workshopGun;
 
   @override
   State<_SceneWebview> createState() => _SceneWebviewState();
@@ -544,7 +565,7 @@ class _SceneWebviewState extends State<_SceneWebview> {
           child: BenchmarkWebview(
             key: ValueKey(widget.path),
             path: widget.path,
-            useWorkshopAwp: widget.useWorkshopAwp,
+            workshopGun: widget.workshopGun,
             onLoaded: () {
               if (mounted) setState(() => _loading = false);
             },

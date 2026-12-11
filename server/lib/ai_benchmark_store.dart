@@ -126,10 +126,11 @@ class AiBenchmarkStore {
   /// Builds the Excel, PowerPoint and Word tests' files; null without the
   /// document-runner container.
   final DocumentRunner? documents;
-  WeaponSkinViewer? _loadedWeaponSkinViewer;
+  final _weaponSkinViewers = <String, WeaponSkinViewer?>{};
 
-  Future<WeaponSkinViewer?> _weaponSkinViewer() async =>
-      _loadedWeaponSkinViewer ??= await WeaponSkinViewer.load(_seedDir);
+  Future<WeaponSkinViewer?> _weaponSkinViewer(WeaponSkinGun gun) async =>
+      _weaponSkinViewers[gun.kind] ??=
+          await WeaponSkinViewer.load(_seedDir, gun);
 
   static const dirName = 'ai_benchmarks';
 
@@ -154,6 +155,9 @@ class AiBenchmarkStore {
     'website_landing_page',
     'butterfly_knife',
     'weapon_skin',
+    'deagle_skin',
+    'm4a1s_skin',
+    'xm1014_skin',
     'motherboard_pcb',
     'lego_scene',
     'fighter_jet',
@@ -209,17 +213,22 @@ class AiBenchmarkStore {
       final page = utf8.decode(bytes, allowMalformed: true);
       return utf8.encode(renderBenchmarkTask(kind, parseBenchmarkTaskAnswer(page)));
     }
-    if (kind != 'weapon_skin') return bytes;
-    final recipe = parseWeaponSkinRecipe(bytes);
-    final viewer = await _weaponSkinViewer();
+    final gun = kWeaponSkinGuns[kind];
+    if (gun == null) return bytes;
+    final recipe = parseWeaponSkinRecipe(bytes, gun: gun);
+    final viewer = await _weaponSkinViewer(gun);
     if (viewer == null) {
       throw StateError('The Weapon Skin base assets are missing.');
     }
     return viewer.build(recipe);
   }
 
-  Future<int?> weaponSkinSceneOverhead() async =>
-      (await _weaponSkinViewer())?.overhead;
+  /// The shared viewer bytes in a stored [kind] skin, which the model did
+  /// not write. Null for other tests.
+  Future<int?> weaponSkinSceneOverhead(String kind) async {
+    final gun = kWeaponSkinGuns[kind];
+    return gun == null ? null : (await _weaponSkinViewer(gun))?.overhead;
+  }
 
   /// Generic artwork lives under fixed historical names (`pagoda-preview.png`),
   /// so hyphens are allowed here — unlike scene ids, these never become cache
@@ -499,6 +508,9 @@ class AiBenchmarkStore {
     'butterfly_knife': 'Original butterfly knife design with a 3D reveal and '
         'flip tricks',
     'weapon_skin': 'Original CS2 AWP weapon skin',
+    'deagle_skin': 'Original CS2 Desert Eagle weapon skin',
+    'm4a1s_skin': 'Original CS2 M4A1-S weapon skin',
+    'xm1014_skin': 'Original CS2 XM1014 weapon skin',
     'motherboard_pcb': 'Mini-ITX motherboard engineering workbench with '
         'analysis maps and heat prediction',
     'lego_scene': 'Huge brick-built LEGO diorama with working mechanisms and '
@@ -589,6 +601,9 @@ class AiBenchmarkStore {
     'cruise_port',
     'butterfly_knife',
     'weapon_skin',
+    'deagle_skin',
+    'm4a1s_skin',
+    'xm1014_skin',
     'motherboard_pcb',
     'lego_scene',
     'fighter_jet',
@@ -803,7 +818,7 @@ class AiBenchmarkStore {
     final file = await _sceneFile(id);
     if (file == null) return null;
     final bytes = await _readSceneBytes(id, file);
-    final etag = id.startsWith('weapon_skin_')
+    final etag = weaponSkinGunForId(id) != null
         ? '"${sha256.convert(bytes)}"'
         : _etagFor(await file.stat(), bytes);
     return (bytes: bytes, etag: etag);
@@ -990,11 +1005,12 @@ class AiBenchmarkStore {
 
   /// Resolves shared viewer assets for a stored scene or a review snapshot.
   Future<List<int>> sceneForViewing(String id, List<int> bytes) async {
-    if (!id.startsWith('weapon_skin_')) return bytes;
-    final viewer = await _weaponSkinViewer();
+    final gun = weaponSkinGunForId(id);
+    if (gun == null) return bytes;
+    final viewer = await _weaponSkinViewer(gun);
     if (viewer == null) return bytes;
     try {
-      return viewer.build(parseWeaponSkinRecipe(bytes, stored: true));
+      return viewer.build(parseWeaponSkinRecipe(bytes, stored: true, gun: gun));
     } on ArgumentError {
       // A hand-installed legacy page may predate the recipe format.
       return bytes;

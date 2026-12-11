@@ -15280,11 +15280,32 @@ class LEn extends L {
   String get aiTestCruisePortTitle => 'Cruise Port Test';
 
   @override
-  String get aiTestWeaponSkinTitle => 'Weapon Skin';
+  String get aiTestWeaponSkinTitle => 'Weapon Skin: AWP';
 
   @override
   String get aiTestWeaponSkinBlurb =>
       'An original cosmetic skin designed for the shared AWP model.';
+
+  @override
+  String get aiTestDeagleSkinTitle => 'Weapon Skin: Desert Eagle';
+
+  @override
+  String get aiTestDeagleSkinBlurb =>
+      'An original cosmetic skin for the Desert Eagle, with optional mesh edits.';
+
+  @override
+  String get aiTestM4a1sSkinTitle => 'Weapon Skin: M4A1-S';
+
+  @override
+  String get aiTestM4a1sSkinBlurb =>
+      'An original cosmetic skin for the M4A1-S, with optional mesh edits.';
+
+  @override
+  String get aiTestXm1014SkinTitle => 'Weapon Skin: XM1014';
+
+  @override
+  String get aiTestXm1014SkinBlurb =>
+      'An original cosmetic skin for the XM1014 shotgun, with optional mesh edits.';
 
   @override
   String get aiTestMotherboardPcbTitle => 'Motherboard PCB Test';

@@ -71,7 +71,8 @@ extension BenchmarkEditModelApi on Api {
         original[2] == 0xbf;
     final page = bom ? '\uFEFF$decoded' : decoded;
     final kind = job.kind;
-    final recipes = kind == 'weapon_skin'
+    final gun = kWeaponSkinGuns[kind];
+    final recipes = gun != null
         ? _benchmarkEditSkinScript.allMatches(page).toList()
         : const <RegExpMatch>[];
     if (recipes.length > 1) {
@@ -110,10 +111,10 @@ extension BenchmarkEditModelApi on Api {
       final start = page.indexOf('>', recipe.start) + 1;
       final bytes =
           utf8.encode(page.replaceRange(start, start + source.length, edited));
-      final newRecipe = parseWeaponSkinRecipe(bytes, stored: true);
+      final newRecipe = parseWeaponSkinRecipe(bytes, stored: true, gun: gun);
       Map<String, dynamic>? oldRecipe;
       try {
-        oldRecipe = parseWeaponSkinRecipe(original, stored: true);
+        oldRecipe = parseWeaponSkinRecipe(original, stored: true, gun: gun);
       } on ArgumentError {
         // A small correction can fix an invalid recipe.
       }
@@ -122,7 +123,7 @@ extension BenchmarkEditModelApi on Api {
       }
       return bytes;
     }
-    if (kind == 'weapon_skin' && _benchmarkEditSkinScript.hasMatch(edited)) {
+    if (gun != null && _benchmarkEditSkinScript.hasMatch(edited)) {
       throw const FormatException(
           'The edit would replace the original viewer.');
     }
