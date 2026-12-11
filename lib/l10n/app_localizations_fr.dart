@@ -15577,6 +15577,21 @@ class LFr extends L {
       'Observez l’évolution des supercellules, des tornades, des cyclones tropicaux et des tempêtes hivernales, ainsi que le beau temps, dans un paysage 3D interactif.';
 
   @override
+  String get aiTestMedievalBattleFilmTitle =>
+      'Court métrage : bataille médiévale';
+
+  @override
+  String get aiTestMedievalBattleFilmBlurb =>
+      'Un court métrage en temps réel de 30 à 45 secondes sur une bataille médiévale épique, tourné et monté comme une bande-annonce.';
+
+  @override
+  String get aiTestSpaceBattleFilmTitle => 'Court métrage : bataille spatiale';
+
+  @override
+  String get aiTestSpaceBattleFilmBlurb =>
+      'Un court métrage en temps réel de 30 à 45 secondes où des vaisseaux MEGA et des essaims de chasseurs s’affrontent dans l’espace.';
+
+  @override
   String get aiTestButterflyKnifeTitle => 'Test du couteau papillon';
 
   @override

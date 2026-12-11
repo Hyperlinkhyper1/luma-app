@@ -82,6 +82,14 @@ your result.
 - The script must finish within 120 seconds. If it raises an error there is
   no file, so use only library features you are sure of, and put repeated
   work in a few small helper functions you call by keyword.
+- Most failed scripts look up something they never made. Keep every object
+  you create (sheet, table, slide, shape, section) in a variable and use
+  that variable; never look it up again by name or index. Loop over the data
+  itself (`for i, row in enumerate(rows)`) instead of over typed-in counts,
+  and make each table with exactly as many rows and columns as you fill.
+- Before you reply, read your script once from top to bottom as the
+  interpreter would: every name defined before it is used, every index
+  inside what exists, every call one the library really has.
 - Fonts: use Calibri, Cambria, Arial, Times New Roman or Courier New. Others
   are replaced, which breaks your layout.
 - The file is opened in LibreOffice, and pictures of its pages are what
@@ -95,6 +103,26 @@ Library reminders:
 - Use XlsxWriter (`import xlsxwriter`) for a new workbook, and don't mix in
   openpyxl calls: `print_options`, `page_setup`, `sheet_view` and
   `column_dimensions` don't exist in XlsxWriter.
+- Add every sheet first, in tab order, and keep each one in a variable:
+  `dash = wb.add_worksheet('Dashboard')`, `monthly = wb.add_worksheet(
+  'Monthly')`, and so on. Then fill them. A formula or chart may refer to a
+  sheet only by the exact name you gave it, quoted when it has a space:
+  `='What if'!B4`. `wb.get_worksheet_by_name()` returns None for a name that
+  doesn't exist.
+- If you use openpyxl instead: the new workbook already has one sheet,
+  `wb.active`; rename it with `.title`, add the rest with
+  `wb.create_sheet('Name')`, and never write `wb['Name']` for a sheet you
+  haven't created (KeyError).
+- Charts: `chart = wb.add_chart({'type': 'column'})` (also 'bar', 'line',
+  'pie', 'doughnut', 'area', 'scatter'), then `chart.add_series({'name':
+  ..., 'categories': ['Data', 1, 0, 12, 0], 'values': ['Data', 1, 1, 12,
+  1]})` with [sheet, first_row, first_col, last_row, last_col], and
+  `ws.insert_chart('B12', chart, {'x_scale': 1.2, 'y_scale': 1.1})`. Insert
+  each chart once.
+- An Excel table: `ws.add_table(0, 0, 12, 9, {'name': 'SalesData', 'style':
+  'Table Style Medium 2', 'columns': [{'header': 'Month'}, ...]})` with
+  exactly one header per column in the range, and the data written by
+  `'data': rows` or by `ws.write` into the rows below the header.
 - XlsxWriter page setup: `ws.set_margins(left=0.5, right=0.5, top=0.5,
   bottom=0.5)` takes only those four; `ws.set_header('&C...', {'margin':
   0.3})`, `ws.set_landscape()`, `ws.set_paper(9)`, `ws.fit_to_pages(1, 0)`,

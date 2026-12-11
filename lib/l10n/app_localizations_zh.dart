@@ -14531,6 +14531,19 @@ class LZh extends L {
       '在交互式 3D 景观中观察超级单体、龙卷风、热带气旋、冬季风暴和晴朗天气的演变。';
 
   @override
+  String get aiTestMedievalBattleFilmTitle => '短片：中世纪战役';
+
+  @override
+  String get aiTestMedievalBattleFilmBlurb =>
+      '一部30–45秒的实时渲染短片，呈现一场史诗般的中世纪战役，像预告片一样拍摄和剪辑。';
+
+  @override
+  String get aiTestSpaceBattleFilmTitle => '短片：太空战役';
+
+  @override
+  String get aiTestSpaceBattleFilmBlurb => '一部30–45秒的实时渲染短片，巨型主力舰与成群的战机在太空中激战。';
+
+  @override
   String get aiTestButterflyKnifeTitle => '蝴蝶刀测试';
 
   @override

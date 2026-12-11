@@ -82,6 +82,14 @@ your result.
 - The script must finish within 120 seconds. If it raises an error there is
   no file, so use only library features you are sure of, and put repeated
   work in a few small helper functions you call by keyword.
+- Most failed scripts look up something they never made. Keep every object
+  you create (sheet, table, slide, shape, section) in a variable and use
+  that variable; never look it up again by name or index. Loop over the data
+  itself (`for i, row in enumerate(rows)`) instead of over typed-in counts,
+  and make each table with exactly as many rows and columns as you fill.
+- Before you reply, read your script once from top to bottom as the
+  interpreter would: every name defined before it is used, every index
+  inside what exists, every call one the library really has.
 - Fonts: use Calibri, Cambria, Arial, Times New Roman or Courier New. Others
   are replaced, which breaks your layout.
 - The file is opened in LibreOffice, and pictures of its pages are what
@@ -111,6 +119,21 @@ Library reminders:
   is `slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, x1, y1, x2, y2)`.
 - Assign attributes on their own lines: `f(a.b = 1)` is a syntax error.
 - Notes: `slide.notes_slide.notes_text_frame.text = '...'`.
+- The blank layout has no placeholders: `slide.placeholders[1]` and
+  `slide.shapes.title` fail or are None. Add every text with
+  `slide.shapes.add_textbox(...)` and keep the shape it returns.
+- Text: `tf = box.text_frame`, `tf.word_wrap = True`, then
+  `p = tf.paragraphs[0]` for the first line and `p = tf.add_paragraph()` for
+  each next one; `run = p.add_run()`, `run.text = ...`, `run.font.size =
+  Pt(20)`. Don't index `p.runs[...]` you didn't add.
+- Charts: `data = CategoryChartData()`, `data.categories = [...]`,
+  `data.add_series('Revenue', [...])`, then `chart = slide.shapes.add_chart(
+  XL_CHART_TYPE.COLUMN_CLUSTERED, x, y, cx, cy, data).chart`. Only read
+  `chart.plots[0].series[i]` for a series you added. A pie or doughnut
+  chart has no axes: `chart.value_axis` raises an error there.
+- Tables: `table = slide.shapes.add_table(rows, cols, x, y, cx, cy).table`,
+  with rows and cols counted from your data; `table.cell(r, c)` must stay
+  inside them.
 
 Put the script in this exact envelope, with your code in place of the
 comment:

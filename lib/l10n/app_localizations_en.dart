@@ -15415,6 +15415,20 @@ class LEn extends L {
       'Explore evolving supercells, tornadoes, tropical cyclones, winter storms, and fair weather in an interactive 3D landscape.';
 
   @override
+  String get aiTestMedievalBattleFilmTitle => 'Medieval Battle Short Film';
+
+  @override
+  String get aiTestMedievalBattleFilmBlurb =>
+      'A 30–45 second real-time short film of an epic medieval battle, shot and edited like a trailer.';
+
+  @override
+  String get aiTestSpaceBattleFilmTitle => 'Space Battle Short Film';
+
+  @override
+  String get aiTestSpaceBattleFilmBlurb =>
+      'A 30–45 second real-time short film of MEGA capital ships and swarms of fighters clashing in space.';
+
+  @override
   String get aiTestButterflyKnifeTitle => 'Butterfly Knife Test';
 
   @override

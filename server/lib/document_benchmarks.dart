@@ -53,13 +53,23 @@ String parseDocumentScript(String page) {
 }
 
 /// How many times a model may fix a script that failed.
-const kDocumentMaxFixes = 2;
+const kDocumentMaxFixes = 3;
 
 final _errorLine = RegExp(r'^The script failed at line (\d+):');
 
+/// A script that ran and raised an error. [trace] is its traceback, for the
+/// model that is asked to fix it; [message] is the short reason shown in the
+/// dashboard.
+class DocumentScriptError extends ArgumentError {
+  DocumentScriptError(String super.message, [this.trace = '']);
+  final String trace;
+}
+
 /// The request that sends a failed [script] back to the model: the test's
-/// own [prompt], the script, and its [error] with the lines around it.
-String documentFixPrompt(String prompt, String script, String error) {
+/// own [prompt], the script, its [error] with the lines around it, and the
+/// [trace] that shows which call failed.
+String documentFixPrompt(String prompt, String script, String error,
+    {String trace = ''}) {
   final lines = script.split('\n');
   final at = int.tryParse(_errorLine.firstMatch(error)?.group(1) ?? '') ?? 0;
   final excerpt = [
@@ -74,14 +84,23 @@ YOUR PREVIOUS SCRIPT FAILED
 ============================================================
 
 $error
-${excerpt.isEmpty ? '' : '\n$excerpt\n'}
+${excerpt.isEmpty ? '' : '\n$excerpt\n'}${trace.isEmpty ? '' : '\nThe traceback:\n\n$trace\n'}
 This was the script:
 
 $script
 Fix the cause, and check the rest of the script for the same mistake and for
-anything else that could fail. Use a simpler feature where you are not sure
-of one. Keep everything that works. Reply with the complete corrected
-document in the same envelope, not only the changed lines.
+anything else that could fail:
+
+- An IndexError or KeyError means something was looked up that was never
+  made: a sheet, row, cell, run, paragraph, section, placeholder or series.
+  Keep the object you create in a variable and use that, rather than looking
+  it up again by name or position.
+- An AttributeError or TypeError means a method or argument that the library
+  doesn't have. Replace it with a simpler call you are sure of, or leave
+  that detail out.
+
+Keep everything that works. Reply with the complete corrected document in
+the same envelope, not only the changed lines.
 ''';
 }
 
@@ -253,8 +272,10 @@ class DocumentRunner {
   static DocumentBuild _read(Map<String, dynamic> j) {
     final error = j['error'];
     if (j['state'] == 'failed') {
-      throw ArgumentError(
-          error is String ? error : 'The document could not be built.');
+      final trace = j['trace'];
+      throw DocumentScriptError(
+          error is String ? error : 'The document could not be built.',
+          trace is String ? trace : '');
     }
     final build = j['state'] == 'done' ? DocumentBuild.parse(j) : null;
     if (build == null) {

@@ -605,10 +605,10 @@ async function shootSvgScene(page) {
 const SCORED_TASK_KINDS = new Set(['bug_fixing', 'data_analysis', 'document_understanding', 'planning_optimization', 'security_review']);
 const DOCUMENT_KINDS = new Set(['excel_workbook', 'powerpoint_deck', 'word_document']);
 const SCENE_KINDS = [...DOCUMENT_KINDS, 'engine', 'pc', 'cathedral', 'keyboard', 'cruise_ship', 'server_rack', ...SCORED_TASK_KINDS,
-  'sports_car', 'train_world', 'world_timeline', 'fluid_sim', 'galaxy', 'cruise_port', 'website_landing_page', 'butterfly_knife', 'weapon_skin', 'motherboard_pcb', 'lego_scene', 'fighter_jet', 'weather_sim', 'asset_threejs', 'asset_blender'];
+  'sports_car', 'train_world', 'world_timeline', 'fluid_sim', 'galaxy', 'cruise_port', 'website_landing_page', 'butterfly_knife', 'weapon_skin', 'motherboard_pcb', 'lego_scene', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'asset_threejs', 'asset_blender'];
 // Kinds stored as a .glb rather than a page.
 const GLB_KINDS = new Set(['cathedral', 'asset_blender']);
-const CANVAS_SCENE_KINDS = new Set(['sports_car', 'train_world', 'fluid_sim', 'galaxy', 'cruise_port', 'butterfly_knife', 'weapon_skin', 'motherboard_pcb', 'lego_scene', 'fighter_jet', 'weather_sim', 'asset_threejs']);
+const CANVAS_SCENE_KINDS = new Set(['sports_car', 'train_world', 'fluid_sim', 'galaxy', 'cruise_port', 'butterfly_knife', 'weapon_skin', 'motherboard_pcb', 'lego_scene', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'asset_threejs']);
 
 async function shootWeaponSkin(page) {
   step(0.25, 'applying the skin');

@@ -31,6 +31,14 @@ your result.
 - The script must finish within 120 seconds. If it raises an error there is
   no file, so use only library features you are sure of, and put repeated
   work in a few small helper functions you call by keyword.
+- Most failed scripts look up something they never made. Keep every object
+  you create (sheet, table, slide, shape, section) in a variable and use
+  that variable; never look it up again by name or index. Loop over the data
+  itself (`for i, row in enumerate(rows)`) instead of over typed-in counts,
+  and make each table with exactly as many rows and columns as you fill.
+- Before you reply, read your script once from top to bottom as the
+  interpreter would: every name defined before it is used, every index
+  inside what exists, every call one the library really has.
 - Fonts: use Calibri, Cambria, Arial, Times New Roman or Courier New. Others
   are replaced, which breaks your layout.
 - The file is opened in LibreOffice, and pictures of its pages are what
@@ -276,6 +284,26 @@ Library reminders:
 - Use XlsxWriter (`import xlsxwriter`) for a new workbook, and don't mix in
   openpyxl calls: `print_options`, `page_setup`, `sheet_view` and
   `column_dimensions` don't exist in XlsxWriter.
+- Add every sheet first, in tab order, and keep each one in a variable:
+  `dash = wb.add_worksheet('Dashboard')`, `monthly = wb.add_worksheet(
+  'Monthly')`, and so on. Then fill them. A formula or chart may refer to a
+  sheet only by the exact name you gave it, quoted when it has a space:
+  `='What if'!B4`. `wb.get_worksheet_by_name()` returns None for a name that
+  doesn't exist.
+- If you use openpyxl instead: the new workbook already has one sheet,
+  `wb.active`; rename it with `.title`, add the rest with
+  `wb.create_sheet('Name')`, and never write `wb['Name']` for a sheet you
+  haven't created (KeyError).
+- Charts: `chart = wb.add_chart({'type': 'column'})` (also 'bar', 'line',
+  'pie', 'doughnut', 'area', 'scatter'), then `chart.add_series({'name':
+  ..., 'categories': ['Data', 1, 0, 12, 0], 'values': ['Data', 1, 1, 12,
+  1]})` with [sheet, first_row, first_col, last_row, last_col], and
+  `ws.insert_chart('B12', chart, {'x_scale': 1.2, 'y_scale': 1.1})`. Insert
+  each chart once.
+- An Excel table: `ws.add_table(0, 0, 12, 9, {'name': 'SalesData', 'style':
+  'Table Style Medium 2', 'columns': [{'header': 'Month'}, ...]})` with
+  exactly one header per column in the range, and the data written by
+  `'data': rows` or by `ws.write` into the rows below the header.
 - XlsxWriter page setup: `ws.set_margins(left=0.5, right=0.5, top=0.5,
   bottom=0.5)` takes only those four; `ws.set_header('&C...', {'margin':
   0.3})`, `ws.set_landscape()`, `ws.set_paper(9)`, `ws.fit_to_pages(1, 0)`,
@@ -309,6 +337,21 @@ Library reminders:
   is `slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, x1, y1, x2, y2)`.
 - Assign attributes on their own lines: `f(a.b = 1)` is a syntax error.
 - Notes: `slide.notes_slide.notes_text_frame.text = '...'`.
+- The blank layout has no placeholders: `slide.placeholders[1]` and
+  `slide.shapes.title` fail or are None. Add every text with
+  `slide.shapes.add_textbox(...)` and keep the shape it returns.
+- Text: `tf = box.text_frame`, `tf.word_wrap = True`, then
+  `p = tf.paragraphs[0]` for the first line and `p = tf.add_paragraph()` for
+  each next one; `run = p.add_run()`, `run.text = ...`, `run.font.size =
+  Pt(20)`. Don't index `p.runs[...]` you didn't add.
+- Charts: `data = CategoryChartData()`, `data.categories = [...]`,
+  `data.add_series('Revenue', [...])`, then `chart = slide.shapes.add_chart(
+  XL_CHART_TYPE.COLUMN_CLUSTERED, x, y, cx, cy, data).chart`. Only read
+  `chart.plots[0].series[i]` for a series you added. A pie or doughnut
+  chart has no axes: `chart.value_axis` raises an error there.
+- Tables: `table = slide.shapes.add_table(rows, cols, x, y, cx, cy).table`,
+  with rows and cols counted from your data; `table.cell(r, c)` must stay
+  inside them.
 ''';
 
 const _wordNotes = r'''
@@ -333,4 +376,22 @@ Library reminders:
   footer off the cover.
 - Pictures from matplotlib: save to an `io.BytesIO`, `seek(0)`, then
   `document.add_picture(buffer, width=Cm(15))`. Close each figure.
+- A new document has exactly one section, `doc.sections[0]`; a second one
+  exists only after `doc.add_section(WD_SECTION.NEW_PAGE)`, which returns
+  it. Keep it in a variable.
+- Tables: `table = doc.add_table(rows=len(data) + 1, cols=len(header))`,
+  then fill `table.cell(r, c)` or `table.rows[r].cells[c]` only inside that
+  size; add a row later with `table.add_row()`. A cell starts with one empty
+  paragraph and no runs: write `cell.text = '...'`, or use
+  `cell.paragraphs[0].add_run('...')`, never `cell.paragraphs[0].runs[0]`.
+- A paragraph has runs only after you add them: keep the run that
+  `p.add_run('...')` returns and style that. `doc.add_heading(text, level)`
+  works for levels 0 to 9 and returns the paragraph.
+- Styles: change the built-in ones through `doc.styles['Normal']`,
+  `doc.styles['Heading 1']` and so on; a style you invent must first be
+  added with `doc.styles.add_style('Pull Quote', WD_STYLE_TYPE.PARAGRAPH)`
+  (`from docx.enum.style import WD_STYLE_TYPE`). `doc.styles['Name']` for a
+  style that doesn't exist is a KeyError.
+- The table of contents: write its entries yourself as paragraphs with a
+  right tab stop and dot leader, and the page numbers you planned.
 ''';

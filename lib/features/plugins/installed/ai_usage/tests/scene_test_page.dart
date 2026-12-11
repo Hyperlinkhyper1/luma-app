@@ -105,6 +105,18 @@ List<SceneTest> sceneTestsOf(L t) => [
     document: (app: 'Word', extension: 'docx'),
   ),
   SceneTest(
+    kind: 'space_battle_film',
+    title: t.aiTestSpaceBattleFilmTitle,
+    blurb: t.aiTestSpaceBattleFilmBlurb,
+    icon: Icons.rocket_launch_rounded,
+  ),
+  SceneTest(
+    kind: 'medieval_battle_film',
+    title: t.aiTestMedievalBattleFilmTitle,
+    blurb: t.aiTestMedievalBattleFilmBlurb,
+    icon: Icons.movie_creation_outlined,
+  ),
+  SceneTest(
     kind: 'weather_sim',
     title: t.aiTestWeatherSimTitle,
     blurb: t.aiTestWeatherSimBlurb,

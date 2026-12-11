@@ -158,6 +158,8 @@ class AiBenchmarkStore {
     'lego_scene',
     'fighter_jet',
     'weather_sim',
+    'medieval_battle_film',
+    'space_battle_film',
     'bug_fixing',
     'data_analysis',
     'document_understanding',
@@ -505,6 +507,10 @@ class AiBenchmarkStore {
         'animated cockpit, physics-based flight and aerial training',
     'weather_sim': 'Interactive 3D weather simulation with evolving supercells, '
         'tornadoes and other weather systems',
+    'medieval_battle_film': '30–45 second real-time short film of an epic '
+        'medieval battle',
+    'space_battle_film': '30–45 second real-time short film of a space '
+        'battle between MEGA ships and swarms of smaller craft',
     'excel_workbook': 'Excel business review with a dashboard, charts and '
         'live formulas',
     'powerpoint_deck': 'PowerPoint investor deck',
@@ -587,6 +593,8 @@ class AiBenchmarkStore {
     'lego_scene',
     'fighter_jet',
     'weather_sim',
+    'medieval_battle_film',
+    'space_battle_film',
     kAssetThreejs,
   };
 

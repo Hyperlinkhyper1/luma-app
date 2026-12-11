@@ -25068,6 +25068,30 @@ abstract class L {
   /// **'Explore evolving supercells, tornadoes, tropical cyclones, winter storms, and fair weather in an interactive 3D landscape.'**
   String get aiTestWeatherSimBlurb;
 
+  /// No description provided for @aiTestMedievalBattleFilmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Medieval Battle Short Film'**
+  String get aiTestMedievalBattleFilmTitle;
+
+  /// No description provided for @aiTestMedievalBattleFilmBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'A 30–45 second real-time short film of an epic medieval battle, shot and edited like a trailer.'**
+  String get aiTestMedievalBattleFilmBlurb;
+
+  /// No description provided for @aiTestSpaceBattleFilmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Space Battle Short Film'**
+  String get aiTestSpaceBattleFilmTitle;
+
+  /// No description provided for @aiTestSpaceBattleFilmBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'A 30–45 second real-time short film of MEGA capital ships and swarms of fighters clashing in space.'**
+  String get aiTestSpaceBattleFilmBlurb;
+
   /// No description provided for @aiTestButterflyKnifeTitle.
   ///
   /// In en, this message translates to:

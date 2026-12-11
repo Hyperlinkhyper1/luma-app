@@ -15529,6 +15529,20 @@ class LEs extends L {
       'Explora cómo evolucionan las supercélulas, los tornados, los ciclones tropicales, las tormentas invernales y el buen tiempo en un paisaje 3D interactivo.';
 
   @override
+  String get aiTestMedievalBattleFilmTitle => 'Cortometraje: batalla medieval';
+
+  @override
+  String get aiTestMedievalBattleFilmBlurb =>
+      'Un cortometraje en tiempo real de 30 a 45 segundos sobre una épica batalla medieval, rodado y montado como un tráiler.';
+
+  @override
+  String get aiTestSpaceBattleFilmTitle => 'Cortometraje: batalla espacial';
+
+  @override
+  String get aiTestSpaceBattleFilmBlurb =>
+      'Un cortometraje en tiempo real de 30 a 45 segundos en el que naves MEGA y enjambres de cazas chocan en el espacio.';
+
+  @override
   String get aiTestButterflyKnifeTitle => 'Prueba de navaja mariposa';
 
   @override

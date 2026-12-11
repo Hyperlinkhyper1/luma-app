@@ -83,6 +83,14 @@ your result.
 - The script must finish within 120 seconds. If it raises an error there is
   no file, so use only library features you are sure of, and put repeated
   work in a few small helper functions you call by keyword.
+- Most failed scripts look up something they never made. Keep every object
+  you create (sheet, table, slide, shape, section) in a variable and use
+  that variable; never look it up again by name or index. Loop over the data
+  itself (`for i, row in enumerate(rows)`) instead of over typed-in counts,
+  and make each table with exactly as many rows and columns as you fill.
+- Before you reply, read your script once from top to bottom as the
+  interpreter would: every name defined before it is used, every index
+  inside what exists, every call one the library really has.
 - Fonts: use Calibri, Cambria, Arial, Times New Roman or Courier New. Others
   are replaced, which breaks your layout.
 - The file is opened in LibreOffice, and pictures of its pages are what
@@ -112,6 +120,24 @@ Library reminders:
   footer off the cover.
 - Pictures from matplotlib: save to an `io.BytesIO`, `seek(0)`, then
   `document.add_picture(buffer, width=Cm(15))`. Close each figure.
+- A new document has exactly one section, `doc.sections[0]`; a second one
+  exists only after `doc.add_section(WD_SECTION.NEW_PAGE)`, which returns
+  it. Keep it in a variable.
+- Tables: `table = doc.add_table(rows=len(data) + 1, cols=len(header))`,
+  then fill `table.cell(r, c)` or `table.rows[r].cells[c]` only inside that
+  size; add a row later with `table.add_row()`. A cell starts with one empty
+  paragraph and no runs: write `cell.text = '...'`, or use
+  `cell.paragraphs[0].add_run('...')`, never `cell.paragraphs[0].runs[0]`.
+- A paragraph has runs only after you add them: keep the run that
+  `p.add_run('...')` returns and style that. `doc.add_heading(text, level)`
+  works for levels 0 to 9 and returns the paragraph.
+- Styles: change the built-in ones through `doc.styles['Normal']`,
+  `doc.styles['Heading 1']` and so on; a style you invent must first be
+  added with `doc.styles.add_style('Pull Quote', WD_STYLE_TYPE.PARAGRAPH)`
+  (`from docx.enum.style import WD_STYLE_TYPE`). `doc.styles['Name']` for a
+  style that doesn't exist is a KeyError.
+- The table of contents: write its entries yourself as paragraphs with a
+  right tab stop and dot leader, and the page numbers you planned.
 
 Put the script in this exact envelope, with your code in place of the
 comment:

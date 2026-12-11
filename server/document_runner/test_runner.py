@@ -83,6 +83,20 @@ class ScriptError(unittest.TestCase):
             "The script failed at line 12: KeyError: 'blue'")
         self.assertIn('without saying why', runner.script_error(''))
 
+    def test_keeps_the_last_traceback_with_short_paths(self):
+        trace = runner.script_trace(
+            'some print output\n'
+            'Traceback (most recent call last):\n'
+            '  File "/work/abc123/build.py", line 650, in <module>\n'
+            '    row = table.rows[9]\n'
+            '  File "/usr/local/lib/python3.13/site-packages/docx/table.py", line 4, in f\n'
+            'IndexError: list index out of range\n')
+        self.assertTrue(trace.startswith('Traceback'))
+        self.assertIn('File "build.py", line 650', trace)
+        self.assertIn('File "docx/table.py", line 4', trace)
+        self.assertNotIn('print output', trace)
+        self.assertEqual(runner.script_trace('no traceback here'), '')
+
 
 if __name__ == '__main__':
     unittest.main()

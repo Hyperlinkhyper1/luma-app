@@ -121,6 +121,7 @@ class BenchmarkGenJob {
   /// For a document test: why its script failed, and the prompt that asks
   /// the model to fix it, which then replaces [prompt].
   String? documentError;
+  String documentTrace = '';
   String? fixPrompt;
   String get requestPrompt => fixPrompt ?? prompt;
 
@@ -1478,7 +1479,9 @@ extension BenchmarkGenerateApi on Api {
     job.documentError = null;
     if (scriptError != null && job.buildFixes < kDocumentMaxFixes) {
       job.fixPrompt = documentFixPrompt(job.prompt,
-          parseDocumentScript(extractBenchmarkHtml(acc.content)!), scriptError);
+          parseDocumentScript(extractBenchmarkHtml(acc.content)!), scriptError,
+          trace: job.documentTrace);
+      job.documentTrace = '';
       job.buildFixes++;
       job.retryReasons = [...job.retryReasons, scriptError];
       job.phase = 'fixing';
@@ -2520,7 +2523,10 @@ extension BenchmarkGenerateApi on Api {
         try {
           bytes = await aiBenchmarks.prepareScene(job.kind, utf8.encode(page!));
         } on ArgumentError catch (e) {
-          if (document) job.documentError = '${e.message}';
+          if (document) {
+            job.documentError = '${e.message}';
+            job.documentTrace = e is DocumentScriptError ? e.trace : '';
+          }
           rethrow;
         }
         job.phase = 'saving';

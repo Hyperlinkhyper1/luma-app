@@ -788,6 +788,8 @@ void main() {
         'lego_scene',
         'fighter_jet',
         'weather_sim',
+        'medieval_battle_film',
+        'space_battle_film',
       ]) {
         expect(benchmarkPromptFor(kind), contains('three@0.160.0'));
         expect(

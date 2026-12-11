@@ -90,6 +90,10 @@ void main() {
     expect(fix, contains('The script failed at line 3: NameError'));
     expect(fix, contains('  2: b = 2\n> 3: c = oops\n  4: d = 4'));
     expect(fix, contains('a = 1\nb = 2\nc = oops\nd = 4\n'));
+    final traced = documentFixPrompt('THE BRIEF', 'a = 1\n', 'X',
+        trace: 'Traceback (most recent call last):\nIndexError: boom');
+    expect(traced, contains('The traceback:\n\nTraceback'));
+    expect(fix, isNot(contains('The traceback:')));
     for (final error in ['No pages.', 'The script failed at line 99: X']) {
       expect(documentFixPrompt('THE BRIEF', 'a = 1\n', error),
           allOf(contains(error), isNot(contains('> '))));
@@ -130,11 +134,13 @@ void main() {
     unawaited(_serve(dir, {
       'state': 'failed',
       'error': 'The script failed at line 3: NameError',
+      'trace': 'Traceback (most recent call last):\nNameError',
     }));
     await expectLater(
         runner.build(ext: 'pptx', script: 'x'),
-        throwsA(isA<ArgumentError>()
-            .having((e) => e.message, 'message', contains('line 3'))));
+        throwsA(isA<DocumentScriptError>()
+            .having((e) => e.message, 'message', contains('line 3'))
+            .having((e) => e.trace, 'trace', contains('Traceback'))));
   });
 
   test('a runner that is down, broken or silent is not the model\'s fault',

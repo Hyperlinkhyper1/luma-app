@@ -51,7 +51,13 @@ JOB_NAME = re.compile(r'^([a-z0-9]{6,32})\.job\.json$')
 
 
 class BadDocument(Exception):
-    """The model's file or script is at fault; the message is shown as is."""
+    """The model's file or script is at fault; the message is shown as is.
+    [trace] is the script's traceback, which goes back to the model when it
+    is asked to fix the script."""
+
+    def __init__(self, message, trace=''):
+        super().__init__(message)
+        self.trace = trace
 
 
 def log(*parts):
@@ -171,6 +177,22 @@ def script_error(output):
     return f'The script failed at line {where[-1]}: {last}' if where else f'The script failed: {last}'
 
 
+def script_trace(output, limit=3000):
+    """The failed script's last traceback, with paths shortened, so the model
+    that fixes it sees which call failed and how it got there."""
+    text = output.strip()
+    start = text.rfind('Traceback (most recent call last):')
+    if start < 0:
+        return ''
+    text = re.sub(r'File "[^"]*/build\.py"', 'File "build.py"', text[start:])
+    text = re.sub(r'File "[^"]*/site-packages/', 'File "', text)
+    text = re.sub(r'File "/usr/(?:local/)?lib/python3[^/"]*/', 'File "', text)
+    if len(text) > limit:
+        head, tail = text[:limit // 3], text[-(limit - limit // 3):]
+        text = f'{head}\n  ...\n{tail}'
+    return text
+
+
 # ---- Running things -------------------------------------------------------
 
 
@@ -257,7 +279,7 @@ def build(job, folder):
         if code in (124, 137, 152):
             raise BadDocument(f'The script was still running after {SCRIPT_SECONDS} seconds.')
         if code != 0:
-            raise BadDocument(script_error(output))
+            raise BadDocument(script_error(output), script_trace(output))
     data = read_back(folder, name, MAX_FILE)
     if not data:
         raise BadDocument(f'The script finished without saving {name}.')
@@ -332,6 +354,8 @@ def take(path, job_id):
         result = build(job, folder)
     except BadDocument as e:
         result = {'state': 'failed', 'error': str(e)}
+        if e.trace:
+            result['trace'] = e.trace
     except Exception as e:  # The runner outlives any one job.
         log('job failed', job_id, repr(e))
         result = {'state': 'error', 'error': f'The document runner failed: {type(e).__name__}'}

@@ -15525,6 +15525,21 @@ class LNl extends L {
       'Ontdek hoe supercellen, tornado’s, tropische cyclonen, winterstormen en rustig weer zich ontwikkelen in een interactief 3D-landschap.';
 
   @override
+  String get aiTestMedievalBattleFilmTitle =>
+      'Korte film: middeleeuwse veldslag';
+
+  @override
+  String get aiTestMedievalBattleFilmBlurb =>
+      'Een realtime korte film van 30–45 seconden over een epische middeleeuwse veldslag, geschoten en gemonteerd als een trailer.';
+
+  @override
+  String get aiTestSpaceBattleFilmTitle => 'Korte film: ruimteslag';
+
+  @override
+  String get aiTestSpaceBattleFilmBlurb =>
+      'Een realtime korte film van 30–45 seconden waarin MEGA-ruimteschepen en zwermen jagers in de ruimte botsen.';
+
+  @override
   String get aiTestButterflyKnifeTitle => 'Vlindermestest';
 
   @override
