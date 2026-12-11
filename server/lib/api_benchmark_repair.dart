@@ -115,7 +115,6 @@ extension BenchmarkRepairApi on Api {
               m.id
         ],
         'google': await _googleModelIdsForSuggestions(),
-        'mistral': await _mistralModelIdsForSuggestions(),
         'openai': await openAiModels,
         'azure': [for (final (name, _) in await azureDeployments) name],
       },

@@ -80,9 +80,9 @@ your result.
   matplotlib 3.11, Pillow 13, NumPy and lxml. Nothing else can be installed.
 - There is no network and there are no other files: no downloads, no logos,
   no templates. Draw any picture you need in the script.
-- The script must finish within 120 seconds. If it raises an error, you have
-  no result: there is no second try, so use only library features you are
-  sure of.
+- The script must finish within 120 seconds. If it raises an error there is
+  no file, so use only library features you are sure of, and put repeated
+  work in a few small helper functions you call by keyword.
 - Fonts: use Calibri, Cambria, Arial, Times New Roman or Courier New. Others
   are replaced, which breaks your layout.
 - The file is opened in LibreOffice, and pictures of its pages are what
@@ -90,6 +90,28 @@ your result.
   Word. It must look right in both, and no page may show an error, a
   repair message or a blank area.
 - No macros, and nothing linked from outside the file.
+
+Library reminders:
+
+- The imports you need:
+  `from docx import Document`
+  `from docx.shared import Pt, Cm, RGBColor`
+  `from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT,
+  WD_TAB_LEADER, WD_BREAK`
+  `from docx.enum.table import WD_TABLE_ALIGNMENT,
+  WD_CELL_VERTICAL_ALIGNMENT`
+  `from docx.enum.section import WD_SECTION`
+  `from docx.oxml import OxmlElement`
+  `from docx.oxml.ns import qn`
+  Only lengths and colours come from `docx.shared`; every `WD_` name comes
+  from `docx.enum`.
+- Cell shading, cell borders and page number fields have no method: add an
+  `OxmlElement('w:shd')` (or similar) and set its attributes with
+  `element.set(qn('w:fill'), 'E8EEF5')`.
+- `section.different_first_page_header_footer = True` keeps the header and
+  footer off the cover.
+- Pictures from matplotlib: save to an `io.BytesIO`, `seek(0)`, then
+  `document.add_picture(buffer, width=Cm(15))`. Close each figure.
 
 Put the script in this exact envelope, with your code in place of the
 comment:

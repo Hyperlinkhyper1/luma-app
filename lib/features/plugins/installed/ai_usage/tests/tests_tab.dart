@@ -73,7 +73,8 @@ class _TestsTabState extends State<TestsTab> {
     'keyboard',
     'server_rack',
     'cruise_ship',
-    for (final test in sceneTestsOf(t)) test.kind,
+    for (final test in sceneTestsOf(t))
+      if (!test.scored) test.kind,
   ];
 
   /// Ranks each test's arena votes and keeps its top [arenaBannerLimit] for the
@@ -110,24 +111,27 @@ class _TestsTabState extends State<TestsTab> {
 
   /// Artwork for a test's tile: a preview of one of that test's top
   /// [arenaBannerLimit] scenes by arena votes, picked at random for this visit.
-  /// Uses generic artwork while the ranking or the preview is unavailable.
+  /// Uses generic artwork while the ranking or the preview is unavailable,
+  /// or, with [anyEntry], a preview of any of the test's entries.
   ///
   /// The pick is taken over the roster rather than only the previews already
   /// on disk, so a preview arriving mid-visit never swaps the picture out
   /// from under the user.
-  File? _tileArt(AiBenchmarkRepository repo, String kind) {
+  File? _tileArt(
+    AiBenchmarkRepository repo,
+    String kind, {
+    bool anyEntry = false,
+  }) {
     final fallback = repo.fallbackFile(kind);
-    final top = repo.topVoted(kind);
-    if (top == null || top.isEmpty) return fallback;
+    final top = repo.topVoted(kind) ?? const <String>[];
+    if (top.isEmpty && !anyEntry) return fallback;
 
     final withPreview = {
       for (final b in repo.benchmarksOfKind(kind))
         if (b.hasPreview) b.id,
     };
-    final pool = top
-        .take(arenaBannerLimit)
-        .where(withPreview.contains)
-        .toList();
+    var pool = top.take(arenaBannerLimit).where(withPreview.contains).toList();
+    if (pool.isEmpty && anyEntry) pool = withPreview.toList();
     if (pool.isEmpty) return fallback;
 
     var id = _picks[kind];
@@ -200,8 +204,8 @@ class _TestsTabState extends State<TestsTab> {
     );
   }
 
-  /// Tests whose result is a graph rather than a model: one full-width
-  /// banner each, below every model tile.
+  /// Tests whose result is a graph or a score rather than a model: one
+  /// full-width banner each, below every model tile.
   List<Widget> _banners(BuildContext context, double width) {
     final t = L.of(context);
     final openScreen = t.aiTestOpenScreen;
@@ -234,6 +238,19 @@ class _TestsTabState extends State<TestsTab> {
           context,
         ).push(MaterialPageRoute<void>(builder: (_) => const TtsTestPage())),
       ),
+      for (final test in sceneTestsOf(t))
+        if (test.scored)
+          LumaHeroBanner(
+            title: test.title,
+            subtitle: newOpenScreen,
+            fallbackIcon: test.icon,
+            width: width,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SceneTestPage(test: test),
+              ),
+            ),
+          ),
     ];
   }
 
@@ -325,17 +342,24 @@ class _TestsTabState extends State<TestsTab> {
         ),
       ),
       for (final test in sceneTestsOf(t))
-        LumaHeroTile(
-          title: test.title,
-          subtitle: newOpenScreen,
-          imageFile: _tileArt(repo, test.kind),
-          artworkAboveBand: true,
-          fallbackIcon: test.icon,
-          width: width,
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => SceneTestPage(test: test)),
+        if (!test.scored)
+          LumaHeroTile(
+            title: test.title,
+            subtitle: newOpenScreen,
+            imageFile: _tileArt(
+              repo,
+              test.kind,
+              anyEntry: test.document != null,
+            ),
+            artworkAboveBand: true,
+            fallbackIcon: test.icon,
+            width: width,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SceneTestPage(test: test),
+              ),
+            ),
           ),
-        ),
     ];
   }
 }

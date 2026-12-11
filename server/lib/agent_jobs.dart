@@ -30,6 +30,7 @@ const kAgentHarnessIds = [
   'qwen',
   'kimi',
   'freebuff',
+  'vibe',
 ];
 
 /// Display names, as the runner reports them; for messages written before
@@ -42,6 +43,7 @@ const kAgentHarnessNames = {
   'qwen': 'Qwen Code',
   'kimi': 'Kimi CLI',
   'freebuff': 'Freebuff',
+  'vibe': 'Mistral Vibe',
 };
 
 String agentHarnessName(String id) => kAgentHarnessNames[id] ?? id;

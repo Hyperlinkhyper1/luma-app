@@ -46,7 +46,7 @@ class SceneTest {
 }
 
 /// The scene tests that share [SceneTestPage], in the order the Tests tab
-/// shows their tiles.
+/// shows them: a banner for each [SceneTest.scored] test, a tile for the rest.
 List<SceneTest> sceneTestsOf(L t) => [
   SceneTest(
     kind: 'bug_fixing',

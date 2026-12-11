@@ -52,6 +52,39 @@ String parseDocumentScript(String page) {
   return '$script\n';
 }
 
+/// How many times a model may fix a script that failed.
+const kDocumentMaxFixes = 2;
+
+final _errorLine = RegExp(r'^The script failed at line (\d+):');
+
+/// The request that sends a failed [script] back to the model: the test's
+/// own [prompt], the script, and its [error] with the lines around it.
+String documentFixPrompt(String prompt, String script, String error) {
+  final lines = script.split('\n');
+  final at = int.tryParse(_errorLine.firstMatch(error)?.group(1) ?? '') ?? 0;
+  final excerpt = [
+    if (at > 0 && at <= lines.length)
+      for (var n = at > 3 ? at - 3 : 1; n <= at + 3 && n <= lines.length; n++)
+        '${n == at ? '>' : ' '} $n: ${lines[n - 1]}',
+  ].join('\n');
+  return '''$prompt
+
+============================================================
+YOUR PREVIOUS SCRIPT FAILED
+============================================================
+
+$error
+${excerpt.isEmpty ? '' : '\n$excerpt\n'}
+This was the script:
+
+$script
+Fix the cause, and check the rest of the script for the same mistake and for
+anything else that could fail. Use a simpler feature where you are not sure
+of one. Keep everything that works. Reply with the complete corrected
+document in the same envelope, not only the changed lines.
+''';
+}
+
 /// Whether [bytes] are an Office file rather than a page: all three formats
 /// are ZIP archives.
 bool isOfficeFile(List<int> bytes) =>

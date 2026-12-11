@@ -83,6 +83,19 @@ void main() {
         'if 1 < 2 and "&lt;":\n    pass\n');
   });
 
+  test('a failed script goes back with its error and the lines around it', () {
+    final fix = documentFixPrompt('THE BRIEF', 'a = 1\nb = 2\nc = oops\nd = 4\n',
+        'The script failed at line 3: NameError');
+    expect(fix, startsWith('THE BRIEF'));
+    expect(fix, contains('The script failed at line 3: NameError'));
+    expect(fix, contains('  2: b = 2\n> 3: c = oops\n  4: d = 4'));
+    expect(fix, contains('a = 1\nb = 2\nc = oops\nd = 4\n'));
+    for (final error in ['No pages.', 'The script failed at line 99: X']) {
+      expect(documentFixPrompt('THE BRIEF', 'a = 1\n', error),
+          allOf(contains(error), isNot(contains('> '))));
+    }
+  });
+
   test('a script becomes a viewer page that carries its file', () async {
     final store = await AiBenchmarkStore.open(data.path, documents: runner);
     final job = _serve(dir, _result(['A <b>', 'Data']));

@@ -26,6 +26,7 @@ import {
   harnessEnv,
   parseModelList,
   parseUsage,
+  parseVibeCatalog,
   pickPage,
   validateJob,
 } from './harnesses.mjs';
@@ -205,6 +206,10 @@ async function refreshHarness(h, { models = false } = {}) {
     if (r.code === 0) list = parseModelList(r.stdout.toString('utf8'));
     modelsAt = Date.now();
   }
+  if (installed && h.modelCache) {
+    const r = await runAs(h, 'cat', [`${homeOf(h)}/${h.modelCache}`], { timeoutMs: 10000 });
+    list = signedIn && r.code === 0 ? parseVibeCatalog(r.stdout.toString('utf8')) : [];
+  }
   if (h.id === 'freebuff' && installed) {
     if (signedIn) {
       const account = await runAs(h, process.execPath, [FREEBUFF_HELPER, 'snapshot', version], { timeoutMs: 15000 });
@@ -257,7 +262,7 @@ function publishHeartbeat() {
         defaultModel: h.defaultModel,
         efforts: Object.entries(h.efforts ?? {}).map(([value, label]) => ({ value, label })),
         models: s.models ?? [],
-        listsModels: !!h.models || h.id === 'freebuff',
+        listsModels: !!h.models || !!h.modelCache || h.id === 'freebuff',
         ...(s.freebuff ? { freebuff: s.freebuff } : {}),
         free: h.free,
         busy: running.get(h.id)?.job.id ?? null,
@@ -390,6 +395,9 @@ async function runJob(job) {
     });
     if (mk.code !== 0) throw new Error(`could not make the job folder: ${mk.stderr.trim()}`);
 
+    const usageFile = h.usageFile ? `${workOf(h)}/${h.usageFile}` : null;
+    if (usageFile) await runAs(h, 'rm', ['-rf', path.posix.dirname(usageFile)], { timeoutMs: 60000 });
+
     const tty = h.id === 'freebuff';
     let terminal;
     let modelName;
@@ -467,14 +475,18 @@ async function runJob(job) {
           ? `No page after ${Math.round(job.timeoutSec / 60)} minutes.`
           : `The agent ended (exit ${exit.code ?? exit.signal}) without writing index.html.`);
     }
-    const stdout = Buffer.concat(run.stdout).toString('utf8');
+    let usage = Buffer.concat(run.stdout).toString('utf8');
+    if (usageFile) {
+      const r = await runAs(h, 'cat', [usageFile], { timeoutMs: 30000, maxBytes: 4 * 1024 * 1024 });
+      usage = r.code === 0 ? r.stdout.toString('utf8') : '';
+    }
     await finish(job.id, {
       state: run.stopped ? 'stopped' : html ? 'done' : 'failed',
       error: html ? null : error,
       exitCode: exit.code ?? null,
       timedOut: timedOut && !settled,
       durationSec: Math.round((Date.now() - startedAtMs) / 1000),
-      tokens: tty ? { input: 0, output: 0, total: 0, cost: 0 } : parseUsage(stdout),
+      tokens: tty ? { input: 0, output: 0, total: 0, cost: 0 } : parseUsage(usage),
       page,
       files: files.slice(0, 60).map((f) => `${f.path} (${f.size} B)`),
       html,

@@ -8,6 +8,11 @@ String documentOutputContract(String kind) {
     'pptx' => 'python-pptx 1.0',
     _ => 'python-docx 1.2',
   };
+  final notes = switch (test.ext) {
+    'xlsx' => _excelNotes,
+    'pptx' => _powerpointNotes,
+    _ => _wordNotes,
+  };
   return '''
 
 
@@ -23,9 +28,9 @@ your result.
   matplotlib 3.11, Pillow 13, NumPy and lxml. Nothing else can be installed.
 - There is no network and there are no other files: no downloads, no logos,
   no templates. Draw any picture you need in the script.
-- The script must finish within 120 seconds. If it raises an error, you have
-  no result: there is no second try, so use only library features you are
-  sure of.
+- The script must finish within 120 seconds. If it raises an error there is
+  no file, so use only library features you are sure of, and put repeated
+  work in a few small helper functions you call by keyword.
 - Fonts: use Calibri, Cambria, Arial, Times New Roman or Courier New. Others
   are replaced, which breaks your layout.
 - The file is opened in LibreOffice, and pictures of its pages are what
@@ -34,6 +39,7 @@ your result.
   repair message or a blank area.
 - No macros, and nothing linked from outside the file.
 
+$notes
 Put the script in this exact envelope, with your code in place of the
 comment:
 
@@ -260,4 +266,71 @@ WHAT FAILS
 Black text with default blue headings, unstyled tables, one long stream of
 paragraphs, charts in clashing default colours, a cover that is only a line
 of text.
+''';
+
+/// Reminders of the calls models most often get wrong. A script stops at its
+/// first wrong argument, which says little about the document it would make.
+const _excelNotes = r'''
+Library reminders:
+
+- Use XlsxWriter (`import xlsxwriter`) for a new workbook, and don't mix in
+  openpyxl calls: `print_options`, `page_setup`, `sheet_view` and
+  `column_dimensions` don't exist in XlsxWriter.
+- XlsxWriter page setup: `ws.set_margins(left=0.5, right=0.5, top=0.5,
+  bottom=0.5)` takes only those four; `ws.set_header('&C...', {'margin':
+  0.3})`, `ws.set_landscape()`, `ws.set_paper(9)`, `ws.fit_to_pages(1, 0)`,
+  `ws.center_horizontally()`, `ws.hide_gridlines(2)`.
+- Rows and columns count from 0 in number form: `ws.write(0, 0, ...)` is A1.
+- A format can't be changed for one cell: make each with
+  `wb.add_format({...})`. Merged ranges and tables must not overlap.
+- Save under the exact name: `wb = xlsxwriter.Workbook('output.xlsx')`, and
+  end with `wb.close()`.
+''';
+
+const _powerpointNotes = r'''
+Library reminders:
+
+- The imports you need:
+  `from pptx import Presentation`
+  `from pptx.util import Inches, Pt, Emu`
+  `from pptx.dml.color import RGBColor`
+  `from pptx.enum.text import PP_ALIGN, MSO_ANCHOR`
+  `from pptx.enum.shapes import MSO_SHAPE, MSO_CONNECTOR`
+  `from pptx.chart.data import CategoryChartData`
+  `from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION,
+  XL_LABEL_POSITION`
+- Set `prs.slide_width` and `prs.slide_height` for 16:9 (the default is 4:3),
+  and build on `prs.slide_layouts[6]`, the blank one.
+- Positions and sizes must be whole numbers: wrap sums in `Emu(int(...))`.
+- Colours: call `shape.fill.solid()` before
+  `shape.fill.fore_color.rgb = RGBColor(0x12, 0x34, 0x56)`; no outline is
+  `shape.line.fill.background()`.
+- The ellipse is `MSO_SHAPE.OVAL`; there is no CIRCLE or LINE. A straight line
+  is `slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, x1, y1, x2, y2)`.
+- Assign attributes on their own lines: `f(a.b = 1)` is a syntax error.
+- Notes: `slide.notes_slide.notes_text_frame.text = '...'`.
+''';
+
+const _wordNotes = r'''
+Library reminders:
+
+- The imports you need:
+  `from docx import Document`
+  `from docx.shared import Pt, Cm, RGBColor`
+  `from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT,
+  WD_TAB_LEADER, WD_BREAK`
+  `from docx.enum.table import WD_TABLE_ALIGNMENT,
+  WD_CELL_VERTICAL_ALIGNMENT`
+  `from docx.enum.section import WD_SECTION`
+  `from docx.oxml import OxmlElement`
+  `from docx.oxml.ns import qn`
+  Only lengths and colours come from `docx.shared`; every `WD_` name comes
+  from `docx.enum`.
+- Cell shading, cell borders and page number fields have no method: add an
+  `OxmlElement('w:shd')` (or similar) and set its attributes with
+  `element.set(qn('w:fill'), 'E8EEF5')`.
+- `section.different_first_page_header_footer = True` keeps the header and
+  footer off the cover.
+- Pictures from matplotlib: save to an `io.BytesIO`, `seek(0)`, then
+  `document.add_picture(buffer, width=Cm(15))`. Close each figure.
 ''';

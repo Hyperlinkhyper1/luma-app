@@ -263,7 +263,7 @@ void main() {
   group('benchmark-only upstreams', () {
     test('OpenAI and Ollama never serve a mode', () {
       expect(AiUpstream.modeUpstreams,
-          [AiUpstream.google, AiUpstream.openrouter, AiUpstream.mistral]);
+          [AiUpstream.google, AiUpstream.openrouter]);
       expect(AiUpstream.parse('openai'), isNull);
       expect(AiUpstream.parse('ollama'), isNull);
       expect(AiUpstream.parseAny('openai'), AiUpstream.openai);

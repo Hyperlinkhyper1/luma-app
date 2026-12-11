@@ -49,7 +49,6 @@ extension BenchmarkEditModelApi on Api {
               m.id,
         ],
       AiUpstream.google => await _googleModelIdsForSuggestions(),
-      AiUpstream.mistral => await _mistralModelIdsForSuggestions(),
       AiUpstream.azure => [
           for (final (name, _) in await azureFoundryDeployments(config)) name,
         ],

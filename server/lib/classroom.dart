@@ -422,7 +422,7 @@ class ClassroomConfig {
     if (raw is! Map) return const ClassroomConfig();
     final instructions = raw['instructions'];
     return ClassroomConfig(
-      route: AiModeRoute.fromJson(raw['route']),
+      route: AiModeRoute.featureFromJson(raw['route']),
       instructions: instructions is String && instructions.trim().isNotEmpty
           ? instructions
           : null,

@@ -157,7 +157,7 @@ services:
       - whisper
 
   # Coding-agent CLIs (OpenCode, Kilo, Cline, Gemini CLI, Qwen Code, Kimi
-  # CLI, Freebuff) that write benchmark scenes on their free tiers: Add
+  # CLI, Freebuff, Mistral Vibe) that write benchmark scenes on their free tiers: Add
   # benchmark → "Agent harness". See agent_runner/README.md.
   #
   # Kept apart from everything else: no /data, no .env, no server keys and no

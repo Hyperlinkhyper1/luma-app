@@ -75,7 +75,7 @@ class BookReviewConfig {
     if (raw is! Map) return const BookReviewConfig();
     final instructions = raw['instructions'];
     return BookReviewConfig(
-      route: AiModeRoute.fromJson(raw['route']),
+      route: AiModeRoute.featureFromJson(raw['route']),
       instructions: instructions is String && instructions.trim().isNotEmpty
           ? instructions
           : null,

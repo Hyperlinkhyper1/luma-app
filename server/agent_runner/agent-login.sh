@@ -6,7 +6,7 @@
 #   docker compose exec agent-runner agent-login <harness> shell    a shell as that user
 #   docker compose exec agent-runner agent-login <harness> -- ARGS  the CLI with ARGS
 #
-# Harnesses: opencode kilo cline gemini qwen kimi freebuff. Don't sign one in
+# Harnesses: opencode kilo cline gemini qwen kimi freebuff vibe. Don't sign one in
 # while it has a benchmark running: a job ends every process its user has.
 set -eu
 
@@ -18,7 +18,7 @@ line="$(node -e '
     if (!h) process.exit(2);
     console.log([h.uid, h.bin, ...h.login].join(" "));
   });' "$harness")" || {
-  echo "usage: agent-login <opencode|kilo|cline|gemini|qwen|kimi|freebuff> [shell | -- args]" >&2
+  echo "usage: agent-login <opencode|kilo|cline|gemini|qwen|kimi|freebuff|vibe> [shell | -- args]" >&2
   exit 2
 }
 uid="${line%% *}"
@@ -26,8 +26,14 @@ rest="${line#* }"
 bin="${rest%% *}"
 [ "$rest" = "$bin" ] && signin="" || signin="${rest#* }"
 
+# The harness's own settings from harnesses.mjs; no value holds a space.
+extra="$(node -e '
+  import("/app/harnesses.mjs").then(({ byId }) => console.log(
+    Object.entries(byId.get(process.argv[1]).env ?? {}).map((e) => e.join("=")).join(" ")));' "$harness")"
+
 home="/agents/$harness"
 run() {
+  # shellcheck disable=SC2086
   exec setpriv --reuid="$uid" --regid="$uid" --clear-groups \
     --inh-caps=-all --no-new-privs \
     env -i HOME="$home" USER="$harness" LOGNAME="$harness" \
@@ -35,7 +41,7 @@ run() {
     TERM="${TERM:-xterm-256color}" \
     XDG_CONFIG_HOME="$home/.config" XDG_DATA_HOME="$home/.local/share" \
     XDG_CACHE_HOME="$home/.cache" XDG_STATE_HOME="$home/.local/state" \
-    NO_BROWSER=true /bin/sh -c 'cd "$HOME" && exec "$@"' sh "$@"
+    NO_BROWSER=true $extra /bin/sh -c 'cd "$HOME" && exec "$@"' sh "$@"
 }
 
 case "${1:-}" in

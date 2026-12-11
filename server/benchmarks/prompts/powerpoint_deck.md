@@ -79,9 +79,9 @@ your result.
   matplotlib 3.11, Pillow 13, NumPy and lxml. Nothing else can be installed.
 - There is no network and there are no other files: no downloads, no logos,
   no templates. Draw any picture you need in the script.
-- The script must finish within 120 seconds. If it raises an error, you have
-  no result: there is no second try, so use only library features you are
-  sure of.
+- The script must finish within 120 seconds. If it raises an error there is
+  no file, so use only library features you are sure of, and put repeated
+  work in a few small helper functions you call by keyword.
 - Fonts: use Calibri, Cambria, Arial, Times New Roman or Courier New. Others
   are replaced, which breaks your layout.
 - The file is opened in LibreOffice, and pictures of its pages are what
@@ -89,6 +89,28 @@ your result.
   PowerPoint. It must look right in both, and no page may show an error, a
   repair message or a blank area.
 - No macros, and nothing linked from outside the file.
+
+Library reminders:
+
+- The imports you need:
+  `from pptx import Presentation`
+  `from pptx.util import Inches, Pt, Emu`
+  `from pptx.dml.color import RGBColor`
+  `from pptx.enum.text import PP_ALIGN, MSO_ANCHOR`
+  `from pptx.enum.shapes import MSO_SHAPE, MSO_CONNECTOR`
+  `from pptx.chart.data import CategoryChartData`
+  `from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION,
+  XL_LABEL_POSITION`
+- Set `prs.slide_width` and `prs.slide_height` for 16:9 (the default is 4:3),
+  and build on `prs.slide_layouts[6]`, the blank one.
+- Positions and sizes must be whole numbers: wrap sums in `Emu(int(...))`.
+- Colours: call `shape.fill.solid()` before
+  `shape.fill.fore_color.rgb = RGBColor(0x12, 0x34, 0x56)`; no outline is
+  `shape.line.fill.background()`.
+- The ellipse is `MSO_SHAPE.OVAL`; there is no CIRCLE or LINE. A straight line
+  is `slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, x1, y1, x2, y2)`.
+- Assign attributes on their own lines: `f(a.b = 1)` is a syntax error.
+- Notes: `slide.notes_slide.notes_text_frame.text = '...'`.
 
 Put the script in this exact envelope, with your code in place of the
 comment:

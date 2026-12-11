@@ -11,6 +11,7 @@ import 'package:luma_sync_server/benchmark_generate.dart';
 import 'package:luma_sync_server/benchmark_prompts.dart';
 import 'package:luma_sync_server/benchmark_repair.dart';
 import 'package:luma_sync_server/chat_store.dart';
+import 'package:luma_sync_server/document_benchmarks.dart';
 import 'package:luma_sync_server/family_store.dart';
 import 'package:luma_sync_server/mail.dart';
 import 'package:luma_sync_server/preview_render.dart';
@@ -58,6 +59,26 @@ class RepairAccounts implements Store {
   Future<void> logActivity(String kind, String detail) async {}
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Refuses every script that still says `broken`.
+class _PickyRunner extends DocumentRunner {
+  _PickyRunner() : super('');
+  @override
+  Future<String?> refusal() async => null;
+  @override
+  Future<DocumentBuild> build(
+      {required String ext, String? script, List<int>? file}) async {
+    if (script!.contains('broken')) {
+      throw ArgumentError('The script failed at line 1: NameError: broken');
+    }
+    return DocumentBuild.parse({
+      'file': base64.encode([0x50, 0x4b, 3, 4, 9]),
+      'pages': [
+        {'name': 'One', 'jpeg': base64.encode([0xff, 0xd8])}
+      ],
+    })!;
+  }
 }
 
 void main() {
@@ -1573,6 +1594,105 @@ const s = "y";
       },
           createHttpClient: (_) => _BenchmarkPromptClient(
               _BenchmarkPromptRequest(respond: respond)));
+    });
+    group('a failed run tries again', () {
+      String script(String code) => '<!DOCTYPE html><html><body>'
+          '<script type="text/x-python" id="benchmark-document">\n$code\n'
+          '</script></body></html>';
+
+      /// Runs the Word test against a model that sends [replies] in turn
+      /// (the last one forever); returns its result and the prompts sent.
+      Future<(Map, List<String>)> run(
+          List<({String text, String finish})> replies) async {
+        scenes =
+            await AiBenchmarkStore.open(dir.path, documents: _PickyRunner());
+        api = await createApi(directProviders: true);
+        const path = '/admin/benchmarks/generate';
+        final prompts = <String>[];
+        HttpClientResponse respond(Map<String, dynamic> body) {
+          prompts.add(((body['messages'] as List).single as Map)['content']
+              as String);
+          final reply = replies[prompts.length <= replies.length
+              ? prompts.length - 1
+              : replies.length - 1];
+          final completion = jsonEncode({
+            'choices': [
+              {
+                'delta': {'content': reply.text},
+                'finish_reason': reply.finish,
+              },
+            ],
+            'usage': {
+              'prompt_tokens': 10,
+              'completion_tokens': 5,
+              'total_tokens': 15,
+            },
+          });
+          return _BenchmarkPromptResponse(
+              HttpStatus.ok, 'data: $completion\n\ndata: [DONE]\n\n');
+        }
+
+        return HttpOverrides.runZoned(() async {
+          final run = await request('POST', path, body: {
+            'upstream': 'openrouter',
+            'model': 'mistralai/mistral-nemo',
+            'kind': 'word_document',
+            'name': 'Nemo',
+            'vendor': 'mistralai',
+            'prompt': '',
+          });
+          expect(run['httpStatus'], 200, reason: '$run');
+          Map result = {};
+          final deadline = DateTime.now().add(const Duration(seconds: 5));
+          do {
+            result = await request('GET', '$path/${run['id']}/result');
+            if (result['httpStatus'] == 200) break;
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          } while (DateTime.now().isBefore(deadline));
+          await request('POST', '$path/${run['id']}/dismiss');
+          return (result, prompts);
+        },
+            createHttpClient: (_) => _BenchmarkPromptClient(
+                _BenchmarkPromptRequest(respond: respond)));
+      }
+
+      test('a script that failed goes back with its error', () async {
+        final (result, prompts) = await run([
+          (text: script('broken()'), finish: 'stop'),
+          (text: script('works()'), finish: 'stop'),
+        ]);
+        expect(result['resultStatus'], 'PASS', reason: '$result');
+        expect(result['buildFixes'], 1);
+        expect(result['tokens'], 30);
+        expect(prompts, hasLength(2));
+        expect(prompts.first, benchmarkPromptFor('word_document'));
+        expect(prompts.last, startsWith(prompts.first));
+        expect(prompts.last, contains('NameError: broken'));
+        expect(prompts.last, contains('> 1: broken()'));
+        final entry = (await scenes.editableEntries())
+            .singleWhere((e) => e['kind'] == 'word_document');
+        expect(entry['description'], contains('script fixed after an error'));
+      });
+
+      test('a script that never works fails after the last fix', () async {
+        final (result, prompts) =
+            await run([(text: script('broken()'), finish: 'stop')]);
+        expect(result['resultStatus'], 'INVALID_OUTPUT', reason: '$result');
+        expect(result['error'], contains('NameError: broken'));
+        expect(prompts, hasLength(1 + kDocumentMaxFixes));
+      });
+
+      test('a filtered reply is asked for again, twice at most', () async {
+        final filtered = (text: '<!DOCTYPE html>', finish: 'content_filter');
+        final (result, prompts) =
+            await run([filtered, (text: script('works()'), finish: 'stop')]);
+        expect(result['resultStatus'], 'PASS', reason: '$result');
+        expect(result['filterRetries'], 1);
+        expect(prompts.toSet(), {benchmarkPromptFor('word_document')});
+        final (failed, tries) = await run([filtered]);
+        expect(failed['resultStatus'], 'CONTENT_FILTERED', reason: '$failed');
+        expect(tries, hasLength(1 + kBenchmarkMaxFilterRetries));
+      });
     });
     test('Ling Pagoda efforts wait for the same free route and its reset',
         () async {

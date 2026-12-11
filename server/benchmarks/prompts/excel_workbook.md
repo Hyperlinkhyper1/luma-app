@@ -79,9 +79,9 @@ your result.
   matplotlib 3.11, Pillow 13, NumPy and lxml. Nothing else can be installed.
 - There is no network and there are no other files: no downloads, no logos,
   no templates. Draw any picture you need in the script.
-- The script must finish within 120 seconds. If it raises an error, you have
-  no result: there is no second try, so use only library features you are
-  sure of.
+- The script must finish within 120 seconds. If it raises an error there is
+  no file, so use only library features you are sure of, and put repeated
+  work in a few small helper functions you call by keyword.
 - Fonts: use Calibri, Cambria, Arial, Times New Roman or Courier New. Others
   are replaced, which breaks your layout.
 - The file is opened in LibreOffice, and pictures of its pages are what
@@ -89,6 +89,21 @@ your result.
   Excel. It must look right in both, and no page may show an error, a
   repair message or a blank area.
 - No macros, and nothing linked from outside the file.
+
+Library reminders:
+
+- Use XlsxWriter (`import xlsxwriter`) for a new workbook, and don't mix in
+  openpyxl calls: `print_options`, `page_setup`, `sheet_view` and
+  `column_dimensions` don't exist in XlsxWriter.
+- XlsxWriter page setup: `ws.set_margins(left=0.5, right=0.5, top=0.5,
+  bottom=0.5)` takes only those four; `ws.set_header('&C...', {'margin':
+  0.3})`, `ws.set_landscape()`, `ws.set_paper(9)`, `ws.fit_to_pages(1, 0)`,
+  `ws.center_horizontally()`, `ws.hide_gridlines(2)`.
+- Rows and columns count from 0 in number form: `ws.write(0, 0, ...)` is A1.
+- A format can't be changed for one cell: make each with
+  `wb.add_format({...})`. Merged ranges and tables must not overlap.
+- Save under the exact name: `wb = xlsxwriter.Workbook('output.xlsx')`, and
+  end with `wb.close()`.
 
 Put the script in this exact envelope, with your code in place of the
 comment:

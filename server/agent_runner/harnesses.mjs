@@ -37,6 +37,14 @@ const opencodeConfig = JSON.stringify(
   2,
 );
 
+// Vibe signs in with the user's own Mistral account, so its connectors (mail,
+// files) stay off: an agent must not reach them.
+const vibeConfig = `enable_telemetry = false
+enable_update_checks = false
+enable_auto_update = false
+enable_connectors = false
+`;
+
 // OpenCode and its fork Kilo pick reasoning effort as a model "variant"
 // (`--variant`). Which variants exist depends on the model.
 const VARIANT_EFFORTS = { minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Xhigh' };
@@ -184,6 +192,39 @@ export const HARNESSES = [
     login: ['login'],
     free: 'Freebuff charges metered models against your account allowance when a one-hour session starts. Each model has its own rate. Open Freebuff once after signing in to handle its first-run prompts.',
   },
+  {
+    id: 'vibe',
+    name: 'Mistral Vibe',
+    uid: 2108,
+    bin: 'vibe',
+    args: (model, instruction, effort) => [
+      '-p',
+      instruction,
+      '--auto-approve',
+      '--output',
+      'streaming',
+      '--output-dir',
+      '../run-export',
+      ...(model ? ['--model', model] : []),
+      ...(effort ? ['--thinking', effort === 'none' ? 'off' : effort] : []),
+    ],
+    efforts: { none: 'Off', low: 'Low', medium: 'Medium', high: 'High' },
+    models: null,
+    // Vibe has no command that lists models. It saves the account's catalog
+    // here when a session starts, so the list fills in after the first run.
+    modelCache: '.vibe/model_catalog_cache.json',
+    // Its output has no token counts; they are in this file, next to the
+    // job's folder (see --output-dir above).
+    usageFile: 'run-export/export.json',
+    defaultModel: '',
+    // The account sign-in only: a saved API key must not count as signed in.
+    credentials: ['.vibe/oidc_tokens.json'],
+    needsLogin: true,
+    login: ['--setup'],
+    files: { '.vibe/config.toml': vibeConfig },
+    env: { VIBE_CLI_OIDC_ENABLED: '1', VIBE_CLI_OIDC_FLOW: 'device', VIBE_TOKEN_STORE: 'file' },
+    free: "Mistral's free Vibe allowance with a Mistral account, no API key: pick the browser sign-in, not \"Use an API key\". The models your plan includes are listed after the first run.",
+  },
 ];
 
 export const byId = new Map(HARNESSES.map((h) => [h.id, h]));
@@ -214,6 +255,21 @@ export function parseModelList(text) {
     }
   }
   return [...out].slice(0, 500);
+}
+
+/** The models a Mistral account can run, from Vibe's saved catalog: the
+ * newest account's entries, minus those that need a higher plan or that
+ * Vibe itself won't offer. */
+export function parseVibeCatalog(text) {
+  const saved = tryJson(String(text).trim());
+  if (!saved) return [];
+  const newest = Object.values(saved)
+    .filter((e) => Array.isArray(e?.payload?.models))
+    .sort((a, b) => (b.stored_at_timestamp ?? 0) - (a.stored_at_timestamp ?? 0))[0];
+  const ids = (newest?.payload.models ?? [])
+    .filter((m) => m && m.requires == null && (m.provider == null || m.provider === 'mistral') && m.capabilities?.function_calling)
+    .map((m) => m.id);
+  return [...new Set(ids)].filter((id) => typeof id === 'string' && modelPattern.test(id));
 }
 
 /** Token and cost totals out of a CLI's machine-readable output, whatever

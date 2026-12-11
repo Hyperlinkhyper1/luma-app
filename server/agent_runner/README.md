@@ -15,6 +15,7 @@ the app's banners.
 | Qwen Code | `qwen -p … --yolo -m M --output-format json` | Qwen OAuth free tier ended April 2026; use any OpenAI-compatible key |
 | Kimi CLI | `kimi --print -p … --output-format stream-json` | Kimi Code sign-in |
 | Freebuff | selects the model and types the prompt in the terminal UI | Account allowance, with metered one-hour sessions. Experimental |
+| Mistral Vibe | `vibe -p … --auto-approve --output streaming --model M` | Vibe's free allowance with a Mistral account, no API key |
 
 iFlow CLI shut down in April 2026, and Antigravity CLI has no headless mode,
 so neither is here. To add a harness: an entry in `harnesses.mjs`, its
@@ -72,6 +73,7 @@ docker compose exec agent-runner agent-login cline
 docker compose exec agent-runner agent-login kimi
 docker compose exec agent-runner agent-login freebuff          # then run it once:
 docker compose exec agent-runner agent-login freebuff --       # accept first-run notices, then quit
+docker compose exec agent-runner agent-login vibe              # browser sign-in, not "Use an API key"
 docker compose exec agent-runner agent-login gemini shell      # write GEMINI_API_KEY=… to ~/.gemini/.env
 docker compose exec agent-runner agent-login qwen shell        # write OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL to ~/.qwen/.env
 ```
@@ -79,6 +81,13 @@ docker compose exec agent-runner agent-login qwen shell        # write OPENAI_AP
 Device-code and paste-a-key sign-ins work. A browser redirect to localhost
 doesn't, because the container has no browser. Don't sign a harness in while
 it has a test running: the end of a job stops every process its user has.
+
+Mistral Vibe doesn't use `LUMA_MISTRAL_API_KEY`. It signs in to a Mistral
+account with a device code and spends that account's Vibe allowance, so it
+works without any API key. Leave pay-as-you-go off in the Mistral console and
+it stops when the allowance runs out instead of charging. Its models appear in
+the picker after the first run; those that need a paid plan are left out. Its
+connectors are off, so a test can't reach the account's mail or files.
 
 The dialog's agent panel shows which harnesses are installed, signed in,
 busy or queued.

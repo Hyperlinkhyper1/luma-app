@@ -19,7 +19,6 @@ import 'ai_detector_review.dart';
 import 'ai_effort.dart';
 import 'ai_image.dart';
 import 'ai_mode_routing.dart';
-import 'ai_mistral_models.dart';
 import 'ai_model_catalog.dart';
 import 'ai_model_refresh.dart';
 import 'ai_model_sources.dart';
@@ -291,7 +290,6 @@ class ServerConfig {
   Set<AiUpstream> get configuredAiUpstreams => {
         if (googleKeyConfigured) AiUpstream.google,
         if (openRouterKeyConfigured) AiUpstream.openrouter,
-        if (mistralKeyConfigured) AiUpstream.mistral,
       };
 
   /// LUMA_OPENAI_API_KEY and LUMA_OLLAMA_API_KEY (Ollama Cloud): admin
@@ -346,7 +344,8 @@ class ServerConfig {
   /// benchmark-only ones that have a key.
   Set<AiUpstream> get benchmarkAiUpstreams => {
         for (final u in AiUpstream.values)
-          if (aiUpstreamKey(u)?.isNotEmpty ?? false) u,
+          if (u != AiUpstream.mistral && (aiUpstreamKey(u)?.isNotEmpty ?? false))
+            u,
       };
 
   /// [benchmarkAiUpstreams] that answer a chat completion: everything but
@@ -4242,60 +4241,6 @@ class Api {
     }
   }
 
-  List<String>? _mistralModelIdsCache;
-  int _mistralModelIdsFetchedAtMs = 0;
-
-  /// Same idea as [_googleModelIdsForSuggestions], for Mistral's own
-  /// `/v1/models` — the small hardcoded list this used to fall back to
-  /// (mistral-large-latest, codestral-latest, ...) missed most of what a
-  /// given key can actually see in La Plateforme. Filtered to models whose
-  /// `capabilities.completion_chat` is true where the field is present, so
-  /// embedding/moderation-only models don't clutter the dropdown; older API
-  /// responses without that field are kept rather than dropped.
-  Future<List<String>> _mistralModelIdsForSuggestions() async {
-    if (!config.mistralKeyConfigured) return const [];
-    final now = DateTime.now().millisecondsSinceEpoch;
-    if (_mistralModelIdsCache != null &&
-        now - _mistralModelIdsFetchedAtMs < _aiModelSuggestionsTtl.inMilliseconds) {
-      return _mistralModelIdsCache!;
-    }
-    final httpClient = HttpClient();
-    try {
-      final request = await httpClient
-          .getUrl(Uri.parse('https://api.mistral.ai/v1/models'));
-      request.headers.set(
-          HttpHeaders.authorizationHeader, 'Bearer ${config.mistralApiKey}');
-      final response =
-          await request.close().timeout(const Duration(seconds: 6));
-      final body = await response.transform(utf8.decoder).join();
-      if (response.statusCode != 200) return _mistralModelIdsCache ?? const [];
-      final decoded = jsonDecode(body);
-      if (decoded is! Map || decoded['data'] is! List) {
-        return _mistralModelIdsCache ?? const [];
-      }
-      final ids = <String>[];
-      for (final m in decoded['data'] as List) {
-        if (m is! Map) continue;
-        final capabilities = m['capabilities'];
-        if (capabilities is Map &&
-            capabilities.containsKey('completion_chat') &&
-            capabilities['completion_chat'] != true) {
-          continue;
-        }
-        final id = m['id'];
-        if (id is String) ids.add(id);
-      }
-      ids.sort();
-      _mistralModelIdsCache = ids;
-      _mistralModelIdsFetchedAtMs = now;
-      return ids;
-    } catch (_) {
-      return _mistralModelIdsCache ?? const [];
-    } finally {
-      httpClient.close();
-    }
-  }
-
   /// The only client fields an AI proxy forwards upstream. Everything is
   /// billed to the operator's key, so anything else — OpenRouter's `models`
   /// fallback list, `plugins` (billed per call, outside the token meter),
@@ -4760,7 +4705,7 @@ class Api {
     }
     if (route == null) {
       return errorResponse(404, 'not_configured',
-          'Set an API key for Google AI Studio, OpenRouter, or Mistral first.');
+          'Set an API key for Google AI Studio or OpenRouter first.');
     }
     final started = DateTime.now();
     try {
@@ -9381,11 +9326,6 @@ class Api {
       if (configured.contains(AiUpstream.google))
         ...await _googleModelIdsForSuggestions(),
     };
-    final mistral = {
-      ...kDefaultAiModeModels[AiUpstream.mistral]!.values,
-      if (configured.contains(AiUpstream.mistral))
-        ...mistralModelSuggestions(await _mistralModelIdsForSuggestions()),
-    };
     return jsonResponse(200, {
       'efforts': ['', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh'],
       'providers': [
@@ -9403,14 +9343,6 @@ class Api {
           'label': AiUpstream.google.label,
           'configured': configured.contains(AiUpstream.google),
           'models': [for (final id in google) entry(id, catalogById['google/$id'])],
-        },
-        {
-          'id': AiUpstream.mistral.name,
-          'label': AiUpstream.mistral.label,
-          'configured': configured.contains(AiUpstream.mistral),
-          'models': [
-            for (final id in mistral) entry(id, catalogById['mistralai/$id']),
-          ],
         },
       ],
     });
@@ -12360,7 +12292,6 @@ syncToolbar();
 
   Future<Response> _adminDashboard(Request request) async {
     final googleModels = await _googleModelIdsForSuggestions();
-    final mistralModels = await _mistralModelIdsForSuggestions();
     // Each benchmark-only key's list is fetched at once, not one after
     // another: each is cached, but a cold dashboard would otherwise wait on
     // every provider in turn.
@@ -12968,7 +12899,7 @@ syncToolbar();
         '<button class="tab-btn" data-tab="tests">Tests</button>'
         '<button class="tab-btn" data-tab="control">Maintenance</button>'
         '</div>'
-        '${_adminAssistantPanel(googleModels, mistralModels, upstreamModels: upstreamModels, azureModels: azureModels)}'
+        '${_adminAssistantPanel(googleModels, upstreamModels: upstreamModels, azureModels: azureModels)}'
         '${AdminDatabases.html}'
         '<div class="tab-panel" id="panel-users">'
         '<div class="card table-card users-table-card">'
@@ -13350,10 +13281,10 @@ syncToolbar();
   /// OpenRouter, whose ids it already uses; from Google's own /v1beta/models
   /// endpoint for Google (see [_googleModelIdsForSuggestions] — AI Studio
   /// lists far more than the three "-latest" aliases this server defaults
-  /// to); and Mistral's own `/v1/models` endpoint. The browse dialog uses
+  /// to). The browse dialog uses
   /// the same suggestions and the already refreshed leaderboard catalogue.
   String _adminAssistantPanel(
-      List<String> googleModels, List<String> mistralModels,
+      List<String> googleModels,
       {Map<AiUpstream, List<String>> upstreamModels = const {},
       List<AzureFoundryModel> azureModels = const []}) {
     final configured = config.configuredAiUpstreams;
@@ -13370,11 +13301,6 @@ syncToolbar();
             '${price(m.inputPricePerM)} in / ${price(m.outputPricePerM)} out per M'
             '</option>')
         .join();
-    final mistralSuggestions = mistralModelSuggestions(mistralModels);
-    final mistralOptions = {
-      ...kDefaultAiModeModels[AiUpstream.mistral]!.values,
-      ...mistralSuggestions,
-    }.map((m) => '<option value="${esc(m)}">').join();
     Map<String, Object?> modelStats(AiModel? model, {required bool pricing}) => {
           if (model != null) 'name': model.name,
           'intelligence': model?.llmStatsIndex,
@@ -13442,18 +13368,6 @@ syncToolbar();
           'free': benchmarkModelIsFree(AiUpstream.google, id),
           'id': id,
           ...modelStats(catalogById['google/$id'], pricing: false),
-        },
-      for (final id in {
-        ...kDefaultAiModeModels[AiUpstream.mistral]!.values,
-        ...mistralSuggestions,
-      })
-        {
-          'upstream': 'mistral',
-          'free': benchmarkModelIsFree(AiUpstream.mistral, id),
-          'id': id,
-          ...modelStats(catalogById['mistralai/$id'], pricing: false),
-          if (documentedMistralChatModels.containsKey(id))
-            'name': documentedMistralChatModels[id],
         },
       // Benchmark-only upstreams: the Assistant's picker never offers
       // them (no mode row can pick their upstream); the Add benchmark
@@ -13552,7 +13466,6 @@ syncToolbar();
     const upstreamEnvVar = {
       AiUpstream.google: 'LUMA_GOOGLE_API_KEY',
       AiUpstream.openrouter: 'LUMA_OPENROUTER_API_KEY',
-      AiUpstream.mistral: 'LUMA_MISTRAL_API_KEY',
     };
     final keyLine = AiUpstream.modeUpstreams.map((u) {
       final ok = configured.contains(u);
@@ -13644,8 +13557,8 @@ syncToolbar();
         'in grey. Each saved provider, model or reasoning change advances that mode\'s '
         'version by 0.1 (1.9 becomes 2.0). '
         'Usage limits are the same whichever model you pick, so '
-        'mind the per-token price on OpenRouter and Mistral. Prices refresh '
-        'live (Google and Mistral use the same model\'s OpenRouter price). '
+        'mind the per-token price on OpenRouter. Prices refresh '
+        'live (Google uses the same model\'s OpenRouter price). '
         'With Guard on, a mode switches itself off as soon as its price rises '
         'above the price you last accepted, and stays off until you press '
         '"Accept price &amp; re-enable", pick another model, or turn Guard off. '
@@ -13666,7 +13579,6 @@ syncToolbar();
         '</form>'
         '<datalist id="ai-dl-google">$googleOptions</datalist>'
         '<datalist id="ai-dl-openrouter">$openRouterOptions</datalist>'
-        '<datalist id="ai-dl-mistral">$mistralOptions</datalist>'
         '${aiCatalog.routingModels.isEmpty ? '<div class="muted" style="font-size:12px;margin-top:10px">No OpenRouter suggestions yet — press "Refresh model data" on the Maintenance tab to load the model list.</div>' : ''}'
         '<dialog id="aiPicker" class="ai-picker" aria-labelledby="aiPickerTitle">'
         '<div class="ai-picker-head"><div><h2 id="aiPickerTitle">Select a model</h2>'
@@ -13682,7 +13594,7 @@ syncToolbar();
         'Intelligence and median output speed: Artificial Analysis when available. '
         'Tokens/min is estimated from its measured tokens/second, not an API rate limit. '
         'Intelligence uses the best measured effort. '
-        'Direct Google and Mistral prices are unavailable here. '
+        'Direct Google prices are unavailable here. '
         'Catalog refreshed: ${esc(catalogUpdated)}. '
         'Selecting a model fills the field; Save models applies it.</div>'
         '</dialog>'

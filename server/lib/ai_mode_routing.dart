@@ -18,7 +18,12 @@ enum AiUpstream {
   google('Google AI Studio',
       'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'),
   openrouter('OpenRouter', 'https://openrouter.ai/api/v1/chat/completions'),
-  mistral('Mistral', 'https://api.mistral.ai/v1/chat/completions'),
+
+  /// Out of every model list since Mistral's free API keys end in January
+  /// 2027. Only the app's Luma Support chat still calls it; it stays here
+  /// so that old runs and test results still read.
+  mistral('Mistral', 'https://api.mistral.ai/v1/chat/completions',
+      servesModes: false),
   openai('OpenAI', 'https://api.openai.com/v1/chat/completions',
       servesModes: false),
   ollama('Ollama Cloud', 'https://ollama.com/v1/chat/completions',
@@ -147,6 +152,13 @@ class AiModeRoute {
         if (reasoningEffort != null) 'reasoningEffort': reasoningEffort,
       };
 
+  /// A stored pick for a Luma AI feature: null once its upstream no longer
+  /// serves them, so the feature counts as not picked.
+  static AiModeRoute? featureFromJson(Object? raw) {
+    final route = fromJson(raw);
+    return route != null && route.upstream.servesModes ? route : null;
+  }
+
   static AiModeRoute? fromJson(Object? raw) {
     if (raw is! Map) return null;
     final upstream = AiUpstream.parseAny(raw['upstream'] as String?);
@@ -181,11 +193,6 @@ const kDefaultAiModeModels = {
     'smarter': 'google/gemini-2.5-flash',
     'smartest': 'google/gemini-2.5-flash',
   },
-  AiUpstream.mistral: {
-    'normal': 'mistral-small-latest',
-    'smarter': 'mistral-medium-latest',
-    'smartest': 'magistral-medium-latest',
-  },
 };
 
 /// The operator's mode → upstream/model choices from the admin dashboard,
@@ -216,7 +223,7 @@ class AiModeRoutingStore {
         }
       }
       decoded.forEach((mode, raw) {
-        final route = AiModeRoute.fromJson(raw);
+        final route = AiModeRoute.featureFromJson(raw);
         if (mode is String && kAiModeNames.containsKey(mode) && route != null) {
           _routes[mode] = route;
         }

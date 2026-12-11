@@ -44,11 +44,15 @@ void main() {
         'gemini-flash-lite-latest');
   });
 
-  test('mistral is a usable upstream for the modes too', () {
+  test('a mode saved on Mistral counts as not picked', () {
+    File('${dir.path}/ai_mode_routes.json').writeAsStringSync(
+        '{"normal":{"upstream":"mistral","model":"mistral-small-latest"}}');
     final routes = AiModeRoutingStore(dir.path);
-    final route = routes.resolve('normal', {AiUpstream.mistral})!;
-    expect(route.upstream, AiUpstream.mistral);
-    expect(route.model, 'mistral-small-latest');
+    expect(routes.stored('normal'), isNull);
+    expect(routes.resolve('normal', {AiUpstream.google})!.upstream,
+        AiUpstream.google);
+    expect(AiUpstream.parse('mistral'), isNull);
+    expect(AiUpstream.parseAny('mistral'), AiUpstream.mistral);
   });
 
   test('model ids are validated', () {
@@ -105,7 +109,7 @@ void main() {
   });
 
   test('legacy routes start at 1.0 without losing the saved model', () async {
-    const route = AiModeRoute(AiUpstream.mistral, 'mistral-small-latest');
+    const route = AiModeRoute(AiUpstream.google, 'gemini-flash-latest');
     File('${dir.path}/ai_mode_routes.json')
         .writeAsStringSync(jsonEncode({'normal': route.toJson()}));
     final store = AiModeRoutingStore(dir.path);

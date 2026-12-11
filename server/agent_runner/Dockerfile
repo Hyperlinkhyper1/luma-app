@@ -22,13 +22,14 @@ RUN npm install -g --no-fund --no-audit \
        freebuff@0.2.38 \
     && npm cache clean --force
 
-# Kimi CLI is Python (3.12+); uv brings its own interpreter, kept in /opt so
+# Kimi CLI and Mistral Vibe are Python (3.12+); uv brings its own interpreter, kept in /opt so
 # every harness user can run it.
 COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_PYTHON_INSTALL_DIR=/opt/uv/python \
     UV_TOOL_DIR=/opt/uv/tools \
     UV_TOOL_BIN_DIR=/usr/local/bin
 RUN uv tool install --python 3.13 kimi-cli==1.52.0 \
+    && uv tool install --python 3.13 mistral-vibe==3.2.3 \
     && chmod -R a+rX /opt/uv \
     && rm -rf /root/.cache
 

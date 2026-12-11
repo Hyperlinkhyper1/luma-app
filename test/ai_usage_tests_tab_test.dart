@@ -222,6 +222,38 @@ void main() {
     expect(repo.previewRequests, isEmpty);
   });
 
+  testWidgets('Office tiles use any preview while nothing is voted on', (
+    tester,
+  ) async {
+    final repo = _TileArtRepository(
+      AiBenchmarkManifest.fromJson({
+        'benchmarks': [
+          for (final kind in [
+            'excel_workbook',
+            'powerpoint_deck',
+            'word_document',
+            'weather_sim',
+          ])
+            for (final hasPreview in [true, false])
+              {
+                'id': '${kind}_$hasPreview',
+                'kind': kind,
+                'hasPreview': hasPreview,
+              },
+        ],
+      }),
+    );
+    addTearDown(repo.dispose);
+
+    await tester.pumpWidget(_app(repository: repo));
+    await tester.pumpAndSettle();
+    expect(repo.previewRequests, {
+      'excel_workbook_true',
+      'powerpoint_deck_true',
+      'word_document_true',
+    });
+  });
+
   testWidgets('local Step 5 benchmark is available without a roster', (
     tester,
   ) async {

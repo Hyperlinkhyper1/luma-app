@@ -70,6 +70,7 @@ class BenchmarkGenJob {
       ..compactFeedback = j['compactFeedback'] as String?
       ..idea = j['idea'] as String? ?? ''
       ..buildFixes = (j['buildFixes'] as num?)?.toInt() ?? 0
+      ..fixPrompt = j['fixPrompt'] as String?
       ..status = j['status'] == 'failed' || j['status'] == 'stopped'
           ? j['status'] as String
           : 'running'
@@ -110,10 +111,21 @@ class BenchmarkGenJob {
   bool overthought = false;
   String? compactFeedback;
 
-  /// For an "Add models" run: the description it makes, and how many times
-  /// Blender already sent its script back.
+  /// For an "Add models" run: the description it makes.
   String idea = '';
+
+  /// How many times the model was already asked to fix a script that failed
+  /// in Blender or in the document runner.
   int buildFixes = 0;
+
+  /// For a document test: why its script failed, and the prompt that asks
+  /// the model to fix it, which then replaces [prompt].
+  String? documentError;
+  String? fixPrompt;
+  String get requestPrompt => fixPrompt ?? prompt;
+
+  /// How many times the run started over after a content filter cut it off.
+  int filterRetries = 0;
 
   /// Set once a reply thought its whole budget away and its planning was
   /// handed back: every Azure follow-up after that runs with reasoning off.
@@ -269,6 +281,10 @@ class BenchmarkGenJob {
             ? kAzureMaxContinuations
             : kBenchmarkMaxContinuations,
         'continuationCap': continuationCap,
+        'buildFixes': buildFixes,
+        'buildFixLimit': kDocumentMaxFixes,
+        'filterRetries': filterRetries,
+        'filterRetryLimit': kBenchmarkMaxFilterRetries,
         'thoughtSummaries': thoughtSummaries,
         if (thoughtSummary.isNotEmpty) 'thoughtSummary': thoughtSummary,
         'keptChars': keptChars,
@@ -304,6 +320,7 @@ class BenchmarkGenJob {
         'compactFeedback': compactFeedback,
         if (idea.isNotEmpty) 'idea': idea,
         if (buildFixes > 0) 'buildFixes': buildFixes,
+        if (fixPrompt != null) 'fixPrompt': fixPrompt,
         'prompt': prompt,
         'batchStartedAtMs': batchStartedAtMs,
         'priorInputTokens': priorInputTokens,
@@ -681,7 +698,7 @@ extension BenchmarkGenerateApi on Api {
       'costModel': benchmarkCostModelJson(),
       'keys': [
         for (final u in AiUpstream.values)
-          {
+          if (u != AiUpstream.mistral) {
             'upstream': u.name,
             'label': u.label,
             'configured': configured.contains(u),
@@ -1363,10 +1380,14 @@ extension BenchmarkGenerateApi on Api {
     try {
       if (job.route.upstream == AiUpstream.agent) {
         await _runBenchmarkAgent(job, acc);
-      } else if (job.batch) {
-        await _runBenchmarkBatch(job, acc);
       } else {
-        await _runBenchmarkStream(job, acc);
+        do {
+          if (job.batch) {
+            await _runBenchmarkBatch(job, acc);
+          } else {
+            await _runBenchmarkStream(job, acc);
+          }
+        } while (await _prepareSecondTry(job, acc));
       }
     } on TimeoutException catch (e) {
       await _saveBenchmarkGenOutput(job, acc.content);
@@ -1436,6 +1457,83 @@ extension BenchmarkGenerateApi on Api {
             '→ ${job.sceneId}: '
             '${job.status}${job.error == null ? '' : ' (${job.error})'}, '
             '$mins min, ${job.tokens} tokens');
+  }
+
+  /// Whether a run that just failed goes again: a document script that
+  /// failed goes back to the model with its error, and a streamed reply cut
+  /// off by a content filter, which often lets the next one through, is
+  /// asked for once more. Leaves [job] and [acc] ready for that attempt.
+  Future<bool> _prepareSecondTry(
+      BenchmarkGenJob job, ContinuedStreamAccumulator acc) async {
+    if (job.status != 'failed' || job.stopRequested || job.prompt.isEmpty) {
+      return false;
+    }
+    if (!job.batch &&
+        DateTime.now().isAfter(
+            DateTime.fromMillisecondsSinceEpoch(job.startedAtMs)
+                .add(_totalTimeout))) {
+      return false;
+    }
+    final scriptError = job.documentError;
+    job.documentError = null;
+    if (scriptError != null && job.buildFixes < kDocumentMaxFixes) {
+      job.fixPrompt = documentFixPrompt(job.prompt,
+          parseDocumentScript(extractBenchmarkHtml(acc.content)!), scriptError);
+      job.buildFixes++;
+      job.retryReasons = [...job.retryReasons, scriptError];
+      job.phase = 'fixing';
+    } else if (!job.batch &&
+        job.resultStatus == 'CONTENT_FILTERED' &&
+        job.filterRetries < kBenchmarkMaxFilterRetries) {
+      job.filterRetries++;
+      job.retryReasons = [...job.retryReasons, job.resultReason!];
+      job.phase = 'retrying';
+    } else {
+      return false;
+    }
+    job
+      ..status = 'running'
+      ..error = null
+      ..resultStatus = null
+      ..resultReason = null
+      ..validation = null
+      ..httpStatus = null
+      ..compactAttempt = 0
+      ..compactFeedback = null
+      ..overthought = false
+      ..resumeFrom = null
+      ..continuation = null
+      ..planningHandedBack = false
+      ..thoughtSummary = ''
+      .._summarizedReasoning = '';
+    try {
+      await recordBenchmarkGenerationUsage(
+          aiUsage, store.userIdByEmail, job.route, acc.usage);
+    } catch (error) {
+      stderr.writeln('[luma] benchmark usage recording failed: $error');
+    }
+    job.priorInputTokens += acc.usage.inputTokens;
+    job.priorOutputTokens += acc.usage.outputTokens;
+    job.priorTotalTokens += acc.usage.totalTokens;
+    job.tokens = job.priorTotalTokens;
+    job.outputTokens = job.priorOutputTokens;
+    job.chars = 0;
+    job.reasoningChars = 0;
+    acc.restartChain();
+    if (job.batch) {
+      job
+        ..batchId = null
+        ..batchStatus = null
+        ..batchStartedAtMs = null;
+      await _saveBenchmarkBatches();
+    }
+    if (job.stopRequested) {
+      job.status = 'stopped';
+      return false;
+    }
+    stderr.writeln('[luma] benchmark ${job.sceneId}: trying again after: '
+        '${job.retryReasons.last}');
+    return true;
   }
 
   Future<void> _runBenchmarkStream(
@@ -1591,7 +1689,7 @@ extension BenchmarkGenerateApi on Api {
     // and continues from there instead of starting over.
     var onlyPlanned = false;
     AzureContinuationPlan? planNext(String written) => planAzureContinuation(
-          prompt: job.prompt,
+          prompt: job.requestPrompt,
           written: written,
           tokensPerMinute: quota?.tokensPerMinute,
           maxTokens: job.maxTokens,
@@ -1600,7 +1698,7 @@ extension BenchmarkGenerateApi on Api {
               overthought: job.overthought),
         );
     AzureContinuationPlan? planHandoff() => planAzureReasoningHandoff(
-          prompt: job.prompt,
+          prompt: job.requestPrompt,
           reasoning: job.thoughtSummary,
           tokensPerMinute: quota?.tokensPerMinute,
           maxTokens: job.maxTokens,
@@ -1644,7 +1742,7 @@ extension BenchmarkGenerateApi on Api {
           await _compactBenchmarkThoughts(job, reasoning, canGo);
           if (job.thoughtSummary.isEmpty) {
             return planAzureReasoningHandoff(
-              prompt: job.prompt,
+              prompt: job.requestPrompt,
               reasoning: reasoning,
               tokensPerMinute: quota?.tokensPerMinute,
               maxTokens: job.maxTokens,
@@ -1968,7 +2066,7 @@ extension BenchmarkGenerateApi on Api {
         {
           'role': 'user',
           'content': piece?.prompt ??
-              benchmarkAutoCompactPrompt(job.prompt, job.compactAttempt,
+              benchmarkAutoCompactPrompt(job.requestPrompt, job.compactAttempt,
                   overthought: job.overthought,
                   validationFeedback: job.compactFeedback)
         },
@@ -2404,6 +2502,7 @@ extension BenchmarkGenerateApi on Api {
         '${agent ? agentRunLabel(job.route.model) : '${job.route.upstream.label} · $model'}'
         '${effort == null ? '' : ' · $effort reasoning'}'
         '${job.retryEffort == null ? '' : ' (finished on a compact retry at ${job.retryEffort})'}'
+        '${job.buildFixes == 0 ? '' : ' · script fixed after ${job.buildFixes == 1 ? 'an error' : '${job.buildFixes} errors'}'}'
         '${job.continuations == 0 ? '' : ' · written in ${job.continuations + 1} requests to fit Azure\'s per-minute quota'}'
         '${job.providerName == null ? '' : ' · via ${job.providerName}'}'
         '${job.batch ? ' · batch' : ''}.';
@@ -2416,8 +2515,15 @@ extension BenchmarkGenerateApi on Api {
         bytes = glb;
         job.phase = 'saving';
       } else {
-        if (documentBenchmarks.containsKey(job.kind)) job.phase = 'document';
-        bytes = await aiBenchmarks.prepareScene(job.kind, utf8.encode(page!));
+        final document = documentBenchmarks.containsKey(job.kind);
+        if (document) job.phase = 'document';
+        try {
+          bytes = await aiBenchmarks.prepareScene(job.kind, utf8.encode(page!));
+        } on ArgumentError catch (e) {
+          if (document) job.documentError = '${e.message}';
+          rethrow;
+        }
+        job.phase = 'saving';
       }
       entry = await aiBenchmarks.saveUpload(
         kind: job.kind,
@@ -3183,7 +3289,7 @@ const _bgScript = r'''
   // Z.ai) counts as tested. Keep the two in step.
   const MODEL_KEY_NOISE = new Set(['instruct', 'it', 'hf', 'fp8', 'fp16', 'bf16', 'int4', 'int8', 'awq',
     'gguf', 'fast', 'lora', 'versatile', 'cloud', 'free', 'batch', 'latest']);
-  const MODEL_KEY_HARNESS = /\((?:opencode|kilo|cline|gemini cli|qwen code|kimi cli|freebuff)\)/g;
+  const MODEL_KEY_HARNESS = /\((?:opencode|kilo|cline|gemini cli|qwen code|kimi cli|freebuff|mistral vibe)\)/g;
   function modelKey(name) {
     let s = String(name || '').toLowerCase().trim();
     const colon = s.indexOf(': ');
@@ -3458,7 +3564,7 @@ const _bgScript = r'''
   function findModel(name, vendorId) {
     const want = norm(name);
     if (!want || !state) return null;
-    const ownKey = { google: 'google', mistralai: 'mistral' }[vendorId];
+    const ownKey = { google: 'google' }[vendorId];
     const harness = key === AGENT && harnessFilter.value;
     const score = (m) => (vendorId && (m.id.startsWith(vendorId + '/') || m.upstream === ownKey) ? 2 : 0) + (m.upstream === key ? 1 : 0);
     const hits = [];
@@ -4035,7 +4141,7 @@ const _bgScript = r'''
     }).catch(() => { start.disabled = false; status.textContent = 'Could not start the run (network error).'; });
   });
 
-  const PHASE = { connecting: 'Connecting', thinking: 'Thinking', writing: 'Writing', saving: 'Saving', building: 'Building in Blender', document: 'Building the file', compacting: 'Preparing compact retry', summarizing: 'Summarizing its thinking',
+  const PHASE = { connecting: 'Connecting', thinking: 'Thinking', writing: 'Writing', saving: 'Saving', building: 'Building in Blender', document: 'Building the file', compacting: 'Preparing compact retry', fixing: 'Sending its error back', summarizing: 'Summarizing its thinking',
     retrying: 'Upstream failed, retrying', rate_limited: 'Rate limited, waiting to retry',
     pacing: 'Waiting for the per-minute quota',
     submitting: 'Submitting', queued: 'Queued', generating: 'In batch',
@@ -4085,6 +4191,8 @@ const _bgScript = r'''
       }
       if (j.autoCompact) bits.push('Automatic compact retry: ' + j.compactAttempt + ' / ' + (j.compactAttemptLimit || 2)
         + (j.keptChars ? ' (kept ' + kfmt(j.keptChars) + ' chars written)' : ''));
+      if (j.buildFixes) bits.push('Script fixes: ' + j.buildFixes + ' / ' + (j.buildFixLimit || 2));
+      if (j.filterRetries) bits.push('Content filter retries: ' + j.filterRetries + ' / ' + (j.filterRetryLimit || 2));
       if (j.thoughtSummaries) bits.push('Thinking summarized: ' + j.thoughtSummaries + '×');
       if (j.upstreamRetries) bits.push('Upstream retries: ' + j.upstreamRetries + ' / ' + (j.upstreamRetryLimit || 2));
       if (running && j.retryAtMs) bits.push((j.phase === 'pacing' ? 'Next request in ' : 'Retry in ') + elapsed(Math.max(0, j.retryAtMs - Date.now())));

@@ -115,9 +115,10 @@ advertises it. Add the tile to the `Wrap` in `tests_tab.dart`. Tiles keep their 
 onto the next row rather than stretching — a hero tile stretched to fill a
 column loses the crop the artwork was framed for.
 
-## Banners for graph tests
+## Banners for graph and scored tests
 
-A test whose result is a graph (Wiki search, Decider, Text to Speech) gets a
+A test whose result is a graph (Wiki search, Decider, Text to Speech) or a
+score (Bug Fixing, Security Review and the other `scored` scene tests) gets a
 `LumaHeroBanner` instead, in `_banners` in `tests_tab.dart`. Banners are
 full-width and sit below every model tile. Same wash, turned on its side:
 solid purple on the left (at least a third of the width, wider on a narrow

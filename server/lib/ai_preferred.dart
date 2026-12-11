@@ -45,7 +45,7 @@ class AiPreferredStore {
       final decoded = jsonDecode(_file.readAsStringSync());
       if (decoded is! Map) return;
       decoded.forEach((selector, raw) {
-        final route = AiModeRoute.fromJson(raw);
+        final route = AiModeRoute.featureFromJson(raw);
         if (selector is String &&
             kAiModelSelectors.contains(selector) &&
             route != null &&

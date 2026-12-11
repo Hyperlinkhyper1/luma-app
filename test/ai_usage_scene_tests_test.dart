@@ -90,7 +90,10 @@ void main() {
     await tester.pumpAndSettle();
 
     for (final test in kSceneTests) {
-      final tile = find.widgetWithText(LumaHeroTile, test.title);
+      final tile = find.widgetWithText(
+        test.scored ? LumaHeroBanner : LumaHeroTile,
+        test.title,
+      );
       await tester.ensureVisible(tile);
       await tester.tap(tile);
       await tester.pumpAndSettle();

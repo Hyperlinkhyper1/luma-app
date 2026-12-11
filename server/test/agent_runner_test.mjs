@@ -11,6 +11,7 @@ import {
   parseAgentModel,
   parseModelList,
   parseUsage,
+  parseVibeCatalog,
   pickPage,
   validateJob,
 } from '../agent_runner/harnesses.mjs';
@@ -226,4 +227,35 @@ test('compose keeps agent-runner apart from the rest of luma', () => {
   // No other service sits on the agents network.
   const others = compose.slice(0, start) + compose.slice(end);
   assert.doesNotMatch(others.split('\nnetworks:')[0], /- agents\b/);
+});
+
+test('Mistral Vibe runs on an account sign-in, never an API key', () => {
+  const vibe = HARNESSES.find((h) => h.id === 'vibe');
+  assert.deepEqual(vibe.credentials, ['.vibe/oidc_tokens.json']);
+  const env = harnessEnv(vibe, '/agents/vibe');
+  assert.equal(env.VIBE_CLI_OIDC_FLOW, 'device');
+  assert.equal(env.MISTRAL_API_KEY, undefined);
+  assert.match(vibe.files['.vibe/config.toml'], /enable_connectors = false/);
+  assert.deepEqual(vibe.args('m', 'go', 'none').slice(-4), ['--model', 'm', '--thinking', 'off']);
+  assert.ok(!vibe.args('', 'go', '').includes('--model'));
+  assert.deepEqual(parseUsage('{"outcome":"finished","usage":{"input_tokens":10,"output_tokens":4,"cached_input_tokens":3,"total_tokens":14}}'),
+    { input: 10, output: 4, total: 14, cost: 0 });
+});
+
+test('Mistral Vibe lists only the models the plan includes', () => {
+  const tools = { function_calling: true };
+  const catalog = (models, at) => ({ stored_at_timestamp: at, payload: { models } });
+  assert.deepEqual(parseVibeCatalog(JSON.stringify({
+    old: catalog([{ id: 'retired', capabilities: tools }], 1),
+    now: catalog([
+      { id: 'mistral-large-4-0', capabilities: tools, requires: null, provider: 'mistral' },
+      { id: 'zai-glm-5-3', capabilities: tools },
+      { id: 'paid', capabilities: tools, requires: { kind: 'higher_plan' } },
+      { id: 'chat-only', capabilities: {} },
+      { id: 'elsewhere', capabilities: tools, provider: 'other' },
+      { id: 'bad id', capabilities: tools },
+    ], 2),
+  })), ['mistral-large-4-0', 'zai-glm-5-3']);
+  assert.deepEqual(parseVibeCatalog('not json'), []);
+  assert.deepEqual(parseVibeCatalog('{"k":{}}'), []);
 });

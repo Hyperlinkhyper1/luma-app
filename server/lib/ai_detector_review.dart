@@ -65,7 +65,7 @@ class AiDetectorConfig {
     if (raw is! Map) return const AiDetectorConfig();
     final instructions = raw['instructions'];
     return AiDetectorConfig(
-      route: AiModeRoute.fromJson(raw['route']),
+      route: AiModeRoute.featureFromJson(raw['route']),
       instructions: instructions is String && instructions.trim().isNotEmpty
           ? instructions
           : null,

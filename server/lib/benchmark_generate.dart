@@ -15,6 +15,10 @@ import 'weapon_skin_scene.dart';
 /// How many compact retries an automatically sized run makes.
 const kBenchmarkMaxCompactAttempts = 2;
 
+/// How many times a streamed run starts over after a content filter cut its
+/// reply off.
+const kBenchmarkMaxFilterRetries = 2;
+
 /// Retries an automatically sized generation after an output limit or a
 /// validation failure in a page whose generation ended with `stop`, at most
 /// [maxAttempts] times. The caller records each attempt and resets [acc]

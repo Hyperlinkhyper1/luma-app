@@ -939,6 +939,11 @@ class _AiUsageBody extends StatelessWidget {
       for (var i = 0; i < companiesByTokens.length; i++)
         companiesByTokens[i].company: _tokenSliceColor(i),
     };
+    final (major: majorCompanies, otherTokens: otherCompanyTokens) =
+        splitMajorCompanies(
+          companiesByTokens,
+          otherNames: {'Other', t.commonOther, t.aiUsageOther},
+        );
     final otherModelTokens = modelTotals
         .skip(_kTopModelLimit)
         .fold(0, (sum, model) => sum + model.totalTokens);
@@ -1053,13 +1058,18 @@ class _AiUsageBody extends StatelessWidget {
                 title: t.aiUsageCompanies,
                 showTokenCounts: true,
                 slices: [
-                  for (final total in companiesByTokens)
-                    if (total.totalTokens > 0)
-                      (
-                        label: total.company,
-                        tokens: total.totalTokens,
-                        color: colorByCompany[total.company]!,
-                      ),
+                  for (final total in majorCompanies)
+                    (
+                      label: total.company,
+                      tokens: total.totalTokens,
+                      color: colorByCompany[total.company]!,
+                    ),
+                  if (otherCompanyTokens > 0)
+                    (
+                      label: t.aiUsageOther,
+                      tokens: otherCompanyTokens,
+                      color: _kOtherColor,
+                    ),
                 ],
               );
               final columns = switch (constraints.maxWidth) {

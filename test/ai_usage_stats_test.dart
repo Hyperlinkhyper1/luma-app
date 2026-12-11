@@ -39,6 +39,31 @@ AiUsageTurn _turn({
     );
 
 void main() {
+  test('company chart pools everything at or below 5% into other', () {
+    CompanyUsageTotal total(String company, int tokens) => CompanyUsageTotal(
+      company: company,
+      turnCount: 1,
+      modelCount: 1,
+      inputTokens: tokens,
+      outputTokens: 0,
+      cacheReadTokens: 0,
+      cacheCreationTokens: 0,
+      cost: 0,
+      billable: true,
+      estimated: false,
+    );
+    final split = splitMajorCompanies([
+      total('Xiaomi', 780),
+      total('Other', 100),
+      total('Meta', 51),
+      total('Google', 50),
+      total('OpenAI', 19),
+    ], otherNames: {'Other'});
+    expect(split.major.map((c) => c.company), ['Xiaomi', 'Meta']);
+    expect(split.otherTokens, 169);
+    expect(splitMajorCompanies([]).otherTokens, 0);
+  });
+
   group('resolveAiUsageRange', () {
     final now = DateTime(2026, 3, 15, 14, 30);
 

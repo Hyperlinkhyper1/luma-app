@@ -1150,3 +1150,21 @@ class AiUsageDashboardSnapshot {
   final bool hasAntigravity;
   final Set<AiUsageSource> availableSources;
 }
+
+/// Splits [totals] for the Companies chart: companies with more than 5% of
+/// the tokens keep their own slice and the rest are pooled. A company named
+/// in [otherNames] is the unidentified bucket and is always pooled.
+({List<CompanyUsageTotal> major, int otherTokens}) splitMajorCompanies(
+  List<CompanyUsageTotal> totals, {
+  Set<String> otherNames = const {},
+}) {
+  final allTokens = totals.fold(0, (sum, total) => sum + total.totalTokens);
+  final major = [
+    for (final total in totals)
+      if (total.totalTokens * 20 > allTokens &&
+          !otherNames.contains(total.company))
+        total,
+  ];
+  final majorTokens = major.fold(0, (sum, total) => sum + total.totalTokens);
+  return (major: major, otherTokens: allTokens - majorTokens);
+}
