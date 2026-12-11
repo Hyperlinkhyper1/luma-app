@@ -9,6 +9,162 @@ class LZh extends L {
   LZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get spotifyRangeYear => '最近 12 个月';
+
+  @override
+  String get spotifyRangeAll => '全部时间';
+
+  @override
+  String get spotifySortTime => '按时长';
+
+  @override
+  String get spotifySortPlays => '按播放次数';
+
+  @override
+  String spotifyMinutesValue(String value) {
+    return '$value 分钟';
+  }
+
+  @override
+  String spotifyPlaysValue(int count, String value) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$value 次播放',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String spotifyDaysValue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String spotifyTotalTime(String hours, String days) {
+    return '$hours 小时，相当于连续播放 $days 天';
+  }
+
+  @override
+  String spotifyChange(String change) {
+    return '与上一时段相比 $change';
+  }
+
+  @override
+  String get spotifyStatArtists => '艺人';
+
+  @override
+  String get spotifyStatTracks => '歌曲';
+
+  @override
+  String get spotifyStatAlbums => '专辑';
+
+  @override
+  String spotifyNewArtists(String count) {
+    return '$count 位首次收听';
+  }
+
+  @override
+  String get spotifyStatDailyAverage => '日均时长';
+
+  @override
+  String get spotifyStatActiveDays => '听歌天数';
+
+  @override
+  String spotifyOutOfDays(String count) {
+    return '共 $count 天';
+  }
+
+  @override
+  String get spotifyStatSkipRate => '跳过率';
+
+  @override
+  String spotifyShuffleShare(String percent) {
+    return '$percent 随机播放';
+  }
+
+  @override
+  String get spotifyTopAlbums => '热门专辑';
+
+  @override
+  String get spotifyTimelineTitle => '收听趋势';
+
+  @override
+  String get spotifyHoursTitle => '一天中的时段';
+
+  @override
+  String get spotifyWeekdaysTitle => '星期分布';
+
+  @override
+  String get spotifyHighlights => '亮点';
+
+  @override
+  String get spotifyBiggestDay => '收听最多的一天';
+
+  @override
+  String get spotifyLongestStreak => '最长连续天数';
+
+  @override
+  String get spotifyLongestSession => '最长一次收听';
+
+  @override
+  String get spotifyOnRepeat => '单曲循环最多';
+
+  @override
+  String spotifyOnDate(String value, String date) {
+    return '$date：$value';
+  }
+
+  @override
+  String get spotifyPeakHour => '最爱时段';
+
+  @override
+  String get spotifyOnThisDay => '往年今日';
+
+  @override
+  String get spotifyOnThisDaySubtitle => '往年同一天你听得最多的歌曲';
+
+  @override
+  String get spotifyShowAll => '查看全部';
+
+  @override
+  String get spotifyNewEntry => '新';
+
+  @override
+  String get spotifyNewEntryHint => '上一时段未播放';
+
+  @override
+  String spotifyRankBefore(int rank) {
+    return '上一时段第 $rank 名';
+  }
+
+  @override
+  String get spotifyFirstPlayed => '首次播放';
+
+  @override
+  String get spotifyLastPlayed => '最近播放';
+
+  @override
+  String get spotifyOpen => '在 Spotify 中打开';
+
+  @override
+  String get spotifyReimportNotice =>
+      '此导入来自旧版 luma。请重新导入 Spotify 数据，以添加封面、专辑、图表和每首歌的收听分钟数。';
+
+  @override
+  String get spotifyImportPrompt => '导入 Spotify 历史记录，查看多年来每首歌的收听分钟数、专辑和图表。';
+
+  @override
+  String spotifyLiveEstimate(String date) {
+    return '$date 之后的播放来自已连接的账户，按完整歌曲计算。';
+  }
+
+  @override
   String get spotifyHistoryImport => '导入 Spotify 历史记录';
 
   @override
@@ -21,13 +177,7 @@ class LZh extends L {
   String get spotifyHistoryLocal => '已导入的历史记录';
 
   @override
-  String get spotifyHistoryPrivacy => '你的收听历史仅保存在此设备上。';
-
-  @override
-  String get spotifyHistoryConnectedStats => '已连接账号的统计';
-
-  @override
-  String get spotifyHistoryAll => '全部导入记录';
+  String get spotifyHistoryPrivacy => '你的收听历史保留在此设备上。封面从 Spotify 查询。';
 
   @override
   String get spotifyHistoryMinutes => '音乐收听时长';
@@ -39,9 +189,6 @@ class LZh extends L {
   String spotifyHistoryDates(String first, String last) {
     return '$first至$last';
   }
-
-  @override
-  String get spotifyHistoryRanking => '按收听时长排名。统计时段截至最近一条导入的播放记录。';
 
   @override
   String get spotifyHistoryInvalid =>
@@ -45621,4 +45768,444 @@ class LZh extends L {
 
   @override
   String get plantCareSoilCheck => '土壤检查';
+
+  @override
+  String get videoMakerFieldKicker => '顶部文字';
+
+  @override
+  String get videoMakerFieldTitle => '标题';
+
+  @override
+  String get videoMakerFieldNote => '底部文字';
+
+  @override
+  String get videoMakerFieldNumber => '数字';
+
+  @override
+  String get videoMakerFieldUnit => '数字旁的文字';
+
+  @override
+  String get videoMakerFieldName => '名称';
+
+  @override
+  String get videoMakerFieldSubtitle => '小字';
+
+  @override
+  String get videoMakerFieldPicture => '图片';
+
+  @override
+  String get videoMakerFieldYear => '年份';
+
+  @override
+  String get videoMakerFieldSong => '歌曲';
+
+  @override
+  String get videoMakerFieldArtist => '歌手';
+
+  @override
+  String get videoMakerFieldCaption => '说明文字';
+
+  @override
+  String get videoMakerFieldDescription => '描述';
+
+  @override
+  String get videoMakerWrappedName => '年度回顾';
+
+  @override
+  String get videoMakerWrappedDescription => '把你的音乐年度做成故事。挑选模块，填入自己的歌曲、数字和图片。';
+
+  @override
+  String get videoMakerModIntro => '开场';
+
+  @override
+  String get videoMakerModNumber => '大数字';
+
+  @override
+  String get videoMakerModSong => '最爱歌曲';
+
+  @override
+  String get videoMakerModArtist => '最爱歌手';
+
+  @override
+  String get videoMakerModTopFive => '前五名';
+
+  @override
+  String get videoMakerModRace => '条形竞赛';
+
+  @override
+  String get videoMakerModGenres => '曲风';
+
+  @override
+  String get videoMakerModAge => '听歌年龄';
+
+  @override
+  String get videoMakerModFan => '头号粉丝';
+
+  @override
+  String get videoMakerModMonths => '月份';
+
+  @override
+  String get videoMakerModPhotos => '照片';
+
+  @override
+  String get videoMakerModType => '音乐人格';
+
+  @override
+  String get videoMakerModSummary => '总结';
+
+  @override
+  String get videoMakerModOutro => '结尾';
+
+  @override
+  String get videoMakerIntroKicker => '你的音乐年度';
+
+  @override
+  String get videoMakerIntroName => '你的名字';
+
+  @override
+  String get videoMakerNumberKicker => '今年你听了';
+
+  @override
+  String get videoMakerNumberUnit => '分钟';
+
+  @override
+  String get videoMakerNumberNote => '相当于连续 33 天';
+
+  @override
+  String get videoMakerSongKicker => '你最爱的歌';
+
+  @override
+  String get videoMakerSongUnit => '次播放';
+
+  @override
+  String get videoMakerArtistKicker => '你最爱的歌手';
+
+  @override
+  String get videoMakerArtistUnit => '分钟的陪伴';
+
+  @override
+  String get videoMakerTopFiveTitle => '你的热门歌曲';
+
+  @override
+  String get videoMakerRaceTitle => '你听得最多的歌手';
+
+  @override
+  String get videoMakerRaceUnit => '小时';
+
+  @override
+  String get videoMakerGenresTitle => '你的一年层层叠叠';
+
+  @override
+  String get videoMakerAgeKicker => '你的听歌年龄';
+
+  @override
+  String get videoMakerAgeNote => '你喜欢更早年代的音乐';
+
+  @override
+  String get videoMakerFanKicker => '你位列前';
+
+  @override
+  String videoMakerFanNote(String artist) {
+    return '的 $artist 歌迷';
+  }
+
+  @override
+  String get videoMakerMonthsTitle => '你的一年，逐月回顾';
+
+  @override
+  String get videoMakerMonthsNote => '七月听得最多';
+
+  @override
+  String get videoMakerPhotosTitle => '那些瞬间';
+
+  @override
+  String get videoMakerTypeKicker => '你的音乐人格';
+
+  @override
+  String get videoMakerTypeTitle => '探索者';
+
+  @override
+  String get videoMakerTypeNote => '你从不重复听同样的歌，总是最先发现新歌手。';
+
+  @override
+  String get videoMakerSummaryArtists => '热门歌手';
+
+  @override
+  String get videoMakerSummarySongs => '热门歌曲';
+
+  @override
+  String get videoMakerSummaryMinutes => '收听分钟数';
+
+  @override
+  String get videoMakerSummaryGenre => '最爱曲风';
+
+  @override
+  String get videoMakerOutroTitle => '圆满收官';
+
+  @override
+  String get videoMakerOutroNote => '明年再见';
+
+  @override
+  String get converterHubVideoMakerTitle => '视频制作';
+
+  @override
+  String get converterHubVideoMakerSubtitle => '剪辑视频，自带现成场景';
+
+  @override
+  String get videoMakerTitle => '视频制作';
+
+  @override
+  String get videoMakerSubtitle => '把图片、视频、音乐和现成场景拼在一起';
+
+  @override
+  String get videoMakerAddFiles => '添加文件';
+
+  @override
+  String get videoMakerAddOnTop => '叠加到视频上';
+
+  @override
+  String get videoMakerAnimPop => '弹出';
+
+  @override
+  String get videoMakerAnimation => '动画';
+
+  @override
+  String get videoMakerAspectPortrait => '竖屏';
+
+  @override
+  String get videoMakerAspectLandscape => '横屏';
+
+  @override
+  String get videoMakerAspectSquare => '方形';
+
+  @override
+  String get videoMakerAspectSocial => '帖子';
+
+  @override
+  String get videoMakerBlank => '空白视频';
+
+  @override
+  String get videoMakerBlankBody => '用自己的文件从头开始';
+
+  @override
+  String videoMakerCannotUse(String files) {
+    return '无法使用：$files';
+  }
+
+  @override
+  String get videoMakerChoosePicture => '选择图片';
+
+  @override
+  String get videoMakerColors => '配色';
+
+  @override
+  String get videoMakerDeleteTitle => '删除这个视频？';
+
+  @override
+  String videoMakerDeleteBody(String name) {
+    return '“$name”将被永久删除。用到的文件会保留。';
+  }
+
+  @override
+  String get videoMakerDropFiles => '松开即可添加';
+
+  @override
+  String get videoMakerDuplicate => '复制一份';
+
+  @override
+  String get videoMakerEmptyHint => '添加模块或文件即可开始';
+
+  @override
+  String get videoMakerExportDone => '视频已完成';
+
+  @override
+  String get videoMakerExportFailed => '无法生成视频。';
+
+  @override
+  String get videoMakerExportTitle => '导出视频';
+
+  @override
+  String get videoMakerFadeIn => '淡入';
+
+  @override
+  String get videoMakerFadeOut => '淡出';
+
+  @override
+  String get videoMakerFileMissing => '找不到文件';
+
+  @override
+  String get videoMakerFit => '适应方式';
+
+  @override
+  String get videoMakerFitFill => '填满画面';
+
+  @override
+  String get videoMakerFitWhole => '完整显示';
+
+  @override
+  String get videoMakerFont => '字体';
+
+  @override
+  String get videoMakerFontHeavy => '粗体';
+
+  @override
+  String get videoMakerFontPixel => '像素';
+
+  @override
+  String get videoMakerFontSans => '简洁';
+
+  @override
+  String get videoMakerFontSerif => '经典';
+
+  @override
+  String get videoMakerFontTall => '窄高';
+
+  @override
+  String get videoMakerLength => '时长';
+
+  @override
+  String get videoMakerLook => '样式';
+
+  @override
+  String get videoMakerLookPlain => '普通';
+
+  @override
+  String get videoMakerMediaEmpty => '你添加的图片、视频和音乐会显示在这里，也可以把文件拖到窗口任意位置。';
+
+  @override
+  String get videoMakerMotion => '运动';
+
+  @override
+  String get videoMakerMotionLeft => '向左';
+
+  @override
+  String get videoMakerMotionRight => '向右';
+
+  @override
+  String get videoMakerMotionZoomIn => '放大';
+
+  @override
+  String get videoMakerMotionZoomOut => '缩小';
+
+  @override
+  String get videoMakerNewVideo => '新视频';
+
+  @override
+  String get videoMakerOpenVideo => '播放视频';
+
+  @override
+  String get videoMakerPlay => '播放';
+
+  @override
+  String get videoMakerQuality => '画质';
+
+  @override
+  String get videoMakerQualityBest => '最佳';
+
+  @override
+  String get videoMakerQualityGood => '良好';
+
+  @override
+  String get videoMakerQualitySmall => '小文件';
+
+  @override
+  String get videoMakerReplacePicture => '更换图片';
+
+  @override
+  String get videoMakerResolution => '分辨率';
+
+  @override
+  String get videoMakerRotation => '旋转';
+
+  @override
+  String get videoMakerSaveFailed => '无法保存视频。';
+
+  @override
+  String get videoMakerSelectHint => '点击时间轴或预览中的内容即可修改。';
+
+  @override
+  String get videoMakerShape => '画面比例';
+
+  @override
+  String get videoMakerSmoothness => '帧率';
+
+  @override
+  String get videoMakerSplit => '分割';
+
+  @override
+  String get videoMakerStartsAt => '起始位置';
+
+  @override
+  String get videoMakerTabMedia => '素材';
+
+  @override
+  String get videoMakerTabModules => '模块';
+
+  @override
+  String get videoMakerTabText => '文字';
+
+  @override
+  String get videoMakerTextBoxed => '色块';
+
+  @override
+  String get videoMakerTextCaption => '字幕';
+
+  @override
+  String get videoMakerTextHeadline => '大标题';
+
+  @override
+  String get videoMakerTextOutline => '描边';
+
+  @override
+  String get videoMakerTextTyped => '打字机';
+
+  @override
+  String videoMakerTimeLeft(String time) {
+    return '剩余 $time';
+  }
+
+  @override
+  String get videoMakerTimelineEmpty => '把模块或文件拖到这里';
+
+  @override
+  String get videoMakerToStart => '回到开头';
+
+  @override
+  String get videoMakerTransCircle => '圆形';
+
+  @override
+  String get videoMakerTransFade => '淡化';
+
+  @override
+  String get videoMakerTransPush => '推动';
+
+  @override
+  String get videoMakerTransRise => '上滑';
+
+  @override
+  String get videoMakerTransStripes => '条纹';
+
+  @override
+  String get videoMakerTransZoom => '缩放';
+
+  @override
+  String get videoMakerTransition => '进入此片段的转场';
+
+  @override
+  String get videoMakerTransitionAll => '应用到全部';
+
+  @override
+  String get videoMakerVolume => '音量';
+
+  @override
+  String get videoMakerYourVideo => '你的视频';
+
+  @override
+  String get videoMakerYourVideos => '你的视频';
+
+  @override
+  String get videoMakerZoom => '时间轴缩放';
+
+  @override
+  String get videoMakerZoomFit => '适应窗口';
 }

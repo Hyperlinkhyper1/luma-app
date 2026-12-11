@@ -496,9 +496,14 @@ class PreviewRenderService {
           if (!c.hasPreview) c.id,
       ];
 
+  /// Every servable scene and whether it has a banner, for the dashboard.
+  /// One scan serves a whole status answer; see `_adminBannersStatus`.
+  Future<List<({String id, bool hasPreview})>> previewCoverage() async =>
+      (await _store()).previewCoverage();
+
   /// Scene count and how many of those lack a banner, for the dashboard.
   Future<({int scenes, int missing})> coverage() async {
-    final all = await (await _store()).previewCoverage();
+    final all = await previewCoverage();
     return (
       scenes: all.length,
       missing: all.where((c) => !c.hasPreview).length
@@ -874,15 +879,16 @@ class PreviewRenderService {
 
   /// Every remembered render problem for scenes that still exist, for the
   /// admin dashboard: what went wrong, when, and how many renders in a row.
-  Future<Map<String, RenderFailure>> failureRecords() async {
-    final known = {
-      for (final c in await (await _store()).previewCoverage()) c.id,
-    };
-    return {
-      for (final e in _failureMap.entries)
-        if (known.contains(e.key)) e.key: e.value,
-    };
-  }
+  Future<Map<String, RenderFailure>> failureRecords() async =>
+      failureRecordsFor({
+        for (final c in await previewCoverage()) c.id,
+      });
+
+  /// [failureRecords] against scene ids the caller already scanned for.
+  Map<String, RenderFailure> failureRecordsFor(Set<String> known) => {
+        for (final e in _failureMap.entries)
+          if (known.contains(e.key)) e.key: e.value,
+      };
 
   /// Remembers why [id] failed to render, or forgets it when [detail] is
   /// null or empty (it rendered). [notes] are what the renderer said about

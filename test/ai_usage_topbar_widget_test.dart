@@ -66,13 +66,21 @@ class _FoundClaudeScanner extends ClaudeCodeScanner {
           source: AiUsageSource.codexCli,
           inputTokens: const Value(500),
         ),
+        AiUsageTurnsCompanion.insert(
+          sessionId: 'small-mistral-session',
+          timestamp: now,
+          model: 'openrouter/mistralai/mistral-medium',
+          source: AiUsageSource.luma,
+          servingProvider: const Value('Mistral'),
+          inputTokens: const Value(100),
+        ),
       ]);
     });
     return const ClaudeCodeScanResult(
       projectsDirFound: true,
       filesScanned: 1,
       filesNew: 1,
-      turnsAdded: 3,
+      turnsAdded: 4,
     );
   }
 }
@@ -187,6 +195,10 @@ void main() {
     expect(find.text('Companies'), findsOneWidget);
     expect(find.text('Providers'), findsNothing);
     expect(find.byTooltip('Anthropic · 1,250 tokens'), findsOneWidget);
+    // Mistral's 100 tokens are under 5% of the 4,850 company tokens, so
+    // the Companies pie folds it into "Other" instead of naming it.
+    expect(find.byTooltip('Other · 100 tokens'), findsOneWidget);
+    expect(find.byTooltip('Mistral · 100 tokens'), findsNothing);
     expect(find.text('Claude Code'), findsOneWidget);
     expect(find.text('OpenRouter'), findsOneWidget);
     expect(find.text('Codex CLI'), findsNothing);

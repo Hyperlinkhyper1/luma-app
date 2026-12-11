@@ -13,6 +13,7 @@ import 'tools/media_converter_view.dart';
 import 'tools/other_tools_view.dart';
 import 'tools/picture_converter_view.dart';
 import 'tools/video_downscaler_view.dart';
+import 'video_maker/ui/video_maker_view.dart';
 
 /// The converter tools, surfaced as tiles on the hub.
 enum ConverterTool {
@@ -25,6 +26,7 @@ enum ConverterTool {
   imageEditor,
   audioEditor,
   collageMaker,
+  videoMaker,
   other,
 }
 
@@ -63,6 +65,8 @@ class _ConverterPageState extends State<ConverterPage> {
         return AudioEditorView(onBack: _back);
       case ConverterTool.collageMaker:
         return CollageMakerView(onBack: _back);
+      case ConverterTool.videoMaker:
+        return VideoMakerView(onBack: _back);
       case ConverterTool.other:
         return OtherToolsView(onBack: _back);
       case null:
@@ -165,6 +169,14 @@ class _ConverterHub extends StatelessWidget {
           badge: t.converterBadgeCreate,
           onTap: () => onOpen(ConverterTool.collageMaker),
         ),
+        if (batchSupported)
+          ConverterToolTile(
+            icon: Icons.video_call_outlined,
+            title: t.converterHubVideoMakerTitle,
+            subtitle: t.converterHubVideoMakerSubtitle,
+            badge: t.converterBadgeCreate,
+            onTap: () => onOpen(ConverterTool.videoMaker),
+          ),
         ConverterToolTile(
           icon: Icons.category_outlined,
           title: t.commonOther,

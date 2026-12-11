@@ -1,15 +1,139 @@
 {
+  "spotifyRangeYear": "Last 12 months",
+  "spotifyRangeAll": "All time",
+  "spotifySortTime": "By time",
+  "spotifySortPlays": "By plays",
+  "spotifyMinutesValue": "{value} min",
+  "@spotifyMinutesValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "spotifyPlaysValue": "{count, plural, =1{1 play} other{{value} plays}}",
+  "@spotifyPlaysValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "spotifyDaysValue": "{count, plural, =1{1 day} other{{count} days}}",
+  "@spotifyDaysValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "spotifyTotalTime": "{hours} hours, or {days} days without a break",
+  "@spotifyTotalTime": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "spotifyChange": "{change} compared with the period before",
+  "@spotifyChange": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "spotifyStatArtists": "Artists",
+  "spotifyStatTracks": "Tracks",
+  "spotifyStatAlbums": "Albums",
+  "spotifyNewArtists": "{count} new to you",
+  "@spotifyNewArtists": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "spotifyStatDailyAverage": "Daily average",
+  "spotifyStatActiveDays": "Days with music",
+  "spotifyOutOfDays": "out of {count}",
+  "@spotifyOutOfDays": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "spotifyStatSkipRate": "Skipped",
+  "spotifyShuffleShare": "{percent} on shuffle",
+  "@spotifyShuffleShare": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "spotifyTopAlbums": "Top albums",
+  "spotifyTimelineTitle": "Listening over time",
+  "spotifyHoursTitle": "Time of day",
+  "spotifyWeekdaysTitle": "Days of the week",
+  "spotifyHighlights": "Highlights",
+  "spotifyBiggestDay": "Biggest day",
+  "spotifyLongestStreak": "Longest streak",
+  "spotifyLongestSession": "Longest session",
+  "spotifyOnRepeat": "Most on repeat",
+  "spotifyOnDate": "{value} on {date}",
+  "@spotifyOnDate": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "spotifyPeakHour": "Favorite hour",
+  "spotifyOnThisDay": "On this day",
+  "spotifyOnThisDaySubtitle": "Your top track on this date in earlier years",
+  "spotifyShowAll": "Show all",
+  "spotifyNewEntry": "New",
+  "spotifyNewEntryHint": "Not played in the period before",
+  "spotifyRankBefore": "#{rank} in the period before",
+  "@spotifyRankBefore": {
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      }
+    }
+  },
+  "spotifyFirstPlayed": "First played",
+  "spotifyLastPlayed": "Last played",
+  "spotifyOpen": "Open in Spotify",
+  "spotifyReimportNotice": "This import is from an older version of luma. Import your Spotify export again to add covers, albums, charts and minutes per song.",
+  "spotifyImportPrompt": "Import your Spotify history to see minutes per song, albums and charts over all your years of listening.",
+  "spotifyLiveEstimate": "Plays after {date} come from your connected account and count as full tracks.",
+  "@spotifyLiveEstimate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "spotifyHistoryImport": "Import Spotify history",
   "spotifyHistoryReplace": "Replace import",
   "spotifyHistoryRemove": "Remove import",
   "spotifyHistoryLocal": "Imported history",
-  "spotifyHistoryPrivacy": "Your listening history stays on this device.",
-  "spotifyHistoryConnectedStats": "Connected stats",
-  "spotifyHistoryAll": "All imported history",
+  "spotifyHistoryPrivacy": "Your listening history stays on this device. Covers are looked up on Spotify.",
   "spotifyHistoryMinutes": "Music listening time",
   "spotifyHistoryPlays": "Music plays",
   "spotifyHistoryDates": "{first} to {last}",
-  "spotifyHistoryRanking": "Ranked by listening time. Periods end on the latest imported play.",
   "spotifyHistoryInvalid": "Choose a Spotify streaming history ZIP or JSON file that contains music plays and is within the 128 MB import limit.",
   "spotifyHistoryImportFailed": "Could not import Spotify history.",
   "spotifyHistoryRemoveFailed": "Could not remove the imported Spotify history.",
@@ -28774,5 +28898,169 @@
         "type": "int"
       }
     }
-  }
+  },
+  "videoMakerFieldKicker": "Top line",
+  "videoMakerFieldTitle": "Title",
+  "videoMakerFieldNote": "Bottom line",
+  "videoMakerFieldNumber": "Number",
+  "videoMakerFieldUnit": "Word with the number",
+  "videoMakerFieldName": "Name",
+  "videoMakerFieldSubtitle": "Small text",
+  "videoMakerFieldPicture": "Picture",
+  "videoMakerFieldYear": "Year",
+  "videoMakerFieldSong": "Song",
+  "videoMakerFieldArtist": "Artist",
+  "videoMakerFieldCaption": "Caption",
+  "videoMakerFieldDescription": "Description",
+  "videoMakerWrappedName": "Wrapped",
+  "videoMakerWrappedDescription": "Your music year as a story. Pick modules and fill in your own songs, numbers and pictures.",
+  "videoMakerModIntro": "Opening",
+  "videoMakerModNumber": "Big number",
+  "videoMakerModSong": "Top song",
+  "videoMakerModArtist": "Top artist",
+  "videoMakerModTopFive": "Top five",
+  "videoMakerModRace": "Bar race",
+  "videoMakerModGenres": "Genres",
+  "videoMakerModAge": "Listening age",
+  "videoMakerModFan": "Top fan",
+  "videoMakerModMonths": "Months",
+  "videoMakerModPhotos": "Photos",
+  "videoMakerModType": "Personality",
+  "videoMakerModSummary": "Summary",
+  "videoMakerModOutro": "Ending",
+  "videoMakerIntroKicker": "Your year in music",
+  "videoMakerIntroName": "Your name",
+  "videoMakerNumberKicker": "This year you listened for",
+  "videoMakerNumberUnit": "minutes",
+  "videoMakerNumberNote": "That's 33 days without stopping",
+  "videoMakerSongKicker": "Your top song",
+  "videoMakerSongUnit": "plays",
+  "videoMakerArtistKicker": "Your top artist",
+  "videoMakerArtistUnit": "minutes together",
+  "videoMakerTopFiveTitle": "Your top songs",
+  "videoMakerRaceTitle": "Who you played the most",
+  "videoMakerRaceUnit": "hours",
+  "videoMakerGenresTitle": "Your year had layers",
+  "videoMakerAgeKicker": "Your listening age",
+  "videoMakerAgeNote": "You love music from before your time",
+  "videoMakerFanKicker": "You're in the top",
+  "videoMakerFanNote": "of {artist} fans",
+  "@videoMakerFanNote": {
+    "placeholders": {
+      "artist": { "type": "String" }
+    }
+  },
+  "videoMakerMonthsTitle": "Your year, month by month",
+  "videoMakerMonthsNote": "July was your loudest month",
+  "videoMakerPhotosTitle": "What it looked like",
+  "videoMakerTypeKicker": "Your music personality",
+  "videoMakerTypeTitle": "The Explorer",
+  "videoMakerTypeNote": "You never play the same thing twice. New artists find you before anyone else.",
+  "videoMakerSummaryArtists": "Top artists",
+  "videoMakerSummarySongs": "Top songs",
+  "videoMakerSummaryMinutes": "Minutes listened",
+  "videoMakerSummaryGenre": "Top genre",
+  "videoMakerOutroTitle": "That's a wrap",
+  "videoMakerOutroNote": "See you next year",
+  "converterHubVideoMakerTitle": "Video maker",
+  "converterHubVideoMakerSubtitle": "Edit videos, with ready-made scenes",
+  "videoMakerTitle": "Video maker",
+  "videoMakerSubtitle": "Put pictures, videos, music and ready-made scenes together",
+  "videoMakerAddFiles": "Add files",
+  "videoMakerAddOnTop": "Place over the video",
+  "videoMakerAnimPop": "Pop",
+  "videoMakerAnimation": "Animation",
+  "videoMakerAspectPortrait": "Story",
+  "videoMakerAspectLandscape": "Widescreen",
+  "videoMakerAspectSquare": "Square",
+  "videoMakerAspectSocial": "Post",
+  "videoMakerBlank": "Empty video",
+  "videoMakerBlankBody": "Start from nothing, with your own files",
+  "videoMakerCannotUse": "Could not use: {files}",
+  "@videoMakerCannotUse": {
+    "placeholders": {
+      "files": { "type": "String" }
+    }
+  },
+  "videoMakerChoosePicture": "Choose a picture",
+  "videoMakerColors": "Colors",
+  "videoMakerDeleteTitle": "Delete this video?",
+  "videoMakerDeleteBody": "\"{name}\" will be gone for good. The files you used in it stay.",
+  "@videoMakerDeleteBody": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "videoMakerDropFiles": "Drop to add",
+  "videoMakerDuplicate": "Duplicate",
+  "videoMakerEmptyHint": "Add a module or a file to begin",
+  "videoMakerExportDone": "Your video is ready",
+  "videoMakerExportFailed": "The video could not be made.",
+  "videoMakerExportTitle": "Export video",
+  "videoMakerFadeIn": "Fade in",
+  "videoMakerFadeOut": "Fade out",
+  "videoMakerFileMissing": "File not found",
+  "videoMakerFit": "Fit",
+  "videoMakerFitFill": "Fill the frame",
+  "videoMakerFitWhole": "Show all of it",
+  "videoMakerFont": "Font",
+  "videoMakerFontHeavy": "Heavy",
+  "videoMakerFontPixel": "Pixel",
+  "videoMakerFontSans": "Clean",
+  "videoMakerFontSerif": "Classic",
+  "videoMakerFontTall": "Tall",
+  "videoMakerLength": "Length",
+  "videoMakerLook": "Look",
+  "videoMakerLookPlain": "Plain",
+  "videoMakerMediaEmpty": "Pictures, videos and music you add show up here. You can also drop files anywhere in this window.",
+  "videoMakerMotion": "Movement",
+  "videoMakerMotionLeft": "To the left",
+  "videoMakerMotionRight": "To the right",
+  "videoMakerMotionZoomIn": "Zoom in",
+  "videoMakerMotionZoomOut": "Zoom out",
+  "videoMakerNewVideo": "New video",
+  "videoMakerOpenVideo": "Play video",
+  "videoMakerPlay": "Play",
+  "videoMakerQuality": "Quality",
+  "videoMakerQualityBest": "Best",
+  "videoMakerQualityGood": "Good",
+  "videoMakerQualitySmall": "Small file",
+  "videoMakerReplacePicture": "Replace picture",
+  "videoMakerResolution": "Resolution",
+  "videoMakerRotation": "Rotation",
+  "videoMakerSaveFailed": "Your video could not be saved.",
+  "videoMakerSelectHint": "Click a part of the timeline or the preview to change it.",
+  "videoMakerShape": "Shape",
+  "videoMakerSmoothness": "Frames per second",
+  "videoMakerSplit": "Split",
+  "videoMakerStartsAt": "Starts at",
+  "videoMakerTabMedia": "Media",
+  "videoMakerTabModules": "Modules",
+  "videoMakerTabText": "Text",
+  "videoMakerTextBoxed": "Boxed",
+  "videoMakerTextCaption": "Caption",
+  "videoMakerTextHeadline": "Headline",
+  "videoMakerTextOutline": "Outlined",
+  "videoMakerTextTyped": "Typed out",
+  "videoMakerTimeLeft": "{time} left",
+  "@videoMakerTimeLeft": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "videoMakerTimelineEmpty": "Drag modules or files here",
+  "videoMakerToStart": "Back to the start",
+  "videoMakerTransCircle": "Circle",
+  "videoMakerTransFade": "Fade",
+  "videoMakerTransPush": "Push",
+  "videoMakerTransRise": "Slide up",
+  "videoMakerTransStripes": "Stripes",
+  "videoMakerTransZoom": "Zoom",
+  "videoMakerTransition": "Transition into this clip",
+  "videoMakerTransitionAll": "Use everywhere",
+  "videoMakerVolume": "Volume",
+  "videoMakerYourVideo": "Your video",
+  "videoMakerYourVideos": "Your videos",
+  "videoMakerZoom": "Timeline zoom",
+  "videoMakerZoomFit": "Fit to window"
 }

@@ -9,6 +9,166 @@ class LFr extends L {
   LFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get spotifyRangeYear => '12 derniers mois';
+
+  @override
+  String get spotifyRangeAll => 'Depuis toujours';
+
+  @override
+  String get spotifySortTime => 'Par durée';
+
+  @override
+  String get spotifySortPlays => 'Par écoutes';
+
+  @override
+  String spotifyMinutesValue(String value) {
+    return '$value min';
+  }
+
+  @override
+  String spotifyPlaysValue(int count, String value) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$value écoutes',
+      one: '1 écoute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String spotifyDaysValue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count jours',
+      one: '1 jour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String spotifyTotalTime(String hours, String days) {
+    return '$hours heures, soit $days jours sans pause';
+  }
+
+  @override
+  String spotifyChange(String change) {
+    return '$change par rapport à la période précédente';
+  }
+
+  @override
+  String get spotifyStatArtists => 'Artistes';
+
+  @override
+  String get spotifyStatTracks => 'Titres';
+
+  @override
+  String get spotifyStatAlbums => 'Albums';
+
+  @override
+  String spotifyNewArtists(String count) {
+    return '$count nouveaux pour vous';
+  }
+
+  @override
+  String get spotifyStatDailyAverage => 'Moyenne par jour';
+
+  @override
+  String get spotifyStatActiveDays => 'Jours en musique';
+
+  @override
+  String spotifyOutOfDays(String count) {
+    return 'sur $count';
+  }
+
+  @override
+  String get spotifyStatSkipRate => 'Passés';
+
+  @override
+  String spotifyShuffleShare(String percent) {
+    return '$percent en lecture aléatoire';
+  }
+
+  @override
+  String get spotifyTopAlbums => 'Meilleurs albums';
+
+  @override
+  String get spotifyTimelineTitle => 'Écoute au fil du temps';
+
+  @override
+  String get spotifyHoursTitle => 'Heure de la journée';
+
+  @override
+  String get spotifyWeekdaysTitle => 'Jours de la semaine';
+
+  @override
+  String get spotifyHighlights => 'Temps forts';
+
+  @override
+  String get spotifyBiggestDay => 'Plus grosse journée';
+
+  @override
+  String get spotifyLongestStreak => 'Plus longue série';
+
+  @override
+  String get spotifyLongestSession => 'Plus longue session';
+
+  @override
+  String get spotifyOnRepeat => 'Le plus en boucle';
+
+  @override
+  String spotifyOnDate(String value, String date) {
+    return '$value le $date';
+  }
+
+  @override
+  String get spotifyPeakHour => 'Heure préférée';
+
+  @override
+  String get spotifyOnThisDay => 'Ce jour-là';
+
+  @override
+  String get spotifyOnThisDaySubtitle =>
+      'Votre titre préféré à cette date les années passées';
+
+  @override
+  String get spotifyShowAll => 'Tout afficher';
+
+  @override
+  String get spotifyNewEntry => 'Nouveau';
+
+  @override
+  String get spotifyNewEntryHint => 'Pas écouté pendant la période précédente';
+
+  @override
+  String spotifyRankBefore(int rank) {
+    return 'N° $rank pendant la période précédente';
+  }
+
+  @override
+  String get spotifyFirstPlayed => 'Première écoute';
+
+  @override
+  String get spotifyLastPlayed => 'Dernière écoute';
+
+  @override
+  String get spotifyOpen => 'Ouvrir dans Spotify';
+
+  @override
+  String get spotifyReimportNotice =>
+      'Cette importation vient d’une ancienne version de luma. Réimportez votre export Spotify pour ajouter les pochettes, les albums, les graphiques et les minutes par titre.';
+
+  @override
+  String get spotifyImportPrompt =>
+      'Importez votre historique Spotify pour voir les minutes par titre, les albums et les graphiques de toutes vos années d’écoute.';
+
+  @override
+  String spotifyLiveEstimate(String date) {
+    return 'Les écoutes après le $date viennent de votre compte connecté et comptent comme des titres entiers.';
+  }
+
+  @override
   String get spotifyHistoryImport => 'Importer l’historique Spotify';
 
   @override
@@ -22,13 +182,7 @@ class LFr extends L {
 
   @override
   String get spotifyHistoryPrivacy =>
-      'Votre historique d’écoute reste sur cet appareil.';
-
-  @override
-  String get spotifyHistoryConnectedStats => 'Statistiques du compte';
-
-  @override
-  String get spotifyHistoryAll => 'Tout l’historique importé';
+      'Votre historique d’écoute reste sur cet appareil. Les pochettes sont recherchées sur Spotify.';
 
   @override
   String get spotifyHistoryMinutes => 'Temps d’écoute de musique';
@@ -40,10 +194,6 @@ class LFr extends L {
   String spotifyHistoryDates(String first, String last) {
     return 'Du $first au $last';
   }
-
-  @override
-  String get spotifyHistoryRanking =>
-      'Classé par temps d’écoute. Les périodes se terminent à la dernière écoute importée.';
 
   @override
   String get spotifyHistoryInvalid =>
@@ -48496,4 +48646,453 @@ class LFr extends L {
 
   @override
   String get plantCareSoilCheck => 'Contrôle de la terre';
+
+  @override
+  String get videoMakerFieldKicker => 'Ligne du haut';
+
+  @override
+  String get videoMakerFieldTitle => 'Titre';
+
+  @override
+  String get videoMakerFieldNote => 'Ligne du bas';
+
+  @override
+  String get videoMakerFieldNumber => 'Nombre';
+
+  @override
+  String get videoMakerFieldUnit => 'Mot avec le nombre';
+
+  @override
+  String get videoMakerFieldName => 'Nom';
+
+  @override
+  String get videoMakerFieldSubtitle => 'Petit texte';
+
+  @override
+  String get videoMakerFieldPicture => 'Image';
+
+  @override
+  String get videoMakerFieldYear => 'Année';
+
+  @override
+  String get videoMakerFieldSong => 'Titre';
+
+  @override
+  String get videoMakerFieldArtist => 'Artiste';
+
+  @override
+  String get videoMakerFieldCaption => 'Légende';
+
+  @override
+  String get videoMakerFieldDescription => 'Description';
+
+  @override
+  String get videoMakerWrappedName => 'Wrapped';
+
+  @override
+  String get videoMakerWrappedDescription =>
+      'Votre année musicale en story. Choisissez des modules et ajoutez vos titres, chiffres et images.';
+
+  @override
+  String get videoMakerModIntro => 'Ouverture';
+
+  @override
+  String get videoMakerModNumber => 'Grand nombre';
+
+  @override
+  String get videoMakerModSong => 'Titre n° 1';
+
+  @override
+  String get videoMakerModArtist => 'Artiste n° 1';
+
+  @override
+  String get videoMakerModTopFive => 'Top cinq';
+
+  @override
+  String get videoMakerModRace => 'Course de barres';
+
+  @override
+  String get videoMakerModGenres => 'Genres';
+
+  @override
+  String get videoMakerModAge => 'Âge musical';
+
+  @override
+  String get videoMakerModFan => 'Plus grand fan';
+
+  @override
+  String get videoMakerModMonths => 'Mois';
+
+  @override
+  String get videoMakerModPhotos => 'Photos';
+
+  @override
+  String get videoMakerModType => 'Personnalité';
+
+  @override
+  String get videoMakerModSummary => 'Résumé';
+
+  @override
+  String get videoMakerModOutro => 'Fin';
+
+  @override
+  String get videoMakerIntroKicker => 'Votre année en musique';
+
+  @override
+  String get videoMakerIntroName => 'Votre nom';
+
+  @override
+  String get videoMakerNumberKicker => 'Cette année, vous avez écouté';
+
+  @override
+  String get videoMakerNumberUnit => 'minutes';
+
+  @override
+  String get videoMakerNumberNote => 'Soit 33 jours sans pause';
+
+  @override
+  String get videoMakerSongKicker => 'Votre titre n° 1';
+
+  @override
+  String get videoMakerSongUnit => 'écoutes';
+
+  @override
+  String get videoMakerArtistKicker => 'Votre artiste n° 1';
+
+  @override
+  String get videoMakerArtistUnit => 'minutes ensemble';
+
+  @override
+  String get videoMakerTopFiveTitle => 'Vos meilleurs titres';
+
+  @override
+  String get videoMakerRaceTitle => 'Vos artistes les plus écoutés';
+
+  @override
+  String get videoMakerRaceUnit => 'heures';
+
+  @override
+  String get videoMakerGenresTitle => 'Une année à étages';
+
+  @override
+  String get videoMakerAgeKicker => 'Votre âge musical';
+
+  @override
+  String get videoMakerAgeNote => 'Vous aimez la musique d\'avant votre époque';
+
+  @override
+  String get videoMakerFanKicker => 'Vous êtes dans le top';
+
+  @override
+  String videoMakerFanNote(String artist) {
+    return 'des fans de $artist';
+  }
+
+  @override
+  String get videoMakerMonthsTitle => 'Votre année, mois par mois';
+
+  @override
+  String get videoMakerMonthsNote => 'Juillet a été le mois le plus fort';
+
+  @override
+  String get videoMakerPhotosTitle => 'En images';
+
+  @override
+  String get videoMakerTypeKicker => 'Votre personnalité musicale';
+
+  @override
+  String get videoMakerTypeTitle => 'L\'Explorateur';
+
+  @override
+  String get videoMakerTypeNote =>
+      'Jamais deux fois le même titre. Les nouveaux artistes vous trouvent avant tout le monde.';
+
+  @override
+  String get videoMakerSummaryArtists => 'Meilleurs artistes';
+
+  @override
+  String get videoMakerSummarySongs => 'Meilleurs titres';
+
+  @override
+  String get videoMakerSummaryMinutes => 'Minutes écoutées';
+
+  @override
+  String get videoMakerSummaryGenre => 'Genre n° 1';
+
+  @override
+  String get videoMakerOutroTitle => 'C\'est dans la boîte';
+
+  @override
+  String get videoMakerOutroNote => 'À l\'année prochaine';
+
+  @override
+  String get converterHubVideoMakerTitle => 'Créateur de vidéos';
+
+  @override
+  String get converterHubVideoMakerSubtitle =>
+      'Montez des vidéos avec des scènes toutes prêtes';
+
+  @override
+  String get videoMakerTitle => 'Créateur de vidéos';
+
+  @override
+  String get videoMakerSubtitle =>
+      'Assemblez images, vidéos, musique et scènes toutes prêtes';
+
+  @override
+  String get videoMakerAddFiles => 'Ajouter des fichiers';
+
+  @override
+  String get videoMakerAddOnTop => 'Placer par-dessus la vidéo';
+
+  @override
+  String get videoMakerAnimPop => 'Rebond';
+
+  @override
+  String get videoMakerAnimation => 'Animation';
+
+  @override
+  String get videoMakerAspectPortrait => 'Story';
+
+  @override
+  String get videoMakerAspectLandscape => 'Paysage';
+
+  @override
+  String get videoMakerAspectSquare => 'Carré';
+
+  @override
+  String get videoMakerAspectSocial => 'Publication';
+
+  @override
+  String get videoMakerBlank => 'Vidéo vide';
+
+  @override
+  String get videoMakerBlankBody => 'Partez de zéro, avec vos propres fichiers';
+
+  @override
+  String videoMakerCannotUse(String files) {
+    return 'Inutilisable : $files';
+  }
+
+  @override
+  String get videoMakerChoosePicture => 'Choisir une image';
+
+  @override
+  String get videoMakerColors => 'Couleurs';
+
+  @override
+  String get videoMakerDeleteTitle => 'Supprimer cette vidéo ?';
+
+  @override
+  String videoMakerDeleteBody(String name) {
+    return '« $name » sera supprimé définitivement. Les fichiers utilisés sont conservés.';
+  }
+
+  @override
+  String get videoMakerDropFiles => 'Déposez pour ajouter';
+
+  @override
+  String get videoMakerDuplicate => 'Dupliquer';
+
+  @override
+  String get videoMakerEmptyHint =>
+      'Ajoutez un module ou un fichier pour commencer';
+
+  @override
+  String get videoMakerExportDone => 'Votre vidéo est prête';
+
+  @override
+  String get videoMakerExportFailed => 'La vidéo n\'a pas pu être créée.';
+
+  @override
+  String get videoMakerExportTitle => 'Exporter la vidéo';
+
+  @override
+  String get videoMakerFadeIn => 'Fondu d\'entrée';
+
+  @override
+  String get videoMakerFadeOut => 'Fondu de sortie';
+
+  @override
+  String get videoMakerFileMissing => 'Fichier introuvable';
+
+  @override
+  String get videoMakerFit => 'Cadrage';
+
+  @override
+  String get videoMakerFitFill => 'Remplir le cadre';
+
+  @override
+  String get videoMakerFitWhole => 'Tout afficher';
+
+  @override
+  String get videoMakerFont => 'Police';
+
+  @override
+  String get videoMakerFontHeavy => 'Épaisse';
+
+  @override
+  String get videoMakerFontPixel => 'Pixel';
+
+  @override
+  String get videoMakerFontSans => 'Sobre';
+
+  @override
+  String get videoMakerFontSerif => 'Classique';
+
+  @override
+  String get videoMakerFontTall => 'Haute';
+
+  @override
+  String get videoMakerLength => 'Durée';
+
+  @override
+  String get videoMakerLook => 'Style';
+
+  @override
+  String get videoMakerLookPlain => 'Simple';
+
+  @override
+  String get videoMakerMediaEmpty =>
+      'Les images, vidéos et musiques ajoutées apparaissent ici. Vous pouvez aussi déposer des fichiers n\'importe où dans cette fenêtre.';
+
+  @override
+  String get videoMakerMotion => 'Mouvement';
+
+  @override
+  String get videoMakerMotionLeft => 'Vers la gauche';
+
+  @override
+  String get videoMakerMotionRight => 'Vers la droite';
+
+  @override
+  String get videoMakerMotionZoomIn => 'Zoom avant';
+
+  @override
+  String get videoMakerMotionZoomOut => 'Zoom arrière';
+
+  @override
+  String get videoMakerNewVideo => 'Nouvelle vidéo';
+
+  @override
+  String get videoMakerOpenVideo => 'Lire la vidéo';
+
+  @override
+  String get videoMakerPlay => 'Lire';
+
+  @override
+  String get videoMakerQuality => 'Qualité';
+
+  @override
+  String get videoMakerQualityBest => 'Maximale';
+
+  @override
+  String get videoMakerQualityGood => 'Bonne';
+
+  @override
+  String get videoMakerQualitySmall => 'Petit fichier';
+
+  @override
+  String get videoMakerReplacePicture => 'Remplacer l\'image';
+
+  @override
+  String get videoMakerResolution => 'Résolution';
+
+  @override
+  String get videoMakerRotation => 'Rotation';
+
+  @override
+  String get videoMakerSaveFailed =>
+      'Votre vidéo n\'a pas pu être enregistrée.';
+
+  @override
+  String get videoMakerSelectHint =>
+      'Cliquez sur un élément de la chronologie ou de l\'aperçu pour le modifier.';
+
+  @override
+  String get videoMakerShape => 'Format';
+
+  @override
+  String get videoMakerSmoothness => 'Images par seconde';
+
+  @override
+  String get videoMakerSplit => 'Couper';
+
+  @override
+  String get videoMakerStartsAt => 'Commence à';
+
+  @override
+  String get videoMakerTabMedia => 'Médias';
+
+  @override
+  String get videoMakerTabModules => 'Modules';
+
+  @override
+  String get videoMakerTabText => 'Texte';
+
+  @override
+  String get videoMakerTextBoxed => 'Encadré';
+
+  @override
+  String get videoMakerTextCaption => 'Sous-titre';
+
+  @override
+  String get videoMakerTextHeadline => 'Grand titre';
+
+  @override
+  String get videoMakerTextOutline => 'Contour';
+
+  @override
+  String get videoMakerTextTyped => 'Machine à écrire';
+
+  @override
+  String videoMakerTimeLeft(String time) {
+    return 'encore $time';
+  }
+
+  @override
+  String get videoMakerTimelineEmpty =>
+      'Glissez des modules ou des fichiers ici';
+
+  @override
+  String get videoMakerToStart => 'Revenir au début';
+
+  @override
+  String get videoMakerTransCircle => 'Cercle';
+
+  @override
+  String get videoMakerTransFade => 'Fondu';
+
+  @override
+  String get videoMakerTransPush => 'Pousser';
+
+  @override
+  String get videoMakerTransRise => 'Glisser vers le haut';
+
+  @override
+  String get videoMakerTransStripes => 'Bandes';
+
+  @override
+  String get videoMakerTransZoom => 'Zoom';
+
+  @override
+  String get videoMakerTransition => 'Transition vers ce clip';
+
+  @override
+  String get videoMakerTransitionAll => 'Utiliser partout';
+
+  @override
+  String get videoMakerVolume => 'Volume';
+
+  @override
+  String get videoMakerYourVideo => 'Votre vidéo';
+
+  @override
+  String get videoMakerYourVideos => 'Vos vidéos';
+
+  @override
+  String get videoMakerZoom => 'Zoom de la chronologie';
+
+  @override
+  String get videoMakerZoomFit => 'Ajuster à la fenêtre';
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -5,9 +6,12 @@ import 'package:flutter/foundation.dart';
 import '../../../../l10n/current_l.dart';
 import '../../../../security/secure_secret_store.dart';
 import 'spotify_api.dart';
+import 'spotify_artwork.dart';
 import 'spotify_history.dart';
 import 'spotify_models.dart';
 import 'spotify_oauth.dart';
+import 'spotify_stats.dart';
+import 'spotify_store.dart';
 
 class SpotifyCredentials {
   const SpotifyCredentials({
@@ -54,17 +58,38 @@ class SpotifyRepository extends ChangeNotifier {
     SpotifyApi? api,
     SpotifyOAuth? oauth,
     SecureSecretStore? secrets,
+    SpotifyStore? store,
+    SpotifyArtwork? artwork,
   }) : _api = api ?? SpotifyApi(),
        _oauth = oauth ?? SpotifyOAuth(),
-       _secrets = secrets ?? SecureSecretStore.instance;
+       _secrets = secrets ?? SecureSecretStore.instance {
+    _store = store ?? SpotifyStore(secrets: _secrets);
+    this.artwork =
+        artwork ??
+        SpotifyArtwork(
+          store: _store,
+          findArtist: (name) async => (await _withToken(
+            (token) => _api.findArtist(token, name),
+          ))?.imageUrl,
+          findTrack: (name, artist) async => (await _withToken(
+            (token) => _api.findTrack(token, name, artist),
+          ))?.imageUrl,
+        );
+  }
 
   static const _storageKey = 'account_overview.spotify';
-  static const _historyKey = 'account_overview.spotify.local_history';
+  static const _legacyHistoryKey = 'account_overview.spotify.local_history';
+  static const _historyFile = 'spotify_history';
+
+  /// Up to this many plays are added up on the spot; more go to an isolate.
+  static const _quickPlays = 4000;
   static String _minutesKey(String accountId) =>
       'account_overview.spotify.minutes.$accountId';
   final SpotifyApi _api;
   final SpotifyOAuth _oauth;
   final SecureSecretStore _secrets;
+  late final SpotifyStore _store;
+  late final SpotifyArtwork artwork;
 
   SpotifyCredentials? _credentials;
   SpotifyCredentials? get credentials => _credentials;
@@ -73,6 +98,51 @@ class SpotifyRepository extends ChangeNotifier {
   SpotifySnapshot? get snapshot => _snapshot;
   SpotifyHistory? _history;
   SpotifyHistory? get history => _history;
+  SpotifyLegacyHistory? _legacyHistory;
+
+  bool get hasHistory => _history != null || _legacyHistory != null;
+
+  /// The import predates covers and charts, and holds too little to make
+  /// them from.
+  bool get historyIsOutdated => _history == null && _legacyHistory != null;
+
+  final _stats = <(String, SpotifySort), SpotifyStats>{};
+  final _pendingStats = <(String, SpotifySort)>{};
+
+  /// The stats over [period] of the history. Null while they are still being
+  /// worked out, with a notification to follow, or without any history.
+  SpotifyStats? statsFor(String period, SpotifySort sort) {
+    final history = _history;
+    if (history == null) return _legacyHistory?.stats(period);
+    final key = (period, sort);
+    final known = _stats[key];
+    if (known != null) return known;
+    if (history.length <= _quickPlays) {
+      return _stats[key] = history.stats(period, sort: sort);
+    }
+    if (_pendingStats.add(key)) unawaited(_computeStats(history, key));
+    return null;
+  }
+
+  Future<void> _computeStats(
+    SpotifyHistory history,
+    (String, SpotifySort) key,
+  ) async {
+    try {
+      final stats = await compute(_statsOf, (history, key.$1, key.$2));
+      if (identical(history, _history)) _stats[key] = stats;
+    } finally {
+      _pendingStats.remove(key);
+      _notify();
+    }
+  }
+
+  void _setHistory(SpotifyHistory? history) {
+    _history = history;
+    _legacyHistory = null;
+    _stats.clear();
+  }
+
   bool _updatingHistory = false;
   bool get updatingHistory => _updatingHistory;
   bool _loaded = false;
@@ -93,7 +163,7 @@ class SpotifyRepository extends ChangeNotifier {
   int _connectGeneration = 0;
   Future<void> _storageQueue = Future.value();
 
-  Future<void> _store(Future<void> Function() operation) {
+  Future<void> _enqueue(Future<void> Function() operation) {
     final next = _storageQueue.then((_) => operation());
     _storageQueue = next.catchError((Object _) {});
     return next;
@@ -110,7 +180,7 @@ class SpotifyRepository extends ChangeNotifier {
     await load();
     await cancelConnect();
     _generation++;
-    await _store(
+    await _enqueue(
       () => data == null
           ? _secrets.delete(_storageKey)
           : _secrets.write(_storageKey, jsonEncode(credential!.toJson())),
@@ -142,24 +212,37 @@ class SpotifyRepository extends ChangeNotifier {
       _error = currentL.accountOverviewSpotifyReadSavedFailed('$e');
     }
     try {
-      final raw = await _secrets.read(_historyKey);
-      if (raw != null) {
-        _history = SpotifyHistory.fromJson(
+      final saved = await _store.read(_historyFile);
+      if (saved != null) {
+        _setHistory(await compute(SpotifyHistory.decode, saved));
+      } else if (await _secrets.read(_legacyHistoryKey) case final raw?) {
+        _legacyHistory = SpotifyLegacyHistory.fromJson(
           jsonDecode(raw) as Map<String, dynamic>,
         );
       }
     } catch (_) {
       _error ??= currentL.spotifyHistoryReadFailed;
     }
+    artwork.searchable = connected;
+    unawaited(artwork.load());
     _loaded = true;
     _notify();
     if (connected) unawaitedRefresh();
   }
 
-  Future<void> importHistory(Uint8List bytes, {required bool zip}) =>
-      _updateHistory(() => compute(_parseHistory, (bytes, zip)));
+  Future<void> importHistory(Uint8List bytes, {required bool zip}) async {
+    await _updateHistory(() async {
+      final imported = await compute(_parseHistory, (bytes, zip));
+      final current = _history;
+      return current == null ? imported : imported.withLiveFrom(current);
+    });
+    if (connected) unawaitedRefresh();
+  }
 
-  Future<void> clearHistory() => _updateHistory(() async => null);
+  Future<void> clearHistory() async {
+    await _updateHistory(() async => null);
+    await artwork.clear();
+  }
 
   Future<void> _updateHistory(Future<SpotifyHistory?> Function() update) async {
     if (_updatingHistory) return;
@@ -168,16 +251,33 @@ class SpotifyRepository extends ChangeNotifier {
     try {
       await load();
       final history = await update();
-      await _store(
-        () => history == null
-            ? _secrets.delete(_historyKey)
-            : _secrets.write(_historyKey, jsonEncode(history.toJson())),
-      );
-      _history = history;
+      await _saveHistory(history);
+      await _enqueue(() => _secrets.delete(_legacyHistoryKey));
+      _setHistory(history);
     } finally {
       _updatingHistory = false;
       _notify();
     }
+  }
+
+  Future<void> _saveHistory(SpotifyHistory? history) => _enqueue(
+    () async => history == null
+        ? await _store.delete(_historyFile)
+        : await _store.write(
+            _historyFile,
+            await compute(_encodeHistory, history),
+          ),
+  );
+
+  /// Carries on the imported history with what the account played since.
+  Future<void> _addLivePlays(Iterable<SpotifyPlay> plays) async {
+    final history = _history;
+    if (history == null || _updatingHistory) return;
+    final updated = history.withLive(plays);
+    if (identical(updated, history)) return;
+    _setHistory(updated);
+    _notify();
+    await _saveHistory(updated);
   }
 
   Future<void> connect(String clientId) async {
@@ -208,7 +308,7 @@ class SpotifyRepository extends ChangeNotifier {
       accountId: profile['id'] as String?,
     );
     final oldAccountId = _credentials?.accountId;
-    await _store(() async {
+    await _enqueue(() async {
       _checkConnect(generation);
       final previous = _credentials;
       await _secrets.write(_storageKey, jsonEncode(credentials.toJson()));
@@ -229,7 +329,7 @@ class SpotifyRepository extends ChangeNotifier {
       _error = null;
     });
     if (oldAccountId != null && oldAccountId != credentials.accountId) {
-      await _store(() => _secrets.delete(_minutesKey(oldAccountId)));
+      await _enqueue(() => _secrets.delete(_minutesKey(oldAccountId)));
     }
     _notify();
     await refresh();
@@ -251,9 +351,9 @@ class SpotifyRepository extends ChangeNotifier {
     _generation++;
     final accountId = _credentials?.accountId ?? _listeningAccountId;
     if (accountId != null) {
-      await _store(() => _secrets.delete(_minutesKey(accountId)));
+      await _enqueue(() => _secrets.delete(_minutesKey(accountId)));
     }
-    await _store(() => _secrets.delete(_storageKey));
+    await _enqueue(() => _secrets.delete(_storageKey));
     _loading = false;
     _credentials = null;
     _snapshot = null;
@@ -305,7 +405,7 @@ class SpotifyRepository extends ChangeNotifier {
       displayName: credentials.displayName,
       accountId: credentials.accountId,
     );
-    await _store(() async {
+    await _enqueue(() async {
       if (generation != _generation) {
         throw SpotifyOAuthException(
           currentL.accountOverviewSpotifyConnectionChanged,
@@ -381,12 +481,18 @@ class SpotifyRepository extends ChangeNotifier {
       );
     }
     if (generation != _generation) return;
+    try {
+      await _addLivePlays(plays);
+    } catch (e) {
+      _warnings.add(currentL.accountOverviewSpotifyWarningRecentPlays('$e'));
+    }
+    if (generation != _generation) return;
     final unique = <int, SpotifyPlay>{
       for (final play in plays) play.playedAt.millisecondsSinceEpoch: play,
     };
     final updated = previous.add(unique.values);
     if (identical(updated, previous)) return;
-    await _store(
+    await _enqueue(
       () =>
           _secrets.write(_minutesKey(accountId), jsonEncode(updated.toJson())),
     );
@@ -443,7 +549,7 @@ class SpotifyRepository extends ChangeNotifier {
       var recent = <SpotifyItem>[];
       try {
         final page = await _withToken((token) => _api.recentPage(token));
-        recent = page.plays.take(10).map((play) => play.item).toList();
+        recent = page.plays.take(20).map((play) => play.item).toList();
         if (accountId != null && _listeningAccountId == accountId) {
           try {
             await _countRecentPlays(accountId, page, generation);
@@ -473,6 +579,7 @@ class SpotifyRepository extends ChangeNotifier {
             profile['id'] as String? ??
             currentL.accountOverviewSpotifyAccountDefault,
         profileUrl: (profile['external_urls'] as Map?)?['spotify'] as String?,
+        imageUrl: SpotifyItem.firstImage(profile['images']),
         followers: ((profile['followers'] as Map?)?['total'] as num?)?.toInt(),
         topArtists: artists,
         topTracks: tracks,
@@ -509,14 +616,24 @@ class SpotifyRepository extends ChangeNotifier {
     _notify();
   }
 
+  @visibleForTesting
+  void seedHistoryForTest(SpotifyHistory history) {
+    _setHistory(history);
+    _loaded = true;
+    _notify();
+  }
+
   void _notify() {
-    if (!_disposed) notifyListeners();
+    if (_disposed) return;
+    artwork.searchable = connected;
+    notifyListeners();
   }
 
   @override
   void dispose() {
     _disposed = true;
     _connectGeneration++;
+    artwork.dispose();
     _api.dispose();
     _oauth.dispose();
     super.dispose();
@@ -525,3 +642,8 @@ class SpotifyRepository extends ChangeNotifier {
 
 SpotifyHistory _parseHistory((Uint8List, bool) input) =>
     SpotifyHistory.parse(input.$1, zip: input.$2);
+
+Uint8List _encodeHistory(SpotifyHistory history) => history.encode();
+
+SpotifyStats _statsOf((SpotifyHistory, String, SpotifySort) input) =>
+    input.$1.stats(input.$2, sort: input.$3);

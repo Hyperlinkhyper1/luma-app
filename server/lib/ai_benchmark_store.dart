@@ -244,11 +244,13 @@ class AiBenchmarkStore {
   /// Every roster entry with a servable scene, with the fields the
   /// dashboard's edit form shows. `named` is false for a scene the roster
   /// doesn't name, whose `model` is only derived from its id.
-  Future<List<Map<String, dynamic>>> editableEntries() async {
+  Future<List<Map<String, dynamic>>> editableEntries({
+    List<({String id, bool hasPreview})>? coverage,
+  }) async {
     final roster = await _readRoster();
     final byId = {for (final item in roster.benchmarks) item.id: item};
     return [
-      for (final c in await previewCoverage())
+      for (final c in coverage ?? await previewCoverage())
         {
           'id': c.id,
           'kind': byId[c.id]?.kind ?? _kindOf(c.id),

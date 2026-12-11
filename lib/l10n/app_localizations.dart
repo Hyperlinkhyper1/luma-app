@@ -103,6 +103,252 @@ abstract class L {
     Locale('zh'),
   ];
 
+  /// No description provided for @spotifyRangeYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 12 months'**
+  String get spotifyRangeYear;
+
+  /// No description provided for @spotifyRangeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get spotifyRangeAll;
+
+  /// No description provided for @spotifySortTime.
+  ///
+  /// In en, this message translates to:
+  /// **'By time'**
+  String get spotifySortTime;
+
+  /// No description provided for @spotifySortPlays.
+  ///
+  /// In en, this message translates to:
+  /// **'By plays'**
+  String get spotifySortPlays;
+
+  /// No description provided for @spotifyMinutesValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} min'**
+  String spotifyMinutesValue(String value);
+
+  /// No description provided for @spotifyPlaysValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 play} other{{value} plays}}'**
+  String spotifyPlaysValue(int count, String value);
+
+  /// No description provided for @spotifyDaysValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String spotifyDaysValue(int count);
+
+  /// No description provided for @spotifyTotalTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} hours, or {days} days without a break'**
+  String spotifyTotalTime(String hours, String days);
+
+  /// No description provided for @spotifyChange.
+  ///
+  /// In en, this message translates to:
+  /// **'{change} compared with the period before'**
+  String spotifyChange(String change);
+
+  /// No description provided for @spotifyStatArtists.
+  ///
+  /// In en, this message translates to:
+  /// **'Artists'**
+  String get spotifyStatArtists;
+
+  /// No description provided for @spotifyStatTracks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks'**
+  String get spotifyStatTracks;
+
+  /// No description provided for @spotifyStatAlbums.
+  ///
+  /// In en, this message translates to:
+  /// **'Albums'**
+  String get spotifyStatAlbums;
+
+  /// No description provided for @spotifyNewArtists.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} new to you'**
+  String spotifyNewArtists(String count);
+
+  /// No description provided for @spotifyStatDailyAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily average'**
+  String get spotifyStatDailyAverage;
+
+  /// No description provided for @spotifyStatActiveDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days with music'**
+  String get spotifyStatActiveDays;
+
+  /// No description provided for @spotifyOutOfDays.
+  ///
+  /// In en, this message translates to:
+  /// **'out of {count}'**
+  String spotifyOutOfDays(String count);
+
+  /// No description provided for @spotifyStatSkipRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get spotifyStatSkipRate;
+
+  /// No description provided for @spotifyShuffleShare.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} on shuffle'**
+  String spotifyShuffleShare(String percent);
+
+  /// No description provided for @spotifyTopAlbums.
+  ///
+  /// In en, this message translates to:
+  /// **'Top albums'**
+  String get spotifyTopAlbums;
+
+  /// No description provided for @spotifyTimelineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening over time'**
+  String get spotifyTimelineTitle;
+
+  /// No description provided for @spotifyHoursTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time of day'**
+  String get spotifyHoursTitle;
+
+  /// No description provided for @spotifyWeekdaysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Days of the week'**
+  String get spotifyWeekdaysTitle;
+
+  /// No description provided for @spotifyHighlights.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights'**
+  String get spotifyHighlights;
+
+  /// No description provided for @spotifyBiggestDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Biggest day'**
+  String get spotifyBiggestDay;
+
+  /// No description provided for @spotifyLongestStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest streak'**
+  String get spotifyLongestStreak;
+
+  /// No description provided for @spotifyLongestSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest session'**
+  String get spotifyLongestSession;
+
+  /// No description provided for @spotifyOnRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Most on repeat'**
+  String get spotifyOnRepeat;
+
+  /// No description provided for @spotifyOnDate.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} on {date}'**
+  String spotifyOnDate(String value, String date);
+
+  /// No description provided for @spotifyPeakHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite hour'**
+  String get spotifyPeakHour;
+
+  /// No description provided for @spotifyOnThisDay.
+  ///
+  /// In en, this message translates to:
+  /// **'On this day'**
+  String get spotifyOnThisDay;
+
+  /// No description provided for @spotifyOnThisDaySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your top track on this date in earlier years'**
+  String get spotifyOnThisDaySubtitle;
+
+  /// No description provided for @spotifyShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get spotifyShowAll;
+
+  /// No description provided for @spotifyNewEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get spotifyNewEntry;
+
+  /// No description provided for @spotifyNewEntryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Not played in the period before'**
+  String get spotifyNewEntryHint;
+
+  /// No description provided for @spotifyRankBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'#{rank} in the period before'**
+  String spotifyRankBefore(int rank);
+
+  /// No description provided for @spotifyFirstPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'First played'**
+  String get spotifyFirstPlayed;
+
+  /// No description provided for @spotifyLastPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Last played'**
+  String get spotifyLastPlayed;
+
+  /// No description provided for @spotifyOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Spotify'**
+  String get spotifyOpen;
+
+  /// No description provided for @spotifyReimportNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This import is from an older version of luma. Import your Spotify export again to add covers, albums, charts and minutes per song.'**
+  String get spotifyReimportNotice;
+
+  /// No description provided for @spotifyImportPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Import your Spotify history to see minutes per song, albums and charts over all your years of listening.'**
+  String get spotifyImportPrompt;
+
+  /// No description provided for @spotifyLiveEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays after {date} come from your connected account and count as full tracks.'**
+  String spotifyLiveEstimate(String date);
+
   /// No description provided for @spotifyHistoryImport.
   ///
   /// In en, this message translates to:
@@ -130,20 +376,8 @@ abstract class L {
   /// No description provided for @spotifyHistoryPrivacy.
   ///
   /// In en, this message translates to:
-  /// **'Your listening history stays on this device.'**
+  /// **'Your listening history stays on this device. Covers are looked up on Spotify.'**
   String get spotifyHistoryPrivacy;
-
-  /// No description provided for @spotifyHistoryConnectedStats.
-  ///
-  /// In en, this message translates to:
-  /// **'Connected stats'**
-  String get spotifyHistoryConnectedStats;
-
-  /// No description provided for @spotifyHistoryAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All imported history'**
-  String get spotifyHistoryAll;
 
   /// No description provided for @spotifyHistoryMinutes.
   ///
@@ -162,12 +396,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{first} to {last}'**
   String spotifyHistoryDates(String first, String last);
-
-  /// No description provided for @spotifyHistoryRanking.
-  ///
-  /// In en, this message translates to:
-  /// **'Ranked by listening time. Periods end on the latest imported play.'**
-  String get spotifyHistoryRanking;
 
   /// No description provided for @spotifyHistoryInvalid.
   ///
@@ -78618,6 +78846,870 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Soil check'**
   String get plantCareSoilCheck;
+
+  /// No description provided for @videoMakerFieldKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Top line'**
+  String get videoMakerFieldKicker;
+
+  /// No description provided for @videoMakerFieldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get videoMakerFieldTitle;
+
+  /// No description provided for @videoMakerFieldNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom line'**
+  String get videoMakerFieldNote;
+
+  /// No description provided for @videoMakerFieldNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get videoMakerFieldNumber;
+
+  /// No description provided for @videoMakerFieldUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Word with the number'**
+  String get videoMakerFieldUnit;
+
+  /// No description provided for @videoMakerFieldName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get videoMakerFieldName;
+
+  /// No description provided for @videoMakerFieldSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Small text'**
+  String get videoMakerFieldSubtitle;
+
+  /// No description provided for @videoMakerFieldPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get videoMakerFieldPicture;
+
+  /// No description provided for @videoMakerFieldYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get videoMakerFieldYear;
+
+  /// No description provided for @videoMakerFieldSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Song'**
+  String get videoMakerFieldSong;
+
+  /// No description provided for @videoMakerFieldArtist.
+  ///
+  /// In en, this message translates to:
+  /// **'Artist'**
+  String get videoMakerFieldArtist;
+
+  /// No description provided for @videoMakerFieldCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Caption'**
+  String get videoMakerFieldCaption;
+
+  /// No description provided for @videoMakerFieldDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get videoMakerFieldDescription;
+
+  /// No description provided for @videoMakerWrappedName.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrapped'**
+  String get videoMakerWrappedName;
+
+  /// No description provided for @videoMakerWrappedDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Your music year as a story. Pick modules and fill in your own songs, numbers and pictures.'**
+  String get videoMakerWrappedDescription;
+
+  /// No description provided for @videoMakerModIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening'**
+  String get videoMakerModIntro;
+
+  /// No description provided for @videoMakerModNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Big number'**
+  String get videoMakerModNumber;
+
+  /// No description provided for @videoMakerModSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Top song'**
+  String get videoMakerModSong;
+
+  /// No description provided for @videoMakerModArtist.
+  ///
+  /// In en, this message translates to:
+  /// **'Top artist'**
+  String get videoMakerModArtist;
+
+  /// No description provided for @videoMakerModTopFive.
+  ///
+  /// In en, this message translates to:
+  /// **'Top five'**
+  String get videoMakerModTopFive;
+
+  /// No description provided for @videoMakerModRace.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar race'**
+  String get videoMakerModRace;
+
+  /// No description provided for @videoMakerModGenres.
+  ///
+  /// In en, this message translates to:
+  /// **'Genres'**
+  String get videoMakerModGenres;
+
+  /// No description provided for @videoMakerModAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening age'**
+  String get videoMakerModAge;
+
+  /// No description provided for @videoMakerModFan.
+  ///
+  /// In en, this message translates to:
+  /// **'Top fan'**
+  String get videoMakerModFan;
+
+  /// No description provided for @videoMakerModMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Months'**
+  String get videoMakerModMonths;
+
+  /// No description provided for @videoMakerModPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get videoMakerModPhotos;
+
+  /// No description provided for @videoMakerModType.
+  ///
+  /// In en, this message translates to:
+  /// **'Personality'**
+  String get videoMakerModType;
+
+  /// No description provided for @videoMakerModSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get videoMakerModSummary;
+
+  /// No description provided for @videoMakerModOutro.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending'**
+  String get videoMakerModOutro;
+
+  /// No description provided for @videoMakerIntroKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Your year in music'**
+  String get videoMakerIntroKicker;
+
+  /// No description provided for @videoMakerIntroName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get videoMakerIntroName;
+
+  /// No description provided for @videoMakerNumberKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'This year you listened for'**
+  String get videoMakerNumberKicker;
+
+  /// No description provided for @videoMakerNumberUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'minutes'**
+  String get videoMakerNumberUnit;
+
+  /// No description provided for @videoMakerNumberNote.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s 33 days without stopping'**
+  String get videoMakerNumberNote;
+
+  /// No description provided for @videoMakerSongKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Your top song'**
+  String get videoMakerSongKicker;
+
+  /// No description provided for @videoMakerSongUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'plays'**
+  String get videoMakerSongUnit;
+
+  /// No description provided for @videoMakerArtistKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Your top artist'**
+  String get videoMakerArtistKicker;
+
+  /// No description provided for @videoMakerArtistUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'minutes together'**
+  String get videoMakerArtistUnit;
+
+  /// No description provided for @videoMakerTopFiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your top songs'**
+  String get videoMakerTopFiveTitle;
+
+  /// No description provided for @videoMakerRaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who you played the most'**
+  String get videoMakerRaceTitle;
+
+  /// No description provided for @videoMakerRaceUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'hours'**
+  String get videoMakerRaceUnit;
+
+  /// No description provided for @videoMakerGenresTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your year had layers'**
+  String get videoMakerGenresTitle;
+
+  /// No description provided for @videoMakerAgeKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Your listening age'**
+  String get videoMakerAgeKicker;
+
+  /// No description provided for @videoMakerAgeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You love music from before your time'**
+  String get videoMakerAgeNote;
+
+  /// No description provided for @videoMakerFanKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re in the top'**
+  String get videoMakerFanKicker;
+
+  /// No description provided for @videoMakerFanNote.
+  ///
+  /// In en, this message translates to:
+  /// **'of {artist} fans'**
+  String videoMakerFanNote(String artist);
+
+  /// No description provided for @videoMakerMonthsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your year, month by month'**
+  String get videoMakerMonthsTitle;
+
+  /// No description provided for @videoMakerMonthsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'July was your loudest month'**
+  String get videoMakerMonthsNote;
+
+  /// No description provided for @videoMakerPhotosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What it looked like'**
+  String get videoMakerPhotosTitle;
+
+  /// No description provided for @videoMakerTypeKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Your music personality'**
+  String get videoMakerTypeKicker;
+
+  /// No description provided for @videoMakerTypeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The Explorer'**
+  String get videoMakerTypeTitle;
+
+  /// No description provided for @videoMakerTypeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You never play the same thing twice. New artists find you before anyone else.'**
+  String get videoMakerTypeNote;
+
+  /// No description provided for @videoMakerSummaryArtists.
+  ///
+  /// In en, this message translates to:
+  /// **'Top artists'**
+  String get videoMakerSummaryArtists;
+
+  /// No description provided for @videoMakerSummarySongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Top songs'**
+  String get videoMakerSummarySongs;
+
+  /// No description provided for @videoMakerSummaryMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes listened'**
+  String get videoMakerSummaryMinutes;
+
+  /// No description provided for @videoMakerSummaryGenre.
+  ///
+  /// In en, this message translates to:
+  /// **'Top genre'**
+  String get videoMakerSummaryGenre;
+
+  /// No description provided for @videoMakerOutroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s a wrap'**
+  String get videoMakerOutroTitle;
+
+  /// No description provided for @videoMakerOutroNote.
+  ///
+  /// In en, this message translates to:
+  /// **'See you next year'**
+  String get videoMakerOutroNote;
+
+  /// No description provided for @converterHubVideoMakerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Video maker'**
+  String get converterHubVideoMakerTitle;
+
+  /// No description provided for @converterHubVideoMakerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit videos, with ready-made scenes'**
+  String get converterHubVideoMakerSubtitle;
+
+  /// No description provided for @videoMakerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Video maker'**
+  String get videoMakerTitle;
+
+  /// No description provided for @videoMakerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Put pictures, videos, music and ready-made scenes together'**
+  String get videoMakerSubtitle;
+
+  /// No description provided for @videoMakerAddFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Add files'**
+  String get videoMakerAddFiles;
+
+  /// No description provided for @videoMakerAddOnTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Place over the video'**
+  String get videoMakerAddOnTop;
+
+  /// No description provided for @videoMakerAnimPop.
+  ///
+  /// In en, this message translates to:
+  /// **'Pop'**
+  String get videoMakerAnimPop;
+
+  /// No description provided for @videoMakerAnimation.
+  ///
+  /// In en, this message translates to:
+  /// **'Animation'**
+  String get videoMakerAnimation;
+
+  /// No description provided for @videoMakerAspectPortrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Story'**
+  String get videoMakerAspectPortrait;
+
+  /// No description provided for @videoMakerAspectLandscape.
+  ///
+  /// In en, this message translates to:
+  /// **'Widescreen'**
+  String get videoMakerAspectLandscape;
+
+  /// No description provided for @videoMakerAspectSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'Square'**
+  String get videoMakerAspectSquare;
+
+  /// No description provided for @videoMakerAspectSocial.
+  ///
+  /// In en, this message translates to:
+  /// **'Post'**
+  String get videoMakerAspectSocial;
+
+  /// No description provided for @videoMakerBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty video'**
+  String get videoMakerBlank;
+
+  /// No description provided for @videoMakerBlankBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from nothing, with your own files'**
+  String get videoMakerBlankBody;
+
+  /// No description provided for @videoMakerCannotUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not use: {files}'**
+  String videoMakerCannotUse(String files);
+
+  /// No description provided for @videoMakerChoosePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a picture'**
+  String get videoMakerChoosePicture;
+
+  /// No description provided for @videoMakerColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors'**
+  String get videoMakerColors;
+
+  /// No description provided for @videoMakerDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this video?'**
+  String get videoMakerDeleteTitle;
+
+  /// No description provided for @videoMakerDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" will be gone for good. The files you used in it stay.'**
+  String videoMakerDeleteBody(String name);
+
+  /// No description provided for @videoMakerDropFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop to add'**
+  String get videoMakerDropFiles;
+
+  /// No description provided for @videoMakerDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get videoMakerDuplicate;
+
+  /// No description provided for @videoMakerEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a module or a file to begin'**
+  String get videoMakerEmptyHint;
+
+  /// No description provided for @videoMakerExportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your video is ready'**
+  String get videoMakerExportDone;
+
+  /// No description provided for @videoMakerExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The video could not be made.'**
+  String get videoMakerExportFailed;
+
+  /// No description provided for @videoMakerExportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export video'**
+  String get videoMakerExportTitle;
+
+  /// No description provided for @videoMakerFadeIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Fade in'**
+  String get videoMakerFadeIn;
+
+  /// No description provided for @videoMakerFadeOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Fade out'**
+  String get videoMakerFadeOut;
+
+  /// No description provided for @videoMakerFileMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'File not found'**
+  String get videoMakerFileMissing;
+
+  /// No description provided for @videoMakerFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit'**
+  String get videoMakerFit;
+
+  /// No description provided for @videoMakerFitFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the frame'**
+  String get videoMakerFitFill;
+
+  /// No description provided for @videoMakerFitWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all of it'**
+  String get videoMakerFitWhole;
+
+  /// No description provided for @videoMakerFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get videoMakerFont;
+
+  /// No description provided for @videoMakerFontHeavy.
+  ///
+  /// In en, this message translates to:
+  /// **'Heavy'**
+  String get videoMakerFontHeavy;
+
+  /// No description provided for @videoMakerFontPixel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pixel'**
+  String get videoMakerFontPixel;
+
+  /// No description provided for @videoMakerFontSans.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean'**
+  String get videoMakerFontSans;
+
+  /// No description provided for @videoMakerFontSerif.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic'**
+  String get videoMakerFontSerif;
+
+  /// No description provided for @videoMakerFontTall.
+  ///
+  /// In en, this message translates to:
+  /// **'Tall'**
+  String get videoMakerFontTall;
+
+  /// No description provided for @videoMakerLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get videoMakerLength;
+
+  /// No description provided for @videoMakerLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Look'**
+  String get videoMakerLook;
+
+  /// No description provided for @videoMakerLookPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain'**
+  String get videoMakerLookPlain;
+
+  /// No description provided for @videoMakerMediaEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures, videos and music you add show up here. You can also drop files anywhere in this window.'**
+  String get videoMakerMediaEmpty;
+
+  /// No description provided for @videoMakerMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement'**
+  String get videoMakerMotion;
+
+  /// No description provided for @videoMakerMotionLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'To the left'**
+  String get videoMakerMotionLeft;
+
+  /// No description provided for @videoMakerMotionRight.
+  ///
+  /// In en, this message translates to:
+  /// **'To the right'**
+  String get videoMakerMotionRight;
+
+  /// No description provided for @videoMakerMotionZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get videoMakerMotionZoomIn;
+
+  /// No description provided for @videoMakerMotionZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get videoMakerMotionZoomOut;
+
+  /// No description provided for @videoMakerNewVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'New video'**
+  String get videoMakerNewVideo;
+
+  /// No description provided for @videoMakerOpenVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Play video'**
+  String get videoMakerOpenVideo;
+
+  /// No description provided for @videoMakerPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get videoMakerPlay;
+
+  /// No description provided for @videoMakerQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get videoMakerQuality;
+
+  /// No description provided for @videoMakerQualityBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best'**
+  String get videoMakerQualityBest;
+
+  /// No description provided for @videoMakerQualityGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get videoMakerQualityGood;
+
+  /// No description provided for @videoMakerQualitySmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small file'**
+  String get videoMakerQualitySmall;
+
+  /// No description provided for @videoMakerReplacePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace picture'**
+  String get videoMakerReplacePicture;
+
+  /// No description provided for @videoMakerResolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution'**
+  String get videoMakerResolution;
+
+  /// No description provided for @videoMakerRotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotation'**
+  String get videoMakerRotation;
+
+  /// No description provided for @videoMakerSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your video could not be saved.'**
+  String get videoMakerSaveFailed;
+
+  /// No description provided for @videoMakerSelectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click a part of the timeline or the preview to change it.'**
+  String get videoMakerSelectHint;
+
+  /// No description provided for @videoMakerShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape'**
+  String get videoMakerShape;
+
+  /// No description provided for @videoMakerSmoothness.
+  ///
+  /// In en, this message translates to:
+  /// **'Frames per second'**
+  String get videoMakerSmoothness;
+
+  /// No description provided for @videoMakerSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get videoMakerSplit;
+
+  /// No description provided for @videoMakerStartsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts at'**
+  String get videoMakerStartsAt;
+
+  /// No description provided for @videoMakerTabMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Media'**
+  String get videoMakerTabMedia;
+
+  /// No description provided for @videoMakerTabModules.
+  ///
+  /// In en, this message translates to:
+  /// **'Modules'**
+  String get videoMakerTabModules;
+
+  /// No description provided for @videoMakerTabText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get videoMakerTabText;
+
+  /// No description provided for @videoMakerTextBoxed.
+  ///
+  /// In en, this message translates to:
+  /// **'Boxed'**
+  String get videoMakerTextBoxed;
+
+  /// No description provided for @videoMakerTextCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Caption'**
+  String get videoMakerTextCaption;
+
+  /// No description provided for @videoMakerTextHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Headline'**
+  String get videoMakerTextHeadline;
+
+  /// No description provided for @videoMakerTextOutline.
+  ///
+  /// In en, this message translates to:
+  /// **'Outlined'**
+  String get videoMakerTextOutline;
+
+  /// No description provided for @videoMakerTextTyped.
+  ///
+  /// In en, this message translates to:
+  /// **'Typed out'**
+  String get videoMakerTextTyped;
+
+  /// No description provided for @videoMakerTimeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left'**
+  String videoMakerTimeLeft(String time);
+
+  /// No description provided for @videoMakerTimelineEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag modules or files here'**
+  String get videoMakerTimelineEmpty;
+
+  /// No description provided for @videoMakerToStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the start'**
+  String get videoMakerToStart;
+
+  /// No description provided for @videoMakerTransCircle.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle'**
+  String get videoMakerTransCircle;
+
+  /// No description provided for @videoMakerTransFade.
+  ///
+  /// In en, this message translates to:
+  /// **'Fade'**
+  String get videoMakerTransFade;
+
+  /// No description provided for @videoMakerTransPush.
+  ///
+  /// In en, this message translates to:
+  /// **'Push'**
+  String get videoMakerTransPush;
+
+  /// No description provided for @videoMakerTransRise.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide up'**
+  String get videoMakerTransRise;
+
+  /// No description provided for @videoMakerTransStripes.
+  ///
+  /// In en, this message translates to:
+  /// **'Stripes'**
+  String get videoMakerTransStripes;
+
+  /// No description provided for @videoMakerTransZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom'**
+  String get videoMakerTransZoom;
+
+  /// No description provided for @videoMakerTransition.
+  ///
+  /// In en, this message translates to:
+  /// **'Transition into this clip'**
+  String get videoMakerTransition;
+
+  /// No description provided for @videoMakerTransitionAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Use everywhere'**
+  String get videoMakerTransitionAll;
+
+  /// No description provided for @videoMakerVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get videoMakerVolume;
+
+  /// No description provided for @videoMakerYourVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Your video'**
+  String get videoMakerYourVideo;
+
+  /// No description provided for @videoMakerYourVideos.
+  ///
+  /// In en, this message translates to:
+  /// **'Your videos'**
+  String get videoMakerYourVideos;
+
+  /// No description provided for @videoMakerZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline zoom'**
+  String get videoMakerZoom;
+
+  /// No description provided for @videoMakerZoomFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit to window'**
+  String get videoMakerZoomFit;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

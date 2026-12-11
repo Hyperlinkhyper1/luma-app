@@ -2243,6 +2243,10 @@ const s = "y";
         expect(status['repairAll']['running'], isTrue);
         expect(status['repairAll']['queued'], hasLength(2));
         expect(status['repairModel']['model'], 'test/model');
+        // Derived from the same failure list the status returns, counted
+        // the way _repairableFailures counted them (all five, GLB included).
+        expect(status['failures'], hasLength(5));
+        expect(status['repairable'], 5);
         expect(
             (status['repairs'] as List).where((j) => j['state'] == 'running'),
             hasLength(3));

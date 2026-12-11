@@ -6363,12 +6363,21 @@ class Api {
       jsonResponse(200, {'stopped': previewRenders.stop()});
 
   Future<Response> _adminBannersStatus(Request request) async {
-    final coverage = await previewRenders.coverage();
+    // One coverage scan for the counts, the failure list and the repairable
+    // count: each used to rescan every scene on disk, so one poll cost four
+    // scans and everything waiting on this answer (a dismiss included)
+    // waited for all of them.
+    final coverage = await previewRenders.previewCoverage();
+    final failures = await _bannerFailureList(coverage);
     return jsonResponse(200, {
       ...previewRenders.status.toJson(),
       'repairs': [for (final job in benchmarkRepairJobs.values) job.toJson()],
       'repairAll': benchmarkRepairAll.toJson(),
-      'repairable': (await _repairableFailures()).length,
+      'repairable': failures
+          .where((f) =>
+              f['repairable'] == true &&
+              (f['error'] as String).trim().isNotEmpty)
+          .length,
       'repairModel': switch (benchmarkRepairSettings.route) {
         final route? => {
             'upstream': route.upstream.label,
@@ -6386,20 +6395,26 @@ class Api {
             'workers': r.workers,
           }
       ],
-      'sceneCount': coverage.scenes,
-      'missingCount': coverage.missing,
-      'failures': await _bannerFailureList(),
+      'sceneCount': coverage.length,
+      'missingCount': coverage.where((c) => !c.hasPreview).length,
+      'failures': failures,
     });
   }
 
   /// Every scene whose last banner render failed, newest first, with the
   /// model it belongs to: the dashboard's "Render problems" list. Survives
   /// the job that hit it and server restarts.
-  Future<List<Map<String, dynamic>>> _bannerFailureList() async {
-    final records = await previewRenders.failureRecords();
+  Future<List<Map<String, dynamic>>> _bannerFailureList([
+    List<({String id, bool hasPreview})>? coverage,
+  ]) async {
+    final records = coverage == null
+        ? await previewRenders.failureRecords()
+        : previewRenders
+            .failureRecordsFor({for (final c in coverage) c.id});
     if (records.isEmpty) return const [];
     final entries = {
-      for (final e in await aiBenchmarks.editableEntries()) e['id']: e,
+      for (final e in await aiBenchmarks.editableEntries(coverage: coverage))
+        e['id']: e,
     };
     final list = [
       for (final r in records.entries)
@@ -17732,8 +17747,17 @@ window.lumaAskReason = function (form, message) {
     const b = e.target.closest('button[data-repair-act]');
     if (!b) return;
     b.disabled = true;
+    // Dismissing is only clearing settled cards, so clear them now instead
+    // of leaving them on screen until the reload after the POST lands
+    // (the status answer behind that reload takes a moment). The reload
+    // still runs afterwards, so a failed POST restores the cards.
+    if (b.dataset.repairAct === 'dismiss' && last) {
+      drawRepairs({ ...last,
+        repairs: (last.repairs || []).filter((r) => r.state === 'running'),
+        repairAll: {} });
+    }
     json('/admin/benchmark-banners/repair-all/' + b.dataset.repairAct, { method: 'POST' })
-      .then(() => load());
+      .then(() => load(), () => load());
   });
   repairAllBtn.addEventListener('click', async () => {
     const model = last && last.repairModel;

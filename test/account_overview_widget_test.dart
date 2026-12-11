@@ -150,12 +150,16 @@ void main() {
     await tester.tap(find.text('Stats').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Test Artist'), findsWidgets);
     expect(find.text('Saved tracks'), findsOneWidget);
     expect(find.text('42'), findsOneWidget);
     expect(find.text('Tracked minutes'), findsOneWidget);
     expect(find.text('0 min'), findsOneWidget);
     expect(find.text('Last 6 months'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Indie'),
+      150,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.scrollUntilVisible(
       find.text('Test Track'),
       150,

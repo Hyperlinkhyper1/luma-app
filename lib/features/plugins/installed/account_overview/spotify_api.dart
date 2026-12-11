@@ -57,6 +57,37 @@ class SpotifyApi {
         : items.map(SpotifyItem.track).toList();
   }
 
+  /// The artist called exactly [name], or null.
+  Future<SpotifyItem?> findArtist(String token, String name) async {
+    final body = await get(token, '/search', {
+      'q': 'artist:"$name"',
+      'type': 'artist',
+      'limit': '5',
+    });
+    return _found(body['artists'])
+        .map(SpotifyItem.artist)
+        .where((item) => item.name.toLowerCase() == name.toLowerCase())
+        .firstOrNull;
+  }
+
+  /// The best match for [name] by [artist], or null.
+  Future<SpotifyItem?> findTrack(
+    String token,
+    String name,
+    String artist,
+  ) async {
+    final body = await get(token, '/search', {
+      'q': 'track:"$name" artist:"$artist"',
+      'type': 'track',
+      'limit': '1',
+    });
+    return _found(body['tracks']).map(SpotifyItem.track).firstOrNull;
+  }
+
+  static Iterable<Map<String, dynamic>> _found(dynamic results) =>
+      ((results as Map?)?['items'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>();
+
   Future<SpotifyRecentPage> recentPage(String token, {DateTime? before}) async {
     final body = await get(token, '/me/player/recently-played', {
       'limit': '50',

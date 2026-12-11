@@ -280,21 +280,16 @@ class _EngineTestPageState extends State<EngineTestPage> {
               ),
             ),
             const SizedBox(height: 12),
-            Text(
-              t.aiTestsEngineBundledHeading,
-              style: TextStyle(
-                color: luma.textPrimary,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 10),
-            if (bundled.isEmpty)
+            if (bundled.isNotEmpty) ...[
               Text(
-                t.aiTestsEngineNoBundledMatch(_query.trim()),
-                style: TextStyle(color: luma.textMuted, fontSize: 12),
-              )
-            else
+                t.aiTestsEngineBundledHeading,
+                style: TextStyle(
+                  color: luma.textPrimary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 10),
               for (final entry in bundled) ...[
                 ModelButton(
                   model: entry.model,
@@ -305,7 +300,8 @@ class _EngineTestPageState extends State<EngineTestPage> {
                 ),
                 const SizedBox(height: 10),
               ],
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
+            ],
             Text(
               t.aiTestsEngineOnlineHeading,
               style: TextStyle(

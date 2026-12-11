@@ -6,6 +6,11 @@ class SpotifyItem {
     required this.subtitle,
     this.imageUrl,
     this.url,
+    this.trackId,
+    this.milliseconds,
+    this.plays,
+    this.previousRank,
+    this.playedAt,
   });
 
   final String name;
@@ -13,11 +18,33 @@ class SpotifyItem {
   final String? imageUrl;
   final String? url;
 
+  /// A Spotify track whose cover stands for this item: the track itself, or
+  /// the most played one of an album or artist.
+  final String? trackId;
+
+  final int? milliseconds;
+  final int? plays;
+
+  /// Place in the period before, or null when it was not played then.
+  final int? previousRank;
+  final DateTime? playedAt;
+
+  SpotifyItem at(DateTime playedAt) => SpotifyItem(
+    name: name,
+    subtitle: subtitle,
+    imageUrl: imageUrl,
+    url: url,
+    trackId: trackId,
+    milliseconds: milliseconds,
+    plays: plays,
+    playedAt: playedAt,
+  );
+
   factory SpotifyItem.artist(Map<String, dynamic> json) => SpotifyItem(
     name: json['name'] as String? ?? currentL.accountOverviewSpotifyUnknownArtist,
     subtitle:
         (json['genres'] as List?)?.cast<String>().take(2).join(' · ') ?? '',
-    imageUrl: _firstImage(json['images']),
+    imageUrl: firstImage(json['images']),
     url: _spotifyUrl(json),
   );
 
@@ -28,11 +55,12 @@ class SpotifyItem {
         .map((artist) => artist['name'] as String? ?? '')
         .where((name) => name.isNotEmpty)
         .join(', '),
-    imageUrl: _firstImage((json['album'] as Map?)?['images']),
+    imageUrl: firstImage((json['album'] as Map?)?['images']),
     url: _spotifyUrl(json),
+    trackId: json['id'] as String?,
   );
 
-  static String? _firstImage(dynamic images) {
+  static String? firstImage(dynamic images) {
     if (images is! List || images.isEmpty) return null;
     return (images.first as Map?)?['url'] as String?;
   }
@@ -46,17 +74,29 @@ class SpotifyPlay {
     required this.item,
     required this.playedAt,
     required this.durationMs,
+    this.artist = '',
+    this.album = '',
   });
 
   final SpotifyItem item;
+
+  /// The album's own artist and name, which is how Spotify's data export
+  /// names a play. Empty when Spotify left them out.
+  final String artist;
+  final String album;
   final DateTime playedAt;
   final int durationMs;
 
   factory SpotifyPlay.fromJson(Map<String, dynamic> json) {
     final track = json['track'] as Map<String, dynamic>;
+    final album = track['album'] as Map?;
+    final artists = (album?['artists'] ?? track['artists']) as List?;
+    final playedAt = DateTime.parse(json['played_at'] as String);
     return SpotifyPlay(
-      item: SpotifyItem.track(track),
-      playedAt: DateTime.parse(json['played_at'] as String),
+      item: SpotifyItem.track(track).at(playedAt),
+      artist: (artists?.firstOrNull as Map?)?['name'] as String? ?? '',
+      album: album?['name'] as String? ?? '',
+      playedAt: playedAt,
       durationMs: ((track['duration_ms'] as num?)?.toInt() ?? 0).clamp(
         0,
         86400000,
@@ -143,9 +183,11 @@ class SpotifySnapshot {
     required this.playlists,
     required this.fetchedAt,
     required this.timeRange,
+    this.imageUrl,
   });
 
   final String displayName;
+  final String? imageUrl;
   final String? profileUrl;
   final int? followers;
   final List<SpotifyItem> topArtists;

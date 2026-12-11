@@ -35,6 +35,10 @@ lib/
                              shared Schematic model so any format converts to any other
         textures/            Block textures for the 3D preview, read at runtime from the user's
                              own Minecraft install. luma ships no Mojang assets — see below
+      video_maker/           Clipchamp-style video editor (desktop). FrameRenderer draws any moment of a
+                             project, and preview, thumbnails and MP4 export all use it. Presets
+                             are lists of VideoModules (modules/): fields the user fills in plus
+                             a paint function of time; add one to kVideoPresets
       corruption/            The file corruptor + fixer pair. Damage is a list of DamageOps that
                              know how to undo themselves, recorded in a .lumafix sidecar; the
                              fixer either replays that or falls back to repairers/, one

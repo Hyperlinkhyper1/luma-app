@@ -257,15 +257,15 @@ class _AccountOverviewPageState extends State<AccountOverviewPage> {
                 AccountService.minecraft: mc.configured,
                 AccountService.youtube: youtube.connected,
                 AccountService.spotify:
-                    spotify.connected || spotify.history != null,
+                    spotify.connected || spotify.hasHistory,
               },
               subtitles: {
                 AccountService.github: repository.credentials?.login,
                 AccountService.minecraft: _mcSubtitle(mc),
                 AccountService.youtube: youtube.credentials?.channelTitle,
-                AccountService.spotify: spotify.history != null
-                    ? t.spotifyHistoryLocal
-                    : spotify.credentials?.displayName,
+                AccountService.spotify:
+                    spotify.credentials?.displayName ??
+                    (spotify.hasHistory ? t.spotifyHistoryLocal : null),
               },
               expandedService: _expandedService,
               onSelect: _selectSection,
