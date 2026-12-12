@@ -3,12 +3,14 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import 'ai_benchmark_repository.dart';
 import 'ai_benchmark_scope.dart';
 import 'arena/arena_source.dart';
 import 'arena/arena_votes.dart';
+import 'arena/benchmark_rankings_page.dart';
 import 'cathedral_test_page.dart';
 import 'cruise_ship_test_page.dart';
 import 'decider_test_page.dart';
@@ -62,20 +64,8 @@ class _TestsTabState extends State<TestsTab> {
     _started = true;
     final repo = AiBenchmarkScope.of(context);
     repo.load();
-    _loadTopVoted(repo, _tileKinds(L.of(context)));
+    _loadTopVoted(repo, allArenaTestKinds(L.of(context)));
   }
-
-  static List<String> _tileKinds(L t) => [
-    'pagoda',
-    'engine',
-    'pc',
-    'cathedral',
-    'keyboard',
-    'server_rack',
-    'cruise_ship',
-    for (final test in sceneTestsOf(t))
-      if (!test.scored) test.kind,
-  ];
 
   /// Ranks each test's arena votes and keeps its top [arenaBannerLimit] for the
   /// tiles. The shared board when this device has an approved account, this
@@ -154,18 +144,40 @@ class _TestsTabState extends State<TestsTab> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              t.aiUsageSectionTests,
-              style: TextStyle(
-                color: luma.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              t.aiTestsBlurb,
-              style: TextStyle(color: luma.textMuted, fontSize: 12.5),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t.aiUsageSectionTests,
+                        style: TextStyle(
+                          color: luma.textPrimary,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        t.aiTestsBlurb,
+                        style: TextStyle(color: luma.textMuted, fontSize: 12.5),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                LumaGhostButton(
+                  label: t.aiTestsRankings,
+                  icon: Icons.leaderboard_rounded,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const BenchmarkRankingsPage(),
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 18),
             LayoutBuilder(

@@ -14,6 +14,21 @@ import 'model_search_field.dart';
 import 'pagoda_test_page.dart' show ModelButton;
 import 'test_view_prefs.dart';
 
+/// Bundled engine scenes that are not already present on the server roster,
+/// keyed by the same id used when voting in the Engine arena.
+List<AiBenchmark> bundledEngineArenaBenchmarks(Set<String> serverIds) => [
+  for (final test in _bundledEngineTests)
+    if (test.serverId == null || !serverIds.contains(test.serverId))
+      AiBenchmark(
+        id: test.serverId ?? 'bundled:${test.id}',
+        kind: 'engine',
+        model: test.model,
+        description: '',
+        sizeBytes: 0,
+        sha256: '',
+      ),
+];
+
 const _bundledEngineTests = <_BundledEngineTest>[
   _BundledEngineTest(
     id: 'gpt-6-1-sol-low',

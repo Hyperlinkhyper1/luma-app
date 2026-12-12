@@ -14574,6 +14574,23 @@ class LZh extends L {
   String get aiTestsBlurb => '用于尚未成为独立板块的实验的草稿区。';
 
   @override
+  String get aiTestsRankings => '总排行';
+
+  @override
+  String get aiTestsRankingsTitle => '基准测试总排行';
+
+  @override
+  String aiTestsRankingsAcrossTests(int count) {
+    return '汇总自 $count 项基准测试';
+  }
+
+  @override
+  String get aiTestsRankingsEmptyTitle => '暂无基准测试投票';
+
+  @override
+  String get aiTestsRankingsEmptyBody => '在任意测试竞技场中投票，即可生成所有基准测试的综合排名。';
+
+  @override
   String get aiTestBenchmarkScene => '基准场景';
 
   @override

@@ -199,9 +199,11 @@ class FinanceRepository {
   }
 
   /// Books confident assignments together and returns entries that still need
-  /// review. Reconciliation candidates always require confirmation. The local
-  /// rules decide first; [modelDecisions] only fill in what they could not,
-  /// so a model that answered nothing still leaves the local result.
+  /// review. Reconciliation candidates always require confirmation, but lines
+  /// of one statement are never candidates for each other: two equal fares in
+  /// a week are two payments. The local rules decide first; [modelDecisions]
+  /// only fill in what they could not, so a model that answered nothing still
+  /// leaves the local result.
   Future<StatementImportResult> importConfidentStatementEntries(
     List<ParsedBankEntry> entries, {
     required ({String name, int colorValue, int iconCodepoint}) defaultPot,
@@ -210,7 +212,10 @@ class FinanceRepository {
   }) => db.transaction(() async {
     var pots = await allPots();
     int? defaultExpensePotId;
-    if (pots.isEmpty && entries.any((entry) => !entry.isIncome)) {
+    if (pots.isEmpty &&
+        entries.any(
+          (entry) => !entry.isIncome && modelDecisions?[entry] == null,
+        )) {
       defaultExpensePotId = await createPot(
         name: defaultPot.name,
         colorValue: defaultPot.colorValue,
@@ -225,7 +230,7 @@ class FinanceRepository {
     final potIds = {for (final pot in pots) pot.id};
     final toReview = <ParsedBankEntry>[];
     final suggestedPotIds = <ParsedBankEntry, int?>{};
-    var savedCount = 0;
+    final booked = <int>{};
     var done = 0;
     for (final entry in entries) {
       onProgress?.call(done++, entries.length);
@@ -246,26 +251,28 @@ class FinanceRepository {
         kind: entry.kind,
         amountCents: entry.amountCents,
         date: entry.date,
+        ignoring: booked,
       );
       if (matches.isNotEmpty) {
         toReview.add(entry);
         suggestedPotIds[entry] = decision.potId;
         continue;
       }
-      await addTransaction(
-        kind: entry.kind,
-        amountCents: entry.amountCents,
-        date: entry.date,
-        note: entry.description,
-        potId: decision.potId,
-        merchantId: fields.merchant?.id,
-        categoryId: fields.category?.id,
+      booked.add(
+        await addTransaction(
+          kind: entry.kind,
+          amountCents: entry.amountCents,
+          date: entry.date,
+          note: entry.description,
+          potId: decision.potId,
+          merchantId: fields.merchant?.id,
+          categoryId: fields.category?.id,
+        ),
       );
-      savedCount++;
     }
     onProgress?.call(entries.length, entries.length);
     return (
-      savedCount: savedCount,
+      savedCount: booked.length,
       toReview: toReview,
       suggestedPotIds: suggestedPotIds,
       pots: pots,
@@ -278,6 +285,7 @@ class FinanceRepository {
     required TxnKind kind,
     required int amountCents,
     required DateTime date,
+    Set<int> ignoring = const {},
   }) async {
     final day = DateTime(date.year, date.month, date.day);
     final start = day.subtract(const Duration(days: 3));
@@ -293,7 +301,8 @@ class FinanceRepository {
             .get();
     final matches = [
       for (final t in existing)
-        FinanceImportMatch(transaction: t, date: t.date),
+        if (!ignoring.contains(t.id))
+          FinanceImportMatch(transaction: t, date: t.date),
     ];
     final rules =
         await (db.select(db.recurringRules)..where(

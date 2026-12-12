@@ -25152,6 +25152,36 @@ abstract class L {
   /// **'Scratch space for experiments that are not ready to be a section of their own.'**
   String get aiTestsBlurb;
 
+  /// No description provided for @aiTestsRankings.
+  ///
+  /// In en, this message translates to:
+  /// **'Rankings'**
+  String get aiTestsRankings;
+
+  /// No description provided for @aiTestsRankingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Benchmark rankings'**
+  String get aiTestsRankingsTitle;
+
+  /// No description provided for @aiTestsRankingsAcrossTests.
+  ///
+  /// In en, this message translates to:
+  /// **'Combined across {count} benchmarks'**
+  String aiTestsRankingsAcrossTests(int count);
+
+  /// No description provided for @aiTestsRankingsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No benchmark votes yet'**
+  String get aiTestsRankingsEmptyTitle;
+
+  /// No description provided for @aiTestsRankingsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Vote in any test arena to build the combined ranking across all benchmarks.'**
+  String get aiTestsRankingsEmptyBody;
+
   /// No description provided for @aiTestBenchmarkScene.
   ///
   /// In en, this message translates to:

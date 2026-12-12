@@ -68,7 +68,8 @@ class StatementPotModel {
     final category = _normalize(categoryName ?? '');
     final paddedNote = ' $note ';
     for (final MapEntry(key: id, value: name) in _potNames.entries) {
-      if (!_letter.hasMatch(name)) continue;
+      // A one-letter pot name would match every initial ("J de Vries").
+      if (name.length < 2 || !_letter.hasMatch(name)) continue;
       if (paddedNote.contains(' $name ')) addEvidence(id, 0.90);
       if (!entry.isIncome && name == category) addEvidence(id, 0.75);
     }

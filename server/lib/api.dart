@@ -1615,6 +1615,17 @@ class Api {
     if (path.startsWith('api/v1/ai-benchmarks/')) {
       return ('bench', _benchmarkLimiter);
     }
+    // The website's Benchmarks page loads a preview per scene as its gallery
+    // scrolls (270 in one test). On the shared budget that locked the same
+    // visitor out of the blind arena, and out of their luma app, for a
+    // minute, so previews and the rest of the page each get their own.
+    if (path.startsWith('api/v1/public/benchmarks/preview/')) {
+      return ('pubprev', _benchmarkLimiter);
+    }
+    if (path == 'api/v1/public/benchmarks' ||
+        path.startsWith('api/v1/public/benchmarks/')) {
+      return ('pubbench', _generalLimiter);
+    }
     if (path.startsWith('api/v1/sync/') &&
         (method == 'PUT' || method == 'DELETE')) {
       return ('w', _syncWriteLimiter);
@@ -11460,23 +11471,46 @@ function fmSet(key, v) {
 
 /* ---------- markdown -> html (block level, for the page view) ---------- */
 function esc(s) {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+// Links in a page are clickable here, inside the dashboard, so only the
+// schemes a page needs keep their target; "javascript:" and friends don't.
+// Control characters go first: browsers ignore them in front of a scheme.
+function safeHref(u) {
+  var bare = u.replace(/[\u0000-\u0020]/g, '');
+  var scheme = /^([^\/?#]*?):/.exec(bare);
+  return !scheme || /^(https?|mailto)$/i.test(scheme[1]) ? u : '#';
 }
 function mapSrc(u) {
   // Site-absolute assets go through the authed preview proxy, so uploads that
   // have not been published yet still render.
   return u.charAt(0) === '/' ? '/admin/website/preview/public' + u : u;
 }
+// Each rule runs over the output of the ones before it, so a tag with
+// attributes is swapped for a placeholder until the end. Otherwise a link
+// could start inside an image's alt text and close the attribute around it,
+// and the rest of the page's text would become attributes of its own.
 function inline(s) {
-  s = esc(s);
-  s = s.replace(/`([^`]+)`/g, function (_, c) { return '<code>' + c + '</code>'; });
-  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (_, alt, u) {
-    return '<img src="' + mapSrc(u) + '" alt="' + alt + '" style="max-width:100%">';
+  var kept = [];
+  function keep(html) {
+    return '\u0000' + (kept.push(html) - 1) + '\u0000';
+  }
+  function attr(v) { return v.replace(/\u0000\d+\u0000/g, ''); }
+  s = esc(s.replace(/\u0000/g, ''));
+  s = s.replace(/`([^`]+)`/g, function (_, c) {
+    return keep('<code>' + c + '</code>');
   });
-  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>');
+  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (_, alt, u) {
+    return keep('<img src="' + mapSrc(attr(u)) + '" alt="' + attr(alt) +
+      '" style="max-width:100%">');
+  });
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (_, label, u) {
+    return keep('<a href="' + safeHref(attr(u)) + '">') + label + '</a>';
+  });
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
-  return s;
+  return s.replace(/\u0000(\d+)\u0000/g, function (_, i) { return kept[i]; });
 }
 var RE_LIST = /^\s*([-*]|\d+\.)\s+/;
 var RE_QUOTE = /^\s*>/;
@@ -11553,7 +11587,12 @@ var GUT = '<div class="blk-gut" contenteditable="false">' +
   '<path d="M4 4l8 8M12 4l-8 8"/></svg></button>' +
   '</div>';
 
+// The frame shares the dashboard's origin, and its policy allows inline
+// scripts. Nothing in the page needs one, so the frame allows none: text that
+// still got past inline() above could not run. This script's own listeners
+// on the frame are unaffected.
 pv.srcdoc = '<!doctype html><html data-theme="wiki"><head><meta charset="utf-8">' +
+  '<meta http-equiv="Content-Security-Policy" content="script-src \'none\'">' +
   '<link rel="stylesheet" href="/admin/website/preview/page.css">' +
   '<style>' + window.__initial.frameCss + '</style></head><body>' +
   '<main id="main"><div class="wiki-shell"><article class="wiki-card">' +

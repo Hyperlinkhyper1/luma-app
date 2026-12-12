@@ -92,7 +92,12 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
     try {
       Map<ParsedBankEntry, StatementPotDecision>? decisions;
       var modelComplete = true;
-      if (_useModel && _pots.isNotEmpty) {
+      if (_useModel && _pots.isEmpty) {
+        // Nothing to choose between: it all belongs to the main balance.
+        decisions = {
+          for (final entry in widget.entries) entry: (potId: null, confidence: 1),
+        };
+      } else if (_useModel) {
         final pending = await widget.repo.statementEntriesForModel(
           widget.entries,
         );

@@ -63,6 +63,13 @@ void main() {
           contains('label=com.docker.compose.project.working_dir='));
     });
 
+    test('looks for the wiki in the folder no container can write first', () {
+      expect(
+          watcher,
+          contains(r'for dir in "$WIKI_COMPOSE_DIR" "$REPO_PATH/wiki-stack" '
+              r'"$REPO_PATH/wiki"; do'));
+    });
+
     test('relays wiki requests without following planted symlinks', () {
       expect(watcher, contains(r'write_to "$WIKI_CHECKOUT/$flag" date -Is'));
       expect(RegExp(r'^\s*relay_wiki_requests$', multiLine: true)

@@ -101,7 +101,6 @@ extension FinanceImportApi on Api {
         return errorResponse(400, 'bad_request', 'Invalid transaction note.');
       }
       rows.add({
-        'row': rows.length,
         'note': _redactFinanceNote(row['note'] as String),
         'direction': row['income'] == true ? 'income' : 'expense',
       });
@@ -116,18 +115,59 @@ extension FinanceImportApi on Api {
     }
     _financeImportInFlight.update(user.id, (n) => n + 1, ifAbsent: () => 1);
     try {
-      final response = await financeImport.classify(
-          key: key, model: model, pots: pots, rows: rows);
-      final responseBody = jsonEncode(response);
-      final usage = AiCallUsage.parse(responseBody);
-      await _logAiCall(user, 'Bank import',
-          AiModeRoute(AiUpstream.openrouter, model), responseBody);
-      final tokens = usage.totalTokens > 0
-          ? usage.totalTokens
-          : (jsonEncode(rows).length + jsonEncode(pots).length) ~/ 4 + 500;
-      await aiUsage.charge(user.id, tokens, 'normal', budget);
+      final answers = <int, ({int? pot, int confidence})>{};
+      // Models skip rows and routes get throttled, so whatever has no answer
+      // after the first call is asked once more.
+      for (var attempt = 0; attempt < 2; attempt++) {
+        final open = [
+          for (var i = 0; i < rows.length; i++)
+            if (!answers.containsKey(i)) i,
+        ];
+        if (open.isEmpty) break;
+        if (attempt > 0 && !aiUsage.canSpend(user.id, budget)) break;
+        final asked = [
+          for (final (index, row) in open.indexed) {'row': index, ...rows[row]},
+        ];
+        final Map<String, dynamic> response;
+        try {
+          response = await financeImport.classify(
+              key: key, model: model, pots: pots, rows: asked);
+        } catch (error) {
+          // Keep what the first call answered.
+          if (attempt > 0 ||
+              error is StateError ||
+              (error is FinanceImportUpstreamError && !error.transient)) {
+            break;
+          }
+          await Future<void>.delayed(financeImportRetryDelay);
+          continue;
+        }
+        final responseBody = jsonEncode(response);
+        final usage = AiCallUsage.parse(responseBody);
+        await _logAiCall(user, 'Bank import',
+            AiModeRoute(AiUpstream.openrouter, model), responseBody);
+        final tokens = usage.totalTokens > 0
+            ? usage.totalTokens
+            : (jsonEncode(asked).length + jsonEncode(pots).length) ~/ 4 + 500;
+        await aiUsage.charge(user.id, tokens, 'normal', budget);
+        financeImportAnswers(response, asked.length, pots.length)
+            .forEach((row, answer) => answers[open[row]] = answer);
+      }
+      if (answers.isEmpty) {
+        return errorResponse(
+            503, 'model_unavailable', 'The bank import model is unavailable.');
+      }
       return jsonResponse(200, {
-        'decisions': financeImportDecisions(response, rows.length, pots.length),
+        'decisions': [
+          for (final MapEntry(key: row, value: answer) in answers.entries)
+            if (answer.confidence >= financeImportMinConfidence)
+              {
+                'row': row,
+                'pot': answer.pot,
+                'confidence': answer.confidence,
+              },
+        ],
+        'complete': answers.length == rows.length,
       });
     } catch (_) {
       // Neither provider failures nor model replies should log customer notes.

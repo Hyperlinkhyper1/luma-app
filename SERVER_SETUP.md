@@ -393,8 +393,9 @@ Things the setup above already gives you:
       sets both on every start
 - [x] The server container can't change anything the host runs. The wiki
       checkout is mounted read-only except for the two folders the website
-      editor writes. The deploy watcher drives the wiki through its existing
-      containers and never runs a compose file from that shared folder. No
+      editor writes. The wiki's own compose file lives in `wiki-stack/`,
+      which no container mounts, and the deploy watcher drives the wiki
+      through its existing containers without running a compose file. No
       Docker socket is mounted, and the host's `/proc` (where every
       process's command line can be read) is only mounted when you set
       `LUMA_HOST_PROC_MOUNT=/proc`

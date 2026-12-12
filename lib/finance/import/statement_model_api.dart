@@ -23,6 +23,10 @@ class StatementModelApi {
   /// Batches in flight at once. The server allows a few more
   /// (`financeImportMaxInFlight`), so a second import elsewhere still fits.
   static const maxConcurrent = 6;
+
+  /// The server asks a second time about rows the model left out, each call
+  /// taking up to twenty seconds.
+  static const _batchTimeout = Duration(seconds: 50);
   static const _minBatch = 8;
   static const _maxBatch = 40;
   static final _date = RegExp(
@@ -98,8 +102,8 @@ class StatementModelApi {
           [for (final group in batch) group.first],
           pots,
         );
-        if (answers == null) complete = false;
-        answers?.forEach((row, decision) {
+        if (answers == null || !answers.complete) complete = false;
+        answers?.decisions.forEach((row, decision) {
           for (final entry in batch[row]) {
             decisions[entry] = decision;
           }
@@ -116,8 +120,10 @@ class StatementModelApi {
     return (decisions: decisions, complete: complete);
   }
 
-  /// Null when the batch got no usable answer.
-  Future<Map<int, StatementPotDecision>?> _classifyBatch(
+  /// Null when the batch got no usable answer. A decision without a pot is the
+  /// main balance; a row the model was unsure about has no decision at all.
+  Future<({Map<int, StatementPotDecision> decisions, bool complete})?>
+  _classifyBatch(
     List<ParsedBankEntry> batch,
     List<Pot> pots,
   ) async {
@@ -141,7 +147,7 @@ class StatementModelApi {
               ],
             }),
           )
-          .timeout(const Duration(seconds: 25));
+          .timeout(_batchTimeout);
       if (response.statusCode != 200) return null;
       final data = jsonDecode(utf8.decode(response.bodyBytes));
       final rows = data is Map ? data['decisions'] : null;
@@ -155,16 +161,18 @@ class StatementModelApi {
         if (index is int &&
             index >= 0 &&
             index < batch.length &&
-            pot is int &&
-            pot >= 0 &&
-            pot < pots.length &&
+            row.containsKey('pot') &&
+            (pot == null || (pot is int && pot >= 0 && pot < pots.length)) &&
             confidence is int &&
             confidence >= 75 &&
             confidence <= 100) {
-          answers[index] = (potId: pots[pot].id, confidence: confidence / 100);
+          answers[index] = (
+            potId: pot is int ? pots[pot].id : null,
+            confidence: confidence / 100,
+          );
         }
       }
-      return answers;
+      return (decisions: answers, complete: data['complete'] != false);
     } catch (_) {
       return null;
     }

@@ -65,6 +65,10 @@ void main() {
       final messages = body['messages'] as List;
       final input = jsonDecode(messages.last['content'] as String) as Map;
       expect(input['pots'], ['Travel']);
+      if (completions > 1) {
+        expect((input['rows'] as List).map((row) => row['row']), [0, 1]);
+        return _answer([]);
+      }
       expect((input['rows'] as List).first, {
         'row': 0,
         'note': 'Travel refund [account number]',
@@ -78,17 +82,7 @@ void main() {
         {'row': 3, 'pot': 0, 'confidence': 90},
         {'row': 3, 'pot': 0, 'confidence': 100},
       ];
-      return {
-        'choices': [
-          {
-            'finish_reason': 'stop',
-            'message': {
-              'content': jsonEncode({'decisions': decisions})
-            },
-          }
-        ],
-        'usage': {'prompt_tokens': 100, 'completion_tokens': 30},
-      };
+      return _answer(decisions);
     });
 
     await HttpOverrides.runZoned(() async {
@@ -126,6 +120,7 @@ void main() {
       expect(answer.$2['decisions'], [
         {'row': 0, 'pot': 0, 'confidence': 75}
       ]);
+      expect(answer.$2['complete'], isFalse);
 
       listed = [endpoint(safe, 'provider/strict', true)];
       expect(
@@ -133,7 +128,7 @@ void main() {
               .$1,
           400);
       expect((await request('POST', importPath, body: batch)).$1, 503);
-      expect(completions, 1);
+      expect(completions, 2);
       expect(
           (await request('PUT', adminPath, admin: true, body: {'model': null}))
               .$2,
@@ -200,6 +195,120 @@ void main() {
       expect(efforts, ['none', 'minimal', 'minimal']);
     }, createHttpClient: (_) => upstream);
   });
+
+  test('a transaction no pot is meant for is an answer, not a review',
+      () async {
+    final (answer, calls) = await _classify(token, 3, (call, rows) => _answer([
+          {'row': 0, 'pot': null, 'confidence': 95},
+          {'row': 1, 'pot': null, 'confidence': 60},
+          {'row': 2, 'pot': 0, 'confidence': 0.9},
+        ]));
+    expect(answer.$2, {
+      'decisions': [
+        {'row': 0, 'pot': null, 'confidence': 95},
+        {'row': 2, 'pot': 0, 'confidence': 90},
+      ],
+      'complete': true,
+    });
+    expect(calls, 1);
+  });
+
+  test('rows the model left out are asked once more', () async {
+    final (answer, calls) = await _classify(token, 17, (call, rows) {
+      if (call == 1) {
+        return _answer([
+          {'row': 4, 'pot': 0, 'confidence': 90}
+        ]);
+      }
+      expect(rows.map((row) => row['row']), [for (var i = 0; i < 16; i++) i]);
+      expect(rows[4]['note'], 'Payee 5');
+      return _answer([
+        for (var i = 0; i < rows.length; i++)
+          {'row': i, 'pot': null, 'confidence': 90},
+      ]);
+    });
+    expect(calls, 2);
+    final decisions = (answer.$2['decisions'] as List).cast<Map>();
+    expect({for (final d in decisions) d['row']},
+        {for (var i = 0; i < 17; i++) i});
+    expect(decisions.singleWhere((d) => d['pot'] == 0)['row'], 4);
+    expect(answer.$2['complete'], isTrue);
+  });
+
+  test('a throttled or cut-off answer is asked once more', () async {
+    for (final first in [
+      (429, <String, Object>{}),
+      (502, <String, Object>{}),
+      _answer([], finish: 'length'),
+    ]) {
+      final (answer, calls) = await _classify(
+          token,
+          1,
+          (call, rows) => call == 1
+              ? first
+              : _answer([
+                  {'row': 0, 'pot': 0, 'confidence': 90}
+                ]));
+      expect(calls, 2);
+      expect(answer.$2['decisions'], hasLength(1));
+    }
+    final (failed, calls) = await _classify(
+        token, 1, (call, rows) => (429, <String, Object>{}));
+    expect(failed.$1, 503);
+    expect(calls, 2);
+  });
+}
+
+Map<String, Object> _answer(List<Map<String, Object?>> decisions,
+        {String finish = 'stop'}) =>
+    {
+      'choices': [
+        {
+          'finish_reason': finish,
+          'message': {
+            'content': jsonEncode({'decisions': decisions})
+          },
+        }
+      ],
+      'usage': {'prompt_tokens': 100, 'completion_tokens': 30},
+    };
+
+/// Sends one batch of [count] rows with a single pot and answers each model
+/// call with [respond]. Returns the response and how many calls it took.
+Future<((int, Map), int)> _classify(String token, int count,
+    Object Function(int call, List rows) respond) async {
+  final (_, request) = await _openApi(token);
+  var calls = 0;
+  final upstream = _Upstream((method, url, body) {
+    if (method == 'GET') {
+      return {
+        'data': [
+          {
+            'model_id': 'test/strict',
+            'model_name': 'Strict',
+            'tag': 'provider',
+            'supported_parameters': ['structured_outputs'],
+            'safety_retention': false,
+          },
+        ],
+      };
+    }
+    final messages = body['messages'] as List;
+    final input = jsonDecode(messages.last['content'] as String) as Map;
+    return respond(++calls, input['rows'] as List);
+  });
+  return HttpOverrides.runZoned(() async {
+    await request('PUT', '/admin/ai-finance-import',
+        admin: true, body: {'model': 'test/strict'});
+    final answer =
+        await request('POST', '/api/v1/finance/import-model', body: {
+      'pots': ['Travel'],
+      'rows': [
+        for (var i = 0; i < count; i++) {'note': 'Payee $i', 'income': false},
+      ],
+    });
+    return (answer, calls);
+  }, createHttpClient: (_) => upstream);
 }
 
 typedef _Request = Future<(int, Map)> Function(String method, String path,

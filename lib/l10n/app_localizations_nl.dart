@@ -15574,6 +15574,24 @@ class LNl extends L {
       'Werkruimte voor experimenten die nog geen eigen sectie zijn.';
 
   @override
+  String get aiTestsRankings => 'Ranglijst';
+
+  @override
+  String get aiTestsRankingsTitle => 'Benchmark-ranglijst';
+
+  @override
+  String aiTestsRankingsAcrossTests(int count) {
+    return 'Gecombineerd over $count benchmarks';
+  }
+
+  @override
+  String get aiTestsRankingsEmptyTitle => 'Nog geen benchmarkstemmen';
+
+  @override
+  String get aiTestsRankingsEmptyBody =>
+      'Stem in een testarena om de gezamenlijke ranglijst over alle benchmarks op te bouwen.';
+
+  @override
   String get aiTestBenchmarkScene => 'Benchmarkscène';
 
   @override

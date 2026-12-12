@@ -9341,6 +9341,18 @@
   "aiTestOpenScreen": "Open the test screen",
   "aiTestNewOpenScreen": "New · Open the test screen",
   "aiTestsBlurb": "Scratch space for experiments that are not ready to be a section of their own.",
+  "aiTestsRankings": "Rankings",
+  "aiTestsRankingsTitle": "Benchmark rankings",
+  "aiTestsRankingsAcrossTests": "Combined across {count} benchmarks",
+  "@aiTestsRankingsAcrossTests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiTestsRankingsEmptyTitle": "No benchmark votes yet",
+  "aiTestsRankingsEmptyBody": "Vote in any test arena to build the combined ranking across all benchmarks.",
   "aiTestBenchmarkScene": "Benchmark Scene",
   "aiTestBenchmarkModel": "Benchmark Model",
   "aiTestSelectModel": "Select a Model",

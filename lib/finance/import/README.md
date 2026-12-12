@@ -15,9 +15,13 @@ The local model still decides first: only entries it cannot book are sent, and
 card payments at one shop that differ only in date, time or reference are sent
 once. The app sends them as small batches in parallel (at most six at a time)
 and shows a progress bar; the server asks the model to reason as little as the
-route accepts and routes to the fastest allowed provider. A failed batch only
-costs its own entries. Uncertain entries and entries without a model result
-stay in review.
+route accepts and routes to the fastest allowed provider. For each entry the
+model picks a pot or the main balance, so an entry no pot is meant for is saved
+to the main balance instead of going to review. Rows the model leaves out, and
+batches a throttled route refuses, are asked once more by the server. A failed
+batch only costs its own entries. Entries below 75% confidence and entries
+without a model result stay in review. Without any pots there is nothing to
+choose, so a model-assisted import saves everything to the main balance.
 
 | Bank | Supported transaction export |
 | --- | --- |
@@ -39,7 +43,8 @@ as income or expense for review, as in the existing import flow. Re-importing a
 file shows possible existing matches for confirmation, rather than automatically
 deduplicating transactions. The review suggests entries with the same income/
 expense kind and amount within three calendar days, including pending recurring
-occurrences. Select the same payment and choose **Match & next** to reuse an
+occurrences. Two lines of one statement are never suggested as each other's
+match while it is being saved. Select the same payment and choose **Match & next** to reuse an
 existing entry or link a pending recurring occurrence. Existing ledger entries
 keep their assignments; pending occurrences use the recurring rule's assignments.
 The persisted occurrence link prevents recurring processing from booking the

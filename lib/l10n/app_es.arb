@@ -13751,5 +13751,10 @@
   "videoMakerYourVideo": "Tu vídeo",
   "videoMakerYourVideos": "Tus vídeos",
   "videoMakerZoom": "Zoom de la línea de tiempo",
-  "videoMakerZoomFit": "Ajustar a la ventana"
+  "videoMakerZoomFit": "Ajustar a la ventana",
+  "aiTestsRankings": "Clasificación",
+  "aiTestsRankingsTitle": "Clasificación de benchmarks",
+  "aiTestsRankingsAcrossTests": "Combinado entre {count} benchmarks",
+  "aiTestsRankingsEmptyTitle": "Aún no hay votos de benchmarks",
+  "aiTestsRankingsEmptyBody": "Vota en cualquier arena de prueba para crear la clasificación total de todos los benchmarks."
 }

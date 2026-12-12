@@ -13751,5 +13751,10 @@
   "videoMakerYourVideo": "你的视频",
   "videoMakerYourVideos": "你的视频",
   "videoMakerZoom": "时间轴缩放",
-  "videoMakerZoomFit": "适应窗口"
+  "videoMakerZoomFit": "适应窗口",
+  "aiTestsRankings": "总排行",
+  "aiTestsRankingsTitle": "基准测试总排行",
+  "aiTestsRankingsAcrossTests": "汇总自 {count} 项基准测试",
+  "aiTestsRankingsEmptyTitle": "暂无基准测试投票",
+  "aiTestsRankingsEmptyBody": "在任意测试竞技场中投票，即可生成所有基准测试的综合排名。"
 }

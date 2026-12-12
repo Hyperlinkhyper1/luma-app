@@ -15577,6 +15577,24 @@ class LEs extends L {
       'Espacio de pruebas para experimentos que aún no están listos para ser una sección propia.';
 
   @override
+  String get aiTestsRankings => 'Clasificación';
+
+  @override
+  String get aiTestsRankingsTitle => 'Clasificación de benchmarks';
+
+  @override
+  String aiTestsRankingsAcrossTests(int count) {
+    return 'Combinado entre $count benchmarks';
+  }
+
+  @override
+  String get aiTestsRankingsEmptyTitle => 'Aún no hay votos de benchmarks';
+
+  @override
+  String get aiTestsRankingsEmptyBody =>
+      'Vota en cualquier arena de prueba para crear la clasificación total de todos los benchmarks.';
+
+  @override
   String get aiTestBenchmarkScene => 'Escena de referencia';
 
   @override

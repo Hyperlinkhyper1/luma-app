@@ -279,6 +279,88 @@ void main() {
     expect(rows.single.potId, travel);
   });
 
+  for (final pots in [
+    ['j'],
+    <String>[],
+  ]) {
+    testWidgets('the model books all 100 entries with pots $pots', (
+      tester,
+    ) async {
+      ServerAccessGate.instance.setApproved(true);
+      addTearDown(() => ServerAccessGate.instance.setApproved(false));
+      for (final name in pots) {
+        await tester.runAsync(
+          () => repo.createPot(name: name, colorValue: 0, iconCodepoint: 0),
+        );
+      }
+      final api = StatementModelApi(
+        'https://luma.test',
+        'test-session',
+        client: MockClient((request) async {
+          if (request.method == 'GET') {
+            return http.Response('{"enabled":true}', 200);
+          }
+          final rows = jsonDecode(request.body)['rows'] as List;
+          return http.Response(
+            jsonEncode({
+              'decisions': [
+                for (var i = 0; i < rows.length; i++)
+                  {'row': i, 'pot': null, 'confidence': 90},
+              ],
+              'complete': true,
+            }),
+            200,
+          );
+        }),
+      );
+      addTearDown(api.close);
+      final stored = (await tester.runAsync(repo.allPots))!;
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: L.localizationsDelegates,
+          supportedLocales: L.supportedLocales,
+          theme: LumaTheme.dark,
+          home: Scaffold(
+            body: ImportReviewDialog(
+              repo: repo,
+              automatic: true,
+              modelApi: api,
+              entries: [
+                for (var i = 0; i < 100; i++)
+                  ParsedBankEntry(
+                    date: DateTime(2026, 12, 1 + i % 5),
+                    description: 'Payment to J de Vries $i',
+                    isIncome: i % 10 == 0,
+                    amountCents: 250,
+                  ),
+              ],
+              pots: stored,
+              merchants: const [],
+              categories: const [],
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.text('Use the decision model'));
+      await tester.pump();
+      await tester.tap(find.text('Import transactions'));
+      await settle(tester);
+
+      expect(find.text('100 saved · 0 skipped'), findsOneWidget);
+      final rows = (await tester.runAsync(
+        () => repo.watchTransactions().first,
+      ))!;
+      expect(rows, hasLength(100));
+      expect(rows.every((row) => row.potId == null), isTrue);
+      expect(
+        (await tester.runAsync(repo.allPots))!,
+        hasLength(pots.length),
+      );
+    });
+  }
+
   testWidgets('local rules still book when the model fails', (tester) async {
     tester.view.physicalSize = const Size(1000, 800);
     tester.view.devicePixelRatio = 1;

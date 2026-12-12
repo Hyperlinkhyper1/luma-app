@@ -144,4 +144,31 @@ void main() {
     expect(result.complete, isFalse);
     expect(result.decisions, hasLength(40));
   });
+
+  test('main balance is an answer and missing rows are reported', () async {
+    final api = StatementModelApi(
+      'https://luma.test',
+      'token',
+      client: MockClient(
+        (request) async => http.Response(
+          jsonEncode({
+            'decisions': [
+              {'row': 0, 'pot': null, 'confidence': 90},
+              {'row': 1, 'confidence': 90},
+              {'row': 2, 'pot': 4, 'confidence': 90},
+            ],
+            'complete': false,
+          }),
+          200,
+        ),
+      ),
+    );
+    addTearDown(api.close);
+    final entries = [entry('Salary'), entry('Shop'), entry('Cinema')];
+
+    final result = await api.classify(entries, pots);
+
+    expect(result.decisions, {entries[0]: (potId: null, confidence: 0.9)});
+    expect(result.complete, isFalse);
+  });
 }

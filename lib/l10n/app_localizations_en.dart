@@ -15463,6 +15463,24 @@ class LEn extends L {
       'Scratch space for experiments that are not ready to be a section of their own.';
 
   @override
+  String get aiTestsRankings => 'Rankings';
+
+  @override
+  String get aiTestsRankingsTitle => 'Benchmark rankings';
+
+  @override
+  String aiTestsRankingsAcrossTests(int count) {
+    return 'Combined across $count benchmarks';
+  }
+
+  @override
+  String get aiTestsRankingsEmptyTitle => 'No benchmark votes yet';
+
+  @override
+  String get aiTestsRankingsEmptyBody =>
+      'Vote in any test arena to build the combined ranking across all benchmarks.';
+
+  @override
   String get aiTestBenchmarkScene => 'Benchmark Scene';
 
   @override

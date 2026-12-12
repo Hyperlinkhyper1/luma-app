@@ -15626,6 +15626,25 @@ class LFr extends L {
       'Espace de travail pour les expériences pas encore prêtes à devenir une section à part entière.';
 
   @override
+  String get aiTestsRankings => 'Classement';
+
+  @override
+  String get aiTestsRankingsTitle => 'Classement des benchmarks';
+
+  @override
+  String aiTestsRankingsAcrossTests(int count) {
+    return 'Combiné sur $count benchmarks';
+  }
+
+  @override
+  String get aiTestsRankingsEmptyTitle =>
+      'Aucun vote de benchmark pour le moment';
+
+  @override
+  String get aiTestsRankingsEmptyBody =>
+      'Votez dans une arène de test pour construire le classement global de tous les benchmarks.';
+
+  @override
   String get aiTestBenchmarkScene => 'Scène de benchmark';
 
   @override

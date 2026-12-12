@@ -160,7 +160,8 @@ if [ -z "$REPO_PATH" ]; then
 fi
 
 # Optional: the folder the wiki's compose stack was started from, when it
-# isn't $REPO_PATH/wiki. Without it the wiki is found by wiki_detect below.
+# isn't $REPO_PATH/wiki-stack (or $REPO_PATH/wiki, where it used to be).
+# Without it the wiki is found by wiki_detect below.
 WIKI_COMPOSE_DIR="$(grep -m1 '^LUMA_WIKI_COMPOSE_DIR=' "$SCRIPT_DIR/.env" 2>/dev/null | cut -d= -f2-)"
 WIKI_COMPOSE_DIR="${WIKI_COMPOSE_DIR%/}"
 
@@ -197,7 +198,7 @@ wiki_detect() {
   WIKI_REF=""
   WIKI_CONTAINERS=""
   local dir name svc
-  for dir in "$WIKI_COMPOSE_DIR" "$REPO_PATH/wiki"; do
+  for dir in "$WIKI_COMPOSE_DIR" "$REPO_PATH/wiki-stack" "$REPO_PATH/wiki"; do
     [ -n "$dir" ] || continue
     WIKI_CONTAINERS="$(wiki_compose_containers "$dir" | tr '\n' ' ')"
     WIKI_CONTAINERS="${WIKI_CONTAINERS% }"
@@ -228,7 +229,7 @@ wiki_detect() {
 wiki_ctl() {
   if ! wiki_detect; then
     if [ "$1" = status ]; then echo none; return 0; fi
-    echo "No wiki found (looked for containers started from $REPO_PATH/wiki, a wiki container and a wiki systemd unit)."
+    echo "No wiki found (looked for containers started from $REPO_PATH/wiki-stack or $REPO_PATH/wiki, a wiki container and a wiki systemd unit)."
     return 1
   fi
   case "$WIKI_KIND:$1" in

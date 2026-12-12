@@ -12,7 +12,8 @@ extension AdminFinanceImport on Api {
     ${Api._cardHead('download', 'Bank import decision model')}
     <div class="maint-desc">
       Use a model to suggest pots from transaction notes when users choose
-      model-assisted import. Assignments below 75% confidence go to review.
+      model-assisted import. Transactions no pot is meant for go to the main
+      balance, and answers below 75% confidence go to review.
       Keep input and output logging disabled in the OpenRouter account.
     </div>
     <div class="form-foot">

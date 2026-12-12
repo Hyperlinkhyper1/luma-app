@@ -136,6 +136,27 @@ void main() {
         (await call('GET', '/api/v1/public/benchmarks/scene/nope_x')).$1, 404);
   });
 
+  test('scrolling the gallery leaves the arena and the app reachable',
+      () async {
+    const preview = '/api/v1/public/benchmarks/preview/pagoda_alpha_low';
+    for (var i = 0; i < 600; i++) {
+      expect((await raw('GET', preview)).statusCode, isNot(429));
+    }
+    expect((await raw('GET', preview)).statusCode, 429);
+
+    expect((await call('GET', '/api/v1/public/benchmarks')).$1, 200);
+    for (var i = 0; i < 299; i++) {
+      final (status, _) =
+          await call('GET', '/api/v1/public/benchmarks/votes/pagoda');
+      expect(status, 200);
+    }
+    final (limited, _) =
+        await call('GET', '/api/v1/public/benchmarks/votes/pagoda');
+    expect(limited, 429);
+
+    expect((await raw('GET', '/api/v1/me')).statusCode, isNot(429));
+  });
+
   test('anonymous votes reach the shared board, keyed per address', () async {
     final (status, board) =
         await call('POST', '/api/v1/public/benchmarks/votes/pagoda', json: {

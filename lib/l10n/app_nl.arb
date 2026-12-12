@@ -13751,5 +13751,10 @@
   "videoMakerYourVideo": "Jouw video",
   "videoMakerYourVideos": "Jouw video's",
   "videoMakerZoom": "Tijdlijn-zoom",
-  "videoMakerZoomFit": "Passend maken"
+  "videoMakerZoomFit": "Passend maken",
+  "aiTestsRankings": "Ranglijst",
+  "aiTestsRankingsTitle": "Benchmark-ranglijst",
+  "aiTestsRankingsAcrossTests": "Gecombineerd over {count} benchmarks",
+  "aiTestsRankingsEmptyTitle": "Nog geen benchmarkstemmen",
+  "aiTestsRankingsEmptyBody": "Stem in een testarena om de gezamenlijke ranglijst over alle benchmarks op te bouwen."
 }
