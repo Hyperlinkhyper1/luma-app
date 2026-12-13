@@ -52,6 +52,8 @@ ENV LUMA_CS2_REPLAY_PARSER=/usr/local/bin/luma-cs2-replay
 # per-file operator overrides.
 COPY --from=build /app/benchmarks/ /seed/benchmarks/
 COPY ai_model_history.json /seed/ai_model_history.json
+# What the AI Lab tab hands to a Colab notebook: the trainer and the notebook.
+COPY ai_lab/ /seed/ai_lab/
 
 ENV LUMA_DATA_DIR=/data
 ENV LUMA_PORT=8080

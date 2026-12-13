@@ -54,6 +54,7 @@ lib/
   mail.dart               SMTP sending (verification links, family/chat invite emails)
   metrics.dart            Live CPU/RAM/network/disk sampling (Windows: PowerShell, Linux: /proc)
   metrics_history.dart     Downsampled metrics history for the dashboard's graphs
+  ai_lab.dart, ai_lab_dataset.dart, api_ai_lab.dart, admin_ai_lab.dart   The AI Lab (below)
   activity.dart           Admin dashboard's persisted activity-feed event type
   rate_limit.dart          In-memory sliding-window rate limiter
   util.dart                PBKDF2, constant-time compare, atomic file writes, shared regexes
@@ -240,6 +241,40 @@ The app mirrors that — a device with no approved account sends nothing but
 the four handshake calls (`/auth/params`, `/auth/register`, `/auth/login`,
 `/auth/resend-verification`). That is why `/plugins/download` is
 authenticated: anonymous stats pings no longer exist.
+
+## AI Lab
+
+The dashboard's AI Lab tab trains the operator's own language models on
+Google Colab, up to 8B parameters. Nothing is trained on this server.
+
+1. **Datasets**: upload JSONL, JSON, CSV or text, write examples by hand, or
+   name a Hugging Face dataset. Uploads are kept in `/data/ai_lab/datasets`.
+2. **New model**: fine-tune an open model, or train a small one (7M to 98M
+   parameters) from scratch.
+3. **Get a run code** and open `ai_lab/luma_ai_lab.ipynb` in Colab. The
+   notebook needs a Hugging Face token with write access, saved in Colab's
+   Secrets as `HF_TOKEN`. That token never reaches this server.
+
+The notebook fetches `ai_lab/trainer.py` from here, so a trainer fix only
+needs a server deploy. Loss, logs and test answers come back every few
+seconds. Checkpoints go to a private Hugging Face repo, so running the
+notebook again with the same code carries on after a disconnect.
+
+```
+GET  /api/v1/ai-lab/trainer.py       (run code)
+GET  /api/v1/ai-lab/job?session=     (run code) -> settings; this session now owns the run
+GET  /api/v1/ai-lab/datasets/<id>    (run code) -> only the run's own datasets
+POST /api/v1/ai-lab/report           (run code) -> {stop}
+POST /api/v1/ai-lab/chat/<next|reply|close>  (run code)
+```
+
+A run code is a bearer token for one run. Only its hash is stored, it lasts
+14 days, and making a new one ends the old. If Cloudflare's bot protection
+challenges Colab, add a rule that skips it for `/api/v1/ai-lab/`.
+
+Colab's free tier [may end a session](https://research.google.com/colaboratory/faq.html)
+that is mostly used through a web page outside the notebook. The test chat
+works that way, so keep it short there, or set "Test chat minutes" to 0.
 
 ## Benchmarks from outside the EU
 

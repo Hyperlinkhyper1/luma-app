@@ -158,6 +158,17 @@ host is past the CPU or memory limit), **provider** (always OpenRouter), or
 worker's network is internal-only: its image downloads and converts the model
 at build time. `server/test/transcribe_*_test.dart` cover the routing.
 
+**AI Lab** (`server/lib/ai_lab.dart`, the admin dashboard's AI Lab tab) trains
+the operator's own language models, up to 8B parameters, on Google Colab. The
+server only keeps datasets, runs and reported progress in `/data/ai_lab`. The
+notebook `server/ai_lab/luma_ai_lab.ipynb` is opened from the public GitHub
+repo, so a change to it only reaches Colab once it is on `master`; it fetches
+`trainer.py` from the server with a run code, a per-run bearer token stored
+hashed. The Hugging Face token stays in Colab and must never be sent to luma.
+`to_example` in `trainer.py` and `aiLabExample` in `ai_lab_dataset.dart` read
+the same data formats, and `MAX_PARAMS` and `kAiLabMaxParams` are the same
+limit: change both. `server/test/ai_lab_test.dart` covers the server side.
+
 **Platform-specific code** uses the suffix convention: `feature_io.dart` (Windows/Android/native), `feature_stub.dart` (unsupported platforms), `feature_web.dart` (web). The main `feature.dart` file exports the right one via conditional imports.
 
 ## Build, Test, and Development Commands

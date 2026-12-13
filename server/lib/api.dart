@@ -18,6 +18,8 @@ import 'ai_book_review.dart';
 import 'ai_detector_review.dart';
 import 'ai_effort.dart';
 import 'ai_image.dart';
+import 'ai_lab.dart';
+import 'ai_lab_dataset.dart';
 import 'ai_mode_routing.dart';
 import 'ai_model_catalog.dart';
 import 'ai_model_refresh.dart';
@@ -50,6 +52,7 @@ import 'wiki_search_test.dart';
 import 'deploy_console.dart';
 import 'document_benchmarks.dart';
 import 'power_console.dart';
+import 'admin_ai_lab.dart';
 import 'admin_databases.dart';
 import 'admin_projects.dart';
 import 'admin_totp.dart';
@@ -86,6 +89,7 @@ import 'weapon_skin_scene.dart';
 import 'wiki_flags.dart';
 
 part 'api_ai_chat_stream.dart';
+part 'api_ai_lab.dart';
 part 'api_asset_models.dart';
 part 'api_assistant_routines.dart';
 part 'api_benchmark_generate.dart';
@@ -1428,6 +1432,8 @@ class Api {
       ..get('/admin/website/<page|.*>', _requireAdmin(_adminWebsiteEditor))
       ..post('/admin/website/<page|.*>', _requireAdmin(_adminWebsiteSave));
 
+    _mountAiLab(router);
+
     return const Pipeline()
         .addMiddleware(_recover)
         .addMiddleware(_adminOrigin)
@@ -1647,6 +1653,11 @@ class Api {
     // the same device's board polls and sync.
     if (path.startsWith('api/v1/team-board/library/blobs')) {
       return ('lib', _generalLimiter);
+    }
+    // A Colab notebook reports every few seconds and polls for test chat,
+    // from an address it may share with other people's notebooks.
+    if (path.startsWith('api/v1/ai-lab/')) {
+      return ('ailab', _generalLimiter);
     }
     return ('g', _generalLimiter);
   }
@@ -4151,6 +4162,9 @@ class Api {
   /// The Add benchmark dialog's Text to Speech test: its runs and clips (see
   /// `api_tts_tests.dart`).
   late final TtsTestStore ttsTests = TtsTestStore(config.dataDir);
+
+  /// The AI Lab tab's datasets and training runs (see `api_ai_lab.dart`).
+  late final AiLabStore aiLab = AiLabStore(config.dataDir);
   late final _WikiStore wikiTests = _WikiStore(config.dataDir);
 
   /// The Team Clipboard: its entries, files and who is on the team (see
@@ -12915,7 +12929,7 @@ syncToolbar();
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '$_adminFavicon'
         '<title>luma admin</title>'
-        '<style>$_adminCss$_bannersCss$_bmCss$_adminPolishCss$_bgCss$_benchmarkEditCss${PowerConsole.css}${AdminProjects.css}${AdminFishLibrary.css}${AdminDatabases.css}</style>'
+        '<style>$_adminCss$_bannersCss$_bmCss$_adminPolishCss$_bgCss$_benchmarkEditCss${PowerConsole.css}${AdminProjects.css}${AdminFishLibrary.css}${AdminDatabases.css}${AdminAiLab.css}</style>'
         '</head><body class="no-js"><div class="wrap admin-wrap">'
         '<header class="top">${AdminProjects.switcherHtml}'
         '<div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">'
@@ -12949,11 +12963,13 @@ syncToolbar();
         '<button class="tab-btn" data-tab="plugins">Plugins</button>'
         '<button class="tab-btn" data-tab="metrics">Metrics</button>'
         '<button class="tab-btn" data-tab="assistant">Assistant</button>'
+        '<button class="tab-btn" data-tab="ailab">AI Lab</button>'
         '<button class="tab-btn" data-tab="databases">Databases</button>'
         '<button class="tab-btn" data-tab="tests">Tests</button>'
         '<button class="tab-btn" data-tab="control">Maintenance</button>'
         '</div>'
         '${_adminAssistantPanel(googleModels, upstreamModels: upstreamModels, azureModels: azureModels)}'
+        '${AdminAiLab.html}'
         '${AdminDatabases.html}'
         '<div class="tab-panel" id="panel-users">'
         '<div class="card table-card users-table-card">'
@@ -13298,6 +13314,7 @@ syncToolbar();
         '${AdminProjects.fishingWatersHtml}'
         '<script>$_adminMenuScript</script>'
         '<script>$_adminTabScript</script>'
+        '<script>${AdminAiLab.script}</script>'
         '<script>${AdminDatabases.script}</script>'
         '<script>$_adminUsageScript</script>'
         '<script>$_adminMetricsScript</script>'
@@ -16013,6 +16030,7 @@ window.lumaAskReason = function (form, message) {
     plugins: document.getElementById('panel-plugins'),
     metrics: document.getElementById('panel-metrics'),
     assistant: document.getElementById('panel-assistant'),
+    ailab: document.getElementById('panel-ailab'),
     databases: document.getElementById('panel-databases'),
     tests: document.getElementById('panel-tests'),
     control: document.getElementById('panel-control'),

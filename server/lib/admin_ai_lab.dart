@@ -1,0 +1,1035 @@
+/// The admin dashboard's AI Lab tab: datasets, training runs and the test
+/// chat. Talks to `/admin/ai-lab` (see `api_ai_lab.dart`).
+///
+/// Everything a run shows (logs, samples, names) comes from datasets and
+/// models, so the script only ever writes it as text, never as HTML.
+class AdminAiLab {
+  static const html = '''
+<section class="tab-panel" id="panel-ailab" aria-labelledby="lab-title">
+  <div class="panel-head">
+    <div>
+      <h2 class="panel-title" id="lab-title">AI Lab</h2>
+      <p>Make your own language model, up to 8B parameters. You set it up here, a Google Colab notebook trains it, and the result is saved to your private Hugging Face account.</p>
+    </div>
+    <div class="panel-head-extra">
+      <div class="lab-switch" role="group" aria-label="Section">
+        <button type="button" data-lab-view="models" aria-pressed="true">Models</button>
+        <button type="button" data-lab-view="datasets" aria-pressed="false">Datasets</button>
+      </div>
+    </div>
+  </div>
+  <p class="lab-status" id="lab-status" role="status"></p>
+  <div id="lab-view"></div>
+</section>
+''';
+
+  static const css = r'''
+#panel-ailab [hidden]{display:none!important}
+.lab-switch{display:inline-flex;gap:3px;background:#161225;border:1px solid #262038;border-radius:10px;padding:3px}
+.lab-switch button{background:transparent;border:0;border-radius:7px;color:#9b94b3;font:inherit;font-size:13px;font-weight:500;min-height:34px;padding:6px 14px;cursor:pointer}
+.lab-switch button:hover{color:#ece8f7}
+.lab-switch button[aria-pressed=true]{background:#2d2645;color:#ece8f7}
+.lab-switch button:focus-visible,.lab-row:focus-visible,.lab-link:focus-visible,#panel-ailab summary:focus-visible{outline:2px solid #8a7ee0;outline-offset:2px}
+.lab-status{margin:0 0 14px;font-size:13px;color:#c5bed9;overflow-wrap:anywhere}
+.lab-status:empty{display:none}
+.lab-status[data-kind=error],.lab-note[data-kind=error]{color:#f2a3a3}
+.lab-status[data-kind=success],.lab-note[data-kind=success]{color:#8fe0aa}
+#panel-ailab h3{margin:0 0 6px;font-size:16px;font-weight:650;color:#ece8f7;letter-spacing:-.01em}
+#panel-ailab .card>p.muted{margin:0 0 16px;max-width:72ch;line-height:1.6}
+.lab-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin:0 0 14px}
+.lab-bar h3{margin:0!important}
+.lab-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lab-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.lab-row{display:grid;grid-template-columns:minmax(0,1fr) 190px 110px;align-items:center;gap:16px;width:100%;text-align:left;background:#12101e;border:1px solid #241e36;border-radius:11px;padding:13px 16px;color:#ece8f7;font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.lab-row:hover{border-color:#463d6b;background:#161225}
+.lab-row strong{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.lab-row .muted{font-size:12.5px;overflow-wrap:anywhere}
+.lab-row .badge{justify-self:end}
+.lab-row.lab-row-data{grid-template-columns:minmax(0,1fr) auto}
+.lab-count{color:#b4addc;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lab-progress{height:6px;border-radius:99px;background:#241f38;overflow:hidden}
+.lab-progress>i{display:block;height:100%;background:#8a7ee0;border-radius:99px;transition:width .4s ease-out}
+.lab-mini{font-size:12px;color:#9b94b3;font-variant-numeric:tabular-nums;margin-top:5px}
+.lab-form{display:grid;gap:22px;max-width:860px}
+.lab-field{display:grid;gap:7px;min-width:0;align-content:start}
+.lab-field>label,.lab-legend{font-size:13px;font-weight:600;color:#d9d3eb}
+.lab-hint{margin:0;font-size:12.5px;color:#9b94b3;line-height:1.55;max-width:72ch}
+.lab-note{margin:0;font-size:12.5px;color:#c5bed9;line-height:1.55;overflow-wrap:anywhere}
+.lab-note:empty{display:none}
+#panel-ailab input[type=text],#panel-ailab input[type=number],#panel-ailab input[type=file],#panel-ailab select,#panel-ailab textarea{width:100%;min-width:0;background:#110e1c;color:#ece8f7;border:1px solid #39314d;border-radius:9px;padding:9px 12px;font:inherit;font-size:13.5px;line-height:1.5;color-scheme:dark}
+#panel-ailab input::placeholder,#panel-ailab textarea::placeholder{color:#9188a9;opacity:1}
+#panel-ailab input:focus-visible,#panel-ailab select:focus-visible,#panel-ailab textarea:focus-visible{outline:2px solid #8a7ee0;outline-offset:1px}
+#panel-ailab textarea{resize:vertical;min-height:76px}
+.lab-fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:8px}
+.lab-fieldset legend{padding:0;margin:0 0 8px}
+.lab-choices{display:grid;gap:8px}
+.lab-choices.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lab-choice{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:4px 11px;padding:11px 14px;background:#12101e;border:1px solid #2b2440;border-radius:10px;cursor:pointer;transition:border-color .15s,background .15s}
+.lab-choice:hover{border-color:#554b70}
+.lab-choice:has(input:checked){border-color:#7668bc;background:#1f1936}
+.lab-choice:focus-within{outline:2px solid #8a7ee0;outline-offset:2px}
+.lab-choice input{margin:3px 0 0;width:15px;height:15px;accent-color:#a89bf0}
+.lab-choice b{font-size:13.5px;font-weight:600;color:#ece8f7;overflow-wrap:anywhere}
+.lab-choice small{grid-column:2/-1;font-size:12.5px;color:#9b94b3;line-height:1.5}
+.lab-choice .lab-count{font-size:12.5px}
+.lab-inline{display:flex;gap:8px;align-items:center}
+.lab-inline input{flex:1}
+.lab-inline .btn{flex:none;min-height:40px}
+#panel-ailab details{border-top:1px solid #2b233d;padding-top:14px}
+#panel-ailab summary{cursor:pointer;font-size:13px;font-weight:600;color:#c5bed9}
+.lab-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:16px}
+.lab-link{background:none;border:0;padding:4px 0;color:#b9b0f5;font:inherit;font-size:13px;cursor:pointer;text-decoration:none}
+.lab-link:hover{color:#ece8f7;text-decoration:underline}
+.lab-steps{margin:0 0 18px;padding-left:20px;display:grid;gap:9px;font-size:13.5px;line-height:1.6;color:#c5bed9;max-width:74ch}
+.lab-steps::marker,.lab-steps li::marker{color:#8d86a8}
+.lab-steps a{color:#b9b0f5}
+.lab-code{display:flex;gap:8px;align-items:center;max-width:720px;margin-bottom:14px}
+.lab-code code{flex:1;min-width:0;background:#110e1c;border:1px solid #39314d;border-radius:9px;padding:10px 12px;font-size:12.5px;overflow-wrap:anywhere;user-select:all}
+.lab-facts{display:flex;flex-wrap:wrap;gap:14px 34px;margin:16px 0 0}
+.lab-facts dt{font-size:12px;color:#9b94b3}
+.lab-facts dd{margin:2px 0 0;font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.lab-chart{position:relative;margin-top:6px}
+.lab-chart svg{display:block;width:100%;height:240px;overflow:visible}
+.lab-chart .grid{stroke:#241e36;stroke-width:1}
+.lab-chart .tick{fill:#9b94b3;font-size:11px;font-variant-numeric:tabular-nums}
+.lab-chart .train{stroke:#8a7ee0}.lab-chart .val{stroke:#e0c87e}
+.lab-chart .line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.lab-chart .dot-train{fill:#8a7ee0;stroke:#151122;stroke-width:2}.lab-chart .dot-val{fill:#e0c87e;stroke:#151122;stroke-width:2}
+.lab-chart .cross{stroke:#554b70;stroke-width:1}
+.lab-tip{position:absolute;top:8px;pointer-events:none;background:#191428;border:1px solid #39314d;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.6;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lab-tip[hidden]{display:none}
+.lab-legend-row{display:flex;gap:16px;font-size:12.5px;color:#c5bed9}
+.lab-legend-row i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle;background:#8a7ee0}
+.lab-legend-row i.val{background:#e0c87e}
+.lab-sample{border-top:1px solid #241e36;padding:14px 0}
+.lab-sample:first-of-type{border-top:0;padding-top:4px}
+.lab-sample h4{margin:0 0 10px;font-size:13.5px;font-weight:600;color:#ece8f7;overflow-wrap:anywhere}
+.lab-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.lab-pair.one{grid-template-columns:minmax(0,1fr)}
+.lab-pair h5{margin:0 0 4px;font-size:12px;font-weight:600;color:#9b94b3}
+.lab-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.6;color:#d9d3eb;max-width:75ch}
+.lab-log{max-height:260px;overflow:auto;margin:14px 0 0;background:#0f0d17;border:1px solid #241e36;border-radius:9px;padding:12px 14px;font:12px/1.65 ui-monospace,Consolas,monospace;color:#c5bed9;white-space:pre-wrap;overflow-wrap:anywhere}
+.lab-chat-log{display:grid;gap:18px;max-height:520px;overflow:auto;margin:0 0 14px}
+.lab-chat-log:empty{display:none}
+.lab-ask{margin:0 0 10px;padding:9px 13px;background:#241c3c;border-radius:10px;width:fit-content;max-width:75ch;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px}
+.lab-chat-form{display:grid;gap:10px}
+.lab-chat-form textarea{min-height:58px!important}
+.lab-check{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#c5bed9;cursor:pointer}
+.lab-check input{width:15px;height:15px;margin:0;accent-color:#a89bf0}
+.lab-example{border-top:1px solid #241e36;padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
+.lab-turn{margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.55;color:#d9d3eb;max-width:80ch}
+.lab-turn b{color:#9b94b3;font-weight:600}
+.lab-empty{display:grid;gap:14px;justify-items:start;padding:8px 0}
+.lab-empty p{margin:0;max-width:62ch;color:#aaa3c4;line-height:1.6}
+@media(max-width:740px){
+  .lab-row{grid-template-columns:minmax(0,1fr) auto}
+  .lab-row>.lab-cell-progress{grid-column:1/-1;grid-row:2}
+  .lab-choices.two,.lab-pair{grid-template-columns:minmax(0,1fr)}
+  .lab-switch button,.lab-actions .btn-sm{min-height:40px}
+}
+@media(prefers-reduced-motion:reduce){.lab-progress>i{transition:none}}
+''';
+
+  static const script = r'''
+(function () {
+  const endpoint = '/admin/ai-lab';
+  const panel = document.getElementById('panel-ailab');
+  const view = document.getElementById('lab-view');
+  const status = document.getElementById('lab-status');
+  const switches = panel.querySelectorAll('[data-lab-view]');
+  const notebookServer = 'https://sync.luma-app.cc';
+  const statusNames = {
+    waiting: ['Not started', ''], preparing: ['Preparing', 'warn'],
+    training: ['Training', 'warn'], saving: ['Saving', 'warn'],
+    done: ['Ready', 'ok'], paused: ['Paused', 'warn'], stopped: ['Stopped', 'warn'],
+    failed: ['Failed', 'err'], lost: ['Disconnected', 'err'],
+  };
+  const working = new Set(['preparing', 'training', 'saving']);
+  const chats = new Map();
+  const codes = new Map();
+  let state = null;
+  let page = {name: 'models'};
+  let refreshers = [];
+  let loading = false;
+
+  // ---- helpers
+
+  function el(tag, props, ...children) {
+    const svg = ['svg', 'path', 'line', 'circle', 'text', 'rect'].includes(tag);
+    const node = svg ? document.createElementNS('http://www.w3.org/2000/svg', tag)
+      : document.createElement(tag);
+    for (const [key, value] of Object.entries(props || {})) {
+      if (value === undefined || value === null || value === false) continue;
+      if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+      else if (key === 'text') node.textContent = value;
+      else if (key === 'value') node.value = value;
+      else node.setAttribute(key, value === true ? '' : value);
+    }
+    node.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
+    return node;
+  }
+  const number = new Intl.NumberFormat();
+  function params(n) {
+    if (!n) return '';
+    return n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : (n / 1e6).toFixed(n < 1e7 ? 1 : 0) + 'M';
+  }
+  function size(bytes) {
+    return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB'
+      : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+  }
+  function duration(seconds) {
+    if (!Number.isFinite(seconds)) return '';
+    const minutes = Math.round(seconds / 60);
+    if (minutes < 1) return 'under a minute';
+    if (minutes < 60) return minutes + ' min';
+    return Math.floor(minutes / 60) + ' h ' + (minutes % 60) + ' min';
+  }
+  function say(message, kind) {
+    status.textContent = message || '';
+    status.dataset.kind = kind || '';
+  }
+  async function request(path, options) {
+    let response;
+    try {
+      response = await fetch(endpoint + path, options);
+    } catch (_) {
+      throw new Error('The server could not be reached. Try again.');
+    }
+    if (response.redirected) throw new Error('Your admin session ended. Reload the page.');
+    let body = {};
+    try { body = await response.json(); } catch (_) {}
+    if (!response.ok) throw new Error(body.message || 'The request failed (' + response.status + ').');
+    return body;
+  }
+  const post = (path, body) => request(path, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body || {}),
+  });
+  async function act(button, work, output) {
+    const tell = output ? (text, kind) => {
+      output.textContent = text || '';
+      output.dataset.kind = kind || '';
+    } : say;
+    if (button) button.disabled = true;
+    tell('');
+    try {
+      await work(tell);
+    } catch (error) {
+      tell(error.message, 'error');
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+  function badge(name) {
+    const [label, tone] = statusNames[name] || [name, ''];
+    return el('span', {class: 'badge ' + tone, text: label});
+  }
+  function field(label, control, hint) {
+    control.id = control.id || 'lab-f' + Math.random().toString(36).slice(2, 9);
+    const parts = [el('label', {for: control.id, text: label}), control];
+    if (hint) {
+      const note = el('p', {class: 'lab-hint', id: control.id + '-hint', text: hint});
+      control.setAttribute('aria-describedby', note.id);
+      parts.push(note);
+    }
+    return el('div', {class: 'lab-field'}, parts);
+  }
+  function select(options, chosen) {
+    const node = el('select', {}, options.map(([value, label]) => el('option', {value, text: label})));
+    node.value = chosen;
+    return node;
+  }
+  const numeric = (value, min, max, step) =>
+    el('input', {type: 'number', min, max, step: step || 1, value, inputmode: 'decimal'});
+  function describe(run) {
+    return run.config.kind === 'finetune'
+      ? 'Fine-tuned from ' + run.config.baseModel
+      : 'From scratch, ' + params(run.info.params || run.config.shape.params) + ' parameters';
+  }
+  function go(next) {
+    page = next;
+    say('');
+    draw();
+    panel.scrollIntoView({block: 'nearest'});
+  }
+
+  // ---- pages
+
+  function draw() {
+    refreshers = [];
+    const section = page.name === 'datasets' || page.name === 'dataset' ? 'datasets' : 'models';
+    switches.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.labView === section)));
+    const pages = {models, create, run: runPage, datasets, dataset: datasetPage};
+    view.replaceChildren(...[pages[page.name]()].flat());
+  }
+
+  function models() {
+    const list = el('ul', {class: 'lab-list'});
+    for (const run of state.runs) {
+      const share = run.status === 'done' ? 100
+        : run.totalSteps ? Math.min(100, run.step * 100 / run.totalSteps) : 0;
+      list.append(el('li', {}, el('button', {
+        type: 'button', class: 'lab-row', onclick: () => go({name: 'run', id: run.id}),
+      },
+      el('span', {}, el('strong', {text: run.config.name}), el('span', {class: 'muted', text: describe(run)})),
+      el('span', {class: 'lab-cell-progress'}, run.totalSteps ? [
+        el('span', {class: 'lab-progress', style: 'display:block'}, el('i', {style: 'width:' + share + '%'})),
+        el('span', {class: 'lab-mini', style: 'display:block',
+          text: 'Step ' + number.format(run.step) + ' of ' + number.format(run.totalSteps)}),
+      ] : null),
+      badge(run.status))));
+    }
+    return el('div', {class: 'card'},
+      el('div', {class: 'lab-bar'}, el('h3', {text: 'Your models'}),
+        el('button', {type: 'button', class: 'btn btn-primary', text: 'New model', onclick: () => go({name: 'create'})})),
+      state.runs.length ? list : el('div', {class: 'lab-empty'},
+        el('p', {text: state.datasets.length
+          ? 'No models yet. Make one from the data you have added.'
+          : 'A model learns from examples, so start with a dataset: upload a file, pick one from Hugging Face, or write some yourself.'}),
+        state.datasets.length ? null : el('button', {type: 'button', class: 'btn btn-ghost',
+          text: 'Add a dataset', onclick: () => go({name: 'datasets'})})));
+  }
+
+  function choice(type, name, value, title, detail, count, checked, onchange) {
+    return el('label', {class: 'lab-choice'},
+      el('input', {type, name, value, checked, onchange}),
+      el('b', {text: title}), count ? el('span', {class: 'lab-count', text: count}) : el('span'),
+      detail ? el('small', {text: detail}) : null);
+  }
+
+  function create() {
+    const own = state.runs.filter((r) => r.status === 'done' && r.config.kind === 'scratch' && r.info.repo);
+    const name = el('input', {type: 'text', maxlength: 60, required: true, placeholder: 'Luma Mini'});
+    const custom = el('input', {type: 'text', placeholder: 'owner/name', spellcheck: 'false', autocapitalize: 'off', maxlength: 200});
+    const customNote = el('p', {class: 'lab-note', role: 'status'});
+    const bases = el('fieldset', {class: 'lab-fieldset'},
+      el('legend', {class: 'lab-legend', text: 'Start from'}),
+      el('div', {class: 'lab-choices'},
+        state.baseModels.map((m, i) => choice('radio', 'lab-base', m.id, m.id.split('/')[1], m.note, params(m.params), i === 2)),
+        own.map((r) => choice('radio', 'lab-base', r.info.repo, r.config.name, 'Your own model, made from scratch.', params(r.info.params))),
+        choice('radio', 'lab-base', '', 'Another model on Hugging Face', 'Any text model of up to 8B.')));
+    const checkButton = el('button', {type: 'button', class: 'btn btn-ghost', text: 'Check', onclick: () =>
+      act(checkButton, async (tell) => {
+        const found = await request('/hub?' + new URLSearchParams({type: 'model', id: custom.value.trim()}));
+        const facts = [found.params ? params(found.params) + ' parameters' : 'Size unknown',
+          'licence ' + (found.license || 'not stated')];
+        if (found.gated) facts.push('you have to accept its terms on Hugging Face first');
+        tell(found.tooBig ? facts[0] + ' is over the 8B limit.' : facts.join(', ') + '.',
+          found.tooBig ? 'error' : 'success');
+      }, customNote)});
+    const customField = el('div', {class: 'lab-field', hidden: true},
+      el('label', {for: 'lab-custom', text: 'Model name'}),
+      el('div', {class: 'lab-inline'}, custom, checkButton), customNote);
+    custom.id = 'lab-custom';
+    bases.append(customField);
+    bases.addEventListener('change', () => {
+      customField.hidden = bases.querySelector('input:checked').value !== '';
+    });
+
+    const sizes = el('fieldset', {class: 'lab-fieldset'},
+      el('legend', {class: 'lab-legend', text: 'Size'}),
+      el('div', {class: 'lab-choices two'}, state.shapes.map((s) =>
+        choice('radio', 'lab-size', s.id, s.label, s.layers + ' layers, ' + s.width + ' wide', params(s.params), s.id === 'small'))),
+      el('p', {class: 'lab-hint', text: 'These models pick up grammar and the style of their data. They know too little to work as an assistant.'}));
+
+    const persona = el('textarea', {maxlength: 4000, rows: 3, placeholder: 'You are Luma, a friendly assistant who gives short, clear answers.'});
+    const personaField = field('Personality', persona, 'Optional. Added to every example during training, and used again in the test chat.');
+    const picks = el('fieldset', {class: 'lab-fieldset'},
+      el('legend', {class: 'lab-legend', text: 'Learn from'}),
+      state.datasets.length
+        ? el('div', {class: 'lab-choices'}, state.datasets.map((d) =>
+          choice('checkbox', 'lab-data', d.id, d.name, d.kind === 'hub' ? 'Hugging Face: ' + d.hubId : '', amount(d))))
+        : el('p', {class: 'lab-hint', text: 'There are no datasets yet.'}),
+      el('div', {}, el('button', {type: 'button', class: 'lab-link', text: 'Add a dataset', onclick: () => go({name: 'datasets'})})));
+    const prompts = el('textarea', {rows: 4, maxlength: 6000, placeholder: 'Who are you?\nExplain gravity to a ten-year-old.'});
+
+    const epochs = numeric(3, 0.1, 20, 0.1);
+    const steps = numeric(5000, 100, 200000);
+    const rate = el('input', {type: 'text', inputmode: 'decimal', placeholder: 'Automatic'});
+    const context = el('span');
+    const rank = select([[8, '8'], [16, '16'], [32, '32'], [64, '64']], 16);
+    const minutes = numeric(180, 10, 1440);
+    const checkpoint = numeric(20, 5, 120);
+    const chat = numeric(15, 0, 120);
+    const epochsField = field('Passes over the data', epochs, 'More passes copy the data more closely. Too many and it only repeats it.');
+    const stepsField = field('Training steps', steps, 'Each step reads 64 pieces of text.');
+    const rankField = field('Adapter rank', rank, 'How much the model can change. Higher needs more data.');
+    const contexts = {
+      finetune: select([256, 512, 1024, 2048, 4096].map((n) => [n, number.format(n) + ' tokens']), 1024),
+      scratch: select([128, 256, 512, 1024].map((n) => [n, number.format(n) + ' tokens']), 512),
+    };
+    const contextField = field('Context length', context, 'The longest text it sees at once. Longer needs more GPU memory.');
+    let kind = 'finetune';
+    const kinds = el('fieldset', {class: 'lab-fieldset'},
+      el('legend', {class: 'lab-legend', text: 'How to make it'}),
+      el('div', {class: 'lab-choices two'},
+        choice('radio', 'lab-kind', 'finetune', 'Fine-tune an open model', 'Teach an existing model your style, facts or tasks. The way to get something useful.', '', true, sync),
+        choice('radio', 'lab-kind', 'scratch', 'From scratch', 'A new tokenizer and a small model with every weight trained by you.', '', false, sync)));
+    function sync() {
+      kind = kinds.querySelector('input:checked').value;
+      const tune = kind === 'finetune';
+      bases.hidden = epochsField.hidden = rankField.hidden = !tune;
+      sizes.hidden = stepsField.hidden = tune;
+      contexts[kind].id = context.id;
+      contextField.querySelector('select,span').replaceWith(contexts[kind]);
+    }
+    const submit = el('button', {type: 'submit', class: 'btn btn-primary', text: 'Create model'});
+    const note = el('p', {class: 'lab-note', role: 'status'});
+    const form = el('form', {class: 'lab-form', novalidate: true, onsubmit: (event) => {
+      event.preventDefault();
+      act(submit, async () => {
+        const learningRate = rate.value.trim().replace(',', '.');
+        if (learningRate && !Number.isFinite(Number(learningRate))) {
+          throw new Error('Enter the learning rate as a number, such as 0.0002.');
+        }
+        const body = {
+          name: name.value, kind, systemPrompt: persona.value,
+          datasetIds: Array.from(picks.querySelectorAll('input:checked'), (i) => i.value),
+          testPrompts: prompts.value.split('\n').map((p) => p.trim()).filter(Boolean).slice(0, 6),
+          learningRate: learningRate ? Number(learningRate) : null,
+          contextLength: Number(contexts[kind].value),
+          maxMinutes: minutes.valueAsNumber, checkpointMinutes: checkpoint.valueAsNumber,
+          chatMinutes: chat.valueAsNumber,
+        };
+        if (kind === 'finetune') {
+          const picked = bases.querySelector('input:checked').value;
+          Object.assign(body, {baseModel: picked || custom.value.trim(),
+            epochs: epochs.valueAsNumber, loraRank: Number(rank.value)});
+        } else {
+          Object.assign(body, {size: sizes.querySelector('input:checked').value,
+            maxSteps: steps.valueAsNumber});
+        }
+        const made = await post('/runs', body);
+        await load();
+        go({name: 'run', id: made.run.id});
+      }, note);
+    }},
+    field('Name', name), kinds, bases, sizes, picks, personaField,
+    field('Test prompts', prompts, 'Optional, one per line, up to 6. The model answers them before and after training so you can compare.'),
+    el('details', {}, el('summary', {text: 'Training settings'}),
+      el('div', {class: 'lab-grid'}, epochsField, stepsField, contextField, rankField,
+        field('Learning rate', rate, 'Leave empty unless training is unstable.'),
+        field('Minutes per session', minutes, 'It saves and pauses at this limit, so Colab does not cut it off.'),
+        field('Minutes between checkpoints', checkpoint, 'What you can lose at most when Colab disconnects.'),
+        field('Test chat minutes', chat, 'How long Colab stays open for the test chat with no messages. 0 turns it off. Free Colab may end sessions that are mostly used from outside the notebook.'))),
+    note,
+    el('div', {class: 'lab-actions'}, submit,
+      el('button', {type: 'button', class: 'btn btn-ghost', text: 'Cancel', onclick: () => go({name: 'models'})})));
+    sync();
+    return el('div', {class: 'card'}, el('div', {class: 'lab-bar'}, el('h3', {text: 'New model'})), form);
+  }
+
+  // ---- one model
+
+  function runPage() {
+    const summary = state.runs.find((r) => r.id === page.id);
+    if (!summary) return models();
+    const id = summary.id;
+    const head = el('div', {class: 'lab-actions'});
+    const progress = el('div', {'aria-live': 'off'});
+    const connect = el('div', {class: 'card'});
+    const chartCard = el('div', {class: 'card', hidden: true});
+    const samples = el('div', {class: 'card', hidden: true});
+    const chatCard = chatPanel(summary);
+    const log = el('pre', {class: 'lab-log', tabindex: 0});
+    const logs = el('div', {class: 'card', hidden: true},
+      el('details', {style: 'border:0;padding:0'}, el('summary', {text: 'Colab log'}), log));
+    const about = el('p', {class: 'muted'});
+    let shown = '';
+    let sampleCount = -1;
+
+    function update(data) {
+      const run = data.run;
+      const busy = working.has(run.status);
+      about.textContent = describe(run);
+      const headKey = run.status + run.stopRequested;
+      if (headKey !== shown) {
+        shown = headKey;
+        head.replaceChildren(...[badge(run.status),
+          busy || run.status === 'lost' ? el('button', {type: 'button', class: 'btn btn-ghost btn-sm',
+            disabled: run.stopRequested, text: run.stopRequested ? 'Stopping…' : 'Stop',
+            onclick: (e) => act(e.currentTarget, async () => {
+              await post('/runs/' + id + '/stop');
+              await load();
+            })}) : null,
+          busy ? null : el('button', {type: 'button', class: 'btn btn-danger btn-sm', text: 'Delete',
+            onclick: (e) => {
+              const extra = run.info.repo ? ' The model on Hugging Face stays.' : '';
+              if (!confirm('Delete "' + run.config.name + '" and its history from the dashboard?' + extra)) return;
+              act(e.currentTarget, async () => {
+                await post('/runs/' + id + '/delete');
+                codes.delete(id);
+                chats.delete(id);
+                await load();
+                go({name: 'models'});
+              });
+            }})].filter(Boolean));
+        connectCard(connect, run);
+      }
+      progress.replaceChildren(...progressParts(run, data.metrics));
+      drawChart(chartCard, data.metrics);
+      if (data.samples.length !== sampleCount) {
+        sampleCount = data.samples.length;
+        drawSamples(samples, run, data.samples);
+      }
+      logs.hidden = !data.logs.length;
+      const text = data.logs.map((l) => new Date(l.at).toLocaleTimeString() + '  ' + l.text).join('\n');
+      if (text !== log.textContent) {
+        const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 20;
+        log.textContent = text;
+        if (atEnd) log.scrollTop = log.scrollHeight;
+      }
+      chatCard.sync(run, data.chatOpen);
+    }
+    const fetchRun = async () => update(await request('/runs/' + id));
+    refreshers.push(fetchRun);
+    fetchRun().catch((e) => say(e.message, 'error'));
+    return [
+      el('div', {}, el('button', {type: 'button', class: 'lab-link', text: 'Back to all models', onclick: () => go({name: 'models'})})),
+      el('div', {class: 'card'}, el('div', {class: 'lab-bar', style: 'margin-bottom:4px'},
+        el('h3', {text: summary.config.name}), head), about, progress),
+      connect, chartCard, samples, chatCard.node, settings(summary), logs,
+    ];
+  }
+
+  function progressParts(run, metrics) {
+    if (run.status === 'waiting') return [];
+    const parts = [];
+    if (run.error) parts.push(el('p', {class: 'lab-note', 'data-kind': 'error', text: run.error}));
+    if (run.status === 'lost') {
+      parts.push(el('p', {class: 'lab-note', text: 'Colab stopped reporting. Run the notebook again: it carries on from the last checkpoint'
+        + (run.info.checkpointStep ? ', step ' + number.format(run.info.checkpointStep) + '.' : '.')}));
+    }
+    const train = metrics.filter((m) => m.loss !== undefined);
+    const checks = metrics.filter((m) => m.valLoss !== undefined);
+    const last = train[train.length - 1];
+    if (run.totalSteps) {
+      const share = run.status === 'done' ? 100 : Math.min(100, run.step * 100 / run.totalSteps);
+      parts.push(el('div', {class: 'lab-progress', role: 'progressbar', 'aria-label': 'Training progress',
+        'aria-valuenow': Math.round(share), 'aria-valuemin': 0, 'aria-valuemax': 100, style: 'margin-top:10px'},
+      el('i', {style: 'width:' + share + '%'})));
+    }
+    const facts = [];
+    if (run.totalSteps) facts.push(['Step', number.format(run.step) + ' of ' + number.format(run.totalSteps)]);
+    if (run.status === 'training') {
+      const left = timeLeft(run);
+      if (left) facts.push(['Time left', left]);
+    }
+    if (last) facts.push(['Training loss', last.loss.toFixed(3)]);
+    if (checks.length) facts.push(['Validation loss', checks[checks.length - 1].valLoss.toFixed(3)]);
+    if (last && last.tokensPerSecond && run.status === 'training') facts.push(['Speed', number.format(last.tokensPerSecond) + ' tokens/s']);
+    if (run.info.gpu) facts.push(['Hardware', run.info.gpu]);
+    if (facts.length) {
+      parts.push(el('dl', {class: 'lab-facts'}, facts.map(([k, v]) => el('div', {}, el('dt', {text: k}), el('dd', {text: v})))));
+    }
+    if (run.info.repo) {
+      parts.push(el('p', {style: 'margin:16px 0 0'}, el('a', {class: 'lab-link', target: '_blank', rel: 'noopener noreferrer',
+        href: 'https://huggingface.co/' + run.info.repo, text: 'Open ' + run.info.repo + ' on Hugging Face'})));
+    }
+    return parts;
+  }
+
+  // Steps per second as this page has watched them go by, so a resumed run
+  // isn't judged by the hours it was switched off.
+  const pace = new Map();
+  function timeLeft(run) {
+    const now = Date.now();
+    const first = pace.get(run.id);
+    if (!first || run.step < first.step) {
+      pace.set(run.id, {step: run.step, at: now});
+      return '';
+    }
+    const done = run.step - first.step;
+    if (done < 2) return '';
+    return duration((run.totalSteps - run.step) * (now - first.at) / done / 1000);
+  }
+
+  function connectCard(card, run) {
+    card.hidden = working.has(run.status);
+    if (card.hidden) {
+      codes.delete(run.id);
+      return;
+    }
+    const titles = {waiting: 'Start training in Colab', done: 'Open it again in Colab'};
+    const intro = {
+      waiting: 'The run code lets one notebook work on this model. It is shown once and works for 14 days.',
+      done: 'The model is trained. Run the notebook again to open the test chat.',
+    };
+    const code = codes.get(run.id);
+    const note = el('p', {class: 'lab-note', role: 'status'});
+    const body = [];
+    if (!code) {
+      body.push(el('button', {type: 'button', class: 'btn btn-primary', text: 'Get a run code',
+        onclick: (e) => act(e.currentTarget, async () => {
+          codes.set(run.id, (await post('/runs/' + run.id + '/code')).code);
+          connectCard(card, run);
+        }, note)}), note);
+    } else {
+      const copy = el('button', {type: 'button', class: 'btn btn-primary', text: 'Copy', onclick: async () => {
+        try {
+          await navigator.clipboard.writeText(code);
+          copy.textContent = 'Copied';
+        } catch (_) {
+          copy.textContent = 'Select and copy it';
+        }
+        setTimeout(() => { copy.textContent = 'Copy'; }, 2500);
+      }});
+      const server = state.server !== notebookServer;
+      body.push(el('div', {class: 'lab-code'}, el('code', {text: code}), copy),
+        el('ol', {class: 'lab-steps'},
+          el('li', {}, el('a', {href: state.notebookUrl, target: '_blank', rel: 'noopener noreferrer', text: 'Open the notebook in Colab'}),
+            ' and choose a GPU under Runtime, Change runtime type. The free T4 is enough.'),
+          el('li', {}, 'In Colab, click the key icon and add a secret named HF_TOKEN: a ',
+            el('a', {href: 'https://huggingface.co/settings/tokens', target: '_blank', rel: 'noopener noreferrer', text: 'Hugging Face token'}),
+            ' with write access. You do this once.'),
+          el('li', {text: 'Paste the run code' + (server ? ', set SERVER to ' + state.server : '') + ' and choose Runtime, Run all. Keep the Colab tab open.'})),
+        el('button', {type: 'button', class: 'lab-link', text: 'Download the notebook with the code filled in',
+          onclick: (e) => act(e.currentTarget, () => download(code), note)}), note);
+    }
+    card.replaceChildren(el('h3', {text: titles[run.status] || 'Carry on in Colab'}),
+      el('p', {class: 'muted', text: intro[run.status] || 'Training carries on from the last checkpoint.'}), ...body);
+  }
+
+  async function download(code) {
+    const notebook = await request('/notebook');
+    for (const cell of notebook.cells) {
+      cell.source = cell.source.map((line) => line
+        .replace('RUN_CODE = ""', 'RUN_CODE = ' + JSON.stringify(code))
+        .replace(JSON.stringify(notebookServer), JSON.stringify(state.server)));
+    }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(notebook, null, 1)], {type: 'application/x-ipynb+json'}));
+    el('a', {href: url, download: 'luma_ai_lab.ipynb'}).click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  function settings(run) {
+    const c = run.config;
+    const names = run.datasetIds.map((id) => (state.datasets.find((d) => d.id === id) || {name: 'deleted dataset'}).name);
+    const rows = [['Data', names.join(', ')]];
+    if (c.systemPrompt) rows.push(['Personality', c.systemPrompt]);
+    if (c.kind === 'finetune') rows.push(['Passes over the data', c.epochs], ['Adapter rank', c.loraRank]);
+    else rows.push(['Size', c.shape.label + ', ' + c.shape.layers + ' layers']);
+    rows.push(['Context length', number.format(c.contextLength) + ' tokens'],
+      ['Learning rate', c.learningRate === null ? 'Automatic' : c.learningRate],
+      ['Minutes per session', c.maxMinutes], ['Hugging Face repo', c.repoName]);
+    return el('div', {class: 'card'}, el('details', {style: 'border:0;padding:0'}, el('summary', {text: 'Settings'}),
+      el('dl', {class: 'lab-grid', style: 'margin-bottom:0'}, rows.map(([k, v]) => el('div', {},
+        el('dt', {class: 'lab-mini', text: k}), el('dd', {class: 'lab-text', style: 'margin:2px 0 0', text: String(v)}))))));
+  }
+
+  function drawSamples(card, run, samples) {
+    card.hidden = !samples.length;
+    if (card.hidden) return;
+    const byPrompt = new Map();
+    for (const s of samples) {
+      const entry = byPrompt.get(s.prompt) || {};
+      entry[s.label] = s;
+      byPrompt.set(s.prompt, entry);
+    }
+    card.replaceChildren(el('h3', {text: 'Test prompts'}), ...Array.from(byPrompt, ([prompt, s]) => {
+      const now = s.after || s.during;
+      const sides = [];
+      if (s.before) sides.push(['Before training', s.before.text]);
+      if (now) sides.push([s.after ? 'After training' : 'At step ' + number.format(now.step), now.text]);
+      return el('div', {class: 'lab-sample'}, el('h4', {text: prompt}),
+        el('div', {class: 'lab-pair' + (sides.length < 2 ? ' one' : '')}, sides.map(([title, text]) =>
+          el('div', {}, el('h5', {text: title}), el('p', {class: 'lab-text', text: text || '(no answer)'})))));
+    }));
+  }
+
+  function drawChart(card, metrics) {
+    const train = metrics.filter((m) => m.loss !== undefined).map((m) => [m.step, m.loss]);
+    const val = metrics.filter((m) => m.valLoss !== undefined).map((m) => [m.step, m.valLoss]);
+    card.hidden = train.length < 2;
+    if (card.hidden) return;
+    if (!card.firstChild) {
+      card.append(el('div', {class: 'lab-bar'}, el('h3', {text: 'Loss'}), el('div', {class: 'lab-legend-row'},
+        el('span', {}, el('i'), 'Training'), el('span', {}, el('i', {class: 'val'}), 'Validation'))),
+      el('p', {class: 'muted', text: 'Lower is better. If validation climbs while training keeps falling, the model is memorising: use fewer passes or more data.'}),
+      el('div', {class: 'lab-chart'}));
+    }
+    const box = card.querySelector('.lab-chart');
+    if (box.matches(':hover')) return;
+    const width = Math.max(280, box.clientWidth || 800);
+    const height = 240, left = 44, right = 12, top = 8, bottom = 24;
+    const all = train.concat(val);
+    const maxX = Math.max(...all.map((p) => p[0]));
+    const minX = Math.min(...all.map((p) => p[0]));
+    let minY = Math.min(...all.map((p) => p[1]));
+    let maxY = Math.max(...all.map((p) => p[1]));
+    const pad = (maxY - minY) * 0.08 || 0.1;
+    minY = Math.max(0, minY - pad);
+    maxY += pad;
+    const x = (s) => left + (s - minX) / Math.max(1, maxX - minX) * (width - left - right);
+    const y = (v) => top + (maxY - v) / (maxY - minY) * (height - top - bottom);
+    const path = (points) => points.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join('');
+    const svg = el('svg', {viewBox: '0 0 ' + width + ' ' + height, role: 'img',
+      'aria-label': 'Training loss went from ' + train[0][1].toFixed(2) + ' to ' + train[train.length - 1][1].toFixed(2)});
+    for (let i = 0; i <= 4; i++) {
+      const value = minY + (maxY - minY) * i / 4;
+      svg.append(el('line', {class: 'grid', x1: left, x2: width - right, y1: y(value), y2: y(value)}),
+        el('text', {class: 'tick', x: left - 8, y: y(value) + 4, 'text-anchor': 'end', text: value.toFixed(2)}));
+    }
+    for (const [step, anchor] of [[minX, 'start'], [maxX, 'end']]) {
+      svg.append(el('text', {class: 'tick', x: x(step), y: height - 4, 'text-anchor': anchor, text: 'Step ' + number.format(step)}));
+    }
+    svg.append(el('path', {class: 'line train', d: path(train)}));
+    if (val.length > 1) svg.append(el('path', {class: 'line val', d: path(val)}));
+    val.forEach((p) => svg.append(el('circle', {class: 'dot-val', cx: x(p[0]), cy: y(p[1]), r: 4})));
+    const cross = el('line', {class: 'cross', y1: top, y2: height - bottom, visibility: 'hidden'});
+    const dot = el('circle', {class: 'dot-train', r: 4, visibility: 'hidden'});
+    svg.append(cross, dot);
+    const tip = el('div', {class: 'lab-tip', hidden: true});
+    const nearest = (points, step) => points.reduce((best, p) => Math.abs(p[0] - step) < Math.abs(best[0] - step) ? p : best);
+    svg.addEventListener('pointermove', (event) => {
+      const rect = svg.getBoundingClientRect();
+      const at = minX + ((event.clientX - rect.left) * width / rect.width - left) / (width - left - right) * (maxX - minX);
+      const point = nearest(train, at);
+      const lines = ['Step ' + number.format(point[0]), 'Training ' + point[1].toFixed(3)];
+      if (val.length) {
+        const check = nearest(val, point[0]);
+        lines.push('Validation ' + check[1].toFixed(3) + (check[0] === point[0] ? '' : ' (step ' + number.format(check[0]) + ')'));
+      }
+      tip.replaceChildren(...lines.map((t) => el('div', {text: t})));
+      tip.hidden = false;
+      for (const mark of [cross, dot]) mark.setAttribute('visibility', 'visible');
+      cross.setAttribute('x1', x(point[0]));
+      cross.setAttribute('x2', x(point[0]));
+      dot.setAttribute('cx', x(point[0]));
+      dot.setAttribute('cy', y(point[1]));
+      const spot = x(point[0]) * rect.width / width;
+      tip.style.left = (spot + tip.offsetWidth + 24 > rect.width ? spot - tip.offsetWidth - 12 : spot + 12) + 'px';
+    });
+    svg.addEventListener('pointerleave', () => {
+      tip.hidden = true;
+      for (const mark of [cross, dot]) mark.setAttribute('visibility', 'hidden');
+    });
+    box.replaceChildren(svg, tip);
+  }
+
+  // ---- test chat
+
+  function chatPanel(run) {
+    const id = run.id;
+    const chat = chats.get(id) || {turns: [], busy: false};
+    chats.set(id, chat);
+    const log = el('div', {class: 'lab-chat-log'});
+    const input = el('textarea', {id: 'lab-chat-input', rows: 2, maxlength: 20000, placeholder: 'Ask your model something'});
+    const compare = el('input', {type: 'checkbox', id: 'lab-chat-compare'});
+    const send = el('button', {type: 'submit', class: 'btn btn-primary', text: 'Send'});
+    const stop = el('button', {type: 'button', class: 'btn btn-ghost', text: 'Stop', hidden: true, onclick: () =>
+      post('/runs/' + id + '/chat-cancel', {ids: chat.waiting || []}).catch(() => {})});
+    const clear = el('button', {type: 'button', class: 'btn btn-ghost', text: 'Clear', onclick: () => {
+      chat.turns = [];
+      paint();
+    }});
+    const note = el('p', {class: 'lab-note', role: 'status'});
+    const tune = run.config.kind === 'finetune';
+    const closed = el('p', {class: 'muted', style: 'margin:0', text: 'The test chat opens when Colab has finished training, and stays open until it goes quiet.'});
+    const form = el('form', {class: 'lab-chat-form', onsubmit: (event) => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text || chat.busy) return;
+      input.value = '';
+      ask(text, tune && compare.checked);
+    }},
+    el('label', {for: 'lab-chat-input', class: 'lab-legend', text: 'Message'}), input,
+    el('div', {class: 'lab-bar', style: 'margin:0'},
+      tune ? el('label', {class: 'lab-check'}, compare, 'Also ask the original model') : el('span'),
+      el('div', {class: 'lab-actions'}, clear, stop, send)));
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    });
+    const node = el('div', {class: 'card'}, el('h3', {text: 'Test chat'}), closed, log, form, note);
+
+    function paint() {
+      const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
+      log.replaceChildren(...chat.turns.map((turn) => el('div', {}, el('p', {class: 'lab-ask', text: turn.ask}),
+        el('div', {class: 'lab-pair' + (turn.answers.length < 2 ? ' one' : '')}, turn.answers.map((answer, i) => {
+          const speed = answer.done && answer.tokens && answer.seconds
+            ? ', ' + (answer.tokens / answer.seconds).toFixed(1) + ' tokens/s' : '';
+          return el('div', {},
+            el('h5', {text: (i ? 'Original model' : run.config.name) + speed}),
+            el('p', {class: 'lab-text', text: answer.text || (answer.done ? (answer.error ? '' : '(no answer)') : 'Thinking…')}),
+            answer.error ? el('p', {class: 'lab-note', 'data-kind': 'error', text: answer.error}) : null);
+        })))));
+      send.disabled = chat.busy;
+      stop.hidden = !chat.busy;
+      clear.hidden = chat.busy || !chat.turns.length;
+      if (atEnd) log.scrollTop = log.scrollHeight;
+    }
+    chat.paint = paint;
+
+    async function ask(text, both) {
+      const history = chat.turns.filter((t) => t.answers[0].text && !t.answers[0].error).slice(-10)
+        .flatMap((t) => [{role: 'user', content: t.ask}, {role: 'assistant', content: t.answers[0].text}]);
+      const turn = {ask: text, answers: both ? [{text: ''}, {text: ''}] : [{text: ''}]};
+      chat.turns.push(turn);
+      chat.busy = true;
+      note.textContent = '';
+      chat.paint();
+      log.scrollTop = log.scrollHeight;
+      try {
+        const {ids} = await post('/runs/' + id + '/chat',
+          {messages: [...history, {role: 'user', content: text}], compare: both});
+        chat.waiting = ids;
+        let misses = 0;
+        for (let i = 0; i < ids.length;) {
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          try {
+            turn.answers[i] = await request('/runs/' + id + '/chat/' + ids[i]);
+            misses = 0;
+          } catch (error) {
+            if (++misses > 5) throw error;
+            continue;
+          }
+          if (turn.answers[i].done) i++;
+          else if (!(await stillOpen(i, ids))) throw new Error('Colab stopped answering.');
+          chat.paint();
+        }
+      } catch (error) {
+        turn.answers = turn.answers.map((a) => a.done ? a : {...a, done: true, error: error.message});
+      } finally {
+        chat.busy = false;
+        chat.waiting = [];
+        chat.paint();
+      }
+    }
+    let checks = 0;
+    async function stillOpen() {
+      if (++checks % 15) return true;
+      return (await request('/runs/' + id)).chatOpen;
+    }
+
+    paint();
+    return {node, sync(current, open) {
+      node.hidden = current.status !== 'done' && !chat.turns.length;
+      closed.hidden = open;
+      form.hidden = !open && !chat.busy;
+      if (!open && current.status === 'done') {
+        closed.textContent = 'No Colab session is open. Get a run code and run the notebook again to chat.';
+      }
+    }};
+  }
+
+  // ---- datasets
+
+  function amount(d) {
+    if (d.kind === 'hub') return d.maxExamples ? 'first ' + number.format(d.maxExamples) : 'all rows';
+    return number.format(d.examples) + (d.examples === 1 ? ' example' : ' examples');
+  }
+
+  function datasets() {
+    const list = state.datasets.length ? el('ul', {class: 'lab-list'}, state.datasets.map((d) =>
+      el('li', {}, el('button', {type: 'button', class: 'lab-row lab-row-data', onclick: () => go({name: 'dataset', id: d.id, offset: 0})},
+        el('span', {}, el('strong', {text: d.name}), el('span', {class: 'muted',
+          text: d.kind === 'hub' ? 'Hugging Face: ' + d.hubId : {chat: 'Chats', text: 'Plain text', mixed: 'Chats and text'}[d.format] + ', ' + size(d.bytes)})),
+        el('span', {class: 'lab-count', text: amount(d)})))))
+      : el('p', {class: 'muted', style: 'margin:0', text: 'No datasets yet. Add one below.'});
+
+    const file = el('input', {type: 'file', accept: '.jsonl,.ndjson,.json,.csv,.txt,.md', required: true});
+    const fileNote = el('p', {class: 'lab-note', role: 'status'});
+    const fileButton = el('button', {type: 'submit', class: 'btn btn-ghost', text: 'Upload'});
+    const upload = el('form', {class: 'lab-form', onsubmit: (event) => {
+      event.preventDefault();
+      const picked = file.files[0];
+      if (!picked) return;
+      act(fileButton, async (tell) => {
+        if (picked.size > 25 * 1024 * 1024) throw new Error('The file is over 25 MB. Split it.');
+        tell('Uploading…');
+        const added = await request('/datasets/upload?' + new URLSearchParams({
+          name: picked.name.replace(/\.[^.]+$/, ''), file: picked.name,
+        }), {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: picked});
+        await load();
+        go({name: 'datasets'});
+        say('Added ' + number.format(added.dataset.examples) + ' examples.'
+          + (added.skipped ? ' Skipped ' + number.format(added.skipped) + ' rows without a question and answer.' : ''), 'success');
+      }, fileNote);
+    }}, field('File', file, 'JSONL, JSON or CSV with prompt and response columns, a messages list, or a text column. Or a plain .txt or .md file. Up to 25 MB.'),
+    fileNote, el('div', {}, fileButton));
+
+    const hubId = el('input', {type: 'text', placeholder: 'owner/name', spellcheck: 'false', autocapitalize: 'off', maxlength: 200});
+    const hubNote = el('p', {class: 'lab-note', role: 'status'});
+    const split = el('select');
+    const limit = numeric('', 1, 100000000);
+    limit.placeholder = 'All of it';
+    const splitFields = el('div', {class: 'lab-grid', hidden: true, style: 'margin-top:0'},
+      field('Part', split), field('Use at most', limit, 'Examples to read from the start.'));
+    const addHub = el('button', {type: 'submit', class: 'btn btn-ghost', text: 'Add dataset', hidden: true});
+    const find = el('button', {type: 'button', class: 'btn btn-ghost', text: 'Look up', onclick: lookUp});
+    let found = '';
+    function lookUp() {
+      return act(find, async () => {
+        const id = hubId.value.trim();
+        const result = await request('/hub?' + new URLSearchParams({type: 'dataset', id}));
+        found = id;
+        split.replaceChildren(...result.splits.map((s) => el('option', {value: JSON.stringify(s),
+          text: s.config === 'default' ? s.split : s.config + ', ' + s.split})));
+        splitFields.hidden = addHub.hidden = false;
+      }, hubNote);
+    }
+    hubId.addEventListener('input', () => { splitFields.hidden = addHub.hidden = true; });
+    const starters = [
+      ['HuggingFaceTB/smol-smoltalk', 'Everyday chats', 20000],
+      ['databricks/databricks-dolly-15k', 'Questions and answers', ''],
+      ['roneneldan/TinyStories', 'Children’s stories, for from scratch', ''],
+      ['HuggingFaceFW/fineweb-edu', 'Educational web pages, for from scratch', 200000],
+    ];
+    hubId.id = 'lab-hub';
+    const hub = el('form', {class: 'lab-form', onsubmit: (event) => {
+      event.preventDefault();
+      if (addHub.hidden) {
+        lookUp();
+        return;
+      }
+      act(addHub, async () => {
+        const part = JSON.parse(split.value);
+        await post('/datasets/hub', {hubId: found, hubConfig: part.config, hubSplit: part.split,
+          maxExamples: limit.value ? limit.valueAsNumber : null});
+        await load();
+        go({name: 'datasets'});
+        say('Dataset added. Colab reads it straight from Hugging Face.', 'success');
+      }, hubNote);
+    }},
+    el('div', {class: 'lab-field'}, el('label', {for: 'lab-hub', text: 'Dataset name'}),
+      el('div', {class: 'lab-inline'}, hubId, find),
+      el('div', {class: 'chip-row'}, el('span', {class: 'chip-row-label', text: 'Good ones to start with:'}),
+        starters.map(([id, title, most]) => el('button', {type: 'button', class: 'chip', title: id, text: title, onclick: () => {
+          hubId.value = id;
+          limit.value = most;
+          lookUp();
+        }})))),
+    splitFields, hubNote, el('div', {}, addHub));
+
+    const blank = el('input', {type: 'text', maxlength: 80, required: true, placeholder: 'How Luma talks'});
+    const blankNote = el('p', {class: 'lab-note', role: 'status'});
+    const blankButton = el('button', {type: 'submit', class: 'btn btn-ghost', text: 'Start writing'});
+    const write = el('form', {class: 'lab-form', onsubmit: (event) => {
+      event.preventDefault();
+      act(blankButton, async () => {
+        const made = await post('/datasets/new', {name: blank.value});
+        await load();
+        go({name: 'dataset', id: made.dataset.id, offset: 0});
+      }, blankNote);
+    }}, field('Dataset name', blank, 'A few dozen good examples are enough to change a model’s style and what it calls itself.'),
+    blankNote, el('div', {}, blankButton));
+
+    return [el('div', {class: 'card'}, el('h3', {style: 'margin-bottom:14px', text: 'Your datasets'}), list),
+      el('div', {class: 'card'}, el('h3', {style: 'margin-bottom:14px', text: 'Use one from Hugging Face'}), hub),
+      el('div', {class: 'card'}, el('h3', {style: 'margin-bottom:14px', text: 'Upload a file'}), upload),
+      el('div', {class: 'card'}, el('h3', {style: 'margin-bottom:14px', text: 'Write your own'}), write)];
+  }
+
+  function datasetPage() {
+    const d = state.datasets.find((item) => item.id === page.id);
+    if (!d) return datasets();
+    const remove = el('button', {type: 'button', class: 'btn btn-danger btn-sm', text: 'Delete', onclick: () => {
+      if (!confirm('Delete the dataset "' + d.name + '"? This cannot be undone.')) return;
+      act(remove, async () => {
+        await post('/datasets/' + d.id + '/delete');
+        await load();
+        go({name: 'datasets'});
+      });
+    }});
+    const count = el('p', {class: 'muted', text: amount(d)});
+    const top = [
+      el('div', {}, el('button', {type: 'button', class: 'lab-link', text: 'Back to all datasets', onclick: () => go({name: 'datasets'})})),
+      el('div', {class: 'card'}, el('div', {class: 'lab-bar', style: 'margin-bottom:4px'}, el('h3', {text: d.name}), remove), count,
+        d.kind === 'hub' ? el('p', {style: 'margin:0'}, el('a', {class: 'lab-link', target: '_blank', rel: 'noopener noreferrer',
+          href: 'https://huggingface.co/datasets/' + d.hubId, text: 'Open ' + d.hubId + ' on Hugging Face'})) : null),
+    ];
+    if (d.kind === 'hub') return top;
+
+    const question = el('textarea', {rows: 2, maxlength: 20000});
+    const answer = el('textarea', {rows: 4, maxlength: 60000});
+    const note = el('p', {class: 'lab-note', role: 'status'});
+    const add = el('button', {type: 'submit', class: 'btn btn-primary', text: 'Add example'});
+    const form = el('form', {class: 'lab-form', onsubmit: (event) => {
+      event.preventDefault();
+      act(add, async () => {
+        await post('/datasets/' + d.id + '/add', {example: {prompt: question.value, response: answer.value}});
+        question.value = answer.value = '';
+        question.focus();
+        await load();
+        await show(Math.floor(Math.max(0, d.examples) / 20) * 20);
+      }, note);
+    }}, field('Someone asks', question), field('Your model answers', answer), note, el('div', {}, add));
+    const rows = el('div');
+    const pager = el('div', {class: 'lab-bar', style: 'margin:14px 0 0'});
+
+    async function show(offset) {
+      const data = await request('/datasets/' + d.id + '?offset=' + offset);
+      if (!data.examples.length && offset > 0) return show(Math.max(0, offset - 20));
+      page.offset = offset;
+      d.examples = data.dataset.examples;
+      count.textContent = amount(d);
+      rows.replaceChildren(...(data.examples.length ? data.examples.map((example, i) => {
+        const index = offset + i;
+        const turns = example.messages
+          ? example.messages.map((m) => [{system: 'Instructions', user: 'Question', assistant: 'Answer'}[m.role], m.content])
+          : [['Text', example.text]];
+        const drop = el('button', {type: 'button', class: 'btn btn-ghost btn-sm', text: 'Remove',
+          'aria-label': 'Remove example ' + (index + 1), onclick: () => act(drop, async () => {
+            await post('/datasets/' + d.id + '/remove', {index});
+            await show(offset);
+          })});
+        return el('div', {class: 'lab-example'}, el('div', {}, turns.map(([who, text]) => el('p', {class: 'lab-turn'},
+          el('b', {text: who + ': '}), text.length > 1200 ? text.slice(0, 1200) + '…' : text))), drop);
+      }) : [el('p', {class: 'muted', style: 'margin:0', text: 'Nothing here yet. Add your first example above.'})]));
+      pager.replaceChildren(...(d.examples > 20 ? [
+        el('span', {class: 'lab-count', text: number.format(offset + 1) + ' to ' + number.format(offset + data.examples.length) + ' of ' + number.format(d.examples)}),
+        el('div', {class: 'lab-actions'},
+          el('button', {type: 'button', class: 'btn btn-ghost btn-sm', text: 'Previous', disabled: offset === 0,
+            onclick: (e) => act(e.currentTarget, () => show(offset - 20))}),
+          el('button', {type: 'button', class: 'btn btn-ghost btn-sm', text: 'Next', disabled: offset + 20 >= d.examples,
+            onclick: (e) => act(e.currentTarget, () => show(offset + 20))})),
+      ] : []));
+    }
+    show(page.offset || 0).catch((e) => say(e.message, 'error'));
+    return [...top, el('div', {class: 'card'}, el('h3', {style: 'margin-bottom:14px', text: 'Add an example'}), form),
+      el('div', {class: 'card'}, el('h3', {text: 'Examples'}), rows, pager)];
+  }
+
+  // ---- keeping up to date
+
+  async function load() {
+    state = await request('');
+  }
+  async function start() {
+    if (loading) return;
+    loading = true;
+    try {
+      if (!state) say('Loading…');
+      const first = !state;
+      await load();
+      say('');
+      if (first || page.name === 'models') draw();
+    } catch (error) {
+      say(error.message, 'error');
+    } finally {
+      loading = false;
+    }
+  }
+  switches.forEach((b) => b.addEventListener('click', () => {
+    if (state) go({name: b.dataset.labView});
+  }));
+  document.querySelector('#project-luma [data-tab="ailab"]').addEventListener('click', start);
+  let ticks = 0;
+  setInterval(() => {
+    if (!state || document.hidden || !panel.classList.contains('active')) return;
+    ticks++;
+    if (page.name === 'run') {
+      refreshers.forEach((refresh) => refresh().catch(() => {}));
+    } else if (page.name === 'models' && ticks % 3 === 0 && !view.contains(document.activeElement)) {
+      load().then(draw).catch(() => {});
+    }
+  }, 5000);
+  const startIfShown = () => { if (panel.classList.contains('active')) start(); };
+  window.addEventListener('hashchange', startIfShown);
+  startIfShown();
+})();
+''';
+}
