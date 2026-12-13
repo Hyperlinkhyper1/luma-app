@@ -16,6 +16,7 @@ import 'ui/home_page.dart';
 import 'ui/launcher_kit.dart';
 import 'ui/servers_tab.dart';
 import 'ui/settings_tab.dart';
+import 'ui/skins_page.dart';
 
 /// Root of the Minecraft Launcher plugin, laid out like the Modrinth app: an
 /// icon rail (pages, then the instances played last, then New instance and
@@ -140,6 +141,7 @@ class _MinecraftLauncherPageState extends State<MinecraftLauncherPage> {
 String _sectionLabel(L t, LauncherSection section) => switch (section) {
   LauncherSection.home => t.mcLauncherHome,
   LauncherSection.discover => t.mcLauncherDiscover,
+  LauncherSection.skins => t.mcSkinTitle,
   LauncherSection.accounts => t.minecraftLauncherTabAccounts,
   LauncherSection.servers => t.minecraftLauncherTabServers,
   LauncherSection.settings => t.minecraftLauncherTabSettings,
@@ -237,6 +239,7 @@ class _SectionHostState extends State<_SectionHost> {
         instance: null,
         repository: MinecraftLauncherScope.of(context),
       ),
+      LauncherSection.skins => const SkinsPage(),
       LauncherSection.accounts => const AccountsTab(),
       LauncherSection.servers => const ServersTab(),
       LauncherSection.settings => const SettingsTab(),
@@ -309,6 +312,7 @@ class _LauncherRail extends StatelessWidget {
               const SizedBox(height: 12),
               sectionButton(LauncherSection.home, Icons.play_arrow_outlined),
               sectionButton(LauncherSection.discover, Icons.explore_outlined),
+              sectionButton(LauncherSection.skins, Icons.checkroom_rounded),
               sectionButton(
                 LauncherSection.accounts,
                 Icons.person_outline_rounded,

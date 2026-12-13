@@ -15,11 +15,13 @@ const _sortOptions = [
   ProductSort.relevance,
   ProductSort.priceAsc,
   ProductSort.priceDesc,
+  ProductSort.unitPriceAsc,
+  ProductSort.unitPriceDesc,
 ];
 
 /// Search Jumbo/Albert Heijn/Lidl/Hoogvliet products (via the
-/// supermarket-db API), filter by store, sort by price, and add results
-/// straight onto [listId].
+/// supermarket-db API), filter by store, sort by price or price per
+/// kg/L, and add results straight onto [listId].
 class ProductSearchPage extends StatefulWidget {
   const ProductSearchPage({
     super.key,
@@ -44,6 +46,7 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
   // Empty means "all stores" — no market filter is applied.
   final Set<String> _selectedMarkets = {};
   int _sortIndex = 0;
+  bool _started = false;
   bool _loading = false;
   bool _loadingMore = false;
   bool _hasMore = true;
@@ -58,9 +61,16 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
     _runSearch();
     _fetchCategories();
-    _scrollController.addListener(_onScroll);
   }
 
   @override
@@ -308,17 +318,22 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
                 style: TextStyle(color: luma.textMuted, fontSize: 12),
               ),
               const SizedBox(width: 10),
-              LumaSegmentedTabs(
-                tabs: [
-                  t.marketplaceSortRelevance,
-                  t.groceriesSortPriceAsc,
-                  t.groceriesSortPriceDesc,
-                ],
-                selectedIndex: _sortIndex,
-                onSelect: (i) {
-                  setState(() => _sortIndex = i);
-                  _runSearch();
-                },
+              Expanded(
+                child: LumaSegmentedTabs(
+                  scrollable: true,
+                  tabs: [
+                    t.marketplaceSortRelevance,
+                    t.groceriesSortPriceAsc,
+                    t.groceriesSortPriceDesc,
+                    t.groceriesSortUnitPriceAsc,
+                    t.groceriesSortUnitPriceDesc,
+                  ],
+                  selectedIndex: _sortIndex,
+                  onSelect: (i) {
+                    setState(() => _sortIndex = i);
+                    _runSearch();
+                  },
+                ),
               ),
             ],
           ),
@@ -432,9 +447,9 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
               // single fixed aspect ratio either overflows on narrow phone
               // columns or leaves a dead gap on wide desktop ones. Solve
               // for the ratio that keeps a small, constant margin instead
-              // — 90 is the card's real (measured, not just computed)
+              // — 92 is the card's real (measured, not just computed)
               // fixed overhead below the image.
-              final aspect = (columnWidth / (columnWidth + 90)).clamp(
+              final aspect = (columnWidth / (columnWidth + 92)).clamp(
                 0.45,
                 0.82,
               );
@@ -1050,12 +1065,25 @@ class _ProductCardState extends State<_ProductCard> {
     return t.groceriesSale;
   }
 
+  /// "€1.59/L · 6 x 330 ml". The price per kg/L comes first so it's the pack
+  /// size that gets cut off on a narrow card.
+  String _sizeLine(RemoteProduct product) {
+    final quantity = product.quantity?.trim() ?? '';
+    return [
+      if (product.unitPrice != null)
+        '€${product.unitPrice!.toStringAsFixed(2)}'
+            '/${product.unitPriceUnit == 'l' ? 'L' : 'kg'}',
+      if (quantity.isNotEmpty) quantity,
+    ].join(' · ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
     final product = widget.product;
     final marketColor = colorForMarket(product.market.slug, luma);
+    final sizeLine = _sizeLine(product);
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -1223,11 +1251,10 @@ class _ProductCardState extends State<_ProductCard> {
                           ],
                         ],
                       ),
-                      if (product.quantity != null &&
-                          product.quantity!.isNotEmpty) ...[
+                      if (sizeLine.isNotEmpty) ...[
                         const SizedBox(height: 1),
                         Text(
-                          product.quantity!,
+                          sizeLine,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(color: luma.textMuted, fontSize: 10),

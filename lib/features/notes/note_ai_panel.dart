@@ -7,6 +7,7 @@ import '../../l10n/current_l.dart';
 import '../../theme/luma_theme.dart';
 import 'note_ai.dart';
 import 'note_document.dart';
+import 'note_lines_view.dart';
 import 'note_markdown.dart';
 
 /// One message in the editor's AI panel. A user message shows [display] and
@@ -742,12 +743,6 @@ class _PreviewBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    final children = <Widget>[];
-    final counters = <int, int>{};
-    for (final line in lines) {
-      if (line.list != 'ordered') counters.clear();
-      children.add(_line(luma, line, counters));
-    }
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -755,152 +750,7 @@ class _PreviewBox extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: luma.border),
       ),
-      child: SelectionArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
-        ),
-      ),
-    );
-  }
-
-  Widget _line(LumaPalette luma, NoteLine line, Map<int, int> counters) {
-    final embed = line.embed;
-    if (embed != null) {
-      final table = embed.type == NoteEmbed.tableType
-          ? NoteTable.tryParse(embed.data)
-          : null;
-      if (table == null) return const SizedBox.shrink();
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Table(
-            defaultColumnWidth: const IntrinsicColumnWidth(),
-            border: TableBorder.all(color: luma.border),
-            children: [
-              for (var r = 0; r < table.rows.length; r++)
-                TableRow(
-                  decoration: table.header && r == 0
-                      ? BoxDecoration(color: luma.surfaceHover)
-                      : null,
-                  children: [
-                    for (final cell in table.rows[r])
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 3,
-                        ),
-                        child: Text(
-                          cell,
-                          style: TextStyle(
-                            color: luma.textPrimary,
-                            fontSize: 12,
-                            fontWeight: table.header && r == 0
-                                ? FontWeight.w600
-                                : FontWeight.normal,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-            ],
-          ),
-        ),
-      );
-    }
-    final size = switch (line.header) {
-      1 => 18.0,
-      2 => 16.0,
-      3 => 14.5,
-      _ => 13.0,
-    };
-    final base = TextStyle(
-      color: luma.textPrimary,
-      fontSize: size,
-      height: 1.35,
-      fontWeight: line.header > 0 ? FontWeight.w700 : FontWeight.normal,
-      fontFamily: line.isCode ? 'monospace' : null,
-    );
-    final text = Text.rich(
-      TextSpan(
-        style: base,
-        children: [
-          for (final span in line.spans)
-            TextSpan(
-              text: span.text,
-              style: TextStyle(
-                fontWeight: span.attributes['bold'] == true
-                    ? FontWeight.w700
-                    : null,
-                fontStyle: span.attributes['italic'] == true
-                    ? FontStyle.italic
-                    : null,
-                decoration: span.attributes['strike'] == true
-                    ? TextDecoration.lineThrough
-                    : span.attributes['link'] != null
-                    ? TextDecoration.underline
-                    : null,
-                color: span.attributes['link'] != null ? luma.accent : null,
-                fontFamily: span.attributes['code'] == true
-                    ? 'monospace'
-                    : null,
-                backgroundColor: span.attributes['code'] == true
-                    ? luma.surfaceHover
-                    : null,
-              ),
-            ),
-        ],
-      ),
-    );
-    Widget? marker;
-    if (line.list == 'ordered') {
-      counters.removeWhere((k, _) => k > line.indent);
-      final n = (counters[line.indent] ?? 0) + 1;
-      counters[line.indent] = n;
-      marker = Text('$n.', style: base);
-    } else if (line.list == 'bullet') {
-      marker = Text('•', style: base);
-    } else if (line.isChecklist) {
-      marker = Icon(
-        line.isChecked
-            ? Icons.check_box_rounded
-            : Icons.check_box_outline_blank_rounded,
-        size: 15,
-        color: line.isChecked ? luma.accent : luma.textMuted,
-      );
-    }
-    Widget row = marker == null
-        ? text
-        : Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(width: 20, child: marker),
-              Expanded(child: text),
-            ],
-          );
-    if (line.isQuote) {
-      row = Container(
-        padding: const EdgeInsets.only(left: 8),
-        decoration: BoxDecoration(
-          border: Border(left: BorderSide(color: luma.border, width: 3)),
-        ),
-        child: row,
-      );
-    } else if (line.isCode) {
-      row = Container(
-        color: luma.surfaceHover,
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        child: row,
-      );
-    }
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 14.0 * line.indent,
-        top: line.header > 0 ? 6 : 1,
-        bottom: line.header > 0 ? 3 : 1,
-      ),
-      child: row,
+      child: SelectionArea(child: NoteLinesView(lines: lines)),
     );
   }
 }

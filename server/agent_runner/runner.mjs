@@ -400,14 +400,17 @@ async function runJob(job) {
 
     const tty = h.id === 'freebuff';
     let terminal;
-    let modelName;
+    let picked;
     if (tty) {
       if (job.model) {
         const models = status.harnesses.get(h.id)?.freebuff?.models ?? {};
         if (!Object.hasOwn(models, job.model)) throw new Error('Freebuff no longer lists this model for the runner account. Refresh the model picker.');
-        modelName = models[job.model].name;
+        picked = { ...models[job.model], effort: job.effort };
       }
-      const configured = await runAs(h, process.execPath, [FREEBUFF_HELPER, 'select', job.model], { timeoutMs: 10000 });
+      if (job.effort && !picked?.efforts.some((e) => e.value === job.effort)) {
+        throw new Error(`Freebuff does not offer ${job.effort} reasoning for ${picked?.name ?? 'its default model'}.`);
+      }
+      const configured = await runAs(h, process.execPath, [FREEBUFF_HELPER, 'select', picked?.key ?? '', job.effort], { timeoutMs: 10000 });
       if (configured.code !== 0) throw new Error('Could not set the Freebuff CLI model preference.');
       const { default: { Terminal } } = await import('@xterm/headless');
       terminal = new Terminal({ cols: 160, rows: 50, scrollback: 0, allowProposedApi: true });
@@ -447,7 +450,7 @@ async function runJob(job) {
 
     const ticker = setInterval(() => state('working'), 5000);
     let settle = null;
-    if (tty) settle = driveFreebuff(h, child, terminal, dir, modelName, () => lastOutputAt, run);
+    if (tty) settle = driveFreebuff(h, child, terminal, dir, picked, () => lastOutputAt, run);
     const exit = await exited;
     clearInterval(ticker);
     if (settle) settle.cancel();
@@ -512,7 +515,7 @@ async function runJob(job) {
 
 /** Use the rendered footer to confirm the CLI's actual choice before typing.
  * A saved row can be unavailable or replaced by the Freebuff default. */
-function driveFreebuff(h, child, terminal, dir, modelName, lastOutputAt, run) {
+function driveFreebuff(h, child, terminal, dir, picked, lastOutputAt, run) {
   let cancelled = false;
   const interrupted = () => cancelled || run.stopped;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -521,11 +524,12 @@ function driveFreebuff(h, child, terminal, dir, modelName, lastOutputAt, run) {
   ).join('\n');
   (async () => {
     const readyBy = Date.now() + 90000;
-    while (!interrupted() && Date.now() < readyBy && !freebuffReady(screen(), modelName)) await sleep(500);
+    const ready = () => freebuffReady(screen(), picked?.name, picked?.effort);
+    while (!interrupted() && Date.now() < readyBy && !ready()) await sleep(500);
     if (interrupted()) return;
-    if (!freebuffReady(screen(), modelName)) {
-      run.ttyError = modelName
-        ? `Freebuff did not open ${modelName}. Check the account's model access and first-run prompts.`
+    if (!ready()) {
+      run.ttyError = picked
+        ? `Freebuff did not open ${picked.name}${picked.effort ? ` at ${picked.effort} reasoning` : ''}. Check the account's model access and first-run prompts.`
         : 'Freebuff did not open its chat. Check sign-in and first-run prompts.';
       await killAll(h);
       return;

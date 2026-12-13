@@ -3689,6 +3689,12 @@ abstract class L {
   /// **'Assistant'**
   String get assistantSwitchAssistant;
 
+  /// No description provided for @assistantSwitchCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get assistantSwitchCode;
+
   /// No description provided for @assistantWorkInProgressTitle.
   ///
   /// In en, this message translates to:
@@ -25350,6 +25356,30 @@ abstract class L {
   /// **'A responsive coffee landing page with working interactions.'**
   String get aiTestWebsiteLandingBlurb;
 
+  /// No description provided for @aiTestWebsite3dTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'3D Showcase Website'**
+  String get aiTestWebsite3dTitle;
+
+  /// No description provided for @aiTestWebsite3dBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'A scroll-driven website for a space elevator, from the sea floor to orbit, packed with animation and real-time 3D.'**
+  String get aiTestWebsite3dBlurb;
+
+  /// No description provided for @aiTestWebsiteLumaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'luma Website'**
+  String get aiTestWebsiteLumaTitle;
+
+  /// No description provided for @aiTestWebsiteLumaBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'A website for luma itself: one big ad on the first screen, then everything you need to know.'**
+  String get aiTestWebsiteLumaBlurb;
+
   /// No description provided for @aiTestServerRackBlurb.
   ///
   /// In en, this message translates to:
@@ -33795,6 +33825,18 @@ abstract class L {
   /// **'Price ↓'**
   String get groceriesSortPriceDesc;
 
+  /// No description provided for @groceriesSortUnitPriceAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Price per kg/L ↑'**
+  String get groceriesSortUnitPriceAsc;
+
+  /// No description provided for @groceriesSortUnitPriceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Price per kg/L ↓'**
+  String get groceriesSortUnitPriceDesc;
+
   /// No description provided for @groceriesAddedToList.
   ///
   /// In en, this message translates to:
@@ -36304,7 +36346,7 @@ abstract class L {
   /// No description provided for @mcLauncherDeleteInstanceBody.
   ///
   /// In en, this message translates to:
-  /// **'This removes the instance from your library. World saves and other files stay on disk unless you delete them manually from the instance folder.'**
+  /// **'This removes the instance from your library. Its worlds and other files stay on disk unless you tick the box below.'**
   String get mcLauncherDeleteInstanceBody;
 
   /// No description provided for @mcLauncherAddAccountFirst.
@@ -55461,6 +55503,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Notes'**
   String get syncCollectionNotes;
+
+  /// No description provided for @syncCollectionNotebooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebooks'**
+  String get syncCollectionNotebooks;
 
   /// No description provided for @syncCollectionFinance.
   ///
@@ -75641,6 +75689,474 @@ abstract class L {
   /// **'Turn into a checklist'**
   String get notesAiActionChecklist;
 
+  /// No description provided for @notebookNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New notebook'**
+  String get notebookNew;
+
+  /// No description provided for @notebookNewTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect sources and ask questions about them'**
+  String get notebookNewTooltip;
+
+  /// No description provided for @notebookShelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebooks'**
+  String get notebookShelf;
+
+  /// No description provided for @notebookCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 notebook} other{{count} notebooks}}'**
+  String notebookCount(int count);
+
+  /// No description provided for @notebookUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled notebook'**
+  String get notebookUntitled;
+
+  /// No description provided for @notebookSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources'**
+  String get notebookSources;
+
+  /// No description provided for @notebookChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get notebookChat;
+
+  /// No description provided for @notebookStudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio'**
+  String get notebookStudio;
+
+  /// No description provided for @notebookSourceCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No sources} =1{1 source} other{{count} sources}}'**
+  String notebookSourceCount(int count);
+
+  /// No description provided for @notebookAddSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Add sources'**
+  String get notebookAddSources;
+
+  /// No description provided for @notebookAddSourcesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers come only from what you add here. Files are read on this device, and only their text is kept.'**
+  String get notebookAddSourcesHint;
+
+  /// No description provided for @notebookUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload files'**
+  String get notebookUpload;
+
+  /// No description provided for @notebookUploadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF, Word, PowerPoint, Excel, HTML or text'**
+  String get notebookUploadHint;
+
+  /// No description provided for @notebookFilesPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading files needs Orbit or Nova'**
+  String get notebookFilesPlan;
+
+  /// No description provided for @notebookFromNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'My notes'**
+  String get notebookFromNotes;
+
+  /// No description provided for @notebookFromNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays up to date when you edit the note'**
+  String get notebookFromNotesHint;
+
+  /// No description provided for @notebookWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get notebookWebsite;
+
+  /// No description provided for @notebookWebsiteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The text of a public page'**
+  String get notebookWebsiteHint;
+
+  /// No description provided for @notebookWebsiteAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Page address'**
+  String get notebookWebsiteAddress;
+
+  /// No description provided for @notebookPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Pasted text'**
+  String get notebookPaste;
+
+  /// No description provided for @notebookPasteChoiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything you can copy'**
+  String get notebookPasteChoiceHint;
+
+  /// No description provided for @notebookPasteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste or type the text here'**
+  String get notebookPasteHint;
+
+  /// No description provided for @notebookNoNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no other notes with text to add.'**
+  String get notebookNoNotes;
+
+  /// No description provided for @notebookReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading…'**
+  String get notebookReading;
+
+  /// No description provided for @notebookDropTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop files to add them as sources'**
+  String get notebookDropTitle;
+
+  /// No description provided for @notebookProblemUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This type of file can’t be read.'**
+  String get notebookProblemUnsupported;
+
+  /// No description provided for @notebookProblemTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This is too large to read.'**
+  String get notebookProblemTooLarge;
+
+  /// No description provided for @notebookProblemEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no readable text in it. A scanned PDF holds only pictures.'**
+  String get notebookProblemEmpty;
+
+  /// No description provided for @notebookProblemUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'This file couldn’t be opened. It may be damaged or protected.'**
+  String get notebookProblemUnreadable;
+
+  /// No description provided for @notebookProblemBadAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the full address of a web page.'**
+  String get notebookProblemBadAddress;
+
+  /// No description provided for @notebookProblemUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'This page couldn’t be read. It may need a sign-in or block apps. You can copy its text and paste it instead.'**
+  String get notebookProblemUnreachable;
+
+  /// No description provided for @notebookSourceLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'A notebook holds at most {count} sources.'**
+  String notebookSourceLimit(int count);
+
+  /// No description provided for @notebookSourceCut.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is very long. Only the first part was kept.'**
+  String notebookSourceCut(String name);
+
+  /// No description provided for @notebookStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a source to start'**
+  String get notebookStart;
+
+  /// No description provided for @notebookSourcesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add documents, your own notes, web pages or text. The notebook answers questions from them.'**
+  String get notebookSourcesEmpty;
+
+  /// No description provided for @notebookOpenPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open page'**
+  String get notebookOpenPage;
+
+  /// No description provided for @notebookSourceGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This source is no longer in the notebook.'**
+  String get notebookSourceGone;
+
+  /// No description provided for @notebookCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon and colour'**
+  String get notebookCover;
+
+  /// No description provided for @notebookDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete notebook'**
+  String get notebookDelete;
+
+  /// No description provided for @notebookDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” will be deleted with its sources, chat and everything the studio made. This can’t be undone.'**
+  String notebookDeleteConfirm(String title);
+
+  /// No description provided for @notebookAiOff.
+  ///
+  /// In en, this message translates to:
+  /// **'AI is turned off in Settings, so this notebook can’t answer questions.'**
+  String get notebookAiOff;
+
+  /// No description provided for @notebookOverviewCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create overview'**
+  String get notebookOverviewCreate;
+
+  /// No description provided for @notebookOverviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A short summary, a title and questions to start with'**
+  String get notebookOverviewHint;
+
+  /// No description provided for @notebookOverviewAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew overview'**
+  String get notebookOverviewAgain;
+
+  /// No description provided for @notebookStarterMain.
+  ///
+  /// In en, this message translates to:
+  /// **'What are the main points?'**
+  String get notebookStarterMain;
+
+  /// No description provided for @notebookStarterSimple.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain the hardest part in simple words'**
+  String get notebookStarterSimple;
+
+  /// No description provided for @notebookStarterTest.
+  ///
+  /// In en, this message translates to:
+  /// **'What should I remember for a test?'**
+  String get notebookStarterTest;
+
+  /// No description provided for @notebookAskHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask something about your sources…'**
+  String get notebookAskHint;
+
+  /// No description provided for @notebookAskNoSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick at least one source first'**
+  String get notebookAskNoSources;
+
+  /// No description provided for @notebookThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your sources…'**
+  String get notebookThinking;
+
+  /// No description provided for @notebookUnanswered.
+  ///
+  /// In en, this message translates to:
+  /// **'This question has no answer yet.'**
+  String get notebookUnanswered;
+
+  /// No description provided for @notebookEmptyReply.
+  ///
+  /// In en, this message translates to:
+  /// **'The model sent nothing usable. Try again.'**
+  String get notebookEmptyReply;
+
+  /// No description provided for @notebookClearChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear chat'**
+  String get notebookClearChat;
+
+  /// No description provided for @notebookPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sources are too long to read at once. This answer uses the parts that match the question best.'**
+  String get notebookPartial;
+
+  /// No description provided for @notebookPartialOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sources are too long to read at once. This was made from parts spread across all of them.'**
+  String get notebookPartialOutput;
+
+  /// No description provided for @notebookSaveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as note'**
+  String get notebookSaveNote;
+
+  /// No description provided for @notebookSavedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to your notes'**
+  String get notebookSavedNote;
+
+  /// No description provided for @notebookStudyGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Study guide'**
+  String get notebookStudyGuide;
+
+  /// No description provided for @notebookBriefing.
+  ///
+  /// In en, this message translates to:
+  /// **'Briefing'**
+  String get notebookBriefing;
+
+  /// No description provided for @notebookFlashcards.
+  ///
+  /// In en, this message translates to:
+  /// **'Flashcards'**
+  String get notebookFlashcards;
+
+  /// No description provided for @notebookQuiz.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz'**
+  String get notebookQuiz;
+
+  /// No description provided for @notebookMindMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Mind map'**
+  String get notebookMindMap;
+
+  /// No description provided for @notebookFaq.
+  ///
+  /// In en, this message translates to:
+  /// **'FAQ'**
+  String get notebookFaq;
+
+  /// No description provided for @notebookTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get notebookTimeline;
+
+  /// No description provided for @notebookKeyTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Key terms'**
+  String get notebookKeyTerms;
+
+  /// No description provided for @notebookStudioEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick something above. It is made from the sources you ticked and kept here.'**
+  String get notebookStudioEmpty;
+
+  /// No description provided for @notebookMaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Making {name}…'**
+  String notebookMaking(String name);
+
+  /// No description provided for @notebookExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Show full width'**
+  String get notebookExpand;
+
+  /// No description provided for @notebookShrink.
+  ///
+  /// In en, this message translates to:
+  /// **'Show beside the chat'**
+  String get notebookShrink;
+
+  /// No description provided for @notebookCardFront.
+  ///
+  /// In en, this message translates to:
+  /// **'Front'**
+  String get notebookCardFront;
+
+  /// No description provided for @notebookCardBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get notebookCardBack;
+
+  /// No description provided for @notebookFlipHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click the card to turn it'**
+  String get notebookFlipHint;
+
+  /// No description provided for @notebookPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'{index} of {total}'**
+  String notebookPosition(int index, int total);
+
+  /// No description provided for @notebookShuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle'**
+  String get notebookShuffle;
+
+  /// No description provided for @notebookQuizRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get notebookQuizRight;
+
+  /// No description provided for @notebookQuizWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Not quite'**
+  String get notebookQuizWrong;
+
+  /// No description provided for @notebookQuizFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'See result'**
+  String get notebookQuizFinish;
+
+  /// No description provided for @notebookQuizScore.
+  ///
+  /// In en, this message translates to:
+  /// **'{score} of {total} right'**
+  String notebookQuizScore(int score, int total);
+
   /// Shown bottom-right when the pointer moved while holding a rail icon to reorder it
   ///
   /// In en, this message translates to:
@@ -79800,6 +80316,780 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Fit to window'**
   String get videoMakerZoomFit;
+
+  /// No description provided for @mcActivityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get mcActivityTitle;
+
+  /// No description provided for @mcActivityTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total playtime'**
+  String get mcActivityTotal;
+
+  /// No description provided for @mcActivityLast7.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get mcActivityLast7;
+
+  /// No description provided for @mcActivityLast30.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get mcActivityLast30;
+
+  /// No description provided for @mcActivityStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Streak'**
+  String get mcActivityStreak;
+
+  /// No description provided for @mcActivityDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String mcActivityDays(int count);
+
+  /// No description provided for @mcActivityLongest.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest session'**
+  String get mcActivityLongest;
+
+  /// No description provided for @mcActivityAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average session'**
+  String get mcActivityAverage;
+
+  /// No description provided for @mcActivityByInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the time went'**
+  String get mcActivityByInstance;
+
+  /// No description provided for @mcActivityRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent sessions'**
+  String get mcActivityRecent;
+
+  /// No description provided for @mcActivityEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions yet'**
+  String get mcActivityEmpty;
+
+  /// No description provided for @mcActivityEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Play an instance and your time shows up here.'**
+  String get mcActivityEmptyHint;
+
+  /// No description provided for @mcContentFromFile.
+  ///
+  /// In en, this message translates to:
+  /// **'From file'**
+  String get mcContentFromFile;
+
+  /// No description provided for @mcContentEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse Modrinth and CurseForge, or drop .jar and .zip files here.'**
+  String get mcContentEmptyHint;
+
+  /// No description provided for @mcContentSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Search 1 item} other{Search {count} items}}'**
+  String mcContentSearch(int count);
+
+  /// No description provided for @mcContentNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches your search'**
+  String get mcContentNoMatch;
+
+  /// No description provided for @mcContentFilesAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file added.} other{{count} files added.}}'**
+  String mcContentFilesAdded(int count);
+
+  /// No description provided for @mcContentFilesRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a mod, resource pack or shader: {names}'**
+  String mcContentFilesRejected(String names);
+
+  /// No description provided for @mcContentEnableShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn all on ({count})'**
+  String mcContentEnableShown(int count);
+
+  /// No description provided for @mcContentDisableShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn all off ({count})'**
+  String mcContentDisableShown(int count);
+
+  /// No description provided for @mcContentRescan.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for new files'**
+  String get mcContentRescan;
+
+  /// No description provided for @mcCrashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} crashed'**
+  String mcCrashTitle(String name);
+
+  /// No description provided for @mcCrashExitCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit code {code}'**
+  String mcCrashExitCode(String code);
+
+  /// No description provided for @mcCrashViewLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'View log'**
+  String get mcCrashViewLogs;
+
+  /// No description provided for @mcCrashOpenReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Open crash report'**
+  String get mcCrashOpenReport;
+
+  /// No description provided for @mcCrashGiveMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Raise memory to {mb} MB'**
+  String mcCrashGiveMemory(int mb);
+
+  /// No description provided for @mcCrashClearJvmArgs.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear JVM arguments'**
+  String get mcCrashClearJvmArgs;
+
+  /// No description provided for @mcCrashMemoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The game ran out of memory'**
+  String get mcCrashMemoryTitle;
+
+  /// No description provided for @mcCrashMemoryAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Give this instance more memory, or close other programs first. Large modpacks often need 6 to 8 GB.'**
+  String get mcCrashMemoryAdvice;
+
+  /// No description provided for @mcCrashJavaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong Java version'**
+  String get mcCrashJavaTitle;
+
+  /// No description provided for @mcCrashJavaAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'A mod or the game needs another Java version. Clear the Java override in this instance’s settings so luma picks the right one, and check that your mods are made for this Minecraft version.'**
+  String get mcCrashJavaAdvice;
+
+  /// No description provided for @mcCrashJvmArgsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Java refused its start options'**
+  String get mcCrashJvmArgsTitle;
+
+  /// No description provided for @mcCrashJvmArgsAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'One of the JVM arguments or the memory range is not valid for this Java version. Clear or correct them in this instance’s settings.'**
+  String get mcCrashJvmArgsAdvice;
+
+  /// No description provided for @mcCrashMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A required mod is missing'**
+  String get mcCrashMissingTitle;
+
+  /// No description provided for @mcCrashMissingAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Another mod needs the ones below. Add them from the Content tab, or turn off the mod that asks for them.'**
+  String get mcCrashMissingAdvice;
+
+  /// No description provided for @mcCrashIncompatibleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Some mods don’t go together'**
+  String get mcCrashIncompatibleTitle;
+
+  /// No description provided for @mcCrashIncompatibleAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the mods below, or turn one of them off in the Content tab.'**
+  String get mcCrashIncompatibleAdvice;
+
+  /// No description provided for @mcCrashDuplicateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The same mod is in there twice'**
+  String get mcCrashDuplicateTitle;
+
+  /// No description provided for @mcCrashDuplicateAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the older copy in the Content tab.'**
+  String get mcCrashDuplicateAdvice;
+
+  /// No description provided for @mcCrashModTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A mod failed'**
+  String get mcCrashModTitle;
+
+  /// No description provided for @mcCrashModAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates in the Content tab, or turn the mod off and try again.'**
+  String get mcCrashModAdvice;
+
+  /// No description provided for @mcCrashGraphicsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The graphics driver gave up'**
+  String get mcCrashGraphicsTitle;
+
+  /// No description provided for @mcCrashGraphicsAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the driver from NVIDIA, AMD or Intel, restart the PC and try again without shaders.'**
+  String get mcCrashGraphicsAdvice;
+
+  /// No description provided for @mcCrashCorruptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A file is damaged'**
+  String get mcCrashCorruptTitle;
+
+  /// No description provided for @mcCrashCorruptAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the mod named below and add it again. If it is a game file, delete the game files in the launcher’s settings so they download fresh.'**
+  String get mcCrashCorruptAdvice;
+
+  /// No description provided for @mcCrashDiskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The disk is full'**
+  String get mcCrashDiskTitle;
+
+  /// No description provided for @mcCrashDiskAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Free up some space, then try again. The launcher’s settings show what it can clean up.'**
+  String get mcCrashDiskAdvice;
+
+  /// No description provided for @mcCrashUnknownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The game closed with an error'**
+  String get mcCrashUnknownTitle;
+
+  /// No description provided for @mcCrashUnknownAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'luma could not tell why. If you added or updated mods recently, turn those off first and try again.'**
+  String get mcCrashUnknownAdvice;
+
+  /// No description provided for @mcLogWarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Warnings'**
+  String get mcLogWarnings;
+
+  /// No description provided for @mcLogErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'Errors'**
+  String get mcLogErrors;
+
+  /// No description provided for @mcLogSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search log'**
+  String get mcLogSearch;
+
+  /// No description provided for @mcLogNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No lines match'**
+  String get mcLogNoMatch;
+
+  /// No description provided for @mcLauncherEditInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit instance'**
+  String get mcLauncherEditInstance;
+
+  /// No description provided for @mcLauncherDuplicateInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate instance'**
+  String get mcLauncherDuplicateInstance;
+
+  /// No description provided for @mcLauncherDuplicating.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying {name}'**
+  String mcLauncherDuplicating(String name);
+
+  /// No description provided for @mcLauncherCopyOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (copy)'**
+  String mcLauncherCopyOf(String name);
+
+  /// No description provided for @mcLauncherCopyWorlds.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy worlds too'**
+  String get mcLauncherCopyWorlds;
+
+  /// No description provided for @mcLauncherPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to top'**
+  String get mcLauncherPin;
+
+  /// No description provided for @mcLauncherUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get mcLauncherUnpin;
+
+  /// No description provided for @mcLauncherGroupLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get mcLauncherGroupLabel;
+
+  /// No description provided for @mcLauncherGroupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: With friends'**
+  String get mcLauncherGroupHint;
+
+  /// No description provided for @mcLauncherNoGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'No group'**
+  String get mcLauncherNoGroup;
+
+  /// No description provided for @mcLauncherNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address, to-do list, keybinds…'**
+  String get mcLauncherNotesHint;
+
+  /// No description provided for @mcLauncherCloseGameFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the game first.'**
+  String get mcLauncherCloseGameFirst;
+
+  /// No description provided for @mcLauncherDeleteFilesToo.
+  ///
+  /// In en, this message translates to:
+  /// **'Also delete its worlds, mods and other files'**
+  String get mcLauncherDeleteFilesToo;
+
+  /// No description provided for @mcLauncherDeleteFilesWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes the instance and permanently deletes its folder, including every world and screenshot in it. This can’t be undone.'**
+  String get mcLauncherDeleteFilesWarning;
+
+  /// No description provided for @mcLauncherVersionAndLoader.
+  ///
+  /// In en, this message translates to:
+  /// **'Version and mod loader'**
+  String get mcLauncherVersionAndLoader;
+
+  /// No description provided for @mcLauncherChangeVersionWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Your files stay where they are, but mods made for the old version may not work. Back up your worlds first: a world opened in a newer version can’t go back.'**
+  String get mcLauncherChangeVersionWarning;
+
+  /// No description provided for @mcLauncherChangeIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'Change icon'**
+  String get mcLauncherChangeIcon;
+
+  /// No description provided for @mcLauncherBrowseForJava.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose javaw.exe'**
+  String get mcLauncherBrowseForJava;
+
+  /// No description provided for @mcLauncherWindowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Game window'**
+  String get mcLauncherWindowTitle;
+
+  /// No description provided for @mcLauncherFullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Start in full screen'**
+  String get mcLauncherFullscreen;
+
+  /// No description provided for @mcLauncherWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get mcLauncherWidth;
+
+  /// No description provided for @mcLauncherHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get mcLauncherHeight;
+
+  /// No description provided for @mcLauncherRenewingSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Renewing your Microsoft sign-in…'**
+  String get mcLauncherRenewingSession;
+
+  /// No description provided for @mcLauncherRenewFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t renew your Microsoft sign-in. Single player works; for servers, sign in again under Accounts.'**
+  String get mcLauncherRenewFailed;
+
+  /// No description provided for @mcSettingsAfterLaunch.
+  ///
+  /// In en, this message translates to:
+  /// **'While you play'**
+  String get mcSettingsAfterLaunch;
+
+  /// No description provided for @mcSettingsAfterLaunchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What luma’s window does once a game has started.'**
+  String get mcSettingsAfterLaunchHint;
+
+  /// No description provided for @mcSettingsKeepOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay open'**
+  String get mcSettingsKeepOpen;
+
+  /// No description provided for @mcSettingsMinimize.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimize'**
+  String get mcSettingsMinimize;
+
+  /// No description provided for @mcSettingsHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide to the tray'**
+  String get mcSettingsHide;
+
+  /// No description provided for @mcSettingsReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring luma back when the game closes'**
+  String get mcSettingsReopen;
+
+  /// No description provided for @mcSettingsDefaults.
+  ///
+  /// In en, this message translates to:
+  /// **'New instances'**
+  String get mcSettingsDefaults;
+
+  /// No description provided for @mcSettingsDefaultsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What every new instance starts with. Existing ones keep their own settings.'**
+  String get mcSettingsDefaultsHint;
+
+  /// No description provided for @mcSettingsStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get mcSettingsStorage;
+
+  /// No description provided for @mcSettingsStorageTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} in total'**
+  String mcSettingsStorageTotal(String size);
+
+  /// No description provided for @mcSettingsMeasuring.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring…'**
+  String get mcSettingsMeasuring;
+
+  /// No description provided for @mcSettingsInstances.
+  ///
+  /// In en, this message translates to:
+  /// **'Instances'**
+  String get mcSettingsInstances;
+
+  /// No description provided for @mcSettingsInstancesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Worlds, mods, packs and screenshots'**
+  String get mcSettingsInstancesHint;
+
+  /// No description provided for @mcSettingsGameFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Game files'**
+  String get mcSettingsGameFiles;
+
+  /// No description provided for @mcSettingsGameFilesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Minecraft versions, libraries and sounds'**
+  String get mcSettingsGameFilesHint;
+
+  /// No description provided for @mcSettingsGameFilesConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the game files?'**
+  String get mcSettingsGameFilesConfirm;
+
+  /// No description provided for @mcSettingsGameFilesConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They download again the next time you play, which needs an internet connection. Your worlds and mods are not touched.'**
+  String get mcSettingsGameFilesConfirmBody;
+
+  /// No description provided for @mcSettingsLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs and crash reports'**
+  String get mcSettingsLogs;
+
+  /// No description provided for @mcSettingsLogsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted in the instances above'**
+  String get mcSettingsLogsHint;
+
+  /// No description provided for @mcSettingsLogsConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all logs?'**
+  String get mcSettingsLogsConfirm;
+
+  /// No description provided for @mcSettingsLogsConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes the logs and crash reports of every instance. Your playtime stays.'**
+  String get mcSettingsLogsConfirmBody;
+
+  /// No description provided for @mcSettingsLeftovers.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders of deleted instances'**
+  String get mcSettingsLeftovers;
+
+  /// No description provided for @mcSettingsLeftoversHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{folders, plural, =1{1 folder} other{{folders} folders}}, {worlds, plural, =1{1 world} other{{worlds} worlds}}'**
+  String mcSettingsLeftoversHint(int folders, int worlds);
+
+  /// No description provided for @mcSettingsLeftoversConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete these folders for good?'**
+  String get mcSettingsLeftoversConfirm;
+
+  /// No description provided for @mcSettingsLeftoversConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{folders, plural, =1{1 folder} other{{folders} folders}} with {worlds, plural, =1{1 world} other{{worlds} worlds}} will be deleted. This can’t be undone.'**
+  String mcSettingsLeftoversConfirmBody(int folders, int worlds);
+
+  /// No description provided for @mcSettingsRuntimeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Java {version}?'**
+  String mcSettingsRuntimeConfirm(String version);
+
+  /// No description provided for @mcSettingsRuntimeConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It downloads again when an instance needs it.'**
+  String get mcSettingsRuntimeConfirmBody;
+
+  /// No description provided for @mcSkinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Skins'**
+  String get mcSkinTitle;
+
+  /// No description provided for @mcSkinFromFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Add skin'**
+  String get mcSkinFromFile;
+
+  /// No description provided for @mcSkinFromPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'From a player'**
+  String get mcSkinFromPlayer;
+
+  /// No description provided for @mcSkinPlayerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Minecraft username'**
+  String get mcSkinPlayerName;
+
+  /// No description provided for @mcSkinPlayerNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No skin found for {name}.'**
+  String mcSkinPlayerNotFound(String name);
+
+  /// No description provided for @mcSkinNotASkin.
+  ///
+  /// In en, this message translates to:
+  /// **'That image is not a Minecraft skin. Skins are 64 × 64 or 64 × 32 pixels.'**
+  String get mcSkinNotASkin;
+
+  /// No description provided for @mcSkinWide.
+  ///
+  /// In en, this message translates to:
+  /// **'Wide arms'**
+  String get mcSkinWide;
+
+  /// No description provided for @mcSkinWear.
+  ///
+  /// In en, this message translates to:
+  /// **'Wear this skin'**
+  String get mcSkinWear;
+
+  /// No description provided for @mcSkinWearing.
+  ///
+  /// In en, this message translates to:
+  /// **'Wearing this'**
+  String get mcSkinWearing;
+
+  /// No description provided for @mcSkinApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Skin changed. Servers show it the next time you join.'**
+  String get mcSkinApplied;
+
+  /// No description provided for @mcSkinNeedsMicrosoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a Microsoft account active under Accounts to wear skins.'**
+  String get mcSkinNeedsMicrosoft;
+
+  /// No description provided for @mcSkinSavePng.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as PNG'**
+  String get mcSkinSavePng;
+
+  /// No description provided for @mcSkinCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current skin'**
+  String get mcSkinCurrent;
+
+  /// No description provided for @mcSkinKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep in saved skins'**
+  String get mcSkinKeep;
+
+  /// No description provided for @mcSkinOnAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is wearing'**
+  String mcSkinOnAccount(String name);
+
+  /// No description provided for @mcSkinNoCape.
+  ///
+  /// In en, this message translates to:
+  /// **'No cape'**
+  String get mcSkinNoCape;
+
+  /// No description provided for @mcSkinSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved skins'**
+  String get mcSkinSaved;
+
+  /// No description provided for @mcSkinNoneSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved skins yet'**
+  String get mcSkinNoneSaved;
+
+  /// No description provided for @mcSkinNoneSavedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a skin file, or copy the one another player wears.'**
+  String get mcSkinNoneSavedHint;
+
+  /// No description provided for @mcSkinUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed skin'**
+  String get mcSkinUnnamed;
+
+  /// No description provided for @mcSkinUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Minecraft sent back something luma can’t read. Try again later.'**
+  String get mcSkinUnavailable;
+
+  /// No description provided for @mcSkinServiceUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reach Minecraft’s skin service. Check your connection and try again.'**
+  String get mcSkinServiceUnreachable;
+
+  /// No description provided for @mcSkinSignInAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Microsoft sign-in has expired. Sign in again under Accounts.'**
+  String get mcSkinSignInAgain;
+
+  /// No description provided for @mcSkinTooManyChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Minecraft limits how often you can change this. Wait a minute and try again.'**
+  String get mcSkinTooManyChanges;
+
+  /// No description provided for @mcSkinServiceError.
+  ///
+  /// In en, this message translates to:
+  /// **'Minecraft’s skin service answered with error {code}.'**
+  String mcSkinServiceError(String code);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -35,6 +35,42 @@ void main() {
     },
   );
 
+  test('sorting by price per kg/L asks for it and reads it back', () async {
+    final requests = <Uri>[];
+    final api = GroceriesApi(
+      client: MockClient((request) async {
+        requests.add(request.url);
+        const market = {'id': 1, 'slug': 'ah', 'name': 'Albert Heijn'};
+        return http.Response(
+          jsonEncode({
+            'products': [
+              {
+                'id': 1,
+                'name': 'Cola',
+                'market': market,
+                'price': 4.14,
+                'unitPrice': 0.46,
+                'unitPriceUnit': 'l',
+              },
+              {'id': 2, 'name': 'Comb', 'market': market, 'price': 2},
+            ],
+          }),
+          200,
+        );
+      }),
+    );
+    addTearDown(api.dispose);
+
+    final products = await api.search(sort: ProductSort.unitPriceAsc);
+    expect(requests.last.queryParameters['sort'], 'unit_price_asc');
+    expect(products.first.unitPrice, 0.46);
+    expect(products.first.unitPriceUnit, 'l');
+    expect(products.last.unitPrice, isNull);
+
+    await api.search(sort: ProductSort.unitPriceDesc);
+    expect(requests.last.queryParameters['sort'], 'unit_price_desc');
+  });
+
   test('legacy servers cannot return Picnic markets or products', () async {
     final markets = [
       {'id': 1, 'slug': 'ah', 'name': 'Albert Heijn'},

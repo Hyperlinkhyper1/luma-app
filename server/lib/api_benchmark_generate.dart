@@ -367,7 +367,7 @@ var _nextBenchmarkRunNumber = 0;
 final _generatedBenchmarkDescription = RegExp(
     r'^(?:(?:API|Agent) · )?(?:Generated|Regenerated) from the admin dashboard: ');
 final _generatedBenchmarkEffort =
-    RegExp(r' · (none|minimal|low|medium|high|xhigh) reasoning\b');
+    RegExp(r' · (none|minimal|low|medium|high|xhigh|max|ultra) reasoning\b');
 
 bool _matchesSavedBenchmarkEffort(String description, String effort) {
   if (!_generatedBenchmarkDescription.hasMatch(description)) {
@@ -842,7 +842,7 @@ extension BenchmarkGenerateApi on Api {
     final agentEfforts = agent
         ? {
             '',
-            ...?(await _agentHarnessFor(model))?.efforts.map((e) => e.value),
+            for (final e in await _agentEffortsFor(model)) e.value,
           }
         : null;
     if (efforts.isEmpty ||
@@ -1248,16 +1248,18 @@ extension BenchmarkGenerateApi on Api {
         _ => 'Start it with `docker compose up -d --build agent-runner` in server/.',
       };
 
-  /// Why an agent-harness run on [model] can't start now, or null when it
-  /// can: the runner is down, the harness isn't installed or signed in.
-  /// The harness an agent model id names, as the runner last reported it.
-  Future<AgentHarness?> _agentHarnessFor(String model) async {
+  /// The reasoning levels the agent model id [model] can run at, as the
+  /// runner last reported them.
+  Future<List<AgentEffort>> _agentEffortsFor(String model) async {
     final dir = config.agentJobsDir;
     final parsed = parseAgentModelId(model);
-    if (dir == null || parsed == null) return null;
-    return (await AgentJobFolder(dir).status())?.harness(parsed.harness);
+    if (dir == null || parsed == null) return const [];
+    final harness = (await AgentJobFolder(dir).status())?.harness(parsed.harness);
+    return harness?.effortsFor(parsed.model) ?? const [];
   }
 
+  /// Why an agent-harness run on [model] can't start now, or null when it
+  /// can: the runner is down, the harness isn't installed or signed in.
   Future<String?> _agentRunRefusal(String model) async {
     final dir = config.agentJobsDir;
     if (dir == null) return 'The agent runner isn\'t set up (LUMA_AGENT_JOBS_DIR).';
@@ -2959,8 +2961,8 @@ const _bgScript = r'''
   const pickerData = $('aiPickerData');
   const allModels = pickerData ? JSON.parse(pickerData.textContent) : [];
   const EFFORT_LABEL = { '': "Model's default", none: 'Off', minimal: 'Minimal', low: 'Low',
-    medium: 'Medium', high: 'High', xhigh: 'Xhigh' };
-  const ENTRY_EFFORT = { minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Xhigh' };
+    medium: 'Medium', high: 'High', xhigh: 'Xhigh', max: 'Max', ultra: 'Ultra' };
+  const ENTRY_EFFORT = { minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Xhigh', max: 'Max', ultra: 'Ultra' };
   let state = null, key = '', model = null, kind = '';
   let nameEdited = false, vendorEdited = false, maxEdited = false;
   // Set while regenerating an existing test: { id, kind, name }.
@@ -3271,12 +3273,13 @@ const _bgScript = r'''
     }
     return state ? state.efforts.map((e) => e.value).filter((v) => pickedEfforts.has(v)) : [...pickedEfforts];
   }
-  // The levels the picked agent model's harness takes a flag for, as
-  // [{ value, label }]; empty when its CLI takes none.
+  // The levels the picked agent model can run at, as [{ value, label }]:
+  // its own on Freebuff, else whatever its harness's CLI takes a flag for.
+  // Empty when there are none to pick.
   function agentEfforts() {
-    const id = (modelId.value.trim() || harnessFilter.value).split(':', 1)[0];
-    const h = (state?.agentRunner?.harnesses || []).find((x) => x.id === id);
-    return h?.efforts || [];
+    const id = modelId.value.trim() || harnessFilter.value, at = id.indexOf(':');
+    const h = (state?.agentRunner?.harnesses || []).find((x) => x.id === (at < 0 ? id : id.slice(0, at)));
+    return (at >= 0 && h?.freebuff?.models?.[id.slice(at + 1)]?.efforts) || h?.efforts || [];
   }
   function effortChoices() {
     if (key === AGENT) return [{ value: '', label: 'CLI default' }, ...agentEfforts()];
@@ -3288,7 +3291,7 @@ const _bgScript = r'''
     effort.innerHTML = choices.map((e) => '<option value="' + esc(e.value) + '">' + esc(e.label) + '</option>').join('');
     effort.value = choices.some((e) => e.value === was) ? was : '';
   }
-  // An agent harness whose CLI takes no reasoning flag hides the controls.
+  // An agent model with no reasoning levels to pick hides the controls.
   function syncEffortUi() {
     if (state) fillEffortSelect();
     const none = key === AGENT && !agentEfforts().length;
@@ -3800,14 +3803,16 @@ const _bgScript = r'''
   }
 
   // An agent run is named after the model and the harness that drove it:
-  // "big-pickle (OpenCode)". The roster's Agent tag says the rest.
+  // "big-pickle (OpenCode)", plus a single run's reasoning level. The
+  // roster's Agent tag says the rest.
   function agentEntryName() {
     const id = modelId.value.trim(), at = id.indexOf(':');
     const h = (state && state.agentRunner && state.agentRunner.harnesses || []).find((x) => x.id === (at < 0 ? id : id.slice(0, at)));
     if (!h) return '';
     const m = at < 0 ? h.defaultModel : id.slice(at + 1);
     const name = m ? h.freebuff?.models?.[m]?.name || m.split('/').pop() : 'Default';
-    return (name + ' (' + h.name + ')').slice(0, 80);
+    const e = !multi && ENTRY_EFFORT[effort.value];
+    return (name + ' (' + h.name + ')' + (e ? ' (' + e + ')' : '')).slice(0, 80);
   }
   function entryName() {
     if (key === AGENT && !baseName) return agentEntryName();
@@ -3909,7 +3914,7 @@ const _bgScript = r'''
     const by = !replace && vendor.value ? 'by ' + vendor.options[vendor.selectedIndex].text : '';
     if (multi) {
       const count = multiCount();
-      const skipped = multiTests().length * pickedEfforts.size - count;
+      const skipped = multiTests().length * effortsInOrder().length - count;
       const names = effortsInOrder().map((x) => ENTRY_EFFORT[x] ? n + ' (' + ENTRY_EFFORT[x] + ')' : n)
         .filter((x, i, all) => x && all.indexOf(x) === i);
       $('bgPreviewLabel').textContent = 'Queues';
@@ -3929,7 +3934,7 @@ const _bgScript = r'''
         : kind && s ? [kind, s, e].filter(Boolean).join('_') : '';
     }
     $('bgStep1').closest('.bg-step').classList.toggle('is-done', !!key);
-    $('bgStep2').closest('.bg-step').classList.toggle('is-done', !!modelId.value.trim() && (!multi || pickedEfforts.size > 0));
+    $('bgStep2').closest('.bg-step').classList.toggle('is-done', !!modelId.value.trim() && (!multi || effortsInOrder().length > 0));
     $('bgStep3').closest('.bg-step').classList.toggle('is-done', multi ? multiTests().length > 0 : !!kind);
     $('bgStep4').closest('.bg-step').classList.toggle('is-done', !!n);
   }
@@ -4107,7 +4112,7 @@ const _bgScript = r'''
     if (!id) { status.textContent = 'Pick a model.'; search.focus(); return; }
     if (multi) {
       const kinds = multiTests().map((x) => x.kind);
-      if (!pickedEfforts.size) { status.textContent = 'Pick at least one reasoning level.'; return; }
+      if (!effortsInOrder().length) { status.textContent = 'Pick at least one reasoning level.'; return; }
       if (!kinds.length) { status.textContent = 'Pick at least one test.'; return; }
       if (!nameBox.value.trim()) { status.textContent = 'Give the entries a name.'; nameBox.focus(); return; }
       if (!multiCount()) { status.textContent = 'Every picked test already has a run for ' + nameBox.value.trim() + ' at those levels.'; return; }

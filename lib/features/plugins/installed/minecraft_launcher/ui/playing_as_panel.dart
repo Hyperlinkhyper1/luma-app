@@ -4,7 +4,9 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../logic/active_launch_registry.dart';
+import '../logic/session_stats.dart';
 import '../minecraft_launcher_repository.dart';
+import 'activity_page.dart';
 import 'launcher_kit.dart';
 
 /// The home page's right column: which account the game starts with (and a
@@ -62,6 +64,7 @@ class PlayingAsPanel extends StatelessWidget {
           _PanelLabel(t.mcLauncherYourStats),
           const SizedBox(height: 8),
           _StatsCard(instances: instances),
+          _WeekCard(repository: repository),
           const SizedBox(height: 22),
           const _HostingTeaser(),
         ],
@@ -359,6 +362,83 @@ class _StatsCard extends StatelessWidget {
             row(Icons.favorite_rounded, t.mcLauncherMostPlayed, favourite.name),
         ],
       ),
+    );
+  }
+}
+
+/// The last seven days as bars, opening the Activity page. Hidden until
+/// there is something to show.
+class _WeekCard extends StatefulWidget {
+  const _WeekCard({required this.repository});
+  final MinecraftLauncherRepository repository;
+
+  @override
+  State<_WeekCard> createState() => _WeekCardState();
+}
+
+class _WeekCardState extends State<_WeekCard> {
+  late final _sessions = widget.repository.watchSessions();
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    return StreamBuilder<List<McLaunchHistoryData>>(
+      stream: _sessions,
+      builder: (context, snapshot) {
+        final stats = SessionStats.fromHistory(snapshot.data ?? const []);
+        if (stats.sessions.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Material(
+            color: luma.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: luma.border.withValues(alpha: 0.6)),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => openActivityPage(context, widget.repository),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            t.mcActivityLast7,
+                            style: TextStyle(
+                              color: luma.textSecondary,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          playLength(t, stats.playedInLastDays(7)),
+                          style: TextStyle(
+                            color: luma.textPrimary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: luma.textMuted,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    PlaytimeBars(days: stats.lastDays(7), height: 110),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

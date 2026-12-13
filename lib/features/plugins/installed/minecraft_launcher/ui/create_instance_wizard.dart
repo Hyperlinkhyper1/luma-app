@@ -5,11 +5,8 @@ import 'package:flutter/material.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
-import '../logic/fabric_installer.dart';
-import '../logic/forge_installer.dart';
-import '../logic/neoforge_installer.dart';
+import '../logic/loader_versions.dart';
 import '../logic/piston_meta_client.dart';
-import '../logic/quilt_installer.dart';
 import '../minecraft_launcher_scope.dart';
 import 'hover_sync_scroll.dart';
 import 'import_instances_view.dart';
@@ -101,27 +98,7 @@ class _CreateInstanceWizardState extends State<CreateInstanceWizard> {
       _loaderVersionError = null;
     });
     try {
-      List<String> versions;
-      switch (_loader) {
-        case 'fabric':
-          versions = (await FabricInstaller.fetchLoaderVersions(mcVersion))
-              .map((v) => v.version)
-              .toList();
-        case 'quilt':
-          versions = (await QuiltInstaller.fetchLoaderVersions(mcVersion))
-              .map((v) => v.version)
-              .toList();
-        case 'forge':
-          final promos = await ForgeInstaller.fetchPromotions();
-          versions = {
-            if (promos['$mcVersion-recommended'] != null) promos['$mcVersion-recommended']!,
-            if (promos['$mcVersion-latest'] != null) promos['$mcVersion-latest']!,
-          }.toList();
-        case 'neoforge':
-          versions = await NeoForgeInstaller.fetchVersions(mcVersion);
-        default:
-          versions = const [];
-      }
+      final versions = await fetchLoaderVersions(_loader, mcVersion);
       if (!mounted) return;
       setState(() {
         _loaderVersions = versions;

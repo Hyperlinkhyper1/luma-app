@@ -1,0 +1,243 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+
+import '../../../../../app/widgets.dart';
+import '../../../../../l10n/app_localizations.dart';
+import '../../../../../theme/luma_theme.dart';
+import '../data/minecraft_launcher_database.dart';
+import '../logic/active_launch_registry.dart';
+import '../logic/library_view.dart';
+import '../logic/mc_paths.dart';
+import '../minecraft_launcher_repository.dart';
+import 'change_version_dialog.dart';
+import 'instance_actions.dart';
+import 'launch_options_form.dart';
+import 'launcher_kit.dart';
+
+/// The instance page's Settings tab: its icon and name, the Minecraft
+/// version and loader, memory, window and Java.
+class InstanceSettingsSection extends StatefulWidget {
+  const InstanceSettingsSection({
+    super.key,
+    required this.instance,
+    required this.repository,
+  });
+  final McInstance instance;
+  final MinecraftLauncherRepository repository;
+
+  @override
+  State<InstanceSettingsSection> createState() =>
+      _InstanceSettingsSectionState();
+}
+
+class _InstanceSettingsSectionState extends State<InstanceSettingsSection> {
+  late final _javaPath = TextEditingController(
+    text: widget.instance.javaPath ?? '',
+  );
+
+  @override
+  void dispose() {
+    _javaPath.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickIcon() async {
+    final result = await FilePicker.pickFiles(type: FileType.image);
+    final path = result?.files.single.path;
+    if (path == null) return;
+    final instanceDir = await McPaths.instanceDir(widget.instance.id);
+    final ext = path.split('.').last;
+    // A new name each time: images are cached by path, so overwriting the
+    // old file would keep showing the old icon.
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final destPath =
+        '${instanceDir.path}${Platform.pathSeparator}icon-$stamp.$ext';
+    await File(path).copy(destPath);
+    final previous = widget.instance.iconPath;
+    await widget.repository.updateInstanceSettings(
+      widget.instance.id,
+      iconPath: destPath,
+    );
+    if (previous != null && previous.startsWith(instanceDir.path)) {
+      try {
+        await File(previous).delete();
+      } on FileSystemException {
+        // Already gone, or still being drawn.
+      }
+    }
+  }
+
+  Future<void> _pickJava() async {
+    final result = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['exe'],
+    );
+    final path = result?.files.single.path;
+    if (path == null || !mounted) return;
+    _javaPath.text = path;
+    unawaited(_saveJava(path));
+  }
+
+  Future<void> _saveJava(String path) => widget.repository
+      .updateInstanceSettings(widget.instance.id, javaPath: path);
+
+  Future<void> _changeVersion() async {
+    if (ActiveLaunchRegistry.instance.isRunning(widget.instance.id)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L.of(context).mcLauncherCloseGameFirst)),
+      );
+      return;
+    }
+    await showChangeVersionDialog(
+      context,
+      repository: widget.repository,
+      instance: widget.instance,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final instance = widget.instance;
+    final title = TextStyle(
+      color: luma.textPrimary,
+      fontWeight: FontWeight.w700,
+    );
+    final muted = TextStyle(color: luma.textMuted, fontSize: 12.5);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LumaCard(
+          child: Wrap(
+            spacing: 14,
+            runSpacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  McInstanceIcon(instance: instance, size: 48, radius: 12),
+                  const SizedBox(width: 14),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 320),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          instance.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: title,
+                        ),
+                        Text(
+                          instance.groupName ?? t.mcLauncherNoGroup,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: muted,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              McButtonWrap(
+                children: [
+                  LumaGhostButton(
+                    label: t.mcLauncherChangeIcon,
+                    icon: Icons.image_outlined,
+                    onTap: _pickIcon,
+                  ),
+                  LumaGhostButton(
+                    label: t.commonEdit,
+                    icon: Icons.edit_outlined,
+                    onTap: () => editInstanceDetails(
+                      context,
+                      widget.repository,
+                      instance,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        LumaCard(
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(t.mcLauncherVersionAndLoader, style: title),
+                    Text(
+                      [
+                        instanceSubtitle(instance),
+                        ?instance.loaderVersion,
+                      ].join(' · '),
+                      style: muted,
+                    ),
+                  ],
+                ),
+              ),
+              LumaGhostButton(
+                label: t.converterChange,
+                icon: Icons.swap_horiz_rounded,
+                onTap: _changeVersion,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        LumaCard(
+          child: LaunchOptionsForm(
+            initial: LaunchOptions.of(instance),
+            onChanged: (options) => widget.repository.updateInstanceSettings(
+              instance.id,
+              minMemoryMb: options.minMemoryMb,
+              maxMemoryMb: options.maxMemoryMb,
+              resolutionWidth: options.width,
+              resolutionHeight: options.height,
+              fullscreen: options.fullscreen,
+              jvmArgs: options.jvmArgs,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        LumaCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(t.mcLauncherJavaOverride, style: title),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _javaPath,
+                      decoration: InputDecoration(
+                        hintText: t.mcLauncherJavaOverrideHint,
+                      ),
+                      onChanged: _saveJava,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: t.mcLauncherBrowseForJava,
+                    icon: const Icon(Icons.folder_open_rounded),
+                    onPressed: _pickJava,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

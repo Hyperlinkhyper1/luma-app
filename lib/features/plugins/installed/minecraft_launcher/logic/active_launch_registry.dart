@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'game_log.dart';
 import 'game_process_manager.dart';
 
 /// Tracks which instances currently have a running game process, so any
@@ -11,17 +12,36 @@ class ActiveLaunchRegistry extends ChangeNotifier {
   static final ActiveLaunchRegistry instance = ActiveLaunchRegistry._();
 
   final Map<String, GameProcessHandle> _handles = {};
+  final Map<String, LiveGameLog> _logs = {};
+  final Set<String> _stopping = {};
 
   GameProcessHandle? handleFor(String instanceId) => _handles[instanceId];
+  LiveGameLog? logFor(String instanceId) => _logs[instanceId];
   bool isRunning(String instanceId) => _handles.containsKey(instanceId);
   Iterable<String> get runningIds => _handles.keys;
 
+  /// Ends the game, and remembers that it was asked to: a killed process
+  /// exits with an error code that would otherwise look like a crash.
+  void stop(String instanceId) {
+    final handle = _handles[instanceId];
+    if (handle == null) return;
+    _stopping.add(instanceId);
+    handle.kill();
+  }
+
+  bool wasStopped(String instanceId) => _stopping.contains(instanceId);
+
   void register(String instanceId, GameProcessHandle handle) {
     _handles[instanceId] = handle;
+    _stopping.remove(instanceId);
+    final log = _logs[instanceId] = LiveGameLog(handle.logLines);
     notifyListeners();
     handle.exitCode.whenComplete(() {
+      if (!identical(_handles[instanceId], handle)) return;
       _handles.remove(instanceId);
+      _logs.remove(instanceId);
       notifyListeners();
+      log.dispose();
     });
   }
 }

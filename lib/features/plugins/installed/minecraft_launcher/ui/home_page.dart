@@ -6,6 +6,7 @@ import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
+import '../logic/launcher_prefs.dart';
 import '../logic/library_view.dart';
 import '../logic/mc_paths.dart';
 import '../minecraft_launcher_repository.dart';
@@ -31,10 +32,17 @@ class _LauncherHomePageState extends State<LauncherHomePage> {
   late final Stream<List<McInstance>> _instances = MinecraftLauncherScope.of(
     context,
   ).watchInstances();
-  LibrarySort _sort = LibrarySort.lastPlayed;
-  LibraryGroup _group = LibraryGroup.none;
+  final _prefs = LauncherPrefsStore.instance;
+  LibrarySort get _sort => _prefs.value.sort;
+  LibraryGroup get _group => _prefs.value.group;
 
   static const _panelBreakpoint = 1100.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _prefs.load();
+  }
 
   @override
   void dispose() {
@@ -47,18 +55,21 @@ class _LauncherHomePageState extends State<LauncherHomePage> {
     final repository = MinecraftLauncherScope.of(context);
     return StreamData<List<McInstance>>(
       stream: _instances,
-      builder: (context, instances) => LayoutBuilder(
-        builder: (context, constraints) {
-          final showPanel = constraints.maxWidth >= _panelBreakpoint;
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: _scroll(context, repository, instances)),
-              if (showPanel)
-                PlayingAsPanel(instances: instances, repository: repository),
-            ],
-          );
-        },
+      builder: (context, instances) => ListenableBuilder(
+        listenable: _prefs,
+        builder: (context, _) => LayoutBuilder(
+          builder: (context, constraints) {
+            final showPanel = constraints.maxWidth >= _panelBreakpoint;
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _scroll(context, repository, instances)),
+                if (showPanel)
+                  PlayingAsPanel(instances: instances, repository: repository),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -133,14 +144,16 @@ class _LauncherHomePageState extends State<LauncherHomePage> {
             )
           else
             for (final group in groups) ...[
-              if (group.label.isNotEmpty)
+              if (_group != LibraryGroup.none)
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(24, 10, 24, 10),
                   sliver: SliverToBoxAdapter(
                     child: Row(
                       children: [
                         Text(
-                          group.label,
+                          group.label.isEmpty
+                              ? t.mcLauncherNoGroup
+                              : group.label,
                           style: TextStyle(
                             color: luma.textPrimary,
                             fontSize: 16,
@@ -278,7 +291,8 @@ class _LauncherHomePageState extends State<LauncherHomePage> {
           value: _sort,
           values: LibrarySort.values,
           label: (value) => _sortLabel(t, value),
-          onChanged: (value) => setState(() => _sort = value),
+          onChanged: (value) =>
+              _prefs.save(_prefs.value.copyWith(sort: value)),
         ),
         const SizedBox(width: 8),
         _ChoiceChip<LibraryGroup>(
@@ -286,7 +300,8 @@ class _LauncherHomePageState extends State<LauncherHomePage> {
           value: _group,
           values: LibraryGroup.values,
           label: (value) => _groupLabel(t, value),
-          onChanged: (value) => setState(() => _group = value),
+          onChanged: (value) =>
+              _prefs.save(_prefs.value.copyWith(group: value)),
         ),
         const Spacer(),
         IconButton(
@@ -308,12 +323,14 @@ class _LauncherHomePageState extends State<LauncherHomePage> {
   static String _sortLabel(L t, LibrarySort sort) => switch (sort) {
     LibrarySort.name => t.mcLauncherSortName,
     LibrarySort.lastPlayed => t.mcLauncherSortLastPlayed,
+    LibrarySort.playtime => t.mcLauncherPlaytime,
     LibrarySort.dateCreated => t.mcLauncherSortDateCreated,
     LibrarySort.gameVersion => t.mcLauncherSortGameVersion,
   };
 
   static String _groupLabel(L t, LibraryGroup group) => switch (group) {
     LibraryGroup.none => t.mcLauncherGroupNone,
+    LibraryGroup.custom => t.mcLauncherGroupLabel,
     LibraryGroup.loader => t.mcLauncherGroupLoader,
     LibraryGroup.gameVersion => t.mcLauncherSortGameVersion,
   };

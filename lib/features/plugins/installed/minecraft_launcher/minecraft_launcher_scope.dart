@@ -20,6 +20,12 @@ class MinecraftLauncherScope extends InheritedWidget {
     return scope!.repository;
   }
 
+  /// The repository without following it, so it can be used from initState
+  /// and event handlers.
+  static MinecraftLauncherRepository read(BuildContext context) => context
+      .getInheritedWidgetOfExactType<MinecraftLauncherScope>()!
+      .repository;
+
   @override
   bool updateShouldNotify(MinecraftLauncherScope oldWidget) =>
       oldWidget.repository != repository;

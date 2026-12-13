@@ -45,6 +45,11 @@ lib/
                              structural repairer per format family
     home/                    Dashboard home page
     notes/                   Simple notes (JSON store, no drift)
+      notebook/              NotebookLM-style notebooks: sources cut into numbered passages
+                             (notebook_passages.dart), a chat and studio that may only use
+                             those passages and cite them, all through NoteAiService so it
+                             counts toward the AI limit. Own JSON file and sync collection,
+                             merged per notebook
     passwords/               AES-encrypted vault (drift DB + PasswordCrypto)
     plugins/
       installed/<id>/        One sub-directory per plugin with its own DB, repository, scope, and page widget

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
-import { freebuffOptions, freebuffReady } from '../agent_runner/freebuff.mjs';
+import { freebuffOptions, freebuffReady, restoreSelection, selectModel } from '../agent_runner/freebuff.mjs';
 import { credentialsFor, loginInput } from '../agent_runner/login.mjs';
 import {
   AGENT_CONTRACT,
@@ -113,21 +115,27 @@ test('reads model lists', () => {
 
 test('Freebuff uses the account catalog and reported hourly session prices', () => {
   const rows = [
-    { key: 'deepseek', displayName: 'DeepSeek Flash', access: 'open', handle: 'opaque-flash' },
-    { key: 'solar', displayName: 'Solar Pro', access: 'open' },
+    { key: 'm-8db1ccbba6', displayName: 'DeepSeek V4.1 Flash', access: 'open', handle: 'opaque-flash',
+      efforts: ['low', 'high', 'max', 'brand-new'], defaultEffort: 'high' },
+    { key: 'm-52d8f320d5', displayName: 'Solar Pro', access: 'open' },
     { key: 'plan-model', displayName: 'Locked model', access: 'locked' },
     { key: 'future-model', displayName: 'Future model', access: 'open', opensAt: 1001 },
     { key: 'stalled-model', displayName: 'Stalled model', access: 'open', badges: [{ kind: 'stalled' }] },
   ];
   const freebucks = {
-    prices: { 'opaque-flash': 10, solar: 0 },
+    prices: { 'opaque-flash': 10, 'm-52d8f320d5': 0 },
     daily: { remaining: 75, limit: 150, resetAt: '2026-12-10T00:00:00.000Z' },
     wallet: { balance: 15 },
   };
   assert.deepEqual(freebuffOptions({ issuedAt: 1000, rows }, { freebucks }), {
     models: {
-      deepseek: { name: 'DeepSeek Flash', freebucks: 10 },
-      solar: { name: 'Solar Pro', freebucks: 0 },
+      'deepseek-v4.1-flash': {
+        name: 'DeepSeek V4.1 Flash',
+        key: 'm-8db1ccbba6',
+        freebucks: 10,
+        efforts: [{ value: 'low', label: 'Low' }, { value: 'high', label: 'High' }, { value: 'max', label: 'Max' }],
+      },
+      'solar-pro': { name: 'Solar Pro', key: 'm-52d8f320d5', freebucks: 0, efforts: [] },
     },
     dailyRemaining: 75,
     dailyLimit: 150,
@@ -137,7 +145,44 @@ test('Freebuff uses the account catalog and reported hourly session prices', () 
   assert.deepEqual(freebuffOptions(null, { freebucks: {
     prices: { 'upstage/solar-pro4': 0, 'openai/gpt-6-luna': 20, 'archived/model': 1 },
     planRequiredModelIds: ['openai/gpt-6-luna'],
-  } }).models, { 'upstage/solar-pro4': { name: 'Solar Pro 4', freebucks: 0 } });
+  } }).models, { 'upstage/solar-pro4': { name: 'Solar Pro 4', key: 'upstage/solar-pro4', freebucks: 0, efforts: [] } });
+});
+
+test('Freebuff model ids stay distinct and valid', () => {
+  const rows = [
+    { key: 'm-1111111111', displayName: 'Claude Haiku 5.5 · 100k context', access: 'open' },
+    { key: 'm-2222222222', displayName: 'Flint 1.1', access: 'open' },
+    { key: 'm-3333333333', displayName: 'Flint  1.1', access: 'open' },
+    { key: 'm-4444444444', displayName: '通义', access: 'open' },
+  ];
+  const ids = Object.keys(freebuffOptions({ issuedAt: 1, rows }, {}).models);
+  assert.deepEqual(ids, ['claude-haiku-5.5-100k-context', 'flint-1.1-m-2222222222', 'flint-1.1-m-3333333333', 'm-4444444444']);
+  for (const id of ids) assert.equal(parseAgentModel(`freebuff:${id}`).model, id);
+});
+
+test('Freebuff runs at the picked level and gets its own settings back', async () => {
+  const config = fs.mkdtempSync(path.join(os.tmpdir(), 'luma-freebuff-'));
+  const file = path.join(config, 'settings.json');
+  const settings = () => JSON.parse(fs.readFileSync(file, 'utf8'));
+  const own = {
+    mode: 'DEFAULT',
+    freebuffModelKey: 'm-own',
+    freebuffCatalogReasoningEfforts: { 'm-own': 'low', 'm-8db1ccbba6': 'low' },
+  };
+  try {
+    fs.writeFileSync(file, JSON.stringify(own));
+    await selectModel(config, 'm-8db1ccbba6', 'max');
+    assert.equal(settings().freebuffModelKey, 'm-8db1ccbba6');
+    assert.deepEqual(settings().freebuffCatalogReasoningEfforts, { 'm-own': 'low', 'm-8db1ccbba6': 'max' });
+    // No level means the model's default, whatever was picked before.
+    await selectModel(config, 'm-8db1ccbba6');
+    assert.deepEqual(settings().freebuffCatalogReasoningEfforts, { 'm-own': 'low' });
+    await assert.rejects(selectModel(config, 'm-8db1ccbba6', 'turbo'));
+    await restoreSelection(config);
+    assert.deepEqual(settings(), own);
+  } finally {
+    fs.rmSync(config, { recursive: true });
+  }
 });
 
 test('Freebuff only types after the requested model opens in chat', () => {
@@ -146,6 +191,8 @@ test('Freebuff only types after the requested model opens in chat', () => {
   assert.ok(freebuffReady(footer, ''));
   assert.equal(freebuffReady(footer, 'Claude Haiku 5.5'), false);
   assert.equal(freebuffReady(footer, 'DeepSeek V4.1 Flash'), false);
+  assert.ok(freebuffReady(footer, 'Claude Haiku 5.5 · 100k context', 'medium'));
+  assert.equal(freebuffReady(footer, 'Claude Haiku 5.5 · 100k context', 'high'), false);
   assert.equal(freebuffReady('› Claude Haiku 5.5 · 100k context', 'Claude Haiku 5.5 · 100k context'), false);
 });
 
@@ -187,6 +234,8 @@ test('rejects malformed jobs', () => {
   const freebuff = validateJob({ ...ok, model: 'freebuff:solar-pro', timeoutSec: 4500 });
   assert.equal(freebuff.model, 'solar-pro');
   assert.equal(freebuff.timeoutSec, 3600);
+  assert.equal(validateJob({ ...ok, model: 'freebuff:solar-pro', effort: 'max' }).effort, 'max');
+  assert.equal(validateJob({ ...ok, model: 'freebuff:solar-pro', effort: 'turbo' }), null);
 });
 
 test('the firewall shuts private ranges and keeps loopback for DNS', () => {

@@ -5,7 +5,14 @@ const { Supermarket, Product, SyncLog } = require('../models');
 const config = require('../config/env');
 const { registerAdminRoutes } = require('./admin');
 
-const VALID_SORTS = new Set(['relevance', 'price_asc', 'price_desc', 'name_asc']);
+const VALID_SORTS = new Set([
+  'relevance',
+  'price_asc',
+  'price_desc',
+  'name_asc',
+  'unit_price_asc',
+  'unit_price_desc',
+]);
 const MAX_LIMIT = 100;
 
 // Search is public and unauthenticated. Every query word becomes two LIKE
@@ -49,6 +56,10 @@ function serializeProduct(row) {
     },
     price: row.price === null || row.price === undefined ? null : Number(row.price),
     oldPrice: row.old_price === null || row.old_price === undefined ? null : Number(row.old_price),
+    // Price per whole kilogram or litre; null when the pack isn't sold by
+    // weight or volume.
+    unitPrice: row.unit_price === null || row.unit_price === undefined ? null : Number(row.unit_price),
+    unitPriceUnit: row.unit_price === null || row.unit_price === undefined ? null : row.pack_unit,
     currency: row.currency,
     isDiscounted: Boolean(row.is_discounted),
     discountPercentage:
@@ -154,6 +165,12 @@ function start() {
       if (count > 0) console.warn(`Marked ${count} abandoned sync run(s) as failed on startup.`);
     })
     .catch((error) => console.error('Failed to clean up abandoned sync runs:', error.message));
+
+  Product.refreshPackSizes()
+    .then((count) => {
+      if (count > 0) console.log(`Updated the pack size of ${count} product(s).`);
+    })
+    .catch((error) => console.error('Failed to refresh pack sizes:', error.message));
 
   app.listen(port, () => {
     console.log(`Supermarket product API listening on port ${port} (env: ${config.env})`);

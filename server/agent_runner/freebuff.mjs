@@ -2,6 +2,7 @@ import { createHash, createPrivateKey, sign } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { FREEBUFF_EFFORTS } from './harnesses.mjs';
 
 const origin = 'https://www.codebuff.com';
 const catalogPath = '/api/v1/freebuff/models';
@@ -25,25 +26,51 @@ function displayName(value) {
     : '';
 }
 
+/** "DeepSeek V4.1 Flash" as a model id: deepseek-v4.1-flash. */
+function modelSlug(name) {
+  return name.toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^[-.]+|[-.]+$/g, '');
+}
+
+function effortList(row) {
+  const levels = Array.isArray(row.efforts) ? row.efforts : [];
+  return Object.entries(FREEBUFF_EFFORTS)
+    .filter(([value]) => levels.includes(value))
+    .map(([value, label]) => ({ value, label }));
+}
+
+/** The account's models, by the id the dashboard shows. The catalog's own
+ * keys are opaque (m-8db1ccbba6), so ids come from the display names and
+ * each entry keeps its `key` for the CLI's settings. */
 export function freebuffOptions(catalog, session, legacySession = session) {
   const balance = session?.freebucks;
   const prices = balance?.prices;
   const legacyPrices = legacySession?.freebucks?.prices;
   const models = {};
   const rows = Array.isArray(catalog?.rows) ? catalog.rows : [];
+  const open = [];
   for (const row of rows.slice(0, 250)) {
     const name = displayName(row?.displayName);
     if (!name || !catalogKey.test(row?.key ?? '') || row.access !== 'open' ||
         (row.opensAt != null && !(row.opensAt <= catalog.issuedAt)) ||
         (Array.isArray(row.badges) && row.badges.some((badge) => badge?.kind === 'stalled'))) continue;
-    models[row.key] = { name, freebucks: amount(prices?.[row.key] ?? prices?.[row.handle]) };
+    open.push({ row, name, slug: modelSlug(name) });
+  }
+  for (const { row, name, slug } of open) {
+    // Two rows may share a name; their keys then tell them apart.
+    const shared = open.some((other) => other.row !== row && other.slug === slug);
+    models[!slug ? row.key : shared ? `${slug}-${row.key}` : slug] = {
+      name,
+      key: row.key,
+      freebucks: amount(prices?.[row.key] ?? prices?.[row.handle]),
+      efforts: effortList(row),
+    };
   }
   if (!rows.length) {
     const locked = legacySession?.freebucks?.planRequiredModelIds;
     for (const [id, name] of Object.entries(legacyModels)) {
       const freebucks = amount(legacyPrices?.[id]);
       if (freebucks == null || (Array.isArray(locked) && locked.includes(id))) continue;
-      models[id] = { name, freebucks };
+      models[id] = { name, key: id, freebucks, efforts: [] };
     }
   }
   return {
@@ -114,7 +141,8 @@ async function snapshot(config, version) {
   return { signedIn: true, ...freebuffOptions(catalog.body, session.body ?? legacy.body, legacy.body) };
 }
 
-const selectionFields = ['freebuffModelKey', 'freebuffModel', 'byokConnection'];
+const effortsField = 'freebuffCatalogReasoningEfforts';
+const selectionFields = ['freebuffModelKey', 'freebuffModel', 'byokConnection', effortsField];
 
 async function writeJson(file, value) {
   const tmp = `${file}.${process.pid}.tmp`;
@@ -126,7 +154,7 @@ async function writeJson(file, value) {
   }
 }
 
-async function restoreSelection(config) {
+export async function restoreSelection(config) {
   const journal = path.join(config, 'luma-selection.json');
   const previous = await readJson(journal);
   if (!previous) return;
@@ -137,21 +165,31 @@ async function restoreSelection(config) {
   await fs.unlink(journal);
 }
 
-async function selectModel(config, model) {
+/** Points the CLI at [model] (a catalog key) for one run. Without an [effort]
+ * the model runs at its own default, not a level picked in an earlier session. */
+export async function selectModel(config, model, effort = '') {
   await restoreSelection(config);
   if (!model) return;
-  if (!catalogKey.test(model) && !Object.hasOwn(legacyModels, model)) throw new Error('Invalid Freebuff selection');
+  const catalog = catalogKey.test(model);
+  if (!catalog && !Object.hasOwn(legacyModels, model)) throw new Error('Invalid Freebuff selection');
+  if (effort && !(catalog && Object.hasOwn(FREEBUFF_EFFORTS, effort))) throw new Error('Invalid Freebuff reasoning level');
   const file = path.join(config, 'settings.json');
   const settings = await readJson(file) ?? {};
   const previous = Object.fromEntries(selectionFields.map((field) => [field, settings[field]]));
   await fs.mkdir(config, { recursive: true, mode: 0o700 });
   await writeJson(path.join(config, 'luma-selection.json'), previous);
   for (const field of selectionFields) delete settings[field];
-  settings[catalogKey.test(model) ? 'freebuffModelKey' : 'freebuffModel'] = model;
+  settings[catalog ? 'freebuffModelKey' : 'freebuffModel'] = model;
+  const efforts = { ...previous[effortsField] };
+  delete efforts[model];
+  if (effort) efforts[model] = effort;
+  if (Object.keys(efforts).length) settings[effortsField] = efforts;
   await writeJson(file, settings);
 }
 
-export function freebuffReady(screen, modelName) {
+/** Whether the chat is open on [modelName], and at [effort] when one is
+ * asked for: the footer reads "Model • high · folder · /model to change". */
+export function freebuffReady(screen, modelName, effort = '') {
   return screen.split('\n').some((line) => {
     const marker = line.indexOf(' · /model to change');
     if (marker < 0) return false;
@@ -159,6 +197,7 @@ export function freebuffReady(screen, modelName) {
     const directory = footer.lastIndexOf(' · ');
     if (directory < 0) return false;
     const selected = footer.slice(0, directory).trim();
+    if (effort) return selected.toLowerCase() === `${modelName} • ${effort}`.toLowerCase();
     return !!selected && (!modelName || selected === modelName || selected.startsWith(`${modelName} • `));
   });
 }
@@ -168,7 +207,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     switch (process.argv[2]) {
       case 'snapshot': console.log(JSON.stringify(await snapshot(config, process.argv[3]))); break;
-      case 'select': await selectModel(config, process.argv[3]); break;
+      case 'select': await selectModel(config, process.argv[3], process.argv[4]); break;
       case 'restore': await restoreSelection(config); break;
       default: process.exitCode = 1;
     }

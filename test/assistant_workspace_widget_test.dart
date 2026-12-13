@@ -10,6 +10,7 @@ import 'package:luma/features/chat/chat_scope.dart';
 import 'package:luma/features/chat/data/chat_database.dart';
 import 'package:luma/features/chat/data/chat_repository.dart';
 import 'package:luma/features/chat/widgets/assistant_artifacts_view.dart';
+import 'package:luma/features/chat/widgets/assistant_mode_switch.dart';
 import 'package:luma/features/chat/widgets/assistant_projects_view.dart';
 import 'package:luma/features/chat/widgets/chat_input_bar.dart';
 import 'package:luma/features/chat/widgets/compose_mode_menu.dart';
@@ -75,8 +76,13 @@ void main() {
               onArtifacts: () {},
               onRoutines: () {},
               selectedView: view,
-              onAssistantModeChanged: (assistant) =>
-                  setState(() => view = assistant ? 'assistant' : 'chat'),
+              onAssistantModeChanged: (mode) => setState(
+                () => view = switch (mode) {
+                  AssistantMode.chat => 'chat',
+                  AssistantMode.assistant => 'assistant',
+                  AssistantMode.code => 'code',
+                },
+              ),
             ),
           ),
         ),
@@ -86,6 +92,10 @@ void main() {
     await tester.tap(find.text('Assistant'));
     await tester.pumpAndSettle();
     expect(view, 'assistant');
+    expect(find.byType(TextField), findsNothing);
+    await tester.tap(find.text('Code'));
+    await tester.pumpAndSettle();
+    expect(view, 'code');
     expect(find.byType(TextField), findsNothing);
     await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();

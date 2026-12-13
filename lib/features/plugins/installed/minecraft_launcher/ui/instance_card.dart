@@ -10,6 +10,7 @@ import '../logic/active_launch_registry.dart';
 import '../logic/library_view.dart';
 import '../logic/mc_paths.dart';
 import '../minecraft_launcher_repository.dart';
+import 'instance_actions.dart';
 import 'launcher_kit.dart';
 
 /// A library tile in the Modrinth style: the instance's icon as a big
@@ -68,6 +69,41 @@ class _LibraryInstanceCardState extends State<LibraryInstanceCard> {
             label: t.mcLauncherOpenFolder,
           ),
         ),
+        const PopupMenuDivider(),
+        PopupMenuItem(
+          value: 'pin',
+          child: LauncherMenuRow(
+            icon: widget.instance.pinned
+                ? Icons.push_pin_rounded
+                : Icons.push_pin_outlined,
+            label: widget.instance.pinned
+                ? t.mcLauncherUnpin
+                : t.mcLauncherPin,
+          ),
+        ),
+        PopupMenuItem(
+          value: 'edit',
+          child: LauncherMenuRow(
+            icon: Icons.edit_outlined,
+            label: t.mcLauncherEditInstance,
+          ),
+        ),
+        PopupMenuItem(
+          value: 'duplicate',
+          child: LauncherMenuRow(
+            icon: Icons.copy_all_rounded,
+            label: t.mcLauncherDuplicate,
+          ),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem(
+          value: 'delete',
+          child: LauncherMenuRow(
+            icon: Icons.delete_outline_rounded,
+            label: t.mcLauncherDeleteInstance,
+            color: luma.danger,
+          ),
+        ),
       ],
     );
     if (!mounted || choice == null) return;
@@ -83,6 +119,21 @@ class _LibraryInstanceCardState extends State<LibraryInstanceCard> {
       case 'folder':
         final dir = await McPaths.instanceDir(widget.instance.id);
         await Process.run('explorer', [dir.path]);
+      case 'pin':
+        await widget.repository.setPinned(
+          widget.instance.id,
+          !widget.instance.pinned,
+        );
+      case 'edit':
+        await editInstanceDetails(context, widget.repository, widget.instance);
+      case 'duplicate':
+        await duplicateInstance(context, widget.repository, widget.instance);
+      case 'delete':
+        await confirmDeleteInstance(
+          context,
+          widget.repository,
+          widget.instance,
+        );
     }
   }
 
@@ -118,6 +169,23 @@ class _LibraryInstanceCardState extends State<LibraryInstanceCard> {
                         size: constraints.maxWidth,
                         radius: 14,
                       ),
+                      if (instance.pinned)
+                        Positioned(
+                          left: 8,
+                          top: 8,
+                          child: Container(
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              color: luma.surface.withValues(alpha: 0.9),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.push_pin_rounded,
+                              size: 14,
+                              color: launcherBrand(luma).fill,
+                            ),
+                          ),
+                        ),
                       Positioned(
                         right: 8,
                         bottom: 8,

@@ -8,11 +8,15 @@ import '../../../../security/authenticated_cipher.dart';
 import '../../../../security/secure_secret_store.dart';
 import '../../../../storage/storage_guard.dart';
 import 'data/minecraft_launcher_database.dart';
+import 'logic/launcher_prefs.dart';
 import 'logic/offline_account_helper.dart';
 
 class MinecraftLauncherRepository {
-  MinecraftLauncherRepository(this._db, {SecureSecretStore? secretStore})
-    : _secretStore = secretStore ?? SecureSecretStore.instance {
+  MinecraftLauncherRepository(
+    this._db, {
+    SecureSecretStore? secretStore,
+    this._loadDefaults,
+  }) : _secretStore = secretStore ?? SecureSecretStore.instance {
     _ready = _open();
     _ready.ignore();
   }
@@ -21,6 +25,10 @@ class MinecraftLauncherRepository {
   static const _tokenPrefix = 'enc:v1:';
   final MinecraftLauncherDatabase _db;
   final SecureSecretStore _secretStore;
+
+  /// The launcher settings a new instance starts with; without it the
+  /// table's own defaults apply.
+  final Future<LauncherPrefs> Function()? _loadDefaults;
   late final Future<void> _ready;
   late final Uint8List _tokenKey;
 
@@ -127,7 +135,7 @@ class MinecraftLauncherRepository {
 
   /// A random, folder-name-safe id used both as the instance's primary key
   /// and its directory name under `minecraft/instances/`.
-  static String _newInstanceId() {
+  static String newInstanceId() {
     final rand = Random.secure();
     final bytes = List<int>.generate(16, (_) => rand.nextInt(256));
     return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -279,7 +287,9 @@ class MinecraftLauncherRepository {
     String loader = 'vanilla',
     String? loaderVersion,
   }) async {
-    final id = _newInstanceId();
+    final id = newInstanceId();
+    final defaults = await _loadDefaults?.call();
+    final jvmArgs = defaults?.jvmArgs.trim() ?? '';
     await _db
         .into(_db.mcInstances)
         .insert(
@@ -289,12 +299,88 @@ class MinecraftLauncherRepository {
             versionId: versionId,
             loader: Value(loader),
             loaderVersion: Value(loaderVersion),
+            minMemoryMb: Value.absentIfNull(defaults?.minMemoryMb),
+            maxMemoryMb: Value.absentIfNull(defaults?.maxMemoryMb),
+            resolutionWidth: Value.absentIfNull(defaults?.resolutionWidth),
+            resolutionHeight: Value.absentIfNull(defaults?.resolutionHeight),
+            fullscreen: Value.absentIfNull(defaults?.fullscreen),
+            jvmArgs: Value(jvmArgs.isEmpty ? null : jvmArgs),
           ),
         );
     StorageGuard.instance.scheduleRefresh();
     return id;
   }
 
+  /// Adds [source] again as [id]: the same settings and installed-content
+  /// records, but its own playtime and history. The files are copied
+  /// separately, before this is called.
+  Future<void> insertInstanceCopy({
+    required McInstance source,
+    required String id,
+    required String name,
+    String? iconPath,
+  }) async {
+    await _db.transaction(() async {
+      await _db
+          .into(_db.mcInstances)
+          .insert(
+            source
+                .copyWith(
+                  id: id,
+                  name: name,
+                  iconPath: Value(iconPath),
+                  pinned: false,
+                  createdAt: DateTime.now(),
+                  lastPlayedAt: const Value(null),
+                  totalPlayTimeSeconds: 0,
+                )
+                .toCompanion(true),
+          );
+      final content = await (_db.select(
+        _db.mcInstalledMods,
+      )..where((t) => t.instanceId.equals(source.id))).get();
+      for (final item in content) {
+        await _db
+            .into(_db.mcInstalledMods)
+            .insert(
+              item
+                  .toCompanion(true)
+                  .copyWith(id: const Value.absent(), instanceId: Value(id)),
+            );
+      }
+    });
+    StorageGuard.instance.scheduleRefresh();
+  }
+
+  /// Every group name in use, for the pickers.
+  Future<List<String>> instanceGroups() async {
+    final rows = await _db.select(_db.mcInstances).get();
+    return {
+      for (final row in rows)
+        if (row.groupName case final String group) group,
+    }.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  }
+
+  Future<void> setPinned(String id, bool pinned) =>
+      (_db.update(_db.mcInstances)..where((t) => t.id.equals(id))).write(
+        McInstancesCompanion(pinned: Value(pinned)),
+      );
+
+  Future<void> changeVersion(
+    String id, {
+    required String versionId,
+    required String loader,
+    String? loaderVersion,
+  }) => (_db.update(_db.mcInstances)..where((t) => t.id.equals(id))).write(
+    McInstancesCompanion(
+      versionId: Value(versionId),
+      loader: Value(loader),
+      loaderVersion: Value(loader == 'vanilla' ? null : loaderVersion),
+    ),
+  );
+
+  /// A null argument leaves that setting as it is; an empty string clears
+  /// the optional text ones.
   Future<void> updateInstanceSettings(
     String id, {
     String? name,
@@ -306,7 +392,12 @@ class MinecraftLauncherRepository {
     int? resolutionHeight,
     bool? fullscreen,
     String? iconPath,
+    String? groupName,
+    String? notes,
   }) {
+    Value<String?> text(String? value) => value == null
+        ? const Value.absent()
+        : Value(value.trim().isEmpty ? null : value.trim());
     return (_db.update(_db.mcInstances)..where((t) => t.id.equals(id))).write(
       McInstancesCompanion(
         name: name == null ? const Value.absent() : Value(name),
@@ -316,8 +407,10 @@ class MinecraftLauncherRepository {
         maxMemoryMb: maxMemoryMb == null
             ? const Value.absent()
             : Value(maxMemoryMb),
-        jvmArgs: jvmArgs == null ? const Value.absent() : Value(jvmArgs),
-        javaPath: javaPath == null ? const Value.absent() : Value(javaPath),
+        jvmArgs: text(jvmArgs),
+        javaPath: text(javaPath),
+        groupName: text(groupName),
+        notes: text(notes),
         resolutionWidth: resolutionWidth == null
             ? const Value.absent()
             : Value(resolutionWidth),
@@ -338,21 +431,13 @@ class MinecraftLauncherRepository {
     );
   }
 
-  Future<void> addPlayTime(String id, int seconds) async {
-    final row = await (_db.select(
-      _db.mcInstances,
-    )..where((t) => t.id.equals(id))).getSingleOrNull();
-    if (row == null) return;
-    await (_db.update(_db.mcInstances)..where((t) => t.id.equals(id))).write(
-      McInstancesCompanion(
-        totalPlayTimeSeconds: Value(row.totalPlayTimeSeconds + seconds),
-      ),
-    );
-  }
 
   Future<void> deleteInstance(String id) async {
     await (_db.delete(
       _db.mcLaunchHistory,
+    )..where((t) => t.instanceId.equals(id))).go();
+    await (_db.delete(
+      _db.mcInstalledMods,
     )..where((t) => t.instanceId.equals(id))).go();
     await (_db.delete(_db.mcInstances)..where((t) => t.id.equals(id))).go();
   }
@@ -370,6 +455,49 @@ class MinecraftLauncherRepository {
         );
     StorageGuard.instance.scheduleRefresh();
     return future;
+  }
+
+  /// Closes a session that reached the game and adds it to the instance's
+  /// playtime. [startedAt] is when the game itself came up: the row was
+  /// written before the download and setup steps, which are not play time.
+  Future<void> finishSession(
+    int launchId, {
+    required DateTime startedAt,
+    required int exitCode,
+    required String logFilePath,
+  }) => _db.transaction(() async {
+    final row = await (_db.select(
+      _db.mcLaunchHistory,
+    )..where((t) => t.id.equals(launchId))).getSingleOrNull();
+    if (row == null) return;
+    await (_db.update(_db.mcLaunchHistory)
+          ..where((t) => t.id.equals(launchId)))
+        .write(McLaunchHistoryCompanion(startedAt: Value(startedAt)));
+    await recordLaunchEnd(
+      launchId,
+      exitCode: exitCode,
+      logFilePath: logFilePath,
+    );
+    final seconds = DateTime.now().difference(startedAt).inSeconds;
+    final instance = await (_db.select(
+      _db.mcInstances,
+    )..where((t) => t.id.equals(row.instanceId))).getSingleOrNull();
+    if (instance == null || seconds <= 0) return;
+    await (_db.update(
+      _db.mcInstances,
+    )..where((t) => t.id.equals(instance.id))).write(
+      McInstancesCompanion(
+        totalPlayTimeSeconds: Value(instance.totalPlayTimeSeconds + seconds),
+      ),
+    );
+  });
+
+  /// Every finished session that reached the game, newest first.
+  Stream<List<McLaunchHistoryData>> watchSessions() {
+    final query = _db.select(_db.mcLaunchHistory)
+      ..where((t) => t.endedAt.isNotNull() & t.logFilePath.isNotNull())
+      ..orderBy([(t) => OrderingTerm.desc(t.startedAt)]);
+    return query.watch();
   }
 
   Future<void> recordLaunchEnd(
@@ -448,6 +576,11 @@ class MinecraftLauncherRepository {
     StorageGuard.instance.scheduleRefresh();
     return future;
   }
+
+  Future<List<McInstalledMod>> installedContent(String instanceId) =>
+      (_db.select(
+        _db.mcInstalledMods,
+      )..where((t) => t.instanceId.equals(instanceId))).get();
 
   Future<void> setContentEnabled(int id, bool enabled) {
     return (_db.update(_db.mcInstalledMods)..where((t) => t.id.equals(id)))

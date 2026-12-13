@@ -1111,6 +1111,7 @@
   },
   "assistantSwitchChat": "Chat",
   "assistantSwitchAssistant": "Assistant",
+  "assistantSwitchCode": "Code",
   "assistantWorkInProgressTitle": "Work in progress",
   "assistantWorkInProgressBody": "The assistant is still being built. Your chats are under Chat.",
   "assistantNewChat": "New chat",
@@ -9416,6 +9417,10 @@
   "aiTestCruisePortBlurb": "A cruise ship docked in Lisbon, below Alfama.",
   "aiTestButterflyKnifeBlurb": "An original balisong with real flipping moves and synthesised sound.",
   "aiTestWebsiteLandingBlurb": "A responsive coffee landing page with working interactions.",
+  "aiTestWebsite3dTitle": "3D Showcase Website",
+  "aiTestWebsite3dBlurb": "A scroll-driven website for a space elevator, from the sea floor to orbit, packed with animation and real-time 3D.",
+  "aiTestWebsiteLumaTitle": "luma Website",
+  "aiTestWebsiteLumaBlurb": "A website for luma itself: one big ad on the first screen, then everything you need to know.",
   "aiTestServerRackBlurb": "A full 42U rack and a single-server slice view: macro architecture of how machines fit a rack, and micro architecture of the hardware inside one chassis.",
   "aiTestRackPlatformBody": "The Server Rack Test requires Windows desktop.",
   "aiTestRackSonnetLowDesc": "Full 42U rack plus single-slice server inspection by Sonnet 5.5 Low.",
@@ -12640,6 +12645,8 @@
   "groceriesAllStores": "All stores",
   "groceriesSortPriceAsc": "Price ↑",
   "groceriesSortPriceDesc": "Price ↓",
+  "groceriesSortUnitPriceAsc": "Price per kg/L ↑",
+  "groceriesSortUnitPriceDesc": "Price per kg/L ↓",
   "groceriesAddedToList": "Added \"{name}\" to your list",
   "@groceriesAddedToList": {
     "placeholders": {
@@ -13890,7 +13897,7 @@
       }
     }
   },
-  "mcLauncherDeleteInstanceBody": "This removes the instance from your library. World saves and other files stay on disk unless you delete them manually from the instance folder.",
+  "mcLauncherDeleteInstanceBody": "This removes the instance from your library. Its worlds and other files stay on disk unless you tick the box below.",
   "mcLauncherAddAccountFirst": "Add an account under the Accounts tab first.",
   "mcLauncherNeverPlayed": "Never played",
   "mcLauncherLastPlayed": "Last played {date}",
@@ -21988,6 +21995,7 @@
   "syncCollectionAssistantChats": "Assistant chats",
   "syncCollectionAssistantArtifacts": "Assistant artifacts",
   "syncCollectionNotes": "Notes",
+  "syncCollectionNotebooks": "Notebooks",
   "syncCollectionFinance": "Finance",
   "syncCollectionPasswords": "Passwords",
   "syncCollectionCalendar": "Calendar",
@@ -28050,6 +28058,146 @@
   "notesAiActionOutline": "Draft an outline",
   "notesAiActionTable": "Make a table",
   "notesAiActionChecklist": "Turn into a checklist",
+  "notebookNew": "New notebook",
+  "notebookNewTooltip": "Collect sources and ask questions about them",
+  "notebookShelf": "Notebooks",
+  "notebookCount": "{count, plural, =1{1 notebook} other{{count} notebooks}}",
+  "@notebookCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notebookUntitled": "Untitled notebook",
+  "notebookSources": "Sources",
+  "notebookChat": "Chat",
+  "notebookStudio": "Studio",
+  "notebookSourceCount": "{count, plural, =0{No sources} =1{1 source} other{{count} sources}}",
+  "@notebookSourceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notebookAddSources": "Add sources",
+  "notebookAddSourcesHint": "Answers come only from what you add here. Files are read on this device, and only their text is kept.",
+  "notebookUpload": "Upload files",
+  "notebookUploadHint": "PDF, Word, PowerPoint, Excel, HTML or text",
+  "notebookFilesPlan": "Reading files needs Orbit or Nova",
+  "notebookFromNotes": "My notes",
+  "notebookFromNotesHint": "Stays up to date when you edit the note",
+  "notebookWebsite": "Website",
+  "notebookWebsiteHint": "The text of a public page",
+  "notebookWebsiteAddress": "Page address",
+  "notebookPaste": "Pasted text",
+  "notebookPasteChoiceHint": "Anything you can copy",
+  "notebookPasteHint": "Paste or type the text here",
+  "notebookNoNotes": "There are no other notes with text to add.",
+  "notebookReading": "Reading…",
+  "notebookDropTitle": "Drop files to add them as sources",
+  "notebookProblemUnsupported": "This type of file can’t be read.",
+  "notebookProblemTooLarge": "This is too large to read.",
+  "notebookProblemEmpty": "There is no readable text in it. A scanned PDF holds only pictures.",
+  "notebookProblemUnreadable": "This file couldn’t be opened. It may be damaged or protected.",
+  "notebookProblemBadAddress": "Enter the full address of a web page.",
+  "notebookProblemUnreachable": "This page couldn’t be read. It may need a sign-in or block apps. You can copy its text and paste it instead.",
+  "notebookSourceLimit": "A notebook holds at most {count} sources.",
+  "@notebookSourceLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notebookSourceCut": "{name} is very long. Only the first part was kept.",
+  "@notebookSourceCut": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notebookStart": "Add a source to start",
+  "notebookSourcesEmpty": "Add documents, your own notes, web pages or text. The notebook answers questions from them.",
+  "notebookOpenPage": "Open page",
+  "notebookSourceGone": "This source is no longer in the notebook.",
+  "notebookCover": "Icon and colour",
+  "notebookDelete": "Delete notebook",
+  "notebookDeleteConfirm": "“{title}” will be deleted with its sources, chat and everything the studio made. This can’t be undone.",
+  "@notebookDeleteConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notebookAiOff": "AI is turned off in Settings, so this notebook can’t answer questions.",
+  "notebookOverviewCreate": "Create overview",
+  "notebookOverviewHint": "A short summary, a title and questions to start with",
+  "notebookOverviewAgain": "Renew overview",
+  "notebookStarterMain": "What are the main points?",
+  "notebookStarterSimple": "Explain the hardest part in simple words",
+  "notebookStarterTest": "What should I remember for a test?",
+  "notebookAskHint": "Ask something about your sources…",
+  "notebookAskNoSources": "Tick at least one source first",
+  "notebookThinking": "Reading your sources…",
+  "notebookUnanswered": "This question has no answer yet.",
+  "notebookEmptyReply": "The model sent nothing usable. Try again.",
+  "notebookClearChat": "Clear chat",
+  "notebookPartial": "Your sources are too long to read at once. This answer uses the parts that match the question best.",
+  "notebookPartialOutput": "Your sources are too long to read at once. This was made from parts spread across all of them.",
+  "notebookSaveNote": "Save as note",
+  "notebookSavedNote": "Saved to your notes",
+  "notebookStudyGuide": "Study guide",
+  "notebookBriefing": "Briefing",
+  "notebookFlashcards": "Flashcards",
+  "notebookQuiz": "Quiz",
+  "notebookMindMap": "Mind map",
+  "notebookFaq": "FAQ",
+  "notebookTimeline": "Timeline",
+  "notebookKeyTerms": "Key terms",
+  "notebookStudioEmpty": "Pick something above. It is made from the sources you ticked and kept here.",
+  "notebookMaking": "Making {name}…",
+  "@notebookMaking": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notebookExpand": "Show full width",
+  "notebookShrink": "Show beside the chat",
+  "notebookCardFront": "Front",
+  "notebookCardBack": "Back",
+  "notebookFlipHint": "Click the card to turn it",
+  "notebookPosition": "{index} of {total}",
+  "@notebookPosition": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "notebookShuffle": "Shuffle",
+  "notebookQuizRight": "Right",
+  "notebookQuizWrong": "Not quite",
+  "notebookQuizFinish": "See result",
+  "notebookQuizScore": "{score} of {total} right",
+  "@notebookQuizScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "navHoldStillToMove": "Hold still to move it: keep the pointer steady until the icon lifts.",
   "@navHoldStillToMove": {
     "description": "Shown bottom-right when the pointer moved while holding a rail icon to reorder it"
@@ -29084,5 +29232,266 @@
   "videoMakerYourVideo": "Your video",
   "videoMakerYourVideos": "Your videos",
   "videoMakerZoom": "Timeline zoom",
-  "videoMakerZoomFit": "Fit to window"
+  "videoMakerZoomFit": "Fit to window",
+  "mcActivityTitle": "Activity",
+  "mcActivityTotal": "Total playtime",
+  "mcActivityLast7": "Last 7 days",
+  "mcActivityLast30": "Last 30 days",
+  "mcActivityStreak": "Streak",
+  "mcActivityDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@mcActivityDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcActivityLongest": "Longest session",
+  "mcActivityAverage": "Average session",
+  "mcActivityByInstance": "Where the time went",
+  "mcActivityRecent": "Recent sessions",
+  "mcActivityEmpty": "No sessions yet",
+  "mcActivityEmptyHint": "Play an instance and your time shows up here.",
+  "mcContentFromFile": "From file",
+  "mcContentEmptyHint": "Browse Modrinth and CurseForge, or drop .jar and .zip files here.",
+  "mcContentSearch": "{count, plural, =1{Search 1 item} other{Search {count} items}}",
+  "@mcContentSearch": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcContentNoMatch": "Nothing matches your search",
+  "mcContentFilesAdded": "{count, plural, =1{1 file added.} other{{count} files added.}}",
+  "@mcContentFilesAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcContentFilesRejected": "Not a mod, resource pack or shader: {names}",
+  "@mcContentFilesRejected": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "mcContentEnableShown": "Turn all on ({count})",
+  "@mcContentEnableShown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcContentDisableShown": "Turn all off ({count})",
+  "@mcContentDisableShown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcContentRescan": "Look for new files",
+  "mcCrashTitle": "{name} crashed",
+  "@mcCrashTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcCrashExitCode": "Exit code {code}",
+  "@mcCrashExitCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "mcCrashViewLogs": "View log",
+  "mcCrashOpenReport": "Open crash report",
+  "mcCrashGiveMemory": "Raise memory to {mb} MB",
+  "@mcCrashGiveMemory": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "mcCrashClearJvmArgs": "Clear JVM arguments",
+  "mcCrashMemoryTitle": "The game ran out of memory",
+  "mcCrashMemoryAdvice": "Give this instance more memory, or close other programs first. Large modpacks often need 6 to 8 GB.",
+  "mcCrashJavaTitle": "Wrong Java version",
+  "mcCrashJavaAdvice": "A mod or the game needs another Java version. Clear the Java override in this instance’s settings so luma picks the right one, and check that your mods are made for this Minecraft version.",
+  "mcCrashJvmArgsTitle": "Java refused its start options",
+  "mcCrashJvmArgsAdvice": "One of the JVM arguments or the memory range is not valid for this Java version. Clear or correct them in this instance’s settings.",
+  "mcCrashMissingTitle": "A required mod is missing",
+  "mcCrashMissingAdvice": "Another mod needs the ones below. Add them from the Content tab, or turn off the mod that asks for them.",
+  "mcCrashIncompatibleTitle": "Some mods don’t go together",
+  "mcCrashIncompatibleAdvice": "Update the mods below, or turn one of them off in the Content tab.",
+  "mcCrashDuplicateTitle": "The same mod is in there twice",
+  "mcCrashDuplicateAdvice": "Delete the older copy in the Content tab.",
+  "mcCrashModTitle": "A mod failed",
+  "mcCrashModAdvice": "Check for updates in the Content tab, or turn the mod off and try again.",
+  "mcCrashGraphicsTitle": "The graphics driver gave up",
+  "mcCrashGraphicsAdvice": "Update the driver from NVIDIA, AMD or Intel, restart the PC and try again without shaders.",
+  "mcCrashCorruptTitle": "A file is damaged",
+  "mcCrashCorruptAdvice": "Delete the mod named below and add it again. If it is a game file, delete the game files in the launcher’s settings so they download fresh.",
+  "mcCrashDiskTitle": "The disk is full",
+  "mcCrashDiskAdvice": "Free up some space, then try again. The launcher’s settings show what it can clean up.",
+  "mcCrashUnknownTitle": "The game closed with an error",
+  "mcCrashUnknownAdvice": "luma could not tell why. If you added or updated mods recently, turn those off first and try again.",
+  "mcLogWarnings": "Warnings",
+  "mcLogErrors": "Errors",
+  "mcLogSearch": "Search log",
+  "mcLogNoMatch": "No lines match",
+  "mcLauncherEditInstance": "Edit instance",
+  "mcLauncherDuplicateInstance": "Duplicate instance",
+  "mcLauncherDuplicating": "Copying {name}",
+  "@mcLauncherDuplicating": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcLauncherCopyOf": "{name} (copy)",
+  "@mcLauncherCopyOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcLauncherCopyWorlds": "Copy worlds too",
+  "mcLauncherPin": "Pin to top",
+  "mcLauncherUnpin": "Unpin",
+  "mcLauncherGroupLabel": "Group",
+  "mcLauncherGroupHint": "For example: With friends",
+  "mcLauncherNoGroup": "No group",
+  "mcLauncherNotesHint": "Server address, to-do list, keybinds…",
+  "mcLauncherCloseGameFirst": "Close the game first.",
+  "mcLauncherDeleteFilesToo": "Also delete its worlds, mods and other files",
+  "mcLauncherDeleteFilesWarning": "This removes the instance and permanently deletes its folder, including every world and screenshot in it. This can’t be undone.",
+  "mcLauncherVersionAndLoader": "Version and mod loader",
+  "mcLauncherChangeVersionWarning": "Your files stay where they are, but mods made for the old version may not work. Back up your worlds first: a world opened in a newer version can’t go back.",
+  "mcLauncherChangeIcon": "Change icon",
+  "mcLauncherBrowseForJava": "Choose javaw.exe",
+  "mcLauncherWindowTitle": "Game window",
+  "mcLauncherFullscreen": "Start in full screen",
+  "mcLauncherWidth": "Width",
+  "mcLauncherHeight": "Height",
+  "mcLauncherRenewingSession": "Renewing your Microsoft sign-in…",
+  "mcLauncherRenewFailed": "Couldn’t renew your Microsoft sign-in. Single player works; for servers, sign in again under Accounts.",
+  "mcSettingsAfterLaunch": "While you play",
+  "mcSettingsAfterLaunchHint": "What luma’s window does once a game has started.",
+  "mcSettingsKeepOpen": "Stay open",
+  "mcSettingsMinimize": "Minimize",
+  "mcSettingsHide": "Hide to the tray",
+  "mcSettingsReopen": "Bring luma back when the game closes",
+  "mcSettingsDefaults": "New instances",
+  "mcSettingsDefaultsHint": "What every new instance starts with. Existing ones keep their own settings.",
+  "mcSettingsStorage": "Storage",
+  "mcSettingsStorageTotal": "{size} in total",
+  "@mcSettingsStorageTotal": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "mcSettingsMeasuring": "Measuring…",
+  "mcSettingsInstances": "Instances",
+  "mcSettingsInstancesHint": "Worlds, mods, packs and screenshots",
+  "mcSettingsGameFiles": "Game files",
+  "mcSettingsGameFilesHint": "Minecraft versions, libraries and sounds",
+  "mcSettingsGameFilesConfirm": "Delete the game files?",
+  "mcSettingsGameFilesConfirmBody": "They download again the next time you play, which needs an internet connection. Your worlds and mods are not touched.",
+  "mcSettingsLogs": "Logs and crash reports",
+  "mcSettingsLogsHint": "Counted in the instances above",
+  "mcSettingsLogsConfirm": "Delete all logs?",
+  "mcSettingsLogsConfirmBody": "Removes the logs and crash reports of every instance. Your playtime stays.",
+  "mcSettingsLeftovers": "Folders of deleted instances",
+  "mcSettingsLeftoversHint": "{folders, plural, =1{1 folder} other{{folders} folders}}, {worlds, plural, =1{1 world} other{{worlds} worlds}}",
+  "@mcSettingsLeftoversHint": {
+    "placeholders": {
+      "folders": {
+        "type": "int"
+      },
+      "worlds": {
+        "type": "int"
+      }
+    }
+  },
+  "mcSettingsLeftoversConfirm": "Delete these folders for good?",
+  "mcSettingsLeftoversConfirmBody": "{folders, plural, =1{1 folder} other{{folders} folders}} with {worlds, plural, =1{1 world} other{{worlds} worlds}} will be deleted. This can’t be undone.",
+  "@mcSettingsLeftoversConfirmBody": {
+    "placeholders": {
+      "folders": {
+        "type": "int"
+      },
+      "worlds": {
+        "type": "int"
+      }
+    }
+  },
+  "mcSettingsRuntimeConfirm": "Delete Java {version}?",
+  "@mcSettingsRuntimeConfirm": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "mcSettingsRuntimeConfirmBody": "It downloads again when an instance needs it.",
+  "mcSkinTitle": "Skins",
+  "mcSkinFromFile": "Add skin",
+  "mcSkinFromPlayer": "From a player",
+  "mcSkinPlayerName": "Minecraft username",
+  "mcSkinPlayerNotFound": "No skin found for {name}.",
+  "@mcSkinPlayerNotFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcSkinNotASkin": "That image is not a Minecraft skin. Skins are 64 × 64 or 64 × 32 pixels.",
+  "mcSkinWide": "Wide arms",
+  "mcSkinWear": "Wear this skin",
+  "mcSkinWearing": "Wearing this",
+  "mcSkinApplied": "Skin changed. Servers show it the next time you join.",
+  "mcSkinNeedsMicrosoft": "Make a Microsoft account active under Accounts to wear skins.",
+  "mcSkinSavePng": "Save as PNG",
+  "mcSkinCurrent": "Current skin",
+  "mcSkinKeep": "Keep in saved skins",
+  "mcSkinOnAccount": "{name} is wearing",
+  "@mcSkinOnAccount": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcSkinNoCape": "No cape",
+  "mcSkinSaved": "Saved skins",
+  "mcSkinNoneSaved": "No saved skins yet",
+  "mcSkinNoneSavedHint": "Add a skin file, or copy the one another player wears.",
+  "mcSkinUnnamed": "Unnamed skin",
+  "mcSkinUnavailable": "Minecraft sent back something luma can’t read. Try again later.",
+  "mcSkinServiceUnreachable": "Couldn’t reach Minecraft’s skin service. Check your connection and try again.",
+  "mcSkinSignInAgain": "Your Microsoft sign-in has expired. Sign in again under Accounts.",
+  "mcSkinTooManyChanges": "Minecraft limits how often you can change this. Wait a minute and try again.",
+  "mcSkinServiceError": "Minecraft’s skin service answered with error {code}.",
+  "@mcSkinServiceError": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  }
 }

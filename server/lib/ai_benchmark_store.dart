@@ -153,6 +153,8 @@ class AiBenchmarkStore {
     'galaxy',
     'cruise_port',
     'website_landing_page',
+    'website_3d_showcase',
+    'website_luma',
     'butterfly_knife',
     'weapon_skin',
     'deagle_skin',
@@ -505,6 +507,9 @@ class AiBenchmarkStore {
     'cruise_port': '3D cruise ship docked at the Lisbon cruise terminal',
     'website_landing_page': 'Landing page for the Ember & Bean coffee '
         'roastery',
+    'website_3d_showcase': 'Scroll-driven 3D website for the Meridian Lift '
+        'space elevator',
+    'website_luma': 'Website for the luma app, built as one big ad',
     'butterfly_knife': 'Original butterfly knife design with a 3D reveal and '
         'flip tricks',
     'weapon_skin': 'Original CS2 AWP weapon skin',
@@ -610,6 +615,7 @@ class AiBenchmarkStore {
     'weather_sim',
     'medieval_battle_film',
     'space_battle_film',
+    'website_3d_showcase',
     kAssetThreejs,
   };
 

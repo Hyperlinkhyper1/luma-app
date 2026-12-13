@@ -79,6 +79,23 @@ final _agentJobIdPattern = RegExp(r'^[a-z0-9]{6,32}$');
 num? _freebucksAmount(Object? value) =>
     value is num && value.isFinite && value >= 0 ? value : null;
 
+typedef AgentEffort = ({String value, String label});
+
+List<AgentEffort> _parseEfforts(Object? raw) => [
+      if (raw is List)
+        for (final e in raw.take(12))
+          if (e case {'value': final String value, 'label': final String label}
+              when kAgentEfforts.contains(value))
+            (
+              value: value,
+              label: label.length > 40 ? label.substring(0, 40) : label,
+            ),
+    ];
+
+List<Map<String, String>> _effortsJson(List<AgentEffort> efforts) => [
+      for (final e in efforts) {'value': e.value, 'label': e.label},
+    ];
+
 class FreebuffAllowance {
   const FreebuffAllowance({
     required this.models,
@@ -88,7 +105,8 @@ class FreebuffAllowance {
     this.resetsAt,
   });
 
-  final Map<String, ({String name, num? freebucks})> models;
+  final Map<String, ({String name, num? freebucks, List<AgentEffort> efforts})>
+      models;
   final num? dailyRemaining;
   final num? dailyLimit;
   final num? wallet;
@@ -106,6 +124,7 @@ class FreebuffAllowance {
               id: (
                 name: name,
                 freebucks: _freebucksAmount((entry.value as Map)['freebucks']),
+                efforts: _parseEfforts((entry.value as Map)['efforts']),
               ),
       },
       dailyRemaining: _freebucksAmount(raw['dailyRemaining']),
@@ -123,6 +142,7 @@ class FreebuffAllowance {
             entry.key: {
               'name': entry.value.name,
               'freebucks': entry.value.freebucks,
+              'efforts': _effortsJson(entry.value.efforts),
             },
         },
         'dailyRemaining': dailyRemaining,
@@ -146,7 +166,16 @@ class FreebuffAllowance {
 
 /// The reasoning levels a harness may report it can be told to use, in
 /// order. The runner says which of them each CLI takes.
-const kAgentEfforts = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'];
+const kAgentEfforts = [
+  'none',
+  'minimal',
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+  'max',
+  'ultra',
+];
 
 /// One harness as the runner last reported it.
 class AgentHarness {
@@ -180,7 +209,7 @@ class AgentHarness {
 
   /// The reasoning levels this CLI takes a flag for, with their labels.
   /// Empty when it takes none; a run without a level always works.
-  final List<({String value, String label})> efforts;
+  final List<AgentEffort> efforts;
   final List<String> models;
   final bool listsModels;
   final String free;
@@ -191,6 +220,11 @@ class AgentHarness {
 
   /// Can take a run now: installed, and signed in unless it needs no login.
   bool get ready => installed && (signedIn || !needsLogin);
+
+  /// The reasoning levels a run on [model] can ask for. Freebuff's differ
+  /// per model; every other CLI takes the same ones whatever the model.
+  List<AgentEffort> effortsFor(String model) =>
+      freebuff?.models[model]?.efforts ?? efforts;
 
   static AgentHarness? parse(Object? raw) {
     if (raw is! Map) return null;
@@ -203,7 +237,6 @@ class AgentHarness {
     }
 
     final models = raw['models'];
-    final efforts = raw['efforts'];
     return AgentHarness(
       id: id,
       name: str('name', 60).isEmpty ? id : str('name', 60),
@@ -215,16 +248,7 @@ class AgentHarness {
       defaultModel: _agentModelPattern.hasMatch(str('defaultModel'))
           ? str('defaultModel')
           : '',
-      efforts: [
-        if (efforts is List)
-          for (final e in efforts.take(12))
-            if (e case {'value': final String value, 'label': final String label}
-                when kAgentEfforts.contains(value))
-              (
-                value: value,
-                label: label.length > 40 ? label.substring(0, 40) : label,
-              ),
-      ],
+      efforts: _parseEfforts(raw['efforts']),
       models: [
         if (models is List)
           for (final m in models.take(500))
@@ -249,9 +273,7 @@ class AgentHarness {
         'experimental': experimental,
         'ready': ready,
         'defaultModel': defaultModel,
-        'efforts': [
-          for (final e in efforts) {'value': e.value, 'label': e.label},
-        ],
+        'efforts': _effortsJson(efforts),
         'models': models,
         'listsModels': listsModels,
         'free': free,

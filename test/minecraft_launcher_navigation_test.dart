@@ -56,6 +56,7 @@ class _Minecraft extends Fake implements MinecraftLauncherRepository {
     fullscreen: false,
     createdAt: DateTime(2026),
     totalPlayTimeSeconds: 0,
+    pinned: false,
   );
 
   @override
@@ -63,6 +64,9 @@ class _Minecraft extends Fake implements MinecraftLauncherRepository {
 
   @override
   Stream<McInstance?> watchInstance(String id) => Stream.value(instance);
+
+  @override
+  Stream<List<McLaunchHistoryData>> watchSessions() => Stream.value(const []);
 
   @override
   Stream<List<McAccount>> watchAccounts() => Stream.value(const []);

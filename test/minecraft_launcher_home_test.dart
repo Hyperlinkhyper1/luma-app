@@ -21,6 +21,8 @@ McInstance _instance(
   String loader = 'fabric',
   DateTime? lastPlayed,
   DateTime? created,
+  bool pinned = false,
+  String? group,
 }) => McInstance(
   id: id,
   name: name,
@@ -34,6 +36,8 @@ McInstance _instance(
   createdAt: created ?? DateTime(2026),
   lastPlayedAt: lastPlayed,
   totalPlayTimeSeconds: 0,
+  pinned: pinned,
+  groupName: group,
 );
 
 VersionDetail _detail({List<dynamic> game = const [], String? legacy}) =>
@@ -440,6 +444,27 @@ void main() {
       final byVersion = groupInstances(sorted, LibraryGroup.gameVersion);
       expect(byVersion.map((g) => g.label), ['26.2', '1.21.10', '1.20.1']);
       expect(groupInstances(sorted, LibraryGroup.none).single.label, '');
+    });
+
+    test('pinned instances lead whatever the sort', () {
+      final pinned = _instance('z', name: 'zulu', pinned: true);
+      for (final sort in LibrarySort.values) {
+        expect(
+          sortAndFilterInstances([a, b, c, pinned], sort: sort).first.id,
+          'z',
+          reason: sort.name,
+        );
+      }
+    });
+
+    test('custom groups are named and the ungrouped come last', () {
+      final friends = _instance('f', name: 'Friends', group: 'SMP');
+      final groups = groupInstances(
+        sortAndFilterInstances([a, friends]),
+        LibraryGroup.custom,
+      );
+      expect(groups.map((g) => g.label), ['SMP', '']);
+      expect(sortAndFilterInstances([a, friends], query: 'smp').single.id, 'f');
     });
 
     test('compares versions newest first', () {

@@ -814,6 +814,39 @@ class $McInstancesTable extends McInstances
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _pinnedMeta = const VerificationMeta('pinned');
+  @override
+  late final GeneratedColumn<bool> pinned = GeneratedColumn<bool>(
+    'pinned',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pinned" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _groupNameMeta = const VerificationMeta(
+    'groupName',
+  );
+  @override
+  late final GeneratedColumn<String> groupName = GeneratedColumn<String>(
+    'group_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -832,6 +865,9 @@ class $McInstancesTable extends McInstances
     createdAt,
     lastPlayedAt,
     totalPlayTimeSeconds,
+    pinned,
+    groupName,
+    notes,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -965,6 +1001,24 @@ class $McInstancesTable extends McInstances
         ),
       );
     }
+    if (data.containsKey('pinned')) {
+      context.handle(
+        _pinnedMeta,
+        pinned.isAcceptableOrUnknown(data['pinned']!, _pinnedMeta),
+      );
+    }
+    if (data.containsKey('group_name')) {
+      context.handle(
+        _groupNameMeta,
+        groupName.isAcceptableOrUnknown(data['group_name']!, _groupNameMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
     return context;
   }
 
@@ -1038,6 +1092,18 @@ class $McInstancesTable extends McInstances
         DriftSqlType.int,
         data['${effectivePrefix}total_play_time_seconds'],
       )!,
+      pinned: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pinned'],
+      )!,
+      groupName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}group_name'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
     );
   }
 
@@ -1064,6 +1130,13 @@ class McInstance extends DataClass implements Insertable<McInstance> {
   final DateTime createdAt;
   final DateTime? lastPlayedAt;
   final int totalPlayTimeSeconds;
+
+  /// Pinned instances come first in the library, whatever the sort.
+  final bool pinned;
+
+  /// The user's own library heading for this instance, null for none.
+  final String? groupName;
+  final String? notes;
   const McInstance({
     required this.id,
     required this.name,
@@ -1081,6 +1154,9 @@ class McInstance extends DataClass implements Insertable<McInstance> {
     required this.createdAt,
     this.lastPlayedAt,
     required this.totalPlayTimeSeconds,
+    required this.pinned,
+    this.groupName,
+    this.notes,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1111,6 +1187,13 @@ class McInstance extends DataClass implements Insertable<McInstance> {
       map['last_played_at'] = Variable<DateTime>(lastPlayedAt);
     }
     map['total_play_time_seconds'] = Variable<int>(totalPlayTimeSeconds);
+    map['pinned'] = Variable<bool>(pinned);
+    if (!nullToAbsent || groupName != null) {
+      map['group_name'] = Variable<String>(groupName);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
     return map;
   }
 
@@ -1142,6 +1225,13 @@ class McInstance extends DataClass implements Insertable<McInstance> {
           ? const Value.absent()
           : Value(lastPlayedAt),
       totalPlayTimeSeconds: Value(totalPlayTimeSeconds),
+      pinned: Value(pinned),
+      groupName: groupName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(groupName),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
     );
   }
 
@@ -1169,6 +1259,9 @@ class McInstance extends DataClass implements Insertable<McInstance> {
       totalPlayTimeSeconds: serializer.fromJson<int>(
         json['totalPlayTimeSeconds'],
       ),
+      pinned: serializer.fromJson<bool>(json['pinned']),
+      groupName: serializer.fromJson<String?>(json['groupName']),
+      notes: serializer.fromJson<String?>(json['notes']),
     );
   }
   @override
@@ -1191,6 +1284,9 @@ class McInstance extends DataClass implements Insertable<McInstance> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'lastPlayedAt': serializer.toJson<DateTime?>(lastPlayedAt),
       'totalPlayTimeSeconds': serializer.toJson<int>(totalPlayTimeSeconds),
+      'pinned': serializer.toJson<bool>(pinned),
+      'groupName': serializer.toJson<String?>(groupName),
+      'notes': serializer.toJson<String?>(notes),
     };
   }
 
@@ -1211,6 +1307,9 @@ class McInstance extends DataClass implements Insertable<McInstance> {
     DateTime? createdAt,
     Value<DateTime?> lastPlayedAt = const Value.absent(),
     int? totalPlayTimeSeconds,
+    bool? pinned,
+    Value<String?> groupName = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
   }) => McInstance(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1230,6 +1329,9 @@ class McInstance extends DataClass implements Insertable<McInstance> {
     createdAt: createdAt ?? this.createdAt,
     lastPlayedAt: lastPlayedAt.present ? lastPlayedAt.value : this.lastPlayedAt,
     totalPlayTimeSeconds: totalPlayTimeSeconds ?? this.totalPlayTimeSeconds,
+    pinned: pinned ?? this.pinned,
+    groupName: groupName.present ? groupName.value : this.groupName,
+    notes: notes.present ? notes.value : this.notes,
   );
   McInstance copyWithCompanion(McInstancesCompanion data) {
     return McInstance(
@@ -1265,6 +1367,9 @@ class McInstance extends DataClass implements Insertable<McInstance> {
       totalPlayTimeSeconds: data.totalPlayTimeSeconds.present
           ? data.totalPlayTimeSeconds.value
           : this.totalPlayTimeSeconds,
+      pinned: data.pinned.present ? data.pinned.value : this.pinned,
+      groupName: data.groupName.present ? data.groupName.value : this.groupName,
+      notes: data.notes.present ? data.notes.value : this.notes,
     );
   }
 
@@ -1286,7 +1391,10 @@ class McInstance extends DataClass implements Insertable<McInstance> {
           ..write('fullscreen: $fullscreen, ')
           ..write('createdAt: $createdAt, ')
           ..write('lastPlayedAt: $lastPlayedAt, ')
-          ..write('totalPlayTimeSeconds: $totalPlayTimeSeconds')
+          ..write('totalPlayTimeSeconds: $totalPlayTimeSeconds, ')
+          ..write('pinned: $pinned, ')
+          ..write('groupName: $groupName, ')
+          ..write('notes: $notes')
           ..write(')'))
         .toString();
   }
@@ -1309,6 +1417,9 @@ class McInstance extends DataClass implements Insertable<McInstance> {
     createdAt,
     lastPlayedAt,
     totalPlayTimeSeconds,
+    pinned,
+    groupName,
+    notes,
   );
   @override
   bool operator ==(Object other) =>
@@ -1329,7 +1440,10 @@ class McInstance extends DataClass implements Insertable<McInstance> {
           other.fullscreen == this.fullscreen &&
           other.createdAt == this.createdAt &&
           other.lastPlayedAt == this.lastPlayedAt &&
-          other.totalPlayTimeSeconds == this.totalPlayTimeSeconds);
+          other.totalPlayTimeSeconds == this.totalPlayTimeSeconds &&
+          other.pinned == this.pinned &&
+          other.groupName == this.groupName &&
+          other.notes == this.notes);
 }
 
 class McInstancesCompanion extends UpdateCompanion<McInstance> {
@@ -1349,6 +1463,9 @@ class McInstancesCompanion extends UpdateCompanion<McInstance> {
   final Value<DateTime> createdAt;
   final Value<DateTime?> lastPlayedAt;
   final Value<int> totalPlayTimeSeconds;
+  final Value<bool> pinned;
+  final Value<String?> groupName;
+  final Value<String?> notes;
   final Value<int> rowid;
   const McInstancesCompanion({
     this.id = const Value.absent(),
@@ -1367,6 +1484,9 @@ class McInstancesCompanion extends UpdateCompanion<McInstance> {
     this.createdAt = const Value.absent(),
     this.lastPlayedAt = const Value.absent(),
     this.totalPlayTimeSeconds = const Value.absent(),
+    this.pinned = const Value.absent(),
+    this.groupName = const Value.absent(),
+    this.notes = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   McInstancesCompanion.insert({
@@ -1386,6 +1506,9 @@ class McInstancesCompanion extends UpdateCompanion<McInstance> {
     this.createdAt = const Value.absent(),
     this.lastPlayedAt = const Value.absent(),
     this.totalPlayTimeSeconds = const Value.absent(),
+    this.pinned = const Value.absent(),
+    this.groupName = const Value.absent(),
+    this.notes = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -1407,6 +1530,9 @@ class McInstancesCompanion extends UpdateCompanion<McInstance> {
     Expression<DateTime>? createdAt,
     Expression<DateTime>? lastPlayedAt,
     Expression<int>? totalPlayTimeSeconds,
+    Expression<bool>? pinned,
+    Expression<String>? groupName,
+    Expression<String>? notes,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1427,6 +1553,9 @@ class McInstancesCompanion extends UpdateCompanion<McInstance> {
       if (lastPlayedAt != null) 'last_played_at': lastPlayedAt,
       if (totalPlayTimeSeconds != null)
         'total_play_time_seconds': totalPlayTimeSeconds,
+      if (pinned != null) 'pinned': pinned,
+      if (groupName != null) 'group_name': groupName,
+      if (notes != null) 'notes': notes,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1448,6 +1577,9 @@ class McInstancesCompanion extends UpdateCompanion<McInstance> {
     Value<DateTime>? createdAt,
     Value<DateTime?>? lastPlayedAt,
     Value<int>? totalPlayTimeSeconds,
+    Value<bool>? pinned,
+    Value<String?>? groupName,
+    Value<String?>? notes,
     Value<int>? rowid,
   }) {
     return McInstancesCompanion(
@@ -1467,6 +1599,9 @@ class McInstancesCompanion extends UpdateCompanion<McInstance> {
       createdAt: createdAt ?? this.createdAt,
       lastPlayedAt: lastPlayedAt ?? this.lastPlayedAt,
       totalPlayTimeSeconds: totalPlayTimeSeconds ?? this.totalPlayTimeSeconds,
+      pinned: pinned ?? this.pinned,
+      groupName: groupName ?? this.groupName,
+      notes: notes ?? this.notes,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1524,6 +1659,15 @@ class McInstancesCompanion extends UpdateCompanion<McInstance> {
         totalPlayTimeSeconds.value,
       );
     }
+    if (pinned.present) {
+      map['pinned'] = Variable<bool>(pinned.value);
+    }
+    if (groupName.present) {
+      map['group_name'] = Variable<String>(groupName.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1549,6 +1693,9 @@ class McInstancesCompanion extends UpdateCompanion<McInstance> {
           ..write('createdAt: $createdAt, ')
           ..write('lastPlayedAt: $lastPlayedAt, ')
           ..write('totalPlayTimeSeconds: $totalPlayTimeSeconds, ')
+          ..write('pinned: $pinned, ')
+          ..write('groupName: $groupName, ')
+          ..write('notes: $notes, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2980,6 +3127,9 @@ typedef $$McInstancesTableCreateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime?> lastPlayedAt,
       Value<int> totalPlayTimeSeconds,
+      Value<bool> pinned,
+      Value<String?> groupName,
+      Value<String?> notes,
       Value<int> rowid,
     });
 typedef $$McInstancesTableUpdateCompanionBuilder =
@@ -3000,6 +3150,9 @@ typedef $$McInstancesTableUpdateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime?> lastPlayedAt,
       Value<int> totalPlayTimeSeconds,
+      Value<bool> pinned,
+      Value<String?> groupName,
+      Value<String?> notes,
       Value<int> rowid,
     });
 
@@ -3144,6 +3297,21 @@ class $$McInstancesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get pinned => $composableBuilder(
+    column: $table.pinned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get groupName => $composableBuilder(
+    column: $table.groupName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> mcLaunchHistoryRefs(
     Expression<bool> Function($$McLaunchHistoryTableFilterComposer f) f,
   ) {
@@ -3283,6 +3451,21 @@ class $$McInstancesTableOrderingComposer
     column: $table.totalPlayTimeSeconds,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get pinned => $composableBuilder(
+    column: $table.pinned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get groupName => $composableBuilder(
+    column: $table.groupName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$McInstancesTableAnnotationComposer
@@ -3357,6 +3540,15 @@ class $$McInstancesTableAnnotationComposer
     column: $table.totalPlayTimeSeconds,
     builder: (column) => column,
   );
+
+  GeneratedColumn<bool> get pinned =>
+      $composableBuilder(column: $table.pinned, builder: (column) => column);
+
+  GeneratedColumn<String> get groupName =>
+      $composableBuilder(column: $table.groupName, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
 
   Expression<T> mcLaunchHistoryRefs<T extends Object>(
     Expression<T> Function($$McLaunchHistoryTableAnnotationComposer a) f,
@@ -3458,6 +3650,9 @@ class $$McInstancesTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> lastPlayedAt = const Value.absent(),
                 Value<int> totalPlayTimeSeconds = const Value.absent(),
+                Value<bool> pinned = const Value.absent(),
+                Value<String?> groupName = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => McInstancesCompanion(
                 id: id,
@@ -3476,6 +3671,9 @@ class $$McInstancesTableTableManager
                 createdAt: createdAt,
                 lastPlayedAt: lastPlayedAt,
                 totalPlayTimeSeconds: totalPlayTimeSeconds,
+                pinned: pinned,
+                groupName: groupName,
+                notes: notes,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3496,6 +3694,9 @@ class $$McInstancesTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> lastPlayedAt = const Value.absent(),
                 Value<int> totalPlayTimeSeconds = const Value.absent(),
+                Value<bool> pinned = const Value.absent(),
+                Value<String?> groupName = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => McInstancesCompanion.insert(
                 id: id,
@@ -3514,6 +3715,9 @@ class $$McInstancesTableTableManager
                 createdAt: createdAt,
                 lastPlayedAt: lastPlayedAt,
                 totalPlayTimeSeconds: totalPlayTimeSeconds,
+                pinned: pinned,
+                groupName: groupName,
+                notes: notes,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

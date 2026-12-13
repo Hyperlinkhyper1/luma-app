@@ -3,17 +3,19 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/luma_theme.dart';
 
-/// The Chat / Assistant pill at the top of the Assistant tab.
+/// The top-level workspaces inside the Assistant tab.
+enum AssistantMode { chat, assistant, code }
+
+/// The Chat / Assistant / Code pill at the top of the Assistant tab.
 class AssistantModeSwitch extends StatelessWidget {
   const AssistantModeSwitch({
     super.key,
-    required this.assistant,
+    required this.mode,
     required this.onChanged,
   });
 
-  /// Whether the Assistant side is selected.
-  final bool assistant;
-  final ValueChanged<bool> onChanged;
+  final AssistantMode mode;
+  final ValueChanged<AssistantMode> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -24,8 +26,8 @@ class AssistantModeSwitch extends StatelessWidget {
       _ => false,
     };
 
-    Widget segment(String label, bool value) {
-      final selected = assistant == value;
+    Widget segment(String label, AssistantMode value) {
+      final selected = mode == value;
       return Semantics(
         button: true,
         selected: selected,
@@ -37,7 +39,7 @@ class AssistantModeSwitch extends StatelessWidget {
             onTap: () => onChanged(value),
             child: Padding(
               padding: EdgeInsets.symmetric(
-                horizontal: 12,
+                horizontal: 10,
                 vertical: touch ? 9 : 5,
               ),
               child: Text(
@@ -67,8 +69,9 @@ class AssistantModeSwitch extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            segment(t.assistantSwitchChat, false),
-            segment(t.assistantSwitchAssistant, true),
+            segment(t.assistantSwitchChat, AssistantMode.chat),
+            segment(t.assistantSwitchAssistant, AssistantMode.assistant),
+            segment(t.assistantSwitchCode, AssistantMode.code),
           ],
         ),
       ),

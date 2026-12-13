@@ -42,6 +42,10 @@ import 'chat_turn_activity.dart';
 import 'clipboard_files.dart';
 import 'chat_scope.dart';
 import 'chat_usage.dart';
+import 'code/code_harness_manager.dart';
+import 'code/code_sidebar.dart';
+import 'code/code_store.dart';
+import 'code/code_workspace_view.dart';
 import 'memory/assistant_memory_scope.dart';
 import 'providers/ai_providers.dart';
 import 'providers/local_qwen_client.dart';
@@ -496,6 +500,8 @@ class _ChatLayoutState extends State<_ChatLayout> {
   bool _detailsOpen = false;
   String _view = 'chat';
   AssistantRoutinesApi? _routinesApi;
+  final CodeHarnessManager _codeHarnessManager = CodeHarnessManager();
+  CodeStore? _codeStore;
   int? _projectId;
   String? _artifactType;
   final List<AssistantAttachment> _attachments = [];
@@ -526,7 +532,16 @@ class _ChatLayoutState extends State<_ChatLayout> {
   int? _pendingConversationId;
 
   @override
+  void initState() {
+    super.initState();
+    CodeStore.load().then((store) {
+      if (mounted) setState(() => _codeStore = store);
+    });
+  }
+
+  @override
   void dispose() {
+    _codeHarnessManager.dispose();
     _homeText.dispose();
     _homeFocus.dispose();
     super.dispose();
@@ -641,10 +656,21 @@ class _ChatLayoutState extends State<_ChatLayout> {
     },
   );
 
-  void _setAssistantMode(bool assistant) {
-    if (assistant == (_view == 'assistant')) return;
+  AssistantMode get _assistantMode => switch (_view) {
+    'assistant' => AssistantMode.assistant,
+    'code' => AssistantMode.code,
+    _ => AssistantMode.chat,
+  };
+
+  void _setAssistantMode(AssistantMode mode) {
+    final target = switch (mode) {
+      AssistantMode.chat => 'chat',
+      AssistantMode.assistant => 'assistant',
+      AssistantMode.code => 'code',
+    };
+    if (_view == target) return;
     _scaffoldKey.currentState?.closeDrawer();
-    setState(() => _view = assistant ? 'assistant' : 'chat');
+    setState(() => _view = target);
   }
 
   void _createArtifact(String type, String? prompt) {
@@ -863,7 +889,7 @@ class _ChatLayoutState extends State<_ChatLayout> {
         final workbench = widget.controller.workbench;
         final showsFile = _view == 'chat'
             ? workbench.showsIn(activeId)
-            : _view != 'assistant' && workbench.hasFile;
+            : _view != 'assistant' && _view != 'code' && workbench.hasFile;
         final sidebar = AssistantSidebar(
           activeConversationId: _view == 'routines' ? null : activeId,
           syncService: widget.syncService,
@@ -883,6 +909,8 @@ class _ChatLayoutState extends State<_ChatLayout> {
           },
           selectedView: _view,
           onAssistantModeChanged: _setAssistantMode,
+          codeStore: _codeStore,
+          codeHarnessManager: _codeHarnessManager,
           onCollapse: wide
               ? () => setState(() => _sidebarOpen = false)
               : () => _scaffoldKey.currentState?.closeDrawer(),
@@ -928,6 +956,19 @@ class _ChatLayoutState extends State<_ChatLayout> {
 
         final Widget body = _view == 'assistant'
             ? const _AssistantWorkInProgress()
+            : _view == 'code'
+            ? (_codeStore == null
+                  ? const Center(
+                      child: SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2.2),
+                      ),
+                    )
+                  : CodeWorkspaceView(
+                      store: _codeStore!,
+                      harnessManager: _codeHarnessManager,
+                    ))
             : _view == 'projects'
             ? AssistantProjectsView(
                 repository: ChatScope.of(context),
@@ -1011,7 +1052,7 @@ class _ChatLayoutState extends State<_ChatLayout> {
                       ? () => setState(() => _sidebarOpen = true)
                       : () => _scaffoldKey.currentState?.openDrawer(),
                   onSelect: _select,
-                  assistantMode: _view == 'assistant',
+                  assistantMode: _assistantMode,
                   onAssistantModeChanged: _setAssistantMode,
                   detailsOpen: _detailsOpen,
                   onToggleDetails: showDetails
@@ -1163,6 +1204,8 @@ class AssistantSidebar extends StatefulWidget {
     required this.onRoutines,
     required this.selectedView,
     required this.onAssistantModeChanged,
+    this.codeStore,
+    this.codeHarnessManager,
     this.selectedProjectId,
   });
 
@@ -1178,8 +1221,10 @@ class AssistantSidebar extends StatefulWidget {
   final VoidCallback onRoutines;
   final String selectedView;
 
-  /// Called with true for the Assistant side of the switch, false for Chat.
-  final ValueChanged<bool> onAssistantModeChanged;
+  /// Called when the user switches between Chat, Assistant, and Code.
+  final ValueChanged<AssistantMode> onAssistantModeChanged;
+  final CodeStore? codeStore;
+  final CodeHarnessManager? codeHarnessManager;
 
   @override
   State<AssistantSidebar> createState() => _SidebarState();
@@ -1201,7 +1246,11 @@ class _SidebarState extends State<AssistantSidebar> {
     final repo = ChatScope.of(context);
     final luma = context.luma;
     final t = L.of(context);
-    final assistantMode = widget.selectedView == 'assistant';
+    final mode = switch (widget.selectedView) {
+      'assistant' => AssistantMode.assistant,
+      'code' => AssistantMode.code,
+      _ => AssistantMode.chat,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1219,7 +1268,7 @@ class _SidebarState extends State<AssistantSidebar> {
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: AssistantModeSwitch(
-                    assistant: assistantMode,
+                    mode: mode,
                     onChanged: widget.onAssistantModeChanged,
                   ),
                 ),
@@ -1227,8 +1276,18 @@ class _SidebarState extends State<AssistantSidebar> {
             ],
           ),
         ),
-        if (assistantMode)
+        if (mode == AssistantMode.assistant)
           const Spacer()
+        else if (mode == AssistantMode.code)
+          Expanded(
+            child:
+                widget.codeStore != null && widget.codeHarnessManager != null
+                ? CodeSidebar(
+                    store: widget.codeStore!,
+                    harnessManager: widget.codeHarnessManager!,
+                  )
+                : const SizedBox.shrink(),
+          )
         else ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
@@ -1836,8 +1895,8 @@ class _TitleBar extends StatelessWidget {
   final bool showNewChatButton;
   final VoidCallback onToggleSidebar;
   final ValueChanged<int?> onSelect;
-  final bool assistantMode;
-  final ValueChanged<bool> onAssistantModeChanged;
+  final AssistantMode assistantMode;
+  final ValueChanged<AssistantMode> onAssistantModeChanged;
 
   /// Shows or hides the chat details panel; null when it doesn't fit.
   final VoidCallback? onToggleDetails;
@@ -1957,7 +2016,7 @@ class _TitleBar extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: AssistantModeSwitch(
-                    assistant: assistantMode,
+                    mode: assistantMode,
                     onChanged: onAssistantModeChanged,
                   ),
                 ),

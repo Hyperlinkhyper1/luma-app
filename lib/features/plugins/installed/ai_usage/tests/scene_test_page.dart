@@ -172,6 +172,18 @@ List<SceneTest> sceneTestsOf(L t) => [
     icon: Icons.content_cut_rounded,
   ),
   SceneTest(
+    kind: 'website_3d_showcase',
+    title: t.aiTestWebsite3dTitle,
+    blurb: t.aiTestWebsite3dBlurb,
+    icon: Icons.view_in_ar_rounded,
+  ),
+  SceneTest(
+    kind: 'website_luma',
+    title: t.aiTestWebsiteLumaTitle,
+    blurb: t.aiTestWebsiteLumaBlurb,
+    icon: Icons.nightlight_round,
+  ),
+  SceneTest(
     kind: 'website_landing_page',
     title: t.aiTestWebsiteLandingTitle,
     blurb: t.aiTestWebsiteLandingBlurb,

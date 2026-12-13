@@ -42,6 +42,13 @@ class McInstances extends Table {
   IntColumn get totalPlayTimeSeconds =>
       integer().withDefault(const Constant(0))();
 
+  /// Pinned instances come first in the library, whatever the sort.
+  BoolColumn get pinned => boolean().withDefault(const Constant(false))();
+
+  /// The user's own library heading for this instance, null for none.
+  TextColumn get groupName => text().nullable()();
+  TextColumn get notes => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -88,7 +95,7 @@ class MinecraftLauncherDatabase extends _$MinecraftLauncherDatabase {
             ));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -96,6 +103,24 @@ class MinecraftLauncherDatabase extends _$MinecraftLauncherDatabase {
         onUpgrade: (m, from, to) async {
           if (from < 2) {
             await m.createTable(mcInstalledMods);
+          }
+          if (from < 3) {
+            await m.addColumn(mcInstances, mcInstances.pinned);
+            await m.addColumn(mcInstances, mcInstances.groupName);
+            await m.addColumn(mcInstances, mcInstances.notes);
+            // Earlier versions kept a history row per launch but never added
+            // it to the instance's playtime. Only a launch that reached the
+            // game has a log file.
+            await customStatement('''
+              UPDATE mc_instances SET total_play_time_seconds = (
+                SELECT COALESCE(SUM(ended_at - started_at), 0)
+                FROM mc_launch_history
+                WHERE instance_id = mc_instances.id
+                  AND log_file_path IS NOT NULL
+                  AND ended_at > started_at
+              )
+              WHERE total_play_time_seconds = 0
+            ''');
           }
         },
       );

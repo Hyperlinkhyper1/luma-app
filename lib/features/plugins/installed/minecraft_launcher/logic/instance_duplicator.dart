@@ -1,0 +1,69 @@
+import 'dart:io';
+
+import '../../../../../l10n/current_l.dart';
+import '../data/minecraft_launcher_database.dart';
+import '../minecraft_launcher_repository.dart';
+import 'file_tree.dart';
+import 'mc_paths.dart';
+
+/// Makes a second, independent copy of an instance: its mods, config,
+/// options and, if asked, its worlds.
+class InstanceDuplicator {
+  const InstanceDuplicator._();
+
+  /// Leftovers of past runs, which would only describe the original.
+  static const _skipped = {'logs', 'crash-reports', '.mod_icons'};
+
+  static Future<String> duplicate({
+    required MinecraftLauncherRepository repository,
+    required McInstance source,
+    required String name,
+    bool includeWorlds = true,
+    void Function(String status, double? fraction)? onStatus,
+  }) async {
+    final sep = Platform.pathSeparator;
+    final from = await McPaths.instanceDir(source.id);
+    final id = MinecraftLauncherRepository.newInstanceId();
+    final to = await McPaths.instanceDir(id);
+    try {
+      final files = <(File, String)>[];
+      for (final file in walkFiles(from)) {
+        final relative = file.path.substring(from.path.length + 1);
+        final top = relative.split(sep).first;
+        if (_skipped.contains(top)) continue;
+        if (!includeWorlds && top == 'saves') continue;
+        files.add((file, relative));
+      }
+      var done = 0;
+      for (final (file, relative) in files) {
+        if (done % 20 == 0) {
+          onStatus?.call(
+            currentL.mcImportCopying('$done', '${files.length}'),
+            files.isEmpty ? null : done / files.length,
+          );
+        }
+        final target = File('${to.path}$sep$relative');
+        await target.parent.create(recursive: true);
+        await file.copy(target.path);
+        done++;
+      }
+      final icon = source.iconPath;
+      await repository.insertInstanceCopy(
+        source: source,
+        id: id,
+        name: name,
+        iconPath: icon != null && icon.startsWith('${from.path}$sep')
+            ? '${to.path}${icon.substring(from.path.length)}'
+            : icon,
+      );
+      return id;
+    } catch (_) {
+      try {
+        await to.delete(recursive: true);
+      } on FileSystemException {
+        // Reported as a leftover folder in the launcher's storage settings.
+      }
+      rethrow;
+    }
+  }
+}

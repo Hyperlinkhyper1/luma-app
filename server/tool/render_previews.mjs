@@ -605,7 +605,7 @@ async function shootSvgScene(page) {
 const SCORED_TASK_KINDS = new Set(['bug_fixing', 'data_analysis', 'document_understanding', 'planning_optimization', 'security_review']);
 const DOCUMENT_KINDS = new Set(['excel_workbook', 'powerpoint_deck', 'word_document']);
 const SCENE_KINDS = [...DOCUMENT_KINDS, 'engine', 'pc', 'cathedral', 'keyboard', 'cruise_ship', 'server_rack', ...SCORED_TASK_KINDS,
-  'sports_car', 'train_world', 'world_timeline', 'fluid_sim', 'galaxy', 'cruise_port', 'website_landing_page', 'butterfly_knife', 'weapon_skin', 'deagle_skin', 'm4a1s_skin', 'xm1014_skin', 'motherboard_pcb', 'lego_scene', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'asset_threejs', 'asset_blender'];
+  'sports_car', 'train_world', 'world_timeline', 'fluid_sim', 'galaxy', 'cruise_port', 'website_landing_page', 'website_3d_showcase', 'website_luma', 'butterfly_knife', 'weapon_skin', 'deagle_skin', 'm4a1s_skin', 'xm1014_skin', 'motherboard_pcb', 'lego_scene', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'asset_threejs', 'asset_blender'];
 // Kinds stored as a .glb rather than a page.
 const GLB_KINDS = new Set(['cathedral', 'asset_blender']);
 const CANVAS_SCENE_KINDS = new Set(['sports_car', 'train_world', 'fluid_sim', 'galaxy', 'cruise_port', 'butterfly_knife', 'weapon_skin', 'deagle_skin', 'm4a1s_skin', 'xm1014_skin', 'motherboard_pcb', 'lego_scene', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'asset_threejs']);
@@ -639,8 +639,8 @@ async function shootDocument(page) {
   await sleep(500);
 }
 
-async function shootWebsiteLandingPage(page) {
-  step(0.2, 'waiting for the landing page');
+async function shootWebsiteLandingPage(page, settleMs = 2000) {
+  step(0.2, 'waiting for the website');
   await page.waitForFunction(
     () => document.readyState === 'complete' && document.body.innerText.trim().length > 0,
     { timeout: 60000, polling: 250 },
@@ -650,7 +650,16 @@ async function shootWebsiteLandingPage(page) {
     window.scrollTo(0, 0);
   });
   step(0.5, 'letting the hero settle');
-  await sleep(2000);
+  await sleep(settleMs);
+}
+
+// A website over a WebGL world: the banner keeps its text, so it can't go
+// through the canvas path, which hides everything but the drawing.
+async function shoot3dWebsite(page) {
+  await waitForCanvas(page);
+  await shootWebsiteLandingPage(page, 12000);
+  const screen = await sceneScreen(page);
+  if (screen.error) throw new BadSceneError(`the scene showed an error screen: "${screen.error}"`);
 }
 
 async function shootKeyboard(page) {
@@ -1249,6 +1258,9 @@ async function main() {
         else if (kind === 'cruise_ship') await shootCruiseShip(page);
         else if (kind === 'world_timeline') await shootSvgScene(page);
         else if (kind === 'website_landing_page') await shootWebsiteLandingPage(page);
+        // Its opening animation runs up to six seconds before it holds still.
+        else if (kind === 'website_luma') await shootWebsiteLandingPage(page, 8000);
+        else if (kind === 'website_3d_showcase') await shoot3dWebsite(page);
         else if (DOCUMENT_KINDS.has(kind)) await shootDocument(page);
         else if (SCORED_TASK_KINDS.has(kind)) await page.waitForSelector('main h2');
         else if (WEAPON_SKIN_KINDS.has(kind)) await shootWeaponSkin(page);

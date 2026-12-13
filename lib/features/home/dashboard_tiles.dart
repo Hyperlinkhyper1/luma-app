@@ -19,7 +19,7 @@ import '../plugins/installed/errands/errands_repository.dart';
 import '../plugins/installed/minecraft_launcher/minecraft_launcher_scope.dart';
 import '../plugins/installed/minecraft_launcher/data/minecraft_launcher_database.dart';
 import '../plugins/installed/minecraft_launcher/logic/active_launch_registry.dart';
-import '../plugins/installed/minecraft_launcher/ui/download_progress_sheet.dart';
+import '../plugins/installed/minecraft_launcher/ui/launcher_kit.dart';
 import '../plugins/installed/steam_tools/cs2_market_scope.dart';
 import '../plugins/installed/steam_tools/steam_scope.dart';
 import 'home_layout.dart';
@@ -906,7 +906,6 @@ class _MinecraftTileState extends State<_MinecraftTile> {
   Future<void> _play(McInstance instance) async {
     final repo = MinecraftLauncherScope.of(context);
     setState(() => _busy = true);
-    int? launchId;
     try {
       final account = await repo.watchActiveAccount().first;
       if (!mounted) return;
@@ -916,34 +915,8 @@ class _MinecraftTileState extends State<_MinecraftTile> {
         );
         return;
       }
-      launchId = await repo.recordLaunchStart(instance.id);
-      if (!mounted) {
-        await repo.recordLaunchEnd(launchId, exitCode: -1);
-        return;
-      }
-      final handle = await showDownloadProgressAndLaunch(
-        context,
-        instance: instance,
-        account: account,
-      );
-      if (handle == null) {
-        await repo.recordLaunchEnd(launchId, exitCode: -1);
-        return;
-      }
-      ActiveLaunchRegistry.instance.register(instance.id, handle);
-      await repo.markLaunched(instance.id);
-      final completedLaunchId = launchId;
-      unawaited(
-        handle.exitCode.then(
-          (code) => repo.recordLaunchEnd(
-            completedLaunchId,
-            exitCode: code,
-            logFilePath: handle.logFilePath,
-          ),
-        ),
-      );
+      await playInstance(context, repo, instance);
     } catch (error) {
-      if (launchId != null) await repo.recordLaunchEnd(launchId, exitCode: -1);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(L.of(context).homeLaunchFailed('$error'))),

@@ -93,8 +93,11 @@ The dialog's agent panel shows which harnesses are installed, signed in,
 busy or queued.
 It also shows the Freebuff account's available models, balance and reported
 session prices. Freebuff applies its own account limits when the CLI starts a
-session. The benchmark runner checks the selected model in the CLI before
-submitting the benchmark prompt and gives each Freebuff job up to one hour.
+session. Its catalog keys models by opaque ids (`m-8db1ccbba6`), so the picker
+names them after the model instead (`freebuff:deepseek-v4.1-flash`) and offers
+the reasoning levels the catalog lists for each. The benchmark runner checks
+the selected model and level in the CLI before submitting the benchmark prompt
+and gives each Freebuff job up to one hour.
 
 ## Settings (`server/.env`)
 

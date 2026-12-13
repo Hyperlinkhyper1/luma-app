@@ -42,3 +42,5 @@ so a reply to it can be uploaded to the same test.
 | Planning and Optimization | `planning_optimization` | [planning_optimization.md](planning_optimization.md) |
 | Security Review | `security_review` | [security_review.md](security_review.md) |
 | Website landing page | `website_landing_page` | [website_landing_page.md](website_landing_page.md) |
+| 3D Showcase Website | `website_3d_showcase` | [website_3d_showcase.md](website_3d_showcase.md) |
+| luma Website | `website_luma` | [website_luma.md](website_luma.md) |

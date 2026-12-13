@@ -16,6 +16,8 @@ class AssistantDropZone extends StatefulWidget {
     required this.enabled,
     required this.onFiles,
     required this.child,
+    this.title,
+    this.hint,
   });
 
   /// Off where nothing can be attached: another view, or a plan without file
@@ -23,6 +25,10 @@ class AssistantDropZone extends StatefulWidget {
   final bool enabled;
   final ValueChanged<List<File>> onFiles;
   final Widget child;
+
+  /// What the panel says, where it is not the Assistant's chat.
+  final String? title;
+  final String? hint;
 
   @override
   State<AssistantDropZone> createState() => _AssistantDropZoneState();
@@ -62,7 +68,9 @@ class _AssistantDropZoneState extends State<AssistantDropZone> {
         children: [
           widget.child,
           if (_dragging && widget.enabled)
-            const Positioned.fill(child: _DropOverlay()),
+            Positioned.fill(
+              child: _DropOverlay(title: widget.title, hint: widget.hint),
+            ),
         ],
       ),
     );
@@ -70,7 +78,10 @@ class _AssistantDropZoneState extends State<AssistantDropZone> {
 }
 
 class _DropOverlay extends StatelessWidget {
-  const _DropOverlay();
+  const _DropOverlay({this.title, this.hint});
+
+  final String? title;
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
@@ -94,14 +105,14 @@ class _DropOverlay extends StatelessWidget {
                 Icon(Icons.file_upload_outlined, size: 40, color: luma.accent),
                 const SizedBox(height: 12),
                 Text(
-                  t.assistantDropFilesTitle,
+                  title ?? t.assistantDropFilesTitle,
                   style: Theme.of(
                     context,
                   ).textTheme.titleMedium?.copyWith(color: luma.textPrimary),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  t.assistantDropFilesHint,
+                  hint ?? t.assistantDropFilesHint,
                   textAlign: TextAlign.center,
                   style: Theme.of(
                     context,

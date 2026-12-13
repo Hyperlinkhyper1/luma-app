@@ -205,6 +205,8 @@ void main() {
     (kind: 'server_rack', title: t.aiTestServerRackTitle),
     (kind: 'cruise_ship', title: t.aiTestCruiseShipTitle),
     (kind: 'website_landing_page', title: t.aiTestWebsiteLandingTitle),
+    (kind: 'website_3d_showcase', title: t.aiTestWebsite3dTitle),
+    (kind: 'website_luma', title: t.aiTestWebsiteLumaTitle),
     (kind: 'weapon_skin', title: t.aiTestWeaponSkinTitle),
   ];
 

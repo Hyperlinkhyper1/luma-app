@@ -10,15 +10,18 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../logic/active_launch_registry.dart';
+import '../logic/game_process_manager.dart';
 import '../logic/jump_in.dart';
+import '../logic/launcher_window.dart';
 import '../logic/modpack_importer.dart';
 import '../logic/quick_play.dart';
 import '../minecraft_launcher_repository.dart';
+import 'crash_dialog.dart';
 import 'download_progress_sheet.dart';
 import 'instance_detail_page.dart';
 
 /// The launcher's own top-level pages, one per rail button.
-enum LauncherSection { home, discover, accounts, servers, settings }
+enum LauncherSection { home, discover, skins, accounts, servers, settings }
 
 /// What the launcher shell offers the pages inside it: switching rail
 /// section and starting a new instance, from anywhere below the rail.
@@ -354,6 +357,21 @@ class McRoundIconButton extends StatelessWidget {
   }
 }
 
+/// A row of buttons that wraps. luma's buttons fill whatever width they are
+/// offered, and a plain [Wrap] offers each child the whole line.
+class McButtonWrap extends StatelessWidget {
+  const McButtonWrap({super.key, required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [for (final child in children) IntrinsicWidth(child: child)],
+  );
+}
+
 /// A Modrinth-style section heading ("Jump in", "Library").
 class McSectionTitle extends StatelessWidget {
   const McSectionTitle(this.text, {super.key, this.trailing});
@@ -413,12 +431,15 @@ class LauncherMenuRow extends StatelessWidget {
 
 /// The route to an instance's page, named so the top bar and rail know
 /// which instance is open.
-Route<void> instancePageRoute(McInstance instance) => MaterialPageRoute<void>(
+Route<void> instancePageRoute(
+  McInstance instance, {
+  InstanceTab tab = InstanceTab.content,
+}) => MaterialPageRoute<void>(
   settings: RouteSettings(
     name: '/instance',
     arguments: LauncherRouteInfo(title: instance.name, instanceId: instance.id),
   ),
-  builder: (_) => InstanceDetailPage(instanceId: instance.id),
+  builder: (_) => InstanceDetailPage(instanceId: instance.id, initialTab: tab),
 );
 
 /// Opens an instance's page inside the launcher, under its rail.
@@ -433,8 +454,11 @@ Future<void> playInstance(
   McInstance instance, {
   QuickPlayTarget? quickPlay,
 }) async {
+  if (ActiveLaunchRegistry.instance.isRunning(instance.id)) return;
   final messenger = ScaffoldMessenger.of(context);
   final nav = LauncherNav.maybeOf(context);
+  final rootNavigator = Navigator.of(context, rootNavigator: true);
+  final launcherNavigator = nav == null ? null : Navigator.of(context);
   final t = L.of(context);
   final account = await repository.watchActiveAccount().first;
   if (account == null) {
@@ -462,6 +486,7 @@ Future<void> playInstance(
     }
     final handle = await showDownloadProgressAndLaunch(
       context,
+      repository: repository,
       instance: instance,
       account: account,
       quickPlay: quickPlay,
@@ -470,8 +495,31 @@ Future<void> playInstance(
       await repository.recordLaunchEnd(launchId, exitCode: -1);
       return;
     }
+    final id = launchId;
+    final startedAt = DateTime.now();
     ActiveLaunchRegistry.instance.register(instance.id, handle);
+    unawaited(
+      handle.exitCode.then(
+        (code) => _gameClosed(
+          repository: repository,
+          instance: instance,
+          handle: handle,
+          launchId: id,
+          startedAt: startedAt,
+          exitCode: code,
+          rootNavigator: rootNavigator,
+          launcherNavigator: launcherNavigator,
+        ),
+      ),
+    );
+    // From here the session belongs to _gameClosed: nothing below may mark
+    // the launch as failed.
+    launchId = null;
     await repository.markLaunched(instance.id);
+    // A game that died at once has already had its window brought back.
+    if (ActiveLaunchRegistry.instance.isRunning(instance.id)) {
+      unawaited(LauncherWindow.gameStarted().catchError((_) {}));
+    }
     if (quickPlay is QuickPlayServer) {
       unawaited(
         JumpIn.recordServerJoin(
@@ -480,16 +528,6 @@ Future<void> playInstance(
         ).catchError((_) {}),
       );
     }
-    final id = launchId;
-    unawaited(
-      handle.exitCode.then((code) {
-        repository.recordLaunchEnd(
-          id,
-          exitCode: code,
-          logFilePath: handle.logFilePath,
-        );
-      }),
-    );
   } catch (_) {
     if (launchId != null) {
       await repository.recordLaunchEnd(launchId, exitCode: -1);
@@ -497,8 +535,48 @@ Future<void> playInstance(
   }
 }
 
+/// Saves the session, brings luma's window back, and explains the crash if
+/// the game ended with an error nobody asked for.
+Future<void> _gameClosed({
+  required MinecraftLauncherRepository repository,
+  required McInstance instance,
+  required GameProcessHandle handle,
+  required int launchId,
+  required DateTime startedAt,
+  required int exitCode,
+  required NavigatorState rootNavigator,
+  required NavigatorState? launcherNavigator,
+}) async {
+  final crashed =
+      exitCode != 0 && !ActiveLaunchRegistry.instance.wasStopped(instance.id);
+  await repository.finishSession(
+    launchId,
+    startedAt: startedAt,
+    exitCode: exitCode,
+    logFilePath: handle.logFilePath,
+  );
+  await LauncherWindow.gameClosed(force: crashed).catchError((_) {});
+  if (!crashed || !rootNavigator.mounted) return;
+  await showCrashDialog(
+    rootNavigator.context,
+    repository: repository,
+    instance: instance,
+    logFile: File(handle.logFilePath),
+    startedAt: startedAt,
+    exitCode: exitCode,
+    onViewLogs: launcherNavigator == null
+        ? null
+        : () {
+            if (!launcherNavigator.mounted) return;
+            launcherNavigator
+              ..popUntil((route) => route.isFirst)
+              ..push(instancePageRoute(instance, tab: InstanceTab.logs));
+          },
+  );
+}
+
 void stopInstance(String instanceId) =>
-    ActiveLaunchRegistry.instance.handleFor(instanceId)?.kill();
+    ActiveLaunchRegistry.instance.stop(instanceId);
 
 /// Play/Stop pill bound to the running state of [instance].
 class McInstancePlayButton extends StatelessWidget {
@@ -552,15 +630,17 @@ Future<void> importModpackFile(
   );
 }
 
-/// Runs a modpack import behind a non-dismissible progress dialog. Returns
-/// the new instance's id, or null after showing the error.
+/// Runs a modpack import, or another step that ends in a new instance,
+/// behind a non-dismissible progress dialog. Returns the new instance's id,
+/// or null after showing the error.
 Future<String?> runModpackImport(
   BuildContext context,
   Future<String> Function(
     void Function(String status, double? fraction) onStatus,
   )
-  run,
-) async {
+  run, {
+  String? title,
+}) async {
   final t = L.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final notifier = ValueNotifier<({String status, double? fraction})>((
@@ -572,7 +652,7 @@ Future<String?> runModpackImport(
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _ImportProgressDialog(notifier: notifier),
+      builder: (_) => _ImportProgressDialog(notifier: notifier, title: title),
     ),
   );
   try {
@@ -591,14 +671,15 @@ Future<String?> runModpackImport(
 }
 
 class _ImportProgressDialog extends StatelessWidget {
-  const _ImportProgressDialog({required this.notifier});
+  const _ImportProgressDialog({required this.notifier, this.title});
   final ValueNotifier<({String status, double? fraction})> notifier;
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
     return AlertDialog(
-      title: Text(L.of(context).mcLauncherImportingModpack),
+      title: Text(title ?? L.of(context).mcLauncherImportingModpack),
       content: SizedBox(
         width: lumaDialogWidth(context, 380),
         child: ValueListenableBuilder(

@@ -6,7 +6,9 @@
 //
 // `args(model, instruction, effort)` builds the one-shot command line.
 // `efforts` maps the reasoning levels a CLI can be told to use to their
-// labels; the dashboard offers only those, and '' (no flag) always works. `mode: 'tty'`
+// labels; the dashboard offers only those, and '' (no flag) always works.
+// `modelEfforts` is for a CLI whose levels differ per model: the runner checks
+// the picked model's own list when the job starts. `mode: 'tty'`
 // marks a CLI with no non-interactive mode (Freebuff): the runner types the
 // instruction into a pseudo-terminal and stops it once the page has settled.
 
@@ -48,6 +50,9 @@ enable_connectors = false
 // OpenCode and its fork Kilo pick reasoning effort as a model "variant"
 // (`--variant`). Which variants exist depends on the model.
 const VARIANT_EFFORTS = { minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Xhigh' };
+
+// Freebuff's account catalog says which of these each of its models takes.
+export const FREEBUFF_EFFORTS = { minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Xhigh', max: 'Max', ultra: 'Ultra' };
 
 export const HARNESSES = [
   {
@@ -185,6 +190,7 @@ export const HARNESSES = [
     bin: 'freebuff',
     mode: 'tty',
     args: () => [],
+    modelEfforts: FREEBUFF_EFFORTS,
     models: null,
     defaultModel: '',
     credentials: ['.config/manicode/credentials.json'],
@@ -350,7 +356,7 @@ export function validateJob(raw) {
   const parsed = parseAgentModel(model);
   if (!parsed) return null;
   if (typeof prompt !== 'string' || prompt.length < 1 || prompt.length > 400000) return null;
-  if (effort !== '' && !Object.hasOwn(parsed.harness.efforts ?? {}, effort)) return null;
+  if (effort !== '' && !Object.hasOwn(parsed.harness.efforts ?? parsed.harness.modelEfforts ?? {}, effort)) return null;
   const maxTimeout = parsed.harness.id === 'freebuff' ? 3600 : 4 * 3600;
   const timeout = Number.isFinite(timeoutSec) ? Math.min(Math.max(timeoutSec, 60), maxTimeout) : 3600;
   return { id, harness: parsed.harness, model: parsed.model, effort, prompt, timeoutSec: timeout };

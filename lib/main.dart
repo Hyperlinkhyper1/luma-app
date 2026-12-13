@@ -135,6 +135,7 @@ import 'features/plugins/installed/recipe_book/recipe_book_scope.dart';
 import 'features/plugins/installed/team_clipboard/team_clipboard_controller.dart';
 import 'features/plugins/installed/team_clipboard/team_clipboard_scope.dart';
 import 'features/plugins/installed/minecraft_launcher/data/minecraft_launcher_database.dart';
+import 'features/plugins/installed/minecraft_launcher/logic/launcher_prefs.dart';
 import 'features/plugins/installed/minecraft_launcher/minecraft_launcher_repository.dart';
 import 'features/plugins/installed/minecraft_launcher/minecraft_launcher_scope.dart';
 import 'features/plugins/installed/calculator/calculator_store.dart';
@@ -160,6 +161,7 @@ import 'features/plugins/installed/lan_games/lan_games_scope.dart';
 import 'features/plugins/plugin_catalog_service.dart';
 import 'features/plugins/plugin_repository.dart';
 import 'features/plugins/plugin_scope.dart';
+import 'features/notes/notebook/notebooks_repository.dart';
 import 'features/notes/notes_repository.dart';
 import 'features/home/home_repository.dart';
 import 'features/home/home_scope.dart';
@@ -369,7 +371,10 @@ class _LumaAppState extends State<LumaApp> {
   late final MinecraftLauncherDatabase _minecraftDb =
       MinecraftLauncherDatabase();
   late final MinecraftLauncherRepository _minecraftRepository =
-      MinecraftLauncherRepository(_minecraftDb);
+      MinecraftLauncherRepository(
+        _minecraftDb,
+        loadDefaults: LauncherPrefsStore.instance.load,
+      );
   // The Gallery plugin reads the device's own photos; it has no database of
   // its own, only a rebuildable cache next to the thumbnails. The scan starts
   // when the page is first opened, not here.
@@ -524,6 +529,17 @@ class _LumaAppState extends State<LumaApp> {
         listenable: NotesRepository(),
         exporter: () => NotesRepository().exportData(),
         importer: (data) => NotesRepository().importData(data),
+      ),
+      // Merged notebook by notebook, so edits to two of them on two devices
+      // both survive.
+      JsonStoreSyncCollection(
+        id: 'notebooks',
+        mergeOnImport: true,
+        labelBuilder: () => currentL.syncCollectionNotebooks,
+        icon: Icons.auto_stories_rounded,
+        listenable: NotebooksRepository.instance,
+        exporter: NotebooksRepository.instance.exportData,
+        importer: NotebooksRepository.instance.importData,
       ),
       DriftSyncCollection(
         id: 'finance',
@@ -1089,6 +1105,7 @@ class _LumaAppState extends State<LumaApp> {
     await Future.wait([
       _chatRepository.purgeEmptyConversations(),
       NotesRepository().purgeEmpty(),
+      NotebooksRepository.instance.purgeEmpty(),
       _sync.saveState(),
       _pushAiUsage(),
     ]);

@@ -2132,6 +2132,9 @@ class LEs extends L {
   String get assistantSwitchAssistant => 'Asistente';
 
   @override
+  String get assistantSwitchCode => 'Code';
+
+  @override
   String get assistantWorkInProgressTitle => 'En desarrollo';
 
   @override
@@ -15704,6 +15707,20 @@ class LEs extends L {
       'Una página de inicio responsive para una cafetería, con interacciones funcionales.';
 
   @override
+  String get aiTestWebsite3dTitle => 'Sitio web de exhibición en 3D';
+
+  @override
+  String get aiTestWebsite3dBlurb =>
+      'Un sitio web para un ascensor espacial: al desplazarte subes del fondo del mar a la órbita, con muchísimas animaciones y 3D en tiempo real.';
+
+  @override
+  String get aiTestWebsiteLumaTitle => 'Sitio web de luma';
+
+  @override
+  String get aiTestWebsiteLumaBlurb =>
+      'Un sitio web sobre la propia luma: un único gran anuncio en la primera pantalla y, después, todo lo que necesitas saber.';
+
+  @override
   String get aiTestServerRackBlurb =>
       'Un rack de 42U completo y una vista de un solo servidor: la arquitectura macro de cómo encajan las máquinas en un rack y la micro del hardware dentro de un chasis.';
 
@@ -20886,6 +20903,12 @@ class LEs extends L {
   String get groceriesSortPriceDesc => 'Precio ↓';
 
   @override
+  String get groceriesSortUnitPriceAsc => 'Precio por kg/L ↑';
+
+  @override
+  String get groceriesSortUnitPriceDesc => 'Precio por kg/L ↓';
+
+  @override
   String groceriesAddedToList(String name) {
     return '«$name» añadido a tu lista';
   }
@@ -22516,7 +22539,7 @@ class LEs extends L {
 
   @override
   String get mcLauncherDeleteInstanceBody =>
-      'Esto quita la instancia de tu biblioteca. Las partidas guardadas y otros archivos siguen en el disco, a menos que los borres manualmente desde la carpeta de la instancia.';
+      'Esto quita la instancia de tu biblioteca. Sus mundos y otros archivos siguen en el disco, a menos que marques la casilla de abajo.';
 
   @override
   String get mcLauncherAddAccountFirst =>
@@ -34693,6 +34716,9 @@ class LEs extends L {
   String get syncCollectionNotes => 'Notas';
 
   @override
+  String get syncCollectionNotebooks => 'Cuadernos';
+
+  @override
   String get syncCollectionFinance => 'Finanzas';
 
   @override
@@ -46672,6 +46698,283 @@ class LEs extends L {
   String get notesAiActionChecklist => 'Convertir en lista';
 
   @override
+  String get notebookNew => 'Nuevo cuaderno';
+
+  @override
+  String get notebookNewTooltip => 'Reúne fuentes y haz preguntas sobre ellas';
+
+  @override
+  String get notebookShelf => 'Cuadernos';
+
+  @override
+  String notebookCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cuadernos',
+      one: '1 cuaderno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notebookUntitled => 'Cuaderno sin título';
+
+  @override
+  String get notebookSources => 'Fuentes';
+
+  @override
+  String get notebookChat => 'Chat';
+
+  @override
+  String get notebookStudio => 'Estudio';
+
+  @override
+  String notebookSourceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fuentes',
+      one: '1 fuente',
+      zero: 'Sin fuentes',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notebookAddSources => 'Añadir fuentes';
+
+  @override
+  String get notebookAddSourcesHint =>
+      'Las respuestas salen solo de lo que añadas aquí. Los archivos se leen en este dispositivo y solo se guarda su texto.';
+
+  @override
+  String get notebookUpload => 'Subir archivos';
+
+  @override
+  String get notebookUploadHint => 'PDF, Word, PowerPoint, Excel, HTML o texto';
+
+  @override
+  String get notebookFilesPlan => 'Para leer archivos necesitas Orbit o Nova';
+
+  @override
+  String get notebookFromNotes => 'Mis notas';
+
+  @override
+  String get notebookFromNotesHint => 'Se actualiza cuando editas la nota';
+
+  @override
+  String get notebookWebsite => 'Sitio web';
+
+  @override
+  String get notebookWebsiteHint => 'El texto de una página pública';
+
+  @override
+  String get notebookWebsiteAddress => 'Dirección de la página';
+
+  @override
+  String get notebookPaste => 'Texto pegado';
+
+  @override
+  String get notebookPasteChoiceHint => 'Todo lo que puedas copiar';
+
+  @override
+  String get notebookPasteHint => 'Pega o escribe el texto aquí';
+
+  @override
+  String get notebookNoNotes => 'No hay más notas con texto para añadir.';
+
+  @override
+  String get notebookReading => 'Leyendo…';
+
+  @override
+  String get notebookDropTitle => 'Suelta archivos para añadirlos como fuentes';
+
+  @override
+  String get notebookProblemUnsupported =>
+      'Este tipo de archivo no se puede leer.';
+
+  @override
+  String get notebookProblemTooLarge => 'Es demasiado grande para leerlo.';
+
+  @override
+  String get notebookProblemEmpty =>
+      'No contiene texto legible. Un PDF escaneado solo tiene imágenes.';
+
+  @override
+  String get notebookProblemUnreadable =>
+      'No se pudo abrir el archivo. Puede estar dañado o protegido.';
+
+  @override
+  String get notebookProblemBadAddress =>
+      'Escribe la dirección completa de una página web.';
+
+  @override
+  String get notebookProblemUnreachable =>
+      'No se pudo leer la página. Puede pedir inicio de sesión o bloquear aplicaciones. También puedes copiar y pegar su texto.';
+
+  @override
+  String notebookSourceLimit(int count) {
+    return 'Un cuaderno admite como máximo $count fuentes.';
+  }
+
+  @override
+  String notebookSourceCut(String name) {
+    return '$name es muy largo. Solo se guardó la primera parte.';
+  }
+
+  @override
+  String get notebookStart => 'Añade una fuente para empezar';
+
+  @override
+  String get notebookSourcesEmpty =>
+      'Añade documentos, tus notas, páginas web o texto. El cuaderno responde a partir de ellos.';
+
+  @override
+  String get notebookOpenPage => 'Abrir página';
+
+  @override
+  String get notebookSourceGone => 'Esta fuente ya no está en el cuaderno.';
+
+  @override
+  String get notebookCover => 'Icono y color';
+
+  @override
+  String get notebookDelete => 'Eliminar cuaderno';
+
+  @override
+  String notebookDeleteConfirm(String title) {
+    return 'Se eliminará “$title” con sus fuentes, el chat y todo lo creado en el estudio. No se puede deshacer.';
+  }
+
+  @override
+  String get notebookAiOff =>
+      'La IA está desactivada en Ajustes, así que este cuaderno no puede responder.';
+
+  @override
+  String get notebookOverviewCreate => 'Crear resumen';
+
+  @override
+  String get notebookOverviewHint =>
+      'Un resumen breve, un título y preguntas para empezar';
+
+  @override
+  String get notebookOverviewAgain => 'Renovar resumen';
+
+  @override
+  String get notebookStarterMain => '¿Cuáles son los puntos principales?';
+
+  @override
+  String get notebookStarterSimple =>
+      'Explica la parte más difícil con palabras sencillas';
+
+  @override
+  String get notebookStarterTest => '¿Qué debo recordar para un examen?';
+
+  @override
+  String get notebookAskHint => 'Pregunta algo sobre tus fuentes…';
+
+  @override
+  String get notebookAskNoSources => 'Marca antes al menos una fuente';
+
+  @override
+  String get notebookThinking => 'Leyendo tus fuentes…';
+
+  @override
+  String get notebookUnanswered => 'Esta pregunta aún no tiene respuesta.';
+
+  @override
+  String get notebookEmptyReply =>
+      'El modelo no devolvió nada útil. Inténtalo de nuevo.';
+
+  @override
+  String get notebookClearChat => 'Borrar chat';
+
+  @override
+  String get notebookPartial =>
+      'Tus fuentes son demasiado largas para leerlas de una vez. Esta respuesta usa las partes que mejor encajan con la pregunta.';
+
+  @override
+  String get notebookPartialOutput =>
+      'Tus fuentes son demasiado largas para leerlas de una vez. Esto se hizo con partes repartidas por todas ellas.';
+
+  @override
+  String get notebookSaveNote => 'Guardar como nota';
+
+  @override
+  String get notebookSavedNote => 'Guardado en tus notas';
+
+  @override
+  String get notebookStudyGuide => 'Guía de estudio';
+
+  @override
+  String get notebookBriefing => 'Informe breve';
+
+  @override
+  String get notebookFlashcards => 'Tarjetas';
+
+  @override
+  String get notebookQuiz => 'Cuestionario';
+
+  @override
+  String get notebookMindMap => 'Mapa mental';
+
+  @override
+  String get notebookFaq => 'Preguntas';
+
+  @override
+  String get notebookTimeline => 'Cronología';
+
+  @override
+  String get notebookKeyTerms => 'Términos clave';
+
+  @override
+  String get notebookStudioEmpty =>
+      'Elige algo arriba. Se crea con las fuentes marcadas y se guarda aquí.';
+
+  @override
+  String notebookMaking(String name) {
+    return 'Creando $name…';
+  }
+
+  @override
+  String get notebookExpand => 'Mostrar a todo el ancho';
+
+  @override
+  String get notebookShrink => 'Mostrar junto al chat';
+
+  @override
+  String get notebookCardFront => 'Anverso';
+
+  @override
+  String get notebookCardBack => 'Reverso';
+
+  @override
+  String get notebookFlipHint => 'Haz clic en la tarjeta para darle la vuelta';
+
+  @override
+  String notebookPosition(int index, int total) {
+    return '$index de $total';
+  }
+
+  @override
+  String get notebookShuffle => 'Barajar';
+
+  @override
+  String get notebookQuizRight => 'Correcto';
+
+  @override
+  String get notebookQuizWrong => 'No exactamente';
+
+  @override
+  String get notebookQuizFinish => 'Ver resultado';
+
+  @override
+  String notebookQuizScore(int score, int total) {
+    return '$score de $total correctas';
+  }
+
+  @override
   String get navHoldStillToMove =>
       'Mantén quieto para moverlo: no muevas el puntero hasta que el icono se levante.';
 
@@ -49043,4 +49346,502 @@ class LEs extends L {
 
   @override
   String get videoMakerZoomFit => 'Ajustar a la ventana';
+
+  @override
+  String get mcActivityTitle => 'Actividad';
+
+  @override
+  String get mcActivityTotal => 'Tiempo total';
+
+  @override
+  String get mcActivityLast7 => 'Últimos 7 días';
+
+  @override
+  String get mcActivityLast30 => 'Últimos 30 días';
+
+  @override
+  String get mcActivityStreak => 'Racha';
+
+  @override
+  String mcActivityDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count días',
+      one: '1 día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcActivityLongest => 'Sesión más larga';
+
+  @override
+  String get mcActivityAverage => 'Sesión media';
+
+  @override
+  String get mcActivityByInstance => 'En qué se fue el tiempo';
+
+  @override
+  String get mcActivityRecent => 'Sesiones recientes';
+
+  @override
+  String get mcActivityEmpty => 'Aún no hay sesiones';
+
+  @override
+  String get mcActivityEmptyHint =>
+      'Juega a una instancia y tu tiempo aparecerá aquí.';
+
+  @override
+  String get mcContentFromFile => 'Desde archivo';
+
+  @override
+  String get mcContentEmptyHint =>
+      'Explora Modrinth y CurseForge, o suelta aquí archivos .jar y .zip.';
+
+  @override
+  String mcContentSearch(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Buscar en $count elementos',
+      one: 'Buscar en 1 elemento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcContentNoMatch => 'Nada coincide con tu búsqueda';
+
+  @override
+  String mcContentFilesAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count archivos añadidos.',
+      one: '1 archivo añadido.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mcContentFilesRejected(String names) {
+    return 'No es un mod, paquete de recursos ni shader: $names';
+  }
+
+  @override
+  String mcContentEnableShown(int count) {
+    return 'Activar todo ($count)';
+  }
+
+  @override
+  String mcContentDisableShown(int count) {
+    return 'Desactivar todo ($count)';
+  }
+
+  @override
+  String get mcContentRescan => 'Buscar archivos nuevos';
+
+  @override
+  String mcCrashTitle(String name) {
+    return '$name se ha cerrado por un error';
+  }
+
+  @override
+  String mcCrashExitCode(String code) {
+    return 'Código de salida $code';
+  }
+
+  @override
+  String get mcCrashViewLogs => 'Ver el registro';
+
+  @override
+  String get mcCrashOpenReport => 'Abrir el informe de error';
+
+  @override
+  String mcCrashGiveMemory(int mb) {
+    return 'Subir la memoria a $mb MB';
+  }
+
+  @override
+  String get mcCrashClearJvmArgs => 'Borrar los argumentos JVM';
+
+  @override
+  String get mcCrashMemoryTitle => 'El juego se quedó sin memoria';
+
+  @override
+  String get mcCrashMemoryAdvice =>
+      'Dale más memoria a esta instancia o cierra antes otros programas. Los modpacks grandes suelen necesitar de 6 a 8 GB.';
+
+  @override
+  String get mcCrashJavaTitle => 'Versión de Java incorrecta';
+
+  @override
+  String get mcCrashJavaAdvice =>
+      'Un mod o el juego necesita otra versión de Java. Borra el Java elegido en los ajustes de esta instancia para que luma use el correcto y comprueba que tus mods son para esta versión de Minecraft.';
+
+  @override
+  String get mcCrashJvmArgsTitle => 'Java rechazó sus opciones de inicio';
+
+  @override
+  String get mcCrashJvmArgsAdvice =>
+      'Alguno de los argumentos JVM o el rango de memoria no es válido para esta versión de Java. Bórralos o corrígelos en los ajustes de esta instancia.';
+
+  @override
+  String get mcCrashMissingTitle => 'Falta un mod necesario';
+
+  @override
+  String get mcCrashMissingAdvice =>
+      'Otro mod necesita los de abajo. Añádelos desde la pestaña Contenido o desactiva el mod que los pide.';
+
+  @override
+  String get mcCrashIncompatibleTitle => 'Algunos mods no son compatibles';
+
+  @override
+  String get mcCrashIncompatibleAdvice =>
+      'Actualiza los mods de abajo o desactiva uno en la pestaña Contenido.';
+
+  @override
+  String get mcCrashDuplicateTitle => 'El mismo mod está dos veces';
+
+  @override
+  String get mcCrashDuplicateAdvice =>
+      'Elimina la copia más antigua en la pestaña Contenido.';
+
+  @override
+  String get mcCrashModTitle => 'Un mod ha fallado';
+
+  @override
+  String get mcCrashModAdvice =>
+      'Busca actualizaciones en la pestaña Contenido o desactiva el mod y vuelve a intentarlo.';
+
+  @override
+  String get mcCrashGraphicsTitle => 'Falló el controlador gráfico';
+
+  @override
+  String get mcCrashGraphicsAdvice =>
+      'Actualiza el controlador de NVIDIA, AMD o Intel, reinicia el PC y prueba sin shaders.';
+
+  @override
+  String get mcCrashCorruptTitle => 'Un archivo está dañado';
+
+  @override
+  String get mcCrashCorruptAdvice =>
+      'Elimina el mod indicado abajo y vuelve a añadirlo. Si es un archivo del juego, borra los archivos del juego en los ajustes del launcher para descargarlos de nuevo.';
+
+  @override
+  String get mcCrashDiskTitle => 'El disco está lleno';
+
+  @override
+  String get mcCrashDiskAdvice =>
+      'Libera espacio y vuelve a intentarlo. Los ajustes del launcher muestran qué se puede limpiar.';
+
+  @override
+  String get mcCrashUnknownTitle => 'El juego se cerró con un error';
+
+  @override
+  String get mcCrashUnknownAdvice =>
+      'luma no pudo saber por qué. Si has añadido o actualizado mods hace poco, desactívalos primero y vuelve a intentarlo.';
+
+  @override
+  String get mcLogWarnings => 'Advertencias';
+
+  @override
+  String get mcLogErrors => 'Errores';
+
+  @override
+  String get mcLogSearch => 'Buscar en el registro';
+
+  @override
+  String get mcLogNoMatch => 'Ninguna línea coincide';
+
+  @override
+  String get mcLauncherEditInstance => 'Editar instancia';
+
+  @override
+  String get mcLauncherDuplicateInstance => 'Duplicar instancia';
+
+  @override
+  String mcLauncherDuplicating(String name) {
+    return 'Copiando $name';
+  }
+
+  @override
+  String mcLauncherCopyOf(String name) {
+    return '$name (copia)';
+  }
+
+  @override
+  String get mcLauncherCopyWorlds => 'Copiar también los mundos';
+
+  @override
+  String get mcLauncherPin => 'Fijar arriba';
+
+  @override
+  String get mcLauncherUnpin => 'Dejar de fijar';
+
+  @override
+  String get mcLauncherGroupLabel => 'Grupo';
+
+  @override
+  String get mcLauncherGroupHint => 'Por ejemplo: Con amigos';
+
+  @override
+  String get mcLauncherNoGroup => 'Sin grupo';
+
+  @override
+  String get mcLauncherNotesHint =>
+      'Dirección del servidor, tareas, controles…';
+
+  @override
+  String get mcLauncherCloseGameFirst => 'Cierra el juego primero.';
+
+  @override
+  String get mcLauncherDeleteFilesToo =>
+      'Eliminar también sus mundos, mods y demás archivos';
+
+  @override
+  String get mcLauncherDeleteFilesWarning =>
+      'Esto quita la instancia y borra su carpeta para siempre, con todos sus mundos y capturas. No se puede deshacer.';
+
+  @override
+  String get mcLauncherVersionAndLoader => 'Versión y cargador de mods';
+
+  @override
+  String get mcLauncherChangeVersionWarning =>
+      'Tus archivos se quedan donde están, pero los mods de la versión anterior pueden no funcionar. Haz antes una copia de tus mundos: un mundo abierto en una versión más nueva no puede volver atrás.';
+
+  @override
+  String get mcLauncherChangeIcon => 'Cambiar icono';
+
+  @override
+  String get mcLauncherBrowseForJava => 'Elegir javaw.exe';
+
+  @override
+  String get mcLauncherWindowTitle => 'Ventana del juego';
+
+  @override
+  String get mcLauncherFullscreen => 'Iniciar en pantalla completa';
+
+  @override
+  String get mcLauncherWidth => 'Ancho';
+
+  @override
+  String get mcLauncherHeight => 'Alto';
+
+  @override
+  String get mcLauncherRenewingSession => 'Renovando tu sesión de Microsoft…';
+
+  @override
+  String get mcLauncherRenewFailed =>
+      'No se pudo renovar tu sesión de Microsoft. Un jugador funciona; para los servidores, vuelve a iniciar sesión en Cuentas.';
+
+  @override
+  String get mcSettingsAfterLaunch => 'Mientras juegas';
+
+  @override
+  String get mcSettingsAfterLaunchHint =>
+      'Lo que hace la ventana de luma cuando arranca un juego.';
+
+  @override
+  String get mcSettingsKeepOpen => 'Seguir abierta';
+
+  @override
+  String get mcSettingsMinimize => 'Minimizar';
+
+  @override
+  String get mcSettingsHide => 'Ocultar en la bandeja';
+
+  @override
+  String get mcSettingsReopen => 'Volver a mostrar luma al cerrar el juego';
+
+  @override
+  String get mcSettingsDefaults => 'Instancias nuevas';
+
+  @override
+  String get mcSettingsDefaultsHint =>
+      'Con lo que empieza cada instancia nueva. Las existentes conservan sus ajustes.';
+
+  @override
+  String get mcSettingsStorage => 'Almacenamiento';
+
+  @override
+  String mcSettingsStorageTotal(String size) {
+    return '$size en total';
+  }
+
+  @override
+  String get mcSettingsMeasuring => 'Calculando…';
+
+  @override
+  String get mcSettingsInstances => 'Instancias';
+
+  @override
+  String get mcSettingsInstancesHint => 'Mundos, mods, paquetes y capturas';
+
+  @override
+  String get mcSettingsGameFiles => 'Archivos del juego';
+
+  @override
+  String get mcSettingsGameFilesHint =>
+      'Versiones de Minecraft, bibliotecas y sonidos';
+
+  @override
+  String get mcSettingsGameFilesConfirm => '¿Borrar los archivos del juego?';
+
+  @override
+  String get mcSettingsGameFilesConfirmBody =>
+      'Se descargarán de nuevo la próxima vez que juegues, para lo que hace falta conexión a internet. Tus mundos y mods no se tocan.';
+
+  @override
+  String get mcSettingsLogs => 'Registros e informes de error';
+
+  @override
+  String get mcSettingsLogsHint => 'Incluidos en las instancias de arriba';
+
+  @override
+  String get mcSettingsLogsConfirm => '¿Borrar todos los registros?';
+
+  @override
+  String get mcSettingsLogsConfirmBody =>
+      'Elimina los registros e informes de error de todas las instancias. Tu tiempo de juego se conserva.';
+
+  @override
+  String get mcSettingsLeftovers => 'Carpetas de instancias eliminadas';
+
+  @override
+  String mcSettingsLeftoversHint(int folders, int worlds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      folders,
+      locale: localeName,
+      other: '$folders carpetas',
+      one: '1 carpeta',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      worlds,
+      locale: localeName,
+      other: '$worlds mundos',
+      one: '1 mundo',
+    );
+    return '$_temp0, $_temp1';
+  }
+
+  @override
+  String get mcSettingsLeftoversConfirm =>
+      '¿Borrar estas carpetas para siempre?';
+
+  @override
+  String mcSettingsLeftoversConfirmBody(int folders, int worlds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      folders,
+      locale: localeName,
+      other: 'Se borrarán $folders carpetas',
+      one: 'Se borrará 1 carpeta',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      worlds,
+      locale: localeName,
+      other: '$worlds mundos',
+      one: '1 mundo',
+    );
+    return '$_temp0 con $_temp1. No se puede deshacer.';
+  }
+
+  @override
+  String mcSettingsRuntimeConfirm(String version) {
+    return '¿Borrar Java $version?';
+  }
+
+  @override
+  String get mcSettingsRuntimeConfirmBody =>
+      'Se descargará de nuevo cuando una instancia lo necesite.';
+
+  @override
+  String get mcSkinTitle => 'Skins';
+
+  @override
+  String get mcSkinFromFile => 'Añadir skin';
+
+  @override
+  String get mcSkinFromPlayer => 'De un jugador';
+
+  @override
+  String get mcSkinPlayerName => 'Nombre de usuario de Minecraft';
+
+  @override
+  String mcSkinPlayerNotFound(String name) {
+    return 'No se encontró ninguna skin de $name.';
+  }
+
+  @override
+  String get mcSkinNotASkin =>
+      'Esa imagen no es una skin de Minecraft. Las skins miden 64 × 64 o 64 × 32 píxeles.';
+
+  @override
+  String get mcSkinWide => 'Brazos anchos';
+
+  @override
+  String get mcSkinWear => 'Usar esta skin';
+
+  @override
+  String get mcSkinWearing => 'En uso';
+
+  @override
+  String get mcSkinApplied =>
+      'Skin cambiada. Los servidores la mostrarán la próxima vez que entres.';
+
+  @override
+  String get mcSkinNeedsMicrosoft =>
+      'Activa una cuenta de Microsoft en Cuentas para usar skins.';
+
+  @override
+  String get mcSkinSavePng => 'Guardar como PNG';
+
+  @override
+  String get mcSkinCurrent => 'Skin actual';
+
+  @override
+  String get mcSkinKeep => 'Guardar en mis skins';
+
+  @override
+  String mcSkinOnAccount(String name) {
+    return '$name lleva puesto';
+  }
+
+  @override
+  String get mcSkinNoCape => 'Sin capa';
+
+  @override
+  String get mcSkinSaved => 'Skins guardadas';
+
+  @override
+  String get mcSkinNoneSaved => 'Aún no hay skins guardadas';
+
+  @override
+  String get mcSkinNoneSavedHint =>
+      'Añade un archivo de skin o copia la de otro jugador.';
+
+  @override
+  String get mcSkinUnnamed => 'Skin sin nombre';
+
+  @override
+  String get mcSkinUnavailable =>
+      'Minecraft devolvió algo que luma no puede leer. Inténtalo más tarde.';
+
+  @override
+  String get mcSkinServiceUnreachable =>
+      'No se pudo conectar con el servicio de skins de Minecraft. Comprueba tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get mcSkinSignInAgain =>
+      'Tu sesión de Microsoft ha caducado. Vuelve a iniciar sesión en Cuentas.';
+
+  @override
+  String get mcSkinTooManyChanges =>
+      'Minecraft limita la frecuencia de estos cambios. Espera un minuto e inténtalo de nuevo.';
+
+  @override
+  String mcSkinServiceError(String code) {
+    return 'El servicio de skins de Minecraft respondió con el error $code.';
+  }
 }

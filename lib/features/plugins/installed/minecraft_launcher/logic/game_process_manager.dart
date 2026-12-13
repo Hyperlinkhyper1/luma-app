@@ -58,8 +58,11 @@ class GameProcessManager {
     final controller = StreamController<String>.broadcast();
 
     Future<void> forward(Stream<List<int>> source) {
+      // Windows builds of some mods print in the system code page. A strict
+      // decoder would stop reading there, and the game would then block on a
+      // full output pipe.
       return source
-          .transform(utf8.decoder)
+          .transform(const Utf8Decoder(allowMalformed: true))
           .transform(const LineSplitter())
           .forEach((line) {
         controller.add(line);

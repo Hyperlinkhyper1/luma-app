@@ -15,6 +15,12 @@ import 'note_embeds.dart';
 import 'note_page_dialog.dart';
 import 'note_page_setup.dart';
 import 'note_view.dart';
+import 'notebook/notebook_ai.dart';
+import 'notebook/notebook_models.dart';
+import 'notebook/notebook_page.dart';
+import 'notebook/notebook_shelf.dart';
+import 'notebook/notebook_widgets.dart';
+import 'notebook/notebooks_repository.dart';
 import 'notes_repository.dart';
 
 final _checklistRegex = RegExp(r'^\[( |x|X)\] (.*)$');
@@ -29,7 +35,9 @@ const double _boardMaxWidth =
 
 /// Notes laid out like a sticky-note board: a "take a note" composer on top
 /// and a masonry grid of cards below. Opening a card swaps the board for a
-/// full document editor ([NoteEditor]) in the same place.
+/// full document editor ([NoteEditor]) in the same place. Notebooks, which
+/// answer questions from sources ([NotebookPage]), sit on a shelf above the
+/// cards and open the same way.
 class NotesPage extends StatefulWidget {
   const NotesPage({super.key});
 
@@ -39,7 +47,10 @@ class NotesPage extends StatefulWidget {
 
 class _NotesPageState extends State<NotesPage> {
   late final NotesRepository _repo = NotesRepository();
+  final NotebooksRepository _notebooks = NotebooksRepository.instance;
   String? _openId;
+  String? _openNotebookId;
+  bool _newNotebookOpen = false;
   int _openCount = 0;
   SettingsController? _settings;
   NoteBoardView _localBoard = NoteBoardView.grid;
@@ -89,6 +100,7 @@ class _NotesPageState extends State<NotesPage> {
   void initState() {
     super.initState();
     _repo.addListener(_onRepoChanged);
+    _notebooks.addListener(_onRepoChanged);
   }
 
   @override
@@ -104,6 +116,7 @@ class _NotesPageState extends State<NotesPage> {
     // NotesRepository is a shared singleton (also used by the sync engine),
     // so the page must NOT dispose it — only detach its own listener.
     _repo.removeListener(_onRepoChanged);
+    _notebooks.removeListener(_onRepoChanged);
     super.dispose();
   }
 
@@ -135,6 +148,22 @@ class _NotesPageState extends State<NotesPage> {
     if (mounted) _openNote(note);
   }
 
+  void _openNotebook(Notebook notebook, {bool created = false}) =>
+      setState(() {
+        _openNotebookId = notebook.id;
+        _newNotebookOpen = created;
+      });
+
+  void _newNotebook() => _openNotebook(_notebooks.create(), created: true);
+
+  void _closeNotebook(String id) {
+    setState(() => _openNotebookId = null);
+    // The page saves a title typed last while it goes away.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_notebooks.byId(id)?.isBlank == true) _notebooks.delete(id);
+    });
+  }
+
   void _closeEditor(String id) {
     final note = _repo.notes.where((n) => n.id == id).firstOrNull;
     if (note != null &&
@@ -148,9 +177,20 @@ class _NotesPageState extends State<NotesPage> {
   @override
   Widget build(BuildContext context) {
     final open = _repo.notes.where((n) => n.id == _openId).firstOrNull;
+    final notebook = _notebooks.byId(_openNotebookId);
+    final ai = NoteAiService.maybeFrom(context);
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 160),
-      child: open == null
+      child: notebook != null
+          ? NotebookPage(
+              key: ValueKey('notebook-${notebook.id}'),
+              notebookId: notebook.id,
+              repository: _notebooks,
+              ai: ai == null ? null : NotebookAi(ai),
+              addSources: _newNotebookOpen,
+              onClose: () => _closeNotebook(notebook.id),
+            )
+          : open == null
           ? KeyedSubtree(key: const ValueKey('board'), child: _board())
           : NoteEditor(
               key: ValueKey('${open.id}#$_openCount'),
@@ -163,13 +203,16 @@ class _NotesPageState extends State<NotesPage> {
                 _repo.delete(open.id);
                 setState(() => _openId = null);
               },
-              ai: NoteAiService.maybeFrom(context),
+              ai: ai,
             ),
     );
   }
 
   Widget _board() {
     final notes = _repo.notes;
+    final notebooks = _notebooks.notebooks;
+    // A notebook is of little use without AI.
+    final offerNotebooks = !(_settings?.noAi ?? false);
     final view = _boardView;
     final compact = view == NoteBoardView.compact;
     final maxLines = switch (view) {
@@ -215,6 +258,7 @@ class _NotesPageState extends State<NotesPage> {
           onChanged: _setBoardView,
         );
         final newNoteIcon = const Icon(Icons.note_add_outlined, size: 19);
+        const newNotebookIcon = Icon(Icons.auto_stories_outlined, size: 19);
 
         final dotted = CustomPaint(
           painter: _BoardBackdropPainter(
@@ -257,14 +301,36 @@ class _NotesPageState extends State<NotesPage> {
                                           ),
                                     ),
                                   ),
-                                  if (notes.isNotEmpty) ...[
+                                  if (notes.isNotEmpty ||
+                                      notebooks.isNotEmpty) ...[
                                     const SizedBox(height: 6),
-                                    _BoardSummary(notes: notes),
+                                    _BoardSummary(
+                                      notes: notes,
+                                      notebooks: narrow ? 0 : notebooks.length,
+                                    ),
                                   ],
                                 ],
                               ),
                             ),
                             const SizedBox(width: 12),
+                            if (offerNotebooks) ...[
+                              if (width < 640)
+                                IconButton.filledTonal(
+                                  tooltip: t.notebookNew,
+                                  onPressed: _newNotebook,
+                                  icon: newNotebookIcon,
+                                )
+                              else
+                                Tooltip(
+                                  message: t.notebookNewTooltip,
+                                  child: OutlinedButton.icon(
+                                    onPressed: _newNotebook,
+                                    icon: newNotebookIcon,
+                                    label: Text(t.notebookNew),
+                                  ),
+                                ),
+                              SizedBox(width: narrow ? 8 : 10),
+                            ],
                             Tooltip(
                               message: t.notesNewNoteTooltip,
                               child: width < 360
@@ -329,6 +395,54 @@ class _NotesPageState extends State<NotesPage> {
                 ),
               ),
             ),
+            if (notebooks.isNotEmpty)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  sidePad,
+                  0,
+                  sidePad,
+                  notes.isEmpty ? 22 : 10,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: Center(
+                    child: SizedBox(
+                      width: boardWidth,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          NotebookShelf(
+                            notebooks: notebooks,
+                            columns: narrow ? 2 : gridColumns,
+                            cardWidth: narrow
+                                ? (boardWidth - gap) / 2
+                                : _cardWidth,
+                            gap: gap,
+                            onOpen: _openNotebook,
+                            onCover: (n) => showNotebookCoverDialog(
+                              context,
+                              notebook: n,
+                              onChanged: (icon, color) => _notebooks.edit(
+                                n.id,
+                                (n) => n.copyWith(icon: icon, color: color),
+                              ),
+                            ),
+                            onDelete: (n) => deleteNotebookFromShelf(
+                              context,
+                              n,
+                              () => _notebooks.delete(n.id),
+                            ),
+                          ),
+                          if (notes.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 22),
+                              child: BoardHeading(t.navNotes),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             if (notes.isEmpty)
               const SliverFillRemaining(
                 hasScrollBody: false,
@@ -1076,9 +1190,10 @@ class _NotePreview extends StatelessWidget {
 
 /// "12 notes · 3 of 9 tasks done" under the board's title.
 class _BoardSummary extends StatelessWidget {
-  const _BoardSummary({required this.notes});
+  const _BoardSummary({required this.notes, required this.notebooks});
 
   final List<Note> notes;
+  final int notebooks;
 
   @override
   Widget build(BuildContext context) {
@@ -1106,6 +1221,13 @@ class _BoardSummary extends StatelessWidget {
           style: style,
           color: luma.accent,
         ),
+        if (notebooks > 0)
+          _SummaryChip(
+            icon: Icons.auto_stories_outlined,
+            label: t.notebookCount(notebooks),
+            style: style,
+            color: luma.accent,
+          ),
         if (tasks > 0)
           _SummaryChip(
             icon: Icons.task_alt_rounded,

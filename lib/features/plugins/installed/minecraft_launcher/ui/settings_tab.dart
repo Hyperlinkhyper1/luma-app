@@ -1,16 +1,25 @@
-import 'dart:io';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
+import '../logic/active_launch_registry.dart';
 import '../logic/curseforge_api_client.dart';
-import '../logic/mc_paths.dart';
+import '../logic/file_tree.dart';
+import '../logic/launcher_prefs.dart';
+import '../logic/launcher_storage.dart';
+import '../minecraft_launcher_scope.dart';
 
 import 'curseforge_key_dialog.dart';
 import 'hover_sync_scroll.dart';
+import 'instance_actions.dart';
+import 'launch_options_form.dart';
+import 'launcher_kit.dart';
 
+/// The launcher's own settings: what new instances start with, what luma's
+/// window does while playing, disk space, Java runtimes and CurseForge.
 class SettingsTab extends StatefulWidget {
   const SettingsTab({super.key});
 
@@ -19,43 +28,90 @@ class SettingsTab extends StatefulWidget {
 }
 
 class _SettingsTabState extends State<SettingsTab> {
-  bool _loaded = false;
-  List<String> _runtimeVersions = const [];
+  final _prefs = LauncherPrefsStore.instance;
+  bool _prefsLoaded = false;
   bool _hasCurseForgeKey = false;
+  LauncherStorage? _storage;
+  bool _cleaning = false;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _prefs.load().then((_) {
+      if (mounted) setState(() => _prefsLoaded = true);
+    });
+    CurseForgeApiClient.instance
+        .hasKey()
+        .then((hasKey) {
+          if (mounted) setState(() => _hasCurseForgeKey = hasKey);
+        })
+        .ignore();
+    _measure();
   }
 
-  Future<void> _load() async {
-    final runtimesDir = await McPaths.runtimes();
-    final versions = <String>[];
-    if (await runtimesDir.exists()) {
-      await for (final entity in runtimesDir.list()) {
-        if (entity is Directory) {
-          versions.add(entity.path.split(Platform.pathSeparator).last);
-        }
-      }
+  Future<Set<String>> _instanceIds() async => {
+    for (final instance
+        in await MinecraftLauncherScope.read(context).watchInstances().first)
+      instance.id,
+  };
+
+  Future<void> _measure() async {
+    try {
+      final storage = await LauncherStorage.measure(await _instanceIds());
+      if (mounted) setState(() => _storage = storage);
+    } catch (_) {
+      // The card keeps its spinner; nothing else here needs the sizes.
     }
-    final hasKey = await CurseForgeApiClient.instance.hasKey();
-    if (!mounted) return;
-    setState(() {
-      _hasCurseForgeKey = hasKey;
-      _runtimeVersions = versions..sort();
-      _loaded = true;
-    });
+  }
+
+  Future<void> _clean({
+    required String title,
+    required String body,
+    required Future<void> Function() run,
+  }) async {
+    final t = L.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    if (ActiveLaunchRegistry.instance.runningIds.isNotEmpty) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(t.mcLauncherCloseGameFirst)),
+      );
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: SizedBox(
+          width: lumaDialogWidth(context, 400),
+          child: Text(body),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(t.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(t.commonDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _cleaning = true);
+    try {
+      await run();
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    }
+    await _measure();
+    if (mounted) setState(() => _cleaning = false);
   }
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
-    if (!_loaded) {
-      return const Center(child: CircularProgressIndicator(strokeWidth: 2.4));
-    }
-
     return HoverSyncScroll(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
@@ -69,67 +125,245 @@ class _SettingsTabState extends State<SettingsTab> {
             ),
           ),
           const SizedBox(height: 16),
-          LumaCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  t.mcLauncherJavaRuntimes,
-                  style: TextStyle(
-                    color: luma.textPrimary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  t.mcLauncherRuntimesHint,
-                  style: TextStyle(color: luma.textMuted, fontSize: 12),
-                ),
-                const SizedBox(height: 12),
-                if (_runtimeVersions.isEmpty)
-                  Text(
-                    t.mcLauncherNoRuntimes,
-                    style: TextStyle(color: luma.textMuted, fontSize: 13),
-                  )
-                else
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final v in _runtimeVersions)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: luma.accentSubtle,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            'Java $v',
-                            style: TextStyle(
-                              color: luma.accent,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-              ],
+          if (_prefsLoaded) ...[
+            ListenableBuilder(
+              listenable: _prefs,
+              builder: (context, _) => _windowCard(t),
             ),
-          ),
+            const SizedBox(height: 12),
+            _Card(
+              title: t.mcSettingsDefaults,
+              subtitle: t.mcSettingsDefaultsHint,
+              child: ListenableBuilder(
+                listenable: _prefs,
+                builder: (context, _) => LaunchOptionsForm(
+                  initial: LaunchOptions.ofPrefs(_prefs.value),
+                  onChanged: (options) => _prefs.save(
+                    _prefs.value.copyWith(
+                      minMemoryMb: options.minMemoryMb,
+                      maxMemoryMb: options.maxMemoryMb,
+                      resolutionWidth: options.width,
+                      resolutionHeight: options.height,
+                      fullscreen: options.fullscreen,
+                      jvmArgs: options.jvmArgs,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          _storageCard(luma, t),
           const SizedBox(height: 12),
-          _curseForgeCard(luma),
+          _runtimesCard(luma, t),
+          const SizedBox(height: 12),
+          _curseForgeCard(t),
         ],
       ),
     );
   }
 
+  Widget _windowCard(L t) {
+    final prefs = _prefs.value;
+    return _Card(
+      title: t.mcSettingsAfterLaunch,
+      subtitle: t.mcSettingsAfterLaunchHint,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final (choice, label) in [
+                (AfterLaunch.keep, t.mcSettingsKeepOpen),
+                (AfterLaunch.minimize, t.mcSettingsMinimize),
+                (AfterLaunch.hide, t.mcSettingsHide),
+              ])
+                McChip(
+                  label: label,
+                  selected: prefs.afterLaunch == choice,
+                  onTap: () =>
+                      _prefs.save(prefs.copyWith(afterLaunch: choice)),
+                ),
+            ],
+          ),
+          if (prefs.afterLaunch != AfterLaunch.keep)
+            Material(
+              type: MaterialType.transparency,
+              child: SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(t.mcSettingsReopen),
+                value: prefs.reopenAfterGame,
+                onChanged: (v) =>
+                    _prefs.save(prefs.copyWith(reopenAfterGame: v)),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _storageCard(LumaPalette luma, L t) {
+    final storage = _storage;
+    final leftover = storage?.leftovers.values.fold<int>(0, (a, b) => a + b);
+    Widget row(
+      String label,
+      String hint,
+      int bytes, {
+      VoidCallback? onClear,
+    }) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: luma.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  hint,
+                  style: TextStyle(color: luma.textMuted, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            formatBytes(bytes),
+            style: TextStyle(color: luma.textSecondary, fontSize: 13),
+          ),
+          SizedBox(
+            width: 48,
+            child: onClear == null || bytes == 0
+                ? null
+                : IconButton(
+                    tooltip: t.commonDelete,
+                    icon: Icon(
+                      Icons.delete_outline_rounded,
+                      color: luma.textMuted,
+                    ),
+                    onPressed: _cleaning ? null : onClear,
+                  ),
+          ),
+        ],
+      ),
+    );
+    return _Card(
+      title: t.mcSettingsStorage,
+      subtitle: storage == null
+          ? t.mcSettingsMeasuring
+          : t.mcSettingsStorageTotal(formatBytes(storage.total)),
+      child: storage == null || _cleaning
+          ? const Padding(
+              padding: EdgeInsets.all(12),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2.4)),
+            )
+          : Column(
+              children: [
+                row(
+                  t.mcSettingsInstances,
+                  t.mcSettingsInstancesHint,
+                  storage.instances,
+                ),
+                row(
+                  t.mcSettingsGameFiles,
+                  t.mcSettingsGameFilesHint,
+                  storage.gameFiles,
+                  onClear: () => _clean(
+                    title: t.mcSettingsGameFilesConfirm,
+                    body: t.mcSettingsGameFilesConfirmBody,
+                    run: LauncherStorage.clearGameFiles,
+                  ),
+                ),
+                row(
+                  t.mcSettingsLogs,
+                  t.mcSettingsLogsHint,
+                  storage.logs,
+                  onClear: () => _clean(
+                    title: t.mcSettingsLogsConfirm,
+                    body: t.mcSettingsLogsConfirmBody,
+                    run: () async =>
+                        LauncherStorage.clearLogs(await _instanceIds()),
+                  ),
+                ),
+                if (storage.leftovers.isNotEmpty)
+                  row(
+                    t.mcSettingsLeftovers,
+                    t.mcSettingsLeftoversHint(
+                      storage.leftovers.length,
+                      storage.leftoverWorlds,
+                    ),
+                    leftover!,
+                    onClear: () => _clean(
+                      title: t.mcSettingsLeftoversConfirm,
+                      body: t.mcSettingsLeftoversConfirmBody(
+                        storage.leftovers.length,
+                        storage.leftoverWorlds,
+                      ),
+                      run: () async => LauncherStorage.deleteLeftovers(
+                        storage.leftovers.keys,
+                        await _instanceIds(),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+    );
+  }
+
+  Widget _runtimesCard(LumaPalette luma, L t) {
+    final runtimes = _storage?.runtimes ?? const <String, int>{};
+    final versions = runtimes.keys.toList()
+      ..sort(
+        (a, b) => (int.tryParse(b) ?? 0).compareTo(int.tryParse(a) ?? 0),
+      );
+    return _Card(
+      title: t.mcLauncherJavaRuntimes,
+      subtitle: t.mcLauncherRuntimesHint,
+      child: versions.isEmpty
+          ? Text(
+              t.mcLauncherNoRuntimes,
+              style: TextStyle(color: luma.textMuted, fontSize: 13),
+            )
+          : Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final version in versions)
+                  InputChip(
+                    label: Text(
+                      'Java $version · ${formatBytes(runtimes[version]!)}',
+                    ),
+                    labelStyle: TextStyle(
+                      color: luma.accent,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    backgroundColor: luma.accentSubtle,
+                    side: BorderSide.none,
+                    deleteButtonTooltipMessage: t.commonDelete,
+                    onDeleted: _cleaning
+                        ? null
+                        : () => _clean(
+                            title: t.mcSettingsRuntimeConfirm(version),
+                            body: t.mcSettingsRuntimeConfirmBody,
+                            run: () => LauncherStorage.deleteRuntime(version),
+                          ),
+                  ),
+              ],
+            ),
+    );
+  }
+
   Future<void> _editCurseForgeKey() async {
     if (await showCurseForgeKeyDialog(context)) {
-      setState(() => _hasCurseForgeKey = true);
+      if (mounted) setState(() => _hasCurseForgeKey = true);
     }
   }
 
@@ -138,46 +372,67 @@ class _SettingsTabState extends State<SettingsTab> {
     if (mounted) setState(() => _hasCurseForgeKey = false);
   }
 
-  Widget _curseForgeCard(LumaPalette luma) {
-    final t = L.of(context);
+  Widget _curseForgeCard(L t) => _Card(
+    title: 'CurseForge',
+    subtitle: _hasCurseForgeKey
+        ? t.mcLauncherCurseForgeKeySaved
+        : t.mcLauncherCurseForgeKeyAdd,
+    child: McButtonWrap(
+      children: [
+        LumaPrimaryButton(
+          label: _hasCurseForgeKey
+              ? t.mcLauncherChangeApiKey
+              : t.mcLauncherAddApiKey,
+          icon: Icons.key_rounded,
+          onTap: _editCurseForgeKey,
+        ),
+        if (_hasCurseForgeKey)
+          LumaGhostButton(
+            label: t.mcLauncherRemoveKey,
+            icon: Icons.delete_outline_rounded,
+            onTap: _removeCurseForgeKey,
+          ),
+      ],
+    ),
+  );
+}
+
+class _Card extends StatelessWidget {
+  const _Card({
+    required this.title,
+    required this.subtitle,
+    required this.child,
+  });
+  final String title;
+  final String subtitle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
     return LumaCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'CurseForge',
-            style: TextStyle(
-              color: luma.textPrimary,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            _hasCurseForgeKey
-                ? t.mcLauncherCurseForgeKeySaved
-                : t.mcLauncherCurseForgeKeyAdd,
-            style: TextStyle(color: luma.textMuted, fontSize: 12),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              LumaPrimaryButton(
-                label: _hasCurseForgeKey ? t.mcLauncherChangeApiKey : t.mcLauncherAddApiKey,
-                icon: Icons.key_rounded,
-                onTap: _editCurseForgeKey,
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                color: luma.textPrimary,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
               ),
-              if (_hasCurseForgeKey)
-                LumaGhostButton(
-                  label: t.mcLauncherRemoveKey,
-                  icon: Icons.delete_outline_rounded,
-                  onTap: _removeCurseForgeKey,
-                ),
-            ],
-          ),
-        ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: TextStyle(color: luma.textMuted, fontSize: 12),
+            ),
+            const SizedBox(height: 12),
+            child,
+          ],
+        ),
       ),
     );
   }

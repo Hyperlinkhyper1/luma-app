@@ -47,6 +47,8 @@ class RemoteProduct {
     required this.quantity,
     required this.discountPercentage,
     required this.discountText,
+    this.unitPrice,
+    this.unitPriceUnit,
   });
 
   final String id;
@@ -65,6 +67,11 @@ class RemoteProduct {
   final double? discountPercentage;
   final String? discountText;
 
+  /// Price per whole kilogram or litre, with [unitPriceUnit] saying which
+  /// ("kg" or "l"). Null when the product isn't sold by weight or volume.
+  final double? unitPrice;
+  final String? unitPriceUnit;
+
   factory RemoteProduct.fromJson(Map<String, dynamic> json) => RemoteProduct(
     id: '${json['id']}',
     name: json['name'] as String,
@@ -78,6 +85,8 @@ class RemoteProduct {
     quantity: json['quantity'] as String?,
     discountPercentage: (json['discountPercentage'] as num?)?.toDouble(),
     discountText: json['discountText'] as String?,
+    unitPrice: (json['unitPrice'] as num?)?.toDouble(),
+    unitPriceUnit: json['unitPriceUnit'] as String?,
   );
 }
 
@@ -97,7 +106,14 @@ class ProductCategory {
       );
 }
 
-enum ProductSort { relevance, priceAsc, priceDesc, nameAsc }
+enum ProductSort {
+  relevance,
+  priceAsc,
+  priceDesc,
+  nameAsc,
+  unitPriceAsc,
+  unitPriceDesc,
+}
 
 extension on ProductSort {
   String get queryValue => switch (this) {
@@ -105,6 +121,8 @@ extension on ProductSort {
     ProductSort.priceAsc => 'price_asc',
     ProductSort.priceDesc => 'price_desc',
     ProductSort.nameAsc => 'name_asc',
+    ProductSort.unitPriceAsc => 'unit_price_asc',
+    ProductSort.unitPriceDesc => 'unit_price_desc',
   };
 }
 

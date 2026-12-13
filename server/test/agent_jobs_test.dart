@@ -92,7 +92,16 @@ void main() {
         'models': ['deepseek-flash', 'solar-pro'],
         'freebuff': {
           'models': {
-            'deepseek-flash': {'name': 'DeepSeek Flash', 'freebucks': 10},
+            'deepseek-flash': {
+              'name': 'DeepSeek Flash',
+              'freebucks': 10,
+              'key': 'm-8db1ccbba6',
+              'efforts': [
+                {'value': 'high', 'label': 'High'},
+                {'value': 'max', 'label': 'Max'},
+                {'value': 'turbo', 'label': 'Turbo'},
+              ],
+            },
             'solar-pro': {'name': 'Solar Pro', 'freebucks': 0},
             'invalid id': {'name': 'Invalid', 'freebucks': 5},
           },
@@ -103,8 +112,14 @@ void main() {
         },
       })!;
       expect(harness.freebuff!.models.keys, ['deepseek-flash', 'solar-pro']);
-      expect(harness.freebuff!.models['deepseek-flash'],
-          (name: 'DeepSeek Flash', freebucks: 10));
+      expect(harness.freebuff!.models['deepseek-flash']!.name, 'DeepSeek Flash');
+      expect(harness.freebuff!.models['deepseek-flash']!.freebucks, 10);
+      for (final h in [harness, AgentHarness.parse(harness.toJson())!]) {
+        expect(h.effortsFor('deepseek-flash').map((e) => e.value),
+            ['high', 'max']);
+        expect(h.effortsFor('solar-pro'), isEmpty);
+        expect(h.effortsFor(''), isEmpty);
+      }
       expect(harness.freebuff!.models['solar-pro']!.freebucks, 0);
       expect(harness.freebuff!.dailyRemaining, 75);
       expect(AgentHarness.parse(harness.toJson())!.freebuff!.resetsAt,

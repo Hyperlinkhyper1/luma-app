@@ -1,4 +1,5 @@
 const { getPool } = require('../database/connection');
+const { parsePackSize } = require('../supermarkets/packSize');
 
 const UPSERTABLE_FIELDS = [
   'barcode',
@@ -12,6 +13,11 @@ const UPSERTABLE_FIELDS = [
   'quantity',
   'unit',
 ];
+
+const UPDATED_FIELDS = [...UPSERTABLE_FIELDS, 'pack_amount', 'pack_unit'];
+
+const PACK_SIZE_BATCH = 1000;
+const UNIT_PRICE = 'latest_price.price / p.pack_amount';
 
 class Product {
   static async findById(id) {
@@ -45,10 +51,13 @@ class Product {
     for (const key of UPSERTABLE_FIELDS) {
       data[key] = fields[key] ?? null;
     }
+    const packSize = parsePackSize(fields);
+    data.pack_amount = packSize?.amount ?? null;
+    data.pack_unit = packSize?.unit ?? null;
 
     const columns = Object.keys(data);
     const placeholders = columns.map((col) => `:${col}`).join(', ');
-    const updates = UPSERTABLE_FIELDS.map((col) => `${col} = VALUES(${col})`).join(', ');
+    const updates = UPDATED_FIELDS.map((col) => `${col} = VALUES(${col})`).join(', ');
 
     const [result] = await getPool().query(
       `INSERT INTO products (${columns.join(', ')}, is_available, last_seen_at)
@@ -59,6 +68,42 @@ class Product {
 
     const id = result.insertId || (await this.findByExternalId(supermarketId, externalId)).id;
     return { id, wasInserted: result.affectedRows === 1 };
+  }
+
+  /**
+   * Brings every stored pack size in line with what parsePackSize makes of the
+   * product today. Runs on startup, so products synced before the columns
+   * existed, or before a parser fix, can be sorted by price per kg/L without
+   * waiting for a new sync.
+   */
+  static async refreshPackSizes() {
+    const [rows] = await getPool().query('SELECT id, name, quantity, pack_amount, pack_unit FROM products');
+
+    const idsBySize = new Map();
+    let changed = 0;
+    for (const row of rows) {
+      const size = parsePackSize(row);
+      const amount = size?.amount ?? null;
+      const unit = size?.unit ?? null;
+      const storedAmount = row.pack_amount === null ? null : Number(row.pack_amount);
+      if (storedAmount === amount && row.pack_unit === unit) continue;
+      const key = `${amount} ${unit}`;
+      if (!idsBySize.has(key)) idsBySize.set(key, { amount, unit, ids: [] });
+      idsBySize.get(key).ids.push(row.id);
+      changed += 1;
+    }
+
+    for (const { amount, unit, ids } of idsBySize.values()) {
+      for (let i = 0; i < ids.length; i += PACK_SIZE_BATCH) {
+        await getPool().query(
+          `UPDATE products
+           SET pack_amount = :amount, pack_unit = :unit, updated_at = updated_at
+           WHERE id IN (:ids)`,
+          { amount, unit, ids: ids.slice(i, i + PACK_SIZE_BATCH) }
+        );
+      }
+    }
+    return changed;
   }
 
   static async markStaleAsUnavailable(supermarketId, syncStartedAt) {
@@ -126,6 +171,10 @@ class Product {
         price_asc: 'latest_price.price ASC',
         price_desc: 'latest_price.price DESC',
         name_asc: 'p.name ASC',
+        // Products that aren't sold by weight or volume have no unit price;
+        // they go last in both directions.
+        unit_price_asc: `${UNIT_PRICE} IS NULL, ${UNIT_PRICE} ASC, p.name ASC, p.id ASC`,
+        unit_price_desc: `${UNIT_PRICE} IS NULL, ${UNIT_PRICE} DESC, p.name ASC, p.id ASC`,
       }[sort] || 'p.name ASC';
 
     const [rows] = await getPool().query(
@@ -136,7 +185,8 @@ class Product {
          sm.logo_url AS market_logo_url,
          latest_price.price, latest_price.old_price, latest_price.currency,
          latest_price.is_discounted, latest_price.discount_percentage,
-         latest_price.discount_text
+         latest_price.discount_text,
+         ${UNIT_PRICE} AS unit_price, p.pack_unit
        FROM products p
        INNER JOIN supermarkets sm ON sm.id = p.supermarket_id
        LEFT JOIN (

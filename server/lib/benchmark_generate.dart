@@ -345,6 +345,13 @@ const kBenchmarkEfforts = <String, String>{
   'xhigh': 'Xhigh',
 };
 
+/// [kBenchmarkEfforts], plus the levels only an agent's CLI can ask for.
+const _benchmarkEffortNames = <String, String>{
+  ...kBenchmarkEfforts,
+  'max': 'Max',
+  'ultra': 'Ultra',
+};
+
 /// What makes two runs the same contestant's test: the test and the entry's
 /// name, ignoring case and anything that is not a letter, digit or dot, so
 /// `GPT-4.1 Mini`, `gpt-4.1-mini` and `GPT 4.1 mini` are one model and
@@ -707,7 +714,7 @@ String benchmarkDisplayName(String modelName, String effort) {
   final colon = name.indexOf(': ');
   if (colon > 0 && colon < 30) name = name.substring(colon + 2).trim();
   name = name.replaceFirst(RegExp(r'\s*\(batch\)$', caseSensitive: false), '');
-  final label = kBenchmarkEfforts[effort] ?? '';
+  final label = _benchmarkEffortNames[effort] ?? '';
   final full = label.isEmpty ? name : '$name ($label)';
   return full.length > 80 ? full.substring(0, 80).trim() : full;
 }
@@ -843,7 +850,7 @@ String benchmarkSlug(String s) => s
 /// existing contestant.
 String benchmarkSceneId(
     String kind, String displayName, String effort, Set<String> taken) {
-  final effortPart = (kBenchmarkEfforts[effort] ?? '').isEmpty ? '' : effort;
+  final effortPart = (_benchmarkEffortNames[effort] ?? '').isEmpty ? '' : effort;
   var base = [kind, benchmarkSlug(displayName), effortPart]
       .where((p) => p.isNotEmpty)
       .join('_');

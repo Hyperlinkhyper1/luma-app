@@ -48,7 +48,7 @@ extension AssetModelsApi on Api {
     if (upstream == AiUpstream.agent) {
       final refusal = await _agentRunRefusal(model);
       if (refusal != null) return errorResponse(409, 'agent', refusal);
-      final efforts = (await _agentHarnessFor(model))?.efforts ?? const [];
+      final efforts = await _agentEffortsFor(model);
       if (effort.isNotEmpty && !efforts.any((e) => e.value == effort)) {
         return errorResponse(400, 'bad_request',
             'That agent doesn\'t take this reasoning level.');
@@ -278,8 +278,10 @@ const _amScript = r'''
   }
   function fillEfforts() {
     const keep = effort.value;
-    const h = key.value === 'agent' ? agents.find((a) => a.id === model.value.trim().split(':')[0]) : null;
-    const list = key.value === 'agent' ? [{ value: '', label: 'Default' }].concat(h ? h.efforts || [] : []) : efforts;
+    const id = model.value.trim(), at = id.indexOf(':');
+    const h = key.value === 'agent' ? agents.find((a) => a.id === (at < 0 ? id : id.slice(0, at))) : null;
+    const own = at >= 0 && h?.freebuff?.models?.[id.slice(at + 1)]?.efforts;
+    const list = key.value === 'agent' ? [{ value: '', label: 'Default' }].concat(own || h?.efforts || []) : efforts;
     effort.innerHTML = list.map((e) => '<option value="' + esc(e.value) + '">' + esc(e.label) + '</option>').join('');
     effort.value = list.some((e) => e.value === keep) ? keep : '';
   }
@@ -311,7 +313,7 @@ const _amScript = r'''
       models = listed.slice();
       agents.filter((h) => h.installed).forEach((h) => {
         models.push({ upstream: 'agent', id: h.id, name: h.name });
-        (h.models || []).forEach((m) => models.push({ upstream: 'agent', id: h.id + ':' + m, name: h.name + ' · ' + m }));
+        (h.models || []).forEach((m) => models.push({ upstream: 'agent', id: h.id + ':' + m, name: h.name + ' · ' + (h.freebuff?.models?.[m]?.name || m) }));
       });
       efforts = s.efforts;
       const keep = key.value;

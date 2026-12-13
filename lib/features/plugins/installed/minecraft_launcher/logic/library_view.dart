@@ -1,9 +1,9 @@
 import '../../../../../l10n/current_l.dart';
 import '../data/minecraft_launcher_database.dart';
 
-enum LibrarySort { name, lastPlayed, dateCreated, gameVersion }
+enum LibrarySort { name, lastPlayed, playtime, dateCreated, gameVersion }
 
-enum LibraryGroup { none, loader, gameVersion }
+enum LibraryGroup { none, custom, loader, gameVersion }
 
 /// `fabric` → `Fabric`, `neoforge` → `NeoForge`. Loader names are product
 /// names and stay as written; only "Vanilla" is translated.
@@ -40,7 +40,8 @@ List<int> _numberRuns(String id) => RegExp(
   r'\d+',
 ).allMatches(id).map((m) => int.tryParse(m.group(0)!) ?? 0).toList();
 
-/// Filters the library by [query] (name, version or loader) and sorts it.
+/// Filters the library by [query] (name, version, loader or group) and
+/// sorts it, pinned instances first.
 List<McInstance> sortAndFilterInstances(
   List<McInstance> instances, {
   String query = '',
@@ -52,13 +53,16 @@ List<McInstance> sortAndFilterInstances(
       : instances.where((instance) {
           return instance.name.toLowerCase().contains(needle) ||
               instance.versionId.toLowerCase().contains(needle) ||
-              loaderDisplayName(instance.loader).toLowerCase().contains(needle);
+              loaderDisplayName(
+                instance.loader,
+              ).toLowerCase().contains(needle) ||
+              (instance.groupName?.toLowerCase().contains(needle) ?? false);
         }).toList();
 
   int byName(McInstance a, McInstance b) =>
       a.name.toLowerCase().compareTo(b.name.toLowerCase());
 
-  result.sort(switch (sort) {
+  final int Function(McInstance, McInstance) bySort = switch (sort) {
     LibrarySort.name => byName,
     LibrarySort.lastPlayed => (a, b) {
       final at = a.lastPlayedAt;
@@ -68,6 +72,10 @@ List<McInstance> sortAndFilterInstances(
       if (bt == null) return -1;
       return bt.compareTo(at);
     },
+    LibrarySort.playtime => (a, b) {
+      final cmp = b.totalPlayTimeSeconds.compareTo(a.totalPlayTimeSeconds);
+      return cmp != 0 ? cmp : byName(a, b);
+    },
     LibrarySort.dateCreated => (a, b) {
       final cmp = b.createdAt.compareTo(a.createdAt);
       return cmp != 0 ? cmp : byName(a, b);
@@ -76,12 +84,16 @@ List<McInstance> sortAndFilterInstances(
       final cmp = compareGameVersionsNewestFirst(a.versionId, b.versionId);
       return cmp != 0 ? cmp : byName(a, b);
     },
-  });
+  };
+  result.sort(
+    (a, b) => a.pinned == b.pinned ? bySort(a, b) : (a.pinned ? -1 : 1),
+  );
   return result;
 }
 
 /// Splits an already-sorted list into labelled groups, keeping the sort
-/// inside each group. [LibraryGroup.none] returns one unlabelled group.
+/// inside each group. [LibraryGroup.none] returns one unlabelled group, and
+/// instances without a [LibraryGroup.custom] group end up last, unlabelled.
 List<({String label, List<McInstance> instances})> groupInstances(
   List<McInstance> sorted,
   LibraryGroup group,
@@ -92,6 +104,7 @@ List<({String label, List<McInstance> instances})> groupInstances(
   final groups = <String, List<McInstance>>{};
   for (final instance in sorted) {
     final key = switch (group) {
+      LibraryGroup.custom => instance.groupName ?? '',
       LibraryGroup.loader => loaderDisplayName(instance.loader),
       LibraryGroup.gameVersion => instance.versionId,
       LibraryGroup.none => '',
@@ -102,7 +115,10 @@ List<({String label, List<McInstance> instances})> groupInstances(
     ..sort(
       group == LibraryGroup.gameVersion
           ? compareGameVersionsNewestFirst
-          : (a, b) => a.toLowerCase().compareTo(b.toLowerCase()),
+          : (a, b) {
+              if (a.isEmpty != b.isEmpty) return a.isEmpty ? 1 : -1;
+              return a.toLowerCase().compareTo(b.toLowerCase());
+            },
     );
   return [for (final key in keys) (label: key, instances: groups[key]!)];
 }

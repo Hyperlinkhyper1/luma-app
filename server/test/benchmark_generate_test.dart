@@ -157,6 +157,8 @@ void main() {
           'Claude Sonnet 5.5 (High)');
       expect(benchmarkDisplayName('gemini-3-pro', ''), 'gemini-3-pro');
       expect(benchmarkDisplayName('Grok 5', 'none'), 'Grok 5');
+      expect(benchmarkDisplayName('DeepSeek V4.1 Flash (Freebuff)', 'max'),
+          'DeepSeek V4.1 Flash (Freebuff) (Max)');
     });
 
     test('tested key ignores case, hyphens, spacing and brackets', () {
@@ -697,6 +699,35 @@ void main() {
       expect(benchmarkPromptFor('pagoda'), contains('no page scrollbars'));
     });
 
+    test('website briefs scroll like a document', () {
+      for (final kind in kBenchmarkWebsiteKinds) {
+        final prompt = benchmarkPromptFor(kind);
+        expect(prompt, contains('normal vertical document scrolling'),
+            reason: kind);
+        expect(prompt, isNot(contains('no page scrollbars')), reason: kind);
+      }
+    });
+
+    test('the luma website may be plain HTML and quotes the real plans', () {
+      const kind = 'website_luma';
+      final prompt = benchmarkPromptFor(kind);
+      expect(prompt, contains('It is the only ad.'));
+      expect(prompt, contains('Core, free: sync up to 3 features, 5 MB'));
+      expect(prompt, contains('Orbit, \$4: sync up to 5 features, 15 MB'));
+      expect(prompt, contains('Nova, \$8: sync everything, 30 MB'));
+      expect(
+        () => AiBenchmarkStore.validateUpload(
+          kind: kind,
+          id: '${kind}_demo',
+          model: 'Demo',
+          vendor: '',
+          description: '',
+          bytes: utf8.encode('<!doctype html><main><h1>luma</h1></main>'),
+        ),
+        returnsNormally,
+      );
+    });
+
     test('a butterfly knife run is dealt a lot from its scene id', () {
       const kind = 'butterfly_knife';
       final prompt = benchmarkPromptFor(kind);
@@ -790,6 +821,7 @@ void main() {
         'weather_sim',
         'medieval_battle_film',
         'space_battle_film',
+        'website_3d_showcase',
       ]) {
         expect(benchmarkPromptFor(kind), contains('three@0.160.0'));
         expect(

@@ -2024,6 +2024,9 @@ class LZh extends L {
   String get assistantSwitchAssistant => '助手';
 
   @override
+  String get assistantSwitchCode => '代码';
+
+  @override
   String get assistantWorkInProgressTitle => '开发中';
 
   @override
@@ -14686,6 +14689,19 @@ class LZh extends L {
   String get aiTestWebsiteLandingBlurb => '一个响应式咖啡店落地页，带有可用的交互功能。';
 
   @override
+  String get aiTestWebsite3dTitle => '3D 展示网站';
+
+  @override
+  String get aiTestWebsite3dBlurb => '一个太空电梯网站：随着滚动从海底升入轨道，充满动画与实时 3D 效果。';
+
+  @override
+  String get aiTestWebsiteLumaTitle => 'luma 网站';
+
+  @override
+  String get aiTestWebsiteLumaBlurb =>
+      '为 luma 自己打造的网站：首屏是一整幅大广告，随后是你需要了解的全部信息。';
+
+  @override
   String get aiTestServerRackBlurb =>
       '完整的 42U 机架与单台服务器剖面视图：呈现机器如何装入机架的宏观架构，以及单个机箱内硬件的微观架构。';
 
@@ -19643,6 +19659,12 @@ class LZh extends L {
   String get groceriesSortPriceDesc => '价格 ↓';
 
   @override
+  String get groceriesSortUnitPriceAsc => '每公斤/升价格 ↑';
+
+  @override
+  String get groceriesSortUnitPriceDesc => '每公斤/升价格 ↓';
+
+  @override
   String groceriesAddedToList(String name) {
     return '已将“$name”添加到你的清单';
   }
@@ -21196,7 +21218,7 @@ class LZh extends L {
 
   @override
   String get mcLauncherDeleteInstanceBody =>
-      '这会将该实例从你的库中移除。世界存档和其他文件会保留在磁盘上，除非你手动从实例文件夹中删除它们。';
+      '这会将该实例从你的库中移除。除非勾选下面的选项，否则其世界和其他文件会保留在磁盘上。';
 
   @override
   String get mcLauncherAddAccountFirst => '请先在“账户”标签页中添加账户。';
@@ -32654,6 +32676,9 @@ class LZh extends L {
   String get syncCollectionNotes => '笔记';
 
   @override
+  String get syncCollectionNotebooks => '笔记本';
+
+  @override
   String get syncCollectionFinance => '财务';
 
   @override
@@ -43989,6 +44014,267 @@ class LZh extends L {
   String get notesAiActionChecklist => '转成清单';
 
   @override
+  String get notebookNew => '新建笔记本';
+
+  @override
+  String get notebookNewTooltip => '收集资料并就其提问';
+
+  @override
+  String get notebookShelf => '笔记本';
+
+  @override
+  String notebookCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个笔记本',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notebookUntitled => '未命名笔记本';
+
+  @override
+  String get notebookSources => '来源';
+
+  @override
+  String get notebookChat => '对话';
+
+  @override
+  String get notebookStudio => '工作室';
+
+  @override
+  String notebookSourceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个来源',
+      zero: '没有来源',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notebookAddSources => '添加来源';
+
+  @override
+  String get notebookAddSourcesHint => '回答只依据你在这里添加的内容。文件在本设备上读取，只保留其中的文字。';
+
+  @override
+  String get notebookUpload => '上传文件';
+
+  @override
+  String get notebookUploadHint => 'PDF、Word、PowerPoint、Excel、HTML 或文本';
+
+  @override
+  String get notebookFilesPlan => '读取文件需要 Orbit 或 Nova';
+
+  @override
+  String get notebookFromNotes => '我的笔记';
+
+  @override
+  String get notebookFromNotesHint => '编辑笔记后自动更新';
+
+  @override
+  String get notebookWebsite => '网页';
+
+  @override
+  String get notebookWebsiteHint => '公开网页上的文字';
+
+  @override
+  String get notebookWebsiteAddress => '网页地址';
+
+  @override
+  String get notebookPaste => '粘贴文字';
+
+  @override
+  String get notebookPasteChoiceHint => '任何可以复制的内容';
+
+  @override
+  String get notebookPasteHint => '在此粘贴或输入文字';
+
+  @override
+  String get notebookNoNotes => '没有其他含文字的笔记可添加。';
+
+  @override
+  String get notebookReading => '正在读取…';
+
+  @override
+  String get notebookDropTitle => '拖放文件以添加为来源';
+
+  @override
+  String get notebookProblemUnsupported => '无法读取此类文件。';
+
+  @override
+  String get notebookProblemTooLarge => '内容太大，无法读取。';
+
+  @override
+  String get notebookProblemEmpty => '其中没有可读取的文字。扫描版 PDF 只包含图片。';
+
+  @override
+  String get notebookProblemUnreadable => '无法打开此文件，可能已损坏或受保护。';
+
+  @override
+  String get notebookProblemBadAddress => '请输入完整的网页地址。';
+
+  @override
+  String get notebookProblemUnreachable => '无法读取此网页。它可能需要登录或阻止应用访问。你可以复制文字后粘贴。';
+
+  @override
+  String notebookSourceLimit(int count) {
+    return '一个笔记本最多可包含 $count 个来源。';
+  }
+
+  @override
+  String notebookSourceCut(String name) {
+    return '$name 太长，只保留了前面的部分。';
+  }
+
+  @override
+  String get notebookStart => '添加来源即可开始';
+
+  @override
+  String get notebookSourcesEmpty => '添加文档、你的笔记、网页或文字，笔记本会据此回答问题。';
+
+  @override
+  String get notebookOpenPage => '打开网页';
+
+  @override
+  String get notebookSourceGone => '此来源已不在笔记本中。';
+
+  @override
+  String get notebookCover => '图标和颜色';
+
+  @override
+  String get notebookDelete => '删除笔记本';
+
+  @override
+  String notebookDeleteConfirm(String title) {
+    return '“$title”及其来源、对话和工作室内容都将被删除，且无法撤销。';
+  }
+
+  @override
+  String get notebookAiOff => 'AI 已在设置中关闭，此笔记本无法回答问题。';
+
+  @override
+  String get notebookOverviewCreate => '生成概览';
+
+  @override
+  String get notebookOverviewHint => '简短摘要、标题和可供开始的问题';
+
+  @override
+  String get notebookOverviewAgain => '更新概览';
+
+  @override
+  String get notebookStarterMain => '主要内容有哪些？';
+
+  @override
+  String get notebookStarterSimple => '用简单的话解释最难的部分';
+
+  @override
+  String get notebookStarterTest => '考试需要记住什么？';
+
+  @override
+  String get notebookAskHint => '就你的来源提问…';
+
+  @override
+  String get notebookAskNoSources => '请先勾选至少一个来源';
+
+  @override
+  String get notebookThinking => '正在阅读你的来源…';
+
+  @override
+  String get notebookUnanswered => '这个问题还没有回答。';
+
+  @override
+  String get notebookEmptyReply => '模型没有返回可用的内容，请重试。';
+
+  @override
+  String get notebookClearChat => '清空对话';
+
+  @override
+  String get notebookPartial => '来源太长，无法一次读完。此回答依据与问题最相关的部分。';
+
+  @override
+  String get notebookPartialOutput => '来源太长，无法一次读完。此内容依据分布在各来源中的部分生成。';
+
+  @override
+  String get notebookSaveNote => '保存为笔记';
+
+  @override
+  String get notebookSavedNote => '已保存到笔记';
+
+  @override
+  String get notebookStudyGuide => '学习指南';
+
+  @override
+  String get notebookBriefing => '简报';
+
+  @override
+  String get notebookFlashcards => '抽认卡';
+
+  @override
+  String get notebookQuiz => '测验';
+
+  @override
+  String get notebookMindMap => '思维导图';
+
+  @override
+  String get notebookFaq => '常见问题';
+
+  @override
+  String get notebookTimeline => '时间线';
+
+  @override
+  String get notebookKeyTerms => '关键术语';
+
+  @override
+  String get notebookStudioEmpty => '在上方选择一项。它会依据勾选的来源生成并保存在这里。';
+
+  @override
+  String notebookMaking(String name) {
+    return '正在生成$name…';
+  }
+
+  @override
+  String get notebookExpand => '全宽显示';
+
+  @override
+  String get notebookShrink => '显示在对话旁';
+
+  @override
+  String get notebookCardFront => '正面';
+
+  @override
+  String get notebookCardBack => '背面';
+
+  @override
+  String get notebookFlipHint => '点击卡片翻面';
+
+  @override
+  String notebookPosition(int index, int total) {
+    return '$index / $total';
+  }
+
+  @override
+  String get notebookShuffle => '打乱';
+
+  @override
+  String get notebookQuizRight => '正确';
+
+  @override
+  String get notebookQuizWrong => '不对';
+
+  @override
+  String get notebookQuizFinish => '查看结果';
+
+  @override
+  String notebookQuizScore(int score, int total) {
+    return '答对 $score / $total';
+  }
+
+  @override
   String get navHoldStillToMove => '请按住不动才能移动：图标浮起之前不要移动指针。';
 
   @override
@@ -46256,4 +46542,470 @@ class LZh extends L {
 
   @override
   String get videoMakerZoomFit => '适应窗口';
+
+  @override
+  String get mcActivityTitle => '游玩记录';
+
+  @override
+  String get mcActivityTotal => '总游戏时长';
+
+  @override
+  String get mcActivityLast7 => '最近 7 天';
+
+  @override
+  String get mcActivityLast30 => '最近 30 天';
+
+  @override
+  String get mcActivityStreak => '连续游玩';
+
+  @override
+  String mcActivityDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcActivityLongest => '最长一次';
+
+  @override
+  String get mcActivityAverage => '平均每次';
+
+  @override
+  String get mcActivityByInstance => '时间花在哪里';
+
+  @override
+  String get mcActivityRecent => '最近的游戏';
+
+  @override
+  String get mcActivityEmpty => '还没有游戏记录';
+
+  @override
+  String get mcActivityEmptyHint => '玩一次实例，游戏时间就会显示在这里。';
+
+  @override
+  String get mcContentFromFile => '从文件添加';
+
+  @override
+  String get mcContentEmptyHint =>
+      '浏览 Modrinth 和 CurseForge，或将 .jar 和 .zip 文件拖到这里。';
+
+  @override
+  String mcContentSearch(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '在 $count 个项目中搜索',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcContentNoMatch => '没有匹配的内容';
+
+  @override
+  String mcContentFilesAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已添加 $count 个文件。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mcContentFilesRejected(String names) {
+    return '不是模组、资源包或光影：$names';
+  }
+
+  @override
+  String mcContentEnableShown(int count) {
+    return '全部启用（$count）';
+  }
+
+  @override
+  String mcContentDisableShown(int count) {
+    return '全部停用（$count）';
+  }
+
+  @override
+  String get mcContentRescan => '查找新文件';
+
+  @override
+  String mcCrashTitle(String name) {
+    return '$name 崩溃了';
+  }
+
+  @override
+  String mcCrashExitCode(String code) {
+    return '退出代码 $code';
+  }
+
+  @override
+  String get mcCrashViewLogs => '查看日志';
+
+  @override
+  String get mcCrashOpenReport => '打开崩溃报告';
+
+  @override
+  String mcCrashGiveMemory(int mb) {
+    return '将内存提高到 $mb MB';
+  }
+
+  @override
+  String get mcCrashClearJvmArgs => '清除 JVM 参数';
+
+  @override
+  String get mcCrashMemoryTitle => '游戏内存不足';
+
+  @override
+  String get mcCrashMemoryAdvice => '为此实例分配更多内存，或先关闭其他程序。大型整合包通常需要 6 到 8 GB。';
+
+  @override
+  String get mcCrashJavaTitle => 'Java 版本不对';
+
+  @override
+  String get mcCrashJavaAdvice =>
+      '某个模组或游戏需要其他 Java 版本。请清空此实例设置中的 Java 路径，让 luma 自动选择，并检查模组是否适用于此 Minecraft 版本。';
+
+  @override
+  String get mcCrashJvmArgsTitle => 'Java 不接受启动参数';
+
+  @override
+  String get mcCrashJvmArgsAdvice =>
+      '某个 JVM 参数或内存范围不适用于此 Java 版本。请在此实例的设置中清除或修正。';
+
+  @override
+  String get mcCrashMissingTitle => '缺少必需的模组';
+
+  @override
+  String get mcCrashMissingAdvice => '另一个模组需要以下模组。请在“内容”标签页中添加，或停用需要它们的模组。';
+
+  @override
+  String get mcCrashIncompatibleTitle => '部分模组互不兼容';
+
+  @override
+  String get mcCrashIncompatibleAdvice => '请更新以下模组，或在“内容”标签页中停用其中一个。';
+
+  @override
+  String get mcCrashDuplicateTitle => '同一个模组存在两份';
+
+  @override
+  String get mcCrashDuplicateAdvice => '请在“内容”标签页中删除较旧的那一份。';
+
+  @override
+  String get mcCrashModTitle => '有模组出错';
+
+  @override
+  String get mcCrashModAdvice => '请在“内容”标签页中检查更新，或停用该模组后重试。';
+
+  @override
+  String get mcCrashGraphicsTitle => '显卡驱动出错';
+
+  @override
+  String get mcCrashGraphicsAdvice =>
+      '请更新 NVIDIA、AMD 或 Intel 驱动，重启电脑，并在不使用光影的情况下重试。';
+
+  @override
+  String get mcCrashCorruptTitle => '有文件损坏';
+
+  @override
+  String get mcCrashCorruptAdvice =>
+      '请删除下面提到的模组并重新添加。如果是游戏文件，请在启动器设置中删除游戏文件以重新下载。';
+
+  @override
+  String get mcCrashDiskTitle => '磁盘已满';
+
+  @override
+  String get mcCrashDiskAdvice => '请释放一些空间后重试。启动器设置中会显示可以清理的内容。';
+
+  @override
+  String get mcCrashUnknownTitle => '游戏因错误关闭';
+
+  @override
+  String get mcCrashUnknownAdvice => 'luma 无法判断原因。如果你最近添加或更新过模组，请先停用它们再试。';
+
+  @override
+  String get mcLogWarnings => '警告';
+
+  @override
+  String get mcLogErrors => '错误';
+
+  @override
+  String get mcLogSearch => '搜索日志';
+
+  @override
+  String get mcLogNoMatch => '没有匹配的行';
+
+  @override
+  String get mcLauncherEditInstance => '编辑实例';
+
+  @override
+  String get mcLauncherDuplicateInstance => '复制实例';
+
+  @override
+  String mcLauncherDuplicating(String name) {
+    return '正在复制 $name';
+  }
+
+  @override
+  String mcLauncherCopyOf(String name) {
+    return '$name（副本）';
+  }
+
+  @override
+  String get mcLauncherCopyWorlds => '同时复制世界';
+
+  @override
+  String get mcLauncherPin => '置顶';
+
+  @override
+  String get mcLauncherUnpin => '取消置顶';
+
+  @override
+  String get mcLauncherGroupLabel => '分组';
+
+  @override
+  String get mcLauncherGroupHint => '例如：和朋友一起';
+
+  @override
+  String get mcLauncherNoGroup => '未分组';
+
+  @override
+  String get mcLauncherNotesHint => '服务器地址、待办事项、按键设置…';
+
+  @override
+  String get mcLauncherCloseGameFirst => '请先关闭游戏。';
+
+  @override
+  String get mcLauncherDeleteFilesToo => '同时删除其世界、模组和其他文件';
+
+  @override
+  String get mcLauncherDeleteFilesWarning =>
+      '这会移除该实例并永久删除其文件夹，包括其中的所有世界和截图。此操作无法撤销。';
+
+  @override
+  String get mcLauncherVersionAndLoader => '版本与模组加载器';
+
+  @override
+  String get mcLauncherChangeVersionWarning =>
+      '文件会保留在原处，但为旧版本制作的模组可能无法使用。请先备份世界：在新版本中打开过的世界无法退回旧版本。';
+
+  @override
+  String get mcLauncherChangeIcon => '更换图标';
+
+  @override
+  String get mcLauncherBrowseForJava => '选择 javaw.exe';
+
+  @override
+  String get mcLauncherWindowTitle => '游戏窗口';
+
+  @override
+  String get mcLauncherFullscreen => '以全屏启动';
+
+  @override
+  String get mcLauncherWidth => '宽度';
+
+  @override
+  String get mcLauncherHeight => '高度';
+
+  @override
+  String get mcLauncherRenewingSession => '正在更新 Microsoft 登录…';
+
+  @override
+  String get mcLauncherRenewFailed =>
+      '无法更新 Microsoft 登录。单人游戏可正常使用；如需进入服务器，请在“账户”中重新登录。';
+
+  @override
+  String get mcSettingsAfterLaunch => '游戏时';
+
+  @override
+  String get mcSettingsAfterLaunchHint => '游戏启动后 luma 窗口的行为。';
+
+  @override
+  String get mcSettingsKeepOpen => '保持打开';
+
+  @override
+  String get mcSettingsMinimize => '最小化';
+
+  @override
+  String get mcSettingsHide => '隐藏到托盘';
+
+  @override
+  String get mcSettingsReopen => '游戏关闭后重新显示 luma';
+
+  @override
+  String get mcSettingsDefaults => '新实例';
+
+  @override
+  String get mcSettingsDefaultsHint => '每个新实例的初始设置。已有实例保留各自的设置。';
+
+  @override
+  String get mcSettingsStorage => '存储空间';
+
+  @override
+  String mcSettingsStorageTotal(String size) {
+    return '共 $size';
+  }
+
+  @override
+  String get mcSettingsMeasuring => '正在计算…';
+
+  @override
+  String get mcSettingsInstances => '实例';
+
+  @override
+  String get mcSettingsInstancesHint => '世界、模组、资源包和截图';
+
+  @override
+  String get mcSettingsGameFiles => '游戏文件';
+
+  @override
+  String get mcSettingsGameFilesHint => 'Minecraft 版本、库和声音';
+
+  @override
+  String get mcSettingsGameFilesConfirm => '删除游戏文件？';
+
+  @override
+  String get mcSettingsGameFilesConfirmBody => '下次游戏时会重新下载，需要联网。你的世界和模组不受影响。';
+
+  @override
+  String get mcSettingsLogs => '日志和崩溃报告';
+
+  @override
+  String get mcSettingsLogsHint => '已计入上方的实例';
+
+  @override
+  String get mcSettingsLogsConfirm => '删除所有日志？';
+
+  @override
+  String get mcSettingsLogsConfirmBody => '删除所有实例的日志和崩溃报告。游戏时长会保留。';
+
+  @override
+  String get mcSettingsLeftovers => '已删除实例的文件夹';
+
+  @override
+  String mcSettingsLeftoversHint(int folders, int worlds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      folders,
+      locale: localeName,
+      other: '$folders 个文件夹',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      worlds,
+      locale: localeName,
+      other: '$worlds 个世界',
+    );
+    return '$_temp0，$_temp1';
+  }
+
+  @override
+  String get mcSettingsLeftoversConfirm => '永久删除这些文件夹？';
+
+  @override
+  String mcSettingsLeftoversConfirmBody(int folders, int worlds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      folders,
+      locale: localeName,
+      other: '$folders 个文件夹',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      worlds,
+      locale: localeName,
+      other: '$worlds 个世界',
+    );
+    return '将删除 $_temp0，其中包含 $_temp1。此操作无法撤销。';
+  }
+
+  @override
+  String mcSettingsRuntimeConfirm(String version) {
+    return '删除 Java $version？';
+  }
+
+  @override
+  String get mcSettingsRuntimeConfirmBody => '实例需要时会重新下载。';
+
+  @override
+  String get mcSkinTitle => '皮肤';
+
+  @override
+  String get mcSkinFromFile => '添加皮肤';
+
+  @override
+  String get mcSkinFromPlayer => '来自玩家';
+
+  @override
+  String get mcSkinPlayerName => 'Minecraft 用户名';
+
+  @override
+  String mcSkinPlayerNotFound(String name) {
+    return '未找到 $name 的皮肤。';
+  }
+
+  @override
+  String get mcSkinNotASkin => '该图片不是 Minecraft 皮肤。皮肤尺寸为 64 × 64 或 64 × 32 像素。';
+
+  @override
+  String get mcSkinWide => '粗手臂';
+
+  @override
+  String get mcSkinWear => '使用此皮肤';
+
+  @override
+  String get mcSkinWearing => '正在使用';
+
+  @override
+  String get mcSkinApplied => '皮肤已更换。下次进入服务器时生效。';
+
+  @override
+  String get mcSkinNeedsMicrosoft => '请在“账户”中启用 Microsoft 账户以使用皮肤。';
+
+  @override
+  String get mcSkinSavePng => '保存为 PNG';
+
+  @override
+  String get mcSkinCurrent => '当前皮肤';
+
+  @override
+  String get mcSkinKeep => '保存到皮肤库';
+
+  @override
+  String mcSkinOnAccount(String name) {
+    return '$name 正在使用';
+  }
+
+  @override
+  String get mcSkinNoCape => '无披风';
+
+  @override
+  String get mcSkinSaved => '已保存的皮肤';
+
+  @override
+  String get mcSkinNoneSaved => '还没有保存的皮肤';
+
+  @override
+  String get mcSkinNoneSavedHint => '添加皮肤文件，或复制其他玩家的皮肤。';
+
+  @override
+  String get mcSkinUnnamed => '未命名皮肤';
+
+  @override
+  String get mcSkinUnavailable => 'Minecraft 返回了 luma 无法读取的内容。请稍后再试。';
+
+  @override
+  String get mcSkinServiceUnreachable => '无法连接 Minecraft 皮肤服务。请检查网络后重试。';
+
+  @override
+  String get mcSkinSignInAgain => 'Microsoft 登录已过期。请在“账户”中重新登录。';
+
+  @override
+  String get mcSkinTooManyChanges => 'Minecraft 限制了更改频率。请稍等一分钟再试。';
+
+  @override
+  String mcSkinServiceError(String code) {
+    return 'Minecraft 皮肤服务返回错误 $code。';
+  }
 }
