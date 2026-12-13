@@ -116,6 +116,78 @@ void main() {
     });
   });
 
+  group('deleteFinishedDownloads', () {
+    late Directory temp;
+
+    setUp(() async {
+      temp = await Directory.systemTemp.createTemp('luma cleanup test ');
+    });
+    tearDown(() => _deleteWhenReleased(temp));
+
+    Future<Directory> download(String name) async {
+      final dir = await Directory('${temp.path}/$name').create();
+      await File('${dir.path}/luma-setup.exe').writeAsString('installer');
+      return dir;
+    }
+
+    Future<void> clean({int attempts = 1}) =>
+        UpdateService.deleteFinishedDownloads(
+          temp,
+          currentVersion: '1.0.250',
+          attempts: attempts,
+          retryDelay: const Duration(milliseconds: 100),
+        );
+
+    test('removes installed versions and keeps one about to install', () async {
+      final older = await download('luma-update-1.0.249-a1b2c3');
+      final installed = await download('luma-update-1.0.250-a1b2c3');
+      final newer = await download('luma-update-1.0.251-a1b2c3');
+      final unversioned = await download('luma-update-63176697');
+      final unrelated = await download('other-1.0.249-a1b2c3');
+
+      await clean();
+
+      expect(older.existsSync(), isFalse);
+      expect(installed.existsSync(), isFalse);
+      expect(newer.existsSync(), isTrue);
+      expect(unversioned.existsSync(), isTrue);
+      expect(unrelated.existsSync(), isTrue);
+    });
+
+    test('removes abandoned folders whatever their version', () async {
+      final newer = await download('luma-update-1.0.251-a1b2c3');
+      final unversioned = await download('luma-update-63176697');
+      for (final dir in [newer, unversioned]) {
+        final result = await Process.run('powershell', [
+          '-NoProfile',
+          '-Command',
+          "(Get-Item -LiteralPath '${dir.path}').LastWriteTime = "
+              '(Get-Date).AddHours(-2)',
+        ]);
+        expect(result.exitCode, 0, reason: '${result.stderr}');
+      }
+
+      await clean();
+
+      expect(newer.existsSync(), isFalse);
+      expect(unversioned.existsSync(), isFalse);
+    }, skip: !Platform.isWindows);
+
+    test('retries a folder the installer still holds open', () async {
+      final dir = await download('luma-update-1.0.250-a1b2c3');
+      final held = await File('${dir.path}/luma-setup.exe').open();
+
+      await clean();
+      expect(dir.existsSync(), isTrue);
+
+      final cleaning = clean(attempts: 50);
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      await held.close();
+      await cleaning;
+      expect(dir.existsSync(), isFalse);
+    }, skip: !Platform.isWindows);
+  });
+
   test('Windows installer handoff uses a windowless launcher', () async {
     if (!Platform.isWindows) return;
 

@@ -16,6 +16,7 @@ import 'app/splash_screen.dart';
 import 'app/third_party_licenses.dart';
 import 'app/update/app_version.dart';
 import 'app/update/update_gate.dart';
+import 'app/update/update_service.dart';
 import 'app/window_controls.dart';
 import 'l10n/current_l.dart';
 import 'features/chat/data/chat_database.dart';
@@ -1423,6 +1424,7 @@ class _BootGateState extends State<_BootGate> {
             edition: edition,
             onDone: () {
               setState(() => _showSplash = false);
+              unawaited(UpdateService.cleanUpOldDownloads());
               // Check for updates once the app is visible; the prompt (if any)
               // then layers over the warm app.
               WidgetsBinding.instance.addPostFrameCallback((_) {

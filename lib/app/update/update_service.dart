@@ -60,6 +60,79 @@ class UpdateService {
   /// until something fails.
   String? lastError;
 
+  static const _downloadDirPrefix = 'luma-update-';
+
+  /// Age past which a download folder can't belong to an install that is
+  /// still waiting to run.
+  static const _abandonedAfter = Duration(hours: 1);
+
+  /// Deletes the installers earlier updates left in the temp folder. Call
+  /// once per launch; never throws.
+  static Future<void> cleanUpOldDownloads() async {
+    if (!AppVersion.isReleaseBuild ||
+        !(Platform.isWindows || Platform.isAndroid)) {
+      return;
+    }
+    try {
+      await deleteFinishedDownloads(
+        await getTemporaryDirectory(),
+        currentVersion: AppVersion.current,
+      );
+    } catch (e, st) {
+      await _logError('cleanUpOldDownloads', e, st);
+    }
+  }
+
+  /// Deletes every download folder in [temp] that is done with: either its
+  /// version is the running one or older, or it is past [_abandonedAfter].
+  /// A recent folder for a newer version is kept, because its installer may
+  /// be about to start.
+  ///
+  /// The installer relaunches luma just before it exits itself, so Windows
+  /// can still hold its file here; locked folders are retried [attempts]
+  /// times, [retryDelay] apart, then left for the next launch.
+  @visibleForTesting
+  static Future<void> deleteFinishedDownloads(
+    Directory temp, {
+    required String currentVersion,
+    int attempts = 6,
+    Duration retryDelay = const Duration(seconds: 5),
+  }) async {
+    final cutoff = DateTime.now().subtract(_abandonedAfter);
+    var pending = <Directory>[];
+    await for (final entry in temp.list(followLinks: false)) {
+      if (entry is! Directory) continue;
+      final name = entry.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+      if (!name.startsWith(_downloadDirPrefix)) continue;
+      final version = RegExp(
+        r'^([0-9]+(?:\.[0-9]+)+)-',
+      ).firstMatch(name.substring(_downloadDirPrefix.length))?.group(1);
+      final installed =
+          version != null && AppVersion.compare(version, currentVersion) <= 0;
+      if (installed || (await entry.stat()).modified.isBefore(cutoff)) {
+        pending.add(entry);
+      }
+    }
+    for (var attempt = 1; pending.isNotEmpty; attempt++) {
+      final locked = <Directory>[];
+      for (final dir in pending) {
+        if (!await _deleteDownload(dir)) locked.add(dir);
+      }
+      pending = locked;
+      if (pending.isEmpty || attempt >= attempts) return;
+      await Future<void>.delayed(retryDelay);
+    }
+  }
+
+  static Future<bool> _deleteDownload(Directory dir) async {
+    try {
+      await dir.delete(recursive: true);
+      return true;
+    } on FileSystemException {
+      return !await dir.exists();
+    }
+  }
+
   @visibleForTesting
   static Future<String> writeWindowsInstallerLauncher(
     String installerPath, {
@@ -275,6 +348,7 @@ class UpdateService {
     UpdateInfo info, {
     void Function(double progress)? onProgress,
   }) async {
+    Directory? dir;
     try {
       final uri = Uri.parse(info.downloadUrl);
       if (uri.scheme != 'https' ||
@@ -293,17 +367,22 @@ class UpdateService {
       // open_file's FileProvider, which only exposes app-owned paths (cache /
       // files dirs). A raw systemTemp path there can't be shared and the
       // hand-off fails with a permission error.
-      final dir = await (await getTemporaryDirectory()).createTemp(
-        'luma-update-',
+      // The version in the name lets [deleteFinishedDownloads] recognise the
+      // folder as installed once the new build is running.
+      final version = info.version.replaceAll(RegExp(r'[^0-9.]'), '');
+      dir = await (await getTemporaryDirectory()).createTemp(
+        '$_downloadDirPrefix$version-',
       );
       final installerPath = '${dir.path}/${info.assetName}';
       if (!await _download(info.downloadUrl, installerPath, onProgress)) {
+        await _deleteDownload(dir);
         return null;
       }
       return installerPath;
     } catch (e, st) {
       lastError = currentL.updateDownloadFailed;
       await _logError('downloadInstaller', e, st);
+      if (dir != null) await _deleteDownload(dir);
       return null;
     }
   }
