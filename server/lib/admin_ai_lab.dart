@@ -270,9 +270,9 @@ class AdminAiLab {
 
   function draw() {
     refreshers = [];
-    const section = page.name === 'datasets' || page.name === 'dataset' ? 'datasets' : 'models';
+    const section = ['datasets', 'dataset', 'teach'].includes(page.name) ? 'datasets' : 'models';
     switches.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.labView === section)));
-    const pages = {models, create, run: runPage, datasets, dataset: datasetPage};
+    const pages = {models, create, run: runPage, datasets, dataset: datasetPage, teach};
     view.replaceChildren(...[pages[page.name]()].flat());
   }
 
@@ -356,10 +356,12 @@ class AdminAiLab {
     const context = el('span');
     const rank = select([[8, '8'], [16, '16'], [32, '32'], [64, '64']], 16);
     const minutes = numeric(180, 10, 1440);
-    const checkpoint = numeric(20, 5, 120);
+    const checkpoint = numeric(50, 10, 10000);
     const chat = numeric(15, 0, 120);
     const epochsField = field('Passes over the data', epochs, 'More passes copy the data more closely. Too many and it only repeats it.');
     const stepsField = field('Training steps', steps, 'Each step reads 64 pieces of text.');
+    const follow = numeric(100, 0, 100);
+    const followField = field('Follow the teacher (%)', follow, 'For answers written by a bigger model. 100 learns how likely it found every word, 0 only the words it picked.');
     const rankField = field('Adapter rank', rank, 'How much the model can change. Higher needs more data.');
     const contexts = {
       finetune: select([256, 512, 1024, 2048, 4096].map((n) => [n, number.format(n) + ' tokens']), 1024),
@@ -377,9 +379,12 @@ class AdminAiLab {
       const tune = kind === 'finetune';
       bases.hidden = epochsField.hidden = rankField.hidden = !tune;
       sizes.hidden = stepsField.hidden = tune;
+      followField.hidden = !tune || !Array.from(picks.querySelectorAll('input:checked'))
+        .some((i) => ((state.datasets.find((d) => d.id === i.value) || {}).teacher || {topTokens: 0}).topTokens !== 0);
       contexts[kind].id = context.id;
       contextField.querySelector('select,span').replaceWith(contexts[kind]);
     }
+    picks.addEventListener('change', sync);
     const submit = el('button', {type: 'submit', class: 'btn btn-primary', text: 'Create model'});
     const note = el('p', {class: 'lab-note', role: 'status'});
     const form = el('form', {class: 'lab-form', novalidate: true, onsubmit: (event) => {
@@ -395,13 +400,13 @@ class AdminAiLab {
           testPrompts: prompts.value.split('\n').map((p) => p.trim()).filter(Boolean).slice(0, 6),
           learningRate: learningRate ? Number(learningRate) : null,
           contextLength: Number(contexts[kind].value),
-          maxMinutes: minutes.valueAsNumber, checkpointMinutes: checkpoint.valueAsNumber,
+          maxMinutes: minutes.valueAsNumber, checkpointSteps: checkpoint.valueAsNumber,
           chatMinutes: chat.valueAsNumber,
         };
         if (kind === 'finetune') {
           const picked = bases.querySelector('input:checked').value;
           Object.assign(body, {baseModel: picked || custom.value.trim(),
-            epochs: epochs.valueAsNumber, loraRank: Number(rank.value)});
+            epochs: epochs.valueAsNumber, loraRank: Number(rank.value), teacherPercent: follow.valueAsNumber});
         } else {
           Object.assign(body, {size: sizes.querySelector('input:checked').value,
             maxSteps: steps.valueAsNumber});
@@ -414,10 +419,10 @@ class AdminAiLab {
     field('Name', name), kinds, bases, sizes, picks, personaField,
     field('Test prompts', prompts, 'Optional, one per line, up to 6. The model answers them before and after training so you can compare.'),
     el('details', {}, el('summary', {text: 'Training settings'}),
-      el('div', {class: 'lab-grid'}, epochsField, stepsField, contextField, rankField,
+      el('div', {class: 'lab-grid'}, epochsField, stepsField, contextField, rankField, followField,
         field('Learning rate', rate, 'Leave empty unless training is unstable.'),
         field('Minutes per session', minutes, 'It saves and pauses at this limit, so Colab does not cut it off.'),
-        field('Minutes between checkpoints', checkpoint, 'What you can lose at most when Colab disconnects.'),
+        field('Steps between checkpoints', checkpoint, 'What you can lose at most when Colab disconnects. Training waits during each upload, so a low number makes it slower.'),
         field('Test chat minutes', chat, 'How long Colab stays open for the test chat with no messages. 0 turns it off. Free Colab may end sessions that are mostly used from outside the notebook.'))),
     note,
     el('div', {class: 'lab-actions'}, submit,
@@ -527,6 +532,7 @@ class AdminAiLab {
     if (last) facts.push(['Training loss', last.loss.toFixed(3)]);
     if (checks.length) facts.push(['Validation loss', checks[checks.length - 1].valLoss.toFixed(3)]);
     if (last && last.tokensPerSecond && run.status === 'training') facts.push(['Speed', number.format(last.tokensPerSecond) + ' tokens/s']);
+    if (run.info.taughtPercent !== undefined) facts.push(['Teacher odds used', run.info.taughtPercent + '%']);
     if (run.info.gpu) facts.push(['Hardware', run.info.gpu]);
     if (facts.length) {
       parts.push(el('dl', {class: 'lab-facts'}, facts.map(([k, v]) => el('div', {}, el('dt', {text: k}), el('dd', {text: v})))));
@@ -641,9 +647,12 @@ class AdminAiLab {
       el('legend', {class: 'lab-legend', text: 'Learn from'}),
       state.datasets.length
         ? el('div', {class: 'lab-choices'}, state.datasets.map((d) =>
-          choice('checkbox', 'lab-data', d.id, d.name, d.kind === 'hub' ? 'Hugging Face: ' + d.hubId : '', amount(d), chosen.has(d.id))))
+          choice('checkbox', 'lab-data', d.id, d.name, d.kind === 'hub' ? 'Hugging Face: ' + d.hubId
+            : d.teacher ? teacherLine(d) : '', amount(d), chosen.has(d.id))))
         : el('p', {class: 'lab-hint', text: 'There are no datasets yet.'}),
-      el('div', {}, el('button', {type: 'button', class: 'lab-link', text: 'Add a dataset', onclick: () => go({name: 'datasets'})})));
+      el('div', {class: 'lab-actions', style: 'gap:4px 18px'},
+        el('button', {type: 'button', class: 'lab-link', text: 'Add a dataset', onclick: () => go({name: 'datasets'})}),
+        el('button', {type: 'button', class: 'lab-link', text: 'Learn from a bigger model', onclick: () => go({name: 'teach'})})));
   }
 
   function settings(run) {
@@ -866,6 +875,17 @@ class AdminAiLab {
     return number.format(d.examples) + (d.examples === 1 ? ' example' : ' examples');
   }
 
+  const teaching = (d) => !!d.teacher && ['reading', 'asking'].includes(d.teacher.status);
+  const money = new Intl.NumberFormat('en', {minimumFractionDigits: 2, maximumFractionDigits: 4});
+  const dollars = (n) => '$' + (n < 0.1 ? money.format(n) : n.toFixed(2));
+  function teacherLine(d) {
+    const t = d.teacher;
+    return 'Taught by ' + t.model + ({
+      reading: ', reading the questions', asking: ', ' + number.format(t.asked) + ' of ' + number.format(t.total) + ' asked',
+      stopped: ', not finished', failed: ', not finished',
+    }[t.status] || '');
+  }
+
   function deleteDataset(d, button) {
     const users = state.runs.filter((r) => r.datasetIds.includes(d.id) && r.status !== 'done');
     const cutOff = users.filter((r) => r.step > 0).map((r) => '"' + r.config.name + '"');
@@ -883,14 +903,20 @@ class AdminAiLab {
   }
 
   function datasets() {
-    const list = state.datasets.length ? el('ul', {class: 'lab-list'}, state.datasets.map((d) =>
+    const rows = () => state.datasets.map((d) =>
       el('li', {class: 'lab-item'}, el('button', {type: 'button', class: 'lab-row lab-row-data', onclick: () => go({name: 'dataset', id: d.id, offset: 0})},
         el('span', {}, el('strong', {text: d.name}), el('span', {class: 'muted',
-          text: d.kind === 'hub' ? 'Hugging Face: ' + d.hubId : {chat: 'Chats', text: 'Plain text', mixed: 'Chats and text'}[d.format] + ', ' + size(d.bytes)})),
+          text: d.kind === 'hub' ? 'Hugging Face: ' + d.hubId : d.teacher ? teacherLine(d) : {chat: 'Chats', text: 'Plain text', mixed: 'Chats and text'}[d.format] + ', ' + size(d.bytes)})),
         el('span', {class: 'lab-count', text: amount(d)})),
       el('button', {type: 'button', class: 'btn btn-danger btn-sm', text: 'Delete', 'aria-label': 'Delete ' + d.name,
-        onclick: (e) => deleteDataset(d, e.currentTarget)}))))
+        onclick: (e) => deleteDataset(d, e.currentTarget)})));
+    const list = state.datasets.length ? el('ul', {class: 'lab-list'}, rows())
       : el('p', {class: 'muted', style: 'margin:0', text: 'No datasets yet. Add one below.'});
+    refreshers.push(async () => {
+      if (!state.datasets.some(teaching)) return;
+      await load();
+      if (!list.contains(document.activeElement)) list.replaceChildren(...rows());
+    });
 
     const file = el('input', {type: 'file', accept: '.jsonl,.ndjson,.json,.csv,.txt,.md', required: true});
     const fileNote = el('p', {class: 'lab-note', role: 'status'});
@@ -927,9 +953,146 @@ class AdminAiLab {
     blankNote, el('div', {}, blankButton));
 
     return [el('div', {class: 'card'}, el('h3', {style: 'margin-bottom:14px', text: 'Your datasets'}), list),
+      el('div', {class: 'card'}, el('h3', {text: 'Learn from a bigger model'}),
+        el('p', {class: 'muted', text: 'A model behind one of your server’s AI keys answers your questions. Yours learns its answers, and how likely it found the other words it could have used.'}),
+        el('button', {type: 'button', class: 'btn btn-ghost', text: 'Choose a teacher', onclick: () => go({name: 'teach'})})),
       el('div', {class: 'card'}, el('h3', {style: 'margin-bottom:14px', text: 'Browse datasets'}), datasetBrowser()),
       el('div', {class: 'card'}, el('h3', {style: 'margin-bottom:14px', text: 'Upload a file'}), upload),
       el('div', {class: 'card'}, el('h3', {style: 'margin-bottom:14px', text: 'Write your own'}), write)];
+  }
+
+  // ---- a teacher
+
+  let teachers = null;
+  function teach() {
+    const sources = state.datasets.filter((d) => !teaching(d) && (d.kind === 'hub' || (d.examples && d.format !== 'text')));
+    const model = el('select', {required: true, disabled: true}, el('option', {value: '', text: 'Loading models…'}));
+    const price = el('p', {class: 'lab-note', role: 'status'});
+    const alone = el('input', {type: 'checkbox'});
+    const aloneField = el('div', {class: 'lab-field'},
+      el('label', {class: 'lab-check'}, alone, 'Learn from the answers alone'),
+      el('p', {class: 'lab-hint', text: 'For a teacher that doesn’t say how likely it found other words. This works, but teaches less per question.'}));
+    const source = select([...sources.map((d) => [d.id, d.name + ' (' + amount(d) + ')']), ['', 'Type them myself']],
+      sources.length ? sources[0].id : '');
+    const count = numeric(500, 1, 5000);
+    const typed = el('textarea', {rows: 6, maxlength: 2000000, placeholder: 'What is a black hole?\nWrite a birthday wish for my sister.'});
+    const name = el('input', {type: 'text', maxlength: 80, required: true, placeholder: 'Taught answers'});
+    const told = el('textarea', {rows: 3, maxlength: 4000, placeholder: 'Answer in short, friendly sentences.'});
+    const longest = numeric(512, 32, 4096);
+    const limit = numeric(2, 0.01, 500, 0.01);
+    const countField = field('How many questions', count, 'Taken from the start of the dataset, without doubles. Its own answers are not used. Up to 5,000.');
+    const typedField = field('Questions, one per line', typed);
+    const cost = el('p', {class: 'lab-note', role: 'status'});
+    const note = el('p', {class: 'lab-note', role: 'status'});
+    const limitField = field('Spending limit, in dollars', limit, 'Paid from the server’s OpenRouter credit.');
+    const picked = () => (teachers || []).find((t) => t.upstream + '|' + t.id === model.value);
+    const questions = () => typed.value.split('\n').map((q) => q.trim()).filter(Boolean);
+    function sync() {
+      countField.hidden = !source.value;
+      typedField.hidden = !!source.value;
+      const m = picked();
+      const priced = !m || m.output !== undefined;
+      limitField.hidden = !priced;
+      aloneField.hidden = !m || m.upstream === 'openrouter';
+      price.textContent = !m ? '' : priced
+        ? 'Per million tokens: ' + dollars(m.input * 1e6) + ' in, ' + dollars(m.output * 1e6) + ' out.'
+        : 'Uses your ' + m.provider + ' key. Its price isn’t known here, so there is no spending limit: check your plan there. '
+          + (m.odds ? 'One small question first finds out whether it gives odds.' : m.provider + ' gives answers only.');
+      const n = source.value ? count.valueAsNumber : questions().length;
+      const most = m && priced && n * (300 * m.input + longest.valueAsNumber * m.output);
+      cost.textContent = most ? 'If every answer is as long as allowed, this costs about ' + dollars(most)
+        + '. It stops near your limit.' : '';
+    }
+    const submit = el('button', {type: 'submit', class: 'btn btn-primary', text: 'Start', disabled: true});
+    const form = el('form', {class: 'lab-form', novalidate: true, oninput: sync, onchange: sync, onsubmit: (event) => {
+      event.preventDefault();
+      act(submit, async () => {
+        const made = await post('/datasets/teacher', {
+          name: name.value, model: (picked() || {}).id, upstream: (picked() || {}).upstream, answersOnly: alone.checked, source: source.value, questions: count.valueAsNumber,
+          prompts: source.value ? [] : questions(), instructions: told.value,
+          maxTokens: longest.valueAsNumber, maxUsd: limit.valueAsNumber,
+        });
+        await load();
+        go({name: 'dataset', id: made.dataset.id, offset: 0});
+      }, note);
+    }},
+    el('div', {class: 'lab-field'}, field('Teacher', model, 'Only models whose makers allow training on their answers. It works best when the teacher and your model come from the same family, such as Qwen and Qwen.'), price), aloneField,
+    field('Questions', source), countField, typedField, field('Name of the new dataset', name),
+    field('Instructions for the teacher', told, 'Optional. Your model learns to answer this way without being told.'),
+    el('div', {class: 'lab-grid', style: 'margin-top:0'},
+      field('Longest answer, in tokens', longest, 'Keep it under the context length you train with.'),
+      limitField),
+    cost, note, el('div', {class: 'lab-actions'}, submit,
+      el('button', {type: 'button', class: 'btn btn-ghost', text: 'Cancel', onclick: () => go({name: 'datasets'})})));
+    sync();
+    (async () => {
+      try {
+        teachers = teachers || (await request('/teachers')).models;
+        const makers = new Map();
+        for (const m of teachers) {
+          const maker = m.upstream === 'openrouter' ? 'OpenRouter: ' + m.id.split('/')[0] : m.provider;
+          makers.set(maker, [...(makers.get(maker) || []), m]);
+        }
+        model.replaceChildren(el('option', {value: '', text: 'Choose a model'}),
+          ...Array.from(makers).sort((a, b) => b[0].startsWith('OpenRouter') - a[0].startsWith('OpenRouter') || a[0].localeCompare(b[0])).map(([maker, list]) =>
+            el('optgroup', {label: maker}, list.map((m) => el('option', {value: m.upstream + '|' + m.id,
+              text: m.output === undefined ? m.name + (m.odds ? '' : ', answers only')
+                : m.name.replace(/^[^:]+: /, '') + ', ' + dollars(m.output * 1e6) + ' per million'})))));
+        model.disabled = submit.disabled = false;
+      } catch (error) {
+        model.replaceChildren(el('option', {value: '', text: 'No models'}));
+        note.textContent = error.message;
+        note.dataset.kind = 'error';
+      }
+    })();
+    return el('div', {class: 'card'}, el('div', {class: 'lab-bar'}, el('h3', {text: 'Learn from a bigger model'})), form);
+  }
+
+  function teacherCard(d, changed) {
+    const card = el('div', {class: 'card'});
+    let drawn = '';
+    function paint() {
+      const t = d.teacher;
+      const key = JSON.stringify(t);
+      if (key === drawn) return;
+      drawn = key;
+      const busy = teaching(d);
+      const share = t.total ? Math.min(100, t.asked * 100 / t.total) : 0;
+      const note = el('p', {class: 'lab-note', role: 'status', 'data-kind': t.status === 'failed' ? 'error' : '', text: t.note || ''});
+      const facts = [['Asked', t.status === 'reading' ? 'Reading the questions…' : number.format(t.asked) + ' of ' + number.format(t.total)],
+        ...(t.maxUsd ? [['Spent', dollars(t.costUsd) + ' of ' + dollars(t.maxUsd)]] : [])];
+      if (t.failed) facts.push(['Not answered', number.format(t.failed)]);
+      if (t.topTokens === 0) facts.push(['Learns from', 'Answers only']);
+      else if (t.plain) facts.push(['Without odds', number.format(t.plain)]);
+      const limit = t.maxUsd && numeric(t.costUsd * 2 > t.maxUsd ? t.maxUsd * 2 : t.maxUsd, 0.01, 500, 0.01);
+      const work = (path, body) => (e) => act(e.currentTarget, async () => {
+        await post('/datasets/' + d.id + path, body && body());
+        await refresh();
+      }, note);
+      card.replaceChildren(el('div', {class: 'lab-bar'}, el('h3', {text: 'Teacher: ' + t.model}),
+        busy ? el('button', {type: 'button', class: 'btn btn-ghost btn-sm', text: 'Stop', onclick: work('/teacher-stop')})
+          : el('span', {class: 'badge ' + ({done: 'ok', failed: 'err'}[t.status] || 'warn'), text: {done: 'Ready', failed: 'Failed'}[t.status] || 'Stopped'})),
+      el('div', {class: 'lab-progress', role: 'progressbar', 'aria-label': 'Questions asked', 'aria-valuenow': Math.round(share),
+        'aria-valuemin': 0, 'aria-valuemax': 100}, el('i', {style: 'width:' + share + '%'})),
+      el('dl', {class: 'lab-facts', style: 'margin-bottom:14px'}, facts.map(([k, v]) => el('div', {}, el('dt', {text: k}), el('dd', {text: v})))),
+      note,
+      busy || t.status === 'done' ? '' : el('div', {class: 'lab-form', style: 'margin-top:14px;gap:12px;max-width:320px'},
+        limit ? field('Spending limit, in dollars', limit) : null,
+        el('div', {}, el('button', {type: 'button', class: 'btn btn-primary', text: 'Carry on',
+          onclick: work('/teacher-resume', () => limit ? {maxUsd: limit.valueAsNumber} : {})}))));
+    }
+    async function refresh() {
+      const before = d.examples;
+      await load();
+      const now = state.datasets.find((item) => item.id === d.id);
+      if (!now) return;
+      Object.assign(d, now);
+      paint();
+      if (d.examples !== before) await changed();
+    }
+    refreshers.push(async () => { if (teaching(d)) await refresh(); });
+    paint();
+    return card;
   }
 
   // What was searched stays when the page is redrawn after adding one.
@@ -1143,7 +1306,7 @@ class AdminAiLab {
             await show(offset);
           })});
         return el('div', {class: 'lab-example'}, el('div', {}, turnLines(example, 1200)), drop);
-      }) : [el('p', {class: 'muted', style: 'margin:0', text: 'Nothing here yet. Add your first example above.'})]));
+      }) : [el('p', {class: 'muted', style: 'margin:0', text: d.teacher ? 'The first answers show up here.' : 'Nothing here yet. Add your first example above.'})]));
       pager.replaceChildren(...(d.examples > 20 ? [
         el('span', {class: 'lab-count', text: number.format(offset + 1) + ' to ' + number.format(offset + data.examples.length) + ' of ' + number.format(d.examples)}),
         el('div', {class: 'lab-actions'},
@@ -1154,6 +1317,10 @@ class AdminAiLab {
       ] : []));
     }
     show(page.offset || 0).catch((e) => say(e.message, 'error'));
+    if (d.teacher) {
+      top.push(teacherCard(d, () => show(page.offset || 0)));
+      return [...top, el('div', {class: 'card'}, el('h3', {text: 'Answers'}), rows, pager)];
+    }
     return [...top, el('div', {class: 'card'}, el('h3', {style: 'margin-bottom:14px', text: 'Add an example'}), form),
       el('div', {class: 'card'}, el('h3', {text: 'Examples'}), rows, pager)];
   }
@@ -1186,7 +1353,7 @@ class AdminAiLab {
   setInterval(() => {
     if (!state || document.hidden || !panel.classList.contains('active')) return;
     ticks++;
-    if (page.name === 'run') {
+    if (page.name !== 'models') {
       refreshers.forEach((refresh) => refresh().catch(() => {}));
     } else if (page.name === 'models' && ticks % 3 === 0 && !view.contains(document.activeElement)) {
       load().then(draw).catch(() => {});

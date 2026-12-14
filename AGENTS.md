@@ -169,6 +169,15 @@ hashed. The Hugging Face token stays in Colab and must never be sent to luma.
 the same data formats, and `MAX_PARAMS` and `kAiLabMaxParams` are the same
 limit: change both. `server/test/ai_lab_test.dart` covers the server side.
 
+Distillation (`server/lib/ai_lab_teacher.dart`) has a bigger model answer
+questions and keeps its top-20 token odds with each answer, as the `teacher`
+key of a dataset row. `aiLabTeacherSteps` writes that shape and `soft_targets`
+in `trainer.py` reads it: change both. Teachers are limited to models whose
+makers allow training on their output: OpenRouter requests always carry
+`enforce_distillable_text`, and a model behind another key must be in
+OpenRouter's distillable list (`aiLabMayTeach`). Keys whose own terms forbid
+it (OpenAI, Google, Z.ai) stay out of `kAiLabTeacherUpstreams`.
+
 **Platform-specific code** uses the suffix convention: `feature_io.dart` (Windows/Android/native), `feature_stub.dart` (unsupported platforms), `feature_web.dart` (web). The main `feature.dart` file exports the right one via conditional imports.
 
 ## Build, Test, and Development Commands

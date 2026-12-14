@@ -89,6 +89,7 @@ void main() {
       expect(c['loraRank'], 16);
       final s = config({'kind': 'scratch', 'size': 'small'});
       expect(s['maxSteps'], 5000);
+      expect(s['checkpointSteps'], 50);
       expect(s['shape']['layers'], 8);
     });
 
@@ -541,6 +542,14 @@ void main() {
       expect((await send('GET', '$url/${ids[1]}')).$2['done'], true);
       expect((await send('GET', '/admin/ai-lab/runs/$id')).$2['chatOpen'],
           false);
+    });
+
+    test('a teacher needs an admin and an AI key', () async {
+      const url = '/admin/ai-lab/teachers';
+      expect((await send('GET', url, admin: false)).$1, 302);
+      final (status, answer) = await send('GET', url);
+      expect(status, 400);
+      expect(answer['message'], contains('AI keys'));
     });
 
     test('the dashboard has the tab', () async {

@@ -43,6 +43,9 @@ extension AiLabApi on Api {
         final dataset = await aiLab.addEmpty(body['name']);
         return jsonResponse(200, {'dataset': dataset.toJson()});
       }))
+      ..get('/admin/ai-lab/teachers', admin((_) async => jsonResponse(
+          200, {'models': await _aiLabTeacherModels()})))
+      ..post('/admin/ai-lab/datasets/teacher', admin(_aiLabTeach))
       ..get('/admin/ai-lab/datasets/<id>',
           (Request r, String id) => admin((r) => _aiLabExamples(r, id))(r))
       ..post(
@@ -137,7 +140,87 @@ extension AiLabApi on Api {
             _aiLabFetchJson));
   }
 
-  Future<Object?> _aiLabFetchJson(Uri uri) async {
+  /// One completion from a teacher model. Long answers from a big model take
+  /// their time, so it gets more of it than the Assistant does.
+  Future<(int, String)> _aiLabAskTeacher(
+      AiUpstream upstream, Map<String, dynamic> body) {
+    final auth = config.aiUpstreamAuthHeader(upstream);
+    return _postJsonWithRetry(
+        Uri.parse(config.aiUpstreamEndpoint(upstream)),
+        {
+          auth.key: auth.value,
+          if (upstream == AiUpstream.openrouter)
+            ...openRouterAttributionHeaders(),
+        },
+        jsonEncode(body),
+        timeout: const Duration(minutes: 4));
+  }
+
+  Future<List<Map<String, dynamic>>> _aiLabTeacherModels() async {
+    final others = [
+      for (final u in kAiLabTeacherUpstreams)
+        if (config.aiUpstreamKey(u)?.isNotEmpty ?? false) u,
+    ];
+    if (!config.openRouterKeyConfigured && others.isEmpty) {
+      throw const AiLabProblem(
+          'None of the AI keys on this server can be used for a teacher. Set '
+          'LUMA_OPENROUTER_API_KEY, for example.');
+    }
+    final known = _aiLabTeacherCache;
+    if (known != null &&
+        DateTime.now().difference(known.at) < const Duration(hours: 1)) {
+      return known.models;
+    }
+    // Its list is public, and also decides what the other keys may teach.
+    final catalogue =
+        await _aiLabFetchJson(kAiLabTeacherModelsUrl, site: 'OpenRouter');
+    final mayTeach = aiLabMayTeach(catalogue);
+    final lists = await Future.wait([
+      for (final u in others)
+        _aiLabUpstreamModels(u)
+            .then((models) => aiLabOtherTeachers(u, models, mayTeach)),
+    ]);
+    final models = [
+      if (config.openRouterKeyConfigured) ...aiLabTeacherModels(catalogue),
+      for (final list in lists) ...list,
+    ];
+    if (models.isEmpty) {
+      throw const AiLabProblem(
+          'None of your AI keys offers a suitable model right now.',
+          status: 502);
+    }
+    _aiLabTeacherCache = (at: DateTime.now(), models: models);
+    return models;
+  }
+
+  /// What [upstream]'s key can use, as `(id, model name)`. On Azure the id is
+  /// a deployment, whose name can be anything; without knowing the model
+  /// behind it there is no telling whether it may teach, except by that name.
+  Future<List<(String, String)>> _aiLabUpstreamModels(
+      AiUpstream upstream) async {
+    if (upstream == AiUpstream.azure) {
+      return [
+        for (final (id, model) in await azureFoundryDeployments(config))
+          (id, model ?? id),
+      ];
+    }
+    return [
+      for (final id in await benchmarkUpstreamModels(config, upstream))
+        (id, id),
+    ];
+  }
+
+  Future<Response> _aiLabTeach(Request request) async {
+    final body = await Api._readJson(request, maxBytes: 4 << 20);
+    final dataset =
+        await aiLabTeachers.create(body, await _aiLabTeacherModels());
+    await store.logActivity('ai_lab_run',
+        '${dataset.name}: ${dataset.teacher!['model']} started teaching');
+    return jsonResponse(200, {'dataset': dataset.toJson()});
+  }
+
+  Future<Object?> _aiLabFetchJson(Uri uri,
+      {String site = 'Hugging Face'}) async {
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 10);
     try {
@@ -145,28 +228,27 @@ extension AiLabApi on Api {
       final response =
           await request.close().timeout(const Duration(seconds: 15));
       if (response.statusCode == 401 || response.statusCode == 404) {
-        throw AiLabProblem('Hugging Face has nothing public under that name.'
+        throw AiLabProblem('$site has nothing public under that name.'
             '${uri.path.startsWith('/api/models') ? ' A private one of your own still works: Colab signs in as you.' : ''}');
       }
       if (response.statusCode != 200) {
         throw AiLabProblem(
-            'Hugging Face answered ${response.statusCode}. Try again later.',
+            '$site answered ${response.statusCode}. Try again later.',
             status: 502);
       }
       final builder = BytesBuilder(copy: false);
       await for (final chunk in response.timeout(const Duration(seconds: 15))) {
         builder.add(chunk);
         if (builder.length > 8 << 20) {
-          throw const AiLabProblem('Hugging Face sent too much.', status: 502);
+          throw AiLabProblem('$site sent too much.', status: 502);
         }
       }
       return jsonDecode(utf8.decode(builder.takeBytes()));
     } on TimeoutException {
-      throw const AiLabProblem('Hugging Face did not answer in time.',
+      throw AiLabProblem('$site did not answer in time.',
           status: 504);
     } on IOException {
-      throw const AiLabProblem('Hugging Face could not be reached.',
-          status: 502);
+      throw AiLabProblem('$site could not be reached.', status: 502);
     } finally {
       client.close(force: true);
     }
@@ -195,14 +277,14 @@ extension AiLabApi on Api {
 
   Future<Response> _aiLabExamples(Request request, String id) async {
     final dataset = aiLab.dataset(id);
-    final examples = await aiLab.readExamples(id);
     final offset =
         (int.tryParse(request.url.queryParameters['offset'] ?? '') ?? 0)
-            .clamp(0, examples.length);
+            .clamp(0, dataset.examples);
+    final examples = await aiLab.readPage(id, offset, 20);
     return jsonResponse(200, {
       'dataset': dataset.toJson(),
       'offset': offset,
-      'examples': examples.skip(offset).take(20).toList(),
+      'examples': examples,
     });
   }
 
@@ -216,6 +298,12 @@ extension AiLabApi on Api {
       case 'remove':
         final dataset = await aiLab.removeExample(id, body['index']);
         return jsonResponse(200, {'dataset': dataset.toJson()});
+      case 'teacher-stop':
+        await aiLabTeachers.stop(id);
+        return jsonResponse(200, {'ok': true});
+      case 'teacher-resume':
+        await aiLabTeachers.resume(id, body['maxUsd']);
+        return jsonResponse(200, {'ok': true});
       case 'delete':
         await aiLab.deleteDataset(id);
         return jsonResponse(200, {'ok': true});

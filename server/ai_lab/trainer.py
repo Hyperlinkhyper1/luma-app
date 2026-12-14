@@ -143,6 +143,130 @@ def row_problem(row):
     )
 
 
+# ---------------------------------------------------------------- teachers
+
+# How teachers write "the answer ends here", and other markers that are not text.
+END_MARKERS = {
+    b"<|im_end|>",
+    b"<|endoftext|>",
+    b"<|eot_id|>",
+    b"<|eot|>",
+    b"<|end_of_text|>",
+    b"</s>",
+    b"<end_of_turn>",
+    b"[EOS]",
+    "<\uff5cend\u2581of\u2581sentence\uff5c>".encode(),
+}
+MARKER = re.compile(
+    "<\\|[^|]*\\|>|<\uff5c[^\uff5c]*\uff5c>|</?(think|tool_call|tool_response)>".encode()
+)
+
+
+def token_bytes(tokenizer):
+    """Every vocabulary entry as the bytes it writes, by id.
+
+    Special tokens map to None: they never stand for text.
+    """
+    # The GPT-2 alphabet: each byte has a printable stand-in character.
+    printable = [*range(33, 127), *range(161, 173), *range(174, 256)]
+    alphabet = {chr(b): b for b in printable}
+    others = (b for b in range(256) if b not in printable)
+    alphabet.update({chr(256 + i): b for i, b in enumerate(others)})
+    names = tokenizer.convert_ids_to_tokens(list(range(len(tokenizer))))
+    special = set(tokenizer.all_special_ids)
+    sentencepiece = sum("\u2581" in (n or "") for n in names) > len(names) // 10
+    table = []
+    for i, name in enumerate(names):
+        if name is None or i in special:
+            table.append(None)
+        elif sentencepiece:
+            raw = re.fullmatch(r"<0x([0-9A-F]{2})>", name)
+            table.append(
+                bytes([int(raw[1], 16)])
+                if raw
+                else name.replace("\u2581", " ").encode()
+            )
+        elif all(c in alphabet for c in name):
+            table.append(bytes(alphabet[c] for c in name))
+        else:
+            # Added tokens, such as <think>, are stored as plain text.
+            table.append(name.encode())
+    return table
+
+
+class Vocabulary:
+    """Finds this model's own token for a piece of the teacher's text."""
+
+    def __init__(self, tokenizer):
+        self.bytes = token_bytes(tokenizer)
+        self.ids = {}
+        for i, piece in enumerate(self.bytes):
+            if piece:
+                self.ids.setdefault(piece, i)
+        self.longest = max(map(len, self.ids), default=1)
+
+    def first(self, piece):
+        """The token that writes `piece`, or else the longest one that starts it."""
+        for end in range(min(len(piece), self.longest), 0, -1):
+            found = self.ids.get(piece[:end])
+            if found is not None:
+                return found
+        return None
+
+
+def as_bytes(piece):
+    return piece.encode("utf-8", "surrogatepass") if isinstance(piece, str) else bytes(piece)
+
+
+def soft_targets(vocabulary, ids, answer, teacher, end_id):
+    """Puts a teacher's probabilities on this model's own tokens.
+
+    `ids` are the tokens of the answer, `teacher` what the luma server kept
+    (`aiLabTeacherSteps`). Returns {position in ids: {token id: probability}}.
+
+    The two models may cut text up differently. A position counts when both
+    start a token at the same byte and the teacher's is at least as long: an
+    alternative then stands for the token this model would begin it with.
+    Ending the answer there is an alternative too, and becomes `end_id`.
+    Where the teacher's token is shorter, its probability says too little
+    about ours, and only the answer itself is learned from.
+    """
+    answer = answer.encode("utf-8", "surrogatepass")
+    pieces = [vocabulary.bytes[i] or b"" for i in ids]
+    start = b"".join(pieces).find(answer)
+    if start < 0:
+        return {}
+    steps, at = {}, teacher["from"]
+    for step in teacher["steps"]:
+        token = as_bytes(step[0])
+        steps[at] = (token, step[1:])
+        at += len(token)
+    targets, at = {}, -start
+    for position, piece in enumerate(pieces):
+        token, options = steps.get(at, (b"", None))
+        at += len(piece)
+        if not piece or not options or len(token) < len(piece):
+            continue
+        chances = {}
+        for option, chance in zip(options[::2], options[1::2]):
+            option = as_bytes(option)
+            if option == token:
+                # What was really written, so our token for it is known.
+                own = ids[position]
+            elif option in END_MARKERS:
+                own = end_id
+            elif MARKER.fullmatch(option):
+                own = None
+            else:
+                own = vocabulary.first(option)
+            if own is not None:
+                chances[own] = chances.get(own, 0.0) + chance
+        if chances:
+            whole = max(1.0, sum(chances.values()))
+            targets[position] = {i: c / whole for i, c in chances.items()}
+    return targets
+
+
 # ------------------------------------------------------------ luma server
 
 
@@ -178,7 +302,8 @@ class Server:
         response = self._check(
             self.http.get(f"{self.url}/datasets/{dataset_id}", timeout=300)
         )
-        return [json.loads(line) for line in response.content.decode().splitlines() if line]
+        # Not splitlines(): that also cuts at characters JSON leaves as they are.
+        return [json.loads(line) for line in response.content.decode().split("\n") if line]
 
     def post(self, path, body, timeout=30):
         body = {"session": self.session_id, **body}
@@ -544,6 +669,9 @@ class Lab:
             example = to_example(row)
             if example:
                 kept += 1
+                if dataset.get("teacher"):
+                    example.update({k: row[k] for k in ("teacher", "cut") if k in row})
+                    example["taught"] = True
                 yield example
             elif seen == 50 and kept == 0:
                 raise LabError(f"{dataset['name']}: {row_problem(row)}.")
@@ -577,13 +705,17 @@ class Lab:
     def _encode(self, text):
         return self.tokenizer(text, add_special_tokens=False)["input_ids"]
 
-    def _chat_samples(self, messages, max_len):
-        """One (ids, labels) pair per answer, with the loss on the answer only."""
-        messages = self._with_persona(messages)
+    def _chat_samples(self, example, max_len):
+        """One (ids, labels, soft) triple per answer, with the loss on the answer
+        only. `soft` holds a teacher's probabilities by position, if any."""
+        messages = self._with_persona(example["messages"])
         for i, message in enumerate(messages):
             if message["role"] != "assistant" or i == 0:
                 continue
             if messages[i - 1]["role"] != "user":
+                continue
+            # A teacher only wrote the last answer of a longer chat.
+            if example.get("taught") and i != len(messages) - 1:
                 continue
             prefix = self._render(messages[:i], True)
             full = self._render(messages[: i + 1], False)
@@ -591,12 +723,44 @@ class Lab:
                 answer = full[len(prefix):]
             else:
                 answer = message["content"] + self.tokenizer.eos_token
+            if example.get("cut"):
+                # Unfinished, so nothing may teach the model to end here.
+                end = answer.rfind(message["content"])
+                if end >= 0:
+                    answer = answer[: end + len(message["content"])]
             prefix_ids = self._encode(prefix)
-            answer_ids = self._encode(answer)[: max_len - 16]
+            answer_ids = self._encode(answer)
+            soft = {}
+            if example.get("teacher") and self._teacher_share:
+                if self._vocabulary is None:
+                    self._vocabulary = Vocabulary(self.tokenizer)
+                special = self.tokenizer.all_special_ids
+                soft = soft_targets(
+                    self._vocabulary,
+                    answer_ids,
+                    message["content"],
+                    example["teacher"],
+                    # The chat format's own end of turn, where it has one.
+                    next(
+                        (i for i in answer_ids if i in special),
+                        self.tokenizer.eos_token_id,
+                    ),
+                )
+            answer_ids = answer_ids[: max_len - 16]
             prefix_ids = prefix_ids[-(max_len - len(answer_ids)):]
+            if example.get("teacher"):
+                self._taught[0] += sum(p < len(answer_ids) for p in soft)
+                # Without the chat format's own tokens, which no teacher wrote.
+                written = len(self._encode(message["content"]))
+                self._taught[1] += min(len(answer_ids), written)
             yield (
                 prefix_ids + answer_ids,
                 [-100] * len(prefix_ids) + answer_ids,
+                {
+                    len(prefix_ids) + p: chances
+                    for p, chances in soft.items()
+                    if p < len(answer_ids)
+                },
             )
 
     # ---- fine-tuning
@@ -658,6 +822,9 @@ class Lab:
             getattr(model_config, "max_position_embeddings", None) or 1 << 30,
         )
         samples, skipped = [], 0
+        self._teacher_share = config.get("teacherPercent", 100) / 100
+        self._vocabulary = None
+        self._taught = [0, 0]
         for dataset in self.job["datasets"]:
             before = len(samples)
             for example in self._examples(dataset):
@@ -667,9 +834,9 @@ class Lab:
                         for start in range(0, len(ids), max_len):
                             piece = ids[start : start + max_len]
                             if len(piece) > 8:
-                                samples.append((piece, piece))
+                                samples.append((piece, piece, {}))
                     else:
-                        samples.extend(self._chat_samples(example["messages"], max_len))
+                        samples.extend(self._chat_samples(example, max_len))
                 except LabError:
                     raise
                 except Exception:
@@ -678,6 +845,18 @@ class Lab:
                     break
             reporter.log(f"{dataset['name']}: {len(samples) - before:,} training samples")
             self._stop_if_asked()
+        if self._taught[1] and self._teacher_share:
+            share = 100 * self._taught[0] // self._taught[1]
+            reporter.info(taughtPercent=share)
+            reporter.log(
+                f"The teacher's probabilities fit {share}% of its answers' tokens"
+                + (
+                    ". This model cuts words up differently, so the rest is learned "
+                    "from the answers alone."
+                    if share < 70
+                    else "."
+                )
+            )
         if skipped:
             reporter.log(f"Skipped {skipped:,} examples the chat template refused.")
         if len(samples) < 4:
@@ -930,15 +1109,60 @@ class Lab:
                     for i in items
                 ]
             )
-            return ids.to(self.device), None, ids.to(self.device)
-        longest = max(len(ids) for ids, _ in items)
+            return ids.to(self.device), None, ids.to(self.device), None
+        longest = max(len(ids) for ids, _, _ in items)
         pad = self.tokenizer.pad_token_id
-        ids = torch.tensor([i + [pad] * (longest - len(i)) for i, _ in items])
-        labels = torch.tensor([l + [-100] * (longest - len(l)) for _, l in items])
-        mask = torch.tensor([[1] * len(i) + [0] * (longest - len(i)) for i, _ in items])
-        return ids.to(self.device), mask.to(self.device), labels.to(self.device)
+        ids = torch.tensor([i + [pad] * (longest - len(i)) for i, _, _ in items])
+        labels = torch.tensor([l + [-100] * (longest - len(l)) for _, l, _ in items])
+        mask = torch.tensor([[1] * len(i) + [0] * (longest - len(i)) for i, _, _ in items])
+        return (
+            ids.to(self.device),
+            mask.to(self.device),
+            labels.to(self.device),
+            self._soft_tensors([soft for _, _, soft in items]),
+        )
 
-    def _loss(self, ids, mask, labels):
+    def _soft_tensors(self, softs):
+        """(rows, columns, token ids, probabilities) of every position with a
+        teacher, padded with probability 0. None when there are none."""
+        import torch
+
+        taught = [(b, p, c) for b, soft in enumerate(softs) for p, c in soft.items()]
+        if not taught:
+            return None
+        width = max(len(c) for _, _, c in taught)
+        fill = [0] * width
+        return tuple(
+            torch.tensor(values, device=self.device)
+            for values in (
+                [b for b, _, _ in taught],
+                # The loss looks at what comes after each token.
+                [p - 1 for _, p, _ in taught],
+                [([*c] + fill)[:width] for _, _, c in taught],
+                [([*c.values()] + [0.0] * width)[:width] for _, _, c in taught],
+            )
+        )
+
+    def _soft_loss(self, logits, targets, wanted, soft):
+        """The loss where a teacher is followed for some of the tokens.
+
+        The teacher only names its likeliest tokens, so everything else is one
+        leftover lump on both sides. That compares the two distributions
+        without making up what the teacher did not say.
+        """
+        import torch.nn.functional as F
+
+        rows, columns, ids, chances = soft
+        order = (wanted.flatten().cumsum(0) - 1).view_as(wanted)[rows, columns]
+        logp = F.log_softmax(logits, dim=-1)
+        plain = -logp.gather(1, targets.unsqueeze(1)).squeeze(1)
+        named = logp[order.unsqueeze(1), ids]
+        leftover = (1 - chances.sum(1)).clamp_min(0)
+        others = (1 - (named.exp() * (chances > 0)).sum(1)).clamp_min(1e-6).log()
+        follow = -(chances * named).sum(1) - leftover * others
+        return plain.sum() + self._teacher_share * (follow - plain[order]).sum()
+
+    def _loss(self, ids, mask, labels, soft):
         """Summed loss and the number of tokens it covers."""
         import torch
         import torch.nn.functional as F
@@ -953,7 +1177,11 @@ class Lab:
             ).logits
         targets = labels[:, 1:]
         wanted = targets != -100
-        total = F.cross_entropy(logits[wanted].float(), targets[wanted], reduction="sum")
+        chosen, answers = logits[wanted].float(), targets[wanted]
+        if soft is None:
+            total = F.cross_entropy(chosen, answers, reduction="sum")
+        else:
+            total = self._soft_loss(chosen, answers, wanted, soft)
         return total, int(wanted.sum())
 
     def _validate(self):
@@ -1030,8 +1258,10 @@ class Lab:
             f"Training for {self._total:,} steps, {self._batch} samples a step "
             f"({self._micro} at a time)"
         )
-        started = last_save = time.time()
+        started = time.time()
         limit = self.config["maxMinutes"] * 60
+        # Runs made before this setting existed have no value for it.
+        save_every = self.config.get("checkpointSteps") or 50
         check_every = max(10, self._total // 20)
         report_every = max(1, min(10, self._total // 100))
         window_loss = window_tokens = 0
@@ -1083,13 +1313,13 @@ class Lab:
 
             stopped = reporter.stop_requested
             timed_out = time.time() - started > limit
-            due = time.time() - last_save > self.config["checkpointMinutes"] * 60
+            due = step % save_every == 0
             if reporter.taken_over:
                 # The newer notebook owns the repo's checkpoint now.
                 self._stop_if_asked()
             if step < self._total and (stopped or timed_out or due):
                 self._save_checkpoint(step, optimizer, scaler)
-                last_save = window_start = time.time()
+                window_start = time.time()
                 if stopped:
                     self._stop_if_asked()
                 if timed_out:
@@ -1108,7 +1338,7 @@ class Lab:
             self._tensors(items[i : i + self._micro])
             for i in range(0, len(items), self._micro)
         ]
-        covered = sum(int((labels[:, 1:] != -100).sum()) for _, _, labels in batches)
+        covered = sum(int((labels[:, 1:] != -100).sum()) for _, _, labels, _ in batches)
         total = 0.0
         for batch in batches:
             loss, _ = self._loss(*batch)
@@ -1199,6 +1429,11 @@ class Lab:
             head.append("Trained from scratch, with its own tokenizer.")
         names = ", ".join(d.get("hubId") or d["name"] for d in self.job["datasets"])
         head += ["", f"Data: {names}", ""]
+        teachers = sorted(
+            {d["teacher"]["model"] for d in self.job["datasets"] if d.get("teacher")}
+        )
+        if teachers:
+            head += [f"Distilled from: {', '.join(teachers)}", ""]
         return "\n".join(head)
 
     # ---- generating

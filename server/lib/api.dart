@@ -20,6 +20,7 @@ import 'ai_effort.dart';
 import 'ai_image.dart';
 import 'ai_lab.dart';
 import 'ai_lab_dataset.dart';
+import 'ai_lab_teacher.dart';
 import 'ai_mode_routing.dart';
 import 'ai_model_catalog.dart';
 import 'ai_model_refresh.dart';
@@ -4165,6 +4166,9 @@ class Api {
 
   /// The AI Lab tab's datasets and training runs (see `api_ai_lab.dart`).
   late final AiLabStore aiLab = AiLabStore(config.dataDir);
+  late final AiLabTeachers aiLabTeachers = AiLabTeachers(aiLab,
+      ask: _aiLabAskTeacher, fetchHub: _aiLabFetchJson);
+  ({DateTime at, List<Map<String, dynamic>> models})? _aiLabTeacherCache;
   late final _WikiStore wikiTests = _WikiStore(config.dataDir);
 
   /// The Team Clipboard: its entries, files and who is on the team (see

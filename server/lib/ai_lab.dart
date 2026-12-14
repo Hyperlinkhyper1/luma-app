@@ -30,6 +30,10 @@ const kAiLabSilence = Duration(seconds: 90);
 
 const kAiLabMaxDatasets = 100;
 const kAiLabMaxRuns = 200;
+
+/// A teacher's answers carry token probabilities, so they take more room
+/// than an upload may (see `ai_lab_teacher.dart`).
+const kAiLabMaxTeacherBytes = 100 * 1024 * 1024;
 const _maxMetricPoints = 2000;
 const _maxLogLines = 400;
 const _maxSamples = 60;
@@ -139,6 +143,7 @@ class AiLabDataset {
     this.hubConfig,
     this.hubSplit,
     this.maxExamples,
+    this.teacher,
   });
 
   factory AiLabDataset.fromJson(Map<String, dynamic> j) => AiLabDataset(
@@ -153,6 +158,7 @@ class AiLabDataset {
         hubConfig: j['hubConfig'] as String?,
         hubSplit: j['hubSplit'] as String?,
         maxExamples: j['maxExamples'] as int?,
+        teacher: j['teacher'] as Map<String, dynamic>?,
       );
 
   final String id;
@@ -169,6 +175,14 @@ class AiLabDataset {
   final String? hubSplit;
   final int? maxExamples;
 
+  /// For answers written by a bigger model: which one, its settings and how
+  /// far it is. `status` is `reading` or `asking` while it works, and then
+  /// `done`, `stopped` or `failed`.
+  final Map<String, dynamic>? teacher;
+
+  bool get teacherBusy =>
+      const {'reading', 'asking'}.contains(teacher?['status']);
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
@@ -181,6 +195,7 @@ class AiLabDataset {
         if (hubConfig != null) 'hubConfig': hubConfig,
         if (hubSplit != null) 'hubSplit': hubSplit,
         if (maxExamples != null) 'maxExamples': maxExamples,
+        if (teacher != null) 'teacher': teacher,
       };
 }
 
@@ -426,6 +441,12 @@ class AiLabStore {
     for (final d in (json['datasets'] as List).cast<Map<String, dynamic>>()) {
       final dataset = AiLabDataset.fromJson(d);
       _datasets[dataset.id] = dataset;
+      if (dataset.teacherBusy) {
+        dataset.teacher!
+          ..['status'] = 'stopped'
+          ..['note'] = 'The server restarted.';
+        _dropHalfWritten(dataset);
+      }
     }
     for (final r in (json['runs'] as List).cast<Map<String, dynamic>>()) {
       final run = AiLabRun.fromJson(r);
@@ -455,6 +476,7 @@ class AiLabStore {
   AiLabChat chat(AiLabRun run) => _chats.putIfAbsent(run.id, AiLabChat.new);
 
   File datasetFile(String id) => File('$_root/datasets/$id.jsonl');
+  File questionsFile(String id) => File('$_root/datasets/$id.questions.jsonl');
   File _progressFile(String id) => File('$_root/runs/$id.json');
 
   Future<void> _save() async {
@@ -481,7 +503,10 @@ class AiLabStore {
   Future<void> _writeExamples(
       AiLabDataset dataset, List<Map<String, dynamic>> examples) async {
     final bytes = await _encode(examples);
-    if (bytes.length > kAiLabMaxUploadBytes * 2) {
+    final most = dataset.teacher == null
+        ? kAiLabMaxUploadBytes * 2
+        : kAiLabMaxTeacherBytes * 2;
+    if (bytes.length > most) {
       throw const AiLabProblem('That makes the dataset too big. Start another.');
     }
     final file = datasetFile(dataset.id);
@@ -516,6 +541,94 @@ class AiLabStore {
   Future<List<Map<String, dynamic>>> readExamples(String id) =>
       _decode(datasetFile(id).path);
 
+  /// [count] examples from [offset] on, without the teacher's probabilities.
+  Future<List<Map<String, dynamic>>> readPage(
+          String id, int offset, int count) =>
+      _decodePage(datasetFile(id).path, offset, count);
+
+  static Future<List<Map<String, dynamic>>> _decodePage(
+          String path, int offset, int count) =>
+      Isolate.run(() {
+        final file = File(path);
+        if (!file.existsSync()) return <Map<String, dynamic>>[];
+        return [
+          for (final line in file
+              .readAsLinesSync()
+              .where((line) => line.isNotEmpty)
+              .skip(offset)
+              .take(count))
+            (jsonDecode(line) as Map<String, dynamic>)..remove('teacher'),
+        ];
+      });
+
+  // ---- a teacher's answers
+
+  Future<AiLabDataset> addTeacher(
+          Object? name, Map<String, dynamic> teacher) =>
+      _addStored(name, [], teacher: teacher);
+
+  Future<void> writeQuestions(String id, String lines, int total) =>
+      _lock.synchronized(() async {
+        final target = dataset(id);
+        await atomicWriteString(questionsFile(id).path, lines);
+        target.teacher!['total'] = total;
+        await _save();
+      });
+
+  /// A null value takes the key out. Nothing happens once the dataset is
+  /// gone: its job finds that out by itself.
+  Future<void> updateTeacher(String id, Map<String, dynamic> changes) =>
+      _lock.synchronized(() async {
+        final teacher = _datasets[id]?.teacher;
+        if (teacher == null) return;
+        teacher
+          ..addAll(changes)
+          ..removeWhere((_, value) => value == null);
+        await _save();
+      });
+
+  Future<void> appendTeacher(String id, List<Map<String, dynamic>> rows,
+          Map<String, dynamic> changes) =>
+      _lock.synchronized(() async {
+        final target = _datasets[id];
+        if (target == null) return;
+        final bytes =
+            utf8.encode([for (final r in rows) '${jsonEncode(r)}\n'].join());
+        _dropHalfWritten(target);
+        await datasetFile(id)
+            .writeAsBytes(bytes, mode: FileMode.append, flush: true);
+        target
+          ..examples += rows.length
+          ..bytes += bytes.length
+          ..teacher!.addAll(changes);
+        await _save();
+      });
+
+  /// Cuts off what an append left behind when it never reached the index.
+  void _dropHalfWritten(AiLabDataset dataset) {
+    final file = datasetFile(dataset.id);
+    if (!file.existsSync() || file.lengthSync() <= dataset.bytes) return;
+    final open = file.openSync(mode: FileMode.append);
+    try {
+      open.truncateSync(dataset.bytes);
+    } finally {
+      open.closeSync();
+    }
+  }
+
+  /// A run that is halfway through [id] counts on it staying the same.
+  void checkNotLearning(String id) {
+    for (final run in _runs.values) {
+      if (run.datasetIds.contains(id) &&
+          run.status != 'done' &&
+          (run.step > 0 || (run.busy && run.online))) {
+        throw AiLabProblem(
+            '"${run.config['name']}" is learning from this dataset. Let it '
+            'finish first.');
+      }
+    }
+  }
+
   Future<({AiLabDataset dataset, int skipped})> addUpload(
       String name, String fileName, List<int> bytes) async {
     final ({List<Map<String, dynamic>> examples, int skipped}) parsed;
@@ -534,13 +647,15 @@ class AiLabStore {
   Future<AiLabDataset> addEmpty(Object? name) => _addStored(name, []);
 
   Future<AiLabDataset> _addStored(
-          Object? name, List<Map<String, dynamic>> examples) =>
+          Object? name, List<Map<String, dynamic>> examples,
+          {Map<String, dynamic>? teacher}) =>
       _lock.synchronized(() async {
         final dataset = AiLabDataset(
             id: _newId(),
             name: _datasetName(name),
             kind: 'upload',
-            createdAtMs: _now());
+            createdAtMs: _now(),
+            teacher: teacher);
         await _writeExamples(dataset, examples);
         _datasets[dataset.id] = dataset;
         await _save();
@@ -587,6 +702,9 @@ class AiLabStore {
         final target = dataset(id);
         if (target.kind != 'upload') {
           throw const AiLabProblem('Hugging Face datasets are read-only here.');
+        }
+        if (target.teacherBusy) {
+          throw const AiLabProblem('Wait until the teacher has finished.');
         }
         final examples = await readExamples(id);
         change(examples);
@@ -635,8 +753,9 @@ class AiLabStore {
         }
         _datasets.remove(id);
         await _save();
-        final file = datasetFile(id);
-        if (await file.exists()) await file.delete();
+        for (final file in [datasetFile(id), questionsFile(id)]) {
+          if (await file.exists()) await file.delete();
+        }
       });
 
   // ---- runs
@@ -668,6 +787,9 @@ class AiLabStore {
       final it = dataset(id);
       if (it.kind == 'upload' && it.examples == 0) {
         throw AiLabProblem('"${it.name}" has no examples yet.');
+      }
+      if (it.teacherBusy) {
+        throw AiLabProblem('"${it.name}" is still being made by its teacher.');
       }
     }
     return picked;
@@ -767,6 +889,14 @@ class AiLabStore {
               'further. Make a new model in the AI Lab tab and pick other '
               'data.',
               status: 409);
+        }
+        for (final id in run.datasetIds) {
+          if (_datasets[id] case final d? when d.teacherBusy) {
+            throw AiLabProblem(
+                'The teacher is still writing "${d.name}". Try again when it '
+                'has finished.',
+                status: 409);
+          }
         }
         run
           ..session = session
@@ -868,6 +998,7 @@ class AiLabStore {
       'trainTokens',
       'contextLength',
       'checkpointStep',
+      'taughtPercent',
     ]) {
       if (_count(info[key]) case final value?) run.info[key] = value;
     }
@@ -972,8 +1103,8 @@ Map<String, dynamic> aiLabRunConfig(Map<String, dynamic> body, String id) {
     'learningRate': rate,
     'seed': 42,
     'maxMinutes': wholeIn('maxMinutes', 180, 10, 1440, 'Minutes per session'),
-    'checkpointMinutes':
-        wholeIn('checkpointMinutes', 20, 5, 120, 'Minutes between checkpoints'),
+    'checkpointSteps':
+        wholeIn('checkpointSteps', 50, 10, 10000, 'Steps between checkpoints'),
     'chatMinutes': wholeIn('chatMinutes', 15, 0, 120, 'Test chat minutes'),
   };
   if (kind == 'finetune') {
@@ -990,6 +1121,8 @@ Map<String, dynamic> aiLabRunConfig(Map<String, dynamic> body, String id) {
           : wholeIn('maxSteps', 1, 1, 200000, 'The step limit'),
       'contextLength': oneOf('contextLength', 1024,
           const [256, 512, 1024, 2048, 4096], 'Context length'),
+      'teacherPercent': wholeIn('teacherPercent', 100, 0, 100,
+          'How closely to follow the teacher'),
       'loraRank': oneOf('loraRank', 16, const [8, 16, 32, 64], 'Adapter rank'),
       'evalPercent': wholeIn('evalPercent', 5, 0, 20, 'Held-back data'),
     };
@@ -1220,7 +1353,7 @@ Future<Map<String, dynamic>> aiLabPreviewDataset(
   final examples = <Map<String, dynamic>>[];
   String? problem;
   var unread = 0;
-  for (final entry in rows.take(50)) {
+  for (final entry in rows) {
     if (entry is! Map || entry['row'] is! Map) continue;
     final row = entry['row'] as Map;
     final example = aiLabExample(row);

@@ -54,7 +54,7 @@ lib/
   mail.dart               SMTP sending (verification links, family/chat invite emails)
   metrics.dart            Live CPU/RAM/network/disk sampling (Windows: PowerShell, Linux: /proc)
   metrics_history.dart     Downsampled metrics history for the dashboard's graphs
-  ai_lab.dart, ai_lab_dataset.dart, api_ai_lab.dart, admin_ai_lab.dart   The AI Lab (below)
+  ai_lab.dart, ai_lab_dataset.dart, ai_lab_teacher.dart, api_ai_lab.dart, admin_ai_lab.dart   The AI Lab (below)
   activity.dart           Admin dashboard's persisted activity-feed event type
   rate_limit.dart          In-memory sliding-window rate limiter
   util.dart                PBKDF2, constant-time compare, atomic file writes, shared regexes
@@ -251,6 +251,13 @@ Google Colab, up to 8B parameters. Nothing is trained on this server.
    browse Hugging Face. Opening one there reads its first rows the way the
    trainer will and says whether it works. Uploads are kept in
    `/data/ai_lab/datasets`.
+   **Learn from a bigger model** makes a dataset by distillation: a model you
+   pick answers your questions, and the odds it gave its 20 likeliest tokens
+   are kept with every answer. Only models whose makers allow distillation are
+   offered, from OpenRouter and from the server's Hugging Face, Azure, NVIDIA,
+   Cloudflare, Command Code, Kado, Groq and Ollama keys. OpenAI, Google and
+   Z.ai forbid it in their terms. Groq and Ollama give answers without odds.
+   On OpenRouter it stops before your spending limit; it can carry on later.
 2. **New model**: fine-tune an open model, or train a small one (7M to 98M
    parameters) from scratch.
 3. **Get a run code** and open `ai_lab/luma_ai_lab.ipynb` in Colab. The
@@ -259,7 +266,8 @@ Google Colab, up to 8B parameters. Nothing is trained on this server.
 
 The notebook fetches `ai_lab/trainer.py` from here, so a trainer fix only
 needs a server deploy. Loss, logs and test answers come back every few
-seconds. Checkpoints go to a private Hugging Face repo, so running the
+seconds. A checkpoint goes to a private Hugging Face repo every 50 steps
+(a setting), so running the
 notebook again with the same code carries on after a disconnect.
 
 ```
