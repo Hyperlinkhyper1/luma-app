@@ -13,6 +13,7 @@ const _maxExampleChars = 200000;
 
 const _roleNames = {
   'system': 'system',
+  'developer': 'system',
   'user': 'user',
   'human': 'user',
   'assistant': 'assistant',
@@ -29,7 +30,13 @@ Map<String, dynamic>? aiLabExample(Object? row) {
     for (final turn in chat) {
       if (turn is! Map) return null;
       final role = _roleNames[turn['role'] ?? turn['from']];
-      final content = turn['content'] ?? turn['value'];
+      var content = turn['content'] ?? turn['value'];
+      if (content is List) {
+        content = [
+          for (final part in content)
+            if (part is Map && part['text'] is String) part['text'],
+        ].join('\n');
+      }
       if (role == null || content is! String || content.trim().isEmpty) {
         return null;
       }
@@ -46,11 +53,31 @@ Map<String, dynamic>? aiLabExample(Object? row) {
     return null;
   }
 
-  final prompt = first(['prompt', 'instruction', 'question', 'user']);
-  final answer =
-      first(['response', 'completion', 'output', 'answer', 'assistant']);
+  var prompt = first([
+    'prompt',
+    'instruction',
+    'question',
+    'query',
+    'inputs',
+    'problem',
+    'user',
+  ]);
+  final answer = first([
+    'response',
+    'completion',
+    'output',
+    'answer',
+    'targets',
+    'solution',
+    'generated_solution',
+    'assistant',
+  ]);
+  var extra = first(['input', 'context']);
+  if (prompt == null) {
+    prompt = first(['input']);
+    extra = null;
+  }
   if (prompt != null && answer != null) {
-    final extra = first(['input', 'context']);
     final system = first(['system']);
     return {
       'messages': [
@@ -65,6 +92,23 @@ Map<String, dynamic>? aiLabExample(Object? row) {
   }
   final text = first(['text', 'content', 'story']);
   return text == null ? null : {'text': text};
+}
+
+/// Why [aiLabExample] refused a row (`row_problem` in the trainer).
+String aiLabRowProblem(Map row) {
+  final chat = row['messages'] ?? row['conversations'];
+  if (chat is List) {
+    const toolRoles = {'tool', 'function', 'observation', 'ipython'};
+    if (chat.any((t) => t is Map && toolRoles.contains(t['role'] ?? t['from']))) {
+      return "These are agent logs with tool calls, which can't be used as "
+          'chats. Pick a dataset of plain conversations.';
+    }
+    return 'The chats are empty or use roles other than system, user and '
+        'assistant.';
+  }
+  final columns = row.keys.join(', ');
+  return 'No question and answer, chat or text columns found. It has: '
+      '${columns.length > 200 ? '${columns.substring(0, 200)}…' : columns}.';
 }
 
 /// What a set of examples is made of: `chat`, `text` or `mixed`.

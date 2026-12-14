@@ -616,14 +616,22 @@ class AiLabStore {
         all.removeAt(index);
       });
 
+  /// Only a run that is reading it right now keeps a dataset from going. A
+  /// run that has not trained yet (it failed on this very dataset, say)
+  /// carries on with the others it has; one that was cut off halfway can't,
+  /// and [connect] says so.
   Future<void> deleteDataset(String id) => _lock.synchronized(() async {
         dataset(id);
-        for (final run in _runs.values) {
-          if (run.status != 'done' && run.datasetIds.contains(id)) {
+        final users = _runs.values.where((r) => r.datasetIds.contains(id));
+        for (final run in users) {
+          if (run.busy && run.online) {
             throw AiLabProblem(
-                '"${run.config['name']}" still needs this dataset. Finish or '
-                'delete that run first.');
+                '"${run.config['name']}" is using this dataset right now. Stop '
+                'it first.');
           }
+        }
+        for (final run in users.toList()) {
+          if (run.step == 0 && run.status != 'done') run.datasetIds.remove(id);
         }
         _datasets.remove(id);
         await _save();
@@ -639,17 +647,7 @@ class AiLabStore {
           throw const AiLabProblem('Delete an old run first: the list is full.');
         }
         final id = _newId();
-        final ids = body['datasetIds'];
-        if (ids is! List || ids.isEmpty || ids.any((d) => d is! String)) {
-          throw const AiLabProblem('Pick at least one dataset.');
-        }
-        final picked = ids.cast<String>().toSet().toList();
-        for (final datasetId in picked) {
-          final it = dataset(datasetId);
-          if (it.kind == 'upload' && it.examples == 0) {
-            throw AiLabProblem('"${it.name}" has no examples yet.');
-          }
-        }
+        final picked = _pickedDatasets(body['datasetIds']);
         final run = AiLabRun(
           id: id,
           config: aiLabRunConfig(body, id),
@@ -659,6 +657,45 @@ class AiLabStore {
         _runs[id] = run;
         await _save();
         return run;
+      });
+
+  List<String> _pickedDatasets(Object? ids) {
+    if (ids is! List || ids.isEmpty || ids.any((d) => d is! String)) {
+      throw const AiLabProblem('Pick at least one dataset.');
+    }
+    final picked = ids.cast<String>().toSet().toList();
+    for (final id in picked) {
+      final it = dataset(id);
+      if (it.kind == 'upload' && it.examples == 0) {
+        throw AiLabProblem('"${it.name}" has no examples yet.');
+      }
+    }
+    return picked;
+  }
+
+  /// Other data for a run that has not trained a step yet, so one that failed
+  /// on a bad dataset can be tried again. The notebook that failed loses the
+  /// run: it still holds the old list.
+  Future<void> setRunDatasets(String id, Object? ids) =>
+      _lock.synchronized(() async {
+        final target = run(id);
+        if (target.busy && target.online) {
+          throw const AiLabProblem('Stop the run before changing its data.');
+        }
+        if (target.step > 0 || target.status == 'done') {
+          throw const AiLabProblem(
+              'This model already learned from its data. Make a new model to '
+              'use other data.');
+        }
+        final picked = _pickedDatasets(ids);
+        target.datasetIds
+          ..clear()
+          ..addAll(picked);
+        target
+          ..status = 'waiting'
+          ..error = null
+          ..session = null;
+        await _save();
       });
 
   /// Makes a new code for [id]; the previous one stops working.
@@ -722,6 +759,15 @@ class AiLabStore {
   /// here on.
   Future<Map<String, dynamic>> connect(AiLabRun run, String session) =>
       _lock.synchronized(() async {
+        if (run.status != 'done' &&
+            (run.datasetIds.isEmpty ||
+                run.datasetIds.any((id) => !_datasets.containsKey(id)))) {
+          throw const AiLabProblem(
+              'A dataset of this model was deleted, so it cannot be trained '
+              'further. Make a new model in the AI Lab tab and pick other '
+              'data.',
+              status: 409);
+        }
         run
           ..session = session
           ..stopRequested = false
@@ -961,13 +1007,14 @@ Map<String, dynamic> aiLabRunConfig(Map<String, dynamic> body, String id) {
 
 /// Looks a model or dataset up on Hugging Face, so the page can show its
 /// size and licence, and a dataset's subsets, before a run depends on it.
-Future<Map<String, dynamic>> aiLabHubLookup(String type, String id,
-    Future<Map<String, dynamic>> Function(Uri) fetch) async {
+Future<Map<String, dynamic>> aiLabHubLookup(
+    String type, String id, Future<Object?> Function(Uri) fetch) async {
   if (!aiLabHubIdPattern.hasMatch(id)) {
     throw const AiLabProblem('Enter it as owner/name, as on Hugging Face.');
   }
   if (type == 'model') {
-    final json = await fetch(Uri.https('huggingface.co', '/api/models/$id'));
+    final json =
+        await fetch(Uri.https('huggingface.co', '/api/models/$id')) as Map;
     final weights = json['safetensors'];
     final params = weights is Map ? weights['total'] : null;
     final card = json['cardData'];
@@ -980,8 +1027,8 @@ Future<Map<String, dynamic>> aiLabHubLookup(String type, String id,
       'tooBig': params is int && params > kAiLabMaxParams,
     };
   }
-  final json = await fetch(
-      Uri.https('datasets-server.huggingface.co', '/splits', {'dataset': id}));
+  final json = await fetch(Uri.https(
+      'datasets-server.huggingface.co', '/splits', {'dataset': id})) as Map;
   final splits = [
     if (json['splits'] case final List list)
       for (final s in list)
@@ -992,6 +1039,221 @@ Future<Map<String, dynamic>> aiLabHubLookup(String type, String id,
     throw const AiLabProblem('That dataset has nothing that can be streamed.');
   }
   return {'id': id, 'splits': splits.sublist(0, math.min(splits.length, 400))};
+}
+
+/// Datasets shown before anything is searched. Each one was read with
+/// [aiLabExample] in December 2026 and is open without a sign-in.
+const List<
+    ({
+      String id,
+      String config,
+      String name,
+      String about,
+      String license,
+      int? limit,
+    })> kAiLabPickedDatasets = [
+  (
+    id: 'HuggingFaceTB/smol-smoltalk',
+    config: '',
+    name: 'Everyday chats',
+    about: 'Short, friendly conversations. A good first dataset for fine-tuning.',
+    license: 'Apache 2.0',
+    limit: 20000,
+  ),
+  (
+    id: 'databricks/databricks-dolly-15k',
+    config: '',
+    name: 'Questions and tasks',
+    about: '15,000 questions and answers written by Databricks staff.',
+    license: 'CC BY-SA 3.0',
+    limit: null,
+  ),
+  (
+    id: 'HuggingFaceH4/no_robots',
+    config: '',
+    name: 'Written by people',
+    about: '10,000 careful answers, none of them made by AI. Not for commercial use.',
+    license: 'CC BY-NC 4.0',
+    limit: null,
+  ),
+  (
+    id: 'CohereLabs/aya_dataset',
+    config: '',
+    name: 'Many languages',
+    about: 'Questions and answers by native speakers of 65 languages.',
+    license: 'Apache 2.0',
+    limit: 50000,
+  ),
+  (
+    id: 'openai/gsm8k',
+    config: 'main',
+    name: 'School maths',
+    about: '7,500 word problems, solved step by step.',
+    license: 'MIT',
+    limit: null,
+  ),
+  (
+    id: 'roneneldan/TinyStories',
+    config: '',
+    name: 'Children’s stories',
+    about: 'Simple English stories. The best start for a model from scratch.',
+    license: 'CDLA Sharing 1.0',
+    limit: null,
+  ),
+  (
+    id: 'wikimedia/wikipedia',
+    config: '20231101.simple',
+    name: 'Simple English Wikipedia',
+    about: 'Short articles in plain English, for from scratch.',
+    license: 'CC BY-SA 3.0',
+    limit: null,
+  ),
+  (
+    id: 'wikimedia/wikipedia',
+    config: '20231101.nl',
+    name: 'Dutch Wikipedia',
+    about: 'Dutch articles, for a model from scratch that writes Dutch.',
+    license: 'CC BY-SA 3.0',
+    limit: 200000,
+  ),
+  (
+    id: 'HuggingFaceFW/fineweb-edu',
+    config: '',
+    name: 'Educational web pages',
+    about: 'The clearest pages of the web, for from scratch.',
+    license: 'ODC-By',
+    limit: 200000,
+  ),
+  (
+    id: 'HuggingFaceTB/cosmopedia-100k',
+    config: '',
+    name: 'Textbook chapters',
+    about: '100,000 lessons and stories written by an open model, for from scratch.',
+    license: 'Apache 2.0',
+    limit: null,
+  ),
+];
+
+const kAiLabDatasetTopics = {
+  'all': <String>[],
+  'questions': ['task_categories:question-answering'],
+  'instructions': ['instruction-finetuning'],
+  'text': ['task_ids:language-modeling'],
+  'code': ['code'],
+  'math': ['math'],
+  'dutch': ['language:nl'],
+};
+
+/// Searches Hugging Face's text datasets, most popular first.
+Future<Map<String, dynamic>> aiLabBrowseDatasets(Map<String, String> query,
+    Future<Object?> Function(Uri) fetch) async {
+  final search = _clip(query['q'], 80);
+  final topic = kAiLabDatasetTopics[query['topic']] ?? const [];
+  final sort = switch (query['sort']) {
+    'downloads' => 'downloads',
+    'trending' => 'trendingScore',
+    _ => 'likes',
+  };
+  final limit = (int.tryParse(query['limit'] ?? '') ?? 30).clamp(10, 90);
+  final found = await fetch(Uri.https('huggingface.co', '/api/datasets', {
+    if (search.isNotEmpty) 'search': search,
+    'sort': sort,
+    'direction': '-1',
+    'limit': '${limit + 1}',
+    // The second tag leaves out what Colab could not stream anyway.
+    'filter': ['task_categories:text-generation', 'library:datasets', ...topic],
+  }));
+  if (found is! List) {
+    throw const AiLabProblem('Hugging Face sent something unexpected.',
+        status: 502);
+  }
+  int? count(Object? value) => value is int ? value : null;
+  final datasets = [
+    for (final d in found.take(limit))
+      if (d is Map &&
+          d['id'] is String &&
+          aiLabHubIdPattern.hasMatch(d['id'] as String) &&
+          d['disabled'] != true)
+        {
+          'id': d['id'],
+          'downloads': count(d['downloads']) ?? 0,
+          'likes': count(d['likes']) ?? 0,
+          'gated': d['gated'] != null && d['gated'] != false,
+          'about': _clip(
+              (d['description'] is String ? d['description'] as String : '')
+                  .split('… See the full description')
+                  .first
+                  .replaceAll(RegExp(r'\s+'), ' ')
+                  .replaceFirst(
+                      RegExp(r'^\s*(Dataset Card for .*?)?'
+                          r'(Dataset (Summary|Description|Card)\s+)+'),
+                      ''),
+              220),
+          // Reversed, so the first licence named is the one that stays.
+          for (final tag
+              in (d['tags'] is List ? d['tags'] as List : const []).reversed)
+            if (tag is String)
+              if (tag.startsWith('license:'))
+                'license': _clip(tag.substring(8), 60)
+              else if (tag.startsWith('size_categories:'))
+                'rows': _clip(tag.substring(16), 30),
+        },
+  ];
+  return {'datasets': datasets, 'more': found.length > limit && limit < 90};
+}
+
+/// The first rows of a dataset read the way the trainer will read them, so
+/// the page can say whether it works before anyone waits for a GPU.
+Future<Map<String, dynamic>> aiLabPreviewDataset(
+    Map<String, String> query, Future<Object?> Function(Uri) fetch) async {
+  final id = (query['id'] ?? '').trim();
+  final config = query['config'] ?? '';
+  final split = query['split'] ?? '';
+  if (!aiLabHubIdPattern.hasMatch(id) ||
+      !_hubPartPattern.hasMatch(config) ||
+      !_hubPartPattern.hasMatch(split)) {
+    throw const AiLabProblem('Choose a dataset and a part of it first.');
+  }
+  final json = await fetch(Uri.https('datasets-server.huggingface.co',
+      '/first-rows', {'dataset': id, 'config': config, 'split': split}));
+  final rows = json is Map && json['rows'] is List ? json['rows'] as List : [];
+  final examples = <Map<String, dynamic>>[];
+  String? problem;
+  var unread = 0;
+  for (final entry in rows.take(50)) {
+    if (entry is! Map || entry['row'] is! Map) continue;
+    final row = entry['row'] as Map;
+    final example = aiLabExample(row);
+    if (example != null) {
+      examples.add(example);
+    } else if (entry['truncated_cells'] case final List cut
+        when cut.isNotEmpty) {
+      // A long cell arrives cut off and can't be judged.
+      unread++;
+    } else {
+      problem ??= aiLabRowProblem(row);
+    }
+  }
+  final judged = rows.length - unread;
+  String cut(String s) => s.length > 700 ? '${s.substring(0, 700)}…' : s;
+  return {
+    'verdict': examples.isNotEmpty ? 'ok' : (problem == null ? 'unknown' : 'no'),
+    'format': examples.isEmpty ? null : aiLabFormat(examples),
+    'usable': examples.length,
+    'judged': judged,
+    if (problem != null) 'problem': problem,
+    'examples': [
+      for (final e in examples.take(3))
+        e['text'] is String
+            ? {'text': cut(e['text'] as String)}
+            : {
+                'messages': [
+                  for (final m in (e['messages'] as List).take(4))
+                    {'role': m['role'], 'content': cut(m['content'] as String)},
+                ],
+              },
+    ],
+  };
 }
 
 /// The conversation the page sent: user and assistant turns, ending with a

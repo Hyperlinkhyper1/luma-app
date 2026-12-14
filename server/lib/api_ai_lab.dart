@@ -17,6 +17,18 @@ extension AiLabApi on Api {
       ..get('/admin/ai-lab', admin(_aiLabState))
       ..get('/admin/ai-lab/hub', admin(_aiLabHub))
       ..get(
+          '/admin/ai-lab/hub/browse',
+          admin((r) async => jsonResponse(
+              200,
+              await aiLabBrowseDatasets(
+                  r.url.queryParameters, _aiLabFetchJson))))
+      ..get(
+          '/admin/ai-lab/hub/preview',
+          admin((r) async => jsonResponse(
+              200,
+              await aiLabPreviewDataset(
+                  r.url.queryParameters, _aiLabFetchJson))))
+      ..get(
           '/admin/ai-lab/notebook',
           admin((_) => Response(200,
               body: _aiLabFile('luma_ai_lab.ipynb').readAsBytesSync(),
@@ -102,6 +114,17 @@ extension AiLabApi on Api {
             {'id': m.id, 'params': m.params, 'note': m.note},
         ],
         'shapes': [for (final s in kAiLabShapes) s.toJson()],
+        'pickedDatasets': [
+          for (final d in kAiLabPickedDatasets)
+            {
+              'id': d.id,
+              'config': d.config,
+              'name': d.name,
+              'about': d.about,
+              'license': d.license,
+              'limit': d.limit,
+            },
+        ],
         'server': config.publicUrl,
         'notebookUrl': _kAiLabNotebookUrl,
       });
@@ -114,7 +137,7 @@ extension AiLabApi on Api {
             _aiLabFetchJson));
   }
 
-  Future<Map<String, dynamic>> _aiLabFetchJson(Uri uri) async {
+  Future<Object?> _aiLabFetchJson(Uri uri) async {
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 10);
     try {
@@ -122,9 +145,8 @@ extension AiLabApi on Api {
       final response =
           await request.close().timeout(const Duration(seconds: 15));
       if (response.statusCode == 401 || response.statusCode == 404) {
-        throw const AiLabProblem(
-            'Hugging Face has nothing public under that name. A private one of '
-            'your own still works: Colab signs in as you.');
+        throw AiLabProblem('Hugging Face has nothing public under that name.'
+            '${uri.path.startsWith('/api/models') ? ' A private one of your own still works: Colab signs in as you.' : ''}');
       }
       if (response.statusCode != 200) {
         throw AiLabProblem(
@@ -138,8 +160,7 @@ extension AiLabApi on Api {
           throw const AiLabProblem('Hugging Face sent too much.', status: 502);
         }
       }
-      return jsonDecode(utf8.decode(builder.takeBytes()))
-          as Map<String, dynamic>;
+      return jsonDecode(utf8.decode(builder.takeBytes()));
     } on TimeoutException {
       throw const AiLabProblem('Hugging Face did not answer in time.',
           status: 504);
@@ -230,6 +251,9 @@ extension AiLabApi on Api {
     switch (action) {
       case 'code':
         return jsonResponse(200, {'code': await aiLab.newCode(id)});
+      case 'datasets':
+        await aiLab.setRunDatasets(id, body['datasetIds']);
+        return jsonResponse(200, {'ok': true});
       case 'stop':
         await aiLab.requestStop(id);
         return jsonResponse(200, {'ok': true});

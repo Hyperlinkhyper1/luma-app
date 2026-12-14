@@ -46,6 +46,17 @@ class AdminAiLab {
 .lab-row .muted{font-size:12.5px;overflow-wrap:anywhere}
 .lab-row .badge{justify-self:end}
 .lab-row.lab-row-data{grid-template-columns:minmax(0,1fr) auto}
+.lab-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.lab-item .btn{min-height:40px}
+.lab-filters{display:grid;grid-template-columns:minmax(0,1fr) auto 190px 150px;gap:8px;margin:0 0 14px}
+.lab-filters .btn{min-height:40px}
+.lab-found{border:1px solid #241e36;border-radius:11px;background:#12101e}
+.lab-found:has(>.lab-row[aria-expanded=true]){border-color:#554b70}
+.lab-found>.lab-row{border:0;background:transparent}
+.lab-found>.lab-row:hover{background:#161225}
+.lab-detail{display:grid;gap:14px;padding:4px 16px 16px}
+.lab-tags{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:5px;font-size:12px;color:#9b94b3;font-variant-numeric:tabular-nums}
+.lab-tags .added{color:#8fe0aa}
 .lab-count{color:#b4addc;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .lab-progress{height:6px;border-radius:99px;background:#241f38;overflow:hidden}
 .lab-progress>i{display:block;height:100%;background:#8a7ee0;border-radius:99px;transition:width .4s ease-out}
@@ -56,7 +67,7 @@ class AdminAiLab {
 .lab-hint{margin:0;font-size:12.5px;color:#9b94b3;line-height:1.55;max-width:72ch}
 .lab-note{margin:0;font-size:12.5px;color:#c5bed9;line-height:1.55;overflow-wrap:anywhere}
 .lab-note:empty{display:none}
-#panel-ailab input[type=text],#panel-ailab input[type=number],#panel-ailab input[type=file],#panel-ailab select,#panel-ailab textarea{width:100%;min-width:0;background:#110e1c;color:#ece8f7;border:1px solid #39314d;border-radius:9px;padding:9px 12px;font:inherit;font-size:13.5px;line-height:1.5;color-scheme:dark}
+#panel-ailab input[type=text],#panel-ailab input[type=search],#panel-ailab input[type=number],#panel-ailab input[type=file],#panel-ailab select,#panel-ailab textarea{width:100%;min-width:0;background:#110e1c;color:#ece8f7;border:1px solid #39314d;border-radius:9px;padding:9px 12px;font:inherit;font-size:13.5px;line-height:1.5;color-scheme:dark}
 #panel-ailab input::placeholder,#panel-ailab textarea::placeholder{color:#9188a9;opacity:1}
 #panel-ailab input:focus-visible,#panel-ailab select:focus-visible,#panel-ailab textarea:focus-visible{outline:2px solid #8a7ee0;outline-offset:1px}
 #panel-ailab textarea{resize:vertical;min-height:76px}
@@ -124,6 +135,8 @@ class AdminAiLab {
 @media(max-width:740px){
   .lab-row{grid-template-columns:minmax(0,1fr) auto}
   .lab-row>.lab-cell-progress{grid-column:1/-1;grid-row:2}
+  .lab-filters{grid-template-columns:minmax(0,1fr) auto}
+  .lab-filters select{grid-column:1/-1}
   .lab-choices.two,.lab-pair{grid-template-columns:minmax(0,1fr)}
   .lab-switch button,.lab-actions .btn-sm{min-height:40px}
 }
@@ -334,13 +347,7 @@ class AdminAiLab {
 
     const persona = el('textarea', {maxlength: 4000, rows: 3, placeholder: 'You are Luma, a friendly assistant who gives short, clear answers.'});
     const personaField = field('Personality', persona, 'Optional. Added to every example during training, and used again in the test chat.');
-    const picks = el('fieldset', {class: 'lab-fieldset'},
-      el('legend', {class: 'lab-legend', text: 'Learn from'}),
-      state.datasets.length
-        ? el('div', {class: 'lab-choices'}, state.datasets.map((d) =>
-          choice('checkbox', 'lab-data', d.id, d.name, d.kind === 'hub' ? 'Hugging Face: ' + d.hubId : '', amount(d))))
-        : el('p', {class: 'lab-hint', text: 'There are no datasets yet.'}),
-      el('div', {}, el('button', {type: 'button', class: 'lab-link', text: 'Add a dataset', onclick: () => go({name: 'datasets'})})));
+    const picks = dataChoices(new Set());
     const prompts = el('textarea', {rows: 4, maxlength: 6000, placeholder: 'Who are you?\nExplain gravity to a ten-year-old.'});
 
     const epochs = numeric(3, 0.1, 20, 0.1);
@@ -428,6 +435,7 @@ class AdminAiLab {
     const head = el('div', {class: 'lab-actions'});
     const progress = el('div', {'aria-live': 'off'});
     const connect = el('div', {class: 'card'});
+    const data = el('div', {class: 'card', hidden: true});
     const chartCard = el('div', {class: 'card', hidden: true});
     const samples = el('div', {class: 'card', hidden: true});
     const chatCard = chatPanel(summary);
@@ -438,8 +446,8 @@ class AdminAiLab {
     let shown = '';
     let sampleCount = -1;
 
-    function update(data) {
-      const run = data.run;
+    function update(now) {
+      const run = now.run;
       const busy = working.has(run.status);
       about.textContent = describe(run);
       const headKey = run.status + run.stopRequested;
@@ -465,21 +473,22 @@ class AdminAiLab {
               });
             }})].filter(Boolean));
         connectCard(connect, run);
+        dataCard(data, run);
       }
-      progress.replaceChildren(...progressParts(run, data.metrics));
-      drawChart(chartCard, data.metrics);
-      if (data.samples.length !== sampleCount) {
-        sampleCount = data.samples.length;
-        drawSamples(samples, run, data.samples);
+      progress.replaceChildren(...progressParts(run, now.metrics));
+      drawChart(chartCard, now.metrics);
+      if (now.samples.length !== sampleCount) {
+        sampleCount = now.samples.length;
+        drawSamples(samples, run, now.samples);
       }
-      logs.hidden = !data.logs.length;
-      const text = data.logs.map((l) => new Date(l.at).toLocaleTimeString() + '  ' + l.text).join('\n');
+      logs.hidden = !now.logs.length;
+      const text = now.logs.map((l) => new Date(l.at).toLocaleTimeString() + '  ' + l.text).join('\n');
       if (text !== log.textContent) {
         const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 20;
         log.textContent = text;
         if (atEnd) log.scrollTop = log.scrollHeight;
       }
-      chatCard.sync(run, data.chatOpen);
+      chatCard.sync(run, now.chatOpen);
     }
     const fetchRun = async () => update(await request('/runs/' + id));
     refreshers.push(fetchRun);
@@ -488,7 +497,7 @@ class AdminAiLab {
       el('div', {}, el('button', {type: 'button', class: 'lab-link', text: 'Back to all models', onclick: () => go({name: 'models'})})),
       el('div', {class: 'card'}, el('div', {class: 'lab-bar', style: 'margin-bottom:4px'},
         el('h3', {text: summary.config.name}), head), about, progress),
-      connect, chartCard, samples, chatCard.node, settings(summary), logs,
+      data, connect, chartCard, samples, chatCard.node, settings(summary), logs,
     ];
   }
 
@@ -600,6 +609,41 @@ class AdminAiLab {
     const url = URL.createObjectURL(new Blob([JSON.stringify(notebook, null, 1)], {type: 'application/x-ipynb+json'}));
     el('a', {href: url, download: 'luma_ai_lab.ipynb'}).click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  // Until a model has trained a step its data can still be swapped, so one
+  // that failed on a bad dataset doesn't have to be set up again.
+  function dataCard(card, run) {
+    card.hidden = working.has(run.status) || run.status === 'done' || run.step > 0;
+    if (card.hidden) return;
+    const picks = dataChoices(new Set(run.datasetIds));
+    const note = el('p', {class: 'lab-note', role: 'status'});
+    const save = el('button', {type: 'submit', class: 'btn btn-ghost', text: 'Save data'});
+    const form = el('form', {class: 'lab-form', onsubmit: (event) => {
+      event.preventDefault();
+      act(save, async () => {
+        await post('/runs/' + run.id + '/datasets', {
+          datasetIds: Array.from(picks.querySelectorAll('input:checked'), (i) => i.value)});
+        await load();
+        go({name: 'run', id: run.id});
+        say(run.status === 'waiting' ? 'Data saved.'
+          : 'Data saved. In Colab, choose Runtime, Run all to try again.', 'success');
+      }, note);
+    }}, picks, note, el('div', {}, save));
+    card.replaceChildren(el('h3', {style: 'margin-bottom:14px', text: 'Data'}),
+      run.status === 'failed'
+        ? el('p', {class: 'lab-hint', style: 'margin-bottom:14px', text: 'If a dataset caused the problem, untick it here and try again.'}) : '',
+      form);
+  }
+
+  function dataChoices(chosen) {
+    return el('fieldset', {class: 'lab-fieldset'},
+      el('legend', {class: 'lab-legend', text: 'Learn from'}),
+      state.datasets.length
+        ? el('div', {class: 'lab-choices'}, state.datasets.map((d) =>
+          choice('checkbox', 'lab-data', d.id, d.name, d.kind === 'hub' ? 'Hugging Face: ' + d.hubId : '', amount(d), chosen.has(d.id))))
+        : el('p', {class: 'lab-hint', text: 'There are no datasets yet.'}),
+      el('div', {}, el('button', {type: 'button', class: 'lab-link', text: 'Add a dataset', onclick: () => go({name: 'datasets'})})));
   }
 
   function settings(run) {
@@ -822,12 +866,30 @@ class AdminAiLab {
     return number.format(d.examples) + (d.examples === 1 ? ' example' : ' examples');
   }
 
+  function deleteDataset(d, button) {
+    const users = state.runs.filter((r) => r.datasetIds.includes(d.id) && r.status !== 'done');
+    const cutOff = users.filter((r) => r.step > 0).map((r) => '"' + r.config.name + '"');
+    const untrained = users.filter((r) => r.step === 0).map((r) => '"' + r.config.name + '"');
+    const warnings = [];
+    if (untrained.length) warnings.push('It is also taken out of ' + untrained.join(', ') + '.');
+    if (cutOff.length) warnings.push(cutOff.join(', ') + ' stopped halfway and cannot be trained further without it.');
+    if (!confirm(['Delete the dataset "' + d.name + '"? This cannot be undone.', ...warnings].join('\n\n'))) return;
+    act(button, async () => {
+      await post('/datasets/' + d.id + '/delete');
+      await load();
+      go({name: 'datasets'});
+      say('Deleted "' + d.name + '".', 'success');
+    });
+  }
+
   function datasets() {
     const list = state.datasets.length ? el('ul', {class: 'lab-list'}, state.datasets.map((d) =>
-      el('li', {}, el('button', {type: 'button', class: 'lab-row lab-row-data', onclick: () => go({name: 'dataset', id: d.id, offset: 0})},
+      el('li', {class: 'lab-item'}, el('button', {type: 'button', class: 'lab-row lab-row-data', onclick: () => go({name: 'dataset', id: d.id, offset: 0})},
         el('span', {}, el('strong', {text: d.name}), el('span', {class: 'muted',
           text: d.kind === 'hub' ? 'Hugging Face: ' + d.hubId : {chat: 'Chats', text: 'Plain text', mixed: 'Chats and text'}[d.format] + ', ' + size(d.bytes)})),
-        el('span', {class: 'lab-count', text: amount(d)})))))
+        el('span', {class: 'lab-count', text: amount(d)})),
+      el('button', {type: 'button', class: 'btn btn-danger btn-sm', text: 'Delete', 'aria-label': 'Delete ' + d.name,
+        onclick: (e) => deleteDataset(d, e.currentTarget)}))))
       : el('p', {class: 'muted', style: 'margin:0', text: 'No datasets yet. Add one below.'});
 
     const file = el('input', {type: 'file', accept: '.jsonl,.ndjson,.json,.csv,.txt,.md', required: true});
@@ -851,59 +913,6 @@ class AdminAiLab {
     }}, field('File', file, 'JSONL, JSON or CSV with prompt and response columns, a messages list, or a text column. Or a plain .txt or .md file. Up to 25 MB.'),
     fileNote, el('div', {}, fileButton));
 
-    const hubId = el('input', {type: 'text', placeholder: 'owner/name', spellcheck: 'false', autocapitalize: 'off', maxlength: 200});
-    const hubNote = el('p', {class: 'lab-note', role: 'status'});
-    const split = el('select');
-    const limit = numeric('', 1, 100000000);
-    limit.placeholder = 'All of it';
-    const splitFields = el('div', {class: 'lab-grid', hidden: true, style: 'margin-top:0'},
-      field('Part', split), field('Use at most', limit, 'Examples to read from the start.'));
-    const addHub = el('button', {type: 'submit', class: 'btn btn-ghost', text: 'Add dataset', hidden: true});
-    const find = el('button', {type: 'button', class: 'btn btn-ghost', text: 'Look up', onclick: lookUp});
-    let found = '';
-    function lookUp() {
-      return act(find, async () => {
-        const id = hubId.value.trim();
-        const result = await request('/hub?' + new URLSearchParams({type: 'dataset', id}));
-        found = id;
-        split.replaceChildren(...result.splits.map((s) => el('option', {value: JSON.stringify(s),
-          text: s.config === 'default' ? s.split : s.config + ', ' + s.split})));
-        splitFields.hidden = addHub.hidden = false;
-      }, hubNote);
-    }
-    hubId.addEventListener('input', () => { splitFields.hidden = addHub.hidden = true; });
-    const starters = [
-      ['HuggingFaceTB/smol-smoltalk', 'Everyday chats', 20000],
-      ['databricks/databricks-dolly-15k', 'Questions and answers', ''],
-      ['roneneldan/TinyStories', 'Children’s stories, for from scratch', ''],
-      ['HuggingFaceFW/fineweb-edu', 'Educational web pages, for from scratch', 200000],
-    ];
-    hubId.id = 'lab-hub';
-    const hub = el('form', {class: 'lab-form', onsubmit: (event) => {
-      event.preventDefault();
-      if (addHub.hidden) {
-        lookUp();
-        return;
-      }
-      act(addHub, async () => {
-        const part = JSON.parse(split.value);
-        await post('/datasets/hub', {hubId: found, hubConfig: part.config, hubSplit: part.split,
-          maxExamples: limit.value ? limit.valueAsNumber : null});
-        await load();
-        go({name: 'datasets'});
-        say('Dataset added. Colab reads it straight from Hugging Face.', 'success');
-      }, hubNote);
-    }},
-    el('div', {class: 'lab-field'}, el('label', {for: 'lab-hub', text: 'Dataset name'}),
-      el('div', {class: 'lab-inline'}, hubId, find),
-      el('div', {class: 'chip-row'}, el('span', {class: 'chip-row-label', text: 'Good ones to start with:'}),
-        starters.map(([id, title, most]) => el('button', {type: 'button', class: 'chip', title: id, text: title, onclick: () => {
-          hubId.value = id;
-          limit.value = most;
-          lookUp();
-        }})))),
-    splitFields, hubNote, el('div', {}, addHub));
-
     const blank = el('input', {type: 'text', maxlength: 80, required: true, placeholder: 'How Luma talks'});
     const blankNote = el('p', {class: 'lab-note', role: 'status'});
     const blankButton = el('button', {type: 'submit', class: 'btn btn-ghost', text: 'Start writing'});
@@ -918,22 +927,182 @@ class AdminAiLab {
     blankNote, el('div', {}, blankButton));
 
     return [el('div', {class: 'card'}, el('h3', {style: 'margin-bottom:14px', text: 'Your datasets'}), list),
-      el('div', {class: 'card'}, el('h3', {style: 'margin-bottom:14px', text: 'Use one from Hugging Face'}), hub),
+      el('div', {class: 'card'}, el('h3', {style: 'margin-bottom:14px', text: 'Browse datasets'}), datasetBrowser()),
       el('div', {class: 'card'}, el('h3', {style: 'margin-bottom:14px', text: 'Upload a file'}), upload),
       el('div', {class: 'card'}, el('h3', {style: 'margin-bottom:14px', text: 'Write your own'}), write)];
+  }
+
+  // What was searched stays when the page is redrawn after adding one.
+  const browse = {q: '', topic: 'picked', sort: 'likes', limit: 30};
+  let browseTurn = 0;
+  const short = new Intl.NumberFormat(undefined, {notation: 'compact', maximumFractionDigits: 1});
+
+  function datasetBrowser() {
+    const query = el('input', {type: 'search', value: browse.q, maxlength: 80, spellcheck: 'false', autocapitalize: 'off',
+      placeholder: 'Search, or paste owner/name', 'aria-label': 'Search datasets'});
+    const topic = select([['picked', 'Recommended'], ['all', 'All topics'], ['questions', 'Questions and answers'],
+      ['instructions', 'Instructions'], ['text', 'Plain text'], ['code', 'Code'], ['math', 'Maths'], ['dutch', 'Dutch']], browse.topic);
+    topic.setAttribute('aria-label', 'Topic');
+    const sort = select([['likes', 'Most liked'], ['downloads', 'Most downloaded'], ['trending', 'Trending']], browse.sort);
+    sort.setAttribute('aria-label', 'Order');
+    const note = el('p', {class: 'lab-note', role: 'status', style: 'margin-bottom:12px'});
+    const results = el('ul', {class: 'lab-list'});
+    const more = el('button', {type: 'button', class: 'btn btn-ghost', text: 'Show more', hidden: true, style: 'margin-top:12px',
+      onclick: () => { browse.limit += 30; show(); }});
+
+    async function show() {
+      const turn = ++browseTurn;
+      const picked = browse.topic === 'picked' && !browse.q;
+      sort.disabled = picked;
+      note.dataset.kind = '';
+      if (picked) {
+        note.textContent = 'The trainer can read all of these. Open one to see what is in it.';
+        results.replaceChildren(...state.pickedDatasets.map((d) => found(d)));
+        more.hidden = true;
+        return;
+      }
+      note.textContent = 'Searching…';
+      more.disabled = true;
+      try {
+        const data = await request('/hub/browse?' + new URLSearchParams(
+          {q: browse.q, topic: browse.topic, sort: browse.sort, limit: browse.limit}));
+        if (turn !== browseTurn) return;
+        const list = data.datasets;
+        const exact = /^[\w.\-]+\/[\w.\-]+$/.test(browse.q);
+        if (exact && !list.some((d) => d.id.toLowerCase() === browse.q.toLowerCase())) list.unshift({id: browse.q, about: ''});
+        note.textContent = list.length ? 'Not every dataset works for training. Open one to check it.'
+          : 'Nothing found. Try another word or topic.';
+        results.replaceChildren(...list.map((d) => found(d)));
+        more.hidden = !data.more;
+      } catch (error) {
+        if (turn !== browseTurn) return;
+        note.textContent = error.message;
+        note.dataset.kind = 'error';
+        results.replaceChildren();
+        more.hidden = true;
+      } finally {
+        more.disabled = false;
+      }
+    }
+    function search() {
+      browse.q = query.value.trim().replace(/^https:\/\/huggingface\.co\/datasets\//, '').replace(/\/$/, '');
+      browse.topic = topic.value;
+      browse.sort = sort.value;
+      browse.limit = 30;
+      if (browse.q && browse.topic === 'picked') browse.topic = topic.value = 'all';
+      show();
+    }
+    topic.addEventListener('change', () => {
+      if (topic.value === 'picked') query.value = '';
+      search();
+    });
+    sort.addEventListener('change', search);
+    show();
+    return el('div', {}, el('form', {class: 'lab-filters', role: 'search', onsubmit: (event) => {
+      event.preventDefault();
+      search();
+    }}, query, el('button', {type: 'submit', class: 'btn btn-ghost', text: 'Search'}), topic, sort), note, results, more);
+  }
+
+  function found(d) {
+    const added = state.datasets.some((mine) => mine.hubId === d.id && (!d.config || mine.hubConfig === d.config));
+    const tags = [
+      d.name ? d.id : null,
+      d.likes !== undefined ? short.format(d.likes) + ' likes' : null,
+      d.downloads !== undefined ? short.format(d.downloads) + ' downloads' : null,
+      d.rows ? d.rows.replace('n<1K', 'under 1K').replace('n>1T', 'over 1T').replace('<n<', ' to ') + ' rows' : null,
+      d.license ? 'Licence: ' + d.license : null,
+      d.gated ? 'Asks you to accept terms first' : null,
+    ].filter(Boolean);
+    const detail = el('div', {class: 'lab-detail', hidden: true});
+    const toggle = el('span', {class: 'lab-count', text: 'Open'});
+    const row = el('button', {type: 'button', class: 'lab-row lab-row-data', 'aria-expanded': 'false', onclick: () => {
+      const open = detail.hidden;
+      toggle.textContent = open ? 'Close' : 'Open';
+      detail.hidden = !open;
+      row.setAttribute('aria-expanded', String(open));
+      if (open && !detail.childNodes.length) foundDetail(detail, d);
+    }}, el('span', {}, el('strong', {text: d.name || d.id}), d.about ? el('span', {class: 'muted', text: d.about}) : null,
+      el('span', {class: 'lab-tags'}, added ? el('span', {class: 'added', text: 'Added'}) : null, tags.map((text) => el('span', {text})))),
+    toggle);
+    return el('li', {class: 'lab-found'}, row, detail);
+  }
+
+  function foundDetail(box, d) {
+    const part = el('select');
+    const limit = numeric(d.limit === undefined ? 20000 : d.limit || '', 1, 100000000);
+    limit.placeholder = 'All of it';
+    const fields = el('div', {class: 'lab-grid', hidden: true, style: 'margin-top:0'},
+      field('Part', part), field('Use at most', limit, 'Rows to read from the start. Leave empty for all of it.'));
+    const verdict = el('p', {class: 'lab-note', role: 'status', text: 'Checking…'});
+    const examples = el('div');
+    const add = el('button', {type: 'button', class: 'btn btn-primary', text: 'Add dataset', hidden: true, onclick: () => act(add, async () => {
+      const chosen = JSON.parse(part.value);
+      await post('/datasets/hub', {hubId: d.id, hubConfig: chosen.config, hubSplit: chosen.split, name: d.name,
+        maxExamples: limit.value ? limit.valueAsNumber : null});
+      await load();
+      go({name: 'datasets'});
+      say('Added "' + (d.name || d.id) + '". Colab reads it straight from Hugging Face.', 'success');
+    }, verdict)});
+    let turn = 0;
+    async function check() {
+      const mine = ++turn;
+      const chosen = JSON.parse(part.value);
+      const tell = (text, kind) => { verdict.textContent = text; verdict.dataset.kind = kind || ''; };
+      tell('Checking the first rows…');
+      examples.replaceChildren();
+      add.hidden = true;
+      try {
+        const seen = await request('/hub/preview?' + new URLSearchParams({id: d.id, ...chosen}));
+        if (mine !== turn) return;
+        if (seen.verdict === 'no') {
+          tell('This one will not work. ' + seen.problem, 'error');
+          return;
+        }
+        if (seen.verdict === 'unknown') {
+          tell('The rows are too long to check here, so it may still turn out not to work.');
+        } else {
+          tell({chat: 'Works. These are chats, good for fine-tuning.', text: 'Works. This is plain text, best for a model from scratch.',
+            mixed: 'Works. It has both chats and plain text.'}[seen.format]
+            + (seen.usable < seen.judged ? ' ' + seen.usable + ' of the first ' + seen.judged + ' rows can be used.' : ''), 'success');
+        }
+        examples.replaceChildren(...seen.examples.map((example) => el('div', {class: 'lab-example', style: 'grid-template-columns:minmax(0,1fr)'},
+          el('div', {}, turnLines(example, 400)))));
+      } catch (error) {
+        if (mine !== turn) return;
+        tell('Hugging Face could not show examples of this one, so it is unchecked. ' + error.message);
+      }
+      add.hidden = false;
+    }
+    part.addEventListener('change', check);
+    box.append(fields, verdict, examples, el('div', {class: 'lab-actions'}, add,
+      el('a', {class: 'lab-link', target: '_blank', rel: 'noopener noreferrer', href: 'https://huggingface.co/datasets/' + d.id, text: 'Open on Hugging Face'})));
+    request('/hub?' + new URLSearchParams({type: 'dataset', id: d.id})).then((result) => {
+      part.replaceChildren(...result.splits.map((s) => el('option', {value: JSON.stringify(s),
+        text: s.config === 'default' ? s.split : s.config + ', ' + s.split})));
+      const best = result.splits.find((s) => s.config === d.config)
+        || result.splits.find((s) => s.split === 'train') || result.splits[0];
+      part.value = JSON.stringify(best);
+      fields.hidden = false;
+      return check();
+    }).catch((error) => {
+      verdict.textContent = error.message;
+      verdict.dataset.kind = 'error';
+    });
+  }
+
+  function turnLines(example, longest) {
+    const turns = example.messages
+      ? example.messages.map((m) => [{system: 'Instructions', user: 'Question', assistant: 'Answer'}[m.role], m.content])
+      : [['Text', example.text]];
+    return turns.map(([who, text]) => el('p', {class: 'lab-turn'},
+      el('b', {text: who + ': '}), text.length > longest ? text.slice(0, longest) + '…' : text));
   }
 
   function datasetPage() {
     const d = state.datasets.find((item) => item.id === page.id);
     if (!d) return datasets();
-    const remove = el('button', {type: 'button', class: 'btn btn-danger btn-sm', text: 'Delete', onclick: () => {
-      if (!confirm('Delete the dataset "' + d.name + '"? This cannot be undone.')) return;
-      act(remove, async () => {
-        await post('/datasets/' + d.id + '/delete');
-        await load();
-        go({name: 'datasets'});
-      });
-    }});
+    const remove = el('button', {type: 'button', class: 'btn btn-danger btn-sm', text: 'Delete', onclick: () => deleteDataset(d, remove)});
     const count = el('p', {class: 'muted', text: amount(d)});
     const top = [
       el('div', {}, el('button', {type: 'button', class: 'lab-link', text: 'Back to all datasets', onclick: () => go({name: 'datasets'})})),
@@ -968,16 +1137,12 @@ class AdminAiLab {
       count.textContent = amount(d);
       rows.replaceChildren(...(data.examples.length ? data.examples.map((example, i) => {
         const index = offset + i;
-        const turns = example.messages
-          ? example.messages.map((m) => [{system: 'Instructions', user: 'Question', assistant: 'Answer'}[m.role], m.content])
-          : [['Text', example.text]];
         const drop = el('button', {type: 'button', class: 'btn btn-ghost btn-sm', text: 'Remove',
           'aria-label': 'Remove example ' + (index + 1), onclick: () => act(drop, async () => {
             await post('/datasets/' + d.id + '/remove', {index});
             await show(offset);
           })});
-        return el('div', {class: 'lab-example'}, el('div', {}, turns.map(([who, text]) => el('p', {class: 'lab-turn'},
-          el('b', {text: who + ': '}), text.length > 1200 ? text.slice(0, 1200) + '…' : text))), drop);
+        return el('div', {class: 'lab-example'}, el('div', {}, turnLines(example, 1200)), drop);
       }) : [el('p', {class: 'muted', style: 'margin:0', text: 'Nothing here yet. Add your first example above.'})]));
       pager.replaceChildren(...(d.examples > 20 ? [
         el('span', {class: 'lab-count', text: number.format(offset + 1) + ' to ' + number.format(offset + data.examples.length) + ' of ' + number.format(d.examples)}),

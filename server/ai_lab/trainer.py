@@ -66,12 +66,21 @@ def to_example(row):
             if not isinstance(turn, dict):
                 return None
             role = turn.get("role") or turn.get("from")
-            role = {"human": "user", "gpt": "assistant", "bot": "assistant"}.get(
-                role, role
-            )
+            role = {
+                "human": "user",
+                "gpt": "assistant",
+                "bot": "assistant",
+                "developer": "system",
+            }.get(role, role)
             content = turn.get("content")
             if content is None:
                 content = turn.get("value")
+            if isinstance(content, list):
+                content = "\n".join(
+                    part["text"]
+                    for part in content
+                    if isinstance(part, dict) and isinstance(part.get("text"), str)
+                )
             if role not in ("system", "user", "assistant"):
                 return None
             if not isinstance(content, str) or not content.strip():
@@ -88,10 +97,23 @@ def to_example(row):
                 return value.strip()
         return None
 
-    prompt = first("prompt", "instruction", "question", "user")
-    answer = first("response", "completion", "output", "answer", "assistant")
+    prompt = first(
+        "prompt", "instruction", "question", "query", "inputs", "problem", "user"
+    )
+    answer = first(
+        "response",
+        "completion",
+        "output",
+        "answer",
+        "targets",
+        "solution",
+        "generated_solution",
+        "assistant",
+    )
+    extra = first("input", "context")
+    if not prompt:
+        prompt, extra = first("input"), None
     if prompt and answer:
-        extra = first("input", "context")
         messages = [
             {"role": "user", "content": f"{prompt}\n\n{extra}" if extra else prompt},
             {"role": "assistant", "content": answer},
@@ -102,6 +124,23 @@ def to_example(row):
         return {"messages": messages}
     text = first("text", "content", "story")
     return {"text": text} if text else None
+
+
+def row_problem(row):
+    """Why `to_example` refused a row, for the dashboard."""
+    chat = row.get("messages") or row.get("conversations")
+    if isinstance(chat, list):
+        roles = {t.get("role") or t.get("from") for t in chat if isinstance(t, dict)}
+        if roles & {"tool", "function", "observation", "ipython"}:
+            return (
+                "these are agent logs with tool calls, which can't be used as "
+                "chats. Pick a dataset of plain conversations"
+            )
+        return "the chats are empty or use roles other than system, user and assistant"
+    return (
+        "no question and answer, chat or text columns found. "
+        f"It has: {', '.join(map(str, row))[:200]}"
+    )
 
 
 # ------------------------------------------------------------ luma server
@@ -507,10 +546,7 @@ class Lab:
                 kept += 1
                 yield example
             elif seen == 50 and kept == 0:
-                raise LabError(
-                    f"{dataset['name']}: no chat or text columns found. "
-                    f"It has: {', '.join(map(str, row))[:200]}"
-                )
+                raise LabError(f"{dataset['name']}: {row_problem(row)}.")
 
     def _with_persona(self, messages):
         persona = self.config.get("systemPrompt")

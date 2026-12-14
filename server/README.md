@@ -248,7 +248,9 @@ The dashboard's AI Lab tab trains the operator's own language models on
 Google Colab, up to 8B parameters. Nothing is trained on this server.
 
 1. **Datasets**: upload JSONL, JSON, CSV or text, write examples by hand, or
-   name a Hugging Face dataset. Uploads are kept in `/data/ai_lab/datasets`.
+   browse Hugging Face. Opening one there reads its first rows the way the
+   trainer will and says whether it works. Uploads are kept in
+   `/data/ai_lab/datasets`.
 2. **New model**: fine-tune an open model, or train a small one (7M to 98M
    parameters) from scratch.
 3. **Get a run code** and open `ai_lab/luma_ai_lab.ipynb` in Colab. The

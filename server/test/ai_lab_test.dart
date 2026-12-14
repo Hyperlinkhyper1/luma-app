@@ -37,6 +37,12 @@ void main() {
           [hello]);
       expect(read('a.csv', '\uFEFFPrompt,Response\r\nHi,Hello\r\n'), [hello]);
       expect(read('a.csv', 'prompt;response\nHi;Hello'), [hello]);
+      expect(read('a.json', '[{"input":"Hi","output":"Hello"}]'), [hello]);
+      expect(read('a.json', '[{"problem":"Hi","solution":"Hello"}]'), [hello]);
+      expect(
+          read('a.json',
+              '[{"messages":[{"role":"user","content":[{"type":"text","text":"Hi"}]},{"role":"assistant","content":"Hello"}]}]'),
+          [hello]);
     });
 
     test('csv fields may hold quotes, separators and line breaks', () {
@@ -132,6 +138,90 @@ void main() {
     });
     expect(data['splits'], hasLength(1));
     expect(() => aiLabHubLookup('model', 'a/b/c', (_) async => {}),
+        throwsA(isA<AiLabProblem>()));
+  });
+
+  test('browsing lists what Hugging Face returns and nothing odd', () async {
+    late Uri asked;
+    final page = await aiLabBrowseDatasets(
+        {'q': 'tiny', 'topic': 'code', 'sort': 'trending', 'limit': '10'},
+        (uri) async {
+      asked = uri;
+      return [
+        {
+          'id': 'a/b',
+          'likes': 5,
+          'downloads': 9,
+          'gated': 'auto',
+          'description': ' Some\n\ttext.… See the full description on x',
+          'tags': ['license:mit', 'size_categories:n<1K', 'code'],
+        },
+        {'id': '../etc', 'likes': 1},
+        for (var i = 0; i < 9; i++) {'id': 'x/$i'},
+      ];
+    });
+    expect(asked.queryParametersAll['filter'],
+        ['task_categories:text-generation', 'library:datasets', 'code']);
+    expect(asked.queryParameters['sort'], 'trendingScore');
+    expect(asked.queryParameters['search'], 'tiny');
+    expect(page['more'], true);
+    final list = page['datasets'] as List;
+    expect(list, hasLength(9));
+    expect(list.first, {
+      'id': 'a/b',
+      'downloads': 9,
+      'likes': 5,
+      'gated': true,
+      'about': 'Some text.',
+      'license': 'mit',
+      'rows': 'n<1K',
+    });
+  });
+
+  test('a preview says whether the trainer can read a dataset', () async {
+    Future<Map<String, dynamic>> preview(List<Map> rows) => aiLabPreviewDataset(
+        {'id': 'a/b', 'config': 'default', 'split': 'train'},
+        (_) async => {'rows': rows});
+    final good = await preview([
+      {
+        'row': {'question': 'q', 'answer': 'a'}
+      },
+      {
+        'row': {'question': 'q'}
+      },
+    ]);
+    expect(good['verdict'], 'ok');
+    expect(good['format'], 'chat');
+    expect([good['usable'], good['judged']], [1, 2]);
+
+    final agent = await preview([
+      {
+        'row': {
+          'messages': [
+            {'role': 'user', 'content': 'q'},
+            {'role': 'tool', 'content': 'x'},
+          ],
+          'tools': [],
+        }
+      },
+      {
+        'row': {'messages': '[{"role":'},
+        'truncated_cells': ['messages'],
+      },
+    ]);
+    expect(agent['verdict'], 'no');
+    expect(agent['problem'], contains('tool calls'));
+
+    final long = await preview([
+      {
+        'row': {'messages': '[{"role":'},
+        'truncated_cells': ['messages'],
+      },
+    ]);
+    expect(long['verdict'], 'unknown');
+    expect(
+        () => aiLabPreviewDataset(
+            {'id': 'a/b', 'config': '../x', 'split': 'train'}, (_) async => {}),
         throwsA(isA<AiLabProblem>()));
   });
 
@@ -346,7 +436,41 @@ void main() {
       expect(answer['takenOver'], true);
     });
 
-    test('examples can be added and removed, and a used dataset stays',
+    test('a run that failed on bad data can drop it and try again', () async {
+      final bad = await upload();
+      final good = await upload();
+      final (id, code) = await newRun(bad);
+      Future<(int, dynamic)> report(String status, int step) =>
+          send('POST', '/api/v1/ai-lab/report',
+              code: code,
+              json: {'session': session, 'status': status, 'step': step});
+      Future<(int, dynamic)> job() =>
+          send('GET', '/api/v1/ai-lab/job?session=$session', code: code);
+      await job();
+      await report('preparing', 0);
+      final delete = '/admin/ai-lab/datasets/$bad/delete';
+      expect((await send('POST', delete, json: {})).$1, 400);
+      await report('failed', 0);
+
+      expect((await send('POST', delete, json: {})).$1, 200);
+      expect((await job()).$1, 409);
+      final (status, _) = await send(
+          'POST', '/admin/ai-lab/runs/$id/datasets',
+          json: {'datasetIds': [good]});
+      expect(status, 200);
+      final (_, page) = await send('GET', '/admin/ai-lab/runs/$id');
+      expect(page['run']['status'], 'waiting');
+      final (_, fresh) = await job();
+      expect((fresh['datasets'] as List).single['id'], good);
+
+      await report('training', 5);
+      await report('stopped', 5);
+      final (late, _) = await send('POST', '/admin/ai-lab/runs/$id/datasets',
+          json: {'datasetIds': [good]});
+      expect(late, 400);
+    });
+
+    test('examples can be added and removed, and an idle dataset can go',
         () async {
       final (_, made) = await send('POST', '/admin/ai-lab/datasets/new',
           json: {'name': 'Own'});
@@ -373,10 +497,9 @@ void main() {
 
       final (run, _) = await newRun(id);
       final delete = '/admin/ai-lab/datasets/$id/delete';
-      expect((await send('POST', delete, json: {})).$1, 400);
-      expect((await send('POST', '/admin/ai-lab/runs/$run/delete', json: {})).$1,
-          200);
       expect((await send('POST', delete, json: {})).$1, 200);
+      final (_, left) = await send('GET', '/admin/ai-lab/runs/$run');
+      expect(left['run']['datasetIds'], isEmpty);
       expect(File('${dir.path}/ai_lab/datasets/$id.jsonl').existsSync(), false);
     });
 
