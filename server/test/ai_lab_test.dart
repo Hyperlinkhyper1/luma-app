@@ -89,7 +89,7 @@ void main() {
       expect(c['loraRank'], 16);
       final s = config({'kind': 'scratch', 'size': 'small'});
       expect(s['maxSteps'], 5000);
-      expect(s['checkpointSteps'], 50);
+      expect(s['checkpointSteps'], 250);
       expect(s['shape']['layers'], 8);
     });
 

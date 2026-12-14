@@ -1104,7 +1104,7 @@ Map<String, dynamic> aiLabRunConfig(Map<String, dynamic> body, String id) {
     'seed': 42,
     'maxMinutes': wholeIn('maxMinutes', 180, 10, 1440, 'Minutes per session'),
     'checkpointSteps':
-        wholeIn('checkpointSteps', 50, 10, 10000, 'Steps between checkpoints'),
+        wholeIn('checkpointSteps', 250, 10, 10000, 'Steps between checkpoints'),
     'chatMinutes': wholeIn('chatMinutes', 15, 0, 120, 'Test chat minutes'),
   };
   if (kind == 'finetune') {

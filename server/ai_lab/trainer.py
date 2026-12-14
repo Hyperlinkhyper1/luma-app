@@ -1261,7 +1261,7 @@ class Lab:
         started = time.time()
         limit = self.config["maxMinutes"] * 60
         # Runs made before this setting existed have no value for it.
-        save_every = self.config.get("checkpointSteps") or 50
+        save_every = self.config.get("checkpointSteps") or 250
         check_every = max(10, self._total // 20)
         report_every = max(1, min(10, self._total // 100))
         window_loss = window_tokens = 0

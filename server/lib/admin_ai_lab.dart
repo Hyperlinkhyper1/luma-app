@@ -356,7 +356,7 @@ class AdminAiLab {
     const context = el('span');
     const rank = select([[8, '8'], [16, '16'], [32, '32'], [64, '64']], 16);
     const minutes = numeric(180, 10, 1440);
-    const checkpoint = numeric(50, 10, 10000);
+    const checkpoint = numeric(250, 10, 10000);
     const chat = numeric(15, 0, 120);
     const epochsField = field('Passes over the data', epochs, 'More passes copy the data more closely. Too many and it only repeats it.');
     const stepsField = field('Training steps', steps, 'Each step reads 64 pieces of text.');

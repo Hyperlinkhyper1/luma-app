@@ -266,7 +266,7 @@ Google Colab, up to 8B parameters. Nothing is trained on this server.
 
 The notebook fetches `ai_lab/trainer.py` from here, so a trainer fix only
 needs a server deploy. Loss, logs and test answers come back every few
-seconds. A checkpoint goes to a private Hugging Face repo every 50 steps
+seconds. A checkpoint goes to a private Hugging Face repo every 250 steps
 (a setting), so running the
 notebook again with the same code carries on after a disconnect.
 
