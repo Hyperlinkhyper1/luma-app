@@ -62,6 +62,7 @@ import 'asset_models.dart';
 import 'admin_fish_library.dart';
 import 'fish_library.dart';
 import 'fishing_waters.dart';
+import 'free_models.dart';
 import 'update_check.dart';
 import 'family_store.dart';
 import 'finance_import.dart';
@@ -1111,6 +1112,8 @@ class Api {
       ..get('/api/v1/team-board/files/<fileId>', _requireAuth(_teamFileGet))
       ..get('/api/v1/team-board/discord', _requireAuth(_teamDiscordGet))
       ..put('/api/v1/team-board/discord', _requireAuth(_teamDiscordUpdate))
+      ..get('/api/v1/team-board/discord/models',
+          _requireAuth(_teamDiscordModels))
       ..put('/api/v1/team-board/discord/token', _requireAuth(_teamDiscordLink))
       ..delete('/api/v1/team-board/discord/token',
           _requireAuth(_teamDiscordUnlink))
@@ -3780,6 +3783,10 @@ class Api {
   late final AiPriceGuardStore aiPriceGuard =
       AiPriceGuardStore(config.dataDir);
 
+  /// Which models are free on the keys that don't say so themselves, read
+  /// from the providers' pages once a day (see [FreeModelStore.start]).
+  late final FreeModelStore freeModels = FreeModelStore(config.dataDir);
+
   late final BenchmarkRepoSync benchmarkRepoSync =
       BenchmarkRepoSync(aiBenchmarks, benchmarkGithub, config.dataDir);
   Timer? _benchmarkRepoTimer;
@@ -4198,7 +4205,12 @@ class Api {
   /// The Team Clipboard's Discord bot (see `api_team_discord.dart`). It
   /// only connects once `main` calls `start`.
   late final TeamDiscordBot teamDiscord = TeamDiscordBot(config.dataDir)
-    ..board = teamBoard;
+    ..board = teamBoard
+    ..judge = config.openRouterKeyConfigured
+        ? (body) => _deciderCall(DeciderProvider.openrouter,
+            config.aiUpstreamKey(AiUpstream.openrouter)!, body,
+            retries: 1, timeout: const Duration(seconds: 12))
+        : null;
 
   /// The Team Clipboard's assets library (see `api_team_library.dart`). It
   /// only watches Modrinth for updates once `main` calls `start`.
@@ -12369,7 +12381,7 @@ syncToolbar();
     // every provider in turn.
     final listed = await Future.wait([
       for (final u in kBenchmarkListedUpstreams)
-        benchmarkUpstreamModels(config, u),
+        benchmarkUpstreamModels(config, u, offer: freeModels.offerFor(u)),
     ]);
     final upstreamModels = {
       for (var i = 0; i < kBenchmarkListedUpstreams.length; i++)
@@ -13409,7 +13421,8 @@ syncToolbar();
       final like = exact ?? catalogByKey[benchmarkModelKey(id)];
       return {
         'upstream': upstream.name,
-        'free': benchmarkModelIsFree(upstream, id),
+        'free': benchmarkModelIsFree(upstream, id,
+            offer: freeModels.offerFor(upstream)),
         'id': id,
         ...modelStats(exact, pricing: false),
         if (exact == null && like != null) ...{
@@ -13440,7 +13453,8 @@ syncToolbar();
       })
         {
           'upstream': 'google',
-          'free': benchmarkModelIsFree(AiUpstream.google, id),
+          'free': benchmarkModelIsFree(AiUpstream.google, id,
+              offer: freeModels.offerFor(AiUpstream.google)),
           'id': id,
           ...modelStats(catalogById['google/$id'], pricing: false),
         },
@@ -13450,7 +13464,8 @@ syncToolbar();
       for (final id in upstreamModels[AiUpstream.openai] ?? const <String>[])
         {
           'upstream': 'openai',
-          'free': benchmarkModelIsFree(AiUpstream.openai, id),
+          'free': benchmarkModelIsFree(AiUpstream.openai, id,
+              offer: freeModels.offerFor(AiUpstream.openai)),
           'id': id,
           ...modelStats(catalogById['openai/$id'], pricing: false),
         },

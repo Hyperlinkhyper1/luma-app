@@ -1414,6 +1414,52 @@ class LZh extends L {
       '该服务器尚未统计机器人的资源占用。更新 luma 服务器后即可查看。';
 
   @override
+  String get teamDiscordPresets => '预设';
+
+  @override
+  String get teamDiscordPresetSlurs => '种族歧视用语';
+
+  @override
+  String get teamDiscordPresetSlursHint => '删除种族歧视用语，包括变形写法。';
+
+  @override
+  String get teamDiscordPresetSwears => '脏话';
+
+  @override
+  String get teamDiscordPresetSwearsHint => '删除所有含脏话的消息。';
+
+  @override
+  String teamDiscordPresetSwearsModelHint(String model) {
+    return '由 $model 判断，只删除针对他人的脏话。';
+  }
+
+  @override
+  String get teamDiscordModelLabel => '决策模型';
+
+  @override
+  String get teamDiscordModelNone => '无，删除所有脏话';
+
+  @override
+  String get teamDiscordModelHint =>
+      '只有模型判断脏话针对某人时才会删除。模型会通过 OpenRouter（使用服务器的密钥）读取该消息、它回复的消息以及之前的 8 条消息。若模型无法回答，消息会保留。';
+
+  @override
+  String get teamDiscordModelLeadOnly => '只有团队负责人可以更改模型。';
+
+  @override
+  String get teamDiscordModelNoKey => '服务器没有 OpenRouter 密钥，在配置之前不会删除任何消息。';
+
+  @override
+  String teamDiscordModelPrice(String price) {
+    return '每百万 token $price';
+  }
+
+  @override
+  String teamDiscordLogAutomodKept(String word, String user) {
+    return '保留了 $user 的“$word”，未针对任何人';
+  }
+
+  @override
   String teamDiscordLogAutomod(String user, String word) {
     return '因“$word”删除了 $user 的消息';
   }

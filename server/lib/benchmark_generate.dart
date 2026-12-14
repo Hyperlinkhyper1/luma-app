@@ -10,6 +10,7 @@ import 'azure_foundry_models.dart';
 import 'benchmark_tasks.dart';
 import 'asset_models.dart';
 import 'document_benchmarks.dart';
+import 'free_models.dart';
 import 'weapon_skin_scene.dart';
 
 /// How many compact retries an automatically sized run makes.
@@ -370,9 +371,9 @@ final _testedKeyGaps = RegExp(r'[^\p{L}\p{N}.]+', unicode: true);
 /// (`Z.ai: GLM 4.5 (High)`), an OpenRouter id (`z-ai/glm-4.5`) or a hosted
 /// one (`@cf/zai-org/glm-4.5-fp8`) all come down to `glm 4.5`, plus any
 /// effort in the name. Dropped: the company prefix, the publisher path of
-/// an id, release dates, `4-5` written for `4.5`, and the words hosts add
+/// an id, release dates, `4-5` written for `4.5`, the `v` of `v1.1`, and the words hosts add
 /// to the same weights (`instruct`, `it`, `fp8`, `fast`, `versatile`,
-/// `:free`, `-cloud`, …). An agent run's harness (`mimo-v2.6-flash-free
+/// `:free`, `-cloud`, …), and `Claude`, which entries often leave off. An agent run's harness (`mimo-v2.6-flash-free
 /// (OpenCode)`) goes too, so it is the same model as its API run; only a
 /// name with no model in it (`Default (Kimi CLI)`) keeps it. The
 /// dashboard's `modelKey` keeps the same rules.
@@ -389,6 +390,7 @@ String benchmarkModelKey(String nameOrId) {
   return s
       .split(_testedKeyGaps)
       .where((w) => w.isNotEmpty && !_modelKeyNoise.contains(w))
+      .map((w) => w.replaceFirst(_modelKeyVersionV, ''))
       .join(' ');
 }
 
@@ -398,9 +400,11 @@ final _modelKeyNoModel = RegExp(r'^(?:default|free|auto)?\s*(?:\(|$)');
 final _modelKeyDate =
     RegExp(r'(?<![\d.])(?:20\d\d-?[01]\d-?[0-3]\d|[01]\d-20\d\d)(?![\d.])');
 final _modelKeyDashVersion = RegExp(r'(?<![\d.])(\d{1,2})-(\d)(?![\w.])');
+final _modelKeyVersionV = RegExp(r'^v(?=\d)');
 const _modelKeyNoise = {
   'instruct', 'it', 'hf', 'fp8', 'fp16', 'bf16', 'int4', 'int8', 'awq',
   'gguf', 'fast', 'lora', 'versatile', 'cloud', 'free', 'batch', 'latest',
+  'tee', 'claude',
 };
 
 /// A readable card title for a hosted model listed only by its id:
@@ -1373,8 +1377,10 @@ bool _isOpenAiChatModel(String id) {
 /// lists only what the operator deployed, which the subscription's credit
 /// pays for when Microsoft sells the model itself.
 ///
-/// None of these providers marks free models in its model list, so each
-/// rule follows the provider's published free offer:
+/// None of these providers marks free models in its model list. [offer] is
+/// what Google, OpenAI, Z.ai and Cloudflare publish today ([FreeModelStore],
+/// read daily) and wins where it covers the model; the rules below are for
+/// the other keys, and for those four until their page has been read:
 /// - Google AI Studio: the models its pricing page gives a free tier
 ///   (ai.google.dev/gemini-api/docs/pricing, December 2026). An allowlist,
 ///   because paid models now carry codenames (gemini-4-carbon, -neon,
@@ -1407,8 +1413,13 @@ bool _isOpenAiChatModel(String id) {
 /// - Hugging Face: no free model. Inference Providers bills every call
 ///   against credits (none on the free plan, $2 a month on PRO), so its key
 ///   has no split and nothing is tagged free.
-bool? benchmarkModelIsFree(AiUpstream upstream, String modelId) {
+bool? benchmarkModelIsFree(AiUpstream upstream, String modelId,
+    {FreeModelOffer? offer}) {
   final id = modelId.toLowerCase();
+  if (offer != null) {
+    final says = freeModelOfferSays(upstream, offer, id);
+    if (says != null) return says;
+  }
   switch (upstream) {
     case AiUpstream.openrouter:
     case AiUpstream.ollama:
@@ -1453,13 +1464,19 @@ bool? benchmarkModelIsFree(AiUpstream upstream, String modelId) {
 /// Z.ai's free models, as its API names them.
 const _zaiFreeModels = {'glm-4.7-flash', 'glm-4.5-flash', 'glm-4.6v-flash'};
 
-/// Models a benchmark-only key always lists, even when its provider's model
-/// list is unreachable or leaves them out: Kado's two managed models, and
-/// Z.ai's free ones (its API reference doesn't list the GLM-4.x Flash ids).
-const kBenchmarkUpstreamSeedModels = {
-  AiUpstream.kado: ['kado', 'kado-overflow'],
-  AiUpstream.zai: ['glm-4.7-flash', 'glm-4.5-flash', 'glm-4.6v-flash'],
-};
+/// The models to list on a benchmark-only key, given what its provider
+/// [listed]. Z.ai's list leaves its free GLM-4.x Flash models out, so the
+/// ones its pricing page offers today are added; Kado's two managed models
+/// stand in only while its list can't be read.
+List<String> benchmarkModelsWithSeeds(
+    AiUpstream upstream, List<String> listed, {FreeModelOffer? offer}) {
+  final seeds = switch (upstream) {
+    AiUpstream.zai => offer?.free ?? _zaiFreeModels,
+    AiUpstream.kado when listed.isEmpty => const {'kado', 'kado-overflow'},
+    _ => const <String>{},
+  };
+  return seeds.isEmpty ? listed : ({...seeds, ...listed}.toList()..sort());
+}
 
 /// The Gemini API models with a free tier that the plain flash pattern in
 /// [benchmarkModelIsFree] doesn't already cover.

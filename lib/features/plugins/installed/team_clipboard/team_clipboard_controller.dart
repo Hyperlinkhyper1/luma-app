@@ -10,7 +10,6 @@ import '../../../../sync/sync_service.dart';
 import 'data/team_clipboard_api.dart';
 import 'data/team_local_library.dart';
 import 'team_clipboard_models.dart';
-import 'team_discord_models.dart';
 import 'team_file_check.dart';
 import 'team_library_models.dart';
 import 'team_settings_models.dart';
@@ -497,8 +496,8 @@ class TeamClipboardController extends ChangeNotifier {
 
   /// Runs one Discord-bot request. The bot's state lives on the Discord
   /// tab rather than here: it is only fetched while that tab is open.
-  Future<TeamDiscordState> discord(
-    Future<TeamDiscordState> Function(TeamClipboardApi api) call,
+  Future<T> discord<T>(
+    Future<T> Function(TeamClipboardApi api) call,
   ) async {
     final api = _api;
     if (api == null) throw StateError('Not signed in.');

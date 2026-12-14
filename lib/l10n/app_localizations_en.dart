@@ -1488,6 +1488,56 @@ class LEn extends L {
       'This server doesn\'t measure the bot\'s usage yet. Update the luma server to see it.';
 
   @override
+  String get teamDiscordPresets => 'Presets';
+
+  @override
+  String get teamDiscordPresetSlurs => 'Racial slurs';
+
+  @override
+  String get teamDiscordPresetSlursHint =>
+      'Removes racial slurs, disguised spellings too.';
+
+  @override
+  String get teamDiscordPresetSwears => 'Swear words';
+
+  @override
+  String get teamDiscordPresetSwearsHint =>
+      'Removes every message with a swear word.';
+
+  @override
+  String teamDiscordPresetSwearsModelHint(String model) {
+    return 'Removes swearing aimed at someone, judged by $model.';
+  }
+
+  @override
+  String get teamDiscordModelLabel => 'Decision model';
+
+  @override
+  String get teamDiscordModelNone => 'None, remove all swearing';
+
+  @override
+  String get teamDiscordModelHint =>
+      'Swearing only goes when the model says it is aimed at a person. It reads the message, the one it replies to and the 8 before it, through OpenRouter on the server’s key. If it can’t answer, the message stays.';
+
+  @override
+  String get teamDiscordModelLeadOnly =>
+      'Only a team lead can change the model.';
+
+  @override
+  String get teamDiscordModelNoKey =>
+      'The server has no OpenRouter key, so nothing is removed until it gets one.';
+
+  @override
+  String teamDiscordModelPrice(String price) {
+    return '$price per 1M tokens';
+  }
+
+  @override
+  String teamDiscordLogAutomodKept(String word, String user) {
+    return 'Left “$word” from $user alone, not aimed at anyone';
+  }
+
+  @override
   String teamDiscordLogAutomod(String user, String word) {
     return 'Removed a message from $user for “$word”';
   }

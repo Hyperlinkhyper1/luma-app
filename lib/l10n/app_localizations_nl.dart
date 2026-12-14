@@ -1496,6 +1496,56 @@ class LNl extends L {
       'Deze server meet het gebruik van de bot nog niet. Werk de luma-server bij om het te zien.';
 
   @override
+  String get teamDiscordPresets => 'Voorinstellingen';
+
+  @override
+  String get teamDiscordPresetSlurs => 'Racistische scheldwoorden';
+
+  @override
+  String get teamDiscordPresetSlursHint =>
+      'Verwijdert racistische scheldwoorden, ook als ze anders gespeld zijn.';
+
+  @override
+  String get teamDiscordPresetSwears => 'Scheldwoorden';
+
+  @override
+  String get teamDiscordPresetSwearsHint =>
+      'Verwijdert elk bericht met een scheldwoord.';
+
+  @override
+  String teamDiscordPresetSwearsModelHint(String model) {
+    return 'Verwijdert schelden tegen iemand, beoordeeld door $model.';
+  }
+
+  @override
+  String get teamDiscordModelLabel => 'Beslismodel';
+
+  @override
+  String get teamDiscordModelNone => 'Geen, verwijder alle scheldwoorden';
+
+  @override
+  String get teamDiscordModelHint =>
+      'Een bericht verdwijnt alleen als het volgens het model tegen een persoon gericht is. Het leest het bericht, het bericht waarop het antwoordt en de 8 ervoor, via OpenRouter met de sleutel van de server. Kan het geen antwoord geven, dan blijft het bericht staan.';
+
+  @override
+  String get teamDiscordModelLeadOnly =>
+      'Alleen een teamleider kan het model wijzigen.';
+
+  @override
+  String get teamDiscordModelNoKey =>
+      'De server heeft geen OpenRouter-sleutel, dus er wordt niets verwijderd tot die er is.';
+
+  @override
+  String teamDiscordModelPrice(String price) {
+    return '$price per 1 mln. tokens';
+  }
+
+  @override
+  String teamDiscordLogAutomodKept(String word, String user) {
+    return '“$word” van $user laten staan, niet tegen iemand gericht';
+  }
+
+  @override
   String teamDiscordLogAutomod(String user, String word) {
     return 'Bericht van $user verwijderd om “$word”';
   }

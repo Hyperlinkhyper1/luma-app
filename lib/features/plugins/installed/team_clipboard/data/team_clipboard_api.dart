@@ -264,7 +264,8 @@ class TeamClipboardApi {
   }
 
   /// Saves whichever of the switches and rule lists is given. A list
-  /// replaces the whole list on the server.
+  /// replaces the whole list on the server; [preset] only changes itself,
+  /// and its model only [withModel], which takes a lead.
   Future<TeamDiscordState> saveDiscord({
     bool? enabled,
     bool? automodOn,
@@ -274,6 +275,8 @@ class TeamClipboardApi {
     bool? announceOn,
     bool? scheduleOn,
     List<TeamAutomodRule>? automod,
+    TeamAutomodPreset? preset,
+    bool withModel = false,
     List<TeamReplyRule>? replies,
     List<TeamForumTracker>? trackers,
     List<TeamSpamRule>? spam,
@@ -289,6 +292,7 @@ class TeamClipboardApi {
       'announceOn': ?announceOn,
       'scheduleOn': ?scheduleOn,
       if (automod != null) 'automod': [for (final r in automod) r.toJson()],
+      if (preset != null) 'presets': [preset.toJson(withModel: withModel)],
       if (replies != null) 'replies': [for (final r in replies) r.toJson()],
       if (trackers != null) 'trackers': [for (final r in trackers) r.toJson()],
       if (spam != null) 'spam': [for (final r in spam) r.toJson()],
@@ -298,6 +302,22 @@ class TeamClipboardApi {
         'schedules': [for (final s in schedules) s.toJson()],
     }),
   );
+
+  /// The decision models a lead can put behind the swear filter.
+  Future<List<TeamDecisionModel>> discordModels() async {
+    final response = await _client
+        .get(_uri('/discord/models'), headers: _auth)
+        .timeout(_timeout);
+    return [
+      for (final m in _decodeOrThrow(response)['models'] as List? ?? const [])
+        if (m is Map && m['id'] is String)
+          TeamDecisionModel(
+            id: m['id'] as String,
+            name: m['name'] as String? ?? m['id'] as String,
+            inputPerM: (m['inputPerM'] as num?)?.toDouble(),
+          ),
+    ];
+  }
 
   /// Hands the server a bot token. It checks it with Discord and keeps it;
   /// the token never comes back.

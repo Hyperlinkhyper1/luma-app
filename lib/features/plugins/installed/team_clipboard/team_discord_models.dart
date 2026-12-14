@@ -7,6 +7,8 @@ class TeamDiscordState {
   const TeamDiscordState({
     required this.canManage,
     this.canLink = false,
+    this.canPickModel = false,
+    this.modelReady = false,
     required this.linked,
     required this.enabled,
     this.automodOn = false,
@@ -22,6 +24,7 @@ class TeamDiscordState {
     this.inviteUrl,
     this.guilds = const [],
     this.automod = const [],
+    this.presets = const [],
     this.replies = const [],
     this.trackers = const [],
     this.spam = const [],
@@ -38,6 +41,12 @@ class TeamDiscordState {
 
   /// May link, replace or unlink the bot's token.
   final bool canLink;
+
+  /// May pick the decision model behind the swear filter: leads only.
+  final bool canPickModel;
+
+  /// Whether the server has a key to ask a decision model with.
+  final bool modelReady;
   final bool linked;
   final bool enabled;
 
@@ -60,6 +69,9 @@ class TeamDiscordState {
   final String? inviteUrl;
   final List<String> guilds;
   final List<TeamAutomodRule> automod;
+
+  /// Automod's ready-made filters. Empty from a server that has none yet.
+  final List<TeamAutomodPreset> presets;
   final List<TeamReplyRule> replies;
   final List<TeamForumTracker> trackers;
   final List<TeamSpamRule> spam;
@@ -83,6 +95,8 @@ class TeamDiscordState {
       TeamDiscordState(
         canManage: json['canManage'] == true,
         canLink: (json['canLink'] ?? json['canManage']) == true,
+        canPickModel: json['canPickModel'] == true,
+        modelReady: json['modelReady'] == true,
         linked: json['linked'] == true,
         enabled: json['enabled'] != false,
         automodOn: json['automodOn'] == true,
@@ -105,6 +119,10 @@ class TeamDiscordState {
         automod: [
           for (final r in json['automod'] as List? ?? const [])
             TeamAutomodRule.fromJson(r as Map<String, dynamic>),
+        ],
+        presets: [
+          for (final r in json['presets'] as List? ?? const [])
+            ?TeamAutomodPreset.tryParse(r as Map<String, dynamic>),
         ],
         replies: [
           for (final r in json['replies'] as List? ?? const [])
@@ -283,6 +301,79 @@ class TeamAutomodRule {
     timeoutMinutes: timeoutMinutes,
     enabled: enabled ?? this.enabled,
   );
+}
+
+enum TeamPresetKind { slurs, swears }
+
+/// One of automod's ready-made filters. The word lists live on the server.
+class TeamAutomodPreset {
+  const TeamAutomodPreset({
+    required this.kind,
+    this.enabled = false,
+    this.warn = '',
+    this.timeoutMinutes = 0,
+    this.model = '',
+  });
+
+  final TeamPresetKind kind;
+  final bool enabled;
+  final String warn;
+  final int timeoutMinutes;
+
+  /// The decision model that has to call a message aimed at someone before
+  /// it goes. Empty to remove every match; only used on
+  /// [TeamPresetKind.swears].
+  final String model;
+
+  /// Null for a filter this version of the app doesn't know.
+  static TeamAutomodPreset? tryParse(Map<String, dynamic> json) {
+    final kind = TeamPresetKind.values.asNameMap()[json['kind']];
+    if (kind == null) return null;
+    return TeamAutomodPreset(
+      kind: kind,
+      enabled: json['enabled'] == true,
+      warn: json['warn'] as String? ?? '',
+      timeoutMinutes: json['timeoutMinutes'] as int? ?? 0,
+      model: json['model'] as String? ?? '',
+    );
+  }
+
+  /// The server only takes a model from a lead and keeps the current one
+  /// when none is sent, so it goes along only [withModel].
+  Map<String, dynamic> toJson({required bool withModel}) => {
+    'kind': kind.name,
+    'enabled': enabled,
+    'warn': warn,
+    'timeoutMinutes': timeoutMinutes,
+    if (withModel && kind == TeamPresetKind.swears) 'model': model,
+  };
+
+  TeamAutomodPreset copyWith({
+    bool? enabled,
+    String? warn,
+    int? timeoutMinutes,
+    String? model,
+  }) => TeamAutomodPreset(
+    kind: kind,
+    enabled: enabled ?? this.enabled,
+    warn: warn ?? this.warn,
+    timeoutMinutes: timeoutMinutes ?? this.timeoutMinutes,
+    model: model ?? this.model,
+  );
+}
+
+/// A model that answers yes/no questions, and its price in dollars per
+/// million input tokens when known.
+class TeamDecisionModel {
+  const TeamDecisionModel({
+    required this.id,
+    required this.name,
+    this.inputPerM,
+  });
+
+  final String id;
+  final String name;
+  final double? inputPerM;
 }
 
 /// How a reply rule's triggers have to appear in a message.

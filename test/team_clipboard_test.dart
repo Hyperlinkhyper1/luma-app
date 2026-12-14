@@ -278,6 +278,17 @@ class _FakeBoard {
       }
       return json({...discord, 'canManage': lead});
     }
+    if (path == '/api/v1/team-board/discord/models') {
+      return json({
+        'models': [
+          {
+            'id': 'perplexity/decider',
+            'name': 'Perplexity Decider',
+            'inputPerM': 0.2,
+          },
+        ],
+      });
+    }
     if (path == '/api/v1/team-board/discord/token') {
       if (request.method == 'PUT') {
         discord
@@ -865,6 +876,93 @@ void main() {
     expect(rule['message'], 'Playtest tonight at 8!');
     expect(find.text('Playtest tonight at 8!'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await _unmount(tester);
+  });
+
+  Map<String, dynamic> presetBot({required bool lead}) => {
+    ...onlineBot(),
+    'automodOn': true,
+    'canPickModel': lead,
+    'modelReady': true,
+    'presets': [
+      {'kind': 'slurs', 'enabled': false},
+      {'kind': 'swears', 'enabled': true, 'model': ''},
+      {'kind': 'from-the-future', 'enabled': true},
+    ],
+  };
+
+  testWidgets('a lead switches on a preset and picks a decision model', (
+    tester,
+  ) async {
+    final board = _FakeBoard(lead: true)
+      ..discord.addAll(presetBot(lead: true));
+    await _pump(tester, board);
+    await tester.tap(find.byKey(const ValueKey('team-clipboard-discord-tab')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('team-discord-nav-automod')));
+    await tester.pumpAndSettle();
+    expect(find.text('Racial slurs'), findsOneWidget);
+    expect(
+      find.textContaining('Removes every message with a swear word.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey('team-discord-preset-swears')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('team-discord-model')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Perplexity Decider').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(await lastDiscordPut(board), {
+      'presets': [
+        {
+          'kind': 'swears',
+          'enabled': true,
+          'warn': '',
+          'timeoutMinutes': 0,
+          'model': 'perplexity/decider',
+        },
+      ],
+    });
+    expect(find.textContaining('judged by perplexity/decider'), findsOneWidget);
+
+    expect(tester.takeException(), isNull);
+    await _unmount(tester);
+  });
+
+  testWidgets('a helper with bot settings can not touch the model', (
+    tester,
+  ) async {
+    final board = _FakeBoard(lead: true)
+      ..discord.addAll(presetBot(lead: false));
+    await _pump(tester, board);
+    await tester.tap(find.byKey(const ValueKey('team-clipboard-discord-tab')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('team-discord-nav-automod')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('team-discord-preset-swears')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('team-discord-model')), findsNothing);
+    expect(
+      find.text('Only a team lead can change the model.'),
+      findsOneWidget,
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('team-discord-preset-warn')),
+      'Easy there.',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final preset =
+        ((await lastDiscordPut(board))['presets'] as List).single as Map;
+    expect(preset['warn'], 'Easy there.');
+    expect(preset.containsKey('model'), isFalse);
     await _unmount(tester);
   });
 

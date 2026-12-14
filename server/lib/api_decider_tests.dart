@@ -318,7 +318,9 @@ extension DeciderTestsApi on Api {
 
   /// One decisions request, retried on rate limits and provider hiccups.
   Future<DeciderReply> _deciderCall(
-      DeciderProvider provider, String key, Map<String, dynamic> body) async {
+      DeciderProvider provider, String key, Map<String, dynamic> body,
+      {int retries = 4,
+      Duration timeout = const Duration(seconds: 90)}) async {
     String scrub(String s) {
       final flat = s.replaceAll(key, '•••').replaceAll(RegExp(r'\s+'), ' ').trim();
       return flat.length > 300 ? '${flat.substring(0, 300)}…' : flat;
@@ -339,9 +341,9 @@ extension DeciderTestsApi on Api {
         }
         req.headers.contentType = ContentType.json;
         req.add(utf8.encode(payload));
-        final res = await req.close().timeout(const Duration(seconds: 90));
+        final res = await req.close().timeout(timeout);
         status = res.statusCode;
-        text = await res.transform(utf8.decoder).join();
+        text = await res.transform(utf8.decoder).join().timeout(timeout);
         retryAfter = res.headers.value('retry-after');
       } on TimeoutException {
         status = HttpStatus.gatewayTimeout;
@@ -380,7 +382,7 @@ extension DeciderTestsApi on Api {
       final retryable = status == 429 ||
           status == 0 ||
           (status >= 500 && status != 501);
-      if (retryable && attempt < 4) {
+      if (retryable && attempt < retries) {
         final wait = int.tryParse(retryAfter ?? '') ?? (2 << attempt);
         await Future<void>.delayed(Duration(seconds: wait.clamp(1, 20)));
         continue;

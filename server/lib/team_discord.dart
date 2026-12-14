@@ -4,12 +4,14 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'decider_test.dart';
 import 'team_board.dart';
 import 'util.dart';
 
 part 'team_discord_board_updates.dart';
 part 'team_discord_forums.dart';
 part 'team_discord_metrics.dart';
+part 'team_discord_presets.dart';
 part 'team_discord_schedules.dart';
 part 'team_discord_spam.dart';
 
@@ -17,7 +19,8 @@ part 'team_discord_spam.dart';
 /// app, which then sits in the team's Discord server and
 ///
 ///  * removes messages that use a banned word (automod), optionally warning
-///    the author or putting them in timeout,
+///    the author or putting them in timeout, with ready-made filters for
+///    slurs and swearing (`team_discord_presets.dart`),
 ///  * removes spam: invite links, unwanted links, mass mentions, shouting,
 ///    floods and repeats (`team_discord_spam.dart`),
 ///  * answers messages that mention a trigger word with a canned reply,
@@ -239,14 +242,15 @@ class DiscordAnswer extends DiscordAction {
   final String trigger;
 }
 
-/// The bot's answer to a message saying [content]: automod goes first,
-/// then the spam filter, and a removed message gets no reply. [recent] is
+/// The bot's answer to a message saying [content]: automod goes first
+/// (its rules, then its [presets]), then the spam filter, and a removed message gets no reply. [recent] is
 /// what the author sent lately, ending with this message, at [nowMs].
 /// [replyReady] says whether a reply rule is off cooldown.
 DiscordAction? decideDiscordAction(
   String content, {
   required List<DiscordAutomodRule> automod,
   required List<DiscordReplyRule> replies,
+  List<DiscordAutomodPreset> presets = const [],
   List<DiscordSpamRule> spam = const [],
   List<DiscordSeen> recent = const [],
   int? nowMs,
@@ -259,6 +263,11 @@ DiscordAction? decideDiscordAction(
       if (!rule.enabled) continue;
       final word = rule.match(text);
       if (word != null) return DiscordRemove(rule, word);
+    }
+    for (final preset in presets) {
+      if (!preset.enabled) continue;
+      final word = preset.match(content);
+      if (word != null) return DiscordPresetRemove(preset, word);
     }
   }
   final at = nowMs ?? DateTime.now().millisecondsSinceEpoch;
@@ -284,8 +293,8 @@ class DiscordLogEntry {
       {this.guild = '', this.channel = '', this.user = ''})
       : atMs = DateTime.now().millisecondsSinceEpoch;
 
-  /// `automod`, `spam`, `reply`, `forum`, `forum_done`, `board`,
-  /// `schedule`, `error` or `info`.
+  /// `automod`, `automod_kept`, `spam`, `reply`, `forum`, `forum_done`,
+  /// `board`, `schedule`, `error` or `info`.
   final String kind;
   final String detail;
   final String guild;
@@ -378,6 +387,9 @@ class TeamDiscordBot {
           .map(DiscordAutomodRule.fromJson)
           .whereType<DiscordAutomodRule>()
           .toList();
+      presets = discordPresets((raw['presets'] as List? ?? const [])
+          .map(DiscordAutomodPreset.fromJson)
+          .whereType<DiscordAutomodPreset>());
       replies = (raw['replies'] as List? ?? const [])
           .map(DiscordReplyRule.fromJson)
           .whereType<DiscordReplyRule>()
@@ -409,6 +421,7 @@ class TeamDiscordBot {
   bool announceOn = false;
   bool scheduleOn = false;
   List<DiscordAutomodRule> automod = [];
+  List<DiscordAutomodPreset> presets = discordPresets();
   List<DiscordReplyRule> replies = [];
   List<DiscordForumTracker> trackers = [];
   List<DiscordSpamRule> spam = [];
@@ -434,6 +447,13 @@ class TeamDiscordBot {
   /// is over the byte limit. Swapped out by tests.
   Future<Uint8List?> Function(String url, int maxBytes) download =
       _downloadAttachment;
+
+  /// Puts a request to a decision model. Set by the API when the server
+  /// has a key for one; swapped out by tests.
+  DeciderCall? judge;
+
+  /// When the last minute's model checks were made.
+  final List<DateTime> _judgedAt = [];
 
   bool get linked => _token != null;
   DiscordIdentity? get identity => _identity;
@@ -506,6 +526,7 @@ class TeamDiscordBot {
       'announceOn': announceOn,
       'scheduleOn': scheduleOn,
       'automod': [for (final r in automod) r.toJson()],
+      'presets': [for (final p in presets) p.toJson()],
       'replies': [for (final r in replies) r.toJson()],
       'trackers': [for (final t in trackers) t.toJson()],
       'spam': [for (final r in spam) r.toJson()],
@@ -559,6 +580,7 @@ class TeamDiscordBot {
     bool? announceOn,
     bool? scheduleOn,
     List<DiscordAutomodRule>? automod,
+    List<DiscordAutomodPreset>? presets,
     List<DiscordReplyRule>? replies,
     List<DiscordForumTracker>? trackers,
     List<DiscordSpamRule>? spam,
@@ -573,6 +595,9 @@ class TeamDiscordBot {
           if (repliesOn != null) this.repliesOn = repliesOn;
           if (forumsOn != null) this.forumsOn = forumsOn;
           if (automod != null) this.automod = automod;
+          if (presets != null) {
+            this.presets = discordPresets([...this.presets, ...presets]);
+          }
           if (replies != null) this.replies = replies;
           if (trackers != null) this.trackers = trackers;
           if (spamOn != null) this.spamOn = spamOn;
@@ -925,61 +950,92 @@ class TeamDiscordBot {
     final now = DateTime.now();
     final content = d['content'] as String? ?? '';
     final checksSpam = spamOn && spam.any((r) => r.enabled);
-    final action = decideDiscordAction(
-      content,
-      automod: automodOn ? automod : const [],
-      replies: repliesOn ? replies : const [],
-      spam: checksSpam ? spam : const [],
-      recent: checksSpam
-          ? _spamMemory.record(
-              '$guildId:$userId', content, now.millisecondsSinceEpoch)
-          : const [],
-      nowMs: now.millisecondsSinceEpoch,
-      replyReady: (rule) {
-        final until = _replyCooldown['${rule.id}:$channelId'];
-        return until == null || now.isAfter(until);
-      },
-    );
-    if (action is! DiscordRemove && action is! DiscordSpamRemove) {
-      await _onThreadMessage(d);
-    }
-    if (action == null) return;
+    final recent = checksSpam
+        ? _spamMemory.record(
+            '$guildId:$userId', content, now.millisecondsSinceEpoch)
+        : const <DiscordSeen>[];
+    DiscordAction? decide(List<DiscordAutomodPreset> presets) =>
+        decideDiscordAction(
+          content,
+          automod: automodOn ? automod : const [],
+          presets: presets,
+          replies: repliesOn ? replies : const [],
+          spam: checksSpam ? spam : const [],
+          recent: recent,
+          nowMs: now.millisecondsSinceEpoch,
+          replyReady: (rule) {
+            final until = _replyCooldown['${rule.id}:$channelId'];
+            return until == null || now.isAfter(until);
+          },
+        );
     final where = (
       guild: _guilds[guildId] ?? '',
       channel: _channels[channelId] ?? '',
       user: author['username'] as String? ?? '',
     );
+    void note(String kind, String detail) => _note(DiscordLogEntry(kind, detail,
+        guild: where.guild, channel: where.channel, user: where.user));
     void fail(String what, DiscordRestResult r) =>
-        _note(DiscordLogEntry('error', '$what: ${r.describe()}',
-            guild: where.guild, channel: where.channel, user: where.user));
+        note('error', '$what: ${r.describe()}');
+
+    final active = automodOn ? presets : const <DiscordAutomodPreset>[];
+    var action = decide(active);
+    if (action case DiscordPresetRemove(:final preset, :final word)
+        when preset.model.isNotEmpty) {
+      final targeted = await _swearsAtSomeone(
+          preset.model,
+          d,
+          token,
+          (why) =>
+              note('error', 'Could not check a message, so it stays: $why'));
+      if (targeted != true) {
+        if (targeted == false) note('automod_kept', word);
+        action = decide([
+          for (final p in active)
+            if (p.kind != preset.kind) p
+        ]);
+      }
+    }
+    if (action is! DiscordRemove &&
+        action is! DiscordPresetRemove &&
+        action is! DiscordSpamRemove) {
+      await _onThreadMessage(d);
+    }
+    if (action == null) return;
+
+    Future<void> removeForWord(
+        String word, String warn, int timeoutMinutes) async {
+      final removed = await rest(
+          token, 'DELETE', '/channels/$channelId/messages/$messageId',
+          reason: 'luma automod');
+      if (!removed.ok) return fail('Could not remove a message', removed);
+      note('automod', word);
+      if (warn.isNotEmpty) {
+        final warned =
+            await rest(token, 'POST', '/channels/$channelId/messages', body: {
+          'content': '<@$userId> $warn',
+          'allowed_mentions': {
+            'parse': <String>[],
+            'users': [userId],
+          },
+        });
+        if (!warned.ok) fail('Could not post the warning', warned);
+      }
+      if (timeoutMinutes > 0) {
+        final until = now.toUtc().add(Duration(minutes: timeoutMinutes));
+        final timedOut = await rest(
+            token, 'PATCH', '/guilds/$guildId/members/$userId',
+            body: {'communication_disabled_until': until.toIso8601String()},
+            reason: 'luma automod');
+        if (!timedOut.ok) fail('Could not time out the author', timedOut);
+      }
+    }
 
     switch (action) {
       case DiscordRemove(:final rule, :final word):
-        final removed = await rest(
-            token, 'DELETE', '/channels/$channelId/messages/$messageId',
-            reason: 'luma automod');
-        if (!removed.ok) return fail('Could not remove a message', removed);
-        _note(DiscordLogEntry('automod', word,
-            guild: where.guild, channel: where.channel, user: where.user));
-        if (rule.warn.isNotEmpty) {
-          final warned =
-              await rest(token, 'POST', '/channels/$channelId/messages', body: {
-            'content': '<@$userId> ${rule.warn}',
-            'allowed_mentions': {
-              'parse': <String>[],
-              'users': [userId],
-            },
-          });
-          if (!warned.ok) fail('Could not post the warning', warned);
-        }
-        if (rule.timeoutMinutes > 0) {
-          final until = now.toUtc().add(Duration(minutes: rule.timeoutMinutes));
-          final timedOut = await rest(
-              token, 'PATCH', '/guilds/$guildId/members/$userId',
-              body: {'communication_disabled_until': until.toIso8601String()},
-              reason: 'luma automod');
-          if (!timedOut.ok) fail('Could not time out the author', timedOut);
-        }
+        await removeForWord(word, rule.warn, rule.timeoutMinutes);
+      case DiscordPresetRemove(:final preset, :final word):
+        await removeForWord(word, preset.warn, preset.timeoutMinutes);
       case DiscordSpamRemove(:final rule, :final reason):
         final removed = await rest(
             token, 'DELETE', '/channels/$channelId/messages/$messageId',

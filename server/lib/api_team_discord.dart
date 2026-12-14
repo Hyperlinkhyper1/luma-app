@@ -11,11 +11,27 @@ extension TeamDiscordApi on Api {
   Response? _teamDiscordTokenOnly(StoredUser user) => _teamRequire(
       user, 'botToken', 'You may not link or unlink the Discord bot.');
 
+  /// Picking the decision model spends the server's OpenRouter credit, so
+  /// it is for leads alone: `botSettings` is not enough.
+  bool _teamDiscordIsLead(StoredUser user) =>
+      teamBoard.roleOf(user.id) == 'lead';
+
+  /// The decision models a lead can put behind the swear filter.
+  Future<Response> _teamDiscordModels(Request request, StoredUser user) async {
+    if (!_teamDiscordIsLead(user)) {
+      return errorResponse(
+          403, 'forbidden', 'Only a team lead picks the decision model.');
+    }
+    return jsonResponse(200, {'models': await _deciderModelList()});
+  }
+
   Map<String, dynamic> _teamDiscordJson(StoredUser user) {
     final bot = teamDiscord;
     return {
       'canManage': teamBoard.can(user.id, 'botSettings'),
       'canLink': teamBoard.can(user.id, 'botToken'),
+      'canPickModel': _teamDiscordIsLead(user),
+      'modelReady': bot.judge != null,
       'linked': bot.linked,
       'enabled': bot.enabled,
       'automodOn': bot.automodOn,
@@ -38,6 +54,7 @@ extension TeamDiscordApi on Api {
         for (final g in bot.guilds.entries) {'id': g.key, 'name': g.value}
       ],
       'automod': [for (final r in bot.automod) r.toJson()],
+      'presets': [for (final p in bot.presets) p.toJson()],
       'replies': [for (final r in bot.replies) r.toJson()],
       'trackers': [for (final t in bot.trackers) t.toJson()],
       'spam': [for (final r in bot.spam) r.toJson()],
@@ -69,8 +86,9 @@ extension TeamDiscordApi on Api {
 
   /// Saves `enabled`, a plugin's on switch (`automodOn`, `repliesOn`,
   /// `forumsOn`, `spamOn`, `announceOn`, `scheduleOn`) and/or its rules
-  /// (`automod`, `replies`, `trackers`, `spam`, `announcers`, `schedules`).
-  /// A list replaces the whole list, and one bad rule refuses the lot.
+  /// (`automod`, `presets`, `replies`, `trackers`, `spam`, `announcers`,
+  /// `schedules`). A list replaces the whole list, and one bad rule refuses
+  /// the lot; a preset left out stays as it is.
   Future<Response> _teamDiscordUpdate(Request request, StoredUser user) async {
     final refused = _teamDiscordSettingsOnly(user);
     if (refused != null) return refused;
@@ -115,6 +133,24 @@ extension TeamDiscordApi on Api {
     if (body.containsKey('automod') && automod == null) {
       return errorResponse(400, 'bad_rule',
           'Each automod rule needs 1–$kDiscordMaxWordsPerRule words.');
+    }
+    final currentModel =
+        teamDiscord.presets.firstWhere((p) => p.kind == 'swears').model;
+    final presets = body.containsKey('presets')
+        ? rules(
+            'presets',
+            (r) => DiscordAutomodPreset.fromJson(r, currentModel: currentModel),
+            max: kDiscordPresetKinds.length)
+        : null;
+    if (body.containsKey('presets') && presets == null) {
+      return errorResponse(400, 'bad_rule',
+          'Each preset needs a known filter, warning, timeout and model.');
+    }
+    if (!_teamDiscordIsLead(user) &&
+        (presets ?? const [])
+            .any((p) => p.kind == 'swears' && p.model != currentModel)) {
+      return errorResponse(
+          403, 'forbidden', 'Only a team lead picks the decision model.');
     }
     final replies = body.containsKey('replies')
         ? rules('replies', DiscordReplyRule.fromJson)
@@ -175,6 +211,7 @@ extension TeamDiscordApi on Api {
         announceOn: announceOn as bool?,
         scheduleOn: scheduleOn as bool?,
         automod: automod,
+        presets: presets,
         replies: replies,
         trackers: trackers,
         spam: spam,

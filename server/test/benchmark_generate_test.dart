@@ -183,6 +183,10 @@ void main() {
       expect(k('command-a-03-2025'), k('Command A'));
       expect(k('gpt-oss:120b-cloud'), k('gpt-oss-120b'));
       expect(k('Llama 3.3 70B Instruct (free)'), k('Llama 3.3 70B'));
+      expect(k('GLM 5.3 (free) (High)'), k('Z.ai: GLM 5.3 (High)'));
+      expect(k('Opus 5.5 (Xhigh)'), k('Anthropic: Claude Opus 5.5 (Xhigh)'));
+      expect(k('GLM 5.3 Flash (TEE)'), k('GLM 5.3 Flash'));
+      expect(k('flint-v1.1:free (Low)'), k('Flint 1.1 (Low)'));
       expect(k('GLM 4.5 (High)'), isNot(k('GLM 4.5 (Low)')));
       expect(k('GLM 4.5 Air'), isNot(k('GLM 4.5')));
       expect(k('gemma-3-4b'), isNot(k('Gemma 3.4B')));

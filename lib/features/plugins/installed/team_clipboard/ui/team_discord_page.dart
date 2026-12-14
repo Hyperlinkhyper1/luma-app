@@ -15,6 +15,7 @@ import '../team_discord_models.dart';
 import 'team_clipboard_style.dart';
 
 part 'team_discord_page_editors.dart';
+part 'team_discord_presets.dart';
 
 /// The Team Clipboard's Discord tab: link the team's bot, then manage its
 /// automod, spam filter, auto replies, tracked forums, board updates and
@@ -98,6 +99,13 @@ class _TeamDiscordPageState extends State<TeamDiscordPage> {
 
   Future<void> _saveAutomod(List<TeamAutomodRule> rules) =>
       _apply((api) => api.saveDiscord(automod: rules));
+
+  Future<void> _savePreset(TeamAutomodPreset preset) => _apply(
+    (api) => api.saveDiscord(
+      preset: preset,
+      withModel: _state?.canPickModel ?? false,
+    ),
+  );
 
   Future<void> _saveReplies(List<TeamReplyRule> rules) =>
       _apply((api) => api.saveDiscord(replies: rules));
@@ -281,6 +289,16 @@ class _TeamDiscordPageState extends State<TeamDiscordPage> {
               onToggle: (on) => _setPlugin(_Section.automod, on),
             ),
             const SizedBox(height: 20),
+            if (state.presets.isNotEmpty) ...[
+              _PresetsCard(
+                state: state,
+                busy: _busy,
+                onSave: _savePreset,
+                loadModels: () =>
+                    widget.controller.discord((api) => api.discordModels()),
+              ),
+              const SizedBox(height: 16),
+            ],
             _RulesCard(
               key: const ValueKey('team-discord-automod'),
               icon: Icons.rule_rounded,
@@ -646,7 +664,8 @@ bool _pluginOn(TeamDiscordState state, _Section s) => switch (s) {
 };
 
 int _ruleCount(TeamDiscordState state, _Section s) => switch (s) {
-  _Section.automod => state.automod.length,
+  _Section.automod =>
+    state.automod.length + state.presets.where((p) => p.enabled).length,
   _Section.spam => state.spam.length,
   _Section.replies => state.replies.length,
   _Section.forums => state.trackers.length,
@@ -1892,6 +1911,7 @@ class _ActivityCard extends StatelessWidget {
                     Icon(
                       switch (e.kind) {
                         'automod' => Icons.shield_outlined,
+                        'automod_kept' => Icons.check_circle_outline_rounded,
                         'spam' => Icons.block_rounded,
                         'reply' => Icons.quickreply_outlined,
                         'forum' => Icons.forum_outlined,
@@ -1919,6 +1939,10 @@ class _ActivityCard extends StatelessWidget {
                         [
                           switch (e.kind) {
                             'automod' => t.teamDiscordLogAutomod(
+                              e.user,
+                              e.detail,
+                            ),
+                            'automod_kept' => t.teamDiscordLogAutomodKept(
                               e.user,
                               e.detail,
                             ),
@@ -2453,7 +2477,6 @@ class _AutomodEditorState extends State<_AutomodEditor> {
   @override
   Widget build(BuildContext context) {
     final t = L.of(context);
-    final choices = {..._timeoutChoices, _timeout}.toList()..sort();
     return _EditorShell(
       title: widget.existing == null
           ? t.teamDiscordNewAutomod
@@ -2494,22 +2517,9 @@ class _AutomodEditorState extends State<_AutomodEditor> {
           ),
         ),
         const SizedBox(height: 8),
-        DropdownButtonFormField<int>(
-          initialValue: _timeout,
-          decoration: InputDecoration(
-            isDense: true,
-            labelText: t.teamDiscordTimeoutLabel,
-          ),
-          items: [
-            for (final m in choices)
-              DropdownMenuItem(
-                value: m,
-                child: Text(
-                  m == 0 ? t.teamDiscordTimeoutNone : _durationLabel(t, m),
-                ),
-              ),
-          ],
-          onChanged: (m) => setState(() => _timeout = m ?? 0),
+        _TimeoutField(
+          value: _timeout,
+          onChanged: (m) => setState(() => _timeout = m),
         ),
       ],
     );

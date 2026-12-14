@@ -8,6 +8,7 @@ import 'package:luma_sync_server/ai_model_catalog.dart';
 import 'package:luma_sync_server/ai_usage_store.dart';
 import 'package:luma_sync_server/api.dart';
 import 'package:luma_sync_server/chat_store.dart';
+import 'package:luma_sync_server/decider_test.dart';
 import 'package:luma_sync_server/family_store.dart';
 import 'package:luma_sync_server/mail.dart';
 import 'package:luma_sync_server/recipe_store.dart';
@@ -97,6 +98,118 @@ void main() {
             'match': 'regex',
           }),
           isNull);
+    });
+  });
+
+  group('presets', () {
+    const slurs = DiscordAutomodPreset(kind: 'slurs', enabled: true);
+    const swears = DiscordAutomodPreset(kind: 'swears', enabled: true);
+
+    test('see through the usual disguises', () {
+      for (final text in [
+        'fuck',
+        'FUUUUCK',
+        'f*ck this',
+        'f.u.c.k',
+        's h 1 t happens',
+        'what a \$hit mod',
+        'sh!t!',
+        '**shit**',
+        '||shit||',
+        'shit_',
+        'fück',
+        'f\u200Buck',
+        '@sshole',
+        'motherfucker',
+        'klootzak',
+        'KUT!',
+        'godverdomme zeg',
+        'Scheiße',
+        '你他妈的',
+      ]) {
+        expect(swears.match(text), isNotNull, reason: text);
+      }
+      for (final text in [
+        'n1gg3r',
+        'n i g g e r',
+        'niggggas',
+        'n*gger',
+        'kankerneger',
+        'kut-marokkaan',
+        'spleetogen',
+      ]) {
+        expect(slurs.match(text), isNotNull, reason: text);
+        expect(decideDiscordAction(text, automod: [], replies: [],
+                presets: [slurs, swears]),
+            isA<DiscordPresetRemove>()
+                .having((a) => a.preset.kind, 'kind', 'slurs'),
+            reason: text);
+      }
+    });
+
+    test('leave innocent messages alone', () {
+      for (final text in [
+        'first class assets pass the assembly',
+        'shiitake soup and a shuttlecock cocktail',
+        'the color is #a55 or #a55a55',
+        'Scunthorpe, Niger and Nigeria',
+        'he sniggered at my maine coon',
+        'a chink in the armor, spic and span',
+        'spice up the raccoon in Japan and Pakistan',
+        'a lull in the sleet',
+        'Schwarzenegger',
+        'hoera, het werkt! lekker kutsen',
+        'fire retardant block',
+        'is 1.20.4 ok? 5 5 5',
+        '<:shit:123456> <@55> https://example.com/shit',
+        'K, I a m done',
+        'Dickens wrote that',
+        'vul de formule in als je zin hebt',
+      ]) {
+        expect(swears.match(text), isNull, reason: text);
+        expect(slurs.match(text), isNull, reason: text);
+      }
+    });
+
+    test('stay quick on hostile text', () {
+      final watch = Stopwatch()..start();
+      for (final bit in ['a', 's', 'n i ', 'nig', '*', 'a*', '\$', 'fu']) {
+        swears.match(bit * (4000 ~/ bit.length));
+        slurs.match(bit * (4000 ~/ bit.length));
+      }
+      expect(watch.elapsedMilliseconds, lessThan(2000));
+    });
+
+    test('are checked, and only swears takes a model', () {
+      expect(DiscordAutomodPreset.fromJson({'kind': 'nope'}), isNull);
+      expect(
+          DiscordAutomodPreset.fromJson({'kind': 'swears', 'model': 'x y'}),
+          isNull);
+      expect(
+          DiscordAutomodPreset.fromJson({'kind': 'swears'},
+                  currentModel: 'perplexity/decider')!
+              .model,
+          'perplexity/decider');
+      expect(
+          DiscordAutomodPreset.fromJson(
+              {'kind': 'slurs', 'model': 'perplexity/decider'})!.model,
+          '');
+    });
+
+    test('the model gets the context and its answer is read', () {
+      final request = discordTargetedRequest('perplexity/decider',
+          message: const DiscordContextMessage('sam', 'fuck you'),
+          repliesTo: const DiscordContextMessage('kim', 'my build broke'),
+          earlier: const [DiscordContextMessage('kim', 'hello')]);
+      final state = request['state'] as String;
+      expect(state.indexOf('hello'), lessThan(state.indexOf('my build broke')));
+      expect(state.indexOf('my build broke'),
+          lessThan(state.indexOf('fuck you')));
+      expect((request['questions'] as Map)['targeted']['type'], 'noul');
+      expect(discordTargetedAnswer({'targeted': {'noul': 0.8}}), isTrue);
+      expect(discordTargetedAnswer({'targeted': {'noul': 0.2}}), isFalse);
+      expect(discordTargetedAnswer({}), isNull);
+      expect(discordTargetedAnswer(null), isNull);
     });
   });
 
@@ -571,6 +684,146 @@ void main() {
       expect(reopened.automod.single.warn, 'Keep it friendly.');
       expect(reopened.replies.single.reply, 'Grab it from #downloads.');
       expect(reopened.replies.single.match, 'contains');
+    });
+
+    test('only a lead picks the model behind the swear filter', () async {
+      final lead = await register('lead@example.com', role: 'lead');
+      final helper = await register('helper@example.com', role: 'member');
+      final settings =
+          await call('GET', '/api/v1/team-board/settings', token: lead);
+      final helperId = (settings['members'] as List).firstWhere(
+          (m) => (m as Map)['role'] == 'member')['id'];
+      final granted = await call('PUT', '/api/v1/team-board/settings',
+          token: lead,
+          json: {
+            'members': [
+              {
+                'id': helperId,
+                'permissions': ['botSettings'],
+                'tags': <String>[],
+              }
+            ],
+          });
+      expect(granted['httpStatus'], 200, reason: '$granted');
+
+      Future<Map<String, dynamic>> put(String token, Map preset) =>
+          call('PUT', '/api/v1/team-board/discord', token: token, json: {
+            'presets': [preset],
+          });
+      Map swears(Map<String, dynamic> r) => (r['presets'] as List)
+          .firstWhere((p) => (p as Map)['kind'] == 'swears') as Map;
+
+      final set = await put(lead,
+          {'kind': 'swears', 'enabled': true, 'model': 'perplexity/decider'});
+      expect(set['canPickModel'], isTrue);
+      expect(swears(set)['model'], 'perplexity/decider');
+
+      final refused = await put(
+          helper, {'kind': 'swears', 'enabled': true, 'model': ''});
+      expect(refused['httpStatus'], 403);
+      final kept = await put(
+          helper, {'kind': 'swears', 'enabled': false, 'warn': 'Easy.'});
+      expect(kept['httpStatus'], 200);
+      expect(kept['canPickModel'], isFalse);
+      expect(swears(kept)['model'], 'perplexity/decider');
+      expect(swears(kept)['warn'], 'Easy.');
+
+      await put(helper, {'kind': 'slurs', 'enabled': true});
+      final reopened = TeamDiscordBot(dir.path);
+      expect(reopened.presets.first.enabled, isTrue);
+      expect(reopened.presets.last.model, 'perplexity/decider');
+
+      expect(
+          (await call('GET', '/api/v1/team-board/discord/models',
+              token: helper))['httpStatus'],
+          403);
+    });
+
+    test('the model decides whether swearing goes', () async {
+      final lead = await register('lead@example.com', role: 'lead');
+      final calls = <String>[];
+      final asked = <Map<String, dynamic>>[];
+      var reply = const DeciderReply(answers: {
+        'targeted': {'noul': 0.9}
+      });
+      final bot = api.teamDiscord
+        ..rest = (token, method, path, {body, reason}) async {
+          calls.add('$method $path');
+          return DiscordRestResult(200, [
+            if (method == 'GET')
+              for (final (who, text) in [('kim', 'second'), ('sam', 'first')])
+                {
+                  'content': text,
+                  'author': {'id': '1', 'username': who},
+                },
+          ]);
+        }
+        ..judge = (body) async {
+          asked.add(body);
+          return reply;
+        };
+      await call('PUT', '/api/v1/team-board/discord/token',
+          token: lead, json: {'token': _token});
+      await call('PUT', '/api/v1/team-board/discord', token: lead, json: {
+        'automodOn': true,
+        'repliesOn': true,
+        'replies': [
+          {'triggers': ['modpack'], 'reply': 'See #downloads.'}
+        ],
+        'presets': [
+          {'kind': 'slurs', 'enabled': true},
+          {'kind': 'swears', 'enabled': true, 'model': 'perplexity/decider'},
+        ],
+      });
+      Future<void> say(String text) {
+        calls.clear();
+        return bot.handleGatewayEvent('MESSAGE_CREATE', {
+          'id': '900',
+          'guild_id': '1',
+          'channel_id': '5',
+          'content': text,
+          'author': {'id': '42', 'username': 'steve'},
+          'mentions': [
+            {'id': '43', 'username': 'alex'}
+          ],
+          'referenced_message': {
+            'content': 'try it again',
+            'author': {'id': '43', 'username': 'alex'},
+          },
+        });
+      }
+
+      await say('fuck you <@43>');
+      expect(calls, contains('DELETE /channels/5/messages/900'));
+      final state = asked.single['state'] as String;
+      expect(state, contains('fuck you @alex'));
+      expect(state, contains('try it again'));
+      expect(state.indexOf('first'), lessThan(state.indexOf('second')));
+
+      reply = const DeciderReply(answers: {
+        'targeted': {'noul': 0.1}
+      });
+      await say('where is the fucking modpack');
+      expect(calls.where((c) => c.startsWith('DELETE')), isEmpty);
+      expect(calls, contains('POST /channels/5/messages'),
+          reason: 'a message that stays still gets its auto reply');
+      expect(bot.log.any((e) => e.kind == 'automod_kept'), isTrue);
+
+      reply = const DeciderReply(error: 'HTTP 500');
+      await say('fuck');
+      expect(calls.where((c) => c.startsWith('DELETE')), isEmpty);
+      expect(bot.log.first.detail, contains('HTTP 500'));
+
+      asked.clear();
+      await say('n1gger');
+      expect(calls, contains('DELETE /channels/5/messages/900'));
+      expect(asked, isEmpty, reason: 'slurs go without asking');
+
+      asked.clear();
+      for (var i = 0; i < 40; i++) {
+        await say('fuck');
+      }
+      expect(asked.length, lessThan(kDiscordMaxJudgementsPerMinute));
     });
 
     test('/mentiontask answers with the numbered entry', () async {

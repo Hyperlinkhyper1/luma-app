@@ -862,6 +862,43 @@
   },
   "teamDiscordUsageWaiting": "The first reading arrives a few seconds after the server starts.",
   "teamDiscordUsageUnavailable": "This server doesn't measure the bot's usage yet. Update the luma server to see it.",
+  "teamDiscordPresets": "Presets",
+  "teamDiscordPresetSlurs": "Racial slurs",
+  "teamDiscordPresetSlursHint": "Removes racial slurs, disguised spellings too.",
+  "teamDiscordPresetSwears": "Swear words",
+  "teamDiscordPresetSwearsHint": "Removes every message with a swear word.",
+  "teamDiscordPresetSwearsModelHint": "Removes swearing aimed at someone, judged by {model}.",
+  "@teamDiscordPresetSwearsModelHint": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "teamDiscordModelLabel": "Decision model",
+  "teamDiscordModelNone": "None, remove all swearing",
+  "teamDiscordModelHint": "Swearing only goes when the model says it is aimed at a person. It reads the message, the one it replies to and the 8 before it, through OpenRouter on the server’s key. If it can’t answer, the message stays.",
+  "teamDiscordModelLeadOnly": "Only a team lead can change the model.",
+  "teamDiscordModelNoKey": "The server has no OpenRouter key, so nothing is removed until it gets one.",
+  "teamDiscordModelPrice": "{price} per 1M tokens",
+  "@teamDiscordModelPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "teamDiscordLogAutomodKept": "Left “{word}” from {user} alone, not aimed at anyone",
+  "@teamDiscordLogAutomodKept": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      },
+      "user": {
+        "type": "String"
+      }
+    }
+  },
   "teamDiscordLogAutomod": "Removed a message from {user} for “{word}”",
   "@teamDiscordLogAutomod": {
     "placeholders": {

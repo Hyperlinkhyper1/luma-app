@@ -68,6 +68,7 @@ Future<void> main() async {
       cs2OfflineStore: cs2OfflineStore);
 
   api.startAiPriceWatch();
+  api.freeModels.start();
   await api.startAssistantRoutines();
   api.teamDiscord.start();
   api.teamLibrary.start();

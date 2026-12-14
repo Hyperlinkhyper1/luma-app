@@ -1504,6 +1504,56 @@ class LFr extends L {
       'Ce serveur ne mesure pas encore l\'utilisation du bot. Mettez à jour le serveur luma pour la voir.';
 
   @override
+  String get teamDiscordPresets => 'Préréglages';
+
+  @override
+  String get teamDiscordPresetSlurs => 'Insultes racistes';
+
+  @override
+  String get teamDiscordPresetSlursHint =>
+      'Supprime les insultes racistes, même déguisées.';
+
+  @override
+  String get teamDiscordPresetSwears => 'Gros mots';
+
+  @override
+  String get teamDiscordPresetSwearsHint =>
+      'Supprime chaque message contenant un gros mot.';
+
+  @override
+  String teamDiscordPresetSwearsModelHint(String model) {
+    return 'Supprime les gros mots visant quelqu’un, selon $model.';
+  }
+
+  @override
+  String get teamDiscordModelLabel => 'Modèle de décision';
+
+  @override
+  String get teamDiscordModelNone => 'Aucun, supprimer tous les gros mots';
+
+  @override
+  String get teamDiscordModelHint =>
+      'Un message n’est supprimé que si le modèle juge qu’il vise une personne. Il lit le message, celui auquel il répond et les 8 précédents, via OpenRouter avec la clé du serveur. S’il ne peut pas répondre, le message reste.';
+
+  @override
+  String get teamDiscordModelLeadOnly =>
+      'Seul un responsable d’équipe peut changer le modèle.';
+
+  @override
+  String get teamDiscordModelNoKey =>
+      'Le serveur n’a pas de clé OpenRouter : rien n’est supprimé tant qu’il n’en a pas.';
+
+  @override
+  String teamDiscordModelPrice(String price) {
+    return '$price par million de jetons';
+  }
+
+  @override
+  String teamDiscordLogAutomodKept(String word, String user) {
+    return '« $word » de $user laissé, ne vise personne';
+  }
+
+  @override
   String teamDiscordLogAutomod(String user, String word) {
     return 'Message de $user supprimé pour « $word »';
   }

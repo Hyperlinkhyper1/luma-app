@@ -436,20 +436,19 @@ List<String> _benchmarkUpstreamModelUrls(
     };
 
 /// The chat models [upstream]'s key can use, for the Add benchmark dialog,
-/// with its [kBenchmarkUpstreamSeedModels] always among them. Empty without
-/// a key; a failed fetch keeps the last good list.
+/// plus the ones [benchmarkModelsWithSeeds] adds. Empty without a key;
+/// a failed fetch keeps the last good list.
 Future<List<String>> benchmarkUpstreamModels(
-    ServerConfig config, AiUpstream upstream) async {
+    ServerConfig config, AiUpstream upstream,
+    {FreeModelOffer? offer}) async {
   final key = config.aiUpstreamKey(upstream);
   if (key == null || key.isEmpty) return const [];
   if (upstream == AiUpstream.agent) {
     // Read from the runner's heartbeat: each harness lists its own models.
     return agentModelIds(await AgentJobFolder(config.agentJobsDir!).status());
   }
-  final seeds = kBenchmarkUpstreamSeedModels[upstream] ?? const <String>[];
   final listed = await _fetchBenchmarkUpstreamModels(config, upstream, key);
-  if (seeds.isEmpty) return listed;
-  return ({...seeds, ...listed}.toList())..sort();
+  return benchmarkModelsWithSeeds(upstream, listed, offer: offer);
 }
 
 Future<List<String>> _fetchBenchmarkUpstreamModels(
@@ -2815,6 +2814,8 @@ const _bgCss = r'''
 .bg-paid{cursor:pointer;user-select:none}
 .bg-paid input{accent-color:#8a7ee0;width:15px;height:15px;margin:0}
 .bg-tag.bg-free{background:#173826;color:#8fe0b0;border-color:#24543a}
+.bg-tag.bg-done{background:#7ee08a;color:#0f1f14;border-color:#7ee08a}
+.bg-model-stats .bg-tested,.bg-model-stats .bg-tested b{color:#7ee08a}
 .bg-tag.bg-undeployed{background:#2a2418;color:#e2c48a;border-color:#4a3d22}
 .bg-model-note{margin-top:8px;padding:8px 11px;border-radius:9px;background:#221d14;border:1px solid #4a3d22;color:#e2c48a;font-size:12.5px;line-height:1.45}
 .bg-tag{flex:none;font-size:10.5px;font-weight:650;letter-spacing:.02em;padding:1px 7px;border-radius:99px;background:#241d3d;color:#b9b0f5;border:1px solid #352c55}
@@ -2976,7 +2977,7 @@ const _bgScript = r'''
   let multi = false;
   const pickedKinds = new Set(), pickedEfforts = new Set();
   const runModeBox = $('bgRunMode'), effortsBox = $('bgEfforts');
-  let lastJobs = [];
+  let lastJobs = [], testedSeen = '';
   // Cards dismissed here stay hidden while the server catches up; busy
   // holds runs with a Stop or Check again in flight, so their button stays
   // disabled across re-renders. A poll that lands while a button is held
@@ -3303,7 +3304,8 @@ const _bgScript = r'''
   // model already run on another key (GLM 4.5 on OpenRouter, glm-4.5 on
   // Z.ai) counts as tested. Keep the two in step.
   const MODEL_KEY_NOISE = new Set(['instruct', 'it', 'hf', 'fp8', 'fp16', 'bf16', 'int4', 'int8', 'awq',
-    'gguf', 'fast', 'lora', 'versatile', 'cloud', 'free', 'batch', 'latest']);
+    'gguf', 'fast', 'lora', 'versatile', 'cloud', 'free', 'batch', 'latest',
+    'tee', 'claude']);
   const MODEL_KEY_HARNESS = /\((?:opencode|kilo|cline|gemini cli|qwen code|kimi cli|freebuff|mistral vibe)\)/g;
   function modelKey(name) {
     let s = String(name || '').toLowerCase().trim();
@@ -3315,7 +3317,8 @@ const _bgScript = r'''
     if (!/\s/.test(s)) s = s.slice(s.lastIndexOf('/') + 1);
     s = s.replace(/(?<![\d.])(?:20\d\d-?[01]\d-?[0-3]\d|[01]\d-20\d\d)(?![\d.])/g, ' ')
       .replace(/(?<![\d.])(\d{1,2})-(\d)(?![\w.])/g, '$1.$2');
-    return s.split(/[^\p{L}\p{N}.]+/u).filter((w) => w && !MODEL_KEY_NOISE.has(w)).join(' ');
+    return s.split(/[^\p{L}\p{N}.]+/u).filter((w) => w && !MODEL_KEY_NOISE.has(w))
+      .map((w) => w.replace(/^v(?=\d)/, '')).join(' ');
   }
   function testedKey(k, name) { return k + '|' + modelKey(name); }
   function testedKeys() {
@@ -3330,6 +3333,39 @@ const _bgScript = r'''
     return (ENTRY_EFFORT[eff] ? n + ' (' + ENTRY_EFFORT[eff] + ')' : n).slice(0, 80).trim();
   }
   function isTested(keys, k, eff) { return keys.has(testedKey(k, entryNameAt(eff))); }
+  // What each model card says about the roster: which tests the model has a
+  // run for, whatever key or free route it ran on, and how many of the runs
+  // picked right now are among them. Built once per list render.
+  function testedIndex() {
+    const byModel = new Map(), runnable = new Set(state.tests.filter((t) => !t.manual).map((t) => t.kind));
+    testedKeys().forEach((k) => {
+      const at = k.indexOf('|'), kindOf = k.slice(0, at), name = k.slice(at + 1);
+      if (!runnable.has(kindOf)) return;
+      if (!byModel.has(name)) byModel.set(name, new Set());
+      byModel.get(name).add(kindOf);
+    });
+    return { byModel, total: runnable.size, models: new Set(allModels.map((m) => modelKey(cardName(m)))) };
+  }
+  function cardTested(index, m) {
+    const base = modelKey(cardName(m));
+    if (!base) return null;
+    const at = (eff) => index.byModel.get(eff && eff !== 'none' ? base + ' ' + eff : base);
+    const any = new Set(), levels = [];
+    ['', ...Object.keys(ENTRY_EFFORT), 'ultracode'].forEach((eff) => {
+      // "Qwen 3.7 Max" is a model of its own, not Qwen 3.7 at Max.
+      if (eff && index.models.has(base + ' ' + eff)) return;
+      const has = at(eff);
+      if (!has) return;
+      has.forEach((k) => any.add(k));
+      levels.push((ENTRY_EFFORT[eff] || (eff ? 'Ultracode' : 'Default')) + ': ' + has.size);
+    });
+    const t = currentTest();
+    const kinds = multi ? multiTests().map((x) => x.kind) : t && !t.manual ? [kind] : [];
+    const effs = multi ? effortsInOrder() : [effort.value];
+    let done = 0;
+    effs.forEach((eff) => kinds.forEach((k) => { if (at(eff)?.has(k)) done++; }));
+    return { count: any.size, total: index.total, levels: levels.join(', '), done, picked: effs.length * kinds.length };
+  }
   // Every test × reasoning level pairing Start would queue, less the ones
   // already tested while "Skip tests this model already has" is on.
   function multiPairs() {
@@ -3343,12 +3379,14 @@ const _bgScript = r'''
   function multiCount() { return multiPairs().length; }
   // Says on each test card how much of the picked levels it already has.
   function markTested() {
-    if (!multi || !state) return;
-    const keys = testedKeys(), effs = effortsInOrder();
-    testsBox.querySelectorAll('[role=checkbox]').forEach((b) => {
+    if (!state) return;
+    const keys = testedKeys(), effs = multi ? effortsInOrder() : [effort.value];
+    // A single run's name already ends in its level.
+    const has = (k, eff) => multi ? isTested(keys, k, eff) : keys.has(testedKey(k, nameBox.value));
+    testsBox.querySelectorAll('[data-value]').forEach((b) => {
       const t = state.tests.find((x) => x.kind === b.dataset.value);
       if (!t || t.manual) return;
-      const done = effs.filter((eff) => isTested(keys, t.kind, eff)).length;
+      const done = effs.filter((eff) => has(t.kind, eff)).length;
       b.classList.toggle('is-tested', done > 0 && done === effs.length);
       b.querySelector('.bg-opt-sub').textContent = !done ? kfmt(t.prompt.length) + ' character prompt'
         : done === effs.length ? 'Already tested' + (effs.length > 1 ? ' at every picked level' : '')
@@ -3719,8 +3757,12 @@ const _bgScript = r'''
         : 'No models listed for this key. Refresh model data on the Maintenance tab, or type an ID below.') + '</div>';
       return;
     }
+    const index = state ? testedIndex() : null;
     modelsBox.innerHTML = list.slice(0, 240).map((m) => {
       const stats = [];
+      const has = index && cardTested(index, m);
+      if (has && has.count) stats.push('<span class="bg-tested" title="' + esc('Tests this model has a run for, by reasoning level. ' + has.levels)
+        + '">Tested <b>' + has.count + '/' + has.total + '</b></span>');
       if (m.freebuffPrice != null) stats.push(m.freebuffPrice === 0
         ? '<span>Unmetered</span>'
         : '<span><b>' + esc(allowanceHours(m.freebuffPrice)) + ' h</b> per 1-hour session</span>');
@@ -3745,6 +3787,8 @@ const _bgScript = r'''
         + (batch ? ' title="Batch variant: half price, runs asynchronously and can take up to 24 hours."' : '')
         + (m.deployed === false ? ' title="Offered by the Azure resource but not deployed yet."' : '') + '>'
         + '<span class="bg-opt-title">' + esc(title) + (batch ? '<span class="bg-tag">Batch</span>' : '')
+        + (has && has.done ? '<span class="bg-tag bg-done" title="Of the tests and reasoning levels picked now">'
+          + (has.done === has.picked ? 'Done' : has.done + '/' + has.picked + ' done') + '</span>' : '')
         + (m.free === true ? '<span class="bg-tag bg-free">Free</span>' : '')
         + (m.upstream === AGENT ? '<span class="bg-tag">Agent</span>' : '')
         + (m.experimental ? '<span class="bg-tag">Experimental</span>' : '')
@@ -3805,22 +3849,26 @@ const _bgScript = r'''
   // An agent run is named after the model and the harness that drove it:
   // "big-pickle (OpenCode)", plus a single run's reasoning level. The
   // roster's Agent tag says the rest.
-  function agentEntryName() {
-    const id = modelId.value.trim(), at = id.indexOf(':');
+  function agentRunName(id) {
+    const at = id.indexOf(':');
     const h = (state && state.agentRunner && state.agentRunner.harnesses || []).find((x) => x.id === (at < 0 ? id : id.slice(0, at)));
     if (!h) return '';
     const m = at < 0 ? h.defaultModel : id.slice(at + 1);
     const name = m ? h.freebuff?.models?.[m]?.name || m.split('/').pop() : 'Default';
-    const e = !multi && ENTRY_EFFORT[effort.value];
-    return (name + ' (' + h.name + ')' + (e ? ' (' + e + ')' : '')).slice(0, 80);
+    return name + ' (' + h.name + ')';
   }
-  function entryName() {
-    if (key === AGENT && !baseName) return agentEntryName();
-    let base = baseName || (model && model.name ? model.name : modelId.value.trim().split('/').pop());
-    if (!base) return '';
+  function plainName(base) {
     const colon = base.indexOf(': ');
     if (colon > 0 && colon < 30) base = base.slice(colon + 2).trim();
-    base = base.replace(/\s*\(batch\)$/i, '').replace(/:batch$/, '');
+    return base.replace(/\s*\(batch\)$/i, '').replace(/:batch$/, '');
+  }
+  // The name a run of [m] is entered under, before its reasoning level.
+  function cardName(m) { return m.upstream === AGENT ? agentRunName(m.id) : plainName(m.name || m.id.split('/').pop()); }
+  function entryName() {
+    const id = modelId.value.trim();
+    const base = baseName ? plainName(baseName) : key === AGENT ? agentRunName(id)
+      : plainName(model && model.name ? model.name : id.split('/').pop());
+    if (!base) return '';
     // A multi-test's runs each add their own effort to this base name.
     const e = !multi && ENTRY_EFFORT[effort.value];
     return (e ? base + ' (' + e + ')' : base).slice(0, 80);
@@ -3922,7 +3970,6 @@ const _bgScript = r'''
       $('bgPreviewVendor').textContent = [names.length ? 'as ' + names.join(', ') : '', by,
         skipped ? skipped + ' already tested, skipped' : '',
         count > 1 ? 'one at a time, the rest wait in the queue' : ''].filter(Boolean).join(' · ');
-      markTested();
       $('bgPreviewId').textContent = '';
     } else {
       $('bgPreviewName').textContent = n || '—';
@@ -3933,6 +3980,7 @@ const _bgScript = r'''
       $('bgPreviewId').textContent = replace ? replace.id
         : kind && s ? [kind, s, e].filter(Boolean).join('_') : '';
     }
+    markTested();
     $('bgStep1').closest('.bg-step').classList.toggle('is-done', !!key);
     $('bgStep2').closest('.bg-step').classList.toggle('is-done', !!modelId.value.trim() && (!multi || effortsInOrder().length > 0));
     $('bgStep3').closest('.bg-step').classList.toggle('is-done', multi ? multiTests().length > 0 : !!kind);
@@ -4297,7 +4345,14 @@ const _bgScript = r'''
     clearTimeout(timer);
     fetch('/admin/benchmarks/generate', { credentials: 'same-origin' }).then(json).then((s) => {
       if (!s.jobs) return;
-      if (showRuns(s.jobs)) timer = setTimeout(poll, 2000);
+      const again = showRuns(s.jobs);
+      if (state && s.tested) {
+        const before = testedSeen;
+        state.tested = s.tested;
+        testedSeen = [...testedKeys()].sort().join('\n');
+        if (dlg.open && key && before !== testedSeen) { renderModels(); preview(); }
+      }
+      if (again) timer = setTimeout(poll, 2000);
     }).catch(() => { timer = setTimeout(poll, 8000); });
   }
   window.lumaBgPoll = poll;

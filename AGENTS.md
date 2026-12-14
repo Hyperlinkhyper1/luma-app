@@ -158,6 +158,13 @@ host is past the CPU or memory limit), **provider** (always OpenRouter), or
 worker's network is internal-only: its image downloads and converts the model
 at build time. `server/test/transcribe_*_test.dart` cover the routing.
 
+**Automod presets.** The Team Clipboard's Discord bot has ready-made slur and
+swear filters (`server/lib/team_discord_presets.dart`). The word lists and the
+undisguising live on the server only. A team lead (not just anyone with
+`botSettings`) can put an OpenRouter decision model behind the swear filter, so
+only swearing aimed at a person goes; when the model can't answer, the message
+stays.
+
 **AI Lab** (`server/lib/ai_lab.dart`, the admin dashboard's AI Lab tab) trains
 the operator's own language models, up to 8B parameters, on Google Colab. The
 server only keeps datasets, runs and reported progress in `/data/ai_lab`. The

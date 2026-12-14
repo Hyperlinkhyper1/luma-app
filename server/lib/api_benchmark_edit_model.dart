@@ -52,7 +52,8 @@ extension BenchmarkEditModelApi on Api {
       AiUpstream.azure => [
           for (final (name, _) in await azureFoundryDeployments(config)) name,
         ],
-      _ => await benchmarkUpstreamModels(config, upstream),
+      _ => await benchmarkUpstreamModels(config, upstream,
+          offer: freeModels.offerFor(upstream)),
     };
     final fallbacks = models.isEmpty ? kDefaultAiModeModels[upstream] : null;
     return {...?fallbacks?.values, ...models}.where(isValidAiModelId).toList()

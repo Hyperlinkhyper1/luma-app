@@ -2495,6 +2495,84 @@ abstract class L {
   /// **'This server doesn\'t measure the bot\'s usage yet. Update the luma server to see it.'**
   String get teamDiscordUsageUnavailable;
 
+  /// No description provided for @teamDiscordPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets'**
+  String get teamDiscordPresets;
+
+  /// No description provided for @teamDiscordPresetSlurs.
+  ///
+  /// In en, this message translates to:
+  /// **'Racial slurs'**
+  String get teamDiscordPresetSlurs;
+
+  /// No description provided for @teamDiscordPresetSlursHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes racial slurs, disguised spellings too.'**
+  String get teamDiscordPresetSlursHint;
+
+  /// No description provided for @teamDiscordPresetSwears.
+  ///
+  /// In en, this message translates to:
+  /// **'Swear words'**
+  String get teamDiscordPresetSwears;
+
+  /// No description provided for @teamDiscordPresetSwearsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes every message with a swear word.'**
+  String get teamDiscordPresetSwearsHint;
+
+  /// No description provided for @teamDiscordPresetSwearsModelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes swearing aimed at someone, judged by {model}.'**
+  String teamDiscordPresetSwearsModelHint(String model);
+
+  /// No description provided for @teamDiscordModelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision model'**
+  String get teamDiscordModelLabel;
+
+  /// No description provided for @teamDiscordModelNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None, remove all swearing'**
+  String get teamDiscordModelNone;
+
+  /// No description provided for @teamDiscordModelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Swearing only goes when the model says it is aimed at a person. It reads the message, the one it replies to and the 8 before it, through OpenRouter on the server’s key. If it can’t answer, the message stays.'**
+  String get teamDiscordModelHint;
+
+  /// No description provided for @teamDiscordModelLeadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a team lead can change the model.'**
+  String get teamDiscordModelLeadOnly;
+
+  /// No description provided for @teamDiscordModelNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has no OpenRouter key, so nothing is removed until it gets one.'**
+  String get teamDiscordModelNoKey;
+
+  /// No description provided for @teamDiscordModelPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} per 1M tokens'**
+  String teamDiscordModelPrice(String price);
+
+  /// No description provided for @teamDiscordLogAutomodKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Left “{word}” from {user} alone, not aimed at anyone'**
+  String teamDiscordLogAutomodKept(String word, String user);
+
   /// No description provided for @teamDiscordLogAutomod.
   ///
   /// In en, this message translates to:
