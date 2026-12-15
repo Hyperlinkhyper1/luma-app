@@ -71,6 +71,10 @@ class LabError(Exception):
     """A problem the user can act on; shown as is, without a traceback."""
 
 
+class UnusableDataset(LabError):
+    """Nothing in a dataset can be trained on. The others may still do."""
+
+
 class LabStopped(Exception):
     """The dashboard's Stop button, or a newer notebook on the same run."""
 
@@ -300,6 +304,32 @@ def row_problem(row):
         "no question and answer, chat or text columns found. "
         f"It has: {', '.join(map(str, row))[:200]}"
     )
+
+
+# The columns Hugging Face gives the saved sessions of coding agents.
+SESSION_LOG_COLUMNS = {"harness", "session_id", "num_tool_calls", "trace"}
+# So many files in a row that can't be read, and the rest is not tried.
+MAX_BAD_FILES = 5
+
+
+def plain_json(value, feature):
+    """A value of a Hugging Face dataset with its Json columns unpacked.
+    `decode(False)` leaves those as strings, just like pictures."""
+    if value is None or feature is None:
+        return value
+    if type(feature).__name__ == "Json":
+        return json.loads(value) if isinstance(value, str) else value
+    if isinstance(feature, dict):
+        if not isinstance(value, dict):
+            return value
+        return {k: plain_json(v, feature.get(k)) for k, v in value.items()}
+    if isinstance(feature, list):
+        inner = feature[0] if feature else None
+    else:
+        inner = getattr(feature, "feature", None)
+    if inner is not None and isinstance(value, list):
+        return [plain_json(v, inner) for v in value]
+    return value
 
 
 # ---------------------------------------------------------------- teachers
@@ -895,6 +925,7 @@ class Lab:
         self._media_places = 0
         self._media_seen = dict.fromkeys(SENSES, 0)
         self._media_tests = []
+        self._left_out = set()
         print(f"Run: {self.config['name']} ({self.kind})")
 
     # ---- entry points
@@ -988,13 +1019,58 @@ class Lab:
                 stream = stream.decode(False)
         except Exception as e:
             raise LabError(f"Could not open {dataset['hubId']}: {str(e)[:300]}")
-        limit = dataset.get("maxExamples") or None
-        for i, row in enumerate(stream):
-            if limit and i >= limit:
-                break
-            yield row
+        features = stream.features
+        # Opening these files as rows can crash the whole notebook.
+        if SESSION_LOG_COLUMNS <= set(features or ()):
+            raise UnusableDataset(
+                f"{dataset['name']}: these are saved sessions of a coding agent, "
+                "which can't be used as chats. Pick a dataset of plain conversations."
+            )
+        rows = self._readable(dataset, stream, "Json(" in str(features))
+        yield from itertools.islice(rows, dataset.get("maxExamples") or None)
+
+    def _readable(self, dataset, stream, packed):
+        """The rows of every file that can be read. One file with other
+        columns than the rest would otherwise end the whole dataset."""
+        files = stream.num_shards
+        bad = found = 0
+        for index in range(files):
+            part = stream.shard(num_shards=files, index=index) if files > 1 else stream
+            try:
+                for row in part:
+                    yield plain_json(row, stream.features) if packed else row
+                    found += 1
+            # What pyarrow and datasets raise for data they can't read. A lost
+            # connection is none of these and still stops the run.
+            except (ValueError, TypeError, NotImplementedError) as e:
+                bad += 1
+                reason = (str(e).strip().splitlines() or [""])[0][:200]
+                print(f"{dataset['name']}: file {index + 1} can't be read: {reason}")
+                if not found and (bad == files or bad >= MAX_BAD_FILES):
+                    raise UnusableDataset(
+                        f"{dataset['name']}: its files can't be read as one table "
+                        f"({type(e).__name__}: {reason})."
+                    )
+        if bad:
+            self.reporter.log(
+                f"{dataset['name']}: left out {bad:,} of {files:,} files that "
+                "don't have the same columns as the rest or are damaged"
+            )
 
     def _examples(self, dataset):
+        """The usable examples of a dataset. One without any is left out when
+        there are others, unless it was to teach a sense."""
+        try:
+            yield from self._usable(dataset)
+        except UnusableDataset as e:
+            new = dataset["id"] not in self._left_out
+            self._left_out.add(dataset["id"])
+            if dataset.get("senses") or len(self._left_out) == len(self.job["datasets"]):
+                raise
+            if new:
+                self.reporter.log(f"Left out {e}")
+
+    def _usable(self, dataset):
         seen = kept = 0
         for row in self._rows(dataset):
             seen += 1
@@ -1006,7 +1082,7 @@ class Lab:
                     example["taught"] = True
                 yield example
             elif seen == 50 and kept == 0:
-                raise LabError(f"{dataset['name']}: {row_problem(row)}.")
+                raise UnusableDataset(f"{dataset['name']}: {row_problem(row)}.")
 
     # ---- pictures and audio
 

@@ -1741,6 +1741,10 @@ Future<Map<String, dynamic>> aiLabPreviewDataset(
   for (final entry in rows) {
     if (entry is! Map || entry['row'] is! Map) continue;
     final row = entry['row'] as Map;
+    if (aiLabIsSessionLog(row)) {
+      problem ??= aiLabRowProblem(row);
+      continue;
+    }
     final example = aiLabMediaExample(row) ?? aiLabExample(row);
     if (example != null) {
       examples.add(example);

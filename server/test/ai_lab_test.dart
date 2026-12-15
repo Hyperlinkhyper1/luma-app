@@ -375,6 +375,25 @@ void main() {
       },
     ]);
     expect(long['verdict'], 'unknown');
+
+    // Hugging Face's own columns for agent sessions, whose cells are always
+    // too long to arrive whole.
+    final sessions = await preview([
+      {
+        'row': {
+          for (final column in kAiLabSessionLogColumns) column: 'x',
+          'messages': '[{"role":',
+        },
+        'truncated_cells': ['messages', 'trace'],
+      },
+    ]);
+    expect(sessions['verdict'], 'no');
+    expect(sessions['problem'], contains('coding agent'));
+    final trainer = File('ai_lab/trainer.py').readAsStringSync();
+    expect(
+        trainer,
+        contains('SESSION_LOG_COLUMNS = '
+            '{"${kAiLabSessionLogColumns.join('", "')}"}'));
     expect(
         () => aiLabPreviewDataset(
             {'id': 'a/b', 'config': '../x', 'split': 'train'}, (_) async => {}),

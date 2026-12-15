@@ -222,8 +222,24 @@ Map<String, dynamic>? aiLabExample(Object? row) {
   return text == null ? null : {'text': text};
 }
 
+/// The columns Hugging Face gives the saved sessions of coding agents
+/// (`SESSION_LOG_COLUMNS` in the trainer, which refuses them too).
+const kAiLabSessionLogColumns = [
+  'harness',
+  'session_id',
+  'num_tool_calls',
+  'trace',
+];
+
+bool aiLabIsSessionLog(Map row) =>
+    kAiLabSessionLogColumns.every(row.containsKey);
+
 /// Why [aiLabExample] refused a row (`row_problem` in the trainer).
 String aiLabRowProblem(Map row) {
+  if (aiLabIsSessionLog(row)) {
+    return "These are saved sessions of a coding agent, which can't be used "
+        'as chats. Pick a dataset of plain conversations.';
+  }
   final chat = row['messages'] ?? row['conversations'];
   if (chat is List) {
     const toolRoles = {'tool', 'function', 'observation', 'ipython'};
