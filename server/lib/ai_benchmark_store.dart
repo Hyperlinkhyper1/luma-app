@@ -7,6 +7,7 @@ import 'asset_models.dart';
 import 'benchmark_generate.dart';
 import 'benchmark_tasks.dart';
 import 'document_benchmarks.dart';
+import 'tool_benchmarks.dart';
 import 'util.dart';
 import 'weapon_skin_scene.dart';
 
@@ -162,6 +163,7 @@ class AiBenchmarkStore {
     'xm1014_skin',
     'motherboard_pcb',
     'lego_scene',
+    'minecraft_models',
     'fighter_jet',
     'weather_sim',
     'medieval_battle_film',
@@ -174,6 +176,8 @@ class AiBenchmarkStore {
     'excel_workbook',
     'powerpoint_deck',
     'word_document',
+    kTransitLaunch,
+    kScaleDownTransit,
     kAssetThreejs,
     kAssetBlender,
   ];
@@ -192,7 +196,9 @@ class AiBenchmarkStore {
   /// Whether a model can rewrite a scene of [kind]: a page it wrote itself,
   /// not a binary model or the viewer around an Office file.
   static bool rewritable(String kind) =>
-      extForKind(kind) == 'html' && !documentBenchmarks.containsKey(kind);
+      extForKind(kind) == 'html' &&
+      !documentBenchmarks.containsKey(kind) &&
+      !toolBenchmarks.containsKey(kind);
 
   /// Resolve the shared mesh and viewer before storing or publishing a skin,
   /// and build a document test's file.
@@ -210,6 +216,14 @@ class AiBenchmarkStore {
       final build = await runner.build(
           ext: test.ext, script: script, file: file ? bytes : null);
       return utf8.encode(renderDocumentPage(kind, build));
+    }
+    if (toolBenchmarks.containsKey(kind)) {
+      if (!isToolReplay(utf8.decode(bytes, allowMalformed: true))) {
+        throw ArgumentError('This test only takes the replay page that '
+            '"Add benchmark" makes; the model has to make its files with '
+            'luma\'s tools.');
+      }
+      return bytes;
     }
     if (benchmarkTasks.containsKey(kind)) {
       final page = utf8.decode(bytes, allowMalformed: true);
@@ -520,6 +534,8 @@ class AiBenchmarkStore {
         'analysis maps and heat prediction',
     'lego_scene': 'Huge brick-built LEGO diorama with working mechanisms and '
         'walking minifigures',
+    'minecraft_models': 'Ten textured Minecraft block models, from a crate to '
+        'a huge machine with animated textures',
     'fighter_jet': 'Original sixth-generation fighter jet simulator with an '
         'animated cockpit, physics-based flight and aerial training',
     'weather_sim': 'Interactive 3D weather simulation with evolving supercells, '
@@ -532,6 +548,10 @@ class AiBenchmarkStore {
         'live formulas',
     'powerpoint_deck': 'PowerPoint investor deck',
     'word_document': 'Word annual report',
+    kTransitLaunch: 'Launch package of five files for a worldwide transit '
+        'company, made with luma\'s tools',
+    kScaleDownTransit: 'Launch package of five files for a worldwide transit '
+        'company, with ScaleDown making the tool calls',
   };
 
   static const _efforts = {
@@ -611,6 +631,7 @@ class AiBenchmarkStore {
     'xm1014_skin',
     'motherboard_pcb',
     'lego_scene',
+    'minecraft_models',
     'fighter_jet',
     'weather_sim',
     'medieval_battle_film',

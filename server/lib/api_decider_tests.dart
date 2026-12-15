@@ -61,6 +61,7 @@ extension DeciderTestsApi on Api {
       if (res.statusCode != HttpStatus.ok) throw HttpException('${res.statusCode}');
       final data = (jsonDecode(body) as Map)['data'];
       final models = <Map<String, dynamic>>[];
+      final offEndpoint = <String>{};
       if (data is List) {
         for (final m in data) {
           if (m is! Map || m['id'] is! String) continue;
@@ -71,7 +72,7 @@ extension DeciderTestsApi on Api {
           final outputs = m['architecture']?['output_modalities'];
           if (outputs is List && !outputs.contains('decisions')) continue;
           if (!deciderServesDecisions(m)) {
-            _deciderOffEndpoint.add(id);
+            offEndpoint.add(id);
             continue;
           }
           final prompt = double.tryParse('${m['pricing']?['prompt'] ?? ''}');
@@ -87,6 +88,12 @@ extension DeciderTestsApi on Api {
       if (models.isNotEmpty) {
         _deciderModels = models;
         _deciderModelsAt = DateTime.now();
+        _deciderOffEndpoint
+          ..clear()
+          ..addAll(offEndpoint);
+      } else {
+        stderr.writeln('[luma] decider model list: none of OpenRouter\'s '
+            '${data is List ? data.length : 0} entries can be used');
       }
     } catch (e) {
       stderr.writeln('[luma] decider model list: $e');

@@ -7,6 +7,7 @@ import 'package:luma/features/plugins/installed/ai_usage/tests/ai_benchmark.dart
 import 'package:luma/features/plugins/installed/ai_usage/tests/ai_benchmark_repository.dart';
 import 'package:luma/features/plugins/installed/ai_usage/tests/ai_benchmark_scope.dart';
 import 'package:luma/features/plugins/installed/ai_usage/tests/hero_tile.dart';
+import 'package:luma/features/plugins/installed/ai_usage/tests/model_banner.dart';
 import 'package:luma/features/plugins/installed/ai_usage/tests/scene_test_page.dart';
 import 'package:luma/features/plugins/installed/ai_usage/tests/test_view_prefs.dart';
 import 'package:luma/features/plugins/installed/ai_usage/tests/tests_tab.dart';
@@ -35,7 +36,19 @@ void main() {
     final documents = File(
       'server/lib/document_benchmarks.dart',
     ).readAsStringSync();
+    final tools = File('server/lib/tool_benchmarks.dart').readAsStringSync();
     for (final test in kSceneTests) {
+      if (test.scaleDownKind case final scaleDownKind?) {
+        for (final kind in [test.kind, scaleDownKind]) {
+          expect(tools, contains("= '$kind';"), reason: kind);
+          expect(
+            File('server/benchmarks/prompts/$kind.md').existsSync(),
+            isTrue,
+            reason: kind,
+          );
+        }
+        continue;
+      }
       expect(store, contains("'${test.kind}',"), reason: test.kind);
       expect(
         RegExp("'${test.kind}':\\s*\\(\\s*label:")
@@ -109,6 +122,64 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
     }
+  });
+
+  testWidgets('runs with ScaleDown have a tab of their own, with two logos', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.runAsync(
+      () => TestViewPrefs.saveBannerView('transit_launch', false),
+    );
+    final repository = AiBenchmarkRepository.withManifest(
+      AiBenchmarkManifest.fromJson({
+        'benchmarks': [
+          for (final kind in ['transit_launch', 'scaledown_transit'])
+            {
+              'id': '${kind}_demo',
+              'kind': kind,
+              'model': 'Demo $kind',
+              'vendor': 'anthropic',
+            },
+        ],
+      }),
+    );
+    addTearDown(repository.dispose);
+    await tester.pumpWidget(
+      AiBenchmarkScope(
+        repository: repository,
+        child: MaterialApp(
+          localizationsDelegates: L.localizationsDelegates,
+          supportedLocales: L.supportedLocales,
+          theme: LumaTheme.dark,
+          home: SceneTestPage(
+            test: kSceneTests.singleWhere((t) => t.scaleDownKind != null),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Demo transit_launch'), findsOneWidget);
+    expect(find.text('Demo scaledown_transit'), findsNothing);
+    expect(find.byType(ScaleDownLogoPair), findsNothing);
+
+    await tester.tap(find.text('With ScaleDown'));
+    await tester.pumpAndSettle();
+    expect(find.text('Demo transit_launch'), findsNothing);
+    expect(find.text('Demo scaledown_transit'), findsOneWidget);
+    expect(find.byType(ScaleDownLogoPair), findsOneWidget);
+
+    await tester.tap(find.text('Banners'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ModelBanner), findsOneWidget);
+    expect(find.byTooltip('ScaleDown'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+    await tester.runAsync(
+      () => TestViewPrefs.saveBannerView('transit_launch', false),
+    );
   });
 
   testWidgets('an empty scene test says so instead of a blank page', (

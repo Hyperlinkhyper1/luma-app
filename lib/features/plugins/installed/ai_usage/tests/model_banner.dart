@@ -85,6 +85,20 @@ class _ModelBannerState extends State<ModelBanner> {
       ),
     );
 
+    final artwork = preview == null
+        ? placeholder()
+        : Image.file(
+            preview,
+            // Previews are 1120px wide; the card shows about half that.
+            // Decoding the full file for every card in a 40+ model roster is
+            // what janked the Banners tab — a thumbnail decode is a quarter
+            // of the pixels.
+            cacheWidth: 640,
+            gaplessPlayback: true,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => placeholder(),
+          );
+
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
@@ -107,27 +121,33 @@ class _ModelBannerState extends State<ModelBanner> {
                 ),
                 child: AspectRatio(
                   aspectRatio: 16 / 10,
-                  child: preview == null
-                      ? placeholder()
-                      : Image.file(
-                          preview,
-                          // Previews are 1120px wide; the card shows about half
-                          // that. Decoding the full file for every card in a
-                          // 40+ model roster is what janked the Banners tab —
-                          // a thumbnail decode is a quarter of the pixels.
-                          cacheWidth: 640,
-                          gaplessPlayback: true,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              placeholder(),
-                        ),
+                  child: widget.benchmark.usesScaleDown
+                      ? _ScaleDownFrame(
+                          brand: brand,
+                          vendorKey: vendorKey,
+                          vendor: vendor,
+                          child: artwork,
+                        )
+                      : artwork,
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: Row(
                   children: [
-                    VendorLogo(vendor: vendorKey, vendorName: vendor, size: 30),
+                    if (widget.benchmark.usesScaleDown)
+                      ScaleDownLogoPair(
+                        vendorKey: vendorKey,
+                        vendor: vendor,
+                        size: 30,
+                        ring: _hovered ? luma.surfaceHover : luma.surface,
+                      )
+                    else
+                      VendorLogo(
+                        vendor: vendorKey,
+                        vendorName: vendor,
+                        size: 30,
+                      ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -146,7 +166,9 @@ class _ModelBannerState extends State<ModelBanner> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            t.aiTestsByVendor(vendor),
+                            widget.benchmark.usesScaleDown
+                                ? t.aiTestsByVendor('$vendor + ScaleDown')
+                                : t.aiTestsByVendor(vendor),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -165,6 +187,159 @@ class _ModelBannerState extends State<ModelBanner> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// ScaleDown's blue, from its logo.
+const scaleDownBlue = Color(0xFF1580EE);
+
+/// The two companies behind a run whose tool calls ScaleDown made: the
+/// model's logo with ScaleDown's laid over its corner.
+class ScaleDownLogoPair extends StatelessWidget {
+  const ScaleDownLogoPair({
+    super.key,
+    required this.vendorKey,
+    required this.vendor,
+    required this.size,
+    required this.ring,
+  });
+
+  final String vendorKey;
+  final String vendor;
+  final double size;
+
+  /// What the pair sits on, so the front logo keeps a clear edge.
+  final Color ring;
+
+  @override
+  Widget build(BuildContext context) {
+    const edge = 2.5;
+    return SizedBox(
+      width: size * 1.72,
+      height: size + edge * 2,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 0,
+            top: edge,
+            child: VendorLogo(vendor: vendorKey, vendorName: vendor, size: size),
+          ),
+          Positioned(
+            right: 0,
+            top: 0,
+            child: Container(
+              padding: const EdgeInsets.all(edge),
+              decoration: BoxDecoration(
+                color: ring,
+                borderRadius: BorderRadius.circular(size * 0.25 + edge),
+              ),
+              child: VendorLogo(
+                vendor: 'scaledown',
+                vendorName: 'ScaleDown',
+                size: size,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A ScaleDown run's artwork: the model's colour running into ScaleDown's
+/// blue, with the picture standing in it.
+class _ScaleDownFrame extends StatelessWidget {
+  const _ScaleDownFrame({
+    required this.brand,
+    required this.vendorKey,
+    required this.vendor,
+    required this.child,
+  });
+
+  final Color brand;
+  final String vendorKey;
+  final String vendor;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            brand,
+            Color.lerp(brand, scaleDownBlue, 0.55)!,
+            scaleDownBlue,
+          ],
+          stops: const [0.05, 0.5, 0.9],
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final w = constraints.maxWidth, h = constraints.maxHeight;
+          return Stack(
+            children: [
+              Positioned(
+                left: w * 0.1,
+                right: w * 0.1,
+                top: h * 0.2,
+                bottom: 0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(10),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.35),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(10),
+                    ),
+                    child: child,
+                  ),
+                ),
+              ),
+              Positioned(
+                top: h * 0.045,
+                left: 0,
+                right: 0,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    VendorLogo(
+                      vendor: vendorKey,
+                      vendorName: vendor,
+                      size: h * 0.125,
+                    ),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: h * 0.025),
+                      child: Icon(
+                        Icons.add_rounded,
+                        color: Colors.white,
+                        size: h * 0.09,
+                      ),
+                    ),
+                    VendorLogo(
+                      vendor: 'scaledown',
+                      vendorName: 'ScaleDown',
+                      size: h * 0.125,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

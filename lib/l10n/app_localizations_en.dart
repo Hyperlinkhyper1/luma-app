@@ -2172,11 +2172,73 @@ class LEn extends L {
   String get assistantSwitchCode => 'Code';
 
   @override
-  String get assistantWorkInProgressTitle => 'Work in progress';
+  String liveBriefingNext(String title, String time) {
+    return 'Next up is $title at $time.';
+  }
 
   @override
-  String get assistantWorkInProgressBody =>
-      'The assistant is still being built. Your chats are under Chat.';
+  String liveBriefingNextMore(String title, String time, int count) {
+    return 'Next up is $title at $time, then $count more today.';
+  }
+
+  @override
+  String get liveBriefingEmpty => 'Nothing on your calendar today.';
+
+  @override
+  String get liveBriefingDone => 'Nothing left on your calendar today.';
+
+  @override
+  String liveTryQuote(String line) {
+    return '“$line”';
+  }
+
+  @override
+  String get liveTryCalendar => 'What\'s on my calendar this week?';
+
+  @override
+  String get liveTryNotes => 'What did I write down lately?';
+
+  @override
+  String get liveTryNews => 'What\'s in the news today?';
+
+  @override
+  String get liveListening => 'Listening…';
+
+  @override
+  String get liveMoonTalk => 'Tap to talk';
+
+  @override
+  String get liveMoonType => 'Type a message';
+
+  @override
+  String get liveMoonFinish => 'Tap when you’re done';
+
+  @override
+  String get liveMoonStopSpeaking => 'Stop speaking';
+
+  @override
+  String get liveMute => 'Stop reading replies aloud';
+
+  @override
+  String get liveUnmute => 'Read replies aloud';
+
+  @override
+  String get liveTalkOrTypeHint => 'Tap the moon to talk, or type here';
+
+  @override
+  String get liveTypeHint => 'Ask luma anything';
+
+  @override
+  String get liveSend => 'Send';
+
+  @override
+  String get liveOpenChat => 'Open in Chat';
+
+  @override
+  String get liveStartOver => 'New conversation';
+
+  @override
+  String get livePickUp => 'Pick up where you left off';
 
   @override
   String get assistantNewChat => 'New chat';
@@ -6733,7 +6795,7 @@ class LEn extends L {
 
   @override
   String get assistantModelBestAuto =>
-      'Picks a model for each message: the cheapest for quick questions, stronger ones for writing, code and analysis.';
+      'Picks a model from your first question and keeps it for the whole chat: the cheapest for quick questions, stronger ones for writing, code and analysis.';
 
   @override
   String get assistantModelBestNormal =>
@@ -15424,6 +15486,29 @@ class LEn extends L {
       'Lay out a printed annual report, from the cover to the last page.';
 
   @override
+  String get aiTestLongitudeTitle => 'Longitude Launch Package';
+
+  @override
+  String get aiTestLongitudeBlurb =>
+      'One brief, five files: watch each model plan a worldwide transit company with luma\'s own tools, from pitch to film.';
+
+  @override
+  String get aiTestToolsOwn => 'Own tool calls';
+
+  @override
+  String get aiTestToolsScaleDown => 'With ScaleDown';
+
+  @override
+  String get aiTestToolsOwnHint => 'The model calls every tool itself.';
+
+  @override
+  String get aiTestToolsScaleDownHint =>
+      'ScaleDown\'s free models make the calls and review the files; the model does the rest.';
+
+  @override
+  String get aiTestOpenFile => 'Open a file';
+
+  @override
   String aiTestOpenInApp(String app) {
     return 'Open in $app';
   }
@@ -15473,6 +15558,13 @@ class LEn extends L {
   @override
   String get aiTestLegoSceneBlurb =>
       'A huge brick-built diorama of the model\'s own choosing, with working mechanisms and minifigures going about their day.';
+
+  @override
+  String get aiTestMinecraftModelsTitle => 'Minecraft Models Test';
+
+  @override
+  String get aiTestMinecraftModelsBlurb =>
+      'Ten Minecraft models with their own pixel-art textures, from a simple crate to a huge machine full of animated textures.';
 
   @override
   String get aiTestFighterJetTitle => 'Sixth-Generation Fighter Jet';

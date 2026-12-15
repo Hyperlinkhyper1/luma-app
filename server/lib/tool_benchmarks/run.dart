@@ -1,0 +1,1019 @@
+part of '../tool_benchmarks.dart';
+
+/// One reply of the model under test.
+class ToolTurn {
+  const ToolTurn({
+    this.content = '',
+    this.calls = const [],
+    this.reasoningDetails = const [],
+    this.reasoningContent = '',
+    this.finishReason,
+    this.usage = const AiCallUsage(),
+  });
+
+  final String content;
+
+  /// As the API wants them back: `{id, type, function: {name, arguments}}`.
+  final List<Map<String, dynamic>> calls;
+
+  /// The reasoning a provider wants returned with the tool results.
+  final List<Map<String, dynamic>> reasoningDetails;
+  final String reasoningContent;
+  final String? finishReason;
+  final AiCallUsage usage;
+}
+
+/// The upstream failed on its own end; the same turn is asked for again.
+class ToolTurnRetry implements Exception {
+  const ToolTurnRetry(this.message, {this.wait});
+  final String message;
+  final Duration? wait;
+  @override
+  String toString() => message;
+}
+
+/// The upstream won't take the request, and asking again won't change that.
+class ToolModelRefused implements Exception {
+  const ToolModelRefused(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+
+/// Reads one streamed chat completion, telling [recorder] what arrives when.
+class ToolTurnAccumulator {
+  ToolTurnAccumulator(this.recorder);
+
+  final ReplayRecorder recorder;
+  final _content = StringBuffer();
+  final _reasoning = StringBuffer();
+  final _calls = <int, ({Map<String, dynamic> call, StringBuffer args, int id})>{};
+  final _details = <String, Map<String, dynamic>>{};
+  String? _finish;
+  AiCallUsage usage = const AiCallUsage();
+  String? error;
+  int? errorCode;
+  bool done = false;
+
+  void addLine(String line) {
+    if (!line.startsWith('data:')) return;
+    final data = line.substring(5).trim();
+    if (data.isEmpty) return;
+    if (data == '[DONE]') {
+      done = true;
+      return;
+    }
+    final Object? chunk;
+    try {
+      chunk = jsonDecode(data);
+    } on FormatException {
+      return;
+    }
+    if (chunk is! Map) return;
+    if (chunk['error'] case final err?) {
+      error = err is Map ? '${err['message'] ?? err['code'] ?? 'Upstream error'}' : '$err';
+      if (err is Map) errorCode = int.tryParse('${err['code']}');
+    }
+    if (chunk['usage'] is Map) usage = AiCallUsage.parse(data);
+    final choices = chunk['choices'];
+    if (choices is! List || choices.isEmpty || choices.first is! Map) return;
+    final choice = choices.first as Map;
+    if (choice['finish_reason'] is String) _finish = choice['finish_reason'] as String;
+    final delta = choice['delta'];
+    if (delta is! Map) return;
+    recorder.firstToken();
+    // OpenRouter sends the same thinking as both `reasoning` and details.
+    final thought = delta['reasoning'] ?? delta['reasoning_content'];
+    if (thought is String) {
+      recorder.thought(thought);
+      if (delta['reasoning_content'] is String) _reasoning.write(thought);
+    }
+    if (delta['reasoning_details'] case final List details) {
+      details.whereType<Map<String, dynamic>>().forEach(_addDetail);
+    }
+    if (delta['content'] case final String text) {
+      _content.write(text);
+      recorder.wrote(text);
+    }
+    if (delta['tool_calls'] case final List calls) {
+      for (final (i, part) in calls.indexed) {
+        if (part is Map) _addCall(part['index'] is int ? part['index'] as int : i, part);
+      }
+    }
+  }
+
+  /// Pieces of one reasoning block share an index and type; their text joins.
+  void _addDetail(Map<String, dynamic> part) {
+    final key = '${part['index']}/${part['type']}/${part['index'] == null ? _details.length : ''}';
+    final known = _details[key];
+    if (known == null) {
+      _details[key] = {...part};
+      return;
+    }
+    for (final e in part.entries) {
+      if (const {'text', 'summary', 'data'}.contains(e.key) && e.value is String) {
+        known[e.key] = '${known[e.key] ?? ''}${e.value}';
+      } else if (e.value != null) {
+        known[e.key] = e.value;
+      }
+    }
+  }
+
+  void _addCall(int index, Map part) {
+    final function = part['function'] is Map ? part['function'] as Map : const {};
+    // Some servers give every call index 0 and only tell them apart by id.
+    var at = index;
+    final known = _calls[at];
+    if (known != null && part['id'] is String && (part['id'] as String).isNotEmpty && known.call['id'] != part['id'] && function['name'] is String) {
+      at = _calls.keys.reduce(math.max) + 1;
+    } else if (known == null && _calls.isNotEmpty && part['id'] == null && function['name'] == null) {
+      at = _calls.keys.last;
+    }
+    final entry = _calls.putIfAbsent(
+        at,
+        () => (
+              call: {
+                'id': part['id'] is String && (part['id'] as String).isNotEmpty ? part['id'] : 'call_${recorder.calls.length}',
+                'type': 'function',
+              },
+              args: StringBuffer(),
+              id: recorder.call(name: function['name'] is String ? function['name'] as String : null),
+            ));
+    // Gemini's thought signature has to come back with the call.
+    if (part['extra_content'] != null) entry.call['extra_content'] = part['extra_content'];
+    if (function['name'] case final String name when name.isNotEmpty) {
+      entry.call['name'] = name;
+      recorder.calls[entry.id]['name'] = name;
+    }
+    final args = function['arguments'];
+    if (args is String) {
+      entry.args.write(args);
+    } else if (args is Map) {
+      entry.args.write(jsonEncode(args));
+    }
+    recorder.arguments(entry.id, entry.args.length);
+  }
+
+  /// Which recorded call each of [turn]'s calls is.
+  List<int> get recorded => [for (final c in _calls.values) c.id];
+
+  ToolTurn get turn => ToolTurn(
+        content: _content.toString(),
+        calls: [
+          for (final c in _calls.values)
+            {
+              'id': c.call['id'],
+              'type': 'function',
+              if (c.call['extra_content'] != null) 'extra_content': c.call['extra_content'],
+              'function': {
+                'name': c.call['name'] ?? '',
+                'arguments': c.args.isEmpty ? '{}' : c.args.toString(),
+              },
+            },
+        ],
+        reasoningDetails: [..._details.values],
+        reasoningContent: _reasoning.toString(),
+        finishReason: _finish,
+        usage: usage,
+      );
+}
+
+/// What a film's scenes look like, or why they don't run.
+class FilmRender {
+  const FilmRender({this.stills = const [], this.errors = const [], this.mp4, this.seconds = 0, this.stillSeconds = 0});
+
+  /// JPEGs as base64, [FilmRenderer.stillsPerScene] for each asked scene.
+  final List<String> stills;
+  final List<({int scene, String message})> errors;
+
+  /// The finished film, as base64.
+  final String? mp4;
+  final double seconds;
+
+  /// How many of its seconds nothing moved in.
+  final int stillSeconds;
+}
+
+/// Turns a film's scenes into pictures or an MP4, in the isolated renderer
+/// (`tool/film_render.mjs`), where a model's code can reach nothing.
+class FilmRenderer {
+  FilmRenderer(this.endpoint);
+
+  final Uri endpoint;
+  static const stillsPerScene = 3;
+
+  Future<FilmRender> render(
+      {required Map<String, Object?> theme,
+      required List<Map<String, dynamic>> scenes,
+      List<int>? only}) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    try {
+      final req = await client.postUrl(endpoint);
+      req.headers.contentType = ContentType.json;
+      req.add(utf8.encode(jsonEncode({'theme': theme, 'scenes': scenes, if (only != null) 'stills': only})));
+      final res = await req.close().timeout(const Duration(minutes: 15));
+      final text = await utf8.decoder.bind(res).join();
+      if (res.statusCode != HttpStatus.ok) {
+        throw DocumentRunnerUnavailable('The renderer could not make the film (HTTP ${res.statusCode}).');
+      }
+      final j = jsonDecode(text) as Map<String, dynamic>;
+      bool base64Only(Object? s) => s is String && RegExp(r'^[A-Za-z0-9+/]+={0,2}$').hasMatch(s);
+      return FilmRender(
+        stills: [
+          for (final s in j['stills'] as List? ?? const [])
+            if (base64Only(s)) s as String,
+        ],
+        errors: [
+          for (final e in j['errors'] as List? ?? const [])
+            if (e is Map) (scene: (e['scene'] as num?)?.toInt() ?? 0, message: '${e['message']}'),
+        ],
+        mp4: base64Only(j['mp4']) ? j['mp4'] as String : null,
+        seconds: (j['seconds'] as num?)?.toDouble() ?? 0,
+        stillSeconds: (j['stillSeconds'] as num?)?.toInt() ?? 0,
+      );
+    } on IOException catch (e) {
+      throw DocumentRunnerUnavailable('The renderer did not answer: $e');
+    } finally {
+      client.close(force: true);
+    }
+  }
+}
+
+/// One file the model is making.
+class ToolFile {
+  ToolFile(this.name, this.title, this.theme);
+
+  final String name;
+  final String title;
+  final Map<String, dynamic> theme;
+
+  String get ext => name.substring(name.lastIndexOf('.') + 1);
+  bool get office => const {'docx', 'xlsx', 'pptx'}.contains(ext);
+  bool get page => ext == 'svg' || ext == 'html';
+
+  /// An Office file is every call made on it; see luma_tools.py.
+  final List<Map<String, dynamic>> calls = [];
+  List<Map<String, dynamic>> scenes = [];
+  List<List<String>> sceneStills = [];
+  String content = '';
+  Map<String, dynamic> report = const {};
+  DocumentBuild? build;
+  FilmRender? film;
+
+  bool get empty => office
+      ? (report['parts'] as int? ?? 0) == 0
+      : page
+          ? content.isEmpty
+          : scenes.isEmpty;
+
+  Map<String, String> get colors => {
+        for (final c in theme['colors'] as List? ?? const [])
+          if (c is Map) '${c['name']}'.trim().toLowerCase(): '${c['value']}'.replaceAll('#', '').toUpperCase(),
+      };
+}
+
+/// The desk the tools work on: carries out calls, keeps the files, and
+/// records every state they go through.
+class ToolWorkspace {
+  ToolWorkspace({required this.documents, required this.film, required this.recorder});
+
+  final DocumentRunner documents;
+  final FilmRenderer film;
+  final ReplayRecorder recorder;
+  final files = <String, ToolFile>{};
+  final read = <String>{};
+
+  /// Which sources had been read when the first file was made.
+  Set<String>? readBeforeFirstFile;
+  String? summary;
+  int _refusedFinishes = 0;
+
+  static const maxFiles = 8;
+  static final _fileName = RegExp(r'^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,60}\.(docx|xlsx|pptx|svg|html|mp4)$');
+
+  /// Carries out one call. The answer is for the model; [file] and
+  /// [version] point at what changed.
+  Future<({String text, String? file, int? version, String label})> run(String name, Map<String, dynamic> args) async {
+    final tool = benchmarkTools.where((t) => t.name == name).firstOrNull;
+    if (tool == null) {
+      throw ToolCallError('There is no tool "$name". The tools are: ${benchmarkTools.map((t) => t.name).join(', ')}.', misrouted: true);
+    }
+    for (final r in tool.required) {
+      if (args[r] == null) throw ToolCallError('$r is missing.', misrouted: !tool.block.contains(r));
+    }
+    switch (name) {
+      case 'list_sources':
+        return (
+          text: [for (final e in toolBenchmarkSources.entries) '- ${e.key}: ${e.value.about}'].join('\n'),
+          file: null,
+          version: null,
+          label: 'Looked through the sources',
+        );
+      case 'read_source':
+        final source = toolBenchmarkSources['${args['name']}'.trim()];
+        if (source == null) {
+          throw ToolCallError('There is no source "${args['name']}". There are: ${toolBenchmarkSources.keys.join(', ')}.');
+        }
+        read.add('${args['name']}'.trim());
+        return (text: source.text.trim(), file: null, version: null, label: 'Read the ${'${args['name']}'.trim().replaceAll('-', ' ')} source');
+      case 'create_file':
+        return _create(args);
+      case 'finish':
+        return _finish(args);
+    }
+    final file = _file(args['file']);
+    switch (name) {
+      case 'look_at_file':
+        return (text: _describe(file), file: file.name, version: null, label: 'Looked at ${file.name}');
+      case 'write_file' || 'replace_in_file':
+        return _write(file, name, args);
+      case 'edit_film':
+        return _film(file, args);
+      default:
+        return _office(file, name, args);
+    }
+  }
+
+  ToolFile _file(Object? name) {
+    final wanted = '$name'.trim().toLowerCase();
+    for (final f in files.values) {
+      if (f.name.toLowerCase() == wanted) return f;
+    }
+    throw ToolCallError(files.isEmpty
+        ? 'There are no files yet. Make one with create_file first.'
+        : 'There is no file "$name". The files are: ${files.keys.join(', ')}.', misrouted: files.isNotEmpty);
+  }
+
+  Future<({String text, String? file, int? version, String label})> _create(Map<String, dynamic> args) async {
+    final name = '${args['file']}'.trim();
+    if (!_fileName.hasMatch(name)) {
+      throw ToolCallError('"$name" is not a file name this tool takes: letters, digits, spaces, - and _, ending in .docx, .xlsx, .pptx, .svg, .html or .mp4.');
+    }
+    if (files.keys.any((f) => f.toLowerCase() == name.toLowerCase())) {
+      throw ToolCallError('$name already exists. Change it with its own tool instead.');
+    }
+    if (files.length >= maxFiles) throw const ToolCallError('There are already $maxFiles files.');
+    if (args['theme'] is! Map<String, dynamic>) throw const ToolCallError('theme must be an object with colors, heading_font and body_font.');
+    final file = ToolFile(name, '${args['title']}'.trim(), _theme(args['theme'] as Map<String, dynamic>));
+    if (file.office) await _build(file, const []);
+    readBeforeFirstFile ??= {...read};
+    files[name] = file;
+    final v = recorder.version(name, const []);
+    return (
+      text: 'Created $name, still empty. Fill it with ${switch (file.ext) {
+        'docx' => 'edit_document',
+        'xlsx' => 'edit_sheet',
+        'pptx' => 'edit_slides',
+        'mp4' => 'edit_film',
+        _ => 'write_file',
+      }}.',
+      file: name,
+      version: v.version,
+      label: 'Created $name',
+    );
+  }
+
+  static Map<String, dynamic> _theme(Map<String, dynamic> theme) {
+    final colors = theme['colors'];
+    final list = [
+      if (colors is Map)
+        for (final e in colors.entries) {'name': e.key, 'value': e.value}
+      else if (colors is List)
+        for (final c in colors)
+          if (c is Map) {'name': c['name'], 'value': c['value']},
+    ];
+    if (list.isEmpty) throw const ToolCallError('theme.colors is empty. Give every brand colour a name and a hex value.');
+    for (final c in list) {
+      if (!RegExp(r'^[A-Za-z][A-Za-z0-9_-]{0,30}$').hasMatch('${c['name']}') || !RegExp(r'^#?[0-9a-fA-F]{6}$').hasMatch('${c['value']}')) {
+        throw ToolCallError('theme.colors: "${c['name']}" = "${c['value']}" must be a short name and a hex colour such as #0B1D3A.');
+      }
+    }
+    for (final f in ['heading_font', 'body_font']) {
+      if (theme[f] is! String || !RegExp(r'^[A-Za-z][A-Za-z ]{1,40}$').hasMatch(theme[f] as String)) {
+        throw ToolCallError('theme.$f must be a font name.');
+      }
+    }
+    return {'colors': list, 'heading_font': theme['heading_font'], 'body_font': theme['body_font']};
+  }
+
+  Future<DocumentBuild> _build(ToolFile file, List<Map<String, dynamic>> calls, {bool preview = true}) async {
+    try {
+      return await documents.buildWithTools(
+          ext: file.ext, theme: file.theme, calls: calls, preview: preview);
+    } on ArgumentError catch (e) {
+      throw ToolCallError('${e.message}');
+    }
+  }
+
+  Future<({String text, String? file, int? version, String label})> _office(ToolFile file, String tool, Map<String, dynamic> args) async {
+    final wants = switch (tool) { 'edit_document' => 'docx', 'edit_slides' => 'pptx', _ => 'xlsx' };
+    if (file.ext != wants) throw ToolCallError('$tool works on .$wants files, and ${file.name} is not one.', misrouted: true);
+    final call = {...args}..remove('file');
+    final before = file.report['parts'] as int? ?? 0;
+    final build = await _build(file, [...file.calls, call]);
+    file
+      ..calls.add(call)
+      ..build = build
+      ..report = build.report;
+    final v = recorder.version(file.name, file.empty ? const [] : build.pages);
+    final action = args['action'] ?? 'append';
+    final noun = switch (file.ext) { 'docx' => 'section', 'pptx' => 'slide', _ => 'sheet' };
+    final sent = (args['slides'] ?? args['blocks']) as Object?;
+    final count = sent is List ? sent.length : 1;
+    final String label;
+    if (file.ext == 'xlsx') {
+      label = action == 'delete' ? 'Removed the ${args['sheet']} sheet' : 'Worked on the ${args['sheet']} sheet';
+    } else if (action == 'delete') {
+      label = 'Removed part of ${file.name}';
+    } else if (action == 'replace') {
+      label = file.ext == 'pptx' ? 'Reworked slide ${(_int(args['at']) ?? 0) + 1}' : 'Reworked part of the document';
+    } else {
+      final first = action == 'insert' ? (_int(args['at']) ?? 0) + 1 : before + 1;
+      label = file.ext == 'pptx'
+          ? count == 1 ? 'Drew $noun $first' : 'Drew ${noun}s $first to ${first + count - 1}'
+          : 'Wrote ${_topic(sent) ?? '$count ${count == 1 ? 'block' : 'blocks'}'}';
+    }
+    final errors = build.report['errors'] as List? ?? const [];
+    final warnings = build.report['warnings'] as List? ?? const [];
+    return (
+      text: [
+        'Done. ${_describe(file)}',
+        if (errors.isNotEmpty) 'These formulas give an error:\n${errors.map((e) => '- $e').join('\n')}',
+        if (warnings.isNotEmpty) 'Check this in what you just changed:\n${warnings.map((w) => '- $w').join('\n')}',
+      ].join('\n'),
+      file: file.name,
+      version: v.version,
+      label: label,
+    );
+  }
+
+  static int? _int(Object? v) => v is num ? v.toInt() : int.tryParse('$v');
+
+  /// The heading a batch of Word blocks starts with, for the chat.
+  static String? _topic(Object? blocks) {
+    if (blocks is! List) return null;
+    for (final b in blocks) {
+      if (b is! Map) continue;
+      if (b['type'] == 'cover') return 'the cover';
+      if (b['type'] == 'heading' && '${b['text'] ?? ''}'.trim().isNotEmpty) {
+        final text = '${b['text']}'.replaceAll('*', '').trim();
+        return '“${text.length > 44 ? '${text.substring(0, 44)}…' : text}”';
+      }
+    }
+    return null;
+  }
+
+  Future<({String text, String? file, int? version, String label})> _write(ToolFile file, String tool, Map<String, dynamic> args) async {
+    if (!file.page) throw ToolCallError('$tool works on .svg and .html files, and ${file.name} is not one.', misrouted: true);
+    var content = '${args['content'] ?? ''}';
+    if (tool == 'replace_in_file') {
+      final find = '${args['find']}';
+      final hits = find.isEmpty ? 0 : find.allMatches(file.content).length;
+      if (hits != 1) throw ToolCallError('That text occurs $hits times in ${file.name}; it must occur exactly once.');
+      content = file.content.replaceFirst(find, '${args['replace']}');
+    }
+    final lower = content.toLowerCase();
+    if (file.ext == 'svg' && !(lower.contains('<svg') && lower.contains('</svg>'))) {
+      throw const ToolCallError('That is not a complete .svg file: it needs <svg …> and </svg>.');
+    }
+    if (file.ext == 'html' && !(lower.contains('<html') || lower.contains('<!doctype')) || file.ext == 'html' && !lower.contains('</html>')) {
+      throw const ToolCallError('That is not a complete .html file: it needs <!DOCTYPE html>, <html> and </html>.');
+    }
+    if (content.length > 400000) throw const ToolCallError('The file is over 400,000 characters.');
+    file.content = content;
+    final v = recorder.version(file.name, const [], extra: {'src': content});
+    final outside = RegExp(r'''(?:src|href)\s*=\s*["']\s*(?:https?:)?//[^"']+|@import|url\(\s*["']?https?:''', caseSensitive: false).hasMatch(
+        content.replaceAll(RegExp(r'<a\b[^>]*>', caseSensitive: false), ''));
+    return (
+      text: 'Saved ${file.name}: ${content.length} characters.'
+          '${outside ? ' Warning: it loads something from the internet, which never arrives. Put everything inside the file.' : ''}',
+      file: file.name,
+      version: v.version,
+      label: tool == 'write_file' ? 'Wrote ${file.name}' : 'Touched up ${file.name}',
+    );
+  }
+
+  Future<({String text, String? file, int? version, String label})> _film(ToolFile file, Map<String, dynamic> args) async {
+    if (file.ext != 'mp4') throw ToolCallError('edit_film works on .mp4 files, and ${file.name} is not one.', misrouted: true);
+    final scenes = [...file.scenes], stills = [...file.sceneStills];
+    final action = args['action'];
+    final sent = args['scenes'] ?? const [];
+    if (sent is! List || sent.any((s) => s is! Map<String, dynamic>)) throw const ToolCallError('scenes must be a list of objects.');
+    final fresh = [
+      for (final (i, s) in sent.cast<Map<String, dynamic>>().indexed)
+        () {
+          final seconds = s['seconds'] is num ? (s['seconds'] as num).toDouble() : double.tryParse('${s['seconds']}');
+          if (seconds == null || seconds < 1 || seconds > 20) throw ToolCallError('scenes[$i].seconds must be from 1 to 20.');
+          if ('${s['code'] ?? ''}'.trim().isEmpty) throw ToolCallError('scenes[$i].code is empty.');
+          if ('${s['code']}'.length > 60000) throw ToolCallError('scenes[$i].code is over 60,000 characters.');
+          final transition = '${s['transition'] ?? 'cut'}';
+          return {
+            'name': '${s['name'] ?? 'Scene'}'.trim(),
+            'seconds': seconds,
+            'transition': const {'cut', 'fade', 'slide', 'wipe'}.contains(transition) ? transition : 'cut',
+            'code': '${s['code']}',
+          };
+        }(),
+    ];
+    if (action != 'delete' && fresh.isEmpty) throw const ToolCallError('scenes is empty.');
+    final at = action == 'append' ? scenes.length : _int(args['at']);
+    if (at == null || at < 0 || at > scenes.length || (action != 'append' && action != 'insert' && at >= scenes.length)) {
+      throw ToolCallError('at must point at a scene; the film has ${scenes.length}.', misrouted: true);
+    }
+    final count = switch (action) {
+      'append' || 'insert' => 0,
+      'replace' => _int(args['count']) ?? fresh.length,
+      'delete' => _int(args['count']) ?? 1,
+      _ => throw const ToolCallError('action must be append, insert, replace or delete.'),
+    };
+    final end = math.min<int>(scenes.length, at + math.max<int>(0, count));
+    final put = action == 'delete' ? const <Map<String, dynamic>>[] : fresh;
+    scenes.replaceRange(at, end, put);
+    final total = scenes.fold(0.0, (sum, s) => sum + (s['seconds'] as double));
+    if (total > 60) throw ToolCallError('The film would be ${total.toStringAsFixed(1)} seconds long; 60 is the most.');
+    if (put.isNotEmpty) {
+      final shot = await film.render(theme: file.theme, scenes: scenes, only: [for (var i = 0; i < put.length; i++) at + i]);
+      if (shot.errors.isNotEmpty) {
+        throw ToolCallError([for (final e in shot.errors) 'Scene ${e.scene} ("${scenes[e.scene.clamp(0, scenes.length - 1)]['name']}"): ${e.message}'].join('\n'));
+      }
+      const n = FilmRenderer.stillsPerScene;
+      stills.replaceRange(at, end, [
+        for (var i = 0; i < put.length; i++) shot.stills.skip(i * n).take(n).toList(),
+      ]);
+    } else {
+      stills.replaceRange(at, end, const []);
+    }
+    file
+      ..scenes = scenes
+      ..sceneStills = stills;
+    final v = recorder.version(file.name, [
+      for (final (i, s) in scenes.indexed)
+        for (final still in stills[i]) (name: '${i + 1}. ${s['name']}', jpeg: still),
+    ], extra: {
+      'scenes': [
+        for (final s in scenes) {'n': s['name'], 's': s['seconds']},
+      ],
+    });
+    return (
+      text: 'Done. ${_describe(file)}',
+      file: file.name,
+      version: v.version,
+      label: switch (action) {
+        'delete' => 'Cut a scene from the film',
+        'replace' => 'Reworked scene ${at + 1}',
+        _ => put.length == 1 ? 'Animated scene ${at + 1}: ${put.single['name']}' : 'Animated scenes ${at + 1} to ${at + put.length}',
+      },
+    );
+  }
+
+  String _describe(ToolFile file) {
+    if (file.empty) return '${file.name} is still empty.';
+    if (file.page) {
+      final text = file.content;
+      return '${file.name}, ${text.length} characters:\n${text.length > 12000 ? '${text.substring(0, 12000)}\n… (the rest is left out)' : text}';
+    }
+    if (file.ext == 'mp4') {
+      final total = file.scenes.fold(0.0, (sum, s) => sum + (s['seconds'] as double));
+      return '${file.name} is ${total.toStringAsFixed(1)} seconds long:\n${[
+        for (final (i, s) in file.scenes.indexed) '$i: ${s['name']} · ${s['seconds']} s · ${s['transition']}',
+      ].join('\n')}';
+    }
+    final outline = [...(file.report['outline'] as List? ?? const []).cast<String>()];
+    final shown = outline.length > 60 ? ['… (${outline.length - 60} earlier parts)', ...outline.skip(outline.length - 60)] : outline;
+    final pages = file.build?.pages.length ?? 0;
+    return '${file.name}${file.ext == 'docx' ? ', $pages ${pages == 1 ? 'page' : 'pages'}' : ''}:\n${shown.join('\n')}';
+  }
+
+  /// Every file with its parts, for Toolcall to place a step by.
+  String get overview => [
+        for (final f in files.values)
+          f.page ? '${f.name}: ${f.content.length} characters' : _describe(f),
+      ].join('\n\n');
+
+  /// What the job still lacks, or empty.
+  List<String> get missing {
+    bool has(Set<String> ext) => files.values.any((f) => ext.contains(f.ext) && !f.empty);
+    return [
+      if (!has({'docx'})) 'the .docx plan',
+      if (!has({'xlsx'})) 'the .xlsx model',
+      if (!has({'pptx'})) 'the .pptx pitch',
+      if (!has({'svg', 'html'})) 'the .svg or .html file of your own choice',
+      if (!has({'mp4'})) 'the .mp4 film',
+    ];
+  }
+
+  ({String text, String? file, int? version, String label}) _finish(Map<String, dynamic> args) {
+    final left = missing;
+    if (left.isNotEmpty && _refusedFinishes < 3) {
+      _refusedFinishes++;
+      throw ToolCallError('Not finished yet. Still missing: ${left.join(', ')}.');
+    }
+    summary = '${args['summary']}'.trim();
+    return (text: 'The job is done.', file: null, version: null, label: 'Finished');
+  }
+
+  /// Builds every file once more at full quality, for the replay's end and
+  /// for opening them.
+  Future<void> buildFinals() async {
+    for (final file in files.values) {
+      if (file.empty) continue;
+      if (file.office) {
+        file.build = await _build(file, file.calls, preview: false);
+        file.report = file.build!.report;
+      } else if (file.ext == 'mp4') {
+        final film = await this.film.render(theme: file.theme, scenes: file.scenes);
+        if (film.mp4 == null) {
+          throw DocumentRunnerUnavailable('The film could not be made: ${film.errors.map((e) => e.message).join(' · ')}');
+        }
+        file.film = film;
+      }
+    }
+  }
+}
+
+/// Tokens one side of the run used, and how long it took to produce them.
+class ToolTokens {
+  int input = 0;
+  int cached = 0;
+  int output = 0;
+  int total = 0;
+  int milliseconds = 0;
+
+  void add(AiCallUsage usage) {
+    input += usage.inputTokens;
+    cached += usage.cacheReadTokens;
+    output += usage.outputTokens;
+    total += usage.totalTokens;
+  }
+
+  /// Average output tokens per second, or 0 when it can't be said.
+  double get perSecond =>
+      milliseconds <= 0 ? 0 : output * 1000 / milliseconds;
+
+  Map<String, Object> toJson() => {
+        'input': input,
+        'cached': cached,
+        'output': output,
+        'total': total,
+        'tps': double.parse(perSecond.toStringAsFixed(1)),
+      };
+}
+
+/// How a run ended.
+class ToolBenchmarkResult {
+  const ToolBenchmarkResult({required this.page, required this.checks, required this.calls, required this.failedCalls, required this.finished});
+
+  /// The replay, ready to store.
+  final String page;
+  final List<ToolCheck> checks;
+  final int calls;
+  final int failedCalls;
+  final bool finished;
+
+  int get passed => checks.where((c) => c.pass).length;
+}
+
+/// Asks the model for its next reply. [accumulator] is fed as it streams.
+typedef AskModel = Future<void> Function(List<Map<String, dynamic>> messages, List<Map<String, Object>>? tools, ToolTurnAccumulator accumulator);
+
+/// One answer of a ScaleDown model: always exactly one call.
+class ToolcallAnswer {
+  const ToolcallAnswer(this.name, this.args, [this.usage = const AiCallUsage()]);
+  final String name;
+  final Map<String, dynamic> args;
+  final AiCallUsage usage;
+}
+
+/// The call in a Toolcall response, or null when there is none in it.
+ToolcallAnswer? parseToolcallAnswer(String body) {
+  try {
+    final j = jsonDecode(body);
+    final message = ((j as Map)['choices'] as List).first['message'] as Map;
+    final function = (message['tool_calls'] as List).first['function'] as Map;
+    final raw = function['arguments'];
+    final args = raw is String ? jsonDecode(raw.trim().isEmpty ? '{}' : raw) : raw;
+    return ToolcallAnswer(function['name'] as String,
+        args is Map<String, dynamic> ? args : const {}, AiCallUsage.parse(body));
+  } on FormatException {
+    return null;
+  } on TypeError {
+    return null;
+  } on StateError {
+    return null;
+  }
+}
+
+/// Asks ScaleDown's [model] for the one call that fits [text].
+typedef AskToolcall = Future<ToolcallAnswer> Function(String model, String instruction, String text, List<Map<String, Object>> tools);
+
+/// Runs the whole job: asks, carries out the calls, answers, until the model
+/// is done. HTTP, keys and storage are the caller's ([ask], [toolcall]).
+class ToolBenchmarkRun {
+  ToolBenchmarkRun({
+    required this.kind,
+    required this.prompt,
+    required this.workspace,
+    required this.ask,
+    this.toolcall,
+    required this.stopped,
+    this.onUsage,
+    this.onProgress,
+    Future<void> Function(Duration)? wait,
+  }) : _wait = wait ?? Future<void>.delayed;
+
+  final String kind;
+  final String prompt;
+  final ToolWorkspace workspace;
+  final AskModel ask;
+  final AskToolcall? toolcall;
+  final bool Function() stopped;
+  final Future<void> Function(AiCallUsage usage)? onUsage;
+  final void Function(String phase, String detail)? onProgress;
+  final Future<void> Function(Duration) _wait;
+
+  bool get scaleDown => toolBenchmarks[kind]!.scaleDown;
+  ReplayRecorder get recorder => workspace.recorder;
+
+  static const maxTurns = 140;
+  static const maxRetries = 8;
+
+  final List<Map<String, dynamic>> messages = [];
+  int failedCalls = 0;
+
+  /// The model under test and ScaleDown's, counted apart.
+  final main = ToolTokens();
+  final helper = ToolTokens();
+  int reviews = 0;
+  int sentBack = 0;
+
+  Future<void> run() async {
+    messages
+      ..add({'role': 'system', 'content': toolSystemPrompt(scaleDown: scaleDown)})
+      ..add({'role': 'user', 'content': prompt});
+    var idle = 0;
+    for (var n = 0; n < maxTurns && workspace.summary == null; n++) {
+      final (turn, recorded) = await _turn();
+      if (stopped()) return;
+      final bool acted;
+      if (scaleDown) {
+        acted = await _steps(turn);
+      } else {
+        acted = turn.calls.isNotEmpty;
+        messages.add({
+          'role': 'assistant',
+          'content': turn.content.isEmpty && acted ? null : turn.content,
+          if (acted) 'tool_calls': turn.calls,
+          if (turn.reasoningDetails.isNotEmpty) 'reasoning_details': turn.reasoningDetails,
+          if (turn.reasoningDetails.isEmpty && turn.reasoningContent.isNotEmpty) 'reasoning_content': turn.reasoningContent,
+        });
+        for (final (i, call) in turn.calls.indexed) {
+          if (stopped()) return;
+          final function = call['function'] as Map<String, dynamic>;
+          final answer = await _carryOut(recorded[i], () {
+            final name = '${function['name']}';
+            return (name, _arguments('${function['arguments']}', cut: turn.finishReason == 'length'));
+          });
+          messages.add({'role': 'tool', 'tool_call_id': call['id'], 'content': answer});
+        }
+      }
+      if (acted) {
+        idle = 0;
+      } else if (workspace.summary == null) {
+        if (++idle >= 4) break;
+        messages.add({
+          'role': 'user',
+          'content': turn.finishReason == 'length'
+              ? 'Your reply was cut off before it did anything. Think less and make one smaller step now.'
+              : workspace.missing.isEmpty
+                  ? 'If everything is done, ${scaleDown ? 'write a step that calls' : 'call'} finish. Otherwise go on.'
+                  : 'Go on ${scaleDown ? 'with the next `### Step`' : 'with your tools'}. Still missing: ${workspace.missing.join(', ')}.',
+        });
+      }
+    }
+  }
+
+  Future<(ToolTurn, List<int>)> _turn() async {
+    for (var tries = 0;; tries++) {
+      onProgress?.call('thinking', '');
+      recorder.start();
+      recorder.turn();
+      final acc = ToolTurnAccumulator(recorder);
+      try {
+        await ask(messages, scaleDown ? null : benchmarkToolDefinitions(), acc);
+        recorder
+          ..lastToken()
+          ..pause();
+        if (acc.error != null && acc.turn.calls.isEmpty && acc.turn.content.isEmpty) throw ToolTurnRetry(acc.error!);
+        main.add(acc.usage);
+        await onUsage?.call(acc.usage);
+        return (acc.turn, acc.recorded);
+      } on ToolTurnRetry catch (e) {
+        recorder.rollback();
+        if (stopped()) return (const ToolTurn(), const <int>[]);
+        if (tries >= maxRetries) rethrow;
+        final wait = e.wait ?? Duration(seconds: math.min(120, 5 << tries));
+        onProgress?.call('retrying', e.message);
+        await _wait(wait);
+      }
+    }
+  }
+
+  static Map<String, dynamic> _arguments(String raw, {bool cut = false}) {
+    try {
+      final value = jsonDecode(raw.trim().isEmpty ? '{}' : raw);
+      if (value is Map<String, dynamic>) return value;
+    } on FormatException catch (e) {
+      throw ToolCallError(cut
+          ? 'This call was cut off at the output limit and did nothing. Send it in smaller parts.'
+          : 'The arguments are not valid JSON (${e.message}${e.offset == null ? '' : ' at character ${e.offset}'}). Nothing was changed.');
+    }
+    throw const ToolCallError('The arguments must be a JSON object.');
+  }
+
+  /// Carries out what [read] gives and returns the answer for the model.
+  Future<String> _carryOut(int id, (String, Map<String, dynamic>) Function() read, {void Function(ToolCallError)? onError}) async {
+    final record = recorder.calls[id];
+    String answer;
+    try {
+      final (name, args) = read();
+      record['name'] = name;
+      record['args'] = _preview(args);
+      onProgress?.call('tool', name);
+      final result = await workspace.run(name, args);
+      answer = result.text;
+      record
+        ..['ok'] = true
+        ..['label'] = result.label
+        ..['file'] = result.file
+        ..['version'] = result.version;
+    } on ToolCallError catch (e) {
+      failedCalls++;
+      onError?.call(e);
+      answer = 'This call failed and changed nothing: ${e.message}';
+      record
+        ..['ok'] = false
+        ..['label'] = _failedLabel('${record['name']}');
+    }
+    record['answer'] = answer.length > 1600 ? '${answer.substring(0, 1600)}…' : answer;
+    recorder.effect(id);
+    return answer;
+  }
+
+  static String _failedLabel(String name) => switch (name) {
+        'finish' => 'Wasn\'t finished yet',
+        'create_file' => 'Could not create the file',
+        'read_source' => 'Could not read that source',
+        _ => 'That change didn\'t work',
+      };
+
+  static String _preview(Map<String, dynamic> args) {
+    final text = const JsonEncoder.withIndent('  ').convert(args);
+    return text.length > 3000 ? '${text.substring(0, 3000)}\n… ${text.length - 3000} more characters' : text;
+  }
+
+  /// One request to a ScaleDown model, tried again while it is busy. Returns
+  /// its recorded call too, or null when the run was stopped.
+  Future<(int, ToolcallAnswer)?> _askScaleDown(String model, String instruction, String text, List<Map<String, Object>> tools, {bool review = false}) async {
+    for (var tries = 0;; tries++) {
+      recorder.start();
+      final id = recorder.call(by: model == kToolcallFast ? 'Toolcall Fast' : 'Toolcall', review: review);
+      final from = recorder.now;
+      try {
+        final answer = await toolcall!(model, instruction, text, tools);
+        recorder.arguments(id, 0);
+        recorder.pause();
+        helper
+          ..add(answer.usage)
+          ..milliseconds += recorder.now - from;
+        return (id, answer);
+      } on ToolTurnRetry catch (e) {
+        recorder.rollback();
+        if (stopped()) return null;
+        // The two run on servers of their own: one can stand in for the other.
+        if (tries == 2 && model == kToolcallFast && !review) {
+          return _askScaleDown(kToolcall, instruction, text, tools);
+        }
+        if (tries >= maxRetries) rethrow;
+        onProgress?.call('retrying', e.message);
+        await _wait(e.wait ?? Duration(seconds: math.min(60, 4 << tries)));
+      }
+    }
+  }
+
+  static const _route = 'Turn the step into exactly one tool call. Copy file names, sheet names, titles and numbers exactly as written. Leave out optional values the step does not mention.';
+
+  Future<bool> _steps(ToolTurn turn) async {
+    messages.add({'role': 'assistant', 'content': turn.content.isEmpty ? '(no reply)' : turn.content});
+    final steps = parseScaleDownSteps(turn.content);
+    if (steps.isEmpty) return false;
+    final answers = <String>[];
+    final tools = benchmarkToolDefinitions(scaleDown: true);
+    for (final (i, step) in steps.indexed) {
+      if (stopped()) return true;
+      onProgress?.call('tool', 'ScaleDown');
+      final asked = step.block == null ? step.sentences : '${step.sentences}\n\n(The content of the call is attached: ${step.block!.length} characters.)';
+      var made = await _askScaleDown(kToolcallFast, _route, asked, tools);
+      if (made == null) return true;
+      if (made.$2.name == 'finish' && workspace.missing.isEmpty && reviews < 2) {
+        // The review's rows replace this one: the job isn't over yet.
+        final notes = await _review();
+        if (stopped()) return true;
+        if (notes.isNotEmpty) {
+          recorder.calls[made.$1].addAll({'ok': true, 'label': 'Asked to finish', 'step': step.sentences});
+          recorder.effect(made.$1);
+          answers.add('Step ${i + 1}: not finished yet. A reviewer looked at every file and sent these back:\n${notes.join('\n')}\nLook at each one, fix what is right, then finish again.');
+          break;
+        }
+      }
+      var answer = await _apply(made, step, last: false);
+      if (answer == null) {
+        // It went to the wrong place. The larger model gets the same step with
+        // the whole desk in view before the model under test is bothered.
+        made = await _askScaleDown(kToolcall, _route, 'The files and their parts now:\n${workspace.overview}\n\nThe step:\n$asked\n\nThe call "${made.$2.name}(${jsonEncode(made.$2.args)})" was wrong.', tools);
+        if (made == null) return true;
+        answer = await _apply(made, step, last: true);
+      }
+      final small = {
+        for (final e in made.$2.args.entries)
+          if (e.value is! Map && e.value is! List) e.key: e.value,
+      };
+      answers.add('Step ${i + 1} became ${made.$2.name}(${small.entries.map((e) => '${e.key}: ${e.value}').join(', ')}).\n$answer');
+      if (workspace.summary != null) break;
+    }
+    messages.add({'role': 'user', 'content': answers.join('\n\n')});
+    return true;
+  }
+
+  /// Carries out a step's call. Null when it was misrouted and [last] is
+  /// false: somebody else may still get it right.
+  Future<String?> _apply((int, ToolcallAnswer) made, ScaleDownStep step, {required bool last}) async {
+    final (id, call) = made;
+    recorder.calls[id]['step'] = step.sentences;
+    var misrouted = false;
+    final answer = await _carryOut(id, () {
+      final tool = benchmarkTools.where((t) => t.name == call.name).firstOrNull;
+      recorder.calls[id]['name'] = call.name;
+      if (tool == null) {
+        throw ToolCallError('Toolcall answered with a tool that doesn\'t exist: "${call.name}".', misrouted: true);
+      }
+      return (call.name, mergeScaleDownBlock(tool, call.args, step.block));
+    }, onError: (e) => misrouted = e.misrouted);
+    return misrouted && !last ? null : answer;
+  }
+
+  /// Toolcall reads every finished file against the brief and sends weak
+  /// parts back. Returns what the model is told, one line each.
+  Future<List<String>> _review() async {
+    reviews++;
+    final notes = <String>[];
+    for (final file in workspace.files.values) {
+      if (file.empty || stopped()) continue;
+      onProgress?.call('tool', 'review');
+      final made = await _askScaleDown(kToolcall, reviewInstruction, reviewText(workspace, file, prompt), reviewTools, review: true);
+      if (made == null) return notes;
+      final (id, call) = made;
+      final found = reviewNotes(file, call);
+      notes.addAll(found);
+      sentBack += found.length;
+      recorder.calls[id].addAll({
+        'name': 'review',
+        'ok': true,
+        'label': found.isEmpty ? 'Approved ${file.name}' : 'Sent back ${found.length == 1 ? 'one thing' : '${found.length} things'} in ${file.name}',
+        'args': found.join('\n'),
+        'file': file.name,
+      });
+      recorder.effect(id);
+    }
+    return notes;
+  }
+
+  /// Builds the final files and the replay. [header] is what the replay says
+  /// about the run: `model`, `effort`, `company`.
+  Future<ToolBenchmarkResult> result(Map<String, Object?> header) async {
+    onProgress?.call('finals', '');
+    await workspace.buildFinals();
+    final calls = recorder.calls.where((c) => c['review'] != true).length;
+    final checks = toolBenchmarkChecks(workspace, calls: calls, failed: failedCalls);
+    main.milliseconds = recorder.generating;
+    return ToolBenchmarkResult(
+      page: renderToolReplay(workspace, checks, {
+        ...header,
+        'scaleDown': scaleDown,
+        'prompt': prompt.trim(),
+        'mainTokens': main.toJson(),
+        if (scaleDown) 'helperTokens': helper.toJson(),
+        if (scaleDown) 'sentBack': sentBack,
+      }),
+      checks: checks,
+      calls: calls,
+      failedCalls: failedCalls,
+      finished: workspace.summary != null,
+    );
+  }
+
+  /// The conversation as text, for the dashboard's "raw reply".
+  String get transcript => [
+        for (final m in messages.skip(2))
+          '[${m['role']}]\n${m['content'] ?? ''}${m['tool_calls'] == null ? '' : '\n${const JsonEncoder.withIndent('  ').convert(m['tool_calls'])}'}',
+      ].join('\n\n');
+}

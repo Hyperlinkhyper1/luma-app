@@ -25,7 +25,7 @@ import 'package:test/test.dart';
 import 'preview_render_test.dart' show FakeRenderProcess;
 
 class RepairRenderer extends PreviewRenderService {
-  RepairRenderer({required super.dataDir}) : super(environment: const {});
+  RepairRenderer({required super.dataDir, super.rendererUrl}) : super(environment: const {});
   String? validationError;
   int validations = 0;
   SourceProblem? Function(List<int> bytes)? syntax;
@@ -1679,6 +1679,121 @@ const s = "y";
             .singleWhere((e) => e['kind'] == 'word_document');
         expect(entry['description'], contains('script fixed after an error'));
       });
+
+      test('a tool test asks the model for steps and ScaleDown for the calls',
+          () async {
+        scenes =
+            await AiBenchmarkStore.open(dir.path, documents: _PickyRunner());
+        renderer =
+            RepairRenderer(dataDir: dir.path, rendererUrl: 'http://renderer');
+        api = await createApi();
+        const path = '/admin/benchmarks/generate';
+        final sent = <Map<String, dynamic>>[];
+        var turns = 0, busy = true;
+        HttpClientResponse respond(Map<String, dynamic> body) {
+          sent.add(body);
+          if (body['model'] == 'mistralai/mistral-nemo') {
+            final text = turns++ == 0
+                ? 'Starting.\n### Step\nCreate map.svg.\n```json\n'
+                    '{"colors":[{"name":"navy","value":"#0B1D3A"}],'
+                    '"heading_font":"Cambria","body_font":"Calibri"}\n```\n'
+                    '### Step\nWrite map.svg.\n```svg\n<svg></svg>\n```\n'
+                : '### Step\nFinish.\n';
+            return _BenchmarkPromptResponse(
+                HttpStatus.ok,
+                'data: ${jsonEncode({
+                      'choices': [
+                        {
+                          'delta': {'reasoning': 'Hm.', 'content': text},
+                          'finish_reason': 'stop',
+                        },
+                      ],
+                      'usage': {
+                        'prompt_tokens': 100,
+                        'completion_tokens': 20,
+                        'total_tokens': 120,
+                      },
+                    })}\n\ndata: [DONE]\n\n');
+          }
+          // The free models are busy now and then.
+          if (busy) {
+            busy = false;
+            return _BenchmarkPromptResponse(
+                HttpStatus.ok, '{"choices":[{"message":{}}]}');
+          }
+          final step = '${((body['messages'] as List).last as Map)['content']}';
+          final (name, args) = step.startsWith('Create')
+              ? ('create_file', {'file': 'map.svg', 'title': 'Map'})
+              : step.startsWith('Write')
+                  ? ('write_file', {'file': 'map.svg'})
+                  : ('finish', {'summary': 'Done.'});
+          return _BenchmarkPromptResponse(
+              HttpStatus.ok,
+              jsonEncode({
+                'choices': [
+                  {
+                    'message': {
+                      'tool_calls': [
+                        {
+                          'function': {
+                            'name': name,
+                            'arguments': jsonEncode(args),
+                          },
+                        },
+                      ],
+                    },
+                  },
+                ],
+              }));
+        }
+
+        final result = await HttpOverrides.runZoned(() async {
+          final refused = await request('POST', path, body: {
+            'upstream': 'openrouter',
+            'model': 'mistralai/mistral-nemo:batch',
+            'kind': 'scaledown_transit',
+            'name': 'Nemo',
+            'vendor': 'mistralai',
+          });
+          expect(refused['httpStatus'], 409, reason: '$refused');
+          final run = await request('POST', path, body: {
+            'upstream': 'openrouter',
+            'model': 'mistralai/mistral-nemo',
+            'kind': 'scaledown_transit',
+            'name': 'Nemo',
+            'vendor': 'mistralai',
+          });
+          expect(run['httpStatus'], 200, reason: '$run');
+          Map result = {};
+          final deadline = DateTime.now().add(const Duration(seconds: 40));
+          do {
+            result = await request('GET', '$path/${run['id']}/result');
+            if (result['httpStatus'] == 200) break;
+            await Future<void>.delayed(const Duration(milliseconds: 50));
+          } while (DateTime.now().isBefore(deadline));
+          await request('POST', '$path/${run['id']}/dismiss');
+          return result;
+        },
+            createHttpClient: (_) => _BenchmarkPromptClient(
+                _BenchmarkPromptRequest(respond: respond)));
+        expect(result['resultStatus'], 'PASS', reason: '$result');
+        expect(result['upstreamRetries'], 1);
+        final main = sent.where((b) => b['stream'] == true).toList();
+        expect(main.first.containsKey('tools'), isFalse);
+        expect((main.first['messages'] as List).last['content'],
+            benchmarkPromptFor('scaledown_transit'));
+        expect(result['tokens'], 120 * main.length);
+        final helper = sent.where((b) => b['stream'] != true).toList();
+        expect(helper.first['model'], 'scaledown/toolcall-fast:free');
+        expect(helper.first['tool_choice'], 'required');
+        expect('${helper.first['messages']}', isNot(contains('#0B1D3A')));
+        final entry = (await scenes.editableEntries())
+            .singleWhere((e) => e['kind'] == 'scaledown_transit');
+        expect(entry['description'], contains('tool calls by ScaleDown'));
+        final page = utf8.decode(
+            (await scenes.readScene(entry['id'] as String))!.bytes);
+        expect(page, contains('id="luma-replay"'));
+      }, timeout: const Timeout(Duration(minutes: 2)));
 
       group('the cathedral', () {
         String blender(String code) => '<!DOCTYPE html><html><body>'

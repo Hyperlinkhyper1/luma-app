@@ -161,7 +161,7 @@ class LocalQwenClient implements AiClient {
     var total = 0;
     var start = history.length;
     while (start > 0) {
-      final length = history[start - 1].text.length;
+      final length = history[start - 1].promptText.length;
       if (start < history.length && total + length > _historyCharBudget) break;
       total += length;
       start--;
@@ -190,7 +190,7 @@ class LocalQwenClient implements AiClient {
         for (final turn in turns)
           LLMMessage(
             role: turn.role == 'assistant' ? LLMRole.assistant : LLMRole.user,
-            content: turn.text,
+            content: turn.promptText,
           ),
       ];
 

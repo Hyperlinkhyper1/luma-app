@@ -102,6 +102,7 @@ class SettingsController extends ChangeNotifier {
     String pictureTier = 'standard',
     String assistantEffort = 'medium',
     bool ultraReasoning = false,
+    bool assistantSpeaks = true,
     Map<String, String> aiModels = const {},
     Map<String, List<String>> savedAiModels = const {},
     required Map<String, int> modelUsage,
@@ -137,6 +138,7 @@ class SettingsController extends ChangeNotifier {
        _pictureTier = pictureTier,
        _assistantEffort = assistantEffort,
        _ultraReasoning = ultraReasoning,
+       _assistantSpeaks = assistantSpeaks,
        _aiModels = aiModels,
        _savedAiModels = savedAiModels,
        _modelUsage = modelUsage,
@@ -200,6 +202,7 @@ class SettingsController extends ChangeNotifier {
   String _pictureTier;
   String _assistantEffort;
   bool _ultraReasoning;
+  bool _assistantSpeaks;
 
   /// Lifetime successful-message count per model, keyed by
   /// `modelUsageKeyFor(...)` (see providers/ai_usage.dart) — e.g.
@@ -503,6 +506,15 @@ class SettingsController extends ChangeNotifier {
   void setUltraReasoning(bool on) {
     if (on == _ultraReasoning) return;
     _ultraReasoning = on;
+    _changed();
+  }
+
+  /// Whether the live assistant reads its replies aloud on this device.
+  bool get assistantSpeaks => _assistantSpeaks;
+
+  void setAssistantSpeaks(bool on) {
+    if (on == _assistantSpeaks) return;
+    _assistantSpeaks = on;
     _changed();
   }
 
@@ -821,6 +833,7 @@ class SettingsController extends ChangeNotifier {
     _pictureTier = 'standard';
     _assistantEffort = 'medium';
     _ultraReasoning = false;
+    _assistantSpeaks = true;
     _aiModels = const {};
     _savedAiModels = const {};
     _modelUsage = const {};
@@ -952,6 +965,7 @@ class SettingsController extends ChangeNotifier {
           'pictureTier': _pictureTier,
           'assistantEffort': _assistantEffort,
           'ultraReasoning': _ultraReasoning,
+          'assistantSpeaks': _assistantSpeaks,
           'aiModels': _aiModels,
           'savedAiModels': _savedAiModels,
           'modelUsage': _modelUsage,
@@ -1027,6 +1041,7 @@ class SettingsController extends ChangeNotifier {
       pictureTier: data['pictureTier'] == 'pro' ? 'pro' : 'standard',
       assistantEffort: data['assistantEffort'] as String? ?? 'medium',
       ultraReasoning: data['ultraReasoning'] == true,
+      assistantSpeaks: data['assistantSpeaks'] != false,
       aiModels: _parseStringMap(data['aiModels']),
       savedAiModels: _parseSavedAiModels(data['savedAiModels']),
       modelUsage: _parseModelUsage(data['modelUsage']),

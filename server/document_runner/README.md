@@ -33,3 +33,11 @@ The image holds LibreOffice, so the first build downloads several hundred MB.
 - Library versions: edit `requirements.txt`, and the versions named in
   `../lib/document_benchmarks/prompts.dart`.
 - Tests: `python -m unittest` in this folder.
+
+## Files made with luma's tools
+
+The Longitude tests send no script but a list of tool calls (`tools` in the
+job). `luma_tools.py` builds the file from all of them, as the same
+unprivileged user, and reports an outline, layout warnings and the text back.
+Every call is checked; a bad one fails with a sentence the model can act on.
+Test it with `python -m unittest` (needs `requirements.txt` for the builds).

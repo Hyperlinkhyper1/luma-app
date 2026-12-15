@@ -52,6 +52,7 @@ class UltraReasoning {
   Future<UltraReasoningResult> run(List<AiTurn> history) async {
     final question = history.last.text;
     final images = history.last.images;
+    final context = history.last.context;
     final earlier = history.take(history.length - 1).toList();
     AiTokenUsage? usage;
 
@@ -82,9 +83,11 @@ class UltraReasoning {
       final review = await client.chat(
         apiKey: apiKey,
         history: [
+          ...earlier,
           AiTurn(
             role: 'user',
             images: images,
+            context: context,
             text:
                 'The user asked: $question\n\n<draft_answer>\n$draft\n'
                 '</draft_answer>',
@@ -110,6 +113,7 @@ class UltraReasoning {
           AiTurn(
             role: 'user',
             images: images,
+            context: context,
             text:
                 '$question\n\n<draft_answer>\n$draft\n</draft_answer>\n\n'
                 '<review>\n${verdict.issues.map((i) => '- $i').join('\n')}\n'

@@ -2184,11 +2184,73 @@ class LNl extends L {
   String get assistantSwitchCode => 'Code';
 
   @override
-  String get assistantWorkInProgressTitle => 'In ontwikkeling';
+  String liveBriefingNext(String title, String time) {
+    return 'Straks: $title om $time.';
+  }
 
   @override
-  String get assistantWorkInProgressBody =>
-      'Aan de assistent wordt nog gewerkt. Je chats staan onder Chat.';
+  String liveBriefingNextMore(String title, String time, int count) {
+    return 'Straks: $title om $time, en daarna vandaag nog $count.';
+  }
+
+  @override
+  String get liveBriefingEmpty => 'Niets in je agenda vandaag.';
+
+  @override
+  String get liveBriefingDone => 'Niets meer in je agenda vandaag.';
+
+  @override
+  String liveTryQuote(String line) {
+    return '‘$line’';
+  }
+
+  @override
+  String get liveTryCalendar => 'Wat staat er deze week in mijn agenda?';
+
+  @override
+  String get liveTryNotes => 'Wat heb ik de laatste tijd opgeschreven?';
+
+  @override
+  String get liveTryNews => 'Wat is er vandaag in het nieuws?';
+
+  @override
+  String get liveListening => 'Aan het luisteren…';
+
+  @override
+  String get liveMoonTalk => 'Tik om te praten';
+
+  @override
+  String get liveMoonType => 'Typ een bericht';
+
+  @override
+  String get liveMoonFinish => 'Tik als je klaar bent';
+
+  @override
+  String get liveMoonStopSpeaking => 'Stop met praten';
+
+  @override
+  String get liveMute => 'Antwoorden niet meer voorlezen';
+
+  @override
+  String get liveUnmute => 'Antwoorden voorlezen';
+
+  @override
+  String get liveTalkOrTypeHint => 'Tik op de maan om te praten, of typ hier';
+
+  @override
+  String get liveTypeHint => 'Vraag luma wat je wilt';
+
+  @override
+  String get liveSend => 'Versturen';
+
+  @override
+  String get liveOpenChat => 'Openen in Chat';
+
+  @override
+  String get liveStartOver => 'Nieuw gesprek';
+
+  @override
+  String get livePickUp => 'Verder waar je was gebleven';
 
   @override
   String get assistantNewChat => 'Nieuwe chat';
@@ -6777,7 +6839,7 @@ class LNl extends L {
 
   @override
   String get assistantModelBestAuto =>
-      'Kiest per bericht een model: het goedkoopste voor snelle vragen, sterkere voor schrijven, code en analyse.';
+      'Kiest een model op basis van je eerste vraag en houdt dat de hele chat aan: het goedkoopste voor snelle vragen, sterkere voor schrijven, code en analyse.';
 
   @override
   String get assistantModelBestNormal =>
@@ -15533,6 +15595,29 @@ class LNl extends L {
       'Maak een jaarverslag op, van de omslag tot de laatste pagina.';
 
   @override
+  String get aiTestLongitudeTitle => 'Longitude-lanceringspakket';
+
+  @override
+  String get aiTestLongitudeBlurb =>
+      'Eén opdracht, vijf bestanden: kijk hoe elk model met luma\'s eigen tools een wereldwijd vervoersbedrijf uitwerkt, van pitch tot film.';
+
+  @override
+  String get aiTestToolsOwn => 'Eigen tool-aanroepen';
+
+  @override
+  String get aiTestToolsScaleDown => 'Met ScaleDown';
+
+  @override
+  String get aiTestToolsOwnHint => 'Het model roept elke tool zelf aan.';
+
+  @override
+  String get aiTestToolsScaleDownHint =>
+      'De gratis modellen van ScaleDown doen de aanroepen en beoordelen de bestanden; het model doet de rest.';
+
+  @override
+  String get aiTestOpenFile => 'Bestand openen';
+
+  @override
   String aiTestOpenInApp(String app) {
     return 'Openen in $app';
   }
@@ -15582,6 +15667,13 @@ class LNl extends L {
   @override
   String get aiTestLegoSceneBlurb =>
       'Een enorm diorama van bouwstenen naar eigen keuze van het model, met werkende mechanismen en minifiguren die hun dag doorbrengen.';
+
+  @override
+  String get aiTestMinecraftModelsTitle => 'Minecraft-modellentest';
+
+  @override
+  String get aiTestMinecraftModelsBlurb =>
+      'Tien Minecraft-modellen met eigen pixelart-texturen, van een simpele krat tot een enorme machine vol geanimeerde texturen.';
 
   @override
   String get aiTestFighterJetTitle =>

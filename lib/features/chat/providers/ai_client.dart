@@ -23,12 +23,21 @@ class AiTurn {
     required this.role,
     required this.text,
     this.images = const [],
+    this.context,
   });
 
   /// 'user' or 'assistant'.
   final String role;
   final String text;
   final List<AiInputImage> images;
+
+  /// What Luma adds for the model alone, such as what earlier replies did
+  /// with tools. Kept apart from [text] so code that reads the user's
+  /// question (web search, deep research) sees only what they wrote.
+  final String? context;
+
+  /// What the model is sent: [text] followed by [context].
+  String get promptText => context == null ? text : '$text\n\n$context';
 }
 
 class AiInputImage {

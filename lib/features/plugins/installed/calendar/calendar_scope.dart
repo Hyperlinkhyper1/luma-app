@@ -12,6 +12,10 @@ class CalendarScope extends InheritedWidget {
 
   final CalendarRepository repository;
 
+  static CalendarRepository? maybeOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<CalendarScope>()
+      ?.repository;
+
   static CalendarRepository of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<CalendarScope>();
     assert(scope != null, 'CalendarScope was not found in the widget tree');

@@ -2191,11 +2191,74 @@ class LFr extends L {
   String get assistantSwitchCode => 'Code';
 
   @override
-  String get assistantWorkInProgressTitle => 'En cours de développement';
+  String liveBriefingNext(String title, String time) {
+    return 'À venir : $title à $time.';
+  }
 
   @override
-  String get assistantWorkInProgressBody =>
-      'L\'assistant est encore en construction. Vos discussions se trouvent sous Chat.';
+  String liveBriefingNextMore(String title, String time, int count) {
+    return 'À venir : $title à $time, puis $count de plus aujourd\'hui.';
+  }
+
+  @override
+  String get liveBriefingEmpty => 'Rien dans votre agenda aujourd\'hui.';
+
+  @override
+  String get liveBriefingDone => 'Plus rien dans votre agenda aujourd\'hui.';
+
+  @override
+  String liveTryQuote(String line) {
+    return '« $line »';
+  }
+
+  @override
+  String get liveTryCalendar => 'Qu\'y a-t-il dans mon agenda cette semaine ?';
+
+  @override
+  String get liveTryNotes => 'Qu\'est-ce que j\'ai noté récemment ?';
+
+  @override
+  String get liveTryNews => 'Quelles sont les actualités du jour ?';
+
+  @override
+  String get liveListening => 'À l\'écoute…';
+
+  @override
+  String get liveMoonTalk => 'Appuyez pour parler';
+
+  @override
+  String get liveMoonType => 'Écrire un message';
+
+  @override
+  String get liveMoonFinish => 'Appuyez quand vous avez fini';
+
+  @override
+  String get liveMoonStopSpeaking => 'Arrêter de parler';
+
+  @override
+  String get liveMute => 'Ne plus lire les réponses à voix haute';
+
+  @override
+  String get liveUnmute => 'Lire les réponses à voix haute';
+
+  @override
+  String get liveTalkOrTypeHint =>
+      'Appuyez sur la lune pour parler, ou écrivez ici';
+
+  @override
+  String get liveTypeHint => 'Demandez ce que vous voulez à luma';
+
+  @override
+  String get liveSend => 'Envoyer';
+
+  @override
+  String get liveOpenChat => 'Ouvrir dans Chat';
+
+  @override
+  String get liveStartOver => 'Nouvelle conversation';
+
+  @override
+  String get livePickUp => 'Reprendre où vous en étiez';
 
   @override
   String get assistantNewChat => 'Nouvelle discussion';
@@ -6805,7 +6868,7 @@ class LFr extends L {
 
   @override
   String get assistantModelBestAuto =>
-      'Choisit un modèle pour chaque message : le moins cher pour les questions rapides, des modèles plus puissants pour la rédaction, le code et l\'analyse.';
+      'Choisit un modèle d\'après votre première question et le garde pour toute la discussion : le moins cher pour les questions rapides, des modèles plus puissants pour la rédaction, le code et l\'analyse.';
 
   @override
   String get assistantModelBestNormal =>
@@ -15586,6 +15649,29 @@ class LFr extends L {
       'Mettre en page un rapport annuel, de la couverture à la dernière page.';
 
   @override
+  String get aiTestLongitudeTitle => 'Dossier de lancement Longitude';
+
+  @override
+  String get aiTestLongitudeBlurb =>
+      'Une consigne, cinq fichiers : regardez chaque modèle imaginer une compagnie de transport mondiale avec les outils de luma, du pitch au film.';
+
+  @override
+  String get aiTestToolsOwn => 'Appels du modèle';
+
+  @override
+  String get aiTestToolsScaleDown => 'Avec ScaleDown';
+
+  @override
+  String get aiTestToolsOwnHint => 'Le modèle appelle lui-même chaque outil.';
+
+  @override
+  String get aiTestToolsScaleDownHint =>
+      'Les modèles gratuits de ScaleDown font les appels et relisent les fichiers ; le modèle fait le reste.';
+
+  @override
+  String get aiTestOpenFile => 'Ouvrir un fichier';
+
+  @override
   String aiTestOpenInApp(String app) {
     return 'Ouvrir dans $app';
   }
@@ -15635,6 +15721,13 @@ class LFr extends L {
   @override
   String get aiTestLegoSceneBlurb =>
       'Un immense diorama en briques au choix du modèle, avec des mécanismes qui fonctionnent et des minifigurines qui vaquent à leurs occupations.';
+
+  @override
+  String get aiTestMinecraftModelsTitle => 'Test de modèles Minecraft';
+
+  @override
+  String get aiTestMinecraftModelsBlurb =>
+      'Dix modèles Minecraft avec leurs propres textures en pixel art, d’une simple caisse à une immense machine couverte de textures animées.';
 
   @override
   String get aiTestFighterJetTitle => 'Avion de chasse de sixième génération';

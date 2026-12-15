@@ -29,6 +29,7 @@ so a reply to it can be uploaded to the same test.
 | XM1014 Skin | `xm1014_skin` | [xm1014_skin.md](xm1014_skin.md) |
 | Motherboard PCB | `motherboard_pcb` | [motherboard_pcb.md](motherboard_pcb.md) |
 | LEGO Scene | `lego_scene` | [lego_scene.md](lego_scene.md) |
+| Minecraft Models | `minecraft_models` | [minecraft_models.md](minecraft_models.md) |
 | Sixth-Generation Fighter Jet | `fighter_jet` | [fighter_jet.md](fighter_jet.md) |
 | Weather Simulation | `weather_sim` | [weather_sim.md](weather_sim.md) |
 | Medieval Battle Short Film | `medieval_battle_film` | [medieval_battle_film.md](medieval_battle_film.md) |
@@ -36,6 +37,8 @@ so a reply to it can be uploaded to the same test.
 | Excel Workbook | `excel_workbook` | [excel_workbook.md](excel_workbook.md) |
 | PowerPoint Deck | `powerpoint_deck` | [powerpoint_deck.md](powerpoint_deck.md) |
 | Word Document | `word_document` | [word_document.md](word_document.md) |
+| Longitude Launch Package (needs luma's tools, so it only runs from the dashboard) | `transit_launch` | [transit_launch.md](transit_launch.md) |
+| Longitude Launch Package (ScaleDown tools) (needs luma's tools, so it only runs from the dashboard) | `scaledown_transit` | [scaledown_transit.md](scaledown_transit.md) |
 | Bug Fixing | `bug_fixing` | [bug_fixing.md](bug_fixing.md) |
 | Data Analysis | `data_analysis` | [data_analysis.md](data_analysis.md) |
 | Document Understanding | `document_understanding` | [document_understanding.md](document_understanding.md) |

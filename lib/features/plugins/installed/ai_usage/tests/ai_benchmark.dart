@@ -81,6 +81,10 @@ class AiBenchmark {
   /// [scorePassed] as a share of [scoreTotal], 0 to 1.
   double get scoreFraction => hasScore ? scorePassed / scoreTotal : 0;
 
+  /// Whether ScaleDown's models made the tool calls in this run, next to
+  /// [model] (`kScaleDownTransit` in `server/lib/tool_benchmarks.dart`).
+  bool get usesScaleDown => kind == 'scaledown_transit';
+
   bool get isPagoda => kind == 'pagoda';
   bool get isEngine => kind == 'engine';
   bool get isPc => kind == 'pc';

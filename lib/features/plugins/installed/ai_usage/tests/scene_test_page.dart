@@ -30,7 +30,13 @@ class SceneTest {
     required this.icon,
     this.scored = false,
     this.document,
+    this.scaleDownKind,
   });
+
+  /// The same test with ScaleDown's models making the tool calls: a roster
+  /// of its own, behind a tab on this test's page. Its entries are replays
+  /// that carry the files the model made.
+  final String? scaleDownKind;
 
   /// The roster's test kind, as in the server's `AiBenchmarkStore.kinds`.
   final String kind;
@@ -49,6 +55,13 @@ class SceneTest {
 /// The scene tests that share [SceneTestPage], in the order the Tests tab
 /// shows them: a banner for each [SceneTest.scored] test, a tile for the rest.
 List<SceneTest> sceneTestsOf(L t) => [
+  SceneTest(
+    kind: 'transit_launch',
+    title: t.aiTestLongitudeTitle,
+    blurb: t.aiTestLongitudeBlurb,
+    icon: Icons.travel_explore_rounded,
+    scaleDownKind: 'scaledown_transit',
+  ),
   SceneTest(
     kind: 'bug_fixing',
     title: t.aiTestBugFixingTitle,
@@ -128,6 +141,12 @@ List<SceneTest> sceneTestsOf(L t) => [
     title: t.aiTestFighterJetTitle,
     blurb: t.aiTestFighterJetBlurb,
     icon: Icons.flight_rounded,
+  ),
+  SceneTest(
+    kind: 'minecraft_models',
+    title: t.aiTestMinecraftModelsTitle,
+    blurb: t.aiTestMinecraftModelsBlurb,
+    icon: Icons.view_in_ar_rounded,
   ),
   SceneTest(
     kind: 'lego_scene',
@@ -245,7 +264,11 @@ class _SceneTestPageState extends State<SceneTestPage> {
   String _query = '';
   bool _started = false;
 
+  bool _withScaleDown = false;
+
   SceneTest get _test => widget.test;
+  String get _kind =>
+      _withScaleDown ? _test.scaleDownKind ?? _test.kind : _test.kind;
   String? get _workshopGun =>
       workshopGuns.containsKey(_test.kind) ? _test.kind : null;
 
@@ -274,7 +297,7 @@ class _SceneTestPageState extends State<SceneTestPage> {
     return ListenableBuilder(
       listenable: repo,
       builder: (context, _) {
-        final benchmarks = repo.benchmarksOfKind(_test.kind);
+        final benchmarks = repo.benchmarksOfKind(_kind);
         final query = _query.trim().toLowerCase();
         final filtered = query.isEmpty
             ? benchmarks
@@ -312,9 +335,11 @@ class _SceneTestPageState extends State<SceneTestPage> {
         actions: [
           if (!_test.scored)
             ArenaVoteAction(
-              kind: _test.kind,
+              // Its own votes: a run with help isn't up against one without.
+              key: ValueKey(_kind),
+              kind: _kind,
               title: _test.title,
-              contestants: repo.benchmarksOfKind(_test.kind),
+              contestants: repo.benchmarksOfKind(_kind),
               loadScene: (b) async => ArenaScene.file(
                 (await repo.sceneFile(b.id)).path,
                 workshopGun: _workshopGun,
@@ -341,6 +366,21 @@ class _SceneTestPageState extends State<SceneTestPage> {
               style: TextStyle(color: luma.textSecondary, fontSize: 13),
             ),
             const SizedBox(height: 20),
+            if (_test.scaleDownKind != null) ...[
+              LumaSegmentedTabs(
+                tabs: [t.aiTestToolsOwn, t.aiTestToolsScaleDown],
+                selectedIndex: _withScaleDown ? 1 : 0,
+                onSelect: (i) => setState(() => _withScaleDown = i == 1),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                _withScaleDown
+                    ? t.aiTestToolsScaleDownHint
+                    : t.aiTestToolsOwnHint,
+                style: TextStyle(color: luma.textMuted, fontSize: 12.5),
+              ),
+              const SizedBox(height: 16),
+            ],
             ModelSearchField(
               controller: _searchController,
               onChanged: (v) => setState(() => _query = v),
@@ -426,6 +466,7 @@ class _SceneTestPageState extends State<SceneTestPage> {
                 ModelButton(
                   model: entry.model,
                   vendor: entry.vendor,
+                  scaleDown: entry.usesScaleDown,
                   description: entry.description,
                   onTap: () => setState(() => _selectedId = entry.id),
                   isSelected: false,
@@ -474,6 +515,14 @@ class _SceneTestPageState extends State<SceneTestPage> {
             onPressed: () => _openDocument(benchmark, document.extension),
             icon: const Icon(Icons.open_in_new_rounded, size: 18),
             label: Text(t.aiTestOpenInApp(document.app)),
+          ),
+        ),
+      if (_test.scaleDownKind != null)
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: _ReplayFilesButton(
+            key: ValueKey(benchmark.id),
+            loadScene: () => repo.sceneFile(benchmark.id),
           ),
         ),
     ];
@@ -550,6 +599,87 @@ class _SceneTestPageState extends State<SceneTestPage> {
             workshopGun: _workshopGun,
           );
         },
+      ),
+    );
+  }
+}
+
+/// "Open a file": the finished Office files and film inside a replay, each
+/// opened in the app the system uses for it.
+class _ReplayFilesButton extends StatefulWidget {
+  const _ReplayFilesButton({super.key, required this.loadScene});
+
+  final Future<File> Function() loadScene;
+
+  @override
+  State<_ReplayFilesButton> createState() => _ReplayFilesButtonState();
+}
+
+class _ReplayFilesButtonState extends State<_ReplayFilesButton> {
+  List<String> _names = const [];
+  File? _scene;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final scene = await widget.loadScene();
+      final names = await loadReplayFileNames(scene);
+      if (mounted) {
+        setState(() {
+          _scene = scene;
+          _names = names;
+        });
+      }
+    } catch (_) {
+      // The page itself says why the replay couldn't be loaded.
+    }
+  }
+
+  Future<void> _open(String name) async {
+    final t = L.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final file = await extractReplayFile(_scene!, name);
+      if (!mounted) return;
+      if (file == null) throw StateError(t.aiTestDownloadFailed);
+      await openAssistantFileExternally(context, file.path);
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            t.aiTestLoadFailedBody(e is StateError ? e.message : '$e'),
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_names.isEmpty) return const SizedBox.shrink();
+    return MenuAnchor(
+      menuChildren: [
+        for (final name in _names)
+          MenuItemButton(
+            leadingIcon: Icon(switch (name.split('.').last) {
+              'docx' => Icons.article_outlined,
+              'xlsx' => Icons.table_chart_outlined,
+              'pptx' => Icons.slideshow_rounded,
+              _ => Icons.movie_outlined,
+            }, size: 18),
+            onPressed: () => _open(name),
+            child: Text(name),
+          ),
+      ],
+      builder: (context, menu, _) => TextButton.icon(
+        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+        icon: const Icon(Icons.open_in_new_rounded, size: 18),
+        label: Text(L.of(context).aiTestOpenFile),
       ),
     );
   }

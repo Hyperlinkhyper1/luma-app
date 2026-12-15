@@ -604,7 +604,12 @@ class ModelButton extends StatefulWidget {
     required this.onTap,
     required this.isSelected,
     this.vendor = '',
+    this.scaleDown = false,
   });
+
+  /// ScaleDown made this run's tool calls: two logos, and its blue on the
+  /// right against the company's colour on the left.
+  final bool scaleDown;
 
   final String model;
   final String description;
@@ -631,6 +636,14 @@ class _ModelButtonState extends State<ModelButton> {
   String _badgeLabel() => pagodaVendorName(widget.model, vendor: widget.vendor);
 
   Widget _logoBadge() {
+    if (widget.scaleDown) {
+      return ScaleDownLogoPair(
+        vendorKey: _vendorKey() ?? '',
+        vendor: _badgeLabel(),
+        size: 32,
+        ring: context.luma.surface,
+      );
+    }
     return VendorLogo(
       vendor: _vendorKey() ?? '',
       vendorName: _badgeLabel(),
@@ -641,7 +654,7 @@ class _ModelButtonState extends State<ModelButton> {
   /// Static background wash for the button: the company gradient for most
   /// models, Mistral's diagonal cube mosaic (see [_MistralCubesPainter]).
   Widget _brandUnderlay() {
-    if (_isMistral) {
+    if (_isMistral && !widget.scaleDown) {
       return const CustomPaint(painter: _MistralCubesPainter());
     }
     return DecoratedBox(
@@ -658,6 +671,16 @@ class _ModelButtonState extends State<ModelButton> {
   /// of the hover animation.
   Gradient _buildGradient() {
     final brand = _brandStops().first;
+    if (widget.scaleDown) {
+      return LinearGradient(
+        colors: [
+          brand.withValues(alpha: 0.38),
+          Color.lerp(brand, scaleDownBlue, 0.6)!.withValues(alpha: 0.12),
+          scaleDownBlue.withValues(alpha: 0.42),
+        ],
+        stops: const [0, 0.5, 1],
+      );
+    }
     return LinearGradient(
       begin: Alignment.centerLeft,
       end: Alignment.center,

@@ -9,6 +9,7 @@ import 'package:luma_sync_server/asset_models.dart';
 import 'package:luma_sync_server/benchmark_generate.dart';
 import 'package:luma_sync_server/benchmark_prompts.dart';
 import 'package:luma_sync_server/document_benchmarks.dart';
+import 'package:luma_sync_server/tool_benchmarks.dart';
 import 'package:luma_sync_server/benchmark_tasks.dart';
 import 'package:test/test.dart';
 
@@ -769,6 +770,8 @@ void main() {
     test('every test has a prompt ending in the output contract', () {
       for (final kind in kBenchmarkPrompts.keys) {
         expect(AiBenchmarkStore.kinds, contains(kind));
+        // These deliver through tools, not in their reply.
+        if (toolBenchmarks.containsKey(kind)) continue;
         final p = benchmarkPromptFor(kind);
         expect(p, contains('<!DOCTYPE html>'));
         expect(
@@ -822,6 +825,7 @@ void main() {
         'butterfly_knife',
         'motherboard_pcb',
         'lego_scene',
+        'minecraft_models',
         'fighter_jet',
         'weather_sim',
         'medieval_battle_film',

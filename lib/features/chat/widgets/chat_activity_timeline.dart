@@ -366,6 +366,9 @@ enum _ToolKind {
   };
 }
 
+/// What a tool call is doing, in a few words for the user.
+String chatToolLabel(ChatToolActivity tool, L t) => _ToolRow.labelOf(tool, t).$1;
+
 class _ToolRow extends StatelessWidget {
   const _ToolRow({super.key, required this.tool, this.inCard = false});
 

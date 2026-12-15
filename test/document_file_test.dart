@@ -40,4 +40,45 @@ void main() {
     ).readAsStringSync();
     expect(server, contains(r'id="luma-document" data-ext="${test.ext}">'));
   });
+
+  group('a replay', () {
+    final film = [0, 0, 0, 24, ...'ftypisom'.codeUnits, 1];
+    String replay(Map<String, List<int>> files) => [
+      for (final e in files.entries)
+        '<script type="application/octet-stream" class="luma-file" '
+            'data-name="${e.key}">${base64.encode(e.value)}</script>',
+    ].join('\n');
+    final office = [...zip, 1, 2, 3, 4, 5, 6, 7, 8];
+
+    test('lists the files it carries, but no name that could go elsewhere', () {
+      final page = replay({
+        'plan.docx': office,
+        'film.mp4': film,
+        '../evil.docx': office,
+        'run.exe': office,
+        r'a\b.xlsx': office,
+      });
+      expect(replayFileNames(page), ['plan.docx', 'film.mp4']);
+      expect(replayFileInPage(page, 'plan.docx'), office);
+      expect(replayFileInPage(page, 'film.mp4'), film);
+      expect(replayFileInPage(page, '../evil.docx'), isNull);
+      expect(
+        replayFileInPage(replay({'film.mp4': office}), 'film.mp4'),
+        isNull,
+        reason: 'not what its name says',
+      );
+    });
+
+    test('writes a file into a folder next to its scene', () async {
+      final dir = Directory.systemTemp.createTempSync('luma_replay');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final scene = File('${dir.path}/transit_launch_demo.html')
+        ..writeAsStringSync(replay({'plan.docx': office}));
+      expect(await loadReplayFileNames(scene), ['plan.docx']);
+      final file = await extractReplayFile(scene, 'plan.docx');
+      expect(file!.path, contains('transit_launch_demo_files'));
+      expect(await file.readAsBytes(), office);
+      expect(await extractReplayFile(scene, 'other.docx'), isNull);
+    });
+  });
 }

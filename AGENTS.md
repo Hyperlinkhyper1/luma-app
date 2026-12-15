@@ -168,6 +168,18 @@ undisguising live on the server only. A team lead (not just anyone with
 only swearing aimed at a person goes; when the model can't answer, the message
 stays.
 
+**Tool-calling benchmarks** (`server/lib/tool_benchmarks.dart`, kinds
+`transit_launch` and `scaledown_transit`) give a model one brief and luma's
+file tools, and store the whole run as a replay page that looks like the
+Assistant. Each call really builds its file: Office files in document-runner
+(`document_runner/luma_tools.py`, which replays every call made on a file), the
+film in the renderer (`tool/film_render.mjs`). The replay's clock only counts
+time a model was working. In `scaledown_transit` the model writes steps;
+ScaleDown's two free models make the calls and review the files. A tool's
+arguments live in both `tool_benchmarks/tools.dart` and `luma_tools.py`:
+change both. The `late-changes` source replaces figures on purpose, and
+`checks.dart` looks for the new ones.
+
 **AI Lab** (`server/lib/ai_lab.dart`, the admin dashboard's AI Lab tab) trains
 the operator's own language models, up to 8B parameters, on Google Colab. The
 server only keeps datasets, runs and reported progress in `/data/ai_lab`. The

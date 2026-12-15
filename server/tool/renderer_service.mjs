@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { renderFilm, validateFilm } from './film_render.mjs';
 import { NoWebGlError, launchRenderBrowser } from './render_browser.mjs';
 
 const toolDir = path.dirname(fileURLToPath(import.meta.url));
@@ -272,6 +273,21 @@ export async function renderWithProcess(scene, signal, { pool = renderBrowserPoo
   }
 }
 
+// A tool benchmark's film: its scenes as stills, or the whole thing as MP4.
+// A browser that drew one is closed after it when anything went wrong: code
+// stuck in a loop keeps its page busy for good.
+export async function renderFilmWithBrowser(film, signal, { pool = renderBrowserPool() } = {}) {
+  const warm = pool ? await pool.take() : await launchWarmBrowser();
+  let clean = false;
+  try {
+    const result = await renderFilm(film, { browser: warm.browser, signal });
+    clean = !signal.aborted && result.errors.length === 0;
+    return result;
+  } finally {
+    if (pool) pool.give(warm, clean); else await warm.close();
+  }
+}
+
 const safeHeader = (text) => String(text ?? '').replace(/[^\x20-\x7e]/g, ' ').slice(0, 1000);
 
 // Runs one Luau bundle under lute: the Fishing Waters fish editor's model
@@ -349,7 +365,7 @@ export function createSlots(size) {
   };
 }
 
-export function createRendererServer({ render = renderWithProcess, runLuau = runLuauWithProcess, maxJobs = 12,
+export function createRendererServer({ render = renderWithProcess, runLuau = runLuauWithProcess, film = renderFilmWithBrowser, maxJobs = 12,
   renderSlots = defaultRenderSlots() } = {}) {
   let active = 0;
   const slots = createSlots(renderSlots);
@@ -359,7 +375,7 @@ export function createRendererServer({ render = renderWithProcess, runLuau = run
       return;
     }
     const luau = request.url === '/luau';
-    if (request.method !== 'POST' || (request.url !== '/render' && !luau)) {
+    if (request.method !== 'POST' || !['/render', '/film', '/luau'].includes(request.url)) {
       response.writeHead(404).end();
       return;
     }
@@ -390,6 +406,16 @@ export function createRendererServer({ render = renderWithProcess, runLuau = run
         response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result));
         return;
       }
+      if (request.url === '/film') {
+        let asked;
+        try { asked = validateFilm(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
+        catch { response.writeHead(400).end('Invalid film request.'); return; }
+        await slots.acquire(controller.signal);
+        let result;
+        try { result = await film(asked, controller.signal); } finally { slots.release(); }
+        response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result));
+        return;
+      }
       let scene;
       try { scene = validateScene(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
       catch { response.writeHead(400).end('Invalid render request.'); return; }
@@ -407,7 +433,7 @@ export function createRendererServer({ render = renderWithProcess, runLuau = run
       }));
     } finally { active--; }
   });
-  server.requestTimeout = 10 * 60 * 1000;
+  server.requestTimeout = 15 * 60 * 1000;
   server.headersTimeout = 30000;
   return server;
 }

@@ -128,6 +128,7 @@ class DocumentBuild {
     required this.pages,
     required this.dpi,
     this.facts = const {},
+    this.report = const {},
   });
 
   /// The Office file, as base64.
@@ -142,6 +143,10 @@ class DocumentBuild {
 
   /// Counts of what the file holds, such as `charts`.
   final Map<String, int> facts;
+
+  /// What `luma_tools.py` says about a file built from tool calls: its
+  /// outline, warnings, text and colours. Empty for any other file.
+  final Map<String, dynamic> report;
 
   static bool _isBase64(String text) {
     try {
@@ -165,7 +170,8 @@ class DocumentBuild {
             when _isBase64(jpeg))
           (name: name.length > 60 ? name.substring(0, 60) : name, jpeg: jpeg),
     ];
-    if (parsed.isEmpty) return null;
+    // A file just started with luma's tools has nothing to show yet.
+    if (parsed.isEmpty && j['report'] is! Map) return null;
     final dpi = j['dpi'];
     return DocumentBuild(
       file: file,
@@ -177,6 +183,9 @@ class DocumentBuild {
             if (_factLabels.containsKey(e.key) && e.value is int)
               e.key as String: e.value as int,
       },
+      report: j['report'] is Map<String, dynamic>
+          ? j['report'] as Map<String, dynamic>
+          : const {},
     );
   }
 }
@@ -229,7 +238,29 @@ class DocumentRunner {
     required String ext,
     String? script,
     List<int>? file,
-  }) async {
+  }) =>
+      _job({
+        'ext': ext,
+        if (script != null) 'script': script,
+        if (file != null) 'file': base64.encode(file),
+      });
+
+  /// Builds an [ext] file from a model's tool [calls] (see
+  /// `document_runner/luma_tools.py`). A [preview] has smaller pictures.
+  /// Throws [ArgumentError] when a call is at fault.
+  Future<DocumentBuild> buildWithTools({
+    required String ext,
+    required Map<String, dynamic> theme,
+    required List<Map<String, dynamic>> calls,
+    bool preview = false,
+  }) =>
+      _job({
+        'ext': ext,
+        'tools': {'theme': theme, 'calls': calls},
+        if (preview) 'preview': true,
+      });
+
+  Future<DocumentBuild> _job(Map<String, Object> content) async {
     if (await refusal() case final message?) {
       throw DocumentRunnerUnavailable(message);
     }
@@ -239,13 +270,7 @@ class DocumentRunner {
     final job = File('$dir/$id.job.json');
     final result = File('$dir/$id.result.json');
     final tmp = File('$dir/.$id.job.tmp');
-    await tmp.writeAsString(
-        jsonEncode({
-          'ext': ext,
-          if (script != null) 'script': script,
-          if (file != null) 'file': base64.encode(file),
-        }),
-        flush: true);
+    await tmp.writeAsString(jsonEncode(content), flush: true);
     await tmp.rename(job.path);
     try {
       final deadline = DateTime.now().add(timeout);

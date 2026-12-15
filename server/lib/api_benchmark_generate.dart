@@ -661,6 +661,7 @@ extension BenchmarkGenerateApi on Api {
       // What is stored is mostly pictures or a built model, not what the
       // model wrote.
       if (documentBenchmarks.containsKey(entry.kind) ||
+          toolBenchmarks.containsKey(entry.kind) ||
           isBlenderKind(entry.kind)) {
         continue;
       }
@@ -700,8 +701,13 @@ extension BenchmarkGenerateApi on Api {
             'prompt': benchmarkPromptFor(e.key),
             'scored': benchmarkTasks.containsKey(e.key),
             'lot': benchmarkDealsLot(e.key),
-            'pageTokens':
-                benchmarkMedianPageTokens(pageSizes[e.key] ?? const []),
+            'pageTokens': toolBenchmarks.containsKey(e.key)
+                ? kToolBenchmarkTokens.output
+                : benchmarkMedianPageTokens(pageSizes[e.key] ?? const []),
+            // A tool test is dozens of requests, each with the whole
+            // conversation so far.
+            if (toolBenchmarks.containsKey(e.key))
+              'loopInput': kToolBenchmarkTokens.input,
           },
       ],
       'costModel': benchmarkCostModelJson(),
@@ -869,6 +875,11 @@ extension BenchmarkGenerateApi on Api {
         return errorResponse(409, 'documents',
             refusal ?? 'The document runner isn\'t set up (LUMA_DOCUMENT_JOBS_DIR).');
       }
+    }
+    if (kinds.any(toolBenchmarks.containsKey)) {
+      final refusal = await _toolBenchmarkRefusal(kinds,
+          agent: agent, batch: isBenchmarkBatchModel(upstream, model));
+      if (refusal != null) return errorResponse(409, 'tools', refusal);
     }
     if (kinds.any(isBlenderKind)) {
       final problem = await _blenderProblem();
@@ -1387,7 +1398,9 @@ extension BenchmarkGenerateApi on Api {
   Future<void> _runBenchmarkGen(BenchmarkGenJob job) async {
     final acc = ContinuedStreamAccumulator();
     try {
-      if (job.route.upstream == AiUpstream.agent) {
+      if (toolBenchmarks.containsKey(job.kind)) {
+        await _runToolBenchmark(job, acc);
+      } else if (job.route.upstream == AiUpstream.agent) {
         await _runBenchmarkAgent(job, acc);
       } else {
         do {
@@ -3250,6 +3263,7 @@ const _bgScript = r'''
   }
   function estimate(m, eff, t) {
     const cm = state.costModel;
+    if (t.loopInput) return estimateLoop(m, eff, t);
     const chars = !multi && t.kind === kind ? prompt.value.length : t.prompt.length;
     const input = Math.round(chars / cm.promptCharsPerToken);
     const r = resolvedEffort(m, eff);
@@ -3265,6 +3279,16 @@ const _bgScript = r'''
     const continued = over && !capped;
     const p = priceOf(m);
     return { input, out, capped, continued, ref: !!(p && p.ref),
+      cost: p ? (input * p.input + out * p.output) / 1e6 : null };
+  }
+  // A test made in dozens of turns: mostly the conversation, read again on
+  // every turn, and thinking that is spread thin over them. Rough, and before
+  // any discount for a provider's cache.
+  function estimateLoop(m, eff, t) {
+    const cm = state.costModel, r = resolvedEffort(m, eff), p = priceOf(m);
+    const think = !r ? 0 : 0.4 * (cm.thinking[r] != null ? cm.thinking[r] : cm.thinking.medium);
+    const out = Math.round(t.pageTokens * (1 + think) / 100) * 100, input = t.loopInput;
+    return { input, out, capped: false, continued: false, ref: !!(p && p.ref),
       cost: p ? (input * p.input + out * p.output) / 1e6 : null };
   }
   function currentTest() { return state && state.costModel ? state.tests.find((x) => x.kind === kind) : null; }
@@ -4200,7 +4224,7 @@ const _bgScript = r'''
     }).catch(() => { start.disabled = false; status.textContent = 'Could not start the run (network error).'; });
   });
 
-  const PHASE = { connecting: 'Connecting', thinking: 'Thinking', writing: 'Writing', saving: 'Saving', building: 'Building in Blender', document: 'Building the file', compacting: 'Preparing compact retry', fixing: 'Sending its error back', summarizing: 'Summarizing its thinking',
+  const PHASE = { connecting: 'Connecting', thinking: 'Thinking', writing: 'Writing', saving: 'Saving', building: 'Building in Blender', document: 'Building the file', tools: 'Using tools', finals: 'Building the final files', compacting: 'Preparing compact retry', fixing: 'Sending its error back', summarizing: 'Summarizing its thinking',
     retrying: 'Upstream failed, retrying', rate_limited: 'Rate limited, waiting to retry',
     pacing: 'Waiting for the per-minute quota',
     submitting: 'Submitting', queued: 'Queued', generating: 'In batch',

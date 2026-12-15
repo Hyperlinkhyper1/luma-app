@@ -4,6 +4,21 @@ import 'package:luma/features/chat/assistant_compose_mode.dart';
 import 'package:luma/features/chat/providers/ai_modes.dart';
 
 void main() {
+  test('greetings are told apart from questions', () {
+    for (final text in [
+      'hi', 'Heyy!', 'hey Luma, how are you?', "what's up", '👋',
+      'hoi, hoe gaat het?', 'Bonjour, ça va ?', '¡Hola! ¿Qué tal?', '你好！',
+    ]) {
+      expect(isJustGreeting(text), isTrue, reason: text);
+    }
+    for (final text in [
+      '', '?', 'hi, fix my code', 'history', 'how are you made?', '2+2',
+      'hoe gaat het met de beurs?', 'hello world in rust', '你好用英语怎么说',
+    ]) {
+      expect(isJustGreeting(text), isFalse, reason: text);
+    }
+  });
+
   const nova = AutoRouteContext(
     planId: 'nova',
     pictureAvailable: true,

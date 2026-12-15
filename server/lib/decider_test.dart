@@ -36,10 +36,12 @@ const kDeciderTestMaxRuns = 120;
 /// listed with decisions output (Cloudflare's Clairic) only answer on
 /// `/api/alpha/extractions`, which has no yes/no, choice or score fields,
 /// so they cannot take this suite. An entry without `endpoints` is kept.
+/// Only the end of the path counts: OpenRouter moved the endpoint from
+/// `/api/alpha/decisions` to `/api/v1/decisions`, and the catalog with it.
 bool deciderServesDecisions(Map model) {
   final endpoints = model['endpoints'];
   if (endpoints is! List) return true;
-  return endpoints.contains('/api/alpha/decisions');
+  return endpoints.any((e) => e is String && e.endsWith('/decisions'));
 }
 
 /// The question types the decisions API answers.
@@ -60,9 +62,9 @@ bool deciderNoulOnly(String model) => model.startsWith('respan/span-01');
 const kDeciderEarlyFailures = 5;
 
 /// Where a run sends its requests. OpenRouter serves every decisions model
-/// on its alpha endpoint; Perplexity serves its own Decider models.
+/// on one endpoint; Perplexity serves its own Decider models.
 enum DeciderProvider {
-  openrouter('OpenRouter', 'https://openrouter.ai/api/alpha/decisions'),
+  openrouter('OpenRouter', 'https://openrouter.ai/api/v1/decisions'),
   perplexity('Perplexity', 'https://api.perplexity.ai/v1/decisions');
 
   const DeciderProvider(this.label, this.endpoint);

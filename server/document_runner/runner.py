@@ -40,6 +40,10 @@ MAX_PICTURES = 24 * 1024 * 1024
 
 # Pictures are drawn at this many dots per inch; the viewer shows them at 96.
 DPI = {'xlsx': 144, 'pptx': 130, 'docx': 130}
+# The pictures after each tool call of a tool benchmark, which the replay
+# shows for a moment each; the finished file is drawn at the size above.
+PREVIEW_DPI = {'xlsx': 96, 'pptx': 84, 'docx': 84}
+TOOLS = Path(__file__).with_name('luma_tools.py')
 
 MAIN_PART = {
     'xlsx': 'xl/workbook.xml',
@@ -258,13 +262,55 @@ def sweep(folder):
 # ---- One job --------------------------------------------------------------
 
 
+def build_with_tools(job, folder, name):
+    """Builds [name] from a model's tool calls (see luma_tools.py). The calls
+    are data, but hostile data, so this runs as the unprivileged user too."""
+    (folder / 'job.json').write_text(json.dumps(job['tools']), encoding='utf-8')
+    os.chown(folder, UID, UID)
+    code, output = run(
+        folder, ['python', '-I', '-B', str(TOOLS), 'job.json', name, 'report.json'], SCRIPT_SECONDS,
+        ('--as=3221225472', f'--cpu={SCRIPT_SECONDS}', '--fsize=67108864'))
+    try:
+        report = json.loads(read_back(folder, 'report.json', 4 * 1024 * 1024))
+    except ValueError:
+        report = None
+    if code in (124, 137, 152):
+        raise BadDocument('This call makes the file too heavy to build. Use fewer or simpler elements.')
+    if code != 0 or not isinstance(report, dict):
+        log('luma_tools failed', code, output[-600:])
+        raise BadDocument('The file could not be built with this call.')
+    if report.get('error'):
+        raise BadDocument(str(report['error'])[:600])
+    return report
+
+
+def formula_errors(folder, name):
+    """Cells that work out to an error, from LibreOffice's recalculated copy;
+    empty when it can't say."""
+    run(folder, [
+        'soffice', f'-env:UserInstallation=file://{folder}/lo-profile',
+        '--headless', '--norestore', '--nolockcheck', '--nodefault',
+        '--convert-to', 'xlsx', '--outdir', str(folder / 'counted'), name,
+    ], CONVERT_SECONDS, ('--fsize=268435456',))
+    _, output = run(folder, ['python', '-I', '-B', str(TOOLS), '--errors', f'counted/{name}'], 60)
+    try:
+        found = json.loads(output)
+    except ValueError:
+        return []
+    return [str(cell)[:120] for cell in found][:20] if isinstance(found, list) else []
+
+
 def build(job, folder):
     ext = job.get('ext')
     if ext not in MAIN_PART:
         raise BadDocument('Unknown document type.')
     name = f'output.{ext}'
     script = job.get('script')
-    if isinstance(script, str):
+    report = None
+    if isinstance(job.get('tools'), dict):
+        report = build_with_tools(job, folder, name)
+        script = None
+    elif isinstance(script, str):
         if len(script) > MAX_SCRIPT:
             raise BadDocument('The script is too long.')
         (folder / 'build.py').write_text(script, encoding='utf-8')
@@ -285,7 +331,15 @@ def build(job, folder):
         raise BadDocument(f'The script finished without saving {name}.')
     archive = check_file(ext, data)
 
+    if report is not None and (not report.get('parts') or ext == 'xlsx' and not report.get('drawn')):
+        # Nothing in it yet, and LibreOffice draws no page for a blank sheet.
+        return {'state': 'done', 'ext': ext, 'dpi': DPI[ext], 'report': report, 'facts': {},
+                'file': base64.b64encode(data).decode(), 'pages': []}
+    dpi = (PREVIEW_DPI if job.get('preview') else DPI)[ext]
+
     run(folder, ['cp', '-r', str(PROFILE), 'lo-profile'], 30)
+    if report is not None and ext == 'xlsx':
+        report['errors'] = formula_errors(folder, name)
     target = 'pdf'
     if ext == 'xlsx':
         # Each sheet on one page of its own size, as on screen.
@@ -299,7 +353,7 @@ def build(job, folder):
         log('conversion failed', code, output[-600:])
         raise BadDocument(f'LibreOffice could not open the .{ext} file.')
     code, output = run(folder, [
-        'pdftoppm', '-jpeg', '-jpegopt', 'quality=88', '-r', str(DPI[ext]),
+        'pdftoppm', '-jpeg', '-jpegopt', 'quality=72' if job.get('preview') else 'quality=88', '-r', str(dpi),
         '-l', str(MAX_PAGES), '-x', '0', '-y', '0', '-W', '6000', '-H', '12000',
         'output.pdf', 'page',
     ], CONVERT_SECONDS, ('--fsize=268435456',))
@@ -317,10 +371,13 @@ def build(job, folder):
     if not pictures:
         raise BadDocument(f'The .{ext} file has no pages to show.')
     names = page_names(ext, archive, len(pictures))
+    if report is not None and ext == 'xlsx' and len(report['drawn']) == len(pictures):
+        names = [str(name)[:60] for name in report['drawn']]
     return {
         'state': 'done',
         'ext': ext,
-        'dpi': DPI[ext],
+        'dpi': dpi,
+        **({'report': report} if report is not None else {}),
         'file': base64.b64encode(data).decode(),
         'facts': count_facts(ext, archive),
         'pages': [

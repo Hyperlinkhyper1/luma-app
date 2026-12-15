@@ -8,7 +8,8 @@ import 'providers/ai_providers.dart';
 /// The Luma AI "mode" stored in `SettingsController.aiMode` when the user
 /// picks Luma Auto. It is not an [AiMode]: every place that reads the
 /// setting as one falls back to Aurora, and the chat controller swaps it
-/// for a real mode per message through [routeAutoRequest].
+/// for a real mode: the first message that isn't just a greeting picks one through [routeAutoRequest],
+/// and the rest of the chat stays on it ([pinnedAutoMode]).
 const kAutoAiMode = 'auto';
 
 /// Counts Auto's messages for the model picker, next to the routed mode's
@@ -79,9 +80,14 @@ class AutoRoute {
     this.composeMode = AssistantComposeMode.chat,
     this.pictureTier,
     this.artifactType,
+    this.greeting = false,
   });
 
   final AutoRouteKind kind;
+
+  /// The message only said hello, which says nothing about the model the
+  /// chat needs, so [pinnedAutoMode] leaves the choice to a later one.
+  final bool greeting;
 
   /// The Luma AI mode the turn runs on. Picture turns are charged against
   /// it too.
@@ -93,6 +99,56 @@ class AutoRoute {
 
   /// The file type to create, for [AutoRouteKind.file].
   final String? artifactType;
+
+  /// This route on the chat's [pinned] model, which keeps answering until
+  /// the user picks another one. Pictures still go to a picture model.
+  /// Research that [pinned] can't run becomes a normal reply, unless the user
+  /// asked for deep research themselves ([researchRequested]); that one turn
+  /// then keeps its own model.
+  AutoRoute keepingModel(AiMode? pinned, {bool researchRequested = false}) {
+    if (pinned == null || composeMode == AssistantComposeMode.picture) {
+      return this;
+    }
+    if (composeMode == AssistantComposeMode.deepResearch &&
+        !deepResearchAvailable(AiProviderId.google.name, pinned.name)) {
+      return researchRequested
+          ? this
+          : AutoRoute(kind: AutoRouteKind.hard, chatMode: pinned);
+    }
+    return AutoRoute(
+      kind: kind,
+      chatMode: pinned,
+      composeMode: composeMode,
+      artifactType: artifactType,
+      greeting: greeting,
+    );
+  }
+}
+
+/// The model Luma Auto chose for a chat, read from its replies' metadata
+/// ([replies], oldest first), or null when it still has to choose: the chat
+/// is new or only exchanged greetings, the newest reply came from a model the user picked instead, or
+/// the plan no longer includes the chosen one.
+///
+/// Pictures and Ultra Reasoning replies run on a model of their own, so they
+/// neither set nor end the choice.
+AiMode? pinnedAutoMode(List<String?> replies, {required String? planId}) {
+  AiMode? pinned;
+  for (final metadataJson in replies.reversed) {
+    final auto = chatAutoRouteOf(metadataJson);
+    if (auto == null) {
+      if (_decode(metadataJson)['ultra'] != null) continue;
+      break;
+    }
+    if (auto.kind == AutoRouteKind.picture ||
+        auto.kind == AutoRouteKind.pictureEdit ||
+        (_decode(metadataJson)['auto'] as Map)['greeting'] == true) {
+      continue;
+    }
+    if (!auto.mode.availableForPlan(planId)) break;
+    pinned = auto.mode;
+  }
+  return pinned;
 }
 
 /// Tags a reply with Luma Auto's pick, so the transcript can say which model
@@ -105,6 +161,7 @@ String? chatMetadataWithAutoRoute(String? metadataJson, AutoRoute? route) {
       'kind': route.kind.name,
       'mode': route.chatMode.name,
       'tier': ?route.pictureTier,
+      if (route.greeting) 'greeting': true,
     },
   });
 }
@@ -147,6 +204,16 @@ AutoRoute routeAutoRequest(String text, AutoRouteContext context) {
   final lower = text.toLowerCase().trim();
   final plan = context.planId;
   final strongest = _strongestChatMode(plan);
+
+  if (context.imageAttachments == 0 &&
+      context.textAttachments == 0 &&
+      isJustGreeting(text)) {
+    return const AutoRoute(
+      kind: AutoRouteKind.quick,
+      chatMode: AiMode.normal,
+      greeting: true,
+    );
+  }
 
   final artifactType = context.filesAllowed
       ? detectRequestedFileType(lower)
@@ -210,6 +277,34 @@ AutoRoute routeAutoRequest(String text, AutoRouteContext context) {
 
   return const AutoRoute(kind: AutoRouteKind.quick, chatMode: AiMode.normal);
 }
+
+/// Whether [text] only says hello ("hi", "hey Luma, how are you?", "👋") and
+/// asks for nothing yet.
+bool isJustGreeting(String text) {
+  final words = text
+      .toLowerCase()
+      .replaceAll(RegExp("['’]"), '')
+      .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ')
+      .trim();
+  if (words.isEmpty) return text.trim().runes.any((rune) => rune > 0x2000);
+  return _greetingOnly.hasMatch(words);
+}
+
+final _greetingOnly = RegExp(
+  '^(?:(?:${[
+    'h+i+', 'he+y+', 'hello+', 'hiya', 'yo+', 'sup', 'howdy', 'greetings',
+    'good (?:morning|afternoon|evening|day)', 'morning', 'there', 'luma',
+    'whats up', 'how are you(?: doing)?(?: today)?', 'how(?:s| is) it going',
+    'hallo+', 'hoi+', 'hee+y*', 'dag', 'goedemorgen', 'goedemiddag',
+    'goedenavond', 'goeiemorgen', 'alles goed', 'hoe gaat het(?: met (?:je|jou))?',
+    'hoe is het', 'salut', 'bonjour', 'bonsoir', 'coucou', 'ça va',
+    'comment (?:ça va|vas tu|allez vous)', 'hola+', 'buenas',
+    'buenos días', 'buenos dias', 'buenas (?:tardes|noches)', 'qué tal',
+    'que tal', 'cómo estás', 'como estas',
+  ].join('|')})(?: |\$))+\$'
+  '|^(?:(?:你好|您好|嗨|哈喽|早上好|下午好|晚上好|早安|在吗|吗|呀|啊) ?)+\$',
+  unicode: true,
+);
 
 /// The file type a message asks to have created, or null. Needs both a
 /// format and a sign that the format is what should come out ("make a pdf",

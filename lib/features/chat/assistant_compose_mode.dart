@@ -129,8 +129,9 @@ class DeepResearch {
   static const _leadPrompt =
       'You lead a small research team. Split the user\'s latest question '
       'into focused sub-questions that together cover it thoroughly, each '
-      'answerable on its own. Reply with only a JSON array of strings, no '
-      'other text.';
+      'answerable on its own. The agents cannot see this conversation, so '
+      'spell out anything the question only refers to. Reply with only a '
+      'JSON array of strings, no other text.';
 
   static const _agentPrompt =
       'You are one agent on a research team. Answer only your assigned '
@@ -170,6 +171,7 @@ class DeepResearch {
         AiTurn(
           role: 'user',
           images: history.last.images,
+          context: history.last.context,
           text:
               '$question\n\n(List at most $agentCount sub-questions as a '
               'JSON array.)',
@@ -254,6 +256,7 @@ class DeepResearch {
         AiTurn(
           role: 'user',
           images: history.last.images,
+          context: history.last.context,
           text: '$question\n\n<research_notes>\n$notes</research_notes>',
         ),
       ],

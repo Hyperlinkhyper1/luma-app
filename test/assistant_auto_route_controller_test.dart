@@ -164,16 +164,17 @@ void main() {
   ) async =>
       chatAutoRouteOf((await repo.loadMessages(chat)).last.metadataJson);
 
-  test('easy and hard questions land on different models', () async {
+  test('easy and hard chats land on different models', () async {
     settings.setAdminPlan('nova');
-    final chat = await repo.createConversation();
     final before = Map.of(settings.modelUsage);
 
-    await controller.sendMessage(chat, 'hi there');
-    expect((await lastRoute(chat))?.mode, AiMode.normal);
+    final easy = await repo.createConversation();
+    await controller.sendMessage(easy, 'hi there');
+    expect((await lastRoute(easy))?.mode, AiMode.normal);
 
-    await controller.sendMessage(chat, 'refactor this dart class for me');
-    expect((await lastRoute(chat))?.mode, AiMode.smartest);
+    final hard = await repo.createConversation();
+    await controller.sendMessage(hard, 'refactor this dart class for me');
+    expect((await lastRoute(hard))?.mode, AiMode.smartest);
 
     expect(
       settings.modelUsage['google:normal'],
@@ -183,6 +184,75 @@ void main() {
       settings.modelUsage['google:smartest'],
       (before['google:smartest'] ?? 0) + 1,
     );
+  });
+
+  test('a chat stays on the model its first message got', () async {
+    settings.setAdminPlan('nova');
+    final chat = await repo.createConversation();
+    await controller.sendMessage(chat, 'refactor this dart class for me');
+    for (final text in ['thanks', 'draw a cat', 'hi', 'make me a pdf of it']) {
+      await controller.sendMessage(chat, text);
+      if (text == 'draw a cat') {
+        expect((await lastRoute(chat))?.kind, AutoRouteKind.picture);
+      } else {
+        expect((await lastRoute(chat))?.mode, AiMode.smartest, reason: text);
+      }
+    }
+
+    final easy = await repo.createConversation();
+    await controller.sendMessage(easy, 'what is the capital of Peru?');
+    await controller.sendMessage(easy, 'refactor this dart class for me');
+    expect((await lastRoute(easy))?.mode, AiMode.normal);
+  });
+
+  test('a greeting leaves the choice to the first real question', () async {
+    settings.setAdminPlan('nova');
+    final chat = await repo.createConversation();
+    await controller.sendMessage(chat, 'hi');
+    await controller.sendMessage(chat, 'how are you?');
+    expect((await lastRoute(chat))?.mode, AiMode.normal);
+    await controller.sendMessage(chat, 'refactor this dart class for me');
+    expect((await lastRoute(chat))?.mode, AiMode.smartest);
+    await controller.sendMessage(chat, 'hello');
+    await controller.sendMessage(chat, 'what is the capital of Peru?');
+    expect((await lastRoute(chat))?.mode, AiMode.smartest);
+  });
+
+  test('picking another model ends the choice', () async {
+    settings.setAdminPlan('nova');
+    final chat = await repo.createConversation();
+    await controller.sendMessage(chat, 'hi there');
+    settings.setAiMode(AiMode.smarter.name);
+    await controller.sendMessage(chat, 'hello');
+    expect(await lastRoute(chat), isNull);
+
+    settings.setAiMode(kAutoAiMode);
+    await controller.sendMessage(chat, 'refactor this dart class for me');
+    expect((await lastRoute(chat))?.mode, AiMode.smartest);
+  });
+
+  test('requested deep research borrows a stronger model for one turn',
+      () async {
+    settings.setAdminPlan('nova');
+    final chat = await repo.createConversation();
+    await controller.sendMessage(chat, 'what is the capital of Peru?');
+    await controller.sendMessage(
+      chat,
+      'e-bikes',
+      mode: AssistantComposeMode.deepResearch,
+    );
+    expect((await lastRoute(chat))?.mode, AiMode.smartest);
+    await controller.sendMessage(chat, 'thanks');
+    expect((await lastRoute(chat))?.mode, AiMode.normal);
+  });
+
+  test('a plan that lost the chosen model gets a new choice', () async {
+    settings.setAdminPlan('nova');
+    final chat = await repo.createConversation();
+    await controller.sendMessage(chat, 'refactor this dart class for me');
+    settings.setAdminPlan('orbit');
+    await controller.sendMessage(chat, 'refactor this dart class again');
+    expect((await lastRoute(chat))?.mode, AiMode.smarter);
   });
 
   test('pictures go to the cheaper model, edits and detail to Pro', () async {

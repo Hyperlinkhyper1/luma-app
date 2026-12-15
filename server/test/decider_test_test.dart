@@ -260,6 +260,11 @@ void main() {
           'endpoints': ['/api/alpha/decisions', '/api/alpha/extractions']
         }),
         isTrue);
+    expect(
+        deciderServesDecisions({
+          'endpoints': ['/api/v1/decisions', '/api/alpha/extractions']
+        }),
+        isTrue);
     expect(deciderServesDecisions({'id': 'x'}), isTrue);
   });
 }

@@ -56,6 +56,7 @@ class VendorLogo extends StatelessWidget {
     'radixark': 'assets/images/vendors/radixark.svg',
     'recursive': 'assets/images/vendors/recursive.svg',
     'stepfun': 'assets/images/vendors/stepfun.svg',
+    'scaledown': 'assets/images/vendors/scaledown.png',
   };
 
   @override

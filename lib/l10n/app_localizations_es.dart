@@ -2185,11 +2185,73 @@ class LEs extends L {
   String get assistantSwitchCode => 'Code';
 
   @override
-  String get assistantWorkInProgressTitle => 'En desarrollo';
+  String liveBriefingNext(String title, String time) {
+    return 'A continuación: $title a las $time.';
+  }
 
   @override
-  String get assistantWorkInProgressBody =>
-      'El asistente aún está en construcción. Tus chats están en Chat.';
+  String liveBriefingNextMore(String title, String time, int count) {
+    return 'A continuación: $title a las $time, y luego $count más hoy.';
+  }
+
+  @override
+  String get liveBriefingEmpty => 'No tienes nada en el calendario hoy.';
+
+  @override
+  String get liveBriefingDone => 'No te queda nada en el calendario hoy.';
+
+  @override
+  String liveTryQuote(String line) {
+    return '«$line»';
+  }
+
+  @override
+  String get liveTryCalendar => '¿Qué tengo en el calendario esta semana?';
+
+  @override
+  String get liveTryNotes => '¿Qué he apuntado últimamente?';
+
+  @override
+  String get liveTryNews => '¿Qué hay hoy en las noticias?';
+
+  @override
+  String get liveListening => 'Escuchando…';
+
+  @override
+  String get liveMoonTalk => 'Pulsa para hablar';
+
+  @override
+  String get liveMoonType => 'Escribe un mensaje';
+
+  @override
+  String get liveMoonFinish => 'Pulsa cuando termines';
+
+  @override
+  String get liveMoonStopSpeaking => 'Dejar de hablar';
+
+  @override
+  String get liveMute => 'Dejar de leer las respuestas en voz alta';
+
+  @override
+  String get liveUnmute => 'Leer las respuestas en voz alta';
+
+  @override
+  String get liveTalkOrTypeHint => 'Pulsa la luna para hablar, o escribe aquí';
+
+  @override
+  String get liveTypeHint => 'Pregúntale a luma lo que quieras';
+
+  @override
+  String get liveSend => 'Enviar';
+
+  @override
+  String get liveOpenChat => 'Abrir en Chat';
+
+  @override
+  String get liveStartOver => 'Nueva conversación';
+
+  @override
+  String get livePickUp => 'Sigue donde lo dejaste';
 
   @override
   String get assistantNewChat => 'Nuevo chat';
@@ -6774,7 +6836,7 @@ class LEs extends L {
 
   @override
   String get assistantModelBestAuto =>
-      'Elige un modelo para cada mensaje: el más barato para preguntas rápidas y otros más potentes para redactar, programar y analizar.';
+      'Elige un modelo según tu primera pregunta y lo mantiene durante todo el chat: el más barato para preguntas rápidas y otros más potentes para redactar, programar y analizar.';
 
   @override
   String get assistantModelBestNormal =>
@@ -15538,6 +15600,30 @@ class LEs extends L {
       'Maqueta un informe anual, de la portada a la última página.';
 
   @override
+  String get aiTestLongitudeTitle => 'Paquete de lanzamiento Longitude';
+
+  @override
+  String get aiTestLongitudeBlurb =>
+      'Un encargo, cinco archivos: mira cómo cada modelo planea una empresa de transporte mundial con las herramientas de luma, de la presentación a la película.';
+
+  @override
+  String get aiTestToolsOwn => 'Llamadas propias';
+
+  @override
+  String get aiTestToolsScaleDown => 'Con ScaleDown';
+
+  @override
+  String get aiTestToolsOwnHint =>
+      'El modelo llama a cada herramienta por sí mismo.';
+
+  @override
+  String get aiTestToolsScaleDownHint =>
+      'Los modelos gratuitos de ScaleDown hacen las llamadas y revisan los archivos; el modelo hace el resto.';
+
+  @override
+  String get aiTestOpenFile => 'Abrir un archivo';
+
+  @override
   String aiTestOpenInApp(String app) {
     return 'Abrir en $app';
   }
@@ -15587,6 +15673,13 @@ class LEs extends L {
   @override
   String get aiTestLegoSceneBlurb =>
       'Un enorme diorama de ladrillos elegido por el propio modelo, con mecanismos que funcionan y minifiguras que hacen su vida.';
+
+  @override
+  String get aiTestMinecraftModelsTitle => 'Prueba de modelos de Minecraft';
+
+  @override
+  String get aiTestMinecraftModelsBlurb =>
+      'Diez modelos de Minecraft con sus propias texturas pixel art, desde una simple caja hasta una enorme máquina llena de texturas animadas.';
 
   @override
   String get aiTestFighterJetTitle => 'Caza de sexta generación';

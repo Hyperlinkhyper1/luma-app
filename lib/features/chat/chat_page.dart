@@ -24,6 +24,7 @@ import '../plugins/installed/ai_usage/ai_usage_scope.dart';
 import '../plugins/plugin_scope.dart';
 import '../plugins/plugin_repository.dart';
 import '../plugins/installed/qr_code_generator/qr_code_scope.dart';
+import '../plugins/installed/calendar/calendar_repository.dart';
 import '../plugins/installed/calendar/calendar_scope.dart';
 import '../plugins/installed/steam_tools/cs2_market_scope.dart';
 import '../notes/notes_repository.dart';
@@ -56,8 +57,10 @@ import 'widgets/assistant_effort_menu.dart';
 import 'widgets/assistant_icons.dart';
 import 'widgets/assistant_introduction_dialog.dart';
 import 'widgets/assistant_model_selector.dart';
-import 'voice/transcribe_api.dart';
-import 'voice/voice_input.dart';
+import 'live/live_agenda.dart';
+import 'live/live_assistant_view.dart';
+import 'live/reply_speaker.dart';
+import 'voice/server_voice_input.dart';
 import 'widgets/chat_input_bar.dart';
 import 'widgets/chat_markdown.dart';
 import 'widgets/chat_message_list.dart';
@@ -531,6 +534,16 @@ class _ChatLayoutState extends State<_ChatLayout> {
   /// only shows in that chat even if the user wanders to another one.
   int? _pendingConversationId;
 
+  /// The live assistant's own conversation, apart from the one open under
+  /// Chat. Its microphone and voice are only set up once it is opened.
+  int? _liveConversationId;
+  Stream<List<ChatMessageRecord>>? _liveMessages;
+  late final Stream<List<EventRecord>>? _liveEvents = CalendarScope.maybeOf(
+    context,
+  )?.watchAll();
+  ServerVoiceInput? _liveVoice;
+  ReplySpeaker? _liveSpeaker;
+
   @override
   void initState() {
     super.initState();
@@ -542,6 +555,8 @@ class _ChatLayoutState extends State<_ChatLayout> {
   @override
   void dispose() {
     _codeHarnessManager.dispose();
+    _liveVoice?.dispose();
+    _liveSpeaker?.dispose();
     _homeText.dispose();
     _homeFocus.dispose();
     super.dispose();
@@ -875,6 +890,67 @@ class _ChatLayoutState extends State<_ChatLayout> {
     }
   }
 
+  void _selectLive(int? id) {
+    _scaffoldKey.currentState?.closeDrawer();
+    if (id == _liveConversationId) return;
+    setState(() {
+      _liveConversationId = id;
+      _liveMessages = id == null
+          ? null
+          : ChatScope.of(context).watchMessages(id);
+    });
+  }
+
+  /// Sends what was said to the live assistant, starting its conversation
+  /// with the first words.
+  Future<void> _sendLive(String text) async {
+    if (widget.controller.isSending) return;
+    final id =
+        _liveConversationId ??
+        await ChatScope.of(context).createConversation();
+    if (!mounted) return;
+    _selectLive(id);
+    setState(() => _pendingConversationId = id);
+    try {
+      await widget.controller.sendMessage(id, text);
+    } finally {
+      if (mounted) setState(() => _pendingConversationId = null);
+    }
+  }
+
+  Widget _liveAssistant(SettingsController settings) {
+    final voice = _liveVoice ??= ServerVoiceInput(widget.syncService);
+    final controller = widget.controller;
+    final language =
+        AssistantMemoryScope.maybeOf(context)?.languageCode ?? 'auto';
+    return ListenableBuilder(
+      listenable: Listenable.merge([voice, settings]),
+      builder: (context, _) => LiveAssistantView(
+        name: _displayName(context, widget.syncService),
+        messages: _liveMessages,
+        events: _liveEvents,
+        thinking:
+            controller.isSending &&
+            _liveConversationId != null &&
+            _pendingConversationId == _liveConversationId,
+        busy: controller.isSending,
+        draft: controller.draftReply,
+        turnActivity: controller.turnActivity,
+        voice: voice.input,
+        speaker: _liveSpeaker ??= ReplySpeaker(),
+        speakReplies: settings.assistantSpeaks,
+        onSpeakRepliesChanged: settings.setAssistantSpeaks,
+        language: language == 'auto'
+            ? Localizations.localeOf(context).languageCode
+            : language,
+        onSend: _sendLive,
+        onNew: () => _selectLive(null),
+        onOpenChat: () => _select(_liveConversationId),
+        onOpenQrPlugin: () => widget.onOpenPlugin('qr-code-generator'),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = SettingsScope.of(context);
@@ -887,9 +963,12 @@ class _ChatLayoutState extends State<_ChatLayout> {
             ? _branchDraft?.text
             : null;
         final workbench = widget.controller.workbench;
-        final showsFile = _view == 'chat'
-            ? workbench.showsIn(activeId)
-            : _view != 'assistant' && _view != 'code' && workbench.hasFile;
+        final showsFile = switch (_view) {
+          'chat' => workbench.showsIn(activeId),
+          'assistant' => workbench.showsIn(_liveConversationId),
+          'code' => false,
+          _ => workbench.hasFile,
+        };
         final sidebar = AssistantSidebar(
           activeConversationId: _view == 'routines' ? null : activeId,
           syncService: widget.syncService,
@@ -909,6 +988,9 @@ class _ChatLayoutState extends State<_ChatLayout> {
           },
           selectedView: _view,
           onAssistantModeChanged: _setAssistantMode,
+          liveConversationId: _liveConversationId,
+          onSelectLive: _selectLive,
+          liveEvents: _liveEvents,
           codeStore: _codeStore,
           codeHarnessManager: _codeHarnessManager,
           onCollapse: wide
@@ -955,7 +1037,7 @@ class _ChatLayoutState extends State<_ChatLayout> {
         );
 
         final Widget body = _view == 'assistant'
-            ? const _AssistantWorkInProgress()
+            ? widget.chatUnavailable ?? _liveAssistant(settings)
             : _view == 'code'
             ? (_codeStore == null
                   ? const Center(
@@ -1136,12 +1218,15 @@ class _ChatLayoutState extends State<_ChatLayout> {
                               Expanded(
                                 child: chatPane(sidePreview: sidePreview),
                               ),
-                              if (sidePreview && _view != 'assistant')
+                              if (sidePreview)
                                 AssistantFilePanelSlot(
                                   workbench: workbench,
                                   availableWidth: constraints.maxWidth,
-                                  conversationId: activeId,
-                                  anyConversation: _view != 'chat',
+                                  conversationId: _view == 'assistant'
+                                      ? _liveConversationId
+                                      : activeId,
+                                  anyConversation:
+                                      _view != 'chat' && _view != 'assistant',
                                 ),
                             ],
                           );
@@ -1204,6 +1289,9 @@ class AssistantSidebar extends StatefulWidget {
     required this.onRoutines,
     required this.selectedView,
     required this.onAssistantModeChanged,
+    this.liveConversationId,
+    this.onSelectLive,
+    this.liveEvents,
     this.codeStore,
     this.codeHarnessManager,
     this.selectedProjectId,
@@ -1223,6 +1311,12 @@ class AssistantSidebar extends StatefulWidget {
 
   /// Called when the user switches between Chat, Assistant, and Code.
   final ValueChanged<AssistantMode> onAssistantModeChanged;
+
+  /// The conversation the live assistant is in, how to put it in another,
+  /// and the calendar it shows today from.
+  final int? liveConversationId;
+  final ValueChanged<int?>? onSelectLive;
+  final Stream<List<EventRecord>>? liveEvents;
   final CodeStore? codeStore;
   final CodeHarnessManager? codeHarnessManager;
 
@@ -1234,6 +1328,7 @@ class _SidebarState extends State<AssistantSidebar> {
   final _search = TextEditingController();
   String _query = '';
   late bool _moreOpen = widget.selectedView == 'routines';
+  Stream<List<ChatConversationRecord>>? _liveRecents;
 
   @override
   void dispose() {
@@ -1277,7 +1372,7 @@ class _SidebarState extends State<AssistantSidebar> {
           ),
         ),
         if (mode == AssistantMode.assistant)
-          const Spacer()
+          Expanded(child: _liveSidebar(context, repo))
         else if (mode == AssistantMode.code)
           Expanded(
             child:
@@ -1520,18 +1615,127 @@ class _SidebarState extends State<AssistantSidebar> {
     );
   }
 
-  Widget _tile(ChatConversationRecord c) => _ConversationTile(
-    conversation: c,
-    selected: c.id == widget.activeConversationId,
-    onTap: () => widget.onSelect(c.id),
-    onMenu: (position) => _showConversationMenu(
-      context,
-      position,
-      c,
-      activeConversationId: widget.activeConversationId,
-      onSelect: widget.onSelect,
-    ),
-  );
+  Widget _tile(ChatConversationRecord c, {bool live = false}) {
+    final active = live
+        ? widget.liveConversationId
+        : widget.activeConversationId;
+    final select = live
+        ? widget.onSelectLive ?? widget.onSelect
+        : widget.onSelect;
+    return _ConversationTile(
+      conversation: c,
+      selected: c.id == active,
+      onTap: () => select(c.id),
+      onMenu: (position) => _showConversationMenu(
+        context,
+        position,
+        c,
+        activeConversationId: active,
+        onSelect: select,
+      ),
+    );
+  }
+
+  /// Beside the live assistant: what is on the calendar today, and the
+  /// conversations it can pick up again.
+  Widget _liveSidebar(BuildContext context, ChatRepository repo) {
+    final t = L.of(context);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+      children: [
+        _SectionLabel(t.commonToday),
+        StreamBuilder<List<EventRecord>>(
+          stream: widget.liveEvents,
+          builder: (context, snap) => _LiveToday(
+            LiveAgenda.of(snap.data ?? const [], DateTime.now()),
+          ),
+        ),
+        const SizedBox(height: 14),
+        StreamBuilder<List<ChatConversationRecord>>(
+          stream: _liveRecents ??= repo.watchConversations(),
+          builder: (context, snap) {
+            final recents = [...?snap.data]
+              ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+            if (recents.isEmpty) return const SizedBox.shrink();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _SectionLabel(t.livePickUp),
+                for (final c in recents.take(8)) _tile(c, live: true),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// Today's events as sidebar rows: when, and what.
+class _LiveToday extends StatelessWidget {
+  const _LiveToday(this.agenda);
+
+  final LiveAgenda agenda;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    if (agenda.today.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(10, 2, 10, 4),
+        child: Text(
+          t.liveBriefingEmpty,
+          style: TextStyle(color: luma.textSecondary, fontSize: 13, height: 1.4),
+        ),
+      );
+    }
+    return Column(
+      children: [
+        for (final event in agenda.today)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Row(
+              children: [
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: Color(event.color),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    event.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: !event.allDay && event.end.isBefore(agenda.now)
+                          ? luma.textMuted
+                          : luma.textPrimary,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  event.allDay
+                      ? t.calendarAllDay
+                      : LiveAgenda.timeOf(context, event.start),
+                  style: TextStyle(
+                    color: luma.textMuted,
+                    fontSize: 12.5,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 class _SectionLabel extends StatelessWidget {
@@ -2040,23 +2244,6 @@ class _TitleBar extends StatelessWidget {
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// The Assistant side of the switch, until there is something behind it.
-class _AssistantWorkInProgress extends StatelessWidget {
-  const _AssistantWorkInProgress();
-
-  @override
-  Widget build(BuildContext context) {
-    final t = L.of(context);
-    return Center(
-      child: LumaEmptyState(
-        icon: Icons.construction_rounded,
-        title: t.assistantWorkInProgressTitle,
-        subtitle: t.assistantWorkInProgressBody,
       ),
     );
   }
@@ -2866,12 +3053,8 @@ class _ChatComposerState extends State<_ChatComposer> {
   Stream<List<ChatMessageRecord>>? _messages;
   StreamSubscription<List<InstalledPluginRecord>>? _installedSub;
 
-  /// Voice typing: offered once the server says the operator switched it
-  /// on, and only while this device may talk to the server at all.
-  bool _voiceEnabled = false;
-  bool? _voiceCheckedReady;
-  MicVoiceRecorder? _recorder;
-  VoiceInput? _voiceInput;
+  late final _voice = ServerVoiceInput(widget.syncService)
+    ..addListener(_onVoiceChanged);
 
   @override
   void initState() {
@@ -2879,48 +3062,9 @@ class _ChatComposerState extends State<_ChatComposer> {
     widget.controller.addListener(_onControllerChanged);
     widget.settings.addListener(_refreshUsage);
     LocalModelStore.instance.addListener(_refreshUsage);
-    widget.syncService.addListener(_onSyncChanged);
-    _onSyncChanged();
   }
 
-  void _onSyncChanged() {
-    final ready = widget.syncService.serverReady;
-    if (ready == _voiceCheckedReady) return;
-    _voiceCheckedReady = ready;
-    unawaited(_refreshVoice());
-  }
-
-  Future<void> _refreshVoice() async {
-    final sync = widget.syncService;
-    final enabled =
-        sync.serverReady &&
-        ((await sync.aiStatus())?.transcribeEnabled ?? false);
-    if (!mounted || enabled == _voiceEnabled) return;
-    setState(() => _voiceEnabled = enabled);
-  }
-
-  VoiceInput? get _voice {
-    if (!_voiceEnabled) return null;
-    return _voiceInput ??= VoiceInput(
-      recorder: _recorder ??= MicVoiceRecorder(),
-      transcribe: _transcribe,
-    );
-  }
-
-  Future<String> _transcribe(VoiceClip clip) async {
-    final sync = widget.syncService;
-    final url = sync.serverUrl;
-    if (!sync.serverReady || url == null) {
-      throw VoiceInputException(L.of(context).assistantVoiceSignIn);
-    }
-    final api = TranscribeApi(url, token: sync.authToken);
-    try {
-      return await api.transcribe(clip);
-    } finally {
-      api.close();
-      sync.notifyAiUsageChanged();
-    }
-  }
+  void _onVoiceChanged() => setState(() {});
 
   @override
   void didChangeDependencies() {
@@ -2948,9 +3092,8 @@ class _ChatComposerState extends State<_ChatComposer> {
     widget.controller.removeListener(_onControllerChanged);
     widget.settings.removeListener(_refreshUsage);
     LocalModelStore.instance.removeListener(_refreshUsage);
-    widget.syncService.removeListener(_onSyncChanged);
     _installedSub?.cancel();
-    _recorder?.dispose();
+    _voice.dispose();
     super.dispose();
   }
 
@@ -3055,7 +3198,7 @@ class _ChatComposerState extends State<_ChatComposer> {
     final filesAllowed = assistantFilesAllowed(settings.selectedPlanId);
     final artifactType = widget.artifactType;
     return ChatInputBar(
-      voiceInput: _voice,
+      voiceInput: _voice.input,
       onStartTyping: widget.controller.warmUpLocalModel,
       onPaste: widget.controller.isSending ? null : widget.onPaste,
       sending: widget.controller.isSending,

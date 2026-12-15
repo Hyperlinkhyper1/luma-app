@@ -2073,10 +2073,73 @@ class LZh extends L {
   String get assistantSwitchCode => '代码';
 
   @override
-  String get assistantWorkInProgressTitle => '开发中';
+  String liveBriefingNext(String title, String time) {
+    return '接下来：$time $title。';
+  }
 
   @override
-  String get assistantWorkInProgressBody => '助手仍在开发中。你的对话在“聊天”中。';
+  String liveBriefingNextMore(String title, String time, int count) {
+    return '接下来：$time $title，今天之后还有 $count 项。';
+  }
+
+  @override
+  String get liveBriefingEmpty => '今天日历上没有安排。';
+
+  @override
+  String get liveBriefingDone => '今天日历上没有其他安排了。';
+
+  @override
+  String liveTryQuote(String line) {
+    return '“$line”';
+  }
+
+  @override
+  String get liveTryCalendar => '我这周有什么安排？';
+
+  @override
+  String get liveTryNotes => '我最近记了些什么？';
+
+  @override
+  String get liveTryNews => '今天有什么新闻？';
+
+  @override
+  String get liveListening => '正在聆听…';
+
+  @override
+  String get liveMoonTalk => '点击说话';
+
+  @override
+  String get liveMoonType => '输入消息';
+
+  @override
+  String get liveMoonFinish => '说完后点击';
+
+  @override
+  String get liveMoonStopSpeaking => '停止朗读';
+
+  @override
+  String get liveMute => '不再朗读回复';
+
+  @override
+  String get liveUnmute => '朗读回复';
+
+  @override
+  String get liveTalkOrTypeHint => '点击月亮说话，或在此输入';
+
+  @override
+  String get liveTypeHint => '向 luma 提问';
+
+  @override
+  String get liveSend => '发送';
+
+  @override
+  String get liveOpenChat => '在“聊天”中打开';
+
+  @override
+  String get liveStartOver => '新对话';
+
+  @override
+  String get livePickUp => '继续之前的对话';
 
   @override
   String get assistantNewChat => '新对话';
@@ -6385,7 +6448,8 @@ class LZh extends L {
   String get assistantModelUsageApi => '由你自己的 API 密钥计费，不消耗 Luma 用量';
 
   @override
-  String get assistantModelBestAuto => '为每条消息选择模型：简单问题用最便宜的，写作、代码和分析用更强的。';
+  String get assistantModelBestAuto =>
+      '根据你的第一个问题选择模型，并在整个对话中保持不变：简单问题用最便宜的，写作、代码和分析用更强的。';
 
   @override
   String get assistantModelBestNormal => '适合快速提问、闲聊和简短回答。';
@@ -14539,6 +14603,28 @@ class LZh extends L {
   String get aiTestWordBlurb => '排版一份年度报告，从封面到最后一页。';
 
   @override
+  String get aiTestLongitudeTitle => 'Longitude 发布资料包';
+
+  @override
+  String get aiTestLongitudeBlurb =>
+      '一份任务，五个文件：观看每个模型用 luma 自己的工具规划一家全球交通公司，从演示文稿到影片。';
+
+  @override
+  String get aiTestToolsOwn => '自行调用工具';
+
+  @override
+  String get aiTestToolsScaleDown => '搭配 ScaleDown';
+
+  @override
+  String get aiTestToolsOwnHint => '模型自己调用每个工具。';
+
+  @override
+  String get aiTestToolsScaleDownHint => '由 ScaleDown 的免费模型调用工具并审阅文件，其余由模型完成。';
+
+  @override
+  String get aiTestOpenFile => '打开文件';
+
+  @override
   String aiTestOpenInApp(String app) {
     return '在 $app 中打开';
   }
@@ -14582,6 +14668,13 @@ class LZh extends L {
 
   @override
   String get aiTestLegoSceneBlurb => '由模型自选主题的超大积木场景，带有可运转的机关和四处活动的人仔。';
+
+  @override
+  String get aiTestMinecraftModelsTitle => 'Minecraft 模型测试';
+
+  @override
+  String get aiTestMinecraftModelsBlurb =>
+      '十个自带像素风纹理的 Minecraft 模型，从简单的木箱到布满动态纹理的巨型机器。';
 
   @override
   String get aiTestFighterJetTitle => '第六代战斗机';

@@ -23,7 +23,7 @@ RUN pip install --no-cache-dir -r /app/requirements.txt \
     && useradd --uid 10030 --gid docs --no-create-home --shell /bin/sh docs \
     && mkdir -p /control /work
 COPY lo-profile/ /app/lo-profile/
-COPY runner.py /app/runner.py
+COPY runner.py luma_tools.py /app/
 RUN chmod -R a+rX /app
 
 # Root, but only with SETUID/SETGID (to become the docs user) and CHOWN (to

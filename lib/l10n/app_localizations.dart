@@ -3773,17 +3773,131 @@ abstract class L {
   /// **'Code'**
   String get assistantSwitchCode;
 
-  /// No description provided for @assistantWorkInProgressTitle.
+  /// No description provided for @liveBriefingNext.
   ///
   /// In en, this message translates to:
-  /// **'Work in progress'**
-  String get assistantWorkInProgressTitle;
+  /// **'Next up is {title} at {time}.'**
+  String liveBriefingNext(String title, String time);
 
-  /// No description provided for @assistantWorkInProgressBody.
+  /// No description provided for @liveBriefingNextMore.
   ///
   /// In en, this message translates to:
-  /// **'The assistant is still being built. Your chats are under Chat.'**
-  String get assistantWorkInProgressBody;
+  /// **'Next up is {title} at {time}, then {count} more today.'**
+  String liveBriefingNextMore(String title, String time, int count);
+
+  /// No description provided for @liveBriefingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on your calendar today.'**
+  String get liveBriefingEmpty;
+
+  /// No description provided for @liveBriefingDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing left on your calendar today.'**
+  String get liveBriefingDone;
+
+  /// No description provided for @liveTryQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'“{line}”'**
+  String liveTryQuote(String line);
+
+  /// No description provided for @liveTryCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s on my calendar this week?'**
+  String get liveTryCalendar;
+
+  /// No description provided for @liveTryNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'What did I write down lately?'**
+  String get liveTryNotes;
+
+  /// No description provided for @liveTryNews.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s in the news today?'**
+  String get liveTryNews;
+
+  /// No description provided for @liveListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening…'**
+  String get liveListening;
+
+  /// No description provided for @liveMoonTalk.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to talk'**
+  String get liveMoonTalk;
+
+  /// No description provided for @liveMoonType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a message'**
+  String get liveMoonType;
+
+  /// No description provided for @liveMoonFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap when you’re done'**
+  String get liveMoonFinish;
+
+  /// No description provided for @liveMoonStopSpeaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop speaking'**
+  String get liveMoonStopSpeaking;
+
+  /// No description provided for @liveMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reading replies aloud'**
+  String get liveMute;
+
+  /// No description provided for @liveUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Read replies aloud'**
+  String get liveUnmute;
+
+  /// No description provided for @liveTalkOrTypeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the moon to talk, or type here'**
+  String get liveTalkOrTypeHint;
+
+  /// No description provided for @liveTypeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask luma anything'**
+  String get liveTypeHint;
+
+  /// No description provided for @liveSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get liveSend;
+
+  /// No description provided for @liveOpenChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Chat'**
+  String get liveOpenChat;
+
+  /// No description provided for @liveStartOver.
+  ///
+  /// In en, this message translates to:
+  /// **'New conversation'**
+  String get liveStartOver;
+
+  /// No description provided for @livePickUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up where you left off'**
+  String get livePickUp;
 
   /// No description provided for @assistantNewChat.
   ///
@@ -11450,7 +11564,7 @@ abstract class L {
   /// No description provided for @assistantModelBestAuto.
   ///
   /// In en, this message translates to:
-  /// **'Picks a model for each message: the cheapest for quick questions, stronger ones for writing, code and analysis.'**
+  /// **'Picks a model from your first question and keeps it for the whole chat: the cheapest for quick questions, stronger ones for writing, code and analysis.'**
   String get assistantModelBestAuto;
 
   /// No description provided for @assistantModelBestNormal.
@@ -25104,6 +25218,48 @@ abstract class L {
   /// **'Lay out a printed annual report, from the cover to the last page.'**
   String get aiTestWordBlurb;
 
+  /// No description provided for @aiTestLongitudeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Longitude Launch Package'**
+  String get aiTestLongitudeTitle;
+
+  /// No description provided for @aiTestLongitudeBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'One brief, five files: watch each model plan a worldwide transit company with luma\'s own tools, from pitch to film.'**
+  String get aiTestLongitudeBlurb;
+
+  /// No description provided for @aiTestToolsOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Own tool calls'**
+  String get aiTestToolsOwn;
+
+  /// No description provided for @aiTestToolsScaleDown.
+  ///
+  /// In en, this message translates to:
+  /// **'With ScaleDown'**
+  String get aiTestToolsScaleDown;
+
+  /// No description provided for @aiTestToolsOwnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The model calls every tool itself.'**
+  String get aiTestToolsOwnHint;
+
+  /// No description provided for @aiTestToolsScaleDownHint.
+  ///
+  /// In en, this message translates to:
+  /// **'ScaleDown\'s free models make the calls and review the files; the model does the rest.'**
+  String get aiTestToolsScaleDownHint;
+
+  /// No description provided for @aiTestOpenFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a file'**
+  String get aiTestOpenFile;
+
   /// No description provided for @aiTestOpenInApp.
   ///
   /// In en, this message translates to:
@@ -25163,6 +25319,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'A huge brick-built diorama of the model\'s own choosing, with working mechanisms and minifigures going about their day.'**
   String get aiTestLegoSceneBlurb;
+
+  /// No description provided for @aiTestMinecraftModelsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Minecraft Models Test'**
+  String get aiTestMinecraftModelsTitle;
+
+  /// No description provided for @aiTestMinecraftModelsBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Ten Minecraft models with their own pixel-art textures, from a simple crate to a huge machine full of animated textures.'**
+  String get aiTestMinecraftModelsBlurb;
 
   /// No description provided for @aiTestFighterJetTitle.
   ///

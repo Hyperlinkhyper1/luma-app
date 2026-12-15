@@ -86,9 +86,9 @@ class OpenAiCompatibleClient implements AiClient {
         {
           'role': t.role,
           'content': t.images.isEmpty
-              ? t.text
+              ? t.promptText
               : [
-                  {'type': 'text', 'text': t.text},
+                  {'type': 'text', 'text': t.promptText},
                   for (final image in t.images)
                     {
                       'type': 'image_url',

@@ -36,7 +36,7 @@ class _ModelChoice {
   final AiMode? mode;
   final String? modelId;
 
-  /// Luma Auto: picks a Luma AI mode, picture model or file per message.
+  /// Luma Auto: picks a Luma AI mode from a chat's first message.
   final bool auto;
 
   /// A limited-time model the server is running right now.

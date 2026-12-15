@@ -18,6 +18,7 @@ import 'assistant_files.dart';
 import '../converter/file_conversion.dart';
 import 'file_convert_tool.dart';
 import 'ai_tools.dart';
+import 'chat_context.dart';
 import 'chat_turn_activity.dart';
 import 'chat_usage.dart';
 import 'memory/assistant_memory_repository.dart';
@@ -153,8 +154,6 @@ class ChatController extends ChangeNotifier {
       '${support.path}${Platform.pathSeparator}assistant_images',
     );
   }
-
-  static const _maxHistoryTurns = 20;
 
   static const _systemPrompt =
       'You are the AI assistant built into the luma app, a local file and '
@@ -404,9 +403,10 @@ class ChatController extends ChangeNotifier {
     return AssistantIntroductionQuestion.parse(result.text);
   }
 
-  /// Luma Auto's pick for one message, or null when Auto isn't selected.
-  /// An explicit + menu mode or file type wins over the route's own; only
-  /// the model then comes from Auto.
+  /// Where Luma Auto sends one message, or null when Auto isn't selected.
+  /// The chat's first message beyond a greeting picks the model; later ones stay on it until
+  /// the user selects another, so the tone and quality don't jump around
+  /// mid-conversation. Only a picture the model can't see goes elsewhere.
   Future<AutoRoute?> _autoRouteFor(
     int conversationId,
     String text, {
@@ -415,11 +415,43 @@ class ChatController extends ChangeNotifier {
     required List<AssistantAttachment> attachments,
   }) async {
     if (!_autoSelected) return null;
+    final history = await _repository.loadMessages(conversationId);
+    final route = await _pickAutoRoute(
+      history,
+      text,
+      mode: mode,
+      artifactType: artifactType,
+      attachments: attachments,
+    );
+    final pinned = pinnedAutoMode([
+      for (final message in history)
+        if (message.role == 'assistant') message.metadataJson,
+    ], planId: _settings.selectedPlanId);
+    if (pinned != null &&
+        attachments.any((a) => a.isImage) &&
+        !await supportsImageInput(chatMode: pinned)) {
+      return route;
+    }
+    return route.keepingModel(
+      pinned,
+      researchRequested: mode == AssistantComposeMode.deepResearch,
+    );
+  }
+
+  /// Luma Auto's own pick for one message, whatever the chat ran on before.
+  /// An explicit + menu mode or file type wins over the route's own; only
+  /// the model then comes from Auto.
+  Future<AutoRoute> _pickAutoRoute(
+    List<ChatMessageRecord> history,
+    String text, {
+    required AssistantComposeMode mode,
+    required String? artifactType,
+    required List<AssistantAttachment> attachments,
+  }) async {
     final sync = _syncService;
     final status = sync != null && sync.serverReady
         ? await sync.aiStatus()
         : null;
-    final history = await _repository.loadMessages(conversationId);
     final replies = history.where((m) => m.role == 'assistant');
     final route = routeAutoRequest(
       text,
@@ -478,6 +510,7 @@ class ChatController extends ChangeNotifier {
         kind: route.kind,
         chatMode: route.chatMode,
         composeMode: mode,
+        greeting: route.greeting,
       ),
     };
   }
@@ -773,8 +806,14 @@ class ChatController extends ChangeNotifier {
           if (message.role == 'user')
             ...chatAttachmentsOf(message.metadataJson),
       ];
-      final turns = _toTurns(
+      final turns = buildChatContext(
         history,
+        budget: usingLocalModel
+            ? ChatContextBudget.local
+            : !filesAllowed &&
+                  (client is GoogleProxyClient || client is MistralProxyClient)
+            ? ChatContextBudget.smallRequest
+            : ChatContextBudget.full,
         includeFiles: filesAllowed,
         includeImages: imageInput,
       );
@@ -1351,6 +1390,7 @@ class ChatController extends ChangeNotifier {
       turns[turns.length - 1] = AiTurn(
         role: 'user',
         text: '$question\n\n$results',
+        context: turns.last.context,
       );
     } catch (error) {
       debugPrint('Search ahead failed: $error');
@@ -1422,66 +1462,5 @@ class ChatController extends ChangeNotifier {
     if (title.isNotEmpty) {
       await _repository.renameConversation(conversationId, title);
     }
-  }
-
-  List<AiTurn> _toTurns(
-    List<ChatMessageRecord> history, {
-    bool includeFiles = true,
-    bool includeImages = true,
-  }) {
-    final turns = history.where(
-      (m) => m.role == 'user' || m.role == 'assistant',
-    );
-    final tail = turns.length > _maxHistoryTurns
-        ? turns.skip(turns.length - _maxHistoryTurns)
-        : turns;
-    var imageBudget = 3;
-    var textBudget = 100000;
-    final result = <AiTurn>[];
-    for (final message in tail.toList().reversed) {
-      final extra = StringBuffer();
-      final images = <AiInputImage>[];
-      if (includeFiles) {
-        for (final attachment in chatAttachmentsOf(message.metadataJson)) {
-          if (attachment.isImage) {
-            if (includeImages &&
-                imageBudget > 0 &&
-                attachment.base64Data != null) {
-              images.add(
-                AiInputImage(
-                  mimeType: attachment.mimeType,
-                  data: attachment.base64Data!,
-                ),
-              );
-              extra.write('\n\n${attachment.promptText}');
-              imageBudget--;
-            } else {
-              extra.write(
-                '\n[Earlier image attachment ${attachment.name} is not available to this model on this turn.]',
-              );
-            }
-          } else if ((attachment.text?.length ?? 0) <= textBudget) {
-            extra.write('\n\n${attachment.promptText}');
-            textBudget -= attachment.text?.length ?? 0;
-          } else {
-            extra.write(
-              '\n[Earlier file attachment ${attachment.name} is outside the context budget on this turn.]',
-            );
-          }
-        }
-      }
-      result.add(
-        AiTurn(
-          role: message.role,
-          text:
-              (message.content.trim().isEmpty && message.role == 'assistant'
-                  ? '[picture]'
-                  : message.content) +
-              extra.toString(),
-          images: images,
-        ),
-      );
-    }
-    return result.reversed.toList();
   }
 }
