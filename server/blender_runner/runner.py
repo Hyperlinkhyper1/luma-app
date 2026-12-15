@@ -1,4 +1,5 @@
-"""The Blender runner: builds the dashboard's "Add models" Blender models.
+"""The Blender runner: builds the dashboard's "Add models" Blender models
+and the Cathedral benchmark.
 
 Takes `<id>.job.py` from the folder it shares with luma-sync, runs it in
 headless Blender and leaves `<id>.glb` or `<id>.error.txt` there.

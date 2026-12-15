@@ -9,7 +9,7 @@ class AdminAiLab {
   <div class="panel-head">
     <div>
       <h2 class="panel-title" id="lab-title">AI Lab</h2>
-      <p>Make your own language model, up to 8B parameters. You set it up here, a Google Colab notebook trains it, and the result is saved to your private Hugging Face account.</p>
+      <p>Make your own language model, up to 8B parameters, that reads text and can learn to take in images and audio. You set it up here, a Google Colab notebook trains it, and the result is saved to your private Hugging Face account.</p>
     </div>
     <div class="panel-head-extra">
       <div class="lab-switch" role="group" aria-label="Section">
@@ -75,6 +75,18 @@ class AdminAiLab {
 .lab-fieldset legend{padding:0;margin:0 0 8px}
 .lab-choices{display:grid;gap:8px}
 .lab-choices.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lab-choices.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lab-choice:has(input:disabled){cursor:default}
+.lab-data{display:grid;gap:22px;min-width:0}
+.lab-group{display:grid;gap:8px;margin-bottom:10px}
+.lab-group>h4{margin:0;font-size:13px;font-weight:600;color:#c5bed9}
+#panel-ailab .lab-group details{border:0;padding:4px 0 0}
+.lab-group details>.lab-choices{margin-top:10px}
+.lab-media{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px;align-items:center}
+.lab-media img{display:block;max-width:100%;max-height:160px;border-radius:8px;border:1px solid #2b2440}
+.lab-media audio{height:40px;max-width:100%;color-scheme:dark}
+.lab-attached{display:flex;align-items:center;gap:10px;background:#12101e;border:1px solid #2b2440;border-radius:10px;padding:6px 8px}
+.lab-attached img{max-height:56px}
 .lab-choice{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:4px 11px;padding:11px 14px;background:#12101e;border:1px solid #2b2440;border-radius:10px;cursor:pointer;transition:border-color .15s,background .15s}
 .lab-choice:hover{border-color:#554b70}
 .lab-choice:has(input:checked){border-color:#7668bc;background:#1f1936}
@@ -114,7 +126,7 @@ class AdminAiLab {
 .lab-legend-row i.val{background:#e0c87e}
 .lab-sample{border-top:1px solid #241e36;padding:14px 0}
 .lab-sample:first-of-type{border-top:0;padding-top:4px}
-.lab-sample h4{margin:0 0 10px;font-size:13.5px;font-weight:600;color:#ece8f7;overflow-wrap:anywhere}
+.lab-sample h4{white-space:pre-line;margin:0 0 10px;font-size:13.5px;font-weight:600;color:#ece8f7;overflow-wrap:anywhere}
 .lab-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .lab-pair.one{grid-template-columns:minmax(0,1fr)}
 .lab-pair h5{margin:0 0 4px;font-size:12px;font-weight:600;color:#9b94b3}
@@ -137,7 +149,7 @@ class AdminAiLab {
   .lab-row>.lab-cell-progress{grid-column:1/-1;grid-row:2}
   .lab-filters{grid-template-columns:minmax(0,1fr) auto}
   .lab-filters select{grid-column:1/-1}
-  .lab-choices.two,.lab-pair{grid-template-columns:minmax(0,1fr)}
+  .lab-choices.two,.lab-choices.three,.lab-pair{grid-template-columns:minmax(0,1fr)}
   .lab-switch button,.lab-actions .btn-sm{min-height:40px}
 }
 @media(prefers-reduced-motion:reduce){.lab-progress>i{transition:none}}
@@ -254,10 +266,14 @@ class AdminAiLab {
   }
   const numeric = (value, min, max, step) =>
     el('input', {type: 'number', min, max, step: step || 1, value, inputmode: 'decimal'});
+  const senseNames = {image: 'images', audio: 'audio'};
+  const named = (senses) => (senses || []).map((s) => senseNames[s]).join(' and ');
   function describe(run) {
-    return run.config.kind === 'finetune'
+    return (run.config.kind === 'finetune'
       ? 'Fine-tuned from ' + run.config.baseModel
-      : 'From scratch, ' + params(run.info.params || run.config.shape.params) + ' parameters';
+      : 'From scratch, ' + (run.config.grownFrom ? 'grown from ' + params(run.config.grownFrom) + ' to ' : '')
+        + params(run.info.params || run.config.shape.params) + ' parameters')
+      + (run.config.senses ? ', takes in ' + named(run.config.senses) : '');
   }
   function go(next) {
     page = next;
@@ -367,7 +383,7 @@ class AdminAiLab {
       finetune: select([256, 512, 1024, 2048, 4096].map((n) => [n, number.format(n) + ' tokens']), 1024),
       scratch: select([128, 256, 512, 1024].map((n) => [n, number.format(n) + ' tokens']), 512),
     };
-    const contextField = field('Context length', context, 'The longest text it sees at once. Longer needs more GPU memory.');
+    const contextField = field('Context length', context, 'The most it sees at once. Longer needs more GPU memory. An image takes 64 tokens, a second of audio about 6.');
     let kind = 'finetune';
     const kinds = el('fieldset', {class: 'lab-fieldset'},
       el('legend', {class: 'lab-legend', text: 'How to make it'}),
@@ -379,7 +395,7 @@ class AdminAiLab {
       const tune = kind === 'finetune';
       bases.hidden = epochsField.hidden = rankField.hidden = !tune;
       sizes.hidden = stepsField.hidden = tune;
-      followField.hidden = !tune || !Array.from(picks.querySelectorAll('input:checked'))
+      followField.hidden = !tune || !picks.chosen()
         .some((i) => ((state.datasets.find((d) => d.id === i.value) || {}).teacher || {topTokens: 0}).topTokens !== 0);
       contexts[kind].id = context.id;
       contextField.querySelector('select,span').replaceWith(contexts[kind]);
@@ -396,7 +412,7 @@ class AdminAiLab {
         }
         const body = {
           name: name.value, kind, systemPrompt: persona.value,
-          datasetIds: Array.from(picks.querySelectorAll('input:checked'), (i) => i.value),
+          senses: picks.senses(), datasetIds: await picks.ids(),
           testPrompts: prompts.value.split('\n').map((p) => p.trim()).filter(Boolean).slice(0, 6),
           learningRate: learningRate ? Number(learningRate) : null,
           contextLength: Number(contexts[kind].value),
@@ -441,6 +457,7 @@ class AdminAiLab {
     const progress = el('div', {'aria-live': 'off'});
     const connect = el('div', {class: 'card'});
     const data = el('div', {class: 'card', hidden: true});
+    const further = el('div', {class: 'card', hidden: true});
     const chartCard = el('div', {class: 'card', hidden: true});
     const samples = el('div', {class: 'card', hidden: true});
     const chatCard = chatPanel(summary);
@@ -479,6 +496,7 @@ class AdminAiLab {
             }})].filter(Boolean));
         connectCard(connect, run);
         dataCard(data, run);
+        furtherCard(further, run, now.growth || []);
       }
       progress.replaceChildren(...progressParts(run, now.metrics));
       drawChart(chartCard, now.metrics);
@@ -502,7 +520,7 @@ class AdminAiLab {
       el('div', {}, el('button', {type: 'button', class: 'lab-link', text: 'Back to all models', onclick: () => go({name: 'models'})})),
       el('div', {class: 'card'}, el('div', {class: 'lab-bar', style: 'margin-bottom:4px'},
         el('h3', {text: summary.config.name}), head), about, progress),
-      data, connect, chartCard, samples, chatCard.node, settings(summary), logs,
+      data, connect, further, chartCard, samples, chatCard.node, settings(summary), logs,
     ];
   }
 
@@ -567,7 +585,7 @@ class AdminAiLab {
     }
     const titles = {waiting: 'Start training in Colab', done: 'Open it again in Colab'};
     const intro = {
-      waiting: 'The run code lets one notebook work on this model. It is shown once and works for 14 days.',
+      waiting: run.trained ? 'Run the notebook again to start the next training.' : 'The run code lets one notebook work on this model. It is shown once and works for 14 days.',
       done: 'The model is trained. Run the notebook again to open the test chat.',
     };
     const code = codes.get(run.id);
@@ -620,16 +638,15 @@ class AdminAiLab {
   // Until a model has trained a step its data can still be swapped, so one
   // that failed on a bad dataset doesn't have to be set up again.
   function dataCard(card, run) {
-    card.hidden = working.has(run.status) || run.status === 'done' || run.step > 0;
+    card.hidden = working.has(run.status) || run.status === 'done' || run.step > 0 || !!run.trained;
     if (card.hidden) return;
-    const picks = dataChoices(new Set(run.datasetIds));
+    const picks = dataChoices(new Set(run.datasetIds), run.config.senses);
     const note = el('p', {class: 'lab-note', role: 'status'});
     const save = el('button', {type: 'submit', class: 'btn btn-ghost', text: 'Save data'});
     const form = el('form', {class: 'lab-form', onsubmit: (event) => {
       event.preventDefault();
       act(save, async () => {
-        await post('/runs/' + run.id + '/datasets', {
-          datasetIds: Array.from(picks.querySelectorAll('input:checked'), (i) => i.value)});
+        await post('/runs/' + run.id + '/datasets', {senses: picks.senses(), datasetIds: await picks.ids()});
         await load();
         go({name: 'run', id: run.id});
         say(run.status === 'waiting' ? 'Data saved.'
@@ -642,23 +659,152 @@ class AdminAiLab {
       form);
   }
 
-  function dataChoices(chosen) {
-    return el('fieldset', {class: 'lab-fieldset'},
-      el('legend', {class: 'lab-legend', text: 'Learn from'}),
-      state.datasets.length
-        ? el('div', {class: 'lab-choices'}, state.datasets.map((d) =>
-          choice('checkbox', 'lab-data', d.id, d.name, d.kind === 'hub' ? 'Hugging Face: ' + d.hubId
-            : d.teacher ? teacherLine(d) : '', amount(d), chosen.has(d.id))))
-        : el('p', {class: 'lab-hint', text: 'There are no datasets yet.'}),
-      el('div', {class: 'lab-actions', style: 'gap:4px 18px'},
-        el('button', {type: 'button', class: 'lab-link', text: 'Add a dataset', onclick: () => go({name: 'datasets'})}),
-        el('button', {type: 'button', class: 'lab-link', text: 'Learn from a bigger model', onclick: () => go({name: 'teach'})})));
+  // The same model again, on other data and, when it was made from scratch,
+  // with more parameters.
+  function furtherCard(card, run, growth) {
+    const next = !!run.trained;
+    card.hidden = working.has(run.status) || !(next || (run.status === 'done' && run.info.repo));
+    if (card.hidden) return;
+    const scratch = run.config.kind === 'scratch';
+    const was = next ? run.trained : run;
+    const note = el('p', {class: 'lab-note', role: 'status'});
+    const reload = async () => {
+      await load();
+      go({name: 'run', id: run.id});
+    };
+    const open = el('button', {type: 'button', class: 'btn btn-ghost', text: next ? 'Change it' : 'Train further',
+      onclick: () => {
+        form.hidden = false;
+        actions.hidden = true;
+        picks.querySelector('input:not(:disabled),button').focus();
+      }});
+    const cancel = next ? el('button', {type: 'button', class: 'btn btn-danger', text: 'Cancel this training', onclick: () => {
+      if (run.step && !confirm('Throw away the new training of "' + run.config.name + '"? The model goes back to how it was before.')) return;
+      act(cancel, async () => {
+        await post('/runs/' + run.id + '/further-cancel');
+        await reload();
+        say('Cancelled. The model is as it was.', 'success');
+      }, note);
+    }}) : null;
+    const actions = el('div', {class: 'lab-actions'}, next && run.step ? null : open, cancel);
+    const picks = dataChoices(new Set(next ? run.datasetIds : []), run.config.senses, was.config.senses);
+    const current = was.info.params || (scratch ? was.config.shape.params : 0);
+    const sizes = scratch && growth.length ? el('fieldset', {class: 'lab-fieldset'},
+      el('legend', {class: 'lab-legend', text: 'Parameters'}),
+      el('div', {class: 'lab-choices two'},
+        choice('radio', 'lab-grow', '', 'Keep its size', '', params(current), !run.config.grownFrom || !next),
+        growth.map((s) => choice('radio', 'lab-grow', s.id, 'Grow to ' + params(s.params), s.layers + ' layers, ' + s.width + ' wide', '',
+          next && !!run.config.grownFrom && run.config.shape.id === s.id))),
+      el('p', {class: 'lab-hint', text: 'It keeps what it learned and gets room to learn more. A bigger model needs more data and more steps, and every step takes longer. From about 0.9B a free T4 trains a few layers at a time.'})) : null;
+    const amount = scratch ? numeric(run.config.maxSteps, 100, 200000) : numeric(run.config.epochs, 0.1, 20, 0.1);
+    const save = el('button', {type: 'submit', class: 'btn btn-primary', text: 'Save'});
+    const form = el('form', {class: 'lab-form', hidden: true, novalidate: true, onsubmit: (event) => {
+      event.preventDefault();
+      const size = sizes ? sizes.querySelector('input:checked').value : '';
+      // An adapter only fits the exact model it was trained on.
+      const built = state.runs.filter((r) => r.config.baseModel === run.info.repo && r.info.params > 4e8)
+        .map((r) => '"' + r.config.name + '"');
+      if (size && built.length && !confirm(built.join(', ') + ' was fine-tuned from this model and stops working when it grows. Continue?')) return;
+      act(save, async () => {
+        await post('/runs/' + run.id + '/further', {
+          senses: picks.senses(), datasetIds: await picks.ids(),
+          size, [scratch ? 'maxSteps' : 'epochs']: amount.valueAsNumber});
+        await reload();
+        say('Saved. Run the notebook in Colab to start.', 'success');
+      }, note);
+    }}, picks, el('p', {class: 'lab-hint', text: 'A model slowly forgets what it no longer sees. Tick its earlier data as well to prevent that.'}), sizes,
+    field(scratch ? 'Training steps' : 'Passes over the data', amount, scratch ? 'Each step reads 64 pieces of text.' : ''),
+    el('div', {class: 'lab-actions'}, save, el('button', {type: 'button', class: 'btn btn-ghost', text: 'Back', onclick: () => {
+      form.hidden = true;
+      actions.hidden = false;
+      open.focus();
+    }})));
+    const names = run.datasetIds.map((id) => (state.datasets.find((d) => d.id === id) || {name: 'deleted dataset'}).name);
+    const gained = (run.config.senses || []).filter((s) => !(was.config.senses || []).includes(s));
+    card.replaceChildren(el('h3', {text: next ? 'Next training' : 'Train it further'}),
+      el('p', {class: 'muted', text: next
+        ? 'Learns from ' + names.join(', ') + (gained.length ? ', and to take in ' + named(gained) : '') + (run.config.grownFrom ? ', and grows from ' + params(run.config.grownFrom) + ' to ' + params(run.config.shape.params) + ' parameters' : '')
+          + '. The model you already trained stays on Hugging Face until this is done.'
+        : 'Teach the same model other datasets' + ((was.config.senses || []).length < 2 ? ', or to take in images and audio.' : '.')
+          + (scratch && growth.length ? ' It can also get more parameters each time, up to 3B.' : '')}),
+      actions, form, note);
+  }
+
+  const isAdded = (p) => state.datasets.some((mine) => mine.hubId === p.id && (!p.config || mine.hubConfig === p.config));
+  async function addPicked(p) {
+    const {dataset} = await post('/datasets/hub', {hubId: p.id, hubConfig: p.config, hubSplit: p.split, name: p.name,
+      maxExamples: p.limit, senses: p.senses});
+    state.datasets.unshift(dataset);
+    return dataset.id;
+  }
+
+  // What the model takes in, and the datasets to learn that from. The
+  // recommended ones are only added once the form is sent. `on` are the
+  // senses that start switched on, `known` those the model already has.
+  function dataChoices(chosen, on, known) {
+    on = on || [];
+    known = known || [];
+    const about = {
+      image: ['PNG images', 'JPG and WebP work too.'],
+      audio: ['Audio', 'Up to 30 seconds at a time.'],
+    };
+    const own = (d) => choice('checkbox', 'lab-data', d.id, d.name, d.kind === 'hub' ? 'Hugging Face: ' + d.hubId
+      : d.teacher ? teacherLine(d) : '', amount(d), chosen.has(d.id));
+    const offer = (p) => choice('checkbox', 'lab-data', 'picked:' + state.pickedDatasets.indexOf(p), p.name,
+      p.about + ' Licence: ' + p.license + '.', amount({kind: 'hub', maxExamples: p.limit}), false);
+    function group(sense, title) {
+      const fits = (d) => sense ? (d.senses || []).includes(sense) : !(d.senses || []).length;
+      const mine = state.datasets.filter(fits);
+      const offers = state.pickedDatasets.filter((p) => fits(p) && !isAdded(p));
+      return el('div', {class: 'lab-group', hidden: !!sense && !on.includes(sense), 'data-sense': sense},
+        el('h4', {text: title}),
+        mine.length ? el('div', {class: 'lab-choices'}, mine.map(own)) : null,
+        offers.length ? el('details', {open: !mine.length}, el('summary', {text: 'Recommended'}),
+          el('div', {class: 'lab-choices'}, offers.map(offer))) : null);
+    }
+    const groups = [group('', 'Text'), group('image', 'Images'), group('audio', 'Audio')];
+    const inputs = el('fieldset', {class: 'lab-fieldset'},
+      el('legend', {class: 'lab-legend', text: 'Input'}),
+      el('div', {class: 'lab-choices three'},
+        choice('checkbox', 'lab-sense', '', 'Text', 'Always on.', '', true),
+        Object.entries(about).map(([sense, [title, detail]]) =>
+          choice('checkbox', 'lab-sense', sense, title, known.includes(sense) ? 'Your model can already do this.' : detail, '',
+            on.includes(sense) || known.includes(sense), (event) => {
+              const box = groups.find((g) => g.dataset.sense === sense);
+              box.hidden = !event.target.checked;
+              // One to start with, so switching it on is enough.
+              const first = box.querySelector('input');
+              if (!box.hidden && first && !box.querySelector('input:checked')) first.checked = true;
+            }))),
+      el('p', {class: 'lab-hint', text: 'What you can give the model. It always answers in text. It learns to use images and audio from the datasets you pick for them below.'}));
+    for (const input of inputs.querySelectorAll('input')) {
+      input.disabled = !input.value || known.includes(input.value);
+    }
+    const node = el('div', {class: 'lab-data'}, inputs,
+      el('fieldset', {class: 'lab-fieldset'}, el('legend', {class: 'lab-legend', text: 'Learn from'}), groups,
+        el('div', {class: 'lab-actions', style: 'gap:4px 18px'},
+          el('button', {type: 'button', class: 'lab-link', text: 'Find more datasets', onclick: () => go({name: 'datasets'})}),
+          el('button', {type: 'button', class: 'lab-link', text: 'Learn from a bigger model', onclick: () => go({name: 'teach'})}))));
+    node.senses = () => Array.from(inputs.querySelectorAll('input:checked'), (i) => i.value).filter(Boolean);
+    node.chosen = () => groups.filter((g) => !g.hidden).flatMap((g) => Array.from(g.querySelectorAll('input:checked')));
+    node.ids = async () => {
+      const ids = new Set();
+      for (const input of node.chosen()) {
+        if (input.value.startsWith('picked:')) input.value = await addPicked(state.pickedDatasets[Number(input.value.slice(7))]);
+        ids.add(input.value);
+      }
+      return Array.from(ids);
+    };
+    return node;
   }
 
   function settings(run) {
     const c = run.config;
     const names = run.datasetIds.map((id) => (state.datasets.find((d) => d.id === id) || {name: 'deleted dataset'}).name);
-    const rows = [['Data', names.join(', ')]];
+    const rows = [['Data', names.join(', ')], ['Input', ['text', ...(c.senses || []).map((s) => senseNames[s])].join(', ')]];
+    (c.history || []).forEach((h, i) => rows.push(['Training ' + (i + 1),
+      [h.data.join(', ') || 'deleted dataset', h.params ? params(h.params) + ' parameters' : '',
+        h.maxSteps ? number.format(h.maxSteps) + ' steps' : h.epochs + ' passes'].filter(Boolean).join(', ')]));
     if (c.systemPrompt) rows.push(['Personality', c.systemPrompt]);
     if (c.kind === 'finetune') rows.push(['Passes over the data', c.epochs], ['Adapter rank', c.loraRank]);
     else rows.push(['Size', c.shape.label + ', ' + c.shape.layers + ' layers']);
@@ -762,6 +908,54 @@ class AdminAiLab {
 
   // ---- test chat
 
+  function asDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('The file could not be read.'));
+      reader.readAsDataURL(blob);
+    });
+  }
+  // The model sees images at 256 pixels, so more than this is never used.
+  async function smallImage(file) {
+    let picture;
+    try { picture = await createImageBitmap(file); } catch (_) { throw new Error('That image can’t be opened. Use a PNG, JPG or WebP file.'); }
+    const scale = Math.min(1, 512 / Math.max(picture.width, picture.height));
+    const canvas = el('canvas', {width: Math.max(1, Math.round(picture.width * scale)), height: Math.max(1, Math.round(picture.height * scale))});
+    canvas.getContext('2d').drawImage(picture, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/png');
+  }
+  // Any audio the browser can play, as a WAV the trainer can always read.
+  async function smallAudio(file) {
+    const rate = 16000;
+    const player = new AudioContext();
+    let sound;
+    try {
+      sound = await player.decodeAudioData(await file.arrayBuffer());
+    } catch (_) {
+      throw new Error('That audio can’t be opened. Try a WAV or MP3 file.');
+    } finally {
+      player.close();
+    }
+    const mono = new OfflineAudioContext(1, Math.max(1, Math.ceil(Math.min(30, sound.duration) * rate)), rate);
+    const source = mono.createBufferSource();
+    source.buffer = sound;
+    source.connect(mono.destination);
+    source.start();
+    const samples = (await mono.startRendering()).getChannelData(0);
+    const wav = new DataView(new ArrayBuffer(44 + samples.length * 2));
+    const word = (at, text) => Array.from(text).forEach((c, i) => wav.setUint8(at + i, c.charCodeAt(0)));
+    word(0, 'RIFF'); wav.setUint32(4, 36 + samples.length * 2, true); word(8, 'WAVEfmt ');
+    wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
+    wav.setUint32(24, rate, true); wav.setUint32(28, rate * 2, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true);
+    word(36, 'data'); wav.setUint32(40, samples.length * 2, true);
+    samples.forEach((s, i) => wav.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 32767, true));
+    return {url: await asDataUrl(new Blob([wav], {type: 'audio/wav'})), cut: sound.duration > 30};
+  }
+  const showMedia = (media) => el('div', {class: 'lab-media'}, media.map((m) => m.kind === 'image'
+    ? el('img', {src: m.url, alt: m.name || 'Image', loading: 'lazy'})
+    : el('audio', {src: m.url, controls: true, preload: 'none', 'aria-label': m.name || 'Audio'})));
+
   function chatPanel(run) {
     const id = run.id;
     const chat = chats.get(id) || {turns: [], busy: false};
@@ -778,18 +972,51 @@ class AdminAiLab {
     }});
     const note = el('p', {class: 'lab-note', role: 'status'});
     const tune = run.config.kind === 'finetune';
+    const senses = run.config.senses || [];
+    let attached = [];
+    const tray = el('div', {class: 'lab-media', style: 'margin:0', hidden: true});
+    function paintTray() {
+      tray.hidden = !attached.length;
+      // The original model has nothing to look or listen with.
+      compare.disabled = attached.length > 0;
+      tray.replaceChildren(...attached.map((m) => el('div', {class: 'lab-attached'}, showMedia([m]).firstChild,
+        el('button', {type: 'button', class: 'lab-link', text: 'Remove', 'aria-label': 'Remove ' + m.name, onclick: () => {
+          attached = attached.filter((other) => other !== m);
+          paintTray();
+        }}))));
+    }
+    const attach = senses.map((kind) => {
+      const file = el('input', {type: 'file', hidden: true, accept: kind === 'image' ? 'image/png,image/jpeg,image/webp' : 'audio/*'});
+      const button = el('button', {type: 'button', class: 'btn btn-ghost', text: kind === 'image' ? 'Add image' : 'Add audio', onclick: () => file.click()});
+      file.addEventListener('change', () => {
+        const picked = file.files[0];
+        file.value = '';
+        if (!picked) return;
+        act(button, async (tell) => {
+          if (attached.length >= 4) throw new Error('Four files is the most for one question.');
+          const made = kind === 'image' ? {url: await smallImage(picked)} : await smallAudio(picked);
+          attached.push({kind, url: made.url, name: picked.name});
+          paintTray();
+          if (made.cut) tell('The model hears the first 30 seconds.');
+        }, note);
+      });
+      return [button, file];
+    });
     const closed = el('p', {class: 'muted', style: 'margin:0', text: 'The test chat opens when Colab has finished training, and stays open until it goes quiet.'});
     const form = el('form', {class: 'lab-chat-form', onsubmit: (event) => {
       event.preventDefault();
       const text = input.value.trim();
-      if (!text || chat.busy) return;
+      if (!(text || attached.length) || chat.busy) return;
+      const media = attached;
       input.value = '';
-      ask(text, tune && compare.checked);
+      attached = [];
+      paintTray();
+      ask(text, tune && compare.checked && !media.length, media);
     }},
-    el('label', {for: 'lab-chat-input', class: 'lab-legend', text: 'Message'}), input,
+    el('label', {for: 'lab-chat-input', class: 'lab-legend', text: 'Message'}), input, tray,
     el('div', {class: 'lab-bar', style: 'margin:0'},
       tune ? el('label', {class: 'lab-check'}, compare, 'Also ask the original model') : el('span'),
-      el('div', {class: 'lab-actions'}, clear, stop, send)));
+      el('div', {class: 'lab-actions'}, attach.flat(), clear, stop, send)));
     input.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
         event.preventDefault();
@@ -800,7 +1027,8 @@ class AdminAiLab {
 
     function paint() {
       const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
-      log.replaceChildren(...chat.turns.map((turn) => el('div', {}, el('p', {class: 'lab-ask', text: turn.ask}),
+      log.replaceChildren(...chat.turns.map((turn) => el('div', {}, turn.media.length ? showMedia(turn.media) : null,
+        turn.ask ? el('p', {class: 'lab-ask', text: turn.ask}) : null,
         el('div', {class: 'lab-pair' + (turn.answers.length < 2 ? ' one' : '')}, turn.answers.map((answer, i) => {
           const speed = answer.done && answer.tokens && answer.seconds
             ? ', ' + (answer.tokens / answer.seconds).toFixed(1) + ' tokens/s' : '';
@@ -816,10 +1044,13 @@ class AdminAiLab {
     }
     chat.paint = paint;
 
-    async function ask(text, both) {
+    async function ask(text, both, media) {
+      const files = (list) => list.map((m) => ({kind: m.kind, data: m.url.slice(m.url.indexOf(',') + 1)}));
+      // Files go along again with every question, so only the latest ones do.
       const history = chat.turns.filter((t) => t.answers[0].text && !t.answers[0].error).slice(-10)
-        .flatMap((t) => [{role: 'user', content: t.ask}, {role: 'assistant', content: t.answers[0].text}]);
-      const turn = {ask: text, answers: both ? [{text: ''}, {text: ''}] : [{text: ''}]};
+        .map((t, i, all) => ({...t, media: i >= all.length - 1 ? t.media : []})).filter((t) => t.ask || t.media.length)
+        .flatMap((t) => [{role: 'user', content: t.ask, media: files(t.media)}, {role: 'assistant', content: t.answers[0].text}]);
+      const turn = {ask: text, media, answers: both ? [{text: ''}, {text: ''}] : [{text: ''}]};
       chat.turns.push(turn);
       chat.busy = true;
       note.textContent = '';
@@ -827,7 +1058,7 @@ class AdminAiLab {
       log.scrollTop = log.scrollHeight;
       try {
         const {ids} = await post('/runs/' + id + '/chat',
-          {messages: [...history, {role: 'user', content: text}], compare: both});
+          {messages: [...history, {role: 'user', content: text, media: files(media)}], compare: both});
         chat.waiting = ids;
         let misses = 0;
         for (let i = 0; i < ids.length;) {
@@ -906,7 +1137,7 @@ class AdminAiLab {
     const rows = () => state.datasets.map((d) =>
       el('li', {class: 'lab-item'}, el('button', {type: 'button', class: 'lab-row lab-row-data', onclick: () => go({name: 'dataset', id: d.id, offset: 0})},
         el('span', {}, el('strong', {text: d.name}), el('span', {class: 'muted',
-          text: d.kind === 'hub' ? 'Hugging Face: ' + d.hubId : d.teacher ? teacherLine(d) : {chat: 'Chats', text: 'Plain text', mixed: 'Chats and text'}[d.format] + ', ' + size(d.bytes)})),
+          text: d.kind === 'hub' ? (d.senses ? 'Text and ' + named(d.senses) + ', from ' : 'Hugging Face: ') + d.hubId : d.teacher ? teacherLine(d) : {chat: 'Chats', text: 'Plain text', mixed: 'Chats and text'}[d.format] + ', ' + size(d.bytes)})),
         el('span', {class: 'lab-count', text: amount(d)})),
       el('button', {type: 'button', class: 'btn btn-danger btn-sm', text: 'Delete', 'aria-label': 'Delete ' + d.name,
         onclick: (e) => deleteDataset(d, e.currentTarget)})));
@@ -965,7 +1196,7 @@ class AdminAiLab {
 
   let teachers = null;
   function teach() {
-    const sources = state.datasets.filter((d) => !teaching(d) && (d.kind === 'hub' || (d.examples && d.format !== 'text')));
+    const sources = state.datasets.filter((d) => !teaching(d) && !d.senses && (d.kind === 'hub' || (d.examples && d.format !== 'text')));
     const model = el('select', {required: true, disabled: true}, el('option', {value: '', text: 'Loading models…'}));
     const price = el('p', {class: 'lab-note', role: 'status'});
     const alone = el('input', {type: 'checkbox'});
@@ -984,7 +1215,7 @@ class AdminAiLab {
     const typedField = field('Questions, one per line', typed);
     const cost = el('p', {class: 'lab-note', role: 'status'});
     const note = el('p', {class: 'lab-note', role: 'status'});
-    const limitField = field('Spending limit, in dollars', limit, 'Paid from the server’s OpenRouter credit.');
+    const limitField = field('Spending limit, in dollars', limit, 'The teacher stops before it goes over. You can raise it later and carry on.');
     const picked = () => (teachers || []).find((t) => t.upstream + '|' + t.id === model.value);
     const questions = () => typed.value.split('\n').map((q) => q.trim()).filter(Boolean);
     function sync() {
@@ -993,22 +1224,33 @@ class AdminAiLab {
       const m = picked();
       const priced = !m || m.output !== undefined;
       limitField.hidden = !priced;
-      aloneField.hidden = !m || m.upstream === 'openrouter';
+      aloneField.hidden = !m || !m.odds || m.upstream === 'openrouter';
       price.textContent = !m ? '' : priced
         ? 'Per million tokens: ' + dollars(m.input * 1e6) + ' in, ' + dollars(m.output * 1e6) + ' out.'
-        : 'Uses your ' + m.provider + ' key. Its price isn’t known here, so there is no spending limit: check your plan there. '
-          + (m.odds ? 'One small question first finds out whether it gives odds.' : m.provider + ' gives answers only.');
-      const n = source.value ? count.valueAsNumber : questions().length;
-      const most = m && priced && n * (300 * m.input + longest.valueAsNumber * m.output);
-      cost.textContent = most ? 'If every answer is as long as allowed, this costs about ' + dollars(most)
-        + '. It stops near your limit.' : '';
+          + (m.estimate ? ' That is OpenRouter’s price for this model: what ' + m.provider + ' charges you can differ.' : '')
+        : m.free ? 'Free. OpenRouter allows a limited number of free questions per day: when they run out it stops, and you can carry on the next day.'
+        : 'Uses your ' + m.provider + ' key. Its price isn’t known, so there is no estimate and no spending limit: check your plan there.';
+      if (m) price.textContent += m.odds ? (m.upstream === 'openrouter' ? '' : ' One small question first finds out whether it gives odds.')
+        : ' It gives answers only, without odds, so your model learns less per question.';
+      const asks = questions();
+      const n = source.value ? count.valueAsNumber : asks.length;
+      const rate = (answer) => m.input * (told.value.length / 4 + (source.value ? 300 : asks.join('').length / 4 / n)) + m.output * answer;
+      cost.textContent = '';
+      if (m && priced && n > 0 && longest.valueAsNumber > 0) {
+        const usual = rate(Math.min(300, longest.valueAsNumber));
+        const most = rate(longest.valueAsNumber);
+        const fits = Math.floor(limit.valueAsNumber / usual);
+        cost.textContent = 'Estimated cost for ' + number.format(n) + (n === 1 ? ' question' : ' questions') + ': about ' + dollars(usual * n)
+          + (most > usual ? ', or ' + dollars(most * n) + ' if every answer is as long as allowed.' : '.')
+          + (fits < n ? ' Your limit is enough for about ' + number.format(fits) + '.' : '');
+      }
     }
     const submit = el('button', {type: 'submit', class: 'btn btn-primary', text: 'Start', disabled: true});
     const form = el('form', {class: 'lab-form', novalidate: true, oninput: sync, onchange: sync, onsubmit: (event) => {
       event.preventDefault();
       act(submit, async () => {
         const made = await post('/datasets/teacher', {
-          name: name.value, model: (picked() || {}).id, upstream: (picked() || {}).upstream, answersOnly: alone.checked, source: source.value, questions: count.valueAsNumber,
+          name: name.value, model: (picked() || {}).id, upstream: (picked() || {}).upstream, answersOnly: alone.checked || (picked() || {}).odds === false, source: source.value, questions: count.valueAsNumber,
           prompts: source.value ? [] : questions(), instructions: told.value,
           maxTokens: longest.valueAsNumber, maxUsd: limit.valueAsNumber,
         });
@@ -1030,14 +1272,15 @@ class AdminAiLab {
         teachers = teachers || (await request('/teachers')).models;
         const makers = new Map();
         for (const m of teachers) {
-          const maker = m.upstream === 'openrouter' ? 'OpenRouter: ' + m.id.split('/')[0] : m.provider;
+          const maker = m.free ? 'OpenRouter: free' : m.upstream === 'openrouter' ? 'OpenRouter: ' + m.id.split('/')[0] : m.provider;
           makers.set(maker, [...(makers.get(maker) || []), m]);
         }
         model.replaceChildren(el('option', {value: '', text: 'Choose a model'}),
-          ...Array.from(makers).sort((a, b) => b[0].startsWith('OpenRouter') - a[0].startsWith('OpenRouter') || a[0].localeCompare(b[0])).map(([maker, list]) =>
+          ...Array.from(makers).sort((a, b) => b[0].startsWith('OpenRouter') - a[0].startsWith('OpenRouter') || b[0].endsWith(': free') - a[0].endsWith(': free') || a[0].localeCompare(b[0])).map(([maker, list]) =>
             el('optgroup', {label: maker}, list.map((m) => el('option', {value: m.upstream + '|' + m.id,
-              text: m.output === undefined ? m.name + (m.odds ? '' : ', answers only')
-                : m.name.replace(/^[^:]+: /, '') + ', ' + dollars(m.output * 1e6) + ' per million'})))));
+              text: (m.upstream === 'openrouter' ? m.name.replace(/^[^:]+: /, '') : m.name)
+                + (m.output === undefined ? '' : (m.estimate ? ', about ' : ', ') + dollars(m.output * 1e6) + ' per million')
+                + (m.odds ? '' : ', answers only')})))));
         model.disabled = submit.disabled = false;
       } catch (error) {
         model.replaceChildren(el('option', {value: '', text: 'No models'}));
@@ -1060,7 +1303,9 @@ class AdminAiLab {
       const share = t.total ? Math.min(100, t.asked * 100 / t.total) : 0;
       const note = el('p', {class: 'lab-note', role: 'status', 'data-kind': t.status === 'failed' ? 'error' : '', text: t.note || ''});
       const facts = [['Asked', t.status === 'reading' ? 'Reading the questions…' : number.format(t.asked) + ' of ' + number.format(t.total)],
-        ...(t.maxUsd ? [['Spent', dollars(t.costUsd) + ' of ' + dollars(t.maxUsd)]] : [])];
+        ...(t.maxUsd ? [[t.estimate ? 'Spent, estimated' : 'Spent', dollars(t.costUsd) + ' of ' + dollars(t.maxUsd)]] : [])];
+      if (t.free) facts.push(['Spent', 'Nothing, it’s free']);
+      if (t.maxUsd && t.costUsd && t.asked < t.total) facts.push(['All questions would cost', 'About ' + dollars(t.costUsd / t.asked * t.total)]);
       if (t.failed) facts.push(['Not answered', number.format(t.failed)]);
       if (t.topTokens === 0) facts.push(['Learns from', 'Answers only']);
       else if (t.plain) facts.push(['Without odds', number.format(t.plain)]);
@@ -1104,7 +1349,8 @@ class AdminAiLab {
     const query = el('input', {type: 'search', value: browse.q, maxlength: 80, spellcheck: 'false', autocapitalize: 'off',
       placeholder: 'Search, or paste owner/name', 'aria-label': 'Search datasets'});
     const topic = select([['picked', 'Recommended'], ['all', 'All topics'], ['questions', 'Questions and answers'],
-      ['instructions', 'Instructions'], ['text', 'Plain text'], ['code', 'Code'], ['math', 'Maths'], ['dutch', 'Dutch']], browse.topic);
+      ['instructions', 'Instructions'], ['text', 'Plain text'], ['code', 'Code'], ['math', 'Maths'], ['dutch', 'Dutch'],
+      ['pictures', 'Questions about images'], ['captions', 'Described images'], ['speech', 'Speech']], browse.topic);
     topic.setAttribute('aria-label', 'Topic');
     const sort = select([['likes', 'Most liked'], ['downloads', 'Most downloaded'], ['trending', 'Trending']], browse.sort);
     sort.setAttribute('aria-label', 'Order');
@@ -1168,8 +1414,9 @@ class AdminAiLab {
   }
 
   function found(d) {
-    const added = state.datasets.some((mine) => mine.hubId === d.id && (!d.config || mine.hubConfig === d.config));
+    const added = isAdded(d);
     const tags = [
+      d.senses && d.senses.length ? 'For ' + named(d.senses) : null,
       d.name ? d.id : null,
       d.likes !== undefined ? short.format(d.likes) + ' likes' : null,
       d.downloads !== undefined ? short.format(d.downloads) + ' downloads' : null,
@@ -1195,14 +1442,19 @@ class AdminAiLab {
     const part = el('select');
     const limit = numeric(d.limit === undefined ? 20000 : d.limit || '', 1, 100000000);
     limit.placeholder = 'All of it';
+    const likely = (d.senses || [])[0] || {pictures: 'image', captions: 'image', speech: 'audio'}[browse.topic] || '';
+    const contains = select([['', 'Text only'], ['image', 'Images and text'], ['audio', 'Audio and text']], likely);
+    const containsField = field('What is in it', contains, 'This could not be checked, so look on its page.');
+    containsField.hidden = true;
+    let senses = null;
     const fields = el('div', {class: 'lab-grid', hidden: true, style: 'margin-top:0'},
-      field('Part', part), field('Use at most', limit, 'Rows to read from the start. Leave empty for all of it.'));
+      field('Part', part), field('Use at most', limit, 'Rows to read from the start. Leave empty for all of it.'), containsField);
     const verdict = el('p', {class: 'lab-note', role: 'status', text: 'Checking…'});
     const examples = el('div');
     const add = el('button', {type: 'button', class: 'btn btn-primary', text: 'Add dataset', hidden: true, onclick: () => act(add, async () => {
       const chosen = JSON.parse(part.value);
       await post('/datasets/hub', {hubId: d.id, hubConfig: chosen.config, hubSplit: chosen.split, name: d.name,
-        maxExamples: limit.value ? limit.valueAsNumber : null});
+        maxExamples: limit.value ? limit.valueAsNumber : null, senses: senses || [contains.value].filter(Boolean)});
       await load();
       go({name: 'datasets'});
       say('Added "' + (d.name || d.id) + '". Colab reads it straight from Hugging Face.', 'success');
@@ -1215,6 +1467,8 @@ class AdminAiLab {
       tell('Checking the first rows…');
       examples.replaceChildren();
       add.hidden = true;
+      senses = null;
+      containsField.hidden = true;
       try {
         const seen = await request('/hub/preview?' + new URLSearchParams({id: d.id, ...chosen}));
         if (mine !== turn) return;
@@ -1224,8 +1478,10 @@ class AdminAiLab {
         }
         if (seen.verdict === 'unknown') {
           tell('The rows are too long to check here, so it may still turn out not to work.');
+          containsField.hidden = false;
         } else {
-          tell({chat: 'Works. These are chats, good for fine-tuning.', text: 'Works. This is plain text, best for a model from scratch.',
+          senses = seen.senses;
+          tell(senses.length ? 'Works. It teaches a model to take in ' + named(senses) + '.' : {chat: 'Works. These are chats, good for fine-tuning.', text: 'Works. This is plain text, best for a model from scratch.',
             mixed: 'Works. It has both chats and plain text.'}[seen.format]
             + (seen.usable < seen.judged ? ' ' + seen.usable + ' of the first ' + seen.judged + ' rows can be used.' : ''), 'success');
         }
@@ -1234,6 +1490,7 @@ class AdminAiLab {
       } catch (error) {
         if (mine !== turn) return;
         tell('Hugging Face could not show examples of this one, so it is unchecked. ' + error.message);
+        containsField.hidden = false;
       }
       add.hidden = false;
     }
@@ -1243,7 +1500,7 @@ class AdminAiLab {
     request('/hub?' + new URLSearchParams({type: 'dataset', id: d.id})).then((result) => {
       part.replaceChildren(...result.splits.map((s) => el('option', {value: JSON.stringify(s),
         text: s.config === 'default' ? s.split : s.config + ', ' + s.split})));
-      const best = result.splits.find((s) => s.config === d.config)
+      const best = result.splits.find((s) => s.config === d.config && s.split === d.split)
         || result.splits.find((s) => s.split === 'train') || result.splits[0];
       part.value = JSON.stringify(best);
       fields.hidden = false;
@@ -1258,8 +1515,9 @@ class AdminAiLab {
     const turns = example.messages
       ? example.messages.map((m) => [{system: 'Instructions', user: 'Question', assistant: 'Answer'}[m.role], m.content])
       : [['Text', example.text]];
-    return turns.map(([who, text]) => el('p', {class: 'lab-turn'},
-      el('b', {text: who + ': '}), text.length > longest ? text.slice(0, longest) + '…' : text));
+    const media = (example.media || []).map((m) => ({kind: m.kind, url: endpoint + '/hub/media?' + new URLSearchParams({src: m.src})}));
+    return [media.length ? showMedia(media) : null, ...turns.map(([who, text]) => el('p', {class: 'lab-turn'},
+      el('b', {text: who + ': '}), !text ? '(in the audio)' : text.length > longest ? text.slice(0, longest) + '…' : text))];
   }
 
   function datasetPage() {

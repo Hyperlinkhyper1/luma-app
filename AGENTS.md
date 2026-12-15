@@ -76,6 +76,9 @@ server/                      Standalone Dart HTTP server; deploy via docker-comp
   document_runner/           Isolated, network-less container for the Excel/PowerPoint/Word benchmarks:
                              runs the model's Python script and draws the file's pages with
                              LibreOffice; lib/document_benchmarks.dart is luma-sync's side
+  blender_runner/            Isolated, network-less headless Blender: runs the model's bpy script and
+                             returns the .glb, for "Add models" and the Cathedral benchmark;
+                             lib/asset_models.dart is luma-sync's side
 plugins/
   registry.json              Catalog of available plugins (fetched at runtime)
   <id>/manifest.json         Per-plugin metadata
@@ -175,6 +178,24 @@ hashed. The Hugging Face token stays in Colab and must never be sent to luma.
 `to_example` in `trainer.py` and `aiLabExample` in `ai_lab_dataset.dart` read
 the same data formats, and `MAX_PARAMS` and `kAiLabMaxParams` are the same
 limit: change both. `server/test/ai_lab_test.dart` covers the server side.
+
+A finished run can be trained again on other datasets (`trainFurther`), and a
+scratch model can grow first, to at most 3B (`kAiLabGrowthShapes`). `grow` in
+`trainer.py` keeps every old weight and zeroes what the new ones write, so the
+grown model answers as it did; that needs attention heads of one width across
+all shapes. `config.training` is new for each training and goes into the
+checkpoint, so one that was cancelled is never resumed.
+
+A model can also take in images and audio (`config.senses`, any of
+`kAiLabSenses`), whether fine-tuned, from scratch or trained further. Frozen
+SigLIP 2 and Whisper encoders turn files into features, and a small projector
+per sense, the only new weights, puts them between the model's words; it is
+saved as `senses.safetensors` next to the model. `media_example` in
+`trainer.py` and `aiLabMediaExample` in `ai_lab_dataset.dart` read the same
+rows: change both. Datasets carry the `senses` they teach, and the server
+refuses a run whose senses and datasets don't match (`_useSenses`). Media only
+comes from Hugging Face; uploads stay text. Dataset previews go through
+`/admin/ai-lab/hub/media`, so the dashboard's policy needs no outside hosts.
 
 Distillation (`server/lib/ai_lab_teacher.dart`) has a bigger model answer
 questions and keeps its top-20 token odds with each answer, as the `teacher`

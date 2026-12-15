@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:luma_sync_server/ai_lab.dart';
 import 'package:luma_sync_server/ai_lab_teacher.dart';
 import 'package:luma_sync_server/ai_mode_routing.dart';
+import 'package:luma_sync_server/ai_usage_store.dart';
 import 'package:test/test.dart';
 
 Map<String, Object> token(String text, Map<String, double> top) => {
@@ -98,15 +99,61 @@ void main() {
     for (final u in [AiUpstream.openai, AiUpstream.google, AiUpstream.zai]) {
       expect(kAiLabTeacherUpstreams, isNot(contains(u)));
     }
-    final offered = aiLabOtherTeachers(AiUpstream.azure,
-        [('mine', 'Llama-3.3-70B-Instruct'), ('x', 'gpt-5.2')], mayTeach);
+    final offered = aiLabOtherTeachers(
+        AiUpstream.azure,
+        [('mine', 'Llama-3.3-70B-Instruct'), ('x', 'gpt-5.2')],
+        mayTeach,
+        (_) => (1.0, 2.0));
     expect(offered.single, {
       'id': 'mine',
       'upstream': 'azure',
       'provider': 'Azure AI Foundry',
       'name': 'mine (Llama-3.3-70B-Instruct)',
       'odds': true,
+      'input': 1.0,
+      'output': 2.0,
+      'estimate': true,
     });
+  });
+
+  test('free models are offered, answers only when they show no odds', () {
+    final models = aiLabTeacherModels({
+      'data': [
+        {
+          'id': 'nvidia/nemotron-3.5-super-vl:free',
+          'pricing': {'prompt': '0', 'completion': '0'},
+          'supported_parameters': ['reasoning', 'temperature'],
+        },
+      ],
+    });
+    expect(models.single, {
+      'id': 'nvidia/nemotron-3.5-super-vl:free',
+      'upstream': 'openrouter',
+      'provider': 'OpenRouter',
+      'odds': false,
+      'name': 'nvidia/nemotron-3.5-super-vl:free',
+      'free': true,
+      'reasoning': true,
+    });
+  });
+
+  test('another key is estimated at the closest model, the dearest of two', () {
+    Map<String, Object> model(String id, String price) => {
+          'id': id,
+          'pricing': {'prompt': price, 'completion': price},
+        };
+    final priceOf = aiLabPriceOf({
+      'data': [
+        model('deepseek/deepseek-v4-pro-0813', '9'),
+        model('deepseek/deepseek-v4-pro', '2'),
+        model('other/deepseek-v4-pro', '3'),
+        model('deepseek/deepseek-v4-pro:free', '0'),
+      ],
+    });
+    expect(priceOf('deepseek-ai/DeepSeek-V4-Pro'), (3.0, 3.0));
+    expect(priceOf('deepseek-v4-pro:0813'), (9.0, 9.0));
+    expect(priceOf('deepseek-v4-pro:cloud'), (3.0, 3.0));
+    expect(priceOf('qwen3-32b'), isNull);
   });
 
   test('is asked the question without the old answer, and may be distilled',
@@ -214,9 +261,10 @@ void main() {
       );
     }
 
-    AiLabTeachers teachers(AiLabAsk ask, {AiLabFetch? hub}) =>
+    AiLabTeachers teachers(AiLabAsk ask, {AiLabFetch? hub, AiLabBook? book}) =>
         AiLabTeachers(store,
             ask: ask,
+            book: book,
             fetchHub: hub ?? (_) async => fail('no need for the hub'),
             retryDelay: Duration.zero);
     Map<String, dynamic> body(Map<String, dynamic> more) => {
@@ -339,6 +387,111 @@ void main() {
       expect(made.teacher, containsPair('status', 'failed'));
       expect(made.teacher!['note'], contains('no usable probabilities'));
       expect(asked, hasLength(12));
+    });
+
+    const freeModel = {
+      'id': 'a/b:free',
+      'upstream': 'openrouter',
+      'odds': false,
+      'free': true,
+      'reasoning': true,
+    };
+
+    test('everything used is booked, a number of questions at a time',
+        () async {
+      final booked = <AiCallUsage>[];
+      final job = teachers((_, b) async {
+        expect(b['reasoning'], {'enabled': false});
+        expect(b, isNot(contains('logprobs')));
+        return (
+          200,
+          jsonEncode({
+            'choices': [
+              {
+                'message': {'content': 'Sure'}
+              }
+            ],
+            'usage': {'prompt_tokens': 3, 'completion_tokens': 2, 'cost': 0},
+          })
+        );
+      }, book: (upstream, model, usage) async {
+        expect((upstream, model), (AiUpstream.openrouter, 'a/b:free'));
+        booked.add(usage);
+      });
+      final made = await job.create(
+          body({
+            'model': 'a/b:free',
+            'answersOnly': true,
+            'prompts': questions(70),
+          }),
+          [freeModel]);
+      await job.finished(made.id);
+      expect(made.teacher, containsPair('status', 'done'));
+      expect(made.teacher, isNot(contains('maxUsd')));
+      // The try-out, 52 questions, and the rest.
+      expect([for (final u in booked) u.totalTokens], [5, 260, 90]);
+      expect(booked.last.costUsd, 0);
+    });
+
+    test('the end of a free day stops it, and books that fail do not',
+        () async {
+      var calls = 0;
+      final job = teachers((_, b) async {
+        if (++calls > 5) {
+          return (
+            429,
+            '{"error":{"message":"Rate limit exceeded: free-models-per-day"}}'
+          );
+        }
+        return answer(b, odds: false, cost: 0);
+      }, book: (_, __, ___) async => throw StateError('disk full'));
+      final made = await job.create(
+          body({
+            'model': 'a/b:free',
+            'answersOnly': true,
+            'prompts': questions(20),
+          }),
+          [freeModel]);
+      await job.finished(made.id);
+      expect(calls, 9);
+      expect(made.teacher, containsPair('status', 'failed'));
+      expect(made.teacher, containsPair('asked', 4));
+      expect(made.teacher!['note'], contains('per-day'));
+    });
+
+    test('an estimated price keeps another key under the limit', () async {
+      final job = teachers((_, b) async => (
+            200,
+            jsonEncode({
+              'choices': [
+                {
+                  'message': {'content': 'Sure'}
+                }
+              ],
+              'usage': {'prompt_tokens': 10, 'completion_tokens': 10},
+            })
+          ));
+      final made = await job.create(
+          body({
+            'upstream': 'groq',
+            'answersOnly': true,
+            'maxUsd': 1,
+            'prompts': questions(40),
+          }),
+          [
+            {
+              'id': 'a/b',
+              'upstream': 'groq',
+              'odds': false,
+              'input': 0.001,
+              'output': 0.004,
+              'estimate': true,
+            }
+          ]);
+      await job.finished(made.id);
+      expect(made.teacher, containsPair('status', 'stopped'));
+      expect(made.teacher, containsPair('asked', 20));
+      expect(made.teacher!['costUsd'], closeTo(1, 1e-9));
     });
 
     group('behind another key', () {

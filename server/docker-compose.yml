@@ -199,7 +199,8 @@ services:
     networks:
       - agents
 
-  # Headless Blender for the Tests tab's "Add models": runs the AI-written
+  # Headless Blender for the Tests tab's "Add models" and the Cathedral
+  # benchmark: runs the AI-written
   # scripts and hands back .glb files through /opt/luma-blender-jobs, the only
   # thing it shares with luma-sync. It has no network, and each script runs as
   # a user that can't open that folder. See blender_runner/runner.py.

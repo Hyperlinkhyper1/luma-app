@@ -7,6 +7,7 @@
 /// tweak it for one run; these are the defaults it starts from.
 library;
 
+import 'asset_models.dart';
 import 'benchmark_tasks.dart';
 import 'document_benchmarks.dart';
 import 'weapon_skin_scene.dart';
@@ -95,10 +96,6 @@ final kBenchmarkPrompts = <String, ({String label, String prompt})>{
   'website_luma': (label: 'luma Website', prompt: _websiteLuma),
 };
 
-/// Tests whose result is a binary model, not a page: the dashboard shows the
-/// prompt to copy, but can't run it, and the .glb is uploaded by hand.
-const kBenchmarkManualKinds = {'cathedral'};
-
 /// Tests whose result is a website: the page scrolls like a normal document
 /// instead of filling one window.
 const kBenchmarkWebsiteKinds = {
@@ -107,8 +104,8 @@ const kBenchmarkWebsiteKinds = {
   'website_luma',
 };
 
-/// [kind]'s default prompt, with the output contract appended unless the
-/// test is a manual one (its result is not an HTML page).
+/// [kind]'s default prompt, with the output contract for its kind of result
+/// appended.
 String benchmarkPromptFor(String kind) {
   final p = kBenchmarkPrompts[kind];
   if (p == null) return '';
@@ -118,8 +115,10 @@ String benchmarkPromptFor(String kind) {
   if (documentBenchmarks.containsKey(kind)) {
     return '${p.prompt.trim()}${documentOutputContract(kind)}';
   }
-  if (kBenchmarkManualKinds.contains(kind) ||
-      kWeaponSkinGuns.containsKey(kind)) {
+  if (kind == kCathedralKind) {
+    return '${p.prompt.trim()}$kCathedralOutputContract';
+  }
+  if (kWeaponSkinGuns.containsKey(kind)) {
     return p.prompt.trim();
   }
   final contract = kBenchmarkWebsiteKinds.contains(kind)
@@ -151,8 +150,9 @@ Map<String, String> benchmarkPromptFiles() {
     ..writeln('| --- | --- | --- |');
   for (final e in kBenchmarkPrompts.entries) {
     files['${e.key}.md'] = '${benchmarkPromptFor(e.key).trimRight()}\n';
-    final note =
-        kBenchmarkManualKinds.contains(e.key) ? ' (manual .glb upload)' : '';
+    final note = e.key == kCathedralKind
+        ? ' (the reply is a Blender script; upload the .glb it builds)'
+        : '';
     index.writeln(
         '| ${e.value.label}$note | `${e.key}` | [${e.key}.md](${e.key}.md) |');
   }

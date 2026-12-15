@@ -257,12 +257,28 @@ Google Colab, up to 8B parameters. Nothing is trained on this server.
    offered, from OpenRouter and from the server's Hugging Face, Azure, NVIDIA,
    Cloudflare, Command Code, Kado, Groq and Ollama keys. OpenAI, Google and
    Z.ai forbid it in their terms. Groq and Ollama give answers without odds.
-   On OpenRouter it stops before your spending limit; it can carry on later.
+   OpenRouter's free models are there too, and mostly give answers without
+   odds. The form estimates the cost, and the teacher stops before your
+   spending limit; it can carry on later. For keys other than OpenRouter's,
+   both go by OpenRouter's price for the same model. What teachers use is
+   booked to the AI Usage plugin of the account in `benchmarkRepairOwner`, one
+   entry per 50 questions or so.
 2. **New model**: fine-tune an open model, or train a small one (7M to 98M
-   parameters) from scratch.
+   parameters) from scratch. Under **Input** it can also learn to take in PNG
+   images (JPG and WebP work too) and audio, up to 30 seconds at a time.
+   Switching one on shows recommended Hugging Face datasets for it, and ticking
+   one is enough to add it. The model still answers in text. Loaded outside the
+   AI Lab it reads text only: the part that takes in files is in
+   `senses.safetensors`, next to the model.
 3. **Get a run code** and open `ai_lab/luma_ai_lab.ipynb` in Colab. The
    notebook needs a Hugging Face token with write access, saved in Colab's
    Secrets as `HF_TOKEN`. That token never reaches this server.
+4. **Train further**, once a model is ready: the same model learns from other
+   datasets, or to take in images and audio. One made from scratch can also grow each time, in steps up to 3B
+   parameters. It starts out giving the same answers as before, with room to
+   learn more. The finished model stays in its repo until the next one
+   replaces it, so a training can be cancelled. A model too big for the GPU
+   (from about 0.9B on a free T4) is trained a group of layers at a time.
 
 The notebook fetches `ai_lab/trainer.py` from here, so a trainer fix only
 needs a server deploy. Loss, logs and test answers come back every few

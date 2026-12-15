@@ -187,7 +187,7 @@ class AiBenchmarkStore {
 
   /// File extension a scene of [kind] is stored under.
   static String extForKind(String kind) =>
-      kind == 'cathedral' || kind == kAssetBlender ? 'glb' : 'html';
+      isBlenderKind(kind) ? 'glb' : 'html';
 
   /// Whether a model can rewrite a scene of [kind]: a page it wrote itself,
   /// not a binary model or the viewer around an Office file.

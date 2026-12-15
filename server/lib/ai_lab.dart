@@ -94,6 +94,11 @@ class AiLabShape {
       width +
       vocab * width;
 
+  /// This size for a model that already has its tokenizer and attention
+  /// heads of [headWidth].
+  AiLabShape fitted(int headWidth, int vocab) => AiLabShape(
+      id, label, width, inner, layers, width ~/ headWidth, vocab);
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'label': label,
@@ -112,6 +117,27 @@ const kAiLabShapes = [
   AiLabShape('medium', 'Medium', 512, 1408, 12, 8, 16384),
   AiLabShape('large', 'Large', 768, 2048, 12, 12, 16384),
 ];
+
+/// What a model from scratch can grow to once it has been trained, on top of
+/// [kAiLabShapes]. Widths are multiples of 64, so the attention heads of every
+/// smaller size fit, and the biggest stays within 3B parameters.
+const kAiLabGrowthShapes = [
+  AiLabShape('xl', 'Extra large', 1024, 2752, 16, 16, 16384),
+  AiLabShape('2xl', '2X large', 1280, 3456, 24, 20, 16384),
+  AiLabShape('3xl', '3X large', 1536, 4096, 32, 24, 16384),
+  AiLabShape('4xl', '4X large', 2048, 5632, 32, 32, 16384),
+  AiLabShape('5xl', '5X large', 2560, 6912, 37, 40, 16384),
+];
+
+/// The sizes a model with this [shape] can grow to, smallest first.
+List<AiLabShape> aiLabGrowth(Map<String, dynamic> shape) {
+  final width = shape['width'] as int;
+  return [
+    for (final s in [...kAiLabShapes, ...kAiLabGrowthShapes])
+      if (s.width > width)
+        s.fitted(width ~/ (shape['heads'] as int), shape['vocab'] as int),
+  ];
+}
 
 /// `owner/name` on Hugging Face.
 final RegExp aiLabHubIdPattern =
@@ -143,6 +169,7 @@ class AiLabDataset {
     this.hubConfig,
     this.hubSplit,
     this.maxExamples,
+    this.senses = const [],
     this.teacher,
   });
 
@@ -158,6 +185,7 @@ class AiLabDataset {
         hubConfig: j['hubConfig'] as String?,
         hubSplit: j['hubSplit'] as String?,
         maxExamples: j['maxExamples'] as int?,
+        senses: (j['senses'] as List? ?? const []).cast<String>(),
         teacher: j['teacher'] as Map<String, dynamic>?,
       );
 
@@ -174,6 +202,9 @@ class AiLabDataset {
   final String? hubConfig;
   final String? hubSplit;
   final int? maxExamples;
+
+  /// Which of [kAiLabSenses] its questions are about, besides text.
+  final List<String> senses;
 
   /// For answers written by a bigger model: which one, its settings and how
   /// far it is. `status` is `reading` or `asking` while it works, and then
@@ -195,6 +226,7 @@ class AiLabDataset {
         if (hubConfig != null) 'hubConfig': hubConfig,
         if (hubSplit != null) 'hubSplit': hubSplit,
         if (maxExamples != null) 'maxExamples': maxExamples,
+        if (senses.isNotEmpty) 'senses': senses,
         if (teacher != null) 'teacher': teacher,
       };
 }
@@ -216,6 +248,7 @@ class AiLabRun {
     this.codeExpiresAtMs = 0,
     this.session,
     this.stopRequested = false,
+    this.trained,
     Map<String, dynamic>? info,
   }) : info = info ?? {};
 
@@ -235,12 +268,13 @@ class AiLabRun {
         codeExpiresAtMs: j['codeExpiresAtMs'] as int? ?? 0,
         session: j['session'] as String?,
         stopRequested: j['stopRequested'] == true,
+        trained: j['trained'] as Map<String, dynamic>?,
         info: j['info'] as Map<String, dynamic>?,
       );
 
   final String id;
-  final Map<String, dynamic> config;
-  final List<String> datasetIds;
+  Map<String, dynamic> config;
+  List<String> datasetIds;
   final int createdAtMs;
 
   /// `waiting` until a notebook connects, then what the notebook says:
@@ -264,7 +298,16 @@ class AiLabRun {
   bool stopRequested;
 
   /// What Colab reported about the run: GPU, parameters, repo and so on.
-  final Map<String, dynamic> info;
+  Map<String, dynamic> info;
+
+  /// While a finished model is trained further: what it was before. The
+  /// trained model stays in its repo until the new one replaces it, so
+  /// cancelling only has to put this back.
+  Map<String, dynamic>? trained;
+
+  /// The config of the model that is in the repo now.
+  Map<String, dynamic> get trainedConfig =>
+      trained?['config'] as Map<String, dynamic>? ?? config;
 
   bool get busy => const {'preparing', 'training', 'saving'}.contains(status);
 
@@ -297,6 +340,7 @@ class AiLabRun {
         if (finishedAtMs != null) 'finishedAtMs': finishedAtMs,
         if (error != null) 'error': error,
         'stopRequested': stopRequested,
+        if (trained != null) 'trained': trained,
         'info': info,
       };
 }
@@ -690,6 +734,7 @@ class AiLabStore {
           hubConfig: config.isEmpty ? null : config,
           hubSplit: split,
           maxExamples: limit as int?,
+          senses: _sensesIn(body['senses']),
         );
         _datasets[dataset.id] = dataset;
         await _save();
@@ -767,9 +812,11 @@ class AiLabStore {
         }
         final id = _newId();
         final picked = _pickedDatasets(body['datasetIds']);
+        final config = aiLabRunConfig(body, id);
+        _useSenses(config, body['senses'], picked);
         final run = AiLabRun(
           id: id,
-          config: aiLabRunConfig(body, id),
+          config: config,
           datasetIds: picked,
           createdAtMs: _now(),
         );
@@ -795,10 +842,61 @@ class AiLabStore {
     return picked;
   }
 
+  static List<String> _sensesIn(Object? raw) => [
+        if (raw is List)
+          for (final sense in kAiLabSenses)
+            if (raw.contains(sense)) sense,
+      ];
+
+  /// Puts what the model takes in besides text in [config]: what was [asked]
+  /// for, and what it could already do ([known]). Each new sense needs data
+  /// to learn it from, and data of a sense that is off would go unused.
+  void _useSenses(
+      Map<String, dynamic> config, Object? asked, List<String> picked,
+      {List<String> known = const []}) {
+    final senses = _sensesIn([..._sensesIn(asked), ...known]);
+    const names = {'image': 'images', 'audio': 'audio'};
+    final data = [for (final id in picked) dataset(id)];
+    for (final it in data) {
+      for (final sense in it.senses) {
+        if (!senses.contains(sense)) {
+          throw AiLabProblem(
+              '"${it.name}" has ${names[sense]}, which this model does not '
+              'take in. Switch that on under Input, or untick the dataset.');
+        }
+      }
+    }
+    for (final sense in senses) {
+      if (!known.contains(sense) &&
+          !data.any((d) => d.senses.contains(sense))) {
+        throw AiLabProblem(
+            'Pick a dataset with ${names[sense]}, so the model can learn to '
+            'use them, or switch ${names[sense]} off under Input.');
+      }
+    }
+    if (config['kind'] == 'scratch' && data.every((d) => d.senses.isNotEmpty)) {
+      throw const AiLabProblem(
+          'Pick a dataset of plain text as well. A model made from scratch '
+          'learns to write from that.');
+    }
+    if (senses.isNotEmpty && (config['contextLength'] as int) < 256) {
+      throw const AiLabProblem(
+          'Images and audio need a context length of at least 256 tokens.');
+    }
+    if (senses.isEmpty) {
+      config.remove('senses');
+    } else {
+      config['senses'] = senses;
+    }
+  }
+
+  static List<String> _sensesOf(Map<String, dynamic>? config) =>
+      _sensesIn(config?['senses']);
+
   /// Other data for a run that has not trained a step yet, so one that failed
   /// on a bad dataset can be tried again. The notebook that failed loses the
   /// run: it still holds the old list.
-  Future<void> setRunDatasets(String id, Object? ids) =>
+  Future<void> setRunDatasets(String id, Object? ids, {Object? senses}) =>
       _lock.synchronized(() async {
         final target = run(id);
         if (target.busy && target.online) {
@@ -810,6 +908,11 @@ class AiLabStore {
               'use other data.');
         }
         final picked = _pickedDatasets(ids);
+        final config = {...target.config};
+        _useSenses(config, senses, picked,
+            known: _sensesOf(
+                target.trained?['config'] as Map<String, dynamic>?));
+        target.config = config;
         target.datasetIds
           ..clear()
           ..addAll(picked);
@@ -819,6 +922,110 @@ class AiLabStore {
           ..session = null;
         await _save();
       });
+
+  /// Trains a finished model again, on the datasets in [body] and, for one
+  /// made from scratch, at a bigger size if asked. Can be called again to
+  /// change the choices until the new training has done a step.
+  Future<AiLabRun> trainFurther(String id, Map<String, dynamic> body) =>
+      _lock.synchronized(() async {
+        final target = run(id);
+        if (target.busy && target.online) {
+          throw const AiLabProblem('Stop the run before changing it.');
+        }
+        if (target.trained == null
+            ? target.status != 'done'
+            : target.step > 0) {
+          throw AiLabProblem(target.trained == null
+              ? 'Finish training this model first.'
+              : 'This training has already started. Finish or cancel it first.');
+        }
+        if (target.trained == null && target.info['repo'] == null) {
+          throw const AiLabProblem(
+              'It is not known where this model was saved, so it cannot be '
+              'trained further.');
+        }
+        final picked = _pickedDatasets(body['datasetIds']);
+        final before = target.trained ??
+            {
+              'config': target.config,
+              'datasetIds': target.datasetIds,
+              'step': target.step,
+              'totalSteps': target.totalSteps,
+              'finishedAtMs': target.finishedAtMs,
+              'info': target.info,
+            };
+        final known = (before['info'] as Map)['params'];
+        final ids = (before['datasetIds'] as List).cast<String>();
+        final config = aiLabFurtherConfig(
+            before['config'] as Map<String, dynamic>, body,
+            training: _newId(),
+            params: known is int ? known : null,
+            // The same names the model's page on Hugging Face uses.
+            data: [
+              for (final id in ids)
+                if (_datasets[id] case final d?) d.hubId ?? d.name,
+            ]);
+        _useSenses(config, body['senses'], picked,
+            known: _sensesOf(before['config'] as Map<String, dynamic>));
+        target
+          ..trained = before
+          ..config = config
+          ..datasetIds = picked
+          ..status = 'waiting'
+          ..step = 0
+          ..totalSteps = 0
+          ..startedAtMs = null
+          ..finishedAtMs = null
+          ..error = null
+          ..session = null
+          ..stopRequested = false
+          ..info = {
+            for (final key in ['repo', 'chatMode'])
+              if (target.info[key] case final value?) key: value,
+          };
+        _chats[id]?.close();
+        await _save();
+        return target;
+      });
+
+  /// Back to the model as it was before [trainFurther].
+  Future<void> cancelFurther(String id) => _lock.synchronized(() async {
+        final target = run(id);
+        final before = target.trained;
+        if (before == null) {
+          throw const AiLabProblem('There is no new training to cancel.');
+        }
+        if (target.busy && target.online) {
+          throw const AiLabProblem('Stop the run before cancelling it.');
+        }
+        // By now these are of the training that is thrown away.
+        if (target.startedAtMs != null) {
+          (await progress(id))
+            ..metrics = []
+            ..samples = [];
+          await _writeProgress(id);
+        }
+        target
+          ..config = before['config'] as Map<String, dynamic>
+          ..datasetIds = (before['datasetIds'] as List).cast<String>().toList()
+          ..step = before['step'] as int
+          ..totalSteps = before['totalSteps'] as int
+          ..finishedAtMs = before['finishedAtMs'] as int?
+          ..info = before['info'] as Map<String, dynamic>
+          ..trained = null
+          ..status = 'done'
+          ..error = null
+          ..session = null
+          ..stopRequested = false;
+        await _save();
+      });
+
+  Future<void> _writeProgress(String id) async {
+    final file = _progressFile(id);
+    await file.parent.create(recursive: true);
+    await atomicWriteString(
+        file.path, jsonEncode((await progress(id)).toJson()));
+  }
 
   /// Makes a new code for [id]; the previous one stops working.
   Future<String> newCode(String id) => _lock.synchronized(() async {
@@ -943,7 +1150,17 @@ class AiLabStore {
       run
         ..status = status
         ..error = status == 'failed' ? _clip(body['error'], 1000) : null;
-      if (status == 'done') run.finishedAtMs = now;
+      if (status == 'done') {
+        run
+          ..finishedAtMs = now
+          ..trained = null;
+      }
+      if (status == 'preparing' && run.trained != null && run.step == 0) {
+        // What is there is still of the training before this one.
+        progress
+          ..metrics = []
+          ..samples = [];
+      }
       if (!run.busy) run.stopRequested = false;
       if (status == 'training' && step != null) {
         // Resumed from a checkpoint: the steps after it happen again.
@@ -956,9 +1173,7 @@ class AiLabStore {
       progress.savedAtMs = now;
       await _lock.synchronized(() async {
         if (!_runs.containsKey(run.id)) return;
-        final file = _progressFile(run.id);
-        await file.parent.create(recursive: true);
-        await atomicWriteString(file.path, jsonEncode(progress.toJson()));
+        await _writeProgress(run.id);
         await _save();
       });
     }
@@ -1138,6 +1353,53 @@ Map<String, dynamic> aiLabRunConfig(Map<String, dynamic> body, String id) {
   };
 }
 
+/// The settings for training a finished model again. [config] is what it was
+/// trained with, on [data], and [params] its size as Colab measured it.
+/// [training] tells its checkpoints apart from those of any other attempt.
+Map<String, dynamic> aiLabFurtherConfig(
+    Map<String, dynamic> config, Map<String, dynamic> body,
+    {required String training, required List<String> data, int? params}) {
+  final scratch = config['kind'] == 'scratch';
+  final (key, min, max, label) = scratch
+      ? ('maxSteps', 100, 200000, 'Training steps')
+      : ('epochs', 0.1, 20, 'Passes over the data');
+  final amount = body[key] ?? config[key];
+  if (amount is! num || !amount.isFinite || amount < min || amount > max) {
+    throw AiLabProblem('$label must be between $min and $max.');
+  }
+  final size = body['size'];
+  AiLabShape? bigger;
+  if (size != null && size != '') {
+    if (!scratch) {
+      throw const AiLabProblem(
+          'Only a model made from scratch can get more parameters.');
+    }
+    bigger = aiLabGrowth(config['shape'] as Map<String, dynamic>)
+        .where((s) => s.id == size)
+        .firstOrNull;
+    if (bigger == null) {
+      throw const AiLabProblem('Choose a size bigger than the model has now.');
+    }
+  }
+  final now =
+      params ?? (scratch ? (config['shape'] as Map)['params'] as int : null);
+  return {
+    for (final MapEntry(:key, :value) in config.entries)
+      if (key != 'grownFrom') key: value,
+    key: scratch ? amount.round() : amount,
+    if (bigger != null) ...{'shape': bigger.toJson(), 'grownFrom': now},
+    'training': training,
+    'history': [
+      ...config['history'] as List? ?? const [],
+      {
+        'data': data,
+        key: config[key],
+        if (now != null) 'params': now,
+      },
+    ],
+  };
+}
+
 /// Looks a model or dataset up on Hugging Face, so the page can show its
 /// size and licence, and a dataset's subsets, before a run depends on it.
 Future<Map<String, dynamic>> aiLabHubLookup(
@@ -1175,11 +1437,14 @@ Future<Map<String, dynamic>> aiLabHubLookup(
 }
 
 /// Datasets shown before anything is searched. Each one was read with
-/// [aiLabExample] in December 2026 and is open without a sign-in.
+/// [aiLabExample] or [aiLabMediaExample] in December 2026 and is open without
+/// a sign-in.
 const List<
     ({
       String id,
       String config,
+      String split,
+      List<String> senses,
       String name,
       String about,
       String license,
@@ -1187,7 +1452,9 @@ const List<
     })> kAiLabPickedDatasets = [
   (
     id: 'HuggingFaceTB/smol-smoltalk',
-    config: '',
+    config: 'default',
+    split: 'train',
+    senses: [],
     name: 'Everyday chats',
     about: 'Short, friendly conversations. A good first dataset for fine-tuning.',
     license: 'Apache 2.0',
@@ -1195,7 +1462,9 @@ const List<
   ),
   (
     id: 'databricks/databricks-dolly-15k',
-    config: '',
+    config: 'default',
+    split: 'train',
+    senses: [],
     name: 'Questions and tasks',
     about: '15,000 questions and answers written by Databricks staff.',
     license: 'CC BY-SA 3.0',
@@ -1203,7 +1472,9 @@ const List<
   ),
   (
     id: 'HuggingFaceH4/no_robots',
-    config: '',
+    config: 'default',
+    split: 'train',
+    senses: [],
     name: 'Written by people',
     about: '10,000 careful answers, none of them made by AI. Not for commercial use.',
     license: 'CC BY-NC 4.0',
@@ -1211,7 +1482,9 @@ const List<
   ),
   (
     id: 'CohereLabs/aya_dataset',
-    config: '',
+    config: 'default',
+    split: 'train',
+    senses: [],
     name: 'Many languages',
     about: 'Questions and answers by native speakers of 65 languages.',
     license: 'Apache 2.0',
@@ -1220,6 +1493,8 @@ const List<
   (
     id: 'openai/gsm8k',
     config: 'main',
+    split: 'train',
+    senses: [],
     name: 'School maths',
     about: '7,500 word problems, solved step by step.',
     license: 'MIT',
@@ -1227,7 +1502,9 @@ const List<
   ),
   (
     id: 'roneneldan/TinyStories',
-    config: '',
+    config: 'default',
+    split: 'train',
+    senses: [],
     name: 'Children’s stories',
     about: 'Simple English stories. The best start for a model from scratch.',
     license: 'CDLA Sharing 1.0',
@@ -1236,6 +1513,8 @@ const List<
   (
     id: 'wikimedia/wikipedia',
     config: '20231101.simple',
+    split: 'train',
+    senses: [],
     name: 'Simple English Wikipedia',
     about: 'Short articles in plain English, for from scratch.',
     license: 'CC BY-SA 3.0',
@@ -1244,6 +1523,8 @@ const List<
   (
     id: 'wikimedia/wikipedia',
     config: '20231101.nl',
+    split: 'train',
+    senses: [],
     name: 'Dutch Wikipedia',
     about: 'Dutch articles, for a model from scratch that writes Dutch.',
     license: 'CC BY-SA 3.0',
@@ -1251,7 +1532,9 @@ const List<
   ),
   (
     id: 'HuggingFaceFW/fineweb-edu',
-    config: '',
+    config: 'default',
+    split: 'train',
+    senses: [],
     name: 'Educational web pages',
     about: 'The clearest pages of the web, for from scratch.',
     license: 'ODC-By',
@@ -1259,11 +1542,103 @@ const List<
   ),
   (
     id: 'HuggingFaceTB/cosmopedia-100k',
-    config: '',
+    config: 'default',
+    split: 'train',
+    senses: [],
     name: 'Textbook chapters',
     about: '100,000 lessons and stories written by an open model, for from scratch.',
     license: 'Apache 2.0',
     limit: null,
+  ),
+  (
+    id: 'HuggingFaceM4/the_cauldron',
+    config: 'vqav2',
+    split: 'train',
+    senses: ['image'],
+    name: 'Questions about photos',
+    about: 'Everyday photos with short questions and answers. A good first one for images.',
+    license: 'Mixed, see its page',
+    limit: 10000,
+  ),
+  (
+    id: 'HuggingFaceM4/the_cauldron',
+    config: 'localized_narratives',
+    split: 'train',
+    senses: ['image'],
+    name: 'Photos described',
+    about: 'What is in a photo, told in a few sentences.',
+    license: 'Mixed, see its page',
+    limit: 10000,
+  ),
+  (
+    id: 'HuggingFaceM4/the_cauldron',
+    config: 'textvqa',
+    split: 'train',
+    senses: ['image'],
+    name: 'Reading text in photos',
+    about: 'Questions about signs, labels and covers.',
+    license: 'Mixed, see its page',
+    limit: 10000,
+  ),
+  (
+    id: 'HuggingFaceM4/the_cauldron',
+    config: 'chartqa',
+    split: 'train',
+    senses: ['image'],
+    name: 'Charts',
+    about: 'Questions about bar, line and pie charts.',
+    license: 'Mixed, see its page',
+    limit: 10000,
+  ),
+  (
+    id: 'HuggingFaceM4/the_cauldron',
+    config: 'ai2d',
+    split: 'train',
+    senses: ['image'],
+    name: 'School diagrams',
+    about: '2,400 diagrams from science books, with questions.',
+    license: 'Mixed, see its page',
+    limit: null,
+  ),
+  (
+    id: 'gpt-omni/VoiceAssistant-400K',
+    config: 'default',
+    split: 'train',
+    senses: ['audio'],
+    name: 'Spoken questions',
+    about: 'Questions asked out loud, answered in text. For talking to your model.',
+    license: 'Apache 2.0',
+    limit: 10000,
+  ),
+  (
+    id: 'openslr/librispeech_asr',
+    config: 'clean',
+    split: 'train.100',
+    senses: ['audio'],
+    name: 'Spoken English',
+    about: 'Audiobooks with their text, for writing down speech.',
+    license: 'CC BY 4.0',
+    limit: 10000,
+  ),
+  (
+    id: 'facebook/multilingual_librispeech',
+    config: 'dutch',
+    split: 'train',
+    senses: ['audio'],
+    name: 'Spoken Dutch',
+    about: 'Dutch audiobooks with their text.',
+    license: 'CC BY 4.0',
+    limit: 10000,
+  ),
+  (
+    id: 'OpenSound/AudioCaps',
+    config: 'default',
+    split: 'train',
+    senses: ['audio'],
+    name: 'Everyday sounds',
+    about: 'Short clips of sounds, such as rain or a dog, described. Not for commercial use.',
+    license: 'CC BY-NC 4.0',
+    limit: 10000,
   ),
 ];
 
@@ -1275,9 +1650,14 @@ const kAiLabDatasetTopics = {
   'code': ['code'],
   'math': ['math'],
   'dutch': ['language:nl'],
+  'pictures': ['task_categories:visual-question-answering'],
+  'captions': ['task_categories:image-to-text'],
+  'speech': ['task_categories:automatic-speech-recognition'],
 };
+const _mediaTopics = {'pictures', 'captions', 'speech'};
 
-/// Searches Hugging Face's text datasets, most popular first.
+/// Searches Hugging Face's datasets, most popular first. Those with text
+/// only, unless the topic is about images or audio.
 Future<Map<String, dynamic>> aiLabBrowseDatasets(Map<String, String> query,
     Future<Object?> Function(Uri) fetch) async {
   final search = _clip(query['q'], 80);
@@ -1293,8 +1673,13 @@ Future<Map<String, dynamic>> aiLabBrowseDatasets(Map<String, String> query,
     'sort': sort,
     'direction': '-1',
     'limit': '${limit + 1}',
-    // The second tag leaves out what Colab could not stream anyway.
-    'filter': ['task_categories:text-generation', 'library:datasets', ...topic],
+    'filter': [
+      if (!_mediaTopics.contains(query['topic']))
+        'task_categories:text-generation',
+      // Leaves out what Colab could not stream anyway.
+      'library:datasets',
+      ...topic,
+    ],
   }));
   if (found is! List) {
     throw const AiLabProblem('Hugging Face sent something unexpected.',
@@ -1356,7 +1741,7 @@ Future<Map<String, dynamic>> aiLabPreviewDataset(
   for (final entry in rows) {
     if (entry is! Map || entry['row'] is! Map) continue;
     final row = entry['row'] as Map;
-    final example = aiLabExample(row);
+    final example = aiLabMediaExample(row) ?? aiLabExample(row);
     if (example != null) {
       examples.add(example);
     } else if (entry['truncated_cells'] case final List cut
@@ -1374,12 +1759,19 @@ Future<Map<String, dynamic>> aiLabPreviewDataset(
     'format': examples.isEmpty ? null : aiLabFormat(examples),
     'usable': examples.length,
     'judged': judged,
+    'senses': [
+      for (final sense in kAiLabSenses)
+        if (examples.any((e) =>
+            (e['media'] as List? ?? const []).any((m) => m['kind'] == sense)))
+          sense,
+    ],
     if (problem != null) 'problem': problem,
     'examples': [
       for (final e in examples.take(3))
         e['text'] is String
             ? {'text': cut(e['text'] as String)}
             : {
+                if (e['media'] != null) 'media': e['media'],
                 'messages': [
                   for (final m in (e['messages'] as List).take(4))
                     {'role': m['role'], 'content': cut(m['content'] as String)},
@@ -1389,9 +1781,62 @@ Future<Map<String, dynamic>> aiLabPreviewDataset(
   };
 }
 
+/// Where the dataset viewer keeps the images and audio of the rows it shows.
+/// The dashboard's policy allows no outside hosts, so they go through here,
+/// and only these do.
+Uri aiLabHubMediaUrl(String? src) {
+  final url = Uri.tryParse(src ?? '');
+  if (url == null ||
+      url.scheme != 'https' ||
+      url.host != 'datasets-server.huggingface.co' ||
+      url.port != 443 ||
+      url.userInfo.isNotEmpty ||
+      !RegExp('^/(cached-)?assets/').hasMatch(url.path)) {
+    throw const AiLabProblem('That is not a file from a dataset.');
+  }
+  return url;
+}
+
+/// What to serve such a file as, by its ending: Hugging Face calls all of them
+/// plain bytes. Null for anything else.
+String? aiLabHubMediaType(Uri url) => const {
+      'png': 'image/png',
+      'jpg': 'image/jpeg',
+      'jpeg': 'image/jpeg',
+      'webp': 'image/webp',
+      'gif': 'image/gif',
+      'wav': 'audio/wav',
+      'mp3': 'audio/mpeg',
+      'flac': 'audio/flac',
+      'ogg': 'audio/ogg',
+      'opus': 'audio/ogg',
+    }[url.path.split('.').last.toLowerCase()];
+
+/// The page shrinks what it sends: an image to 512 pixels, audio to 30
+/// seconds at 16 kHz. Both stay well under this, in base64.
+const _maxChatFile = 2 * 1024 * 1024;
+
 /// The conversation the page sent: user and assistant turns, ending with a
-/// question.
-List<Map<String, String>> aiLabChatMessages(Object? raw) {
+/// question. A question may come with files of a kind in [senses].
+List<Map<String, dynamic>> aiLabChatMessages(Object? raw,
+    {List<String> senses = const []}) {
+  List<Map<String, String>> files(Object? media) => [
+        if (media is List)
+          for (final file in media.take(kAiLabMaxMedia))
+            if (file
+                case {
+                  'kind': final String kind,
+                  'data': final String data,
+                }
+                when data.isNotEmpty)
+              if (!senses.contains(kind))
+                throw const AiLabProblem(
+                    'This model did not learn to take in that kind of file.')
+              else if (data.length > _maxChatFile)
+                throw const AiLabProblem('That file is too big.')
+              else
+                {'kind': kind, 'data': data},
+      ];
   if (raw is List && raw.isNotEmpty && raw.length <= 60) {
     final messages = [
       for (final m in raw)
@@ -1400,8 +1845,15 @@ List<Map<String, String>> aiLabChatMessages(Object? raw) {
               'role': final String role && ('user' || 'assistant'),
               'content': final String content,
             }
-            when content.trim().isNotEmpty && content.length <= 20000)
-          {'role': role, 'content': content},
+            when content.length <= 20000)
+          if (role == 'user' ? files(m['media']) : const <Map<String, String>>[]
+              case final media
+              when media.isNotEmpty || content.trim().isNotEmpty)
+            {
+              'role': role,
+              'content': content,
+              if (media.isNotEmpty) 'media': media,
+            },
     ];
     if (messages.length == raw.length && messages.last['role'] == 'user') {
       return messages;

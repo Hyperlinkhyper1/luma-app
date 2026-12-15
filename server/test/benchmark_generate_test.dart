@@ -5,6 +5,7 @@ import 'package:luma_sync_server/agent_jobs.dart';
 import 'package:luma_sync_server/ai_benchmark_store.dart';
 import 'package:luma_sync_server/ai_mode_routing.dart';
 import 'package:luma_sync_server/api.dart';
+import 'package:luma_sync_server/asset_models.dart';
 import 'package:luma_sync_server/benchmark_generate.dart';
 import 'package:luma_sync_server/benchmark_prompts.dart';
 import 'package:luma_sync_server/document_benchmarks.dart';
@@ -691,7 +692,6 @@ void main() {
     test('landing page brief exceeds 3000 characters and allows scrolling', () {
       const kind = 'website_landing_page';
       expect(kBenchmarkPrompts[kind]!.prompt.trim().length, greaterThan(3000));
-      expect(kBenchmarkManualKinds, isNot(contains(kind)));
       final prompt = benchmarkPromptFor(kind);
       expect(prompt, contains('entire website must be coffee related'));
       expect(prompt, contains('Ember & Bean'));
@@ -769,7 +769,6 @@ void main() {
     test('every test has a prompt ending in the output contract', () {
       for (final kind in kBenchmarkPrompts.keys) {
         expect(AiBenchmarkStore.kinds, contains(kind));
-        if (kBenchmarkManualKinds.contains(kind)) continue;
         final p = benchmarkPromptFor(kind);
         expect(p, contains('<!DOCTYPE html>'));
         expect(
@@ -778,6 +777,8 @@ void main() {
                 ? documentOutputContract(kind).trimRight()
                 : benchmarkTasks.containsKey(kind)
                 ? benchmarkTaskOutputContract.trimRight()
+                : kind == 'cathedral'
+                ? kCathedralOutputContract.trimRight()
                 : 'breaks it.'));
       }
     });
@@ -843,12 +844,18 @@ void main() {
       }
     });
 
-    test('the cathedral prompt is for copying only: no HTML contract', () {
-      expect(kBenchmarkManualKinds, {'cathedral'});
-      expect(kBenchmarkPrompts, contains('cathedral'));
+    test('the cathedral prompt asks for a Blender script', () {
       final p = benchmarkPromptFor('cathedral');
       expect(p, contains('cathedral.glb'));
-      expect(p, isNot(contains('<!DOCTYPE html>')));
+      expect(p, contains('text/x-blender-python'));
+      expect(p, isNot(contains('saved byte for byte as the page')));
+      expect(
+          benchmarkGenerationResult(
+                  reply: '<!DOCTYPE html><html><body>no</body></html>',
+                  kind: 'cathedral',
+                  finishReason: 'stop')
+              .status,
+          'INVALID_OUTPUT');
       expect(AiBenchmarkStore.extForKind('cathedral'), 'glb');
     });
   });

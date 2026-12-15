@@ -521,3 +521,47 @@ FINAL OUTPUT
 Produce the finished 3D environment.
 
 The final user-facing deliverable must be exactly one usable file: cathedral.glb
+
+==================================================
+HOW TO DELIVER THE GLB
+==================================================
+
+You reply with a Blender 4.5 Python script (bpy). It is run once, headless,
+with `blender --background` in an empty scene, and the whole scene is then
+exported to `cathedral.glb` for you. This replaces exporting the file
+yourself.
+
+- Do not open, save, import, export or render anything. No files, images,
+  network, add-ons or user input.
+- Prefer bpy.data, bmesh and mathutils; there is no window, so operators that
+  need a viewport or edit-mode UI context fail.
+- Z is up, 1 unit is 1 metre, the floor is at z = 0.
+- The script must finish within three minutes. If it raises an error there is
+  no file, so use only calls you are sure of. You can't look at the result:
+  check sizes, positions and overlaps in your reasoning.
+- Stay under 1,000,000 triangles after modifiers, counting every repeat, and
+  under 50 MB. Objects that share one mesh and have no modifiers are stored
+  once, so build a column or arch once and link it many times.
+- Materials must survive glTF export: Principled BSDF with plain values for
+  base colour, metallic, roughness, emission and alpha. Procedural texture
+  nodes, volumes and world settings are lost. For surface variation use
+  several materials, colour attributes or images you fill in the script
+  (bpy.data.images.new, then pack). Make haze and light shafts from a few
+  large, faint, transparent or emissive meshes.
+  Look inputs up safely, e.g. bsdf.inputs.get("Metallic").
+- Point, spot and sun lights and cameras are exported; area lights are not.
+  Viewers add soft neutral light of their own and cast no shadows from your
+  lights, so let materials and emission carry the mood as well.
+- Give walls, floor and vault real thickness with normals facing the viewer,
+  and close the hall on all sides. Place one camera inside at eye height.
+
+Reply with ONE complete HTML document and nothing else, the whole script in
+one script element, exactly like this, with no HTML escaping in the Python:
+
+<!DOCTYPE html>
+<html><body><script type="text/x-blender-python">
+import bpy
+...
+</script></body></html>
+
+No Markdown fences, no explanation.

@@ -7,6 +7,7 @@ import 'package:luma_sync_server/ai_model_catalog.dart';
 import 'package:luma_sync_server/ai_price_guard.dart';
 import 'package:luma_sync_server/ai_usage_store.dart';
 import 'package:luma_sync_server/api.dart';
+import 'package:luma_sync_server/asset_models.dart';
 import 'package:luma_sync_server/benchmark_generate.dart';
 import 'package:luma_sync_server/benchmark_prompts.dart';
 import 'package:luma_sync_server/benchmark_repair.dart';
@@ -850,7 +851,8 @@ const s = "y";
           'Failed to resolve module specifier "three". Relative references must start with either "/", "./", or "../".');
     }
 
-    Future<Api> createApi({bool directProviders = false}) async {
+    Future<Api> createApi(
+        {bool directProviders = false, String? blenderJobsDir}) async {
       return Api(
           accounts,
           ServerConfig(
@@ -865,6 +867,7 @@ const s = "y";
             maxVerificationEmailsPerHour: 50,
             approvalMode: ApprovalMode.open,
             adminKey: 'test-admin-key',
+            blenderJobsDir: blenderJobsDir,
             mistralApiKey: null,
             googleApiKey: null,
             openRouterApiKey: 'fake-test-key',
@@ -1603,10 +1606,12 @@ const s = "y";
       /// Runs the Word test against a model that sends [replies] in turn
       /// (the last one forever); returns its result and the prompts sent.
       Future<(Map, List<String>)> run(
-          List<({String text, String finish})> replies) async {
+          List<({String text, String finish})> replies,
+          {String kind = 'word_document', String? blenderJobsDir}) async {
         scenes =
             await AiBenchmarkStore.open(dir.path, documents: _PickyRunner());
-        api = await createApi(directProviders: true);
+        api = await createApi(
+            directProviders: true, blenderJobsDir: blenderJobsDir);
         const path = '/admin/benchmarks/generate';
         final prompts = <String>[];
         HttpClientResponse respond(Map<String, dynamic> body) {
@@ -1636,14 +1641,15 @@ const s = "y";
           final run = await request('POST', path, body: {
             'upstream': 'openrouter',
             'model': 'mistralai/mistral-nemo',
-            'kind': 'word_document',
+            'kind': kind,
             'name': 'Nemo',
             'vendor': 'mistralai',
             'prompt': '',
           });
+          if (run['httpStatus'] == 409) return (run, prompts);
           expect(run['httpStatus'], 200, reason: '$run');
           Map result = {};
-          final deadline = DateTime.now().add(const Duration(seconds: 5));
+          final deadline = DateTime.now().add(const Duration(seconds: 15));
           do {
             result = await request('GET', '$path/${run['id']}/result');
             if (result['httpStatus'] == 200) break;
@@ -1672,6 +1678,82 @@ const s = "y";
         final entry = (await scenes.editableEntries())
             .singleWhere((e) => e['kind'] == 'word_document');
         expect(entry['description'], contains('script fixed after an error'));
+      });
+
+      group('the cathedral', () {
+        String blender(String code) => '<!DOCTYPE html><html><body>'
+            '<script type="text/x-blender-python">\nimport bpy\n$code\n'
+            '</script></body></html>';
+        final glb = [...ascii.encode('glTF'), ...List.filled(16, 0)];
+        late Directory jobs;
+        late Timer runner;
+        late List<String> built;
+
+        /// Stands in for blender-runner: a script with `broken` fails.
+        setUp(() async {
+          jobs = await Directory('${dir.path}/blender').create();
+          built = [];
+          await File('${jobs.path}/status.json').writeAsString(jsonEncode(
+              {'updatedAtMs': DateTime.now().millisecondsSinceEpoch}));
+          runner = Timer.periodic(const Duration(milliseconds: 20), (_) {
+            for (final f in jobs.listSync().whereType<File>()) {
+              final name = f.uri.pathSegments.last;
+              if (!name.endsWith('.job.py')) continue;
+              final source = f.readAsStringSync();
+              f.deleteSync();
+              built.add(source);
+              final out = '${jobs.path}/${name.split('.').first}';
+              final tmp = File('$out.part');
+              if (source.contains('broken')) {
+                tmp.writeAsStringSync('NameError: broken');
+                tmp.renameSync('$out.error.txt');
+              } else {
+                tmp.writeAsBytesSync(glb);
+                tmp.renameSync('$out.glb');
+              }
+            }
+          });
+        });
+        tearDown(() => runner.cancel());
+
+        test('is built in Blender, with a failed script sent back', () async {
+          final (result, prompts) = await run([
+            (text: blender('broken()'), finish: 'stop'),
+            (text: blender('works()'), finish: 'stop'),
+          ], kind: 'cathedral', blenderJobsDir: jobs.path);
+          expect(result['resultStatus'], 'PASS', reason: '$result');
+          expect(result['buildFixes'], 1);
+          expect(prompts, hasLength(2));
+          expect(prompts.first, benchmarkPromptFor('cathedral'));
+          expect(prompts.last, startsWith(prompts.first));
+          expect(prompts.last, contains('NameError: broken'));
+          expect(built.last, contains('works()'));
+          expect(built.last.trimRight(), endsWith(kBlenderSceneMarker));
+          final entry = (await scenes.editableEntries())
+              .singleWhere((e) => e['kind'] == 'cathedral');
+          expect(entry['model'], 'Nemo');
+          expect(entry['description'], contains('script fixed after an error'));
+          final scene = await scenes.readScene(entry['id'] as String);
+          expect(scene!.bytes, glb);
+        });
+
+        test('that never builds fails after the last fix', () async {
+          final (result, prompts) = await run(
+              [(text: blender('broken()'), finish: 'stop')],
+              kind: 'cathedral', blenderJobsDir: jobs.path);
+          expect(result['resultStatus'], 'BLENDER_ERROR', reason: '$result');
+          expect(prompts, hasLength(1 + kDocumentMaxFixes));
+        });
+
+        test('is refused before any model call without a runner', () async {
+          await File('${jobs.path}/status.json').delete();
+          final (result, prompts) = await run(
+              [(text: blender('works()'), finish: 'stop')],
+              kind: 'cathedral', blenderJobsDir: jobs.path);
+          expect(result['httpStatus'], 409);
+          expect('$result', contains('blender-runner'));
+          expect(prompts, isEmpty);
+        });
       });
 
       test('a script that never works fails after the last fix', () async {

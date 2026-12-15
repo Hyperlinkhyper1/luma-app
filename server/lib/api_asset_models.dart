@@ -143,7 +143,8 @@ extension AssetModelsApi on Api {
 
   /// The .glb the script in [page] builds. Null when the run should end
   /// here, its status already set: it was stopped, or Blender refused the
-  /// script, which then goes back to the model as a new run.
+  /// script, which then goes back to the model: an asset's as a new run, a
+  /// benchmark's within its own (`_prepareSecondTry`).
   Future<List<int>?> _buildAssetModel(BenchmarkGenJob job, String page) async {
     final script = blenderScriptFrom(page)!;
     job.phase = 'building';
@@ -153,7 +154,8 @@ extension AssetModelsApi on Api {
         throw const BlenderBuildException('The Blender runner isn\'t set up.');
       }
       final glb = await BlenderJobFolder(dir)
-          .build(job.id, script, stopped: () => job.stopRequested);
+          .build(job.id, blenderJobScript(job.kind, script),
+              stopped: () => job.stopRequested);
       if (glb == null) job.status = 'stopped';
       return glb;
     } on BlenderBuildException catch (e) {
@@ -161,6 +163,10 @@ extension AssetModelsApi on Api {
       if (job.stopRequested) return null;
       job.resultStatus = 'BLENDER_ERROR';
       job.error = e.message;
+      if (!isAssetKind(job.kind)) {
+        if (e.scriptFault) job.scriptError = e.message;
+        return null;
+      }
       if (e.scriptFault && job.buildFixes < kAssetMaxBuildFixes) {
         job.resultReason =
             'Blender refused the script, so the model was asked to fix it.';

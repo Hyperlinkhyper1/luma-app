@@ -15,7 +15,7 @@ so a reply to it can be uploaded to the same test.
 | Cruise Ship | `cruise_ship` | [cruise_ship.md](cruise_ship.md) |
 | Keyboard | `keyboard` | [keyboard.md](keyboard.md) |
 | Server Rack | `server_rack` | [server_rack.md](server_rack.md) |
-| Cathedral (manual .glb upload) | `cathedral` | [cathedral.md](cathedral.md) |
+| Cathedral (the reply is a Blender script; upload the .glb it builds) | `cathedral` | [cathedral.md](cathedral.md) |
 | Sports Car | `sports_car` | [sports_car.md](sports_car.md) |
 | Train World | `train_world` | [train_world.md](train_world.md) |
 | World Timeline | `world_timeline` | [world_timeline.md](world_timeline.md) |

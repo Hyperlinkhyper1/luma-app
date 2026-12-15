@@ -48,6 +48,14 @@ void main() {
         'INVALID_OUTPUT');
   });
 
+  test('only the cathedral asks for its lights and cameras', () {
+    expect(blenderJobScript(kAssetBlender, 'import bpy'), 'import bpy');
+    expect(blenderJobScript('cathedral', 'import bpy').trimRight(),
+        'import bpy\n\n$kBlenderSceneMarker');
+    expect(File('blender_runner/build_model.py').readAsStringSync(),
+        contains('SCENE_MARKER = "$kBlenderSceneMarker"'));
+  });
+
   test('a queued run keeps its description over a restart', () {
     final job = BenchmarkGenJob(
       id: 'run1',

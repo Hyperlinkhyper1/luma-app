@@ -1887,7 +1887,8 @@ class Api {
         // <link rel=stylesheet>, which left the live preview unstyled.
         'Content-Security-Policy': "default-src 'none'; "
             "style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; "
-            "img-src 'self' data:; connect-src 'self'; form-action 'self'; "
+            "img-src 'self' data:; media-src 'self' data:; "
+            "connect-src 'self'; form-action 'self'; "
             "frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; "
             "font-src 'self'",
       });
@@ -4174,7 +4175,9 @@ class Api {
   /// The AI Lab tab's datasets and training runs (see `api_ai_lab.dart`).
   late final AiLabStore aiLab = AiLabStore(config.dataDir);
   late final AiLabTeachers aiLabTeachers = AiLabTeachers(aiLab,
-      ask: _aiLabAskTeacher, fetchHub: _aiLabFetchJson);
+      ask: _aiLabAskTeacher,
+      fetchHub: _aiLabFetchJson,
+      book: _aiLabBookTeacher);
   ({DateTime at, List<Map<String, dynamic>> models})? _aiLabTeacherCache;
   late final _WikiStore wikiTests = _WikiStore(config.dataDir);
 

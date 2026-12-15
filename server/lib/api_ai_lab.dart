@@ -28,6 +28,7 @@ extension AiLabApi on Api {
               200,
               await aiLabPreviewDataset(
                   r.url.queryParameters, _aiLabFetchJson))))
+      ..get('/admin/ai-lab/hub/media', admin(_aiLabHubMedia))
       ..get(
           '/admin/ai-lab/notebook',
           admin((_) => Response(200,
@@ -122,6 +123,8 @@ extension AiLabApi on Api {
             {
               'id': d.id,
               'config': d.config,
+              'split': d.split,
+              'senses': d.senses,
               'name': d.name,
               'about': d.about,
               'license': d.license,
@@ -140,6 +143,37 @@ extension AiLabApi on Api {
             _aiLabFetchJson));
   }
 
+  Future<Response> _aiLabHubMedia(Request request) async {
+    final url = aiLabHubMediaUrl(request.url.queryParameters['src']);
+    const gone = AiLabProblem('That file could not be loaded.', status: 502);
+    final type = aiLabHubMediaType(url);
+    if (type == null) throw gone;
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 10);
+    try {
+      final asked = await client.getUrl(url);
+      asked.followRedirects = false;
+      final response =
+          await asked.close().timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) throw gone;
+      final builder = BytesBuilder(copy: false);
+      await for (final chunk in response.timeout(const Duration(seconds: 15))) {
+        builder.add(chunk);
+        if (builder.length > 12 << 20) throw gone;
+      }
+      return Response(200, body: builder.takeBytes(), headers: {
+        'Content-Type': type,
+        'X-Content-Type-Options': 'nosniff',
+      });
+    } on TimeoutException {
+      throw gone;
+    } on IOException {
+      throw gone;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
   /// One completion from a teacher model. Long answers from a big model take
   /// their time, so it gets more of it than the Assistant does.
   Future<(int, String)> _aiLabAskTeacher(
@@ -155,6 +189,22 @@ extension AiLabApi on Api {
         jsonEncode(body),
         timeout: const Duration(minutes: 4));
   }
+
+  /// The account whose AI Usage plugin shows what teachers use.
+  String _aiLabUsageOwner() =>
+      store.userIdByEmail[benchmarkRepairOwner] ??
+      (throw const AiLabProblem(
+          'The usage account $benchmarkRepairOwner does not exist on this '
+          'server.'));
+
+  Future<void> _aiLabBookTeacher(
+          AiUpstream upstream, String model, AiCallUsage usage) =>
+      aiUsage.recordCall(_aiLabUsageOwner(),
+          feature: 'AI Lab teacher',
+          upstream: upstream.label,
+          model: model,
+          usage: usage,
+          includeInUsage: true);
 
   Future<List<Map<String, dynamic>>> _aiLabTeacherModels() async {
     final others = [
@@ -175,10 +225,11 @@ extension AiLabApi on Api {
     final catalogue =
         await _aiLabFetchJson(kAiLabTeacherModelsUrl, site: 'OpenRouter');
     final mayTeach = aiLabMayTeach(catalogue);
+    final priceOf = aiLabPriceOf(catalogue);
     final lists = await Future.wait([
       for (final u in others)
         _aiLabUpstreamModels(u)
-            .then((models) => aiLabOtherTeachers(u, models, mayTeach)),
+            .then((models) => aiLabOtherTeachers(u, models, mayTeach, priceOf)),
     ]);
     final models = [
       if (config.openRouterKeyConfigured) ...aiLabTeacherModels(catalogue),
@@ -212,6 +263,7 @@ extension AiLabApi on Api {
 
   Future<Response> _aiLabTeach(Request request) async {
     final body = await Api._readJson(request, maxBytes: 4 << 20);
+    _aiLabUsageOwner();
     final dataset =
         await aiLabTeachers.create(body, await _aiLabTeacherModels());
     await store.logActivity('ai_lab_run',
@@ -302,6 +354,7 @@ extension AiLabApi on Api {
         await aiLabTeachers.stop(id);
         return jsonResponse(200, {'ok': true});
       case 'teacher-resume':
+        _aiLabUsageOwner();
         await aiLabTeachers.resume(id, body['maxUsd']);
         return jsonResponse(200, {'ok': true});
       case 'delete':
@@ -321,6 +374,12 @@ extension AiLabApi on Api {
     final run = aiLab.run(id);
     return jsonResponse(200, {
       'run': run.summaryJson(),
+      if (run.config['kind'] == 'scratch')
+        'growth': [
+          for (final s in aiLabGrowth(
+              run.trainedConfig['shape'] as Map<String, dynamic>))
+            s.toJson(),
+        ],
       ...(await aiLab.progress(id)).toJson(),
       'chatOpen': aiLab.chat(run).open,
     });
@@ -335,12 +394,23 @@ extension AiLabApi on Api {
 
   Future<Response> _aiLabRunAction(
       Request request, String id, String action) async {
-    final body = await Api._readJson(request, maxBytes: 2 << 20);
+    // A chat can carry the images and audio of its last few questions.
+    final body = await Api._readJson(request,
+        maxBytes: action == 'chat' ? 16 << 20 : 2 << 20);
     switch (action) {
       case 'code':
         return jsonResponse(200, {'code': await aiLab.newCode(id)});
       case 'datasets':
-        await aiLab.setRunDatasets(id, body['datasetIds']);
+        await aiLab.setRunDatasets(id, body['datasetIds'],
+            senses: body['senses']);
+        return jsonResponse(200, {'ok': true});
+      case 'further':
+        final run = await aiLab.trainFurther(id, body);
+        await store.logActivity(
+            'ai_lab_run', '${run.config['name']} set up for more training');
+        return jsonResponse(200, {'ok': true});
+      case 'further-cancel':
+        await aiLab.cancelFurther(id);
         return jsonResponse(200, {'ok': true});
       case 'stop':
         await aiLab.requestStop(id);
@@ -361,7 +431,8 @@ extension AiLabApi on Api {
   }
 
   Response _aiLabAsk(AiLabRun run, Map<String, dynamic> body) {
-    final messages = aiLabChatMessages(body['messages']);
+    final messages = aiLabChatMessages(body['messages'],
+        senses: (run.config['senses'] as List? ?? const []).cast<String>());
     final chat = aiLab.chat(run);
     if (!chat.open) {
       throw const AiLabProblem(

@@ -1,4 +1,4 @@
-# Headless Blender for the dashboard's "Add models" (see runner.py and the
+# Headless Blender for the dashboard's "Add models" and Cathedral runs (see runner.py and the
 # blender-runner service in docker-compose.yml).
 FROM debian:bookworm-slim
 ARG BLENDER_VERSION=4.5.17

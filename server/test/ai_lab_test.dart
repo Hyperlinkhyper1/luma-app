@@ -78,6 +78,133 @@ void main() {
     });
   });
 
+  group('rows with images or audio', () {
+    const image = {'src': 'https://x/a.png', 'height': 2, 'width': 2};
+    const audio = [
+      {'src': 'https://x/a.wav', 'type': 'audio/wav'}
+    ];
+    List<String> read(Map row) => [
+          for (final m in aiLabMediaExample(row)!['messages'] as List)
+            m['content'] as String,
+        ];
+
+    test('every common shape becomes a chat about the file', () {
+      expect(read({'image': image, 'question': 'What?', 'answers': ['A', 'B']}),
+          ['What?', 'A']);
+      expect(
+          read({
+            'images': [image],
+            'texts': [
+              {'user': 'One?', 'assistant': '1'},
+              {'user': 'Two?', 'assistant': '2'},
+            ],
+          }),
+          ['One?', '1', 'Two?', '2']);
+      expect(
+          read({
+            'image': image,
+            'conversations': [
+              {'from': 'human', 'value': '<image>\nWhat?'},
+              {'from': 'gpt', 'value': 'That'},
+            ],
+          }),
+          ['What?', 'That']);
+      expect(read({'image': image, 'caption': 'A cat'}),
+          ['Describe this image.', 'A cat']);
+      expect(read({'audio': audio, 'caption': 'Rain'}),
+          ['Describe this sound.', 'Rain']);
+      expect(read({'audio': audio, 'text': 'HELLO THERE'}),
+          ['Write down what is said.', 'Hello there']);
+      // The question is in the recording, so its text is left out.
+      expect(read({'question_audio': audio, 'question': 'Who?', 'answer': 'Me'}),
+          ['', 'Me']);
+      expect(
+          aiLabMediaExample({'image': image, 'caption': 'A cat'})!['media'], [
+        {'kind': 'image', 'src': 'https://x/a.png'}
+      ]);
+    });
+
+    test('rows without a file, without words or with too much are refused', () {
+      expect(aiLabMediaExample({'question': 'q', 'answer': 'a'}), isNull);
+      expect(aiLabMediaExample({'image': image, 'label': 3}), isNull);
+      expect(
+          aiLabMediaExample({
+            'images': [image, image, image, image, image],
+            'caption': 'x',
+          }),
+          isNull);
+      final trainer = File('ai_lab/trainer.py').readAsStringSync();
+      expect(trainer, contains('MAX_MEDIA = $kAiLabMaxMedia\n'));
+      expect(trainer, contains('SENSES = ("${kAiLabSenses.join('", "')}")'));
+    });
+
+    test('a preview finds out what is in a dataset', () async {
+      final seen = await aiLabPreviewDataset(
+          {'id': 'a/b', 'config': 'default', 'split': 'train'},
+          (_) async => {
+                'rows': [
+                  {
+                    'row': {'image': image, 'caption': 'A cat'}
+                  },
+                ],
+              });
+      expect(seen['verdict'], 'ok');
+      expect(seen['senses'], ['image']);
+      expect(seen['examples'][0]['media'][0]['kind'], 'image');
+    });
+
+    test('only files of the dataset viewer are passed on', () {
+      const host = 'https://datasets-server.huggingface.co';
+      expect(aiLabHubMediaUrl('$host/assets/a/b.png?Expires=1').host,
+          'datasets-server.huggingface.co');
+      expect(aiLabHubMediaType(Uri.parse('$host/assets/a/b.png?Expires=1')),
+          'image/png');
+      expect(aiLabHubMediaType(Uri.parse('$host/assets/a/b.html')), isNull);
+      for (final bad in [
+        null,
+        '',
+        '$host/splits?dataset=x',
+        '$host/assets/../splits',
+        'http://datasets-server.huggingface.co/assets/a.png',
+        'https://datasets-server.huggingface.co:8080/assets/a.png',
+        'https://datasets-server.huggingface.co@evil.com/assets/a.png',
+        'https://localhost/assets/a.png',
+      ]) {
+        expect(() => aiLabHubMediaUrl(bad), throwsA(isA<AiLabProblem>()),
+            reason: '$bad');
+      }
+    });
+
+    test('chat files are checked against what the model takes in', () {
+      List<Map<String, dynamic>> chat(String kind, {String text = ''}) =>
+          aiLabChatMessages([
+            {
+              'role': 'user',
+              'content': text,
+              'media': [
+                {'kind': kind, 'data': 'AAAA'}
+              ],
+            },
+          ], senses: ['image']);
+      expect(chat('image').single['media'], [
+        {'kind': 'image', 'data': 'AAAA'}
+      ]);
+      expect(() => chat('audio', text: 'Hi'), throwsA(isA<AiLabProblem>()));
+      expect(
+          () => aiLabChatMessages([
+                {'role': 'user', 'content': ' '}
+              ]),
+          throwsA(isA<AiLabProblem>()));
+    });
+
+    test('images and audio each have recommended datasets', () {
+      for (final sense in kAiLabSenses) {
+        expect(kAiLabPickedDatasets.where((d) => d.senses.contains(sense)),
+            isNotEmpty);
+      }
+    });
+  });
+
   group('run settings', () {
     Map<String, dynamic> config(Map<String, dynamic> body) =>
         aiLabRunConfig({'name': 'Luma Één!', ...body}, 'abcdef0123456789');
@@ -105,6 +232,24 @@ void main() {
         {'kind': 'scratch', 'size': 'tiny', 'name': '  '},
       ]) {
         expect(() => config(body), throwsA(isA<AiLabProblem>()), reason: '$body');
+      }
+    });
+
+    test('a model can grow from every size to just under 3B', () {
+      for (final start in kAiLabShapes) {
+        final growth = aiLabGrowth(start.toJson());
+        expect(growth.last.params, inInclusiveRange(2900000000, 3000000000));
+        var last = start;
+        for (final next in growth) {
+          expect(next.params, greaterThan(last.params));
+          expect(next.inner, greaterThanOrEqualTo(last.inner));
+          expect(next.layers, greaterThanOrEqualTo(last.layers));
+          expect(next.vocab, start.vocab);
+          // Old attention heads only fit in when all are equally wide.
+          expect(next.width, next.heads * (start.width ~/ start.heads));
+          last = next;
+        }
+        expect(aiLabGrowth(last.toJson()), isEmpty);
       }
     });
 
@@ -140,6 +285,16 @@ void main() {
     expect(data['splits'], hasLength(1));
     expect(() => aiLabHubLookup('model', 'a/b/c', (_) async => {}),
         throwsA(isA<AiLabProblem>()));
+  });
+
+  test('topics about images and audio are not limited to text', () async {
+    late Uri asked;
+    await aiLabBrowseDatasets({'topic': 'speech'}, (uri) async {
+      asked = uri;
+      return [];
+    });
+    expect(asked.queryParametersAll['filter'],
+        ['library:datasets', 'task_categories:automatic-speech-recognition']);
   });
 
   test('browsing lists what Hugging Face returns and nothing odd', () async {
@@ -469,6 +624,230 @@ void main() {
       final (late, _) = await send('POST', '/admin/ai-lab/runs/$id/datasets',
           json: {'datasetIds': [good]});
       expect(late, 400);
+    });
+
+    test('a finished model learns further, grows, and can be put back',
+        () async {
+      final first = await upload();
+      final second = await upload();
+      final (_, made) = await send('POST', '/admin/ai-lab/runs', json: {
+        'name': 'Seed',
+        'kind': 'scratch',
+        'size': 'small',
+        'datasetIds': [first],
+      });
+      final id = made['run']['id'] as String;
+      final url = '/admin/ai-lab/runs/$id';
+      final (_, coded) = await send('POST', '$url/code', json: {});
+      final code = coded['code'] as String;
+      Future<dynamic> job() async => (await send(
+              'GET', '/api/v1/ai-lab/job?session=$session',
+              code: code))
+          .$2;
+      Future<dynamic> report(Map<String, dynamic> body) async => (await send(
+              'POST', '/api/v1/ai-lab/report',
+              code: code, json: {'session': session, ...body}))
+          .$2;
+      Future<(int, dynamic)> further(Map<String, dynamic> body) =>
+          send('POST', '$url/further', json: {
+            'datasetIds': [second],
+            ...body
+          });
+      Future<dynamic> page() async => (await send('GET', url)).$2;
+      Future<void> train(int step) async {
+        await job();
+        await report({'status': 'preparing'});
+        await report({
+          'status': 'training',
+          'step': step,
+          'info': {'repo': 'me/luma-seed', 'params': 25000000 + step},
+          'metrics': [
+            {'step': step, 'loss': 1.5}
+          ],
+        });
+      }
+
+      expect((await further({})).$1, 400);
+      await train(5);
+      await report({'status': 'done', 'step': 5000});
+
+      for (final bad in [
+        {'size': 'tiny'},
+        {'size': 'small'},
+        {'size': '9xl'},
+        {'maxSteps': 1},
+        {'datasetIds': <String>[]},
+      ]) {
+        expect((await further(bad)).$1, 400, reason: '$bad');
+      }
+      expect((await page())['run']['status'], 'done');
+
+      expect((await further({'size': '5xl', 'maxSteps': 800})).$1, 200);
+      // The notebook that still has the test chat open lets go.
+      expect((await report({'status': 'training'}))['stop'], true);
+      // It can be changed for as long as nothing was trained.
+      expect((await further({'size': 'xl', 'maxSteps': 900})).$1, 200);
+      final waiting = await page();
+      expect(waiting['run']['status'], 'waiting');
+      expect((waiting['growth'] as List).first['id'], 'medium');
+      expect(waiting['metrics'], hasLength(1));
+
+      final next = await job();
+      final config = next['config'];
+      expect(config['shape']['width'], 1024);
+      expect(config['maxSteps'], 900);
+      expect(config['grownFrom'], 25000005);
+      expect(config['repoName'], made['run']['config']['repoName']);
+      expect(config['history'], [
+        {
+          'data': ['Mine'],
+          'maxSteps': 5000,
+          'params': 25000005,
+        }
+      ]);
+      expect((next['datasets'] as List).single['id'], second);
+
+      await train(7);
+      expect((await page())['metrics'], [
+        {'step': 7, 'loss': 1.5}
+      ]);
+      expect((await further({})).$1, 400);
+      expect((await send('POST', '$url/further-cancel', json: {})).$1, 400);
+      await report({'status': 'stopped'});
+      handler = await open();
+      expect((await send('POST', '$url/further-cancel', json: {})).$1, 200);
+      final back = await page();
+      expect(back['run']['status'], 'done');
+      expect(back['run']['config'], made['run']['config']);
+      expect(back['run']['datasetIds'], [first]);
+      expect(back['run']['info']['params'], 25000005);
+      expect(back['run'], isNot(contains('trained')));
+      expect(back['metrics'], isEmpty);
+
+      expect((await further({'size': 'xl'})).$1, 200);
+      final again = (await job())['config']['training'];
+      expect(again, isNot(config['training']));
+      await train(9);
+      await report({'status': 'done', 'step': 5000});
+      final done = await page();
+      expect(done['run'], isNot(contains('trained')));
+      expect((done['growth'] as List).first['id'], '2xl');
+      expect((await further({})).$1, 200);
+      final third = (await job())['config'];
+      expect(third['history'], hasLength(2));
+      expect(third['shape']['width'], 1024);
+      expect(third, isNot(contains('grownFrom')));
+    });
+
+    test('a fine-tuned model learns further but keeps its size', () async {
+      final (id, code) = await newRun(await upload());
+      final other = await upload();
+      await send('GET', '/api/v1/ai-lab/job?session=$session', code: code);
+      await send('POST', '/api/v1/ai-lab/report', code: code, json: {
+        'session': session,
+        'status': 'done',
+        'info': {'repo': 'me/luma-mini'},
+      });
+      final url = '/admin/ai-lab/runs/$id/further';
+      final body = {
+        'datasetIds': [other],
+        'epochs': 1.5,
+      };
+      expect((await send('POST', url, json: {...body, 'size': 'xl'})).$1, 400);
+      expect((await send('POST', url, json: body)).$1, 200);
+      final (_, job) =
+          await send('GET', '/api/v1/ai-lab/job?session=$session', code: code);
+      expect(job['config']['epochs'], 1.5);
+      expect(job['config']['training'], isNotEmpty);
+    });
+
+    test('a model can take in images and audio, from the start or later',
+        () async {
+      Future<String> hub(List<String> senses) async {
+        final (status, body) =
+            await send('POST', '/admin/ai-lab/datasets/hub', json: {
+          'hubId': 'a/b',
+          'hubConfig': 'default',
+          'hubSplit': 'train',
+          'senses': senses,
+        });
+        expect(status, 200, reason: '$body');
+        return body['dataset']['id'] as String;
+      }
+
+      final text = await upload();
+      final images = await hub(['image', 'smell']);
+      final audio = await hub(['audio']);
+      Future<(int, dynamic)> make(List<String> senses, List<String> data,
+              [Map<String, dynamic> more = const {}]) =>
+          send('POST', '/admin/ai-lab/runs', json: {
+            'name': 'Mini',
+            'kind': 'finetune',
+            'baseModel': 'Qwen/Qwen3-0.6B',
+            'senses': senses,
+            'datasetIds': data,
+            ...more,
+          });
+      expect((await make(['image'], [text])).$2['message'],
+          contains('dataset with images'));
+      expect((await make([], [text, images])).$2['message'],
+          contains('does not take in'));
+      const scratch = {'kind': 'scratch', 'size': 'tiny'};
+      expect((await make(['image'], [images], scratch)).$2['message'],
+          contains('plain text'));
+      expect(
+          (await make(['image'], [text, images],
+                  {...scratch, 'contextLength': 128}))
+              .$1,
+          400);
+      expect((await make(['image'], [text, images], scratch)).$1, 200);
+
+      final (status, made) = await make(['image'], [images]);
+      expect(status, 200, reason: '$made');
+      expect(made['run']['config']['senses'], ['image']);
+      final id = made['run']['id'] as String;
+      expect(
+          (await send('POST', '/admin/ai-lab/runs/$id/datasets', json: {
+            'senses': ['audio'],
+            'datasetIds': [audio],
+          }))
+              .$1,
+          200);
+      final (_, coded) =
+          await send('POST', '/admin/ai-lab/runs/$id/code', json: {});
+      final code = coded['code'] as String;
+      Future<dynamic> job() async => (await send(
+              'GET', '/api/v1/ai-lab/job?session=$session',
+              code: code))
+          .$2;
+      expect((await job())['config']['senses'], ['audio']);
+      expect((await job())['datasets'][0]['senses'], ['audio']);
+      await send('POST', '/api/v1/ai-lab/report', code: code, json: {
+        'session': session,
+        'status': 'done',
+        'info': {'repo': 'me/luma-mini'},
+      });
+
+      // What it can already do stays, also without new data for it.
+      final url = '/admin/ai-lab/runs/$id/further';
+      expect(
+          (await send('POST', url, json: {
+            'datasetIds': [text],
+            'senses': ['image'],
+          }))
+              .$1,
+          400);
+      expect(
+          (await send('POST', url, json: {
+            'datasetIds': [images],
+            'senses': ['image'],
+          }))
+              .$1,
+          200);
+      expect((await job())['config']['senses'], ['image', 'audio']);
+      await send('POST', '$url-cancel', json: {});
+      final (_, page) = await send('GET', '/admin/ai-lab/runs/$id');
+      expect(page['run']['config']['senses'], ['audio']);
     });
 
     test('examples can be added and removed, and an idle dataset can go',

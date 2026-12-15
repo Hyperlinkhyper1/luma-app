@@ -118,10 +118,10 @@ class BenchmarkGenJob {
   /// in Blender or in the document runner.
   int buildFixes = 0;
 
-  /// For a document test: why its script failed, and the prompt that asks
-  /// the model to fix it, which then replaces [prompt].
-  String? documentError;
-  String documentTrace = '';
+  /// For a document or Blender test: why its script failed, and the prompt
+  /// that asks the model to fix it, which then replaces [prompt].
+  String? scriptError;
+  String scriptTrace = '';
   String? fixPrompt;
   String get requestPrompt => fixPrompt ?? prompt;
 
@@ -658,8 +658,12 @@ extension BenchmarkGenerateApi on Api {
     };
     for (final entry in await aiBenchmarks.list()) {
       tested.add(benchmarkTestedKey(entry.kind, entry.model));
-      // The stored page is mostly pictures, not what the model wrote.
-      if (documentBenchmarks.containsKey(entry.kind)) continue;
+      // What is stored is mostly pictures or a built model, not what the
+      // model wrote.
+      if (documentBenchmarks.containsKey(entry.kind) ||
+          isBlenderKind(entry.kind)) {
+        continue;
+      }
       final size = kWeaponSkinGuns.containsKey(entry.kind)
           ? switch (skinOverheads[entry.kind]) {
               final overhead? => entry.sizeBytes - overhead,
@@ -694,7 +698,6 @@ extension BenchmarkGenerateApi on Api {
             'kind': e.key,
             'label': e.value.label,
             'prompt': benchmarkPromptFor(e.key),
-            'manual': kBenchmarkManualKinds.contains(e.key),
             'scored': benchmarkTasks.containsKey(e.key),
             'lot': benchmarkDealsLot(e.key),
             'pageTokens':
@@ -867,13 +870,11 @@ extension BenchmarkGenerateApi on Api {
             refusal ?? 'The document runner isn\'t set up (LUMA_DOCUMENT_JOBS_DIR).');
       }
     }
-    for (final kind in kinds) {
-      if (kBenchmarkManualKinds.contains(kind)) {
-        return errorResponse(
-            400,
-            'bad_request',
-            'The ${kBenchmarkPrompts[kind]!.label} test is a binary model a '
-                'text reply cannot carry. Upload it by hand.');
+    if (kinds.any(isBlenderKind)) {
+      final problem = await _blenderProblem();
+      if (problem != null) {
+        return errorResponse(409, 'no_blender',
+            'The Cathedral test is built in Blender. $problem');
       }
     }
     if (multi) {
@@ -1467,8 +1468,8 @@ extension BenchmarkGenerateApi on Api {
             '$mins min, ${job.tokens} tokens');
   }
 
-  /// Whether a run that just failed goes again: a document script that
-  /// failed goes back to the model with its error, and a streamed reply cut
+  /// Whether a run that just failed goes again: a document or Blender
+  /// script that failed goes back to the model with its error, and a streamed reply cut
   /// off by a content filter, which often lets the next one through, is
   /// asked for once more. Leaves [job] and [acc] ready for that attempt.
   Future<bool> _prepareSecondTry(
@@ -1482,15 +1483,17 @@ extension BenchmarkGenerateApi on Api {
                 .add(_totalTimeout))) {
       return false;
     }
-    final scriptError = job.documentError;
-    job.documentError = null;
-    if (scriptError != null && job.buildFixes < kDocumentMaxFixes) {
-      job.fixPrompt = documentFixPrompt(job.prompt,
-          parseDocumentScript(extractBenchmarkHtml(acc.content)!), scriptError,
-          trace: job.documentTrace);
-      job.documentTrace = '';
+    final failure = job.scriptError;
+    job.scriptError = null;
+    if (failure != null && job.buildFixes < kDocumentMaxFixes) {
+      final page = extractBenchmarkHtml(acc.content)!;
+      job.fixPrompt = isBlenderKind(job.kind)
+          ? blenderFixPrompt(job.prompt, blenderScriptFrom(page)!, failure)
+          : documentFixPrompt(job.prompt, parseDocumentScript(page), failure,
+              trace: job.scriptTrace);
+      job.scriptTrace = '';
       job.buildFixes++;
-      job.retryReasons = [...job.retryReasons, scriptError];
+      job.retryReasons = [...job.retryReasons, failure];
       job.phase = 'fixing';
     } else if (!job.batch &&
         job.resultStatus == 'CONTENT_FILTERED' &&
@@ -2519,7 +2522,7 @@ extension BenchmarkGenerateApi on Api {
     final List<int> bytes;
     final Map<String, dynamic> entry;
     try {
-      if (job.kind == kAssetBlender) {
+      if (isBlenderKind(job.kind)) {
         final glb = await _buildAssetModel(job, page!);
         if (glb == null) return;
         bytes = glb;
@@ -2531,8 +2534,8 @@ extension BenchmarkGenerateApi on Api {
           bytes = await aiBenchmarks.prepareScene(job.kind, utf8.encode(page!));
         } on ArgumentError catch (e) {
           if (document) {
-            job.documentError = '${e.message}';
-            job.documentTrace = e is DocumentScriptError ? e.trace : '';
+            job.scriptError = '${e.message}';
+            job.scriptTrace = e is DocumentScriptError ? e.trace : '';
           }
           rethrow;
         }
@@ -2956,7 +2959,6 @@ const _bgScript = r'''
   const search = $('bgSearch'), effort = $('bgEffort'), modelId = $('bgModelId');
   const prompt = $('bgPrompt'), promptNote = $('bgPromptNote');
   const nameBox = $('bgName'), vendor = $('bgVendor'), maxTokens = $('bgMaxTokens');
-  let manualNote = false, hintShown = false;
   const status = $('bgStatus'), start = $('bgStart'), runsBox = $('bgRuns');
   const BATCH = ':batch';
   const pickerData = $('aiPickerData');
@@ -3266,7 +3268,7 @@ const _bgScript = r'''
       cost: p ? (input * p.input + out * p.output) / 1e6 : null };
   }
   function currentTest() { return state && state.costModel ? state.tests.find((x) => x.kind === kind) : null; }
-  function multiTests() { return state ? state.tests.filter((t) => pickedKinds.has(t.kind) && !t.manual) : []; }
+  function multiTests() { return state ? state.tests.filter((t) => pickedKinds.has(t.kind)) : []; }
   function effortsInOrder() {
     if (key === AGENT) {
       if (!agentEfforts().length) return [''];
@@ -3337,7 +3339,7 @@ const _bgScript = r'''
   // run for, whatever key or free route it ran on, and how many of the runs
   // picked right now are among them. Built once per list render.
   function testedIndex() {
-    const byModel = new Map(), runnable = new Set(state.tests.filter((t) => !t.manual).map((t) => t.kind));
+    const byModel = new Map(), runnable = new Set(state.tests.map((t) => t.kind));
     testedKeys().forEach((k) => {
       const at = k.indexOf('|'), kindOf = k.slice(0, at), name = k.slice(at + 1);
       if (!runnable.has(kindOf)) return;
@@ -3360,7 +3362,7 @@ const _bgScript = r'''
       levels.push((ENTRY_EFFORT[eff] || (eff ? 'Ultracode' : 'Default')) + ': ' + has.size);
     });
     const t = currentTest();
-    const kinds = multi ? multiTests().map((x) => x.kind) : t && !t.manual ? [kind] : [];
+    const kinds = multi ? multiTests().map((x) => x.kind) : t ? [kind] : [];
     const effs = multi ? effortsInOrder() : [effort.value];
     let done = 0;
     effs.forEach((eff) => kinds.forEach((k) => { if (at(eff)?.has(k)) done++; }));
@@ -3385,7 +3387,7 @@ const _bgScript = r'''
     const has = (k, eff) => multi ? isTested(keys, k, eff) : keys.has(testedKey(k, nameBox.value));
     testsBox.querySelectorAll('[data-value]').forEach((b) => {
       const t = state.tests.find((x) => x.kind === b.dataset.value);
-      if (!t || t.manual) return;
+      if (!t) return;
       const done = effs.filter((eff) => has(t.kind, eff)).length;
       b.classList.toggle('is-tested', done > 0 && done === effs.length);
       b.querySelector('.bg-opt-sub').textContent = !done ? kfmt(t.prompt.length) + ' character prompt'
@@ -3400,7 +3402,7 @@ const _bgScript = r'''
     if (!state || !state.costModel) return null;
     if (!multi) {
       const t = currentTest();
-      return t && !t.manual ? estimate(m, effort.value, t) : null;
+      return t ? estimate(m, effort.value, t) : null;
     }
     const pairs = multiPairs();
     if (!pairs.length) return null;
@@ -3524,10 +3526,10 @@ const _bgScript = r'''
     const line = $('bgCost'), table = $('bgCostTable');
     const t = currentTest(), id = modelId.value.trim();
     const n = multi ? multiCount() : 1;
-    if (multi ? !n || !id : !t || t.manual || !id) {
+    if (multi ? !n || !id : !t || !id) {
       line.innerHTML = multi
         ? '<span class="muted">' + (id ? 'Pick at least one test and reasoning level' : 'Pick a model') + ' to see what the runs cost.</span>'
-        : t && !t.manual ? '<span class="muted">Pick a model to see what a run costs.</span>' : '';
+        : t ? '<span class="muted">Pick a model to see what a run costs.</span>' : '';
       table.innerHTML = '';
       return;
     }
@@ -3554,7 +3556,7 @@ const _bgScript = r'''
 
     const cols = effortCols(model);
     const curs = new Set(multi ? [...pickedEfforts].map((x) => resolvedEffort(model, x)) : [resolvedEffort(model, effort.value)]);
-    const tests = state.tests.filter((x) => !x.manual);
+    const tests = state.tests;
     table.innerHTML = '<table><thead><tr><th>Test</th>'
       + cols.map((c) => '<th>' + esc(c ? EFFORT_LABEL[c] : 'Any effort') + '</th>').join('')
       + '</tr></thead><tbody>'
@@ -3641,7 +3643,7 @@ const _bgScript = r'''
       start.textContent = !batch ? (replace ? 'Regenerate' : 'Start run')
         : $('bgBatchId').value.trim() ? 'Attach batch' : 'Submit batch';
     }
-    start.disabled = (!multi && manualNote) || !!(state && !state.keys.some((k) => k.configured));
+    start.disabled = !!(state && !state.keys.some((k) => k.configured));
   }
   function keyCount(u) {
     const all = modelsFor(u);
@@ -3670,15 +3672,14 @@ const _bgScript = r'''
       + '</button>').join('');
     radio(keysBox, key);
   }
-  // Radios in a single run; checkboxes in a multi-test, where the tests
-  // that can only be uploaded by hand are left out.
+  // Radios in a single run; checkboxes in a multi-test.
   function renderTests() {
     testsBox.setAttribute('role', multi ? 'group' : 'radiogroup');
     testsBox.innerHTML = state.tests.map((t) => '<button type="button" role="' + (multi ? 'checkbox' : 'radio') + '" class="bg-opt" data-value="' + esc(t.kind) + '"'
-      + ' aria-checked="' + (multi && pickedKinds.has(t.kind) && !t.manual ? 'true' : 'false') + '"'
-      + ((replace && replace.kind !== t.kind) || (multi && t.manual) ? ' disabled' : '') + '>'
+      + ' aria-checked="' + (multi && pickedKinds.has(t.kind) ? 'true' : 'false') + '"'
+      + (replace && replace.kind !== t.kind ? ' disabled' : '') + '>'
       + '<span class="bg-opt-title">' + esc(t.label) + '</span>'
-      + '<span class="bg-opt-sub">' + (multi && t.manual ? 'Upload by hand' : kfmt(t.prompt.length) + ' character prompt') + '</span></button>').join('');
+      + '<span class="bg-opt-sub">' + kfmt(t.prompt.length) + ' character prompt' + '</span></button>').join('');
     if (!multi) radio(testsBox, kind);
   }
   // The multi-test's reasoning levels. One the model doesn't list is still
@@ -3715,9 +3716,8 @@ const _bgScript = r'''
     if (multi) {
       if (!pickedEfforts.size) pickedEfforts.add(effort.value);
       const t = state && state.tests.find((x) => x.kind === kind);
-      if (!pickedKinds.size && t && !t.manual) pickedKinds.add(kind);
-      if (hintShown) { status.textContent = ''; hintShown = false; }
-    } else if (manualNote && state && kind) pickTest(kind);
+      if (!pickedKinds.size && t) pickedKinds.add(kind);
+    }
     syncEffortUi();
     $('bgPromptBox').hidden = multi;
     $('bgTestTools').hidden = !multi;
@@ -3837,12 +3837,7 @@ const _bgScript = r'''
     promptNote.textContent = t
       ? '· ' + (t.scored ? 'fixed scoring task for ' : 'default for ') + t.label + (t.lot ? ' · design lot dealt per run' : '')
       : '';
-    manualNote = !!(t && t.manual);
     renderModels();
-    if (manualNote) {
-      status.textContent = t.label + ' needs a model file, not a page. Copy the prompt into an agent that can export it, then upload the result by hand.';
-    } else if (hintShown) status.textContent = '';
-    hintShown = manualNote;
     autofill();
   }
 
@@ -4008,7 +4003,7 @@ const _bgScript = r'''
     const keys = skipTested.checked ? testedKeys() : null;
     const effs = effortsInOrder();
     if (b.dataset.tests === 'all') state.tests.forEach((t) => {
-      if (!t.manual && (!keys || !effs.length || effs.some((eff) => !isTested(keys, t.kind, eff)))) pickedKinds.add(t.kind);
+      if (!keys || !effs.length || effs.some((eff) => !isTested(keys, t.kind, eff))) pickedKinds.add(t.kind);
     });
     renderTests();
     renderModels();
@@ -4147,7 +4142,7 @@ const _bgScript = r'''
       autofill();
       notes.push('No model on the server’s keys is called ' + pre.model + '. Pick it from the list, or type its ID.');
     }
-    if (notes.length && !manualNote) status.textContent = notes.join(' ');
+    if (notes.length) status.textContent = notes.join(' ');
   }
   openBtn.addEventListener('click', () => openDialog(null));
   window.lumaRegenerate = (rep) => openDialog(rep);
@@ -4182,7 +4177,6 @@ const _bgScript = r'''
       return;
     }
     if (!kind) { status.textContent = 'Pick a test.'; return; }
-    if (manualNote) return;
     if (!nameBox.value.trim()) { status.textContent = 'Give the entry a name.'; nameBox.focus(); return; }
     const t = state.tests.find((x) => x.kind === kind);
     start.disabled = true;

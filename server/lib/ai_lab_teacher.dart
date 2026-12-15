@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'ai_lab.dart';
 import 'ai_lab_dataset.dart';
 import 'ai_mode_routing.dart';
+import 'ai_usage_store.dart';
 
 /// Distillation for the AI Lab: a bigger model answers a list of questions,
 /// and its answers become a dataset. With every word of an answer comes how
@@ -61,6 +62,14 @@ typedef AiLabFetch = Future<Object?> Function(Uri);
 typedef AiLabAsk = Future<(int, String)> Function(
     AiUpstream upstream, Map<String, dynamic> body);
 
+/// Books what a teacher used, one entry for a number of questions together.
+typedef AiLabBook = Future<void> Function(
+    AiUpstream upstream, String model, AiCallUsage usage);
+
+/// The AI usage log keeps an account's last 5000 calls, so a long list of
+/// questions booked one by one would push out everything else.
+const _questionsPerBooking = 50;
+
 /// OpenRouter's models that may be distilled.
 ///
 /// The `distillable` filter is what its own model page uses; the enforcement
@@ -102,10 +111,45 @@ bool Function(String name) aiLabMayTeach(Object? catalogue) {
   return (name) => passes(name) || passes(name.split(':').first);
 }
 
-/// Another provider's models as teachers, from `(id, model name)` pairs. Its
-/// prices aren't known here.
-List<Map<String, dynamic>> aiLabOtherTeachers(AiUpstream upstream,
-        Iterable<(String, String)> models, bool Function(String) mayTeach) =>
+double? _price(Object? model, String key) =>
+    model is Map && model['pricing'] is Map
+        ? double.tryParse('${model['pricing'][key]}')
+        : null;
+
+/// What OpenRouter asks per token for the model another provider calls by
+/// this name, to estimate with. The closest name counts, and of two equally
+/// close ones the dearest, so that a spending limit stops early, not late.
+(double, double)? Function(String name) aiLabPriceOf(Object? catalogue) {
+  final known = [
+    if (catalogue case {'data': final List data})
+      for (final m in data)
+        if ((_price(m, 'prompt'), _price(m, 'completion'))
+            case (final double input, final double output)
+            when input >= 0 && output > 0)
+          for (final name in [m['id'], m['hugging_face_id']])
+            if (name is String && name.isNotEmpty)
+              (words: _modelWords(name), price: (input, output)),
+  ];
+  (double, double)? priceOf(String name) {
+    final words = _modelWords(name);
+    if (words.length < 2) return null;
+    final fits = known.where((k) => k.words.containsAll(words)).toList()
+      ..sort((a, b) => a.words.length != b.words.length
+          ? a.words.length.compareTo(b.words.length)
+          : b.price.$2.compareTo(a.price.$2));
+    return fits.firstOrNull?.price;
+  }
+
+  return (name) => priceOf(name) ?? priceOf(name.split(':').first);
+}
+
+/// Another provider's models as teachers, from `(id, model name)` pairs. What
+/// it charges isn't known here, so [priceOf] gives an estimate.
+List<Map<String, dynamic>> aiLabOtherTeachers(
+        AiUpstream upstream,
+        Iterable<(String, String)> models,
+        bool Function(String) mayTeach,
+        (double, double)? Function(String) priceOf) =>
     [
       for (final (id, name) in models)
         if (mayTeach(name))
@@ -115,12 +159,19 @@ List<Map<String, dynamic>> aiLabOtherTeachers(AiUpstream upstream,
             'provider': upstream.label,
             'name': name == id ? id : '$id ($name)',
             'odds': !kAiLabAnswersOnly.contains(upstream),
+            if (priceOf(name) case (final input, final output)) ...{
+              'input': input,
+              'output': output,
+              'estimate': true,
+            },
           },
     ];
 
+/// OpenRouter's teachers from its [json] list: the ones that give token
+/// probabilities, and the free ones, most of which only give answers.
 List<Map<String, dynamic>> aiLabTeacherModels(Object? json) {
-  double? price(Object? pricing, String key) =>
-      pricing is Map ? double.tryParse('${pricing[key]}') : null;
+  bool odds(List supported) =>
+      supported.contains('logprobs') && supported.contains('top_logprobs');
   final models = [
     if (json case {'data': final List data})
       for (final m in data)
@@ -133,21 +184,25 @@ List<Map<String, dynamic>> aiLabTeacherModels(Object? json) {
             // variants don't answer right away.
             when !id.startsWith('~') &&
                 !id.endsWith(':batch') &&
-                supported.contains('logprobs') &&
-                supported.contains('top_logprobs') &&
                 // Hidden thinking costs money and can't be learned from.
                 !(m['reasoning'] is Map && m['reasoning']['mandatory'] == true))
-          if ((price(m['pricing'], 'prompt'), price(m['pricing'], 'completion'))
+          if ((_price(m, 'prompt'), _price(m, 'completion'))
               case (final double input, final double output)
-              when input >= 0 && output >= 0)
+              when input >= 0 &&
+                  output >= 0 &&
+                  (odds(supported) || input + output == 0))
             {
               'id': id,
               'upstream': AiUpstream.openrouter.name,
               'provider': AiUpstream.openrouter.label,
-              'odds': true,
+              'odds': odds(supported),
               'name': m['name'] is String ? m['name'] : id,
-              'input': input,
-              'output': output,
+              if (input + output == 0)
+                'free': true
+              else ...{
+                'input': input,
+                'output': output,
+              },
               'reasoning': supported.contains('reasoning'),
             },
   ];
@@ -302,9 +357,11 @@ class _Answer {
       this.cost = 0,
       this.problem,
       this.fatal = false,
-      this.refused = false});
+      this.refused = false,
+      this.usage});
 
   final Map<String, dynamic>? row;
+  final AiCallUsage? usage;
   final double cost;
   final String? problem;
 
@@ -322,11 +379,13 @@ class AiLabTeachers {
   AiLabTeachers(this.store,
       {required this.ask,
       required this.fetchHub,
+      this.book,
       this.retryDelay = const Duration(seconds: 6)});
 
   final AiLabStore store;
   final AiLabAsk ask;
   final AiLabFetch fetchHub;
+  final AiLabBook? book;
   final Duration retryDelay;
   final _jobs = <String, Future<void>>{};
 
@@ -355,7 +414,9 @@ class AiLabTeachers {
       'model': model['id'],
       'upstream': model['upstream'],
       'reasoning': model['reasoning'],
+      if (model['free'] == true) 'free': true,
       if (model['output'] != null) ...{
+        if (model['estimate'] == true) 'estimate': true,
         'input': model['input'],
         'output': model['output'],
         'maxUsd': within('maxUsd', 0.01, 500, 'The spending limit').toDouble(),
@@ -379,6 +440,11 @@ class AiLabTeachers {
       if (from.teacherBusy) {
         throw AiLabProblem('"${from.name}" is still being made.');
       }
+      if (from.senses.isNotEmpty) {
+        throw AiLabProblem(
+            '"${from.name}" is about images or audio, and a teacher only gets '
+            'the text of a question.');
+      }
       teacher['source'] = source;
       teacher['total'] = within('questions', 1, kAiLabMaxTeacherQuestions,
               'The number of questions')
@@ -396,7 +462,8 @@ class AiLabTeachers {
         throw const AiLabProblem(
             'That is more than $kAiLabMaxTeacherQuestions questions.');
       }
-      await _checkTeacher(teacher, body['answersOnly'] == true);
+      await _checkTeacher(
+          teacher, model['odds'] != false, body['answersOnly'] == true);
       final dataset = await store.addTeacher(body['name'], teacher);
       await _keepQuestions(dataset, [
         for (final p in typed)
@@ -407,40 +474,87 @@ class AiLabTeachers {
       _start(dataset.id);
       return dataset;
     }
-    await _checkTeacher(teacher, body['answersOnly'] == true);
+    await _checkTeacher(
+        teacher, model['odds'] != false, body['answersOnly'] == true);
     final dataset = await store.addTeacher(body['name'], teacher);
     _start(dataset.id);
     return dataset;
   }
 
+  /// Adds up what [answers] used and books it. A failure to keep the books
+  /// doesn't cost the answers.
+  Future<void> _book(
+      Map<String, dynamic> teacher, Iterable<_Answer> answers) async {
+    final used = [
+      for (final a in answers)
+        if (a.usage case final usage?) usage,
+    ];
+    if (used.isEmpty) return;
+    int sum(int Function(AiCallUsage) of) =>
+        used.fold(0, (total, u) => total + of(u));
+    final costs = [
+      for (final u in used)
+        if (u.costUsd case final cost?) cost,
+    ];
+    try {
+      await book?.call(
+          _upstreamOf(teacher),
+          teacher['model'] as String,
+          AiCallUsage(
+            inputTokens: sum((u) => u.inputTokens),
+            outputTokens: sum((u) => u.outputTokens),
+            totalTokens: sum((u) => u.totalTokens),
+            cacheReadTokens: sum((u) => u.cacheReadTokens),
+            costUsd: costs.isEmpty ? null : costs.reduce((a, b) => a + b),
+            model: used.last.model,
+            servingProvider: used.last.servingProvider,
+          ));
+    } catch (e) {
+      stderr.writeln('[luma] AI Lab teacher usage was not recorded: $e');
+    }
+  }
+
   /// [_tryOut], but over before a proxy would cut the page's request.
-  Future<void> _checkTeacher(Map<String, dynamic> teacher, bool answersOnly) =>
-      _tryOut(teacher, answersOnly).timeout(const Duration(seconds: 80),
+  Future<void> _checkTeacher(
+          Map<String, dynamic> teacher, bool odds, bool answersOnly) =>
+      _tryOut(teacher, odds, answersOnly).timeout(const Duration(seconds: 80),
           onTimeout: () => throw const AiLabProblem(
               'The teacher takes too long to answer. Try again later, or pick '
               'another one.',
               status: 503));
 
-  /// Puts one small question to a teacher behind another key. Few of those
-  /// providers say which settings they take or whether odds come back, so
-  /// this finds out before a whole list of questions goes to it.
-  Future<void> _tryOut(Map<String, dynamic> teacher, bool answersOnly) async {
+  /// Puts one small question to a teacher. Few providers say which settings
+  /// they take or whether odds come back, so this finds out before a whole
+  /// list of questions goes to it. OpenRouter does say, so only its teachers
+  /// without [odds] are tried: the free ones, which are often too busy.
+  Future<void> _tryOut(
+      Map<String, dynamic> teacher, bool odds, bool answersOnly) async {
     final upstream = _upstreamOf(teacher);
-    if (upstream == AiUpstream.openrouter) return;
+    final openRouter = upstream == AiUpstream.openrouter;
+    if (openRouter && odds) return;
+    if (!odds && !answersOnly) {
+      throw AiLabProblem(
+          '${upstream.label} gives no odds with this model, only answers. '
+          'Pick another teacher, or tick "Learn from the answers alone".');
+    }
     const question = [
       {'role': 'user', 'content': 'What is the capital of France?'}
     ];
     _Answer? answer;
     search:
-    for (final quiet in [true, false]) {
-      for (final odds in [
-        if (!kAiLabAnswersOnly.contains(upstream)) ...[_topTokens, _fewTokens],
+    for (final quiet in [
+      if (!openRouter || teacher['reasoning'] == true) true,
+      false,
+    ]) {
+      for (final top in [
+        if (odds) ...[_topTokens, _fewTokens],
         0,
       ]) {
         teacher
           ..['reasoning'] = quiet
-          ..['topTokens'] = odds;
+          ..['topTokens'] = top;
         answer = await _answer(teacher, question, adapt: false);
+        await _book(teacher, [answer]);
         // Anything but a refused setting won't change with another one.
         if (!answer.refused) break search;
       }
@@ -525,9 +639,22 @@ class AiLabTeachers {
     ];
     if (!_busy(id)) return;
     await store.updateTeacher(id, {'status': 'asking'});
-    final atOnce = _upstreamOf(teacher) == AiUpstream.openrouter
-        ? _questionsAtOnce
-        : _questionsAtOnceElsewhere;
+    final unbooked = <_Answer>[];
+    try {
+      await _ask(id, questions, unbooked);
+    } finally {
+      await _book(teacher, unbooked);
+    }
+  }
+
+  Future<void> _ask(String id, List<List<Map<String, dynamic>>> questions,
+      List<_Answer> unbooked) async {
+    final dataset = store.dataset(id);
+    final teacher = dataset.teacher!;
+    final atOnce =
+        _upstreamOf(teacher) == AiUpstream.openrouter && teacher['free'] != true
+            ? _questionsAtOnce
+            : _questionsAtOnceElsewhere;
     while (_busy(id)) {
       final asked = teacher['asked'] as int;
       if (asked >= questions.length) {
@@ -537,6 +664,11 @@ class AiLabTeachers {
       final batch = questions.skip(asked).take(atOnce).toList();
       final answers =
           await Future.wait([for (final q in batch) _answer(teacher, q)]);
+      unbooked.addAll(answers);
+      if (unbooked.length >= _questionsPerBooking) {
+        await _book(teacher, unbooked);
+        unbooked.clear();
+      }
       final rows = [
         for (final a in answers)
           if (a.row case final row?) row,
@@ -704,6 +836,10 @@ class AiLabTeachers {
         if (code == 401 || code == 402 || code == 404) {
           return _Answer(problem: problem, fatal: true);
         }
+        // OpenRouter's daily allowance for free models won't come back soon.
+        if (code == 429 && raw.contains('per-day')) {
+          return _Answer(problem: problem, fatal: true);
+        }
         // Free plans count per minute, so a full minute is waited out rather
         // than the question given up on.
         if (code == 429 && adapt && waits < 6) {
@@ -715,6 +851,7 @@ class AiLabTeachers {
         if (code == 408 || code == 429 || code >= 500) continue;
         return _Answer(problem: problem, refused: code == 400 || code == 422);
       }
+      final used = AiCallUsage.parse(raw);
       final usage = (json as Map)['usage'];
       num count(String key) =>
           usage is Map && usage[key] is num ? usage[key] as num : 0;
@@ -730,6 +867,7 @@ class AiLabTeachers {
       if (answer.isEmpty) {
         return _Answer(
             cost: cost.toDouble(),
+            usage: used,
             problem: choice['finish_reason'] == 'length'
                 ? 'The teacher was still thinking when it reached the longest '
                     'answer you allow. Allow more, or pick another teacher.'
@@ -738,7 +876,7 @@ class AiLabTeachers {
       final logprobs = choice['logprobs'];
       final steps = aiLabTeacherSteps(
           answer, logprobs is Map ? logprobs['content'] : null);
-      return _Answer(cost: cost.toDouble(), row: {
+      return _Answer(cost: cost.toDouble(), usage: used, row: {
         'messages': [
           ...question,
           {'role': 'assistant', 'content': answer},

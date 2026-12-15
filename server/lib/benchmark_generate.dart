@@ -673,7 +673,7 @@ BenchmarkGenerationResult benchmarkGenerationResult({
       );
     }
   }
-  if (kind == kAssetBlender && blenderScriptFrom(page) == null) {
+  if (kind != null && isBlenderKind(kind) && blenderScriptFrom(page) == null) {
     return (
       status: 'INVALID_OUTPUT',
       reason: 'The reply has no Blender script in a '
