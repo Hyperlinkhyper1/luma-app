@@ -134,7 +134,7 @@ void main() {
           }),
           isNull);
       final trainer = File('ai_lab/trainer.py').readAsStringSync();
-      expect(trainer, contains('MAX_MEDIA = $kAiLabMaxMedia\n'));
+      expect(trainer, contains(RegExp('MAX_MEDIA = $kAiLabMaxMedia\\b')));
       expect(trainer, contains('SENSES = ("${kAiLabSenses.join('", "')}")'));
     });
 

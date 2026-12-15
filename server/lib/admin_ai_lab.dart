@@ -79,7 +79,7 @@ class AdminAiLab {
 .lab-choice:has(input:disabled){cursor:default}
 .lab-data{display:grid;gap:22px;min-width:0}
 .lab-group{display:grid;gap:8px;margin-bottom:10px}
-.lab-group>h4{margin:0;font-size:13px;font-weight:600;color:#c5bed9}
+.lab-group>h4,.lab-data h4{margin:0;font-size:13px;font-weight:600;color:#c5bed9}
 #panel-ailab .lab-group details{border:0;padding:4px 0 0}
 .lab-group details>.lab-choices{margin-top:10px}
 .lab-media{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px;align-items:center}
@@ -674,7 +674,7 @@ class AdminAiLab {
     };
     const open = el('button', {type: 'button', class: 'btn btn-ghost', text: next ? 'Change it' : 'Train further',
       onclick: () => {
-        form.hidden = false;
+        editor.hidden = false;
         actions.hidden = true;
         picks.querySelector('input:not(:disabled),button').focus();
       }});
@@ -687,7 +687,8 @@ class AdminAiLab {
       }, note);
     }}) : null;
     const actions = el('div', {class: 'lab-actions'}, next && run.step ? null : open, cancel);
-    const picks = dataChoices(new Set(next ? run.datasetIds : []), run.config.senses, was.config.senses);
+    const picks = dataChoices(new Set(next ? run.datasetIds : []), run.config.senses, was.config.senses, true);
+    const adder = datasetAdder(picks.add);
     const current = was.info.params || (scratch ? was.config.shape.params : 0);
     const sizes = scratch && growth.length ? el('fieldset', {class: 'lab-fieldset'},
       el('legend', {class: 'lab-legend', text: 'Parameters'}),
@@ -698,7 +699,7 @@ class AdminAiLab {
       el('p', {class: 'lab-hint', text: 'It keeps what it learned and gets room to learn more. A bigger model needs more data and more steps, and every step takes longer. From about 0.9B a free T4 trains a few layers at a time.'})) : null;
     const amount = scratch ? numeric(run.config.maxSteps, 100, 200000) : numeric(run.config.epochs, 0.1, 20, 0.1);
     const save = el('button', {type: 'submit', class: 'btn btn-primary', text: 'Save'});
-    const form = el('form', {class: 'lab-form', hidden: true, novalidate: true, onsubmit: (event) => {
+    const form = el('form', {class: 'lab-form', novalidate: true, onsubmit: (event) => {
       event.preventDefault();
       const size = sizes ? sizes.querySelector('input:checked').value : '';
       // An adapter only fits the exact model it was trained on.
@@ -712,13 +713,15 @@ class AdminAiLab {
         await reload();
         say('Saved. Run the notebook in Colab to start.', 'success');
       }, note);
-    }}, picks, el('p', {class: 'lab-hint', text: 'A model slowly forgets what it no longer sees. Tick its earlier data as well to prevent that.'}), sizes,
+    }}, el('p', {class: 'lab-hint', text: 'A model slowly forgets what it no longer sees. Tick its earlier data as well to prevent that.'}), sizes,
     field(scratch ? 'Training steps' : 'Passes over the data', amount, scratch ? 'Each step reads 64 pieces of text.' : ''),
     el('div', {class: 'lab-actions'}, save, el('button', {type: 'button', class: 'btn btn-ghost', text: 'Back', onclick: () => {
-      form.hidden = true;
+      editor.hidden = true;
       actions.hidden = false;
       open.focus();
     }})));
+    // The adder has forms of its own, so it can't be inside this one.
+    const editor = el('div', {class: 'lab-form', hidden: true}, picks, adder, form);
     const names = run.datasetIds.map((id) => (state.datasets.find((d) => d.id === id) || {name: 'deleted dataset'}).name);
     const gained = (run.config.senses || []).filter((s) => !(was.config.senses || []).includes(s));
     card.replaceChildren(el('h3', {text: next ? 'Next training' : 'Train it further'}),
@@ -727,7 +730,7 @@ class AdminAiLab {
           + '. The model you already trained stays on Hugging Face until this is done.'
         : 'Teach the same model other datasets' + ((was.config.senses || []).length < 2 ? ', or to take in images and audio.' : '.')
           + (scratch && growth.length ? ' It can also get more parameters each time, up to 3B.' : '')}),
-      actions, form, note);
+      actions, editor, note);
   }
 
   const isAdded = (p) => state.datasets.some((mine) => mine.hubId === p.id && (!p.config || mine.hubConfig === p.config));
@@ -741,7 +744,8 @@ class AdminAiLab {
   // What the model takes in, and the datasets to learn that from. The
   // recommended ones are only added once the form is sent. `on` are the
   // senses that start switched on, `known` those the model already has.
-  function dataChoices(chosen, on, known) {
+  // With `adds`, the form has a datasetAdder that hands new ones to `add`.
+  function dataChoices(chosen, on, known, adds) {
     on = on || [];
     known = known || [];
     const about = {
@@ -750,19 +754,22 @@ class AdminAiLab {
     };
     const own = (d) => choice('checkbox', 'lab-data', d.id, d.name, d.kind === 'hub' ? 'Hugging Face: ' + d.hubId
       : d.teacher ? teacherLine(d) : '', amount(d), chosen.has(d.id));
-    const offer = (p) => choice('checkbox', 'lab-data', 'picked:' + state.pickedDatasets.indexOf(p), p.name,
-      p.about + ' Licence: ' + p.license + '.', amount({kind: 'hub', maxExamples: p.limit}), false);
-    function group(sense, title) {
+    const offerId = (p) => 'picked:' + state.pickedDatasets.indexOf(p);
+    const offer = (p) => choice('checkbox', 'lab-data', offerId(p), p.name,
+      p.about + ' Licence: ' + p.license + '.', amount({kind: 'hub', maxExamples: p.limit}), chosen.has(offerId(p)));
+    function fill(box) {
+      const sense = box.dataset.sense || '';
       const fits = (d) => sense ? (d.senses || []).includes(sense) : !(d.senses || []).length;
       const mine = state.datasets.filter(fits);
       const offers = state.pickedDatasets.filter((p) => fits(p) && !isAdded(p));
-      return el('div', {class: 'lab-group', hidden: !!sense && !on.includes(sense), 'data-sense': sense},
-        el('h4', {text: title}),
+      box.replaceChildren(...[el('h4', {text: {image: 'Images', audio: 'Audio'}[sense] || 'Text'}),
         mine.length ? el('div', {class: 'lab-choices'}, mine.map(own)) : null,
-        offers.length ? el('details', {open: !mine.length}, el('summary', {text: 'Recommended'}),
-          el('div', {class: 'lab-choices'}, offers.map(offer))) : null);
+        offers.length ? el('details', {open: !mine.length || offers.some((p) => chosen.has(offerId(p)))}, el('summary', {text: 'Recommended'}),
+          el('div', {class: 'lab-choices'}, offers.map(offer))) : null].filter(Boolean));
+      return box;
     }
-    const groups = [group('', 'Text'), group('image', 'Images'), group('audio', 'Audio')];
+    const groups = ['', 'image', 'audio'].map((sense) => fill(el('div',
+      {class: 'lab-group', hidden: !!sense && !on.includes(sense), 'data-sense': sense})));
     const inputs = el('fieldset', {class: 'lab-fieldset'},
       el('legend', {class: 'lab-legend', text: 'Input'}),
       el('div', {class: 'lab-choices three'},
@@ -783,10 +790,21 @@ class AdminAiLab {
     const node = el('div', {class: 'lab-data'}, inputs,
       el('fieldset', {class: 'lab-fieldset'}, el('legend', {class: 'lab-legend', text: 'Learn from'}), groups,
         el('div', {class: 'lab-actions', style: 'gap:4px 18px'},
-          el('button', {type: 'button', class: 'lab-link', text: 'Find more datasets', onclick: () => go({name: 'datasets'})}),
+          adds ? null : el('button', {type: 'button', class: 'lab-link', text: 'Find more datasets', onclick: () => go({name: 'datasets'})}),
           el('button', {type: 'button', class: 'lab-link', text: 'Learn from a bigger model', onclick: () => go({name: 'teach'})}))));
     node.senses = () => Array.from(inputs.querySelectorAll('input:checked'), (i) => i.value).filter(Boolean);
     node.chosen = () => groups.filter((g) => !g.hidden).flatMap((g) => Array.from(g.querySelectorAll('input:checked')));
+    node.add = (dataset) => {
+      chosen = new Set(node.chosen().map((i) => i.value)).add(dataset.id);
+      const senses = dataset.senses || [];
+      for (const input of inputs.querySelectorAll('input')) {
+        if (senses.includes(input.value)) input.checked = true;
+      }
+      for (const box of groups) {
+        fill(box);
+        if (senses.includes(box.dataset.sense)) box.hidden = false;
+      }
+    };
     node.ids = async () => {
       const ids = new Set();
       for (const input of node.chosen()) {
@@ -1133,6 +1151,49 @@ class AdminAiLab {
     });
   }
 
+  function uploadForm(done) {
+    const file = el('input', {type: 'file', accept: '.jsonl,.ndjson,.json,.csv,.txt,.md', required: true});
+    const note = el('p', {class: 'lab-note', role: 'status'});
+    const button = el('button', {type: 'submit', class: 'btn btn-ghost', text: 'Upload'});
+    return el('form', {class: 'lab-form', onsubmit: (event) => {
+      event.preventDefault();
+      const picked = file.files[0];
+      if (!picked) return;
+      act(button, async (tell) => {
+        if (picked.size > 25 * 1024 * 1024) throw new Error('The file is over 25 MB. Split it.');
+        tell('Uploading…');
+        const added = await request('/datasets/upload?' + new URLSearchParams({
+          name: picked.name.replace(/\.[^.]+$/, ''), file: picked.name,
+        }), {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: picked});
+        await load();
+        file.value = '';
+        tell('');
+        done(added.dataset, 'Added ' + number.format(added.dataset.examples) + ' examples.'
+          + (added.skipped ? ' Skipped ' + number.format(added.skipped) + ' rows without a question and answer.' : ''));
+      }, note);
+    }}, field('File', file, 'JSONL, JSON or CSV with prompt and response columns, a messages list, or a text column. Or a plain .txt or .md file. Up to 25 MB.'),
+    note, el('div', {}, button));
+  }
+
+  // Adds datasets without leaving the form they are for. `added` gets each
+  // new one.
+  function datasetAdder(added) {
+    const note = el('p', {class: 'lab-note', role: 'status'});
+    const done = (dataset, message) => {
+      added(dataset);
+      note.textContent = message + ' It is ticked above.';
+      note.dataset.kind = 'success';
+    };
+    const body = el('div', {class: 'lab-data', style: 'margin-top:14px'});
+    return el('details', {ontoggle: () => {
+      if (body.childNodes.length) return;
+      // The recommended ones are already in the list above.
+      if (browse.topic === 'picked') browse.topic = 'all';
+      body.append(note, el('div', {}, el('h4', {style: 'margin-bottom:10px', text: 'From Hugging Face'}), datasetBrowser(done)),
+        el('div', {}, el('h4', {style: 'margin-bottom:10px', text: 'From a file'}), uploadForm(done)));
+    }}, el('summary', {text: 'Add a new dataset'}), body);
+  }
+
   function datasets() {
     const rows = () => state.datasets.map((d) =>
       el('li', {class: 'lab-item'}, el('button', {type: 'button', class: 'lab-row lab-row-data', onclick: () => go({name: 'dataset', id: d.id, offset: 0})},
@@ -1149,26 +1210,10 @@ class AdminAiLab {
       if (!list.contains(document.activeElement)) list.replaceChildren(...rows());
     });
 
-    const file = el('input', {type: 'file', accept: '.jsonl,.ndjson,.json,.csv,.txt,.md', required: true});
-    const fileNote = el('p', {class: 'lab-note', role: 'status'});
-    const fileButton = el('button', {type: 'submit', class: 'btn btn-ghost', text: 'Upload'});
-    const upload = el('form', {class: 'lab-form', onsubmit: (event) => {
-      event.preventDefault();
-      const picked = file.files[0];
-      if (!picked) return;
-      act(fileButton, async (tell) => {
-        if (picked.size > 25 * 1024 * 1024) throw new Error('The file is over 25 MB. Split it.');
-        tell('Uploading…');
-        const added = await request('/datasets/upload?' + new URLSearchParams({
-          name: picked.name.replace(/\.[^.]+$/, ''), file: picked.name,
-        }), {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: picked});
-        await load();
-        go({name: 'datasets'});
-        say('Added ' + number.format(added.dataset.examples) + ' examples.'
-          + (added.skipped ? ' Skipped ' + number.format(added.skipped) + ' rows without a question and answer.' : ''), 'success');
-      }, fileNote);
-    }}, field('File', file, 'JSONL, JSON or CSV with prompt and response columns, a messages list, or a text column. Or a plain .txt or .md file. Up to 25 MB.'),
-    fileNote, el('div', {}, fileButton));
+    const upload = uploadForm((dataset, message) => {
+      go({name: 'datasets'});
+      say(message, 'success');
+    });
 
     const blank = el('input', {type: 'text', maxlength: 80, required: true, placeholder: 'How Luma talks'});
     const blankNote = el('p', {class: 'lab-note', role: 'status'});
@@ -1345,7 +1390,7 @@ class AdminAiLab {
   let browseTurn = 0;
   const short = new Intl.NumberFormat(undefined, {notation: 'compact', maximumFractionDigits: 1});
 
-  function datasetBrowser() {
+  function datasetBrowser(done) {
     const query = el('input', {type: 'search', value: browse.q, maxlength: 80, spellcheck: 'false', autocapitalize: 'off',
       placeholder: 'Search, or paste owner/name', 'aria-label': 'Search datasets'});
     const topic = select([['picked', 'Recommended'], ['all', 'All topics'], ['questions', 'Questions and answers'],
@@ -1366,7 +1411,7 @@ class AdminAiLab {
       note.dataset.kind = '';
       if (picked) {
         note.textContent = 'The trainer can read all of these. Open one to see what is in it.';
-        results.replaceChildren(...state.pickedDatasets.map((d) => found(d)));
+        results.replaceChildren(...state.pickedDatasets.map((d) => found(d, done)));
         more.hidden = true;
         return;
       }
@@ -1381,7 +1426,7 @@ class AdminAiLab {
         if (exact && !list.some((d) => d.id.toLowerCase() === browse.q.toLowerCase())) list.unshift({id: browse.q, about: ''});
         note.textContent = list.length ? 'Not every dataset works for training. Open one to check it.'
           : 'Nothing found. Try another word or topic.';
-        results.replaceChildren(...list.map((d) => found(d)));
+        results.replaceChildren(...list.map((d) => found(d, done)));
         more.hidden = !data.more;
       } catch (error) {
         if (turn !== browseTurn) return;
@@ -1413,7 +1458,7 @@ class AdminAiLab {
     }}, query, el('button', {type: 'submit', class: 'btn btn-ghost', text: 'Search'}), topic, sort), note, results, more);
   }
 
-  function found(d) {
+  function found(d, done) {
     const added = isAdded(d);
     const tags = [
       d.senses && d.senses.length ? 'For ' + named(d.senses) : null,
@@ -1431,14 +1476,20 @@ class AdminAiLab {
       toggle.textContent = open ? 'Close' : 'Open';
       detail.hidden = !open;
       row.setAttribute('aria-expanded', String(open));
-      if (open && !detail.childNodes.length) foundDetail(detail, d);
+      if (open && !detail.childNodes.length) foundDetail(detail, d, done && ((dataset, message) => {
+        const fresh = found(d, done);
+        item.replaceWith(fresh);
+        fresh.querySelector('button').focus();
+        done(dataset, message);
+      }));
     }}, el('span', {}, el('strong', {text: d.name || d.id}), d.about ? el('span', {class: 'muted', text: d.about}) : null,
       el('span', {class: 'lab-tags'}, added ? el('span', {class: 'added', text: 'Added'}) : null, tags.map((text) => el('span', {text})))),
     toggle);
-    return el('li', {class: 'lab-found'}, row, detail);
+    const item = el('li', {class: 'lab-found'}, row, detail);
+    return item;
   }
 
-  function foundDetail(box, d) {
+  function foundDetail(box, d, done) {
     const part = el('select');
     const limit = numeric(d.limit === undefined ? 20000 : d.limit || '', 1, 100000000);
     limit.placeholder = 'All of it';
@@ -1453,11 +1504,13 @@ class AdminAiLab {
     const examples = el('div');
     const add = el('button', {type: 'button', class: 'btn btn-primary', text: 'Add dataset', hidden: true, onclick: () => act(add, async () => {
       const chosen = JSON.parse(part.value);
-      await post('/datasets/hub', {hubId: d.id, hubConfig: chosen.config, hubSplit: chosen.split, name: d.name,
+      const {dataset} = await post('/datasets/hub', {hubId: d.id, hubConfig: chosen.config, hubSplit: chosen.split, name: d.name,
         maxExamples: limit.value ? limit.valueAsNumber : null, senses: senses || [contains.value].filter(Boolean)});
       await load();
+      const message = 'Added "' + (d.name || d.id) + '". Colab reads it straight from Hugging Face.';
+      if (done) return done(dataset, message);
       go({name: 'datasets'});
-      say('Added "' + (d.name || d.id) + '". Colab reads it straight from Hugging Face.', 'success');
+      say(message, 'success');
     }, verdict)});
     let turn = 0;
     async function check() {
