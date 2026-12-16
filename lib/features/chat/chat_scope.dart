@@ -18,6 +18,9 @@ class ChatScope extends InheritedWidget {
     return scope!.repository;
   }
 
+  static ChatRepository? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ChatScope>()?.repository;
+
   @override
   bool updateShouldNotify(ChatScope oldWidget) =>
       oldWidget.repository != repository;

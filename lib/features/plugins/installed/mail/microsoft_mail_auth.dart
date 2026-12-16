@@ -53,8 +53,12 @@ class MicrosoftSignInCancelled implements Exception {
 /// Microsoft password. The refresh token is the "password" the repository
 /// stores: only on this device, and checked with Microsoft on every start.
 class MicrosoftMailAuth {
-  MicrosoftMailAuth({String? clientId, this._client})
-    : clientId = (clientId ?? defaultClientId).trim();
+  MicrosoftMailAuth({
+    String? clientId,
+    http.Client? client,
+    this.scopes = mailScopes,
+  }) : _client = client,
+       clientId = (clientId ?? defaultClientId).trim();
 
   /// luma's own "luma Mail" Entra app registration: any work/school tenant
   /// plus personal Microsoft accounts, public client flows allowed. A client
@@ -78,7 +82,11 @@ class MicrosoftMailAuth {
   static const mailScopes =
       'https://outlook.office.com/IMAP.AccessAsUser.All '
       'https://outlook.office.com/SMTP.Send offline_access';
-  static const _signInScopes = '$mailScopes openid profile email';
+  String get _signInScopes => '$scopes openid profile email';
+
+  /// What Microsoft is asked to allow: mail, unless another part of luma
+  /// signs in for something else.
+  final String scopes;
 
   final String clientId;
   final http.Client? _client;
@@ -181,7 +189,7 @@ class MicrosoftMailAuth {
       'client_id': clientId,
       'grant_type': 'refresh_token',
       'refresh_token': refreshToken,
-      'scope': mailScopes,
+      'scope': scopes,
     });
     final error = json['error'];
     if (error == 'invalid_grant' ||

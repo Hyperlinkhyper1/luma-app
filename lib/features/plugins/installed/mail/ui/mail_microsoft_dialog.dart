@@ -19,32 +19,57 @@ Future<MailAccount?> showMicrosoftSignIn(
   required String email,
   required String displayName,
   required bool remember,
-}) => showDialog<MailAccount>(
+}) {
+  final repo = MailScope.of(context);
+  return showMicrosoftApproval(
+    context,
+    auth: repo.microsoft,
+    onApproved: (tokens) => repo.addAccount(
+      MailServerSettings.microsoft(
+        displayName: displayName,
+        email: tokens.username ?? email,
+      ),
+      tokens.refreshToken,
+      remember: remember,
+    ),
+  );
+}
+
+/// Has the user approve luma with [auth] on Microsoft's own page, then hands
+/// the tokens to [onApproved] and returns its result. Null when they give up.
+Future<T?> showMicrosoftApproval<T extends Object>(
+  BuildContext context, {
+  required MicrosoftMailAuth auth,
+  required Future<T> Function(MicrosoftMailTokens tokens) onApproved,
+  String? explanation,
+}) => showDialog<T>(
   context: context,
   barrierDismissible: false,
-  builder: (_) => _MicrosoftSignInDialog(
-    email: email,
-    displayName: displayName,
-    remember: remember,
+  builder: (_) => _MicrosoftSignInDialog<T>(
+    auth: auth,
+    onApproved: onApproved,
+    explanation: explanation,
   ),
 );
 
-class _MicrosoftSignInDialog extends StatefulWidget {
+class _MicrosoftSignInDialog<T extends Object> extends StatefulWidget {
   const _MicrosoftSignInDialog({
-    required this.email,
-    required this.displayName,
-    required this.remember,
+    required this.auth,
+    required this.onApproved,
+    this.explanation,
   });
 
-  final String email;
-  final String displayName;
-  final bool remember;
+  final MicrosoftMailAuth auth;
+  final Future<T> Function(MicrosoftMailTokens tokens) onApproved;
+  final String? explanation;
 
   @override
-  State<_MicrosoftSignInDialog> createState() => _MicrosoftSignInDialogState();
+  State<_MicrosoftSignInDialog<T>> createState() =>
+      _MicrosoftSignInDialogState<T>();
 }
 
-class _MicrosoftSignInDialogState extends State<_MicrosoftSignInDialog> {
+class _MicrosoftSignInDialogState<T extends Object>
+    extends State<_MicrosoftSignInDialog<T>> {
   MicrosoftDeviceCode? _code;
   Object? _error;
   bool _cancelled = false;
@@ -67,31 +92,23 @@ class _MicrosoftSignInDialogState extends State<_MicrosoftSignInDialog> {
   }
 
   Future<void> _run() async {
-    final repo = MailScope.of(context);
     setState(() {
       _error = null;
       _code = null;
       _finishing = false;
     });
     try {
-      final code = await repo.microsoft.requestDeviceCode();
+      final code = await widget.auth.requestDeviceCode();
       if (!mounted) return;
       setState(() => _code = code);
-      final tokens = await repo.microsoft.waitForApproval(
+      final tokens = await widget.auth.waitForApproval(
         code,
         isCancelled: () => _cancelled,
       );
       if (!mounted) return;
       setState(() => _finishing = true);
-      final account = await repo.addAccount(
-        MailServerSettings.microsoft(
-          displayName: widget.displayName,
-          email: tokens.username ?? widget.email,
-        ),
-        tokens.refreshToken,
-        remember: widget.remember,
-      );
-      if (mounted) Navigator.of(context).pop(account);
+      final result = await widget.onApproved(tokens);
+      if (mounted) Navigator.of(context).pop(result);
     } on MicrosoftSignInCancelled {
       if (mounted && !_cancelled) {
         setState(() => _error = const MicrosoftSignInCancelled());
@@ -157,7 +174,7 @@ class _MicrosoftSignInDialogState extends State<_MicrosoftSignInDialog> {
               )
             else ...[
               Text(
-                t.mailMicrosoftDialogBody,
+                widget.explanation ?? t.mailMicrosoftDialogBody,
                 style: TextStyle(color: luma.textSecondary, height: 1.4),
               ),
               const SizedBox(height: 16),

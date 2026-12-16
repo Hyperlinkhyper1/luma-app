@@ -69,8 +69,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      # Pull from Google's Docker Hub mirror so shared GitHub runner IPs do not
+      # hit Docker Hub anonymous pull 401/rate-limit errors.
       - name: Build isolated renderer
-        run: docker build -f server/Renderer.Dockerfile -t luma-renderer-test server
+        run: docker build -f server/Renderer.Dockerfile --build-arg NODE_IMAGE=mirror.gcr.io/library/node:24-bookworm-slim -t luma-renderer-test server
       - name: Load renderer AppArmor profile
         run: sudo apparmor_parser -r -W server/renderer-apparmor
       - name: Verify Chromium sandbox and network isolation

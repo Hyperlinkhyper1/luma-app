@@ -12,7 +12,6 @@ import 'package:path/path.dart' as p;
 import '../../account/plan.dart';
 import '../../app/server_account_gate.dart';
 import '../../app/widgets.dart';
-import '../../finance/finance_scope.dart';
 import '../../l10n/app_localizations.dart';
 import '../../settings/settings_controller.dart';
 import '../../settings/settings_scope.dart';
@@ -20,14 +19,9 @@ import '../../settings/sync_section.dart';
 import '../../sync/sync_scope.dart';
 import '../../sync/sync_service.dart';
 import '../../theme/luma_theme.dart';
-import '../plugins/installed/ai_usage/ai_usage_scope.dart';
 import '../plugins/plugin_scope.dart';
 import '../plugins/plugin_repository.dart';
-import '../plugins/installed/qr_code_generator/qr_code_scope.dart';
 import '../plugins/installed/calendar/calendar_repository.dart';
-import '../plugins/installed/calendar/calendar_scope.dart';
-import '../plugins/installed/steam_tools/cs2_market_scope.dart';
-import '../notes/notes_repository.dart';
 import 'account/assistant_panels.dart';
 import 'ai_key_store.dart';
 import 'assistant_compose_mode.dart';
@@ -35,9 +29,6 @@ import 'assistant_greeting.dart';
 import 'assistant_files.dart';
 import 'widgets/assistant_drop_zone.dart';
 import 'local_model_store.dart';
-import 'ai_tools.dart';
-import 'web_search_client.dart';
-import 'sync_ai_tools.dart';
 import 'chat_controller.dart';
 import 'chat_turn_activity.dart';
 import 'clipboard_files.dart';
@@ -57,9 +48,10 @@ import 'widgets/assistant_effort_menu.dart';
 import 'widgets/assistant_icons.dart';
 import 'widgets/assistant_introduction_dialog.dart';
 import 'widgets/assistant_model_selector.dart';
+import 'agent/agent_panel.dart';
+import 'agent/assistant_agent.dart';
 import 'live/live_agenda.dart';
 import 'live/live_assistant_view.dart';
-import 'live/reply_speaker.dart';
 import 'voice/server_voice_input.dart';
 import 'widgets/chat_input_bar.dart';
 import 'widgets/chat_markdown.dart';
@@ -95,12 +87,10 @@ class ChatPage extends StatefulWidget {
     super.key,
     required this.onOpenSettings,
     required this.onOpenPlugin,
-    required this.onNavigate,
   });
 
   final VoidCallback onOpenSettings;
   final ValueChanged<String> onOpenPlugin;
-  final ValueChanged<String> onNavigate;
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -108,117 +98,10 @@ class ChatPage extends StatefulWidget {
 
 class _ChatPageState extends State<ChatPage> {
   late final Future<AiKeyStore> _storesFuture = _loadKeyStore();
-  ChatController? _controller;
   int? _activeConversationId;
-
-  @override
-  void dispose() {
-    _controller?.dispose();
-    super.dispose();
-  }
 
   static Future<AiKeyStore> _loadKeyStore() {
     return AiKeyStore.load();
-  }
-
-  ChatController _controllerFor(AiKeyStore keyStore) {
-    final memory = AssistantMemoryScope.maybeOf(context);
-    return _controller ??= ChatController(
-      repository: ChatScope.of(context),
-      keyStore: keyStore,
-      tools: AiToolRegistry(
-        pluginRepository: PluginScope.of(context),
-        qrCodeRepository: QrCodeScope.of(context),
-        calendarRepository: CalendarScope.of(context),
-        notesRepository: NotesRepository(),
-        cs2MarketRepository: Cs2MarketScope.of(context),
-        financeRepository: FinanceScope.of(context),
-        navigate: widget.onNavigate,
-        memory: memory,
-        webSearch: WebSearchClient(syncService: SyncScope.of(context)),
-        syncTools: SyncAiTools(
-          SyncScope.of(context),
-          confirm: _confirmSyncEnable,
-        ),
-      ),
-      settings: SettingsScope.of(context),
-      syncService: SyncScope.of(context),
-      aiUsage: AiUsageScope.maybeOf(context),
-      memory: memory,
-    );
-  }
-
-  Future<bool> _confirmSyncEnable(List<String> labels) async {
-    if (!mounted) return false;
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        final luma = context.luma;
-        final t = L.of(context);
-        return AlertDialog(
-          backgroundColor: luma.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: luma.border),
-          ),
-          title: Text(
-            t.assistantSyncConfirmTitle(labels.length),
-            style: TextStyle(color: luma.textPrimary),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                t.assistantSyncConfirmBody,
-                style: TextStyle(color: luma.textSecondary, fontSize: 14),
-              ),
-              const SizedBox(height: 12),
-              for (final label in labels)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.cloud_sync_rounded,
-                        size: 16,
-                        color: luma.accent,
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          label,
-                          style: TextStyle(
-                            color: luma.textPrimary,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(
-                t.commonCancel,
-                style: TextStyle(color: luma.textSecondary),
-              ),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(
-                t.assistantSyncConfirmAction,
-                style: TextStyle(color: luma.accent),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-    return accepted ?? false;
   }
 
   @override
@@ -247,7 +130,9 @@ class _ChatPageState extends State<ChatPage> {
               );
             }
             final keyStore = snap.data!;
-            final controller = _controllerFor(keyStore);
+            final controller = AssistantAgentScope.of(
+              context,
+            ).controllerWith(keyStore);
             return AssistantWorkbenchScope(
               workbench: controller.workbench,
               child: _ChatBody(
@@ -500,6 +385,7 @@ class _ChatLayoutState extends State<_ChatLayout> {
     context,
   ).watchHasFewerUserMessages(_introductionMessageLimit);
   bool _sidebarOpen = true;
+  bool _agentFollowed = false;
   bool _detailsOpen = false;
   String _view = 'chat';
   AssistantRoutinesApi? _routinesApi;
@@ -534,15 +420,12 @@ class _ChatLayoutState extends State<_ChatLayout> {
   /// only shows in that chat even if the user wanders to another one.
   int? _pendingConversationId;
 
-  /// The live assistant's own conversation, apart from the one open under
-  /// Chat. Its microphone and voice are only set up once it is opened.
-  int? _liveConversationId;
-  Stream<List<ChatMessageRecord>>? _liveMessages;
-  late final Stream<List<EventRecord>>? _liveEvents = CalendarScope.maybeOf(
-    context,
-  )?.watchAll();
+  /// The always-on agent, which keeps the live assistant's conversation
+  /// apart from the one open under Chat.
+  late final AssistantAgent _agent = AssistantAgentScope.of(context);
+  int? get _liveConversationId => _agent.conversationId;
+  late final Stream<List<EventRecord>>? _liveEvents = _agent.watchEvents();
   ServerVoiceInput? _liveVoice;
-  ReplySpeaker? _liveSpeaker;
 
   @override
   void initState() {
@@ -554,9 +437,9 @@ class _ChatLayoutState extends State<_ChatLayout> {
 
   @override
   void dispose() {
+    _agent.removeListener(_onAgentChanged);
     _codeHarnessManager.dispose();
     _liveVoice?.dispose();
-    _liveSpeaker?.dispose();
     _homeText.dispose();
     _homeFocus.dispose();
     super.dispose();
@@ -890,32 +773,25 @@ class _ChatLayoutState extends State<_ChatLayout> {
     }
   }
 
-  void _selectLive(int? id) {
-    _scaffoldKey.currentState?.closeDrawer();
-    if (id == _liveConversationId) return;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_agentFollowed) return;
+    _agentFollowed = true;
+    if (_agent.takeViewRequest()) _view = 'assistant';
+    _agent.addListener(_onAgentChanged);
+  }
+
+  void _onAgentChanged() {
+    if (!mounted) return;
     setState(() {
-      _liveConversationId = id;
-      _liveMessages = id == null
-          ? null
-          : ChatScope.of(context).watchMessages(id);
+      if (_agent.takeViewRequest()) _view = 'assistant';
     });
   }
 
-  /// Sends what was said to the live assistant, starting its conversation
-  /// with the first words.
-  Future<void> _sendLive(String text) async {
-    if (widget.controller.isSending) return;
-    final id =
-        _liveConversationId ??
-        await ChatScope.of(context).createConversation();
-    if (!mounted) return;
-    _selectLive(id);
-    setState(() => _pendingConversationId = id);
-    try {
-      await widget.controller.sendMessage(id, text);
-    } finally {
-      if (mounted) setState(() => _pendingConversationId = null);
-    }
+  void _selectLive(int? id) {
+    _scaffoldKey.currentState?.closeDrawer();
+    _agent.openConversation(id);
   }
 
   Widget _liveAssistant(SettingsController settings) {
@@ -927,24 +803,23 @@ class _ChatLayoutState extends State<_ChatLayout> {
       listenable: Listenable.merge([voice, settings]),
       builder: (context, _) => LiveAssistantView(
         name: _displayName(context, widget.syncService),
-        messages: _liveMessages,
+        messages: _agent.messages,
         events: _liveEvents,
-        thinking:
-            controller.isSending &&
-            _liveConversationId != null &&
-            _pendingConversationId == _liveConversationId,
-        busy: controller.isSending,
+        thinking: _agent.thinking,
+        busy: _agent.busy,
+        header: AgentHeader(agent: _agent),
+        readAloud: !_agent.readsReply,
         draft: controller.draftReply,
         turnActivity: controller.turnActivity,
         voice: voice.input,
-        speaker: _liveSpeaker ??= ReplySpeaker(),
+        speaker: _agent.speaker,
         speakReplies: settings.assistantSpeaks,
         onSpeakRepliesChanged: settings.setAssistantSpeaks,
         language: language == 'auto'
             ? Localizations.localeOf(context).languageCode
             : language,
-        onSend: _sendLive,
-        onNew: () => _selectLive(null),
+        onSend: _agent.ask,
+        onNew: _agent.startOver,
         onOpenChat: () => _select(_liveConversationId),
         onOpenQrPlugin: () => widget.onOpenPlugin('qr-code-generator'),
       ),
@@ -1375,8 +1250,7 @@ class _SidebarState extends State<AssistantSidebar> {
           Expanded(child: _liveSidebar(context, repo))
         else if (mode == AssistantMode.code)
           Expanded(
-            child:
-                widget.codeStore != null && widget.codeHarnessManager != null
+            child: widget.codeStore != null && widget.codeHarnessManager != null
                 ? CodeSidebar(
                     store: widget.codeStore!,
                     harnessManager: widget.codeHarnessManager!,
@@ -1390,7 +1264,8 @@ class _SidebarState extends State<AssistantSidebar> {
               height: 36,
               child: TextField(
                 controller: _search,
-                onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+                onChanged: (v) =>
+                    setState(() => _query = v.trim().toLowerCase()),
                 style: TextStyle(color: luma.textPrimary, fontSize: 13.5),
                 cursorColor: luma.accent,
                 decoration: InputDecoration(
@@ -1506,7 +1381,9 @@ class _SidebarState extends State<AssistantSidebar> {
                               ),
                             );
                           }
-                          final starred = visible.where((c) => c.pinned).toList();
+                          final starred = visible
+                              .where((c) => c.pinned)
+                              .toList();
                           final recents = visible
                               .where((c) => !c.pinned)
                               .toList();
@@ -1646,9 +1523,8 @@ class _SidebarState extends State<AssistantSidebar> {
         _SectionLabel(t.commonToday),
         StreamBuilder<List<EventRecord>>(
           stream: widget.liveEvents,
-          builder: (context, snap) => _LiveToday(
-            LiveAgenda.of(snap.data ?? const [], DateTime.now()),
-          ),
+          builder: (context, snap) =>
+              _LiveToday(LiveAgenda.of(snap.data ?? const [], DateTime.now())),
         ),
         const SizedBox(height: 14),
         StreamBuilder<List<ChatConversationRecord>>(
@@ -1686,7 +1562,11 @@ class _LiveToday extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(10, 2, 10, 4),
         child: Text(
           t.liveBriefingEmpty,
-          style: TextStyle(color: luma.textSecondary, fontSize: 13, height: 1.4),
+          style: TextStyle(
+            color: luma.textSecondary,
+            fontSize: 13,
+            height: 1.4,
+          ),
         ),
       );
     }

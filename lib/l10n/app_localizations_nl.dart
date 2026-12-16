@@ -49850,4 +49850,393 @@ class LNl extends L {
   String mcSkinServiceError(String code) {
     return 'De skinservice van Minecraft gaf fout $code.';
   }
+
+  @override
+  String get agentTitle => 'Altijd actieve agent';
+
+  @override
+  String get agentOff => 'Uit';
+
+  @override
+  String get agentOn => 'Altijd actief';
+
+  @override
+  String get agentTurnOn => 'Zet de altijd actieve agent aan';
+
+  @override
+  String get agentAlwaysOn => 'Altijd actief';
+
+  @override
+  String get agentAlwaysOnDetail =>
+      'luma werkt door terwijl het venster dicht is en meldt zich als er iets belangrijks is. Het stopt als je luma afsluit of de computer in slaapstand gaat.';
+
+  @override
+  String get agentWhileOpenDetail =>
+      'luma houdt dingen in de gaten zolang de app open is en meldt zich als er iets belangrijks is.';
+
+  @override
+  String get agentStartWithWindows => 'Starten met Windows';
+
+  @override
+  String get agentStartWithWindowsDetail =>
+      'luma wacht in het systeemvak nadat je je hebt aangemeld.';
+
+  @override
+  String get agentScreenHeading => 'Op je scherm';
+
+  @override
+  String get agentIsland => 'Eiland boven aan het scherm';
+
+  @override
+  String get agentIslandDetail =>
+      'Vraag iets of gebruik de snelknoppen vanuit elke app. Sleep het opzij om het te verplaatsen. Het verdwijnt als een game of film het hele scherm vult.';
+
+  @override
+  String get agentWatch => 'Meekijken met mijn scherm';
+
+  @override
+  String get agentWatchDetail =>
+      'luma kijkt af en toe en zegt alleen iets als het kan helpen. Tijdens het meekijken toont het eiland een groen oog. Zet je het eiland uit, dan stopt het meekijken.';
+
+  @override
+  String get agentWatchConfirmTitle => 'Mag luma meekijken met je scherm?';
+
+  @override
+  String agentWatchConfirmBody(String provider) {
+    return 'Om de paar minuten maakt luma, als er iets veranderd is, een foto van het venster dat je gebruikt en stuurt die naar $provider. Daar kan alles op staan wat je erin open hebt, ook berichten.\n\nluma bewaart de foto’s niet op deze computer. Vensters met een woord uit je lijst “nooit bekijken” slaat het over, maar die lijst kan iets missen. Pauzeer het meekijken dus voordat je iets privés opent.\n\nElke keer kijken telt mee voor je AI-limiet.';
+  }
+
+  @override
+  String get agentWatchConfirmAction => 'Begin met meekijken';
+
+  @override
+  String get agentLookEvery => 'Kijk hooguit om de';
+
+  @override
+  String agentMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get agentSees => 'Wat het ziet';
+
+  @override
+  String get agentSeesWindow => 'Het venster dat ik gebruik';
+
+  @override
+  String get agentSeesScreen => 'Het hele scherm';
+
+  @override
+  String get agentHiddenWords => 'Nooit bekijken';
+
+  @override
+  String get agentHiddenWordsDetail =>
+      'Vensters met een van deze woorden in de titel of appnaam. Scheid ze met komma’s.';
+
+  @override
+  String get agentScreenNeedsPlan =>
+      'Voor meekijken met het scherm heb je Orbit of Nova nodig.';
+
+  @override
+  String get agentScreenUnsupported =>
+      'luma kan het scherm op dit apparaat niet zien.';
+
+  @override
+  String get agentModelCannotSee =>
+      'Het gekozen AI-model kan geen foto’s zien. Kies een ander onder Chat.';
+
+  @override
+  String get agentNeedsHostedModel =>
+      'Controles op de achtergrond werken niet met het model op dit apparaat. Kies een ander onder Chat.';
+
+  @override
+  String get agentNothingOnScreen =>
+      'Er was geen venster dat luma kon bekijken.';
+
+  @override
+  String agentHiddenWindow(String app) {
+    return 'luma kijkt niet naar $app: het staat op je lijst “nooit bekijken” of wordt door Windows beschermd.';
+  }
+
+  @override
+  String get agentWatching => 'Kijkt mee met je scherm';
+
+  @override
+  String agentWatchingApp(String app) {
+    return 'Kijkt mee met $app';
+  }
+
+  @override
+  String get agentSnoozed => 'Meekijken is gepauzeerd';
+
+  @override
+  String get agentLookingAway => 'Kijkt niet naar dit venster';
+
+  @override
+  String get agentDailyLimitReached => 'Klaar voor vandaag: daglimiet bereikt';
+
+  @override
+  String get agentTasksHeading => 'Houd in de gaten';
+
+  @override
+  String get agentTasksDetail =>
+      'luma controleert deze zelf en laat het weten als er nieuws is. Het kan op het web zoeken en je notities, agenda, financiën en CS2-prijzen lezen, maar niets wijzigen.';
+
+  @override
+  String get agentTaskHint =>
+      'Meld het als ik deze maand meer dan € 400 uitgeef';
+
+  @override
+  String agentLastChecked(String time) {
+    return 'gecontroleerd $time';
+  }
+
+  @override
+  String agentEveryMinutes(int minutes) {
+    return 'Elke $minutes min';
+  }
+
+  @override
+  String get agentEveryHour => 'Elk uur';
+
+  @override
+  String agentEveryHours(int hours) {
+    return 'Elke $hours uur';
+  }
+
+  @override
+  String get agentEveryDay => 'Elke dag';
+
+  @override
+  String get agentCalendarAlerts => 'Agendameldingen';
+
+  @override
+  String get agentCalendarAlertsDetail =>
+      'Een seintje tien minuten voordat iets begint. Dit blijft op je apparaat.';
+
+  @override
+  String agentEventSoon(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Begint over $minutes minuten.',
+      one: 'Begint over een minuut.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get agentLimitHeading => 'Daglimiet';
+
+  @override
+  String get agentLimitDetail =>
+      'Controles op de achtergrond tellen mee voor je AI-limiet, dus na dit aantal stopt luma voor die dag. Vragen die je zelf stelt, tellen hier niet mee.';
+
+  @override
+  String agentChecksToday(int used, int limit) {
+    return '$used van $limit gebruikt vandaag';
+  }
+
+  @override
+  String get agentUpdatesHeading => 'Wat luma je vertelde';
+
+  @override
+  String get islandOpen => 'Open het eiland van luma';
+
+  @override
+  String get islandCollapse => 'Inklappen';
+
+  @override
+  String get islandAskHint => 'Vraag luma';
+
+  @override
+  String get islandTalk => 'Praten';
+
+  @override
+  String get islandDone => 'Klaar';
+
+  @override
+  String get islandQuiet => 'Stil';
+
+  @override
+  String get islandLook => 'Kijk';
+
+  @override
+  String get islandWatch => 'Meekijken';
+
+  @override
+  String get islandWatching => 'Kijkt mee';
+
+  @override
+  String get islandWatchPaused => 'Meekijken is gepauzeerd';
+
+  @override
+  String get islandSnooze => 'Pauze 1 u';
+
+  @override
+  String get islandChat => 'Assistent';
+
+  @override
+  String get islandAskScreen => 'Waar kijk ik naar?';
+
+  @override
+  String get islandAskExplain => 'Leg dit uit';
+
+  @override
+  String get islandAskSummarise => 'Vat dit samen';
+
+  @override
+  String get islandAskNext => 'Wat moet ik nu doen?';
+
+  @override
+  String get islandAskAboutScreen => 'Vraag iets over je scherm';
+
+  @override
+  String get islandScreenGoes => 'Je scherm gaat mee met je vraag';
+
+  @override
+  String get islandScreenStays => 'Je vraag gaat zonder scherm';
+
+  @override
+  String get connectHeading => 'Gekoppelde accounts';
+
+  @override
+  String get connectDetail =>
+      'De assistent leest deze rechtstreeks bij de aanbieder. Het kan daar niets versturen, wijzigen of verwijderen. Ze blijven op dit apparaat en worden niet gesynchroniseerd.';
+
+  @override
+  String get connectGoogleCalendar => 'Google Agenda';
+
+  @override
+  String get connectOutlookCalendar => 'Outlook-agenda';
+
+  @override
+  String get connectOutlookMail => 'Outlook-mail';
+
+  @override
+  String get connectCalendar => 'Agenda';
+
+  @override
+  String get connectMail => 'Mail';
+
+  @override
+  String get connectMailSigningIn => 'Aanmelden…';
+
+  @override
+  String get connectMailLocked =>
+      'Nu niet aangemeld. Open Mail om je aan te melden.';
+
+  @override
+  String get connectReadsMail => 'Laat de assistent mail lezen';
+
+  @override
+  String get connectReadsMailDetail =>
+      'Als je iets over je mail vraagt, of als het iets voor je controleert, gaat de mail die het opent naar het AI-model dat je koos. Mail blijft ongelezen.';
+
+  @override
+  String get connectDisconnect => 'Ontkoppelen';
+
+  @override
+  String get connectAction => 'Koppelen';
+
+  @override
+  String get connectWorking => 'Koppelen…';
+
+  @override
+  String get connectGoogleSteps =>
+      '1. Open de instellingen van Google Agenda op een computer.\n2. Kies links je agenda, onder “Instellingen voor mijn agenda’s”.\n3. Kopieer onder “Agenda integreren” het “Geheime adres in iCal-indeling”.\n\nluma kan de agenda hiermee alleen lezen. Wie deze link heeft, kan dat ook, dus deel hem niet.';
+
+  @override
+  String get connectGoogleOpen => 'Open instellingen van Google Agenda';
+
+  @override
+  String get connectGoogleField => 'Geheim iCal-adres';
+
+  @override
+  String get connectOutlookExplain =>
+      'Voer deze code in op de pagina van Microsoft en sta het lezen van je agenda’s toe. luma ziet je wachtwoord nooit en kan niets wijzigen.';
+
+  @override
+  String get connectOutlookExpired =>
+      'Microsoft wil dat je je opnieuw aanmeldt. Ontkoppel deze agenda en voeg hem opnieuw toe.';
+
+  @override
+  String get connectCalendarBadLink =>
+      'Dat is geen agendalink. Hij begint met https:// of webcal://.';
+
+  @override
+  String get connectCalendarRefused =>
+      'De agenda kan niet worden geopend. Kopieer de link opnieuw; hij is misschien gereset.';
+
+  @override
+  String get connectCalendarUnreachable =>
+      'De agenda is niet bereikbaar. luma blijft het proberen.';
+
+  @override
+  String get connectCalendarTooBig => 'Die agenda is te groot om te lezen.';
+
+  @override
+  String get connectCalendarNotCalendar =>
+      'Achter die link zit geen agenda. Gebruik het geheime adres in iCal-indeling, niet de openbare pagina.';
+
+  @override
+  String get connectKeep => 'Google Keep-notities importeren';
+
+  @override
+  String get connectKeepTitle => 'Google Keep-notities';
+
+  @override
+  String get connectKeepSteps =>
+      'Google laat apps Keep niet lezen bij een persoonlijk account, dus importeert luma een kopie.\n\n1. Exporteer alleen Keep met Google Takeout en download de .zip.\n2. Kies dat bestand hier.\n\nDe notities worden gewone luma-notities. Latere wijzigingen in Keep komen niet mee; importeer opnieuw om nieuwe notities toe te voegen.';
+
+  @override
+  String get connectKeepOpen => 'Open Google Takeout';
+
+  @override
+  String get connectKeepPick => 'Bestand kiezen';
+
+  @override
+  String connectKeepDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notities toegevoegd aan Notities.',
+      one: '1 notitie toegevoegd aan Notities.',
+      zero: 'Die notities stonden al in luma.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get connectKeepNothing =>
+      'Er staan geen Keep-notities in dat bestand.';
+
+  @override
+  String get connectKeepUnreadable =>
+      'Dat bestand kon niet worden gelezen. Kies de .zip van Google Takeout.';
+
+  @override
+  String get connectSources => 'Waar de assistent in mag kijken';
+
+  @override
+  String get connectSourcesDetail =>
+      'Het leest deze als een vraag erom vraagt. Ook je agenda en financiën horen erbij. Wachtwoorden, beveiligde chats, de pasjeshouder en de noodkaart zijn nooit leesbaar.';
+
+  @override
+  String get connectSourceNotebooks => 'Notitieboeken';
+
+  @override
+  String get connectSourceDinners => 'Etensplanning';
+
+  @override
+  String get assistantActivitySearchLuma => 'Door luma kijken';
+
+  @override
+  String get assistantActivitySearchMail => 'Mail lezen';
+
+  @override
+  String get assistantToolSearchedLuma => 'keek door luma';
+
+  @override
+  String get assistantToolSearchedMail => 'las mail';
 }

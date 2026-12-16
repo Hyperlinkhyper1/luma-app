@@ -7,6 +7,8 @@ import '../plugins/plugin_repository.dart';
 import '../plugins/installed/calendar/calendar_repository.dart';
 import '../plugins/installed/qr_code_generator/qr_code_repository.dart';
 import '../plugins/installed/steam_tools/cs2_market_repository.dart';
+import '../plugins/installed/calendar/recurrence.dart';
+import 'agent/connections/connected_ai_tools.dart';
 import 'finance_ai_tools.dart';
 import 'memory/assistant_memory_repository.dart';
 import 'providers/ai_client.dart';
@@ -26,6 +28,8 @@ class AiToolRegistry {
     AssistantMemoryRepository? memory,
     this.webSearch,
     SyncAiTools? syncTools,
+    this.connected,
+    this.connectedEvents,
   })  : _memory = memory,
         _syncTools = syncTools,
         _pluginRepository = pluginRepository,
@@ -52,13 +56,57 @@ class AiToolRegistry {
   final AssistantMemoryRepository? _memory;
   final WebSearchClient? webSearch;
 
+  /// Reads what the user keeps in luma and their connected mail.
+  final ConnectedAiTools? connected;
+
+  /// The events of calendars connected from outside luma.
+  final Future<List<EventRecord>> Function()? connectedEvents;
+
   static const _qrPluginId = 'qr-code-generator';
 
-  List<AiToolDefinition> get schemas => _schemas(includeWebSearch: false);
+  List<AiToolDefinition> get schemas => [
+        ..._schemas(includeWebSearch: false),
+        ...?connected?.schemas,
+      ];
 
   /// Tools available to the on-device Luma Assistant, including web search.
   List<AiToolDefinition> get localAssistantSchemas =>
       _schemas(includeWebSearch: true);
+
+  /// What the always-on agent may use while nobody is asking: looking things
+  /// up, never changing them.
+  static const _readOnly = {
+    'web_search',
+    'search_notes',
+    'list_upcoming_events',
+    'search_cs2_skins',
+    'check_cs2_skin_price',
+    'list_finance_transactions',
+    'get_finance_summary',
+    'list_finance_holdings',
+    'get_market_trend',
+    ...ConnectedAiTools.names,
+  };
+
+  List<AiToolDefinition> get readOnlySchemas => [
+        for (final tool in [
+          ..._schemas(includeWebSearch: true),
+          ...?connected?.schemas,
+        ])
+          if (_readOnly.contains(tool.name)) tool,
+      ];
+
+  /// Runs [name] only if it is one of [readOnlySchemas], whatever the model
+  /// asks for.
+  Future<Map<String, dynamic>> executeReadOnly(
+    String name,
+    Map<String, dynamic> input,
+  ) async => _readOnly.contains(name)
+      ? execute(name, input)
+      : const {
+          'status': 'unavailable',
+          'message': 'Background checks can only look things up.',
+        };
 
   List<AiToolDefinition> _schemas({required bool includeWebSearch}) => [
         ...FinanceAiTools.schemas,
@@ -137,7 +185,7 @@ class AiToolRegistry {
             }, 'required': ['title', 'content'],
           },
         ),
-        const AiToolDefinition(
+        if (connected == null || includeWebSearch) const AiToolDefinition(
           name: 'search_notes',
           description: 'Search existing Luma notes by title and content.',
           parameters: {'type': 'object', 'properties': {'query': {'type': 'string'}}, 'required': ['query']},
@@ -156,7 +204,7 @@ class AiToolRegistry {
         ),
         const AiToolDefinition(
           name: 'list_upcoming_events',
-          description: 'Read upcoming personal calendar events.',
+          description: 'Read upcoming events from the Luma calendar and any connected Google or Outlook calendar.',
           parameters: {'type': 'object', 'properties': {'days': {'type': 'integer'}}, 'required': []},
         ),
         const AiToolDefinition(
@@ -194,6 +242,10 @@ class AiToolRegistry {
     try {
       if (FinanceAiTools.names.contains(name)) {
         return await _financeTools.execute(name, input);
+      }
+      final connected = this.connected;
+      if (connected != null && ConnectedAiTools.names.contains(name)) {
+        return await connected.execute(name, input);
       }
       final syncTools = _syncTools;
       if (syncTools != null && SyncAiTools.names.contains(name)) {
@@ -291,10 +343,17 @@ class AiToolRegistry {
           final days = ((input['days'] as num?)?.toInt() ?? 30).clamp(1, 90);
           final now = DateTime.now();
           final until = now.add(Duration(days: days));
-          final events = await _calendarRepository.watchAll().first;
+          final events = [
+            ...await _calendarRepository.watchAll().first,
+            ...?await connectedEvents?.call(),
+          ];
           return {'status': 'ok', 'events': [
-            for (final e in events.where((e) => !e.start.isBefore(now) && e.start.isBefore(until)).take(30))
-              {'title': e.title, 'start': e.start.toIso8601String(), 'end': e.end.toIso8601String(), 'location': e.location, 'description': e.description}
+            for (final e in expandOccurrences(events, now, until).take(60))
+              {
+                'title': e.title, 'start': e.start.toIso8601String(), 'end': e.end.toIso8601String(),
+                if (e.allDay) 'all_day': true,
+                'location': e.event.location, 'description': _short(e.event.description),
+              }
           ]};
         case 'plan_dinner':
           final day = DateTime.tryParse(input['date'] as String? ?? '');
@@ -357,6 +416,8 @@ class AiToolRegistry {
     }
     return [];
   }
+
+  static String? _short(String? text) => text == null || text.length <= 400 ? text : '${String.fromCharCodes(text.runes.take(399))}…';
 
   static Map<String, dynamic> _missing(String key) => {'status': 'needs_info', 'message': 'Missing $key; ask the user and retry.'};
   static Map<String, dynamic> _needInfo(String message) => {'status': 'needs_info', 'message': message};

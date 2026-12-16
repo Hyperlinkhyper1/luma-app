@@ -65,6 +65,10 @@ Name: "{userdesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 ; bugs and prevents a terminal window from appearing during an update.
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch luma"; Flags: nowait postinstall runhidden; BeforeInstall: DelayLumaRelaunch
 
+[Registry]
+; luma writes this itself when the user lets Windows start it at sign-in.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "luma"; Flags: dontcreatekey uninsdeletevalue
+
 [UninstallRun]
 ; Audio Tools' system-wide mic EQ lives outside {app} (Program Files and the
 ; mic's audio registry keys), so put every microphone back before the files

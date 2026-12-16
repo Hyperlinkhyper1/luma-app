@@ -58,6 +58,7 @@ void main() {
               'needsLogin': false,
               'defaultModel': 'opencode/big-pickle',
               'models': ['opencode/big-pickle', 'opencode/x-free', 'bad id!'],
+              'modelsUpdatedAtMs': 1700000000000,
             },
             {'id': 'kimi', 'name': 'Kimi CLI', 'installed': true},
             {'id': 'gemini', 'name': 'Gemini CLI', 'installed': false},
@@ -77,6 +78,11 @@ void main() {
       expect(status.harnesses.map((h) => h.id), ['opencode', 'kimi', 'gemini']);
       expect(status.harness('opencode')!.models,
           ['opencode/big-pickle', 'opencode/x-free']);
+      expect(status.harness('opencode')!.modelsUpdatedAtMs, 1700000000000);
+      expect(
+          AgentHarness.parse(status.harness('opencode')!.toJson())!
+              .modelsUpdatedAtMs,
+          1700000000000);
       expect(status.harness('opencode')!.ready, isTrue,
           reason: 'needs no login');
       expect(status.harness('kimi')!.ready, isFalse, reason: 'not signed in');

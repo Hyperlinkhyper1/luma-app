@@ -150,6 +150,36 @@ update itself: refresh it with `node tool/wiki_mirror/mirror.mjs` while the
 wiki is up, and commit the new zip. `test/wiki_site_test.dart` checks that the
 zip still holds the whole site.
 
+**Always-on agent** (`lib/features/chat/agent/`). `AssistantAgentHost` wraps the
+shell and owns the one `AssistantAgent`, which holds the `ChatController` every
+Assistant screen shares, so it keeps working with the window closed to the
+tray. By itself it may only look things up (`AiToolRegistry.readOnlySchemas`);
+anything that changes something happens in a chat turn the user starts. Keep
+these rules when changing it: nothing looks at the screen before the user
+agreed to the explanation (`watchExplained`), watching always shows on the
+island, windows matching `hiddenWords` and luma's own window are never
+pictured, and pictures stay in memory (`ChatController.sendMessage`'s
+`screenshot` is sent but never saved). Background checks count toward
+`checksPerDay`. The settings are per device and not synced.
+
+The Assistant reads what the user has through `agent/connections/`.
+`LumaLibrary` turns each part of luma into plain text items for the
+`search_luma`/`list_luma`/`read_luma` tools: when a plugin gains data worth
+asking about, add a `LumaSource` there. Passwords, secure chats, the card
+wallet and the emergency card stay out. Mail goes through `MailRepository`, so
+its per-device lock holds, and needs `readsMail`. `CalendarConnections` reads
+Google through the calendar's secret iCal address (`ical.dart`) and Outlook
+through Microsoft Graph with `Calendars.Read`; links and tokens live in
+`SecureSecretStore` and never sync. Google has no Keep API for personal
+accounts, so Keep is an import of a Takeout export (`keep_import.dart`).
+Everything here only reads.
+
+The island (`agent/island/`, Windows only) is a second desktop_multi_window
+engine that draws an `IslandState` and reports taps; it never touches a
+repository. Its window is see-through and cut to the island's size with a Win32
+region. Nothing in it may have focus until it is opened, because Flutter
+activates its window the moment something does.
+
 **Voice typing.** With nothing typed, the Assistant's send button is a mic
 (`features/chat/voice/`, the `record` package, 16 kHz mono WAV). The clip goes
 to `POST /api/v1/ai/transcribe` (`server/lib/api_transcribe.dart`). The admin

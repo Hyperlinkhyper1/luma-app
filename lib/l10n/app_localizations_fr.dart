@@ -50106,4 +50106,392 @@ class LFr extends L {
   String mcSkinServiceError(String code) {
     return 'Le service de skins de Minecraft a répondu avec l’erreur $code.';
   }
+
+  @override
+  String get agentTitle => 'Agent toujours actif';
+
+  @override
+  String get agentOff => 'Désactivé';
+
+  @override
+  String get agentOn => 'Toujours actif';
+
+  @override
+  String get agentTurnOn => 'Activer l’agent toujours actif';
+
+  @override
+  String get agentAlwaysOn => 'Toujours actif';
+
+  @override
+  String get agentAlwaysOnDetail =>
+      'luma continue quand sa fenêtre est fermée et vous prévient quand c’est important. Il s’arrête si vous quittez luma ou si l’ordinateur se met en veille.';
+
+  @override
+  String get agentWhileOpenDetail =>
+      'luma garde un œil sur tout tant que l’appli est ouverte et vous prévient quand c’est important.';
+
+  @override
+  String get agentStartWithWindows => 'Démarrer avec Windows';
+
+  @override
+  String get agentStartWithWindowsDetail =>
+      'luma attend dans la zone de notification après l’ouverture de session.';
+
+  @override
+  String get agentScreenHeading => 'Sur votre écran';
+
+  @override
+  String get agentIsland => 'Îlot en haut de l’écran';
+
+  @override
+  String get agentIslandDetail =>
+      'Posez une question ou utilisez les boutons rapides depuis n’importe quelle appli. Faites-le glisser pour le déplacer. Il disparaît quand un jeu ou un film occupe tout l’écran.';
+
+  @override
+  String get agentWatch => 'Regarder mon écran';
+
+  @override
+  String get agentWatchDetail =>
+      'luma regarde de temps en temps et ne parle que s’il peut aider. Pendant ce temps, l’îlot affiche un œil vert. Désactiver l’îlot arrête la surveillance.';
+
+  @override
+  String get agentWatchConfirmTitle => 'Laisser luma regarder votre écran ?';
+
+  @override
+  String agentWatchConfirmBody(String provider) {
+    return 'Toutes les quelques minutes, si quelque chose a changé, luma prend une image de la fenêtre que vous utilisez et l’envoie à $provider. Elle peut contenir tout ce qui y est ouvert, messages compris.\n\nluma n’enregistre pas ces images sur cet ordinateur. Il ignore les fenêtres contenant un mot de votre liste « ne jamais regarder », mais cette liste peut laisser passer quelque chose : mettez la surveillance en pause avant d’ouvrir quoi que ce soit de privé.\n\nChaque regard compte dans votre limite d’IA.';
+  }
+
+  @override
+  String get agentWatchConfirmAction => 'Commencer';
+
+  @override
+  String get agentLookEvery => 'Regarder au plus toutes les';
+
+  @override
+  String agentMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get agentSees => 'Ce qu’il voit';
+
+  @override
+  String get agentSeesWindow => 'La fenêtre utilisée';
+
+  @override
+  String get agentSeesScreen => 'Tout l’écran';
+
+  @override
+  String get agentHiddenWords => 'Ne jamais regarder';
+
+  @override
+  String get agentHiddenWordsDetail =>
+      'Les fenêtres dont le titre ou l’appli contient l’un de ces mots. Séparez-les par des virgules.';
+
+  @override
+  String get agentScreenNeedsPlan =>
+      'Regarder l’écran nécessite Orbit ou Nova.';
+
+  @override
+  String get agentScreenUnsupported =>
+      'luma ne peut pas voir l’écran sur cet appareil.';
+
+  @override
+  String get agentModelCannotSee =>
+      'Le modèle d’IA choisi ne voit pas les images. Choisissez-en un autre dans Chat.';
+
+  @override
+  String get agentNeedsHostedModel =>
+      'Les vérifications en arrière-plan ne fonctionnent pas avec le modèle local. Choisissez-en un autre dans Chat.';
+
+  @override
+  String get agentNothingOnScreen => 'Aucune fenêtre que luma puisse regarder.';
+
+  @override
+  String agentHiddenWindow(String app) {
+    return 'luma ne regarde pas $app : la fenêtre est sur votre liste « ne jamais regarder » ou protégée par Windows.';
+  }
+
+  @override
+  String get agentWatching => 'Regarde votre écran';
+
+  @override
+  String agentWatchingApp(String app) {
+    return 'Regarde $app';
+  }
+
+  @override
+  String get agentSnoozed => 'Surveillance en pause';
+
+  @override
+  String get agentLookingAway => 'Ne regarde pas cette fenêtre';
+
+  @override
+  String get agentDailyLimitReached =>
+      'Terminé pour aujourd’hui : limite atteinte';
+
+  @override
+  String get agentTasksHeading => 'Garder à l’œil';
+
+  @override
+  String get agentTasksDetail =>
+      'luma les vérifie seul et vous prévient s’il y a du nouveau. Il peut chercher sur le web et lire vos notes, votre agenda, vos finances et les prix CS2, mais ne peut rien modifier.';
+
+  @override
+  String get agentTaskHint =>
+      'Préviens-moi si je dépense plus de 400 € ce mois-ci';
+
+  @override
+  String agentLastChecked(String time) {
+    return 'vérifié $time';
+  }
+
+  @override
+  String agentEveryMinutes(int minutes) {
+    return 'Toutes les $minutes min';
+  }
+
+  @override
+  String get agentEveryHour => 'Toutes les heures';
+
+  @override
+  String agentEveryHours(int hours) {
+    return 'Toutes les $hours heures';
+  }
+
+  @override
+  String get agentEveryDay => 'Tous les jours';
+
+  @override
+  String get agentCalendarAlerts => 'Alertes d’agenda';
+
+  @override
+  String get agentCalendarAlertsDetail =>
+      'Un rappel dix minutes avant le début. Cela reste sur votre appareil.';
+
+  @override
+  String agentEventSoon(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Commence dans $minutes minutes.',
+      one: 'Commence dans une minute.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get agentLimitHeading => 'Limite quotidienne';
+
+  @override
+  String get agentLimitDetail =>
+      'Les vérifications en arrière-plan comptent dans votre limite d’IA ; luma s’arrête donc pour la journée après ce nombre. Vos propres questions ne sont pas comptées ici.';
+
+  @override
+  String agentChecksToday(int used, int limit) {
+    return '$used sur $limit utilisées aujourd’hui';
+  }
+
+  @override
+  String get agentUpdatesHeading => 'Ce que luma vous a dit';
+
+  @override
+  String get islandOpen => 'Ouvrir l’îlot de luma';
+
+  @override
+  String get islandCollapse => 'Replier';
+
+  @override
+  String get islandAskHint => 'Demander à luma';
+
+  @override
+  String get islandTalk => 'Parler';
+
+  @override
+  String get islandDone => 'Terminé';
+
+  @override
+  String get islandQuiet => 'Silence';
+
+  @override
+  String get islandLook => 'Regarder';
+
+  @override
+  String get islandWatch => 'Suivre';
+
+  @override
+  String get islandWatching => 'Suit';
+
+  @override
+  String get islandWatchPaused => 'Surveillance en pause';
+
+  @override
+  String get islandSnooze => 'Pause 1 h';
+
+  @override
+  String get islandChat => 'Assistant';
+
+  @override
+  String get islandAskScreen => 'Qu’est-ce que je regarde ?';
+
+  @override
+  String get islandAskExplain => 'Explique ça';
+
+  @override
+  String get islandAskSummarise => 'Résume ça';
+
+  @override
+  String get islandAskNext => 'Que dois-je faire ensuite ?';
+
+  @override
+  String get islandAskAboutScreen => 'Une question sur votre écran';
+
+  @override
+  String get islandScreenGoes => 'Votre écran accompagne la question';
+
+  @override
+  String get islandScreenStays => 'La question part sans l’écran';
+
+  @override
+  String get connectHeading => 'Comptes connectés';
+
+  @override
+  String get connectDetail =>
+      'L’assistant les lit directement chez le fournisseur. Il ne peut rien y envoyer, modifier ou supprimer. Ils restent sur cet appareil et ne sont pas synchronisés.';
+
+  @override
+  String get connectGoogleCalendar => 'Google Agenda';
+
+  @override
+  String get connectOutlookCalendar => 'Calendrier Outlook';
+
+  @override
+  String get connectOutlookMail => 'Messagerie Outlook';
+
+  @override
+  String get connectCalendar => 'Agenda';
+
+  @override
+  String get connectMail => 'Messagerie';
+
+  @override
+  String get connectMailSigningIn => 'Connexion…';
+
+  @override
+  String get connectMailLocked =>
+      'Pas connecté pour l’instant. Ouvrez Mail pour vous connecter.';
+
+  @override
+  String get connectReadsMail => 'Laisser l’assistant lire les e-mails';
+
+  @override
+  String get connectReadsMailDetail =>
+      'Quand vous posez une question sur vos e-mails, ou qu’il vérifie quelque chose, les e-mails ouverts sont envoyés au modèle d’IA choisi. Ils restent non lus.';
+
+  @override
+  String get connectDisconnect => 'Déconnecter';
+
+  @override
+  String get connectAction => 'Connecter';
+
+  @override
+  String get connectWorking => 'Connexion…';
+
+  @override
+  String get connectGoogleSteps =>
+      '1. Ouvrez les paramètres de Google Agenda sur un ordinateur.\n2. Choisissez votre agenda à gauche, sous « Paramètres de mes agendas ».\n3. Sous « Intégrer l’agenda », copiez l’« Adresse secrète au format iCal ».\n\nluma ne peut que lire l’agenda. Toute personne ayant ce lien le peut aussi : ne le partagez pas.';
+
+  @override
+  String get connectGoogleOpen => 'Ouvrir les paramètres de Google Agenda';
+
+  @override
+  String get connectGoogleField => 'Adresse iCal secrète';
+
+  @override
+  String get connectOutlookExplain =>
+      'Saisissez ce code sur la page de Microsoft et autorisez la lecture de vos calendriers. luma ne voit jamais votre mot de passe et ne peut rien modifier.';
+
+  @override
+  String get connectOutlookExpired =>
+      'Microsoft demande une nouvelle connexion. Déconnectez ce calendrier puis ajoutez-le à nouveau.';
+
+  @override
+  String get connectCalendarBadLink =>
+      'Ce n’est pas un lien d’agenda. Il commence par https:// ou webcal://.';
+
+  @override
+  String get connectCalendarRefused =>
+      'Impossible d’ouvrir l’agenda. Copiez à nouveau le lien ; il a peut-être été réinitialisé.';
+
+  @override
+  String get connectCalendarUnreachable =>
+      'Agenda injoignable. luma réessaiera.';
+
+  @override
+  String get connectCalendarTooBig => 'Cet agenda est trop volumineux.';
+
+  @override
+  String get connectCalendarNotCalendar =>
+      'Aucun agenda derrière ce lien. Utilisez l’adresse secrète au format iCal, pas la page publique.';
+
+  @override
+  String get connectKeep => 'Importer les notes Google Keep';
+
+  @override
+  String get connectKeepTitle => 'Notes Google Keep';
+
+  @override
+  String get connectKeepSteps =>
+      'Google ne permet pas aux applis de lire Keep sur un compte personnel ; luma importe donc une copie.\n\n1. Exportez uniquement Keep avec Google Takeout et téléchargez le .zip.\n2. Choisissez ce fichier ici.\n\nLes notes deviennent des notes luma ordinaires. Les modifications ultérieures dans Keep ne suivent pas ; réimportez pour ajouter les nouvelles.';
+
+  @override
+  String get connectKeepOpen => 'Ouvrir Google Takeout';
+
+  @override
+  String get connectKeepPick => 'Choisir le fichier';
+
+  @override
+  String connectKeepDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes ajoutées.',
+      one: '1 note ajoutée.',
+      zero: 'Ces notes étaient déjà dans luma.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get connectKeepNothing => 'Aucune note Keep dans ce fichier.';
+
+  @override
+  String get connectKeepUnreadable =>
+      'Fichier illisible. Choisissez le .zip de Google Takeout.';
+
+  @override
+  String get connectSources => 'Où l’assistant peut regarder';
+
+  @override
+  String get connectSourcesDetail =>
+      'Il les lit quand une question le demande. Votre agenda et vos finances en font aussi partie. Les mots de passe, discussions sécurisées, cartes et la fiche d’urgence ne sont jamais lisibles.';
+
+  @override
+  String get connectSourceNotebooks => 'Carnets';
+
+  @override
+  String get connectSourceDinners => 'Dîners prévus';
+
+  @override
+  String get assistantActivitySearchLuma => 'Parcourir luma';
+
+  @override
+  String get assistantActivitySearchMail => 'Lire les e-mails';
+
+  @override
+  String get assistantToolSearchedLuma => 'a parcouru luma';
+
+  @override
+  String get assistantToolSearchedMail => 'a lu des e-mails';
 }

@@ -17,7 +17,15 @@ import {
   pickPage,
   validateJob,
 } from '../agent_runner/harnesses.mjs';
-import { BLOCKED_V4, BLOCKED_V6, asUserCommand, firewallCommands } from '../agent_runner/runner.mjs';
+import {
+  BLOCKED_V4,
+  BLOCKED_V6,
+  MODELS_EVERY_MS,
+  MODELS_RETRY_MS,
+  asUserCommand,
+  firewallCommands,
+  refreshHarnessModels,
+} from '../agent_runner/runner.mjs';
 
 // Checked-out text files may have Windows line endings.
 const read = (rel) => fs.readFileSync(new URL(rel, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -111,6 +119,92 @@ test('reads model lists', () => {
     'opencode/deepseek-v4.1-flash-free',
     'openrouter/qwen/qwen3:free',
   ]);
+});
+
+test('refreshes CLI model catalogs with --refresh every 12 hours and retries after 1 hour on failure', async () => {
+  assert.equal(MODELS_EVERY_MS, 12 * 60 * 60 * 1000);
+  const opencode = HARNESSES.find((h) => h.id === 'opencode');
+  const kilo = HARNESSES.find((h) => h.id === 'kilo');
+  assert.deepEqual(opencode.refreshModels, ['models', '--refresh']);
+  assert.deepEqual(kilo.refreshModels, ['models', '--refresh']);
+
+  const calls = [];
+  let state = { signedIn: false };
+  const t0 = 1_000_000;
+
+  // Cold start refreshes immediately via --refresh.
+  let res = await refreshHarnessModels(opencode, state, {
+    signedIn: false,
+    now: t0,
+    run: async (args) => {
+      calls.push(args);
+      return { code: 0, stdout: Buffer.from('opencode/big-pickle\nopencode/old-free\n') };
+    },
+  });
+  assert.deepEqual(calls.at(-1), ['models', '--refresh']);
+  assert.deepEqual(res.models, ['opencode/big-pickle', 'opencode/old-free']);
+  assert.equal(res.modelsAt, t0);
+  assert.equal(res.modelsNextAt, t0 + MODELS_EVERY_MS);
+  state = { signedIn: false, ...res };
+
+  // Before 12 hours, nothing runs.
+  const beforeCalls = calls.length;
+  res = await refreshHarnessModels(opencode, state, {
+    signedIn: false,
+    now: t0 + MODELS_EVERY_MS - 1,
+    run: async (args) => {
+      calls.push(args);
+      return { code: 0, stdout: Buffer.from('') };
+    },
+  });
+  assert.equal(calls.length, beforeCalls);
+  assert.equal(res.refreshed, false);
+
+  // At 12 hours, refreshes and reports newly added and removed models.
+  const t1 = t0 + MODELS_EVERY_MS;
+  res = await refreshHarnessModels(opencode, state, {
+    signedIn: false,
+    now: t1,
+    run: async (args) => {
+      calls.push(args);
+      return { code: 0, stdout: Buffer.from('opencode/big-pickle\nopencode/new-free\n') };
+    },
+  });
+  assert.deepEqual(calls.at(-1), ['models', '--refresh']);
+  assert.deepEqual(res.models, ['opencode/big-pickle', 'opencode/new-free']);
+  assert.deepEqual(res.added, ['opencode/new-free']);
+  assert.deepEqual(res.removed, ['opencode/old-free']);
+  state = { signedIn: false, ...res };
+
+  // On failure, keeps the previous list and schedules a 1-hour retry.
+  const t2 = t1 + MODELS_EVERY_MS;
+  res = await refreshHarnessModels(opencode, state, {
+    signedIn: false,
+    now: t2,
+    run: async (args) => {
+      calls.push(args);
+      return { code: 1, stdout: Buffer.from('') };
+    },
+  });
+  assert.deepEqual(res.models, ['opencode/big-pickle', 'opencode/new-free']);
+  assert.equal(res.modelsAt, t1);
+  assert.equal(res.modelsNextAt, t2 + MODELS_RETRY_MS);
+  assert.equal(res.failedCode, 1);
+
+  // Cold-start failure falls back to the cached `models` command.
+  const coldCalls = [];
+  const cold = await refreshHarnessModels(opencode, { signedIn: false }, {
+    signedIn: false,
+    now: t0,
+    run: async (args) => {
+      coldCalls.push(args);
+      if (args.includes('--refresh')) return { code: 1, stdout: Buffer.from('') };
+      return { code: 0, stdout: Buffer.from('opencode/big-pickle\n') };
+    },
+  });
+  assert.deepEqual(coldCalls, [['models', '--refresh'], ['models']]);
+  assert.deepEqual(cold.models, ['opencode/big-pickle']);
+  assert.equal(cold.modelsNextAt, t0 + MODELS_RETRY_MS);
 });
 
 test('Freebuff uses the account catalog and reported hourly session prices', () => {

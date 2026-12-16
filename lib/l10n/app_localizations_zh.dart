@@ -47149,4 +47149,371 @@ class LZh extends L {
   String mcSkinServiceError(String code) {
     return 'Minecraft 皮肤服务返回错误 $code。';
   }
+
+  @override
+  String get agentTitle => '常驻智能体';
+
+  @override
+  String get agentOff => '已关闭';
+
+  @override
+  String get agentOn => '常驻运行中';
+
+  @override
+  String get agentTurnOn => '开启常驻智能体';
+
+  @override
+  String get agentAlwaysOn => '常驻运行';
+
+  @override
+  String get agentAlwaysOnDetail =>
+      '关闭窗口后 luma 仍会继续工作，并在有要事时提醒你。退出 luma 或电脑睡眠时会停止。';
+
+  @override
+  String get agentWhileOpenDetail => '应用打开期间 luma 会持续关注，并在有要事时提醒你。';
+
+  @override
+  String get agentStartWithWindows => '随 Windows 启动';
+
+  @override
+  String get agentStartWithWindowsDetail => '登录后 luma 会在系统托盘中待命。';
+
+  @override
+  String get agentScreenHeading => '屏幕';
+
+  @override
+  String get agentIsland => '屏幕顶部的灵动岛';
+
+  @override
+  String get agentIslandDetail => '在任何应用中都能提问或使用快捷按钮。左右拖动可移动位置。游戏或影片全屏时会自动隐藏。';
+
+  @override
+  String get agentWatch => '查看我的屏幕';
+
+  @override
+  String get agentWatchDetail =>
+      'luma 会不时查看，只在能帮上忙时才出声。查看期间灵动岛会显示绿色眼睛。关闭灵动岛也会停止查看。';
+
+  @override
+  String get agentWatchConfirmTitle => '允许 luma 查看你的屏幕？';
+
+  @override
+  String agentWatchConfirmBody(String provider) {
+    return '每隔几分钟，如果画面有变化，luma 会截取你正在使用的窗口并发送给 $provider。其中可能包含窗口里的任何内容，包括消息。\n\nluma 不会在这台电脑上保存这些图片。标题含有“永不查看”词语的窗口会被跳过，但列表可能有遗漏，打开私密内容前请先暂停查看。\n\n每次查看都会计入你的 AI 限额。';
+  }
+
+  @override
+  String get agentWatchConfirmAction => '开始查看';
+
+  @override
+  String get agentLookEvery => '最短查看间隔';
+
+  @override
+  String agentMinutes(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String get agentSees => '查看范围';
+
+  @override
+  String get agentSeesWindow => '正在使用的窗口';
+
+  @override
+  String get agentSeesScreen => '整个屏幕';
+
+  @override
+  String get agentHiddenWords => '永不查看';
+
+  @override
+  String get agentHiddenWordsDetail => '标题或应用名包含这些词语的窗口。用英文逗号分隔。';
+
+  @override
+  String get agentScreenNeedsPlan => '查看屏幕需要 Orbit 或 Nova。';
+
+  @override
+  String get agentScreenUnsupported => 'luma 无法在此设备上查看屏幕。';
+
+  @override
+  String get agentModelCannotSee => '所选 AI 模型无法查看图片。请在“聊天”中换一个。';
+
+  @override
+  String get agentNeedsHostedModel => '后台检查不支持本机模型。请在“聊天”中换一个。';
+
+  @override
+  String get agentNothingOnScreen => '没有 luma 可以查看的窗口。';
+
+  @override
+  String agentHiddenWindow(String app) {
+    return 'luma 不会查看 $app：它在“永不查看”列表中，或受 Windows 保护。';
+  }
+
+  @override
+  String get agentWatching => '正在查看屏幕';
+
+  @override
+  String agentWatchingApp(String app) {
+    return '正在查看 $app';
+  }
+
+  @override
+  String get agentSnoozed => '已暂停查看';
+
+  @override
+  String get agentLookingAway => '不查看此窗口';
+
+  @override
+  String get agentDailyLimitReached => '今日已达上限';
+
+  @override
+  String get agentTasksHeading => '持续关注';
+
+  @override
+  String get agentTasksDetail =>
+      'luma 会自行检查，有新消息就告诉你。它可以搜索网页，读取你的笔记、日历、财务和 CS2 价格，但不能更改任何内容。';
+
+  @override
+  String get agentTaskHint => '本月支出超过 400 欧元时告诉我';
+
+  @override
+  String agentLastChecked(String time) {
+    return '上次检查 $time';
+  }
+
+  @override
+  String agentEveryMinutes(int minutes) {
+    return '每 $minutes 分钟';
+  }
+
+  @override
+  String get agentEveryHour => '每小时';
+
+  @override
+  String agentEveryHours(int hours) {
+    return '每 $hours 小时';
+  }
+
+  @override
+  String get agentEveryDay => '每天';
+
+  @override
+  String get agentCalendarAlerts => '日历提醒';
+
+  @override
+  String get agentCalendarAlertsDetail => '开始前十分钟提醒。仅在本机处理。';
+
+  @override
+  String agentEventSoon(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes 分钟后开始。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get agentLimitHeading => '每日上限';
+
+  @override
+  String get agentLimitDetail =>
+      '后台检查会计入你的 AI 限额，达到此次数后 luma 当天不再检查。你自己提的问题不计入此处。';
+
+  @override
+  String agentChecksToday(int used, int limit) {
+    return '今日已用 $used/$limit';
+  }
+
+  @override
+  String get agentUpdatesHeading => 'luma 的提醒';
+
+  @override
+  String get islandOpen => '打开 luma 灵动岛';
+
+  @override
+  String get islandCollapse => '收起';
+
+  @override
+  String get islandAskHint => '问问 luma';
+
+  @override
+  String get islandTalk => '说话';
+
+  @override
+  String get islandDone => '完成';
+
+  @override
+  String get islandQuiet => '静音';
+
+  @override
+  String get islandLook => '看一看';
+
+  @override
+  String get islandWatch => '持续查看';
+
+  @override
+  String get islandWatching => '查看中';
+
+  @override
+  String get islandWatchPaused => '已暂停查看';
+
+  @override
+  String get islandSnooze => '暂停 1 小时';
+
+  @override
+  String get islandChat => '助手';
+
+  @override
+  String get islandAskScreen => '我在看什么？';
+
+  @override
+  String get islandAskExplain => '解释一下';
+
+  @override
+  String get islandAskSummarise => '总结一下';
+
+  @override
+  String get islandAskNext => '下一步该做什么？';
+
+  @override
+  String get islandAskAboutScreen => '就屏幕内容提问';
+
+  @override
+  String get islandScreenGoes => '提问时附带屏幕画面';
+
+  @override
+  String get islandScreenStays => '提问时不附带屏幕画面';
+
+  @override
+  String get connectHeading => '已连接的账户';
+
+  @override
+  String get connectDetail => '助手直接从服务商读取，无法在那里发送、更改或删除任何内容。连接仅保存在此设备上，不会同步。';
+
+  @override
+  String get connectGoogleCalendar => 'Google 日历';
+
+  @override
+  String get connectOutlookCalendar => 'Outlook 日历';
+
+  @override
+  String get connectOutlookMail => 'Outlook 邮件';
+
+  @override
+  String get connectCalendar => '日历';
+
+  @override
+  String get connectMail => '邮件';
+
+  @override
+  String get connectMailSigningIn => '正在登录…';
+
+  @override
+  String get connectMailLocked => '当前未登录。请打开“邮件”登录。';
+
+  @override
+  String get connectReadsMail => '允许助手阅读邮件';
+
+  @override
+  String get connectReadsMailDetail =>
+      '当你询问邮件或它替你检查时，所打开的邮件会发送给你选择的 AI 模型。邮件仍保持未读。';
+
+  @override
+  String get connectDisconnect => '断开连接';
+
+  @override
+  String get connectAction => '连接';
+
+  @override
+  String get connectWorking => '正在连接…';
+
+  @override
+  String get connectGoogleSteps =>
+      '1. 在电脑上打开 Google 日历的设置。\n2. 在左侧“我的日历的设置”下选择你的日历。\n3. 在“集成日历”下复制“iCal 格式的私密地址”。\n\nluma 只能用它读取日历。任何拥有此链接的人也能读取，请勿分享。';
+
+  @override
+  String get connectGoogleOpen => '打开 Google 日历设置';
+
+  @override
+  String get connectGoogleField => 'iCal 私密地址';
+
+  @override
+  String get connectOutlookExplain =>
+      '在微软官方页面输入此代码并允许读取日历。luma 不会看到你的密码，也无法更改任何内容。';
+
+  @override
+  String get connectOutlookExpired => '微软要求重新登录。请断开此日历后重新添加。';
+
+  @override
+  String get connectCalendarBadLink => '这不是日历链接，应以 https:// 或 webcal:// 开头。';
+
+  @override
+  String get connectCalendarRefused => '无法打开日历。请重新复制链接，它可能已被重置。';
+
+  @override
+  String get connectCalendarUnreachable => '无法访问日历，luma 会继续尝试。';
+
+  @override
+  String get connectCalendarTooBig => '该日历太大，无法读取。';
+
+  @override
+  String get connectCalendarNotCalendar => '该链接不是日历。请使用 iCal 格式的私密地址，而不是公开页面。';
+
+  @override
+  String get connectKeep => '导入 Google Keep 记事';
+
+  @override
+  String get connectKeepTitle => 'Google Keep 记事';
+
+  @override
+  String get connectKeepSteps =>
+      'Google 不允许应用读取个人账户的 Keep，因此 luma 会导入一份副本。\n\n1. 用 Google Takeout 仅导出 Keep 并下载 .zip。\n2. 在此选择该文件。\n\n记事会成为普通的 luma 笔记。之后在 Keep 中的更改不会同步；再次导入可添加新记事。';
+
+  @override
+  String get connectKeepOpen => '打开 Google Takeout';
+
+  @override
+  String get connectKeepPick => '选择文件';
+
+  @override
+  String connectKeepDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已添加 $count 条笔记。',
+      zero: '这些记事已在 luma 中。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get connectKeepNothing => '该文件中没有 Keep 记事。';
+
+  @override
+  String get connectKeepUnreadable => '无法读取该文件。请选择 Google Takeout 的 .zip。';
+
+  @override
+  String get connectSources => '助手可查看的内容';
+
+  @override
+  String get connectSourcesDetail =>
+      '回答问题需要时才会读取，也包括你的日历和财务。密码、加密聊天、卡包和紧急信息卡始终无法读取。';
+
+  @override
+  String get connectSourceNotebooks => '笔记本';
+
+  @override
+  String get connectSourceDinners => '晚餐计划';
+
+  @override
+  String get assistantActivitySearchLuma => '查看 luma 内容';
+
+  @override
+  String get assistantActivitySearchMail => '阅读邮件';
+
+  @override
+  String get assistantToolSearchedLuma => '查看了 luma 内容';
+
+  @override
+  String get assistantToolSearchedMail => '阅读了邮件';
 }

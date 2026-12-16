@@ -77,6 +77,15 @@ class _Transport implements MailTransport {
   }) async => const [];
 
   @override
+  Future<List<RemoteHeader>> search(
+    String path, {
+    String? text,
+    bool unreadOnly = false,
+    DateTime? since,
+    int count = 20,
+  }) async => const [];
+
+  @override
   Future<RemoteBody> fetchBody(String path, int uid) async => const RemoteBody(
     html: null,
     text: 'A plain body <script>x</script>',

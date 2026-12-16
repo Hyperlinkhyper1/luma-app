@@ -81336,6 +81336,660 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Minecraft’s skin service answered with error {code}.'**
   String mcSkinServiceError(String code);
+
+  /// No description provided for @agentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Always-on agent'**
+  String get agentTitle;
+
+  /// No description provided for @agentOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get agentOff;
+
+  /// No description provided for @agentOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Always on'**
+  String get agentOn;
+
+  /// No description provided for @agentTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on the always-on agent'**
+  String get agentTurnOn;
+
+  /// No description provided for @agentAlwaysOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Always on'**
+  String get agentAlwaysOn;
+
+  /// No description provided for @agentAlwaysOnDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'luma keeps working while its window is closed, and speaks up when something matters. It stops when you quit luma or the computer sleeps.'**
+  String get agentAlwaysOnDetail;
+
+  /// No description provided for @agentWhileOpenDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'luma keeps an eye on things while the app is open, and speaks up when something matters.'**
+  String get agentWhileOpenDetail;
+
+  /// No description provided for @agentStartWithWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with Windows'**
+  String get agentStartWithWindows;
+
+  /// No description provided for @agentStartWithWindowsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'luma waits in the tray after you sign in.'**
+  String get agentStartWithWindowsDetail;
+
+  /// No description provided for @agentScreenHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'On your screen'**
+  String get agentScreenHeading;
+
+  /// No description provided for @agentIsland.
+  ///
+  /// In en, this message translates to:
+  /// **'Island at the top of the screen'**
+  String get agentIsland;
+
+  /// No description provided for @agentIslandDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask something or use the quick buttons from any app. Drag it sideways to move it. It hides while a game or film fills the screen.'**
+  String get agentIslandDetail;
+
+  /// No description provided for @agentWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch my screen'**
+  String get agentWatch;
+
+  /// No description provided for @agentWatchDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'luma looks now and then, and only says something when it can help. While it watches, the island shows a green eye. Switching the island off stops it.'**
+  String get agentWatchDetail;
+
+  /// No description provided for @agentWatchConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let luma watch your screen?'**
+  String get agentWatchConfirmTitle;
+
+  /// No description provided for @agentWatchConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every few minutes, if something changed, luma takes a picture of the window you are using and sends it to {provider}. It can contain anything you have open in it, including messages.\n\nluma doesn’t save the pictures on this computer. It skips windows with a word from your “never look at” list, but that list can miss something, so pause watching before you open anything private.\n\nEvery look counts toward your AI limit.'**
+  String agentWatchConfirmBody(String provider);
+
+  /// No description provided for @agentWatchConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Start watching'**
+  String get agentWatchConfirmAction;
+
+  /// No description provided for @agentLookEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at most every'**
+  String get agentLookEvery;
+
+  /// No description provided for @agentMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String agentMinutes(int minutes);
+
+  /// No description provided for @agentSees.
+  ///
+  /// In en, this message translates to:
+  /// **'What it sees'**
+  String get agentSees;
+
+  /// No description provided for @agentSeesWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'The window I’m using'**
+  String get agentSeesWindow;
+
+  /// No description provided for @agentSeesScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole screen'**
+  String get agentSeesScreen;
+
+  /// No description provided for @agentHiddenWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Never look at'**
+  String get agentHiddenWords;
+
+  /// No description provided for @agentHiddenWordsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows with one of these words in their title or app name. Separate them with commas.'**
+  String get agentHiddenWordsDetail;
+
+  /// No description provided for @agentScreenNeedsPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking at the screen needs Orbit or Nova.'**
+  String get agentScreenNeedsPlan;
+
+  /// No description provided for @agentScreenUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'luma can’t see the screen on this device.'**
+  String get agentScreenUnsupported;
+
+  /// No description provided for @agentModelCannotSee.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected AI model can’t see pictures. Pick another one under Chat.'**
+  String get agentModelCannotSee;
+
+  /// No description provided for @agentNeedsHostedModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Background checks don’t run on the on-device model. Pick another one under Chat.'**
+  String get agentNeedsHostedModel;
+
+  /// No description provided for @agentNothingOnScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'There was no window luma could look at.'**
+  String get agentNothingOnScreen;
+
+  /// No description provided for @agentHiddenWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'luma doesn’t look at {app}: it is on your “never look at” list or protected by Windows.'**
+  String agentHiddenWindow(String app);
+
+  /// No description provided for @agentWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching your screen'**
+  String get agentWatching;
+
+  /// No description provided for @agentWatchingApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching {app}'**
+  String agentWatchingApp(String app);
+
+  /// No description provided for @agentSnoozed.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching is paused'**
+  String get agentSnoozed;
+
+  /// No description provided for @agentLookingAway.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking away from this window'**
+  String get agentLookingAway;
+
+  /// No description provided for @agentDailyLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Done for today: daily limit reached'**
+  String get agentDailyLimitReached;
+
+  /// No description provided for @agentTasksHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep an eye on'**
+  String get agentTasksHeading;
+
+  /// No description provided for @agentTasksDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'luma checks these by itself and tells you when there is news. It can search the web and read your notes, calendar, finances and CS2 prices, but it can’t change anything.'**
+  String get agentTasksDetail;
+
+  /// No description provided for @agentTaskHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say when my spending goes over €400 this month'**
+  String get agentTaskHint;
+
+  /// No description provided for @agentLastChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'checked {time}'**
+  String agentLastChecked(String time);
+
+  /// No description provided for @agentEveryMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {minutes} min'**
+  String agentEveryMinutes(int minutes);
+
+  /// No description provided for @agentEveryHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Every hour'**
+  String get agentEveryHour;
+
+  /// No description provided for @agentEveryHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {hours} hours'**
+  String agentEveryHours(int hours);
+
+  /// No description provided for @agentEveryDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get agentEveryDay;
+
+  /// No description provided for @agentCalendarAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar alerts'**
+  String get agentCalendarAlerts;
+
+  /// No description provided for @agentCalendarAlertsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'A heads-up ten minutes before something starts. This stays on your device.'**
+  String get agentCalendarAlertsDetail;
+
+  /// No description provided for @agentEventSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{Starts in a minute.} other{Starts in {minutes} minutes.}}'**
+  String agentEventSoon(int minutes);
+
+  /// No description provided for @agentLimitHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily limit'**
+  String get agentLimitHeading;
+
+  /// No description provided for @agentLimitDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Background checks count toward your AI limit, so luma stops for the day after this many. Questions you ask yourself are not counted here.'**
+  String get agentLimitDetail;
+
+  /// No description provided for @agentChecksToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {limit} used today'**
+  String agentChecksToday(int used, int limit);
+
+  /// No description provided for @agentUpdatesHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'What luma told you'**
+  String get agentUpdatesHeading;
+
+  /// No description provided for @islandOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open luma’s island'**
+  String get islandOpen;
+
+  /// No description provided for @islandCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Fold up'**
+  String get islandCollapse;
+
+  /// No description provided for @islandAskHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask luma'**
+  String get islandAskHint;
+
+  /// No description provided for @islandTalk.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk'**
+  String get islandTalk;
+
+  /// No description provided for @islandDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get islandDone;
+
+  /// No description provided for @islandQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet'**
+  String get islandQuiet;
+
+  /// No description provided for @islandLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Look'**
+  String get islandLook;
+
+  /// No description provided for @islandWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch'**
+  String get islandWatch;
+
+  /// No description provided for @islandWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching'**
+  String get islandWatching;
+
+  /// No description provided for @islandWatchPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching is paused'**
+  String get islandWatchPaused;
+
+  /// No description provided for @islandSnooze.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause 1 h'**
+  String get islandSnooze;
+
+  /// No description provided for @islandChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant'**
+  String get islandChat;
+
+  /// No description provided for @islandAskScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'What am I looking at?'**
+  String get islandAskScreen;
+
+  /// No description provided for @islandAskExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain this'**
+  String get islandAskExplain;
+
+  /// No description provided for @islandAskSummarise.
+  ///
+  /// In en, this message translates to:
+  /// **'Summarise this'**
+  String get islandAskSummarise;
+
+  /// No description provided for @islandAskNext.
+  ///
+  /// In en, this message translates to:
+  /// **'What should I do next?'**
+  String get islandAskNext;
+
+  /// No description provided for @islandAskAboutScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about your screen'**
+  String get islandAskAboutScreen;
+
+  /// No description provided for @islandScreenGoes.
+  ///
+  /// In en, this message translates to:
+  /// **'Your question takes the screen along'**
+  String get islandScreenGoes;
+
+  /// No description provided for @islandScreenStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Your question goes without the screen'**
+  String get islandScreenStays;
+
+  /// No description provided for @connectHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected accounts'**
+  String get connectHeading;
+
+  /// No description provided for @connectDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'The Assistant reads these straight from the provider. It can’t send, change or delete anything there. They stay on this device and don’t sync.'**
+  String get connectDetail;
+
+  /// No description provided for @connectGoogleCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Calendar'**
+  String get connectGoogleCalendar;
+
+  /// No description provided for @connectOutlookCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Outlook calendar'**
+  String get connectOutlookCalendar;
+
+  /// No description provided for @connectOutlookMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Outlook mail'**
+  String get connectOutlookMail;
+
+  /// No description provided for @connectCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get connectCalendar;
+
+  /// No description provided for @connectMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail'**
+  String get connectMail;
+
+  /// No description provided for @connectMailSigningIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in…'**
+  String get connectMailSigningIn;
+
+  /// No description provided for @connectMailLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not signed in right now. Open Mail to sign in.'**
+  String get connectMailLocked;
+
+  /// No description provided for @connectReadsMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the Assistant read mail'**
+  String get connectReadsMail;
+
+  /// No description provided for @connectReadsMailDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'When you ask about mail, or it checks something for you, the mail it opens is sent to the AI model you picked. Mail stays unread.'**
+  String get connectReadsMailDetail;
+
+  /// No description provided for @connectDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get connectDisconnect;
+
+  /// No description provided for @connectAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get connectAction;
+
+  /// No description provided for @connectWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get connectWorking;
+
+  /// No description provided for @connectGoogleSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Open Google Calendar’s settings on a computer.\n2. Pick your calendar on the left, under “Settings for my calendars”.\n3. Under “Integrate calendar”, copy the “Secret address in iCal format”.\n\nluma can only read the calendar with it. Anyone who has this link can read it too, so don’t share it.'**
+  String get connectGoogleSteps;
+
+  /// No description provided for @connectGoogleOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Google Calendar settings'**
+  String get connectGoogleOpen;
+
+  /// No description provided for @connectGoogleField.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret iCal address'**
+  String get connectGoogleField;
+
+  /// No description provided for @connectOutlookExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter this code on Microsoft’s own page and approve reading your calendars. luma never sees your password and gets no access to change anything.'**
+  String get connectOutlookExplain;
+
+  /// No description provided for @connectOutlookExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft wants you to sign in again. Disconnect this calendar and add it once more.'**
+  String get connectOutlookExpired;
+
+  /// No description provided for @connectCalendarBadLink.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn’t a calendar link. It should start with https:// or webcal://.'**
+  String get connectCalendarBadLink;
+
+  /// No description provided for @connectCalendarRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The calendar can’t be opened. Copy the link again; it may have been reset.'**
+  String get connectCalendarRefused;
+
+  /// No description provided for @connectCalendarUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The calendar couldn’t be reached. luma keeps trying.'**
+  String get connectCalendarUnreachable;
+
+  /// No description provided for @connectCalendarTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'That calendar is too big to read.'**
+  String get connectCalendarTooBig;
+
+  /// No description provided for @connectCalendarNotCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no calendar behind that link. Use the secret address in iCal format, not the public page.'**
+  String get connectCalendarNotCalendar;
+
+  /// No description provided for @connectKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Google Keep notes'**
+  String get connectKeep;
+
+  /// No description provided for @connectKeepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Keep notes'**
+  String get connectKeepTitle;
+
+  /// No description provided for @connectKeepSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Google doesn’t let apps read Keep on a personal account, so luma imports a copy instead.\n\n1. Export only Keep with Google Takeout and download the .zip.\n2. Pick that file here.\n\nThe notes become ordinary luma notes. Later changes in Keep don’t follow; import again to add new notes.'**
+  String get connectKeepSteps;
+
+  /// No description provided for @connectKeepOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Google Takeout'**
+  String get connectKeepOpen;
+
+  /// No description provided for @connectKeepPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the file'**
+  String get connectKeepPick;
+
+  /// No description provided for @connectKeepDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Those notes were already in luma.} =1{1 note added to Notes.} other{{count} notes added to Notes.}}'**
+  String connectKeepDone(int count);
+
+  /// No description provided for @connectKeepNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no Keep notes in that file.'**
+  String get connectKeepNothing;
+
+  /// No description provided for @connectKeepUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'That file couldn’t be read. Pick the .zip from Google Takeout.'**
+  String get connectKeepUnreadable;
+
+  /// No description provided for @connectSources.
+  ///
+  /// In en, this message translates to:
+  /// **'What the Assistant may look in'**
+  String get connectSources;
+
+  /// No description provided for @connectSourcesDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'It reads these when a question needs them. Your calendar and finances are included too. Passwords, secure chats, the card wallet and the emergency card are never readable.'**
+  String get connectSourcesDetail;
+
+  /// No description provided for @connectSourceNotebooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebooks'**
+  String get connectSourceNotebooks;
+
+  /// No description provided for @connectSourceDinners.
+  ///
+  /// In en, this message translates to:
+  /// **'Dinner plans'**
+  String get connectSourceDinners;
+
+  /// No description provided for @assistantActivitySearchLuma.
+  ///
+  /// In en, this message translates to:
+  /// **'Look through luma'**
+  String get assistantActivitySearchLuma;
+
+  /// No description provided for @assistantActivitySearchMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Read mail'**
+  String get assistantActivitySearchMail;
+
+  /// No description provided for @assistantToolSearchedLuma.
+  ///
+  /// In en, this message translates to:
+  /// **'looked through luma'**
+  String get assistantToolSearchedLuma;
+
+  /// No description provided for @assistantToolSearchedMail.
+  ///
+  /// In en, this message translates to:
+  /// **'read mail'**
+  String get assistantToolSearchedMail;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

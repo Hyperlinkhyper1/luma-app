@@ -49485,4 +49485,390 @@ class LEn extends L {
   String mcSkinServiceError(String code) {
     return 'Minecraft’s skin service answered with error $code.';
   }
+
+  @override
+  String get agentTitle => 'Always-on agent';
+
+  @override
+  String get agentOff => 'Off';
+
+  @override
+  String get agentOn => 'Always on';
+
+  @override
+  String get agentTurnOn => 'Turn on the always-on agent';
+
+  @override
+  String get agentAlwaysOn => 'Always on';
+
+  @override
+  String get agentAlwaysOnDetail =>
+      'luma keeps working while its window is closed, and speaks up when something matters. It stops when you quit luma or the computer sleeps.';
+
+  @override
+  String get agentWhileOpenDetail =>
+      'luma keeps an eye on things while the app is open, and speaks up when something matters.';
+
+  @override
+  String get agentStartWithWindows => 'Start with Windows';
+
+  @override
+  String get agentStartWithWindowsDetail =>
+      'luma waits in the tray after you sign in.';
+
+  @override
+  String get agentScreenHeading => 'On your screen';
+
+  @override
+  String get agentIsland => 'Island at the top of the screen';
+
+  @override
+  String get agentIslandDetail =>
+      'Ask something or use the quick buttons from any app. Drag it sideways to move it. It hides while a game or film fills the screen.';
+
+  @override
+  String get agentWatch => 'Watch my screen';
+
+  @override
+  String get agentWatchDetail =>
+      'luma looks now and then, and only says something when it can help. While it watches, the island shows a green eye. Switching the island off stops it.';
+
+  @override
+  String get agentWatchConfirmTitle => 'Let luma watch your screen?';
+
+  @override
+  String agentWatchConfirmBody(String provider) {
+    return 'Every few minutes, if something changed, luma takes a picture of the window you are using and sends it to $provider. It can contain anything you have open in it, including messages.\n\nluma doesn’t save the pictures on this computer. It skips windows with a word from your “never look at” list, but that list can miss something, so pause watching before you open anything private.\n\nEvery look counts toward your AI limit.';
+  }
+
+  @override
+  String get agentWatchConfirmAction => 'Start watching';
+
+  @override
+  String get agentLookEvery => 'Look at most every';
+
+  @override
+  String agentMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get agentSees => 'What it sees';
+
+  @override
+  String get agentSeesWindow => 'The window I’m using';
+
+  @override
+  String get agentSeesScreen => 'The whole screen';
+
+  @override
+  String get agentHiddenWords => 'Never look at';
+
+  @override
+  String get agentHiddenWordsDetail =>
+      'Windows with one of these words in their title or app name. Separate them with commas.';
+
+  @override
+  String get agentScreenNeedsPlan =>
+      'Looking at the screen needs Orbit or Nova.';
+
+  @override
+  String get agentScreenUnsupported =>
+      'luma can’t see the screen on this device.';
+
+  @override
+  String get agentModelCannotSee =>
+      'The selected AI model can’t see pictures. Pick another one under Chat.';
+
+  @override
+  String get agentNeedsHostedModel =>
+      'Background checks don’t run on the on-device model. Pick another one under Chat.';
+
+  @override
+  String get agentNothingOnScreen => 'There was no window luma could look at.';
+
+  @override
+  String agentHiddenWindow(String app) {
+    return 'luma doesn’t look at $app: it is on your “never look at” list or protected by Windows.';
+  }
+
+  @override
+  String get agentWatching => 'Watching your screen';
+
+  @override
+  String agentWatchingApp(String app) {
+    return 'Watching $app';
+  }
+
+  @override
+  String get agentSnoozed => 'Watching is paused';
+
+  @override
+  String get agentLookingAway => 'Looking away from this window';
+
+  @override
+  String get agentDailyLimitReached => 'Done for today: daily limit reached';
+
+  @override
+  String get agentTasksHeading => 'Keep an eye on';
+
+  @override
+  String get agentTasksDetail =>
+      'luma checks these by itself and tells you when there is news. It can search the web and read your notes, calendar, finances and CS2 prices, but it can’t change anything.';
+
+  @override
+  String get agentTaskHint => 'Say when my spending goes over €400 this month';
+
+  @override
+  String agentLastChecked(String time) {
+    return 'checked $time';
+  }
+
+  @override
+  String agentEveryMinutes(int minutes) {
+    return 'Every $minutes min';
+  }
+
+  @override
+  String get agentEveryHour => 'Every hour';
+
+  @override
+  String agentEveryHours(int hours) {
+    return 'Every $hours hours';
+  }
+
+  @override
+  String get agentEveryDay => 'Every day';
+
+  @override
+  String get agentCalendarAlerts => 'Calendar alerts';
+
+  @override
+  String get agentCalendarAlertsDetail =>
+      'A heads-up ten minutes before something starts. This stays on your device.';
+
+  @override
+  String agentEventSoon(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Starts in $minutes minutes.',
+      one: 'Starts in a minute.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get agentLimitHeading => 'Daily limit';
+
+  @override
+  String get agentLimitDetail =>
+      'Background checks count toward your AI limit, so luma stops for the day after this many. Questions you ask yourself are not counted here.';
+
+  @override
+  String agentChecksToday(int used, int limit) {
+    return '$used of $limit used today';
+  }
+
+  @override
+  String get agentUpdatesHeading => 'What luma told you';
+
+  @override
+  String get islandOpen => 'Open luma’s island';
+
+  @override
+  String get islandCollapse => 'Fold up';
+
+  @override
+  String get islandAskHint => 'Ask luma';
+
+  @override
+  String get islandTalk => 'Talk';
+
+  @override
+  String get islandDone => 'Done';
+
+  @override
+  String get islandQuiet => 'Quiet';
+
+  @override
+  String get islandLook => 'Look';
+
+  @override
+  String get islandWatch => 'Watch';
+
+  @override
+  String get islandWatching => 'Watching';
+
+  @override
+  String get islandWatchPaused => 'Watching is paused';
+
+  @override
+  String get islandSnooze => 'Pause 1 h';
+
+  @override
+  String get islandChat => 'Assistant';
+
+  @override
+  String get islandAskScreen => 'What am I looking at?';
+
+  @override
+  String get islandAskExplain => 'Explain this';
+
+  @override
+  String get islandAskSummarise => 'Summarise this';
+
+  @override
+  String get islandAskNext => 'What should I do next?';
+
+  @override
+  String get islandAskAboutScreen => 'Ask about your screen';
+
+  @override
+  String get islandScreenGoes => 'Your question takes the screen along';
+
+  @override
+  String get islandScreenStays => 'Your question goes without the screen';
+
+  @override
+  String get connectHeading => 'Connected accounts';
+
+  @override
+  String get connectDetail =>
+      'The Assistant reads these straight from the provider. It can’t send, change or delete anything there. They stay on this device and don’t sync.';
+
+  @override
+  String get connectGoogleCalendar => 'Google Calendar';
+
+  @override
+  String get connectOutlookCalendar => 'Outlook calendar';
+
+  @override
+  String get connectOutlookMail => 'Outlook mail';
+
+  @override
+  String get connectCalendar => 'Calendar';
+
+  @override
+  String get connectMail => 'Mail';
+
+  @override
+  String get connectMailSigningIn => 'Signing in…';
+
+  @override
+  String get connectMailLocked =>
+      'Not signed in right now. Open Mail to sign in.';
+
+  @override
+  String get connectReadsMail => 'Let the Assistant read mail';
+
+  @override
+  String get connectReadsMailDetail =>
+      'When you ask about mail, or it checks something for you, the mail it opens is sent to the AI model you picked. Mail stays unread.';
+
+  @override
+  String get connectDisconnect => 'Disconnect';
+
+  @override
+  String get connectAction => 'Connect';
+
+  @override
+  String get connectWorking => 'Connecting…';
+
+  @override
+  String get connectGoogleSteps =>
+      '1. Open Google Calendar’s settings on a computer.\n2. Pick your calendar on the left, under “Settings for my calendars”.\n3. Under “Integrate calendar”, copy the “Secret address in iCal format”.\n\nluma can only read the calendar with it. Anyone who has this link can read it too, so don’t share it.';
+
+  @override
+  String get connectGoogleOpen => 'Open Google Calendar settings';
+
+  @override
+  String get connectGoogleField => 'Secret iCal address';
+
+  @override
+  String get connectOutlookExplain =>
+      'Enter this code on Microsoft’s own page and approve reading your calendars. luma never sees your password and gets no access to change anything.';
+
+  @override
+  String get connectOutlookExpired =>
+      'Microsoft wants you to sign in again. Disconnect this calendar and add it once more.';
+
+  @override
+  String get connectCalendarBadLink =>
+      'That isn’t a calendar link. It should start with https:// or webcal://.';
+
+  @override
+  String get connectCalendarRefused =>
+      'The calendar can’t be opened. Copy the link again; it may have been reset.';
+
+  @override
+  String get connectCalendarUnreachable =>
+      'The calendar couldn’t be reached. luma keeps trying.';
+
+  @override
+  String get connectCalendarTooBig => 'That calendar is too big to read.';
+
+  @override
+  String get connectCalendarNotCalendar =>
+      'There is no calendar behind that link. Use the secret address in iCal format, not the public page.';
+
+  @override
+  String get connectKeep => 'Import Google Keep notes';
+
+  @override
+  String get connectKeepTitle => 'Google Keep notes';
+
+  @override
+  String get connectKeepSteps =>
+      'Google doesn’t let apps read Keep on a personal account, so luma imports a copy instead.\n\n1. Export only Keep with Google Takeout and download the .zip.\n2. Pick that file here.\n\nThe notes become ordinary luma notes. Later changes in Keep don’t follow; import again to add new notes.';
+
+  @override
+  String get connectKeepOpen => 'Open Google Takeout';
+
+  @override
+  String get connectKeepPick => 'Pick the file';
+
+  @override
+  String connectKeepDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes added to Notes.',
+      one: '1 note added to Notes.',
+      zero: 'Those notes were already in luma.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get connectKeepNothing => 'There are no Keep notes in that file.';
+
+  @override
+  String get connectKeepUnreadable =>
+      'That file couldn’t be read. Pick the .zip from Google Takeout.';
+
+  @override
+  String get connectSources => 'What the Assistant may look in';
+
+  @override
+  String get connectSourcesDetail =>
+      'It reads these when a question needs them. Your calendar and finances are included too. Passwords, secure chats, the card wallet and the emergency card are never readable.';
+
+  @override
+  String get connectSourceNotebooks => 'Notebooks';
+
+  @override
+  String get connectSourceDinners => 'Dinner plans';
+
+  @override
+  String get assistantActivitySearchLuma => 'Look through luma';
+
+  @override
+  String get assistantActivitySearchMail => 'Read mail';
+
+  @override
+  String get assistantToolSearchedLuma => 'looked through luma';
+
+  @override
+  String get assistantToolSearchedMail => 'read mail';
 }

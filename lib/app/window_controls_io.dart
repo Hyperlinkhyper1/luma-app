@@ -55,8 +55,9 @@ class _MaximizeListener extends WindowListener {
 }
 
 /// Hides the native title bar (keeping resize/snap) and shows the window once
-/// Flutter is ready to paint, avoiding a white flash.
-Future<void> initWindowChrome() async {
+/// Flutter is ready to paint, avoiding a white flash. With [hidden] it stays
+/// in the tray, for when Windows starts luma at sign-in.
+Future<void> initWindowChrome({bool hidden = false}) async {
   if (!hasCustomTitleBar) return;
   await windowManager.ensureInitialized();
   windowManager.addListener(_MaximizeListener());
@@ -72,6 +73,7 @@ Future<void> initWindowChrome() async {
     titleBarStyle: TitleBarStyle.hidden,
   );
   await windowManager.waitUntilReadyToShow(options, () async {
+    if (hidden) return;
     await windowManager.show();
     await windowManager.focus();
   });

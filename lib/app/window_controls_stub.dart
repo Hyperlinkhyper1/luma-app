@@ -13,7 +13,7 @@ Stream<bool> get windowFocusEvents => const Stream<bool>.empty();
 
 Stream<void> get windowCloseEvents => const Stream<void>.empty();
 
-Future<void> initWindowChrome() async {}
+Future<void> initWindowChrome({bool hidden = false}) async {}
 
 Future<void> windowStartDrag() async {}
 

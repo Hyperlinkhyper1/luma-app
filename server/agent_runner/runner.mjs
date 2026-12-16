@@ -37,7 +37,8 @@ const WORK = process.env.AGENT_WORK_DIR ?? '/work';
 const ALLOW_LAN = process.env.LUMA_AGENT_ALLOW_LAN === '1';
 const MAX_PAGE = 12 * 1024 * 1024;
 const MAX_STDOUT = 8 * 1024 * 1024;
-const MODELS_EVERY_MS = 30 * 60 * 1000;
+export const MODELS_EVERY_MS = 12 * 60 * 60 * 1000;
+export const MODELS_RETRY_MS = 60 * 60 * 1000;
 const FREEBUFF_HELPER = fileURLToPath(new URL('./freebuff.mjs', import.meta.url));
 const LOGIN_HELPER = fileURLToPath(new URL('./login.mjs', import.meta.url));
 
@@ -181,6 +182,56 @@ async function prepareHarness(h) {
   }
 }
 
+/** Refreshes a CLI's model catalog on a 12-hour schedule (with `--refresh`
+ * when supported so local caches pick up newly added free models), falling
+ * back to the cached list on a cold-start failure and retrying in an hour. */
+export async function refreshHarnessModels(h, prev, { signedIn, force = false, now = Date.now(), run }) {
+  let models = prev.models ?? [];
+  let modelsAt = prev.modelsAt ?? 0;
+  let modelsNextAt = prev.modelsNextAt ?? 0;
+  const authChanged = signedIn !== prev.signedIn;
+  const due = force || now >= modelsNextAt || authChanged;
+  if (!h.models || !due) {
+    return { models, modelsAt, modelsNextAt, refreshed: false, added: [], removed: [] };
+  }
+  const primary = h.refreshModels ?? h.models;
+  const r = await run(primary);
+  if (r.code === 0) {
+    const next = parseModelList(r.stdout.toString('utf8'));
+    if (next.length > 0 || models.length === 0 || authChanged) {
+      const before = new Set(models);
+      const after = new Set(next);
+      const added = modelsAt > 0 ? next.filter((m) => !before.has(m)) : [];
+      const removed = modelsAt > 0 ? models.filter((m) => !after.has(m)) : [];
+      return {
+        models: next,
+        modelsAt: now,
+        modelsNextAt: now + MODELS_EVERY_MS,
+        refreshed: true,
+        added,
+        removed,
+      };
+    }
+    return { models, modelsAt, modelsNextAt: now + MODELS_RETRY_MS, refreshed: false, added: [], removed: [] };
+  }
+  if (models.length === 0 && h.refreshModels && h.models) {
+    const fallback = await run(h.models);
+    if (fallback.code === 0) {
+      const cached = parseModelList(fallback.stdout.toString('utf8'));
+      if (cached.length > 0) models = cached;
+    }
+  }
+  return {
+    models,
+    modelsAt,
+    modelsNextAt: now + MODELS_RETRY_MS,
+    refreshed: false,
+    failedCode: r.code,
+    added: [],
+    removed: [],
+  };
+}
+
 async function refreshHarness(h, { models = false } = {}) {
   const prev = status.harnesses.get(h.id) ?? {};
   const which = await runRoot('sh', ['-c', `command -v ${h.bin}`]);
@@ -199,12 +250,26 @@ async function refreshHarness(h, { models = false } = {}) {
   let signedIn = creds.code === 0;
   let list = prev.models ?? [];
   let modelsAt = prev.modelsAt ?? 0;
+  let modelsNextAt = prev.modelsNextAt ?? 0;
   let freebuff = prev.freebuff ?? null;
-  const due = models || Date.now() - modelsAt > MODELS_EVERY_MS || signedIn !== prev.signedIn;
-  if (installed && h.models && due && !running.has(h.id)) {
-    const r = await runAs(h, h.bin, h.models, { timeoutMs: 90000 });
-    if (r.code === 0) list = parseModelList(r.stdout.toString('utf8'));
-    modelsAt = Date.now();
+  if (installed && h.models && !running.has(h.id)) {
+    const res = await refreshHarnessModels(h, prev, {
+      signedIn,
+      force: models,
+      run: (args) => runAs(h, h.bin, args, { timeoutMs: 90000 }),
+    });
+    list = res.models;
+    modelsAt = res.modelsAt;
+    modelsNextAt = res.modelsNextAt;
+    if (res.failedCode != null) {
+      log(`could not refresh ${h.id} models (exit ${res.failedCode}), retrying in 1h`);
+    } else if (res.added.length || res.removed.length) {
+      log(
+        `${h.id} models updated (${list.length})`
+        + (res.added.length ? `, new: ${res.added.join(', ')}` : '')
+        + (res.removed.length ? `, gone: ${res.removed.join(', ')}` : ''),
+      );
+    }
   }
   if (installed && h.modelCache) {
     const r = await runAs(h, 'cat', [`${homeOf(h)}/${h.modelCache}`], { timeoutMs: 10000 });
@@ -216,13 +281,16 @@ async function refreshHarness(h, { models = false } = {}) {
       if (account.code === 0) {
         const { signedIn: authenticated, ...catalog } = JSON.parse(account.stdout.toString('utf8'));
         signedIn = authenticated;
-        if (catalog.models) freebuff = catalog;
+        if (catalog.models) {
+          freebuff = catalog;
+          modelsAt = Date.now();
+        }
       }
     }
     if (!signedIn) freebuff = null;
     list = Object.keys(freebuff?.models ?? {});
   }
-  status.harnesses.set(h.id, { installed, version, signedIn, models: list, modelsAt, freebuff });
+  status.harnesses.set(h.id, { installed, version, signedIn, models: list, modelsAt, modelsNextAt, freebuff });
 }
 
 async function writeControl(name, data) {
@@ -262,6 +330,7 @@ function publishHeartbeat() {
         defaultModel: h.defaultModel,
         efforts: Object.entries(h.efforts ?? {}).map(([value, label]) => ({ value, label })),
         models: s.models ?? [],
+        modelsUpdatedAtMs: s.modelsAt || 0,
         listsModels: !!h.models || !!h.modelCache || h.id === 'freebuff',
         ...(s.freebuff ? { freebuff: s.freebuff } : {}),
         free: h.free,

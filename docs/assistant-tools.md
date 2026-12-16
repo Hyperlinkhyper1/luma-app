@@ -28,14 +28,27 @@ tool is added or removed.
 | Tool | What it does |
 | --- | --- |
 | `create_note` | Creates a note from a title and a body. |
-| `search_notes` | Searches notes by title and content. |
+| `search_notes` | Searches notes by title and content. Only offered to the on-device model; the others get `search_luma`. |
+
+### Everything else in luma, and mail
+
+Defined in [`connected_ai_tools.dart`](../lib/features/chat/agent/connections/connected_ai_tools.dart).
+They only read, so the always-on agent may use them by itself too.
+
+| Tool | What it does |
+| --- | --- |
+| `search_luma` | Searches notes, notebooks, tasks, school, boards, mind maps, texts, recipes, dinners, groceries, datasets, plants and the mood journal, minus what the user switched off. |
+| `list_luma` | Lists the newest items of one of those. |
+| `read_luma` | Reads one item, in parts when it is long. |
+| `search_mail` | Searches the connected mail accounts, or lists the latest mail. Offered once the user lets the Assistant read mail. |
+| `read_mail` | Reads one mail without marking it read. |
 
 ### Calendar
 
 | Tool | What it does |
 | --- | --- |
 | `create_calendar_event` | Adds an event: title, start, optional end, description, location, all-day, reminder minutes. |
-| `list_upcoming_events` | Reads the events in the next N days. |
+| `list_upcoming_events` | Reads the events in the next N days, repeats worked out, from luma's calendar and connected Google and Outlook calendars. |
 | `plan_dinner` | Saves a meal (ingredients, instructions, servings, minutes) to the calendar's dinner planner. |
 
 ### CS2

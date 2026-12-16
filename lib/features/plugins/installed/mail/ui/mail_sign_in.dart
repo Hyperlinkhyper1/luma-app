@@ -21,10 +21,19 @@ enum _ProviderChoice { gmail, outlook, other }
 /// Adds an account. Nothing is saved until the provider has accepted the
 /// login, so a typo never leaves a half-made account behind.
 class MailSignInView extends StatefulWidget {
-  const MailSignInView({super.key, required this.onAdded, this.onCancel});
+  const MailSignInView({
+    super.key,
+    required this.onAdded,
+    this.onCancel,
+    this.provider,
+  });
 
   final ValueChanged<MailAccount> onAdded;
   final VoidCallback? onCancel;
+
+  /// Picked from the start: Gmail, Outlook or, when null, whatever the
+  /// address suggests.
+  final MailProviderPreset? provider;
 
   @override
   State<MailSignInView> createState() => _MailSignInViewState();
@@ -76,6 +85,12 @@ class _MailSignInViewState extends State<MailSignInView> {
   @override
   void initState() {
     super.initState();
+    if (identical(widget.provider, MailProviderPreset.gmail)) {
+      _choice = _ProviderChoice.gmail;
+    } else if (identical(widget.provider, MailProviderPreset.outlook)) {
+      _choice = _ProviderChoice.outlook;
+    }
+    _applyServers();
     _email.addListener(_fillFromEmail);
   }
 

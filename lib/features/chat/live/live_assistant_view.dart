@@ -18,7 +18,7 @@ import '../widgets/chat_markdown.dart';
 import 'live_agenda.dart';
 import 'live_moon.dart';
 import 'reply_speaker.dart';
-import 'silence_detector.dart';
+import 'live_talk.dart';
 
 /// The Assistant side of the Chat / Assistant / Code switch: luma as someone
 /// to talk to. Tap the moon, say something, and the answer is shown and read
@@ -43,6 +43,8 @@ class LiveAssistantView extends StatefulWidget {
     required this.onNew,
     required this.onOpenChat,
     required this.onOpenQrPlugin,
+    this.readAloud = true,
+    this.header,
     this.clock = DateTime.now,
   });
 
@@ -72,13 +74,17 @@ class LiveAssistantView extends StatefulWidget {
   final VoidCallback onNew;
   final VoidCallback onOpenChat;
   final VoidCallback onOpenQrPlugin;
+
+  /// False while the island is reading the current reply aloud itself.
+  final bool readAloud;
+
+  /// Sits above the moon: what the always-on agent is up to.
+  final Widget? header;
   final DateTime Function() clock;
 
   @override
   State<LiveAssistantView> createState() => _LiveAssistantViewState();
 }
-
-enum _Mic { off, starting, recording, transcribing }
 
 class _LiveAssistantViewState extends State<LiveAssistantView> {
   final _text = TextEditingController();
@@ -87,14 +93,7 @@ class _LiveAssistantViewState extends State<LiveAssistantView> {
   /// Takes the keyboard while the moon is in use, so Escape reaches this
   /// view after a tap moved the focus out of the text field.
   final _viewFocus = FocusNode(skipTraversal: true);
-  final _level = ValueNotifier<double>(0);
-  _Mic _mic = _Mic.off;
-  VoiceRecorder? _recorder;
-  Timer? _maxTimer;
-  StreamSubscription<double>? _levelSub;
-
-  /// Why the last attempt to talk came to nothing, shown until the next.
-  String? _problem;
+  late final _talk = LiveTalk(onText: _onHeard, clock: widget.clock);
 
   StreamSubscription<List<ChatMessageRecord>>? _messagesSub;
   List<ChatMessageRecord> _messages = const [];
@@ -113,6 +112,7 @@ class _LiveAssistantViewState extends State<LiveAssistantView> {
     _listenToMessages();
     _listenToEvents();
     widget.speaker.speaking.addListener(_rebuild);
+    _talk.addListener(_rebuild);
     _minute = Timer.periodic(const Duration(minutes: 1), (_) => _readClock());
   }
 
@@ -124,7 +124,7 @@ class _LiveAssistantViewState extends State<LiveAssistantView> {
       _listenToMessages();
     }
     if (old.events != widget.events) _listenToEvents();
-    if (old.voice != null && widget.voice == null) _cancelVoice();
+    if (old.voice != null && widget.voice == null) _talk.cancel();
     if (widget.thinking) {
       _awaitingReply = true;
     } else if (old.thinking) {
@@ -166,7 +166,9 @@ class _LiveAssistantViewState extends State<LiveAssistantView> {
     if (last.role == 'user') return;
     _awaitingReply = false;
     if (last.role != 'assistant' || !widget.speakReplies) return;
-    if (_mic != _Mic.off || !TickerMode.valuesOf(context).enabled) return;
+    if (!widget.readAloud) return;
+    if (_talk.mic != LiveMic.off || !TickerMode.valuesOf(context).enabled)
+      return;
     final text = spokenText(last.content);
     // Speaking rebuilds this view, which may be in the middle of a build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -174,9 +176,9 @@ class _LiveAssistantViewState extends State<LiveAssistantView> {
     });
   }
 
-  LiveMood get _mood => switch (_mic) {
-    _Mic.recording => LiveMood.listening,
-    _Mic.transcribing => LiveMood.thinking,
+  LiveMood get _mood => switch (_talk.mic) {
+    LiveMic.recording => LiveMood.listening,
+    LiveMic.transcribing => LiveMood.thinking,
     _ when widget.thinking => LiveMood.thinking,
     _ when widget.speaker.speaking.value => LiveMood.speaking,
     _ => LiveMood.idle,
@@ -186,9 +188,9 @@ class _LiveAssistantViewState extends State<LiveAssistantView> {
     _viewFocus.requestFocus();
     if (widget.speaker.speaking.value) {
       widget.speaker.stop();
-    } else if (_mic == _Mic.recording) {
-      unawaited(_finishVoice());
-    } else if (_mic == _Mic.off && !widget.busy) {
+    } else if (_talk.mic == LiveMic.recording) {
+      unawaited(_talk.finish());
+    } else if (_talk.mic == LiveMic.off && !widget.busy) {
       unawaited(_startVoice());
     }
   }
@@ -199,107 +201,24 @@ class _LiveAssistantViewState extends State<LiveAssistantView> {
       _focus.requestFocus();
       return;
     }
-    final t = L.of(context);
-    setState(() {
-      _mic = _Mic.starting;
-      _problem = null;
-    });
-    final bool allowed;
-    try {
-      allowed = await voice.recorder.start();
-    } catch (_) {
-      _endVoice(t.assistantVoiceRecordFailed);
-      return;
-    }
-    if (!mounted || _mic != _Mic.starting) {
-      unawaited(voice.recorder.cancel());
-      return;
-    }
-    if (!allowed) {
-      _endVoice(t.assistantVoiceNoPermission);
-      return;
-    }
-    _recorder = voice.recorder;
-    final silence = SilenceDetector();
-    final started = widget.clock();
-    setState(() => _mic = _Mic.recording);
-    _maxTimer = Timer(VoiceInput.maxDuration, () => unawaited(_finishVoice()));
-    _levelSub = voice.recorder.level.listen((level) {
-      if (_mic != _Mic.recording) return;
-      _level.value = level;
-      switch (silence.add(level, widget.clock().difference(started))) {
-        case SilenceVerdict.keepListening:
-          break;
-        case SilenceVerdict.finished:
-          unawaited(_finishVoice());
-        case SilenceVerdict.nothingSaid:
-          _cancelVoice();
-          _endVoice(t.assistantVoiceNothingHeard);
-      }
-    }, onError: (_) {});
+    await _talk.start(voice);
   }
 
-  void _stopMeters() {
-    _maxTimer?.cancel();
-    unawaited(_levelSub?.cancel());
-    _levelSub = null;
-    _recorder = null;
-    _level.value = 0;
-  }
-
-  void _endVoice([String? problem]) {
+  void _onHeard(String text) {
     if (!mounted) return;
-    setState(() {
-      _mic = _Mic.off;
-      _problem = problem;
-    });
-  }
-
-  /// Drops the recording. One that is still starting is dropped by
-  /// [_startVoice] once it has started.
-  void _cancelVoice() {
-    if (_mic == _Mic.transcribing) return;
-    final recorder = _recorder;
-    if (recorder != null) {
-      _stopMeters();
-      unawaited(recorder.cancel());
-    }
-    _mic = _Mic.off;
-  }
-
-  Future<void> _finishVoice() async {
-    final voice = widget.voice;
-    if (voice == null || _mic != _Mic.recording) return;
-    final t = L.of(context);
-    _stopMeters();
-    setState(() => _mic = _Mic.transcribing);
-    try {
-      final clip = await voice.recorder.stop();
-      final text = clip == null ? '' : await voice.transcribe(clip);
-      if (!mounted) return;
-      if (text.isEmpty) {
-        _endVoice(t.assistantVoiceNothingHeard);
-        return;
-      }
-      _endVoice();
-      // Another chat may have started answering meanwhile; keep the words.
-      if (widget.busy) {
-        _text.text = text;
-      } else {
-        _send(text);
-      }
-    } on VoiceInputException catch (e) {
-      _endVoice(e.message);
-    } catch (_) {
-      _endVoice(t.assistantVoiceRecordFailed);
+    // Another chat may have started answering meanwhile; keep the words.
+    if (widget.busy) {
+      _text.text = text;
+    } else {
+      _send(text);
     }
   }
 
-  bool get _canSend => !widget.busy && _mic == _Mic.off;
+  bool get _canSend => !widget.busy && _talk.mic == LiveMic.off;
 
   void _send(String text) {
     widget.speaker.stop();
-    setState(() => _problem = null);
+    _talk.clearProblem();
     widget.onSend(text);
   }
 
@@ -312,13 +231,13 @@ class _LiveAssistantViewState extends State<LiveAssistantView> {
 
   void _escape() {
     widget.speaker.stop();
-    setState(_cancelVoice);
+    _talk.cancel();
   }
 
   void _startOver() {
     widget.speaker.stop();
     _awaitingReply = false;
-    setState(() => _problem = null);
+    _talk.clearProblem();
     widget.onNew();
   }
 
@@ -326,14 +245,14 @@ class _LiveAssistantViewState extends State<LiveAssistantView> {
   void dispose() {
     widget.speaker.speaking.removeListener(_rebuild);
     widget.speaker.stop();
-    _cancelVoice();
+    _talk.removeListener(_rebuild);
+    _talk.dispose();
     _minute?.cancel();
     _messagesSub?.cancel();
     _eventsSub?.cancel();
     _text.dispose();
     _focus.dispose();
     _viewFocus.dispose();
-    _level.dispose();
     super.dispose();
   }
 
@@ -363,6 +282,7 @@ class _LiveAssistantViewState extends State<LiveAssistantView> {
               ),
               child: Column(
                 children: [
+                  ?widget.header,
                   Expanded(
                     child: started
                         ? _conversation(context, moon)
@@ -413,7 +333,7 @@ class _LiveAssistantViewState extends State<LiveAssistantView> {
                 size: size,
                 mood: mood,
                 agenda: _agenda,
-                level: _level,
+                level: _talk.level,
               ),
             ),
           ),
@@ -563,10 +483,10 @@ class _LiveAssistantViewState extends State<LiveAssistantView> {
   /// there is nothing to say.
   Widget? _micStatus(BuildContext context) {
     final t = L.of(context);
-    return switch (_mic) {
-      _Mic.recording => _Status(t.liveListening),
-      _Mic.transcribing => _Status(t.assistantVoiceTranscribing),
-      _ => switch (_problem) {
+    return switch (_talk.mic) {
+      LiveMic.recording => _Status(t.liveListening),
+      LiveMic.transcribing => _Status(t.assistantVoiceTranscribing),
+      _ => switch (_talk.problem) {
         final problem? => _Status(problem, color: context.luma.danger),
         null => null,
       },
@@ -663,7 +583,9 @@ class _LiveAssistantViewState extends State<LiveAssistantView> {
             _DockButton(
               icon: Icons.add_rounded,
               tooltip: t.liveStartOver,
-              onTap: widget.thinking || _mic != _Mic.off ? null : _startOver,
+              onTap: widget.thinking || _talk.mic != LiveMic.off
+                  ? null
+                  : _startOver,
             ),
           ],
         ],

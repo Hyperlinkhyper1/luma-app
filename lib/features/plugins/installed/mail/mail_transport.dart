@@ -128,6 +128,16 @@ abstract class MailTransport {
     int count = 50,
   });
 
+  /// The newest [count] headers in [path] that match everything given: words
+  /// anywhere in the mail, still unread, and no older than [since].
+  Future<List<RemoteHeader>> search(
+    String path, {
+    String? text,
+    bool unreadOnly = false,
+    DateTime? since,
+    int count = 20,
+  });
+
   Future<RemoteBody> fetchBody(String path, int uid);
 
   Future<Uint8List> fetchAttachment(String path, int uid, String fetchId);

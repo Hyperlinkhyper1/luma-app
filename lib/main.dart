@@ -19,6 +19,9 @@ import 'app/update/update_gate.dart';
 import 'app/update/update_service.dart';
 import 'app/window_controls.dart';
 import 'l10n/current_l.dart';
+import 'features/chat/agent/island/island_protocol.dart';
+import 'features/chat/agent/island/island_window.dart';
+import 'features/chat/agent/start_with_windows.dart';
 import 'features/chat/data/chat_database.dart';
 import 'features/chat/sync/chat_sync.dart';
 import 'features/chat/data/chat_repository.dart';
@@ -193,7 +196,7 @@ import 'sync/sync_scope.dart';
 import 'sync/sync_service.dart';
 import 'theme/luma_theme.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
     final window = await WindowController.fromCurrentEngine();
@@ -202,9 +205,13 @@ Future<void> main() async {
       await runPetWindow(window, arguments);
       return;
     }
+    if (arguments['kind'] == islandWindowKind) {
+      await runIslandWindow(window, arguments);
+      return;
+    }
   }
   registerThirdPartyLicenses();
-  await initWindowChrome();
+  await initWindowChrome(hidden: args.contains(kStartHiddenArgument));
   final settings = await SettingsController.load();
   final passwordCrypto = await PasswordCrypto.load();
   runApp(LumaApp(settings: settings, passwordCrypto: passwordCrypto));

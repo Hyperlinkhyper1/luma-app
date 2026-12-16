@@ -327,6 +327,8 @@ class _ToolGroupState extends State<_ToolGroup> {
 enum _ToolKind {
   web,
   notes,
+  luma,
+  mail,
   read,
   note,
   create,
@@ -340,6 +342,8 @@ enum _ToolKind {
   static _ToolKind of(String name) => switch (name) {
     'web_search' => web,
     'search_notes' => notes,
+    'search_luma' || 'list_luma' || 'read_luma' => luma,
+    'search_mail' || 'read_mail' => mail,
     'read_office_file' || 'review_powerpoint_deck' => read,
     'create_note' => note,
     'create_artifact' || 'create_office_file' => create,
@@ -354,6 +358,8 @@ enum _ToolKind {
   String phrase(L t, int count) => switch (this) {
     web => t.assistantToolSearchedWeb,
     notes => t.assistantToolSearchedNotes,
+    luma => t.assistantToolSearchedLuma,
+    mail => t.assistantToolSearchedMail,
     read => t.assistantToolReadFiles(count),
     note => t.assistantToolWroteNotes(count),
     create => t.assistantToolCreatedFiles(count),
@@ -381,6 +387,14 @@ class _ToolRow extends StatelessWidget {
   ) => switch (tool.name) {
     'web_search' => (t.assistantActivitySearchWeb, Icons.language_rounded),
     'search_notes' => (t.assistantActivitySearchNotes, Icons.search_rounded),
+    'search_luma' || 'list_luma' || 'read_luma' => (
+      t.assistantActivitySearchLuma,
+      Icons.search_rounded,
+    ),
+    'search_mail' || 'read_mail' => (
+      t.assistantActivitySearchMail,
+      Icons.mail_outline_rounded,
+    ),
     'create_note' => (t.assistantActivityWriteNote, Icons.edit_note_rounded),
     'remember' when tool.memoryScope == 'global' => (
       '${t.assistantProjectMemorySaved} · ${tool.memoryTitle}',

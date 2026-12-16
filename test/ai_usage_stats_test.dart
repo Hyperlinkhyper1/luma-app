@@ -237,6 +237,31 @@ void main() {
     });
   });
 
+  test('the free Nemotron 3.5 Super VL shows its list price', () {
+    const free = 'nvidia/nemotron-3.5-super-vl:free';
+    for (final (source, model) in [
+      (AiUsageSource.openRouter, free),
+      (AiUsageSource.luma, 'openrouter/$free'),
+      (AiUsageSource.opencode, 'openrouter/$free'),
+    ]) {
+      expect(isBillableModel(source, model), isTrue, reason: model);
+      final rates = pricingFor(source, model)!;
+      expect(rates.input, 0.06, reason: model);
+      expect(rates.output, 0.35, reason: model);
+      expect(rates.cacheRead, 0.01, reason: model);
+    }
+    final reportedFree = _turn(
+      timestamp: DateTime(2026, 12, 16),
+      source: AiUsageSource.luma,
+      model: 'openrouter/$free',
+      inputTokens: 1000000,
+      outputTokens: 1000000,
+      cacheReadTokens: 1000000,
+      reportedCost: 0,
+    );
+    expect(costForRow(reportedFree), closeTo(0.42, 1e-9));
+  });
+
   group('OpenCode Zen pricing (via dispatcher)', () {
     test("a named free model is billable, not treated as actually free", () {
       expect(

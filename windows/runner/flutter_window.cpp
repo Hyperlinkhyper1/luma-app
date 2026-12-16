@@ -1,9 +1,32 @@
 #include "flutter_window.h"
 
+#include <commctrl.h>
+
+#include <algorithm>
 #include <optional>
+#include <string>
+#include <vector>
 
 #include "desktop_multi_window/desktop_multi_window_plugin.h"
 #include "flutter/generated_plugin_registrant.h"
+
+namespace {
+
+// desktop_multi_window focuses its view on every WM_ACTIVATE, the one that
+// says the window is being left included. That pulls the keyboard straight
+// back from luma's main window, so this window never hears about it.
+LRESULT CALLBACK LetGoOfFocus(HWND hwnd, UINT message, WPARAM wparam,
+                              LPARAM lparam, UINT_PTR id, DWORD_PTR) {
+  if (message == WM_ACTIVATE && LOWORD(wparam) == WA_INACTIVE) {
+    return 0;
+  }
+  if (message == WM_NCDESTROY) {
+    ::RemoveWindowSubclass(hwnd, LetGoOfFocus, id);
+  }
+  return ::DefSubclassProc(hwnd, message, wparam, lparam);
+}
+
+}  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -33,6 +56,9 @@ bool FlutterWindow::OnCreate() {
     auto* view_controller =
         reinterpret_cast<flutter::FlutterViewController*>(controller);
     RegisterPlugins(view_controller->engine());
+    ::SetWindowSubclass(
+        ::GetAncestor(view_controller->view()->GetNativeWindow(), GA_ROOT),
+        LetGoOfFocus, 1, 0);
   });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
   native_webviews_ = std::make_unique<NativeWebviewManager>(
@@ -42,8 +68,15 @@ bool FlutterWindow::OnCreate() {
       flutter_controller_->engine()->messenger(), GetHandle());
   show_window_message_ = ::RegisterWindowMessageW(kShowWindowMessageName);
 
-  flutter_controller_->engine()->SetNextFrameCallback([&]() {
-    this->Show();
+  // Windows starts luma at sign-in with this argument (see
+  // start_with_windows.dart): it then waits in the tray, unseen.
+  const std::vector<std::string>& arguments =
+      project_.dart_entrypoint_arguments();
+  const bool start_hidden =
+      std::find(arguments.begin(), arguments.end(), "--background") !=
+      arguments.end();
+  flutter_controller_->engine()->SetNextFrameCallback([this, start_hidden]() {
+    if (!start_hidden) this->Show();
   });
 
   // Flutter can complete the first frame before the "show window" callback is

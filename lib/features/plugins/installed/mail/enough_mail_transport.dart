@@ -246,6 +246,38 @@ class EnoughMailTransport implements MailTransport, MailSecretRotation {
     return _headers(result.messages);
   });
 
+  @override
+  Future<List<RemoteHeader>> search(
+    String path, {
+    String? text,
+    bool unreadOnly = false,
+    DateTime? since,
+    int count = 20,
+  }) => _guard((client) async {
+    // Select again: the server only reports new mail to a fresh selection.
+    _selected = null;
+    await _select(client, path);
+    final query = SearchQueryBuilder.from(
+      text ?? '',
+      SearchQueryType.allTextHeaders,
+      messageType: unreadOnly ? SearchMessageType.unseen : null,
+      since: since,
+    );
+    if (query.searchTerms.isEmpty) query.add(const SearchTermAll());
+    final search = await client.uidSearchMessagesWithQuery(query);
+    final uids = (search.matchingSequence?.toList() ?? const <int>[]).toList()
+      ..sort();
+    if (uids.isEmpty) return const [];
+    final result = await client.uidFetchMessages(
+      MessageSequence.fromIds(
+        uids.sublist(uids.length > count ? uids.length - count : 0),
+        isUid: true,
+      ),
+      _headerFetch,
+    );
+    return _headers(result.messages);
+  });
+
   List<RemoteHeader> _headers(List<MimeMessage> messages) {
     final out = <RemoteHeader>[];
     for (final m in messages) {

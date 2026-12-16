@@ -571,6 +571,72 @@ class MailRepository extends ChangeNotifier {
         return headers.isNotEmpty;
       });
 
+  /// Asks the provider for mail matching the words and limits given, newest
+  /// first. The results are not cached: the cache holds an unbroken run of
+  /// the newest mail, and old finds would leave holes in it.
+  Future<List<MailMessageSummary>> search(
+    String accountId, {
+    String? text,
+    bool unreadOnly = false,
+    DateTime? since,
+    MailFolderRole role = MailFolderRole.inbox,
+    int count = 20,
+  }) async {
+    _requireUnlocked(accountId);
+    var folder = await _folderWithRole(accountId, role);
+    if (folder == null) {
+      await refreshFolders(accountId);
+      folder = await _folderWithRole(accountId, role);
+    }
+    final path = folder?.path;
+    if (path == null) return const [];
+    final headers = await _run(
+      accountId,
+      (t) => t.search(
+        path,
+        text: text,
+        unreadOnly: unreadOnly,
+        since: since,
+        count: count,
+      ),
+    );
+    return [
+      for (final h in headers)
+        MailMessageSummary(
+          accountId: accountId,
+          folderPath: path,
+          uid: h.uid,
+          subject: h.subject,
+          from: h.from,
+          to: h.to,
+          cc: h.cc,
+          replyTo: h.replyTo,
+          date: h.date,
+          seen: h.seen,
+          flagged: h.flagged,
+          answered: h.answered,
+          hasAttachments: h.hasAttachments,
+          messageId: h.messageId,
+          references: h.references,
+        ),
+    ]..sort((a, b) => b.date.compareTo(a.date));
+  }
+
+  /// A message's content without marking it read, for the Assistant: what it
+  /// looked at, the user still has to read.
+  Future<MailBody> readQuietly(
+    String accountId,
+    String folderPath,
+    int uid,
+  ) async {
+    final remote = await _run(accountId, (t) => t.fetchBody(folderPath, uid));
+    return MailBody(
+      html: remote.html,
+      text: remote.text,
+      attachments: remote.attachments,
+    );
+  }
+
   Future<void> _upsertHeaders(
     String accountId,
     String folderPath,

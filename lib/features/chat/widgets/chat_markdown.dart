@@ -42,12 +42,20 @@ TextStyle chatBodyTextStyle(BuildContext context) {
 /// kept — models lean on them for short line-broken answers, and joining
 /// them would run those lines together.
 class ChatMarkdown extends StatelessWidget {
-  const ChatMarkdown({super.key, required this.source, this.color});
+  const ChatMarkdown({
+    super.key,
+    required this.source,
+    this.color,
+    this.style,
+  });
 
   final String source;
 
   /// Overrides the body text colour, e.g. for an error reply.
   final Color? color;
+
+  /// Replaces the typeface and size from the assistant's settings.
+  final TextStyle? style;
 
   @override
   Widget build(BuildContext context) {
@@ -229,9 +237,11 @@ class ChatMarkdown extends StatelessWidget {
     }
   }
 
-  TextStyle _bodyStyle(BuildContext context) => chatBodyTextStyle(
-    context,
-  ).copyWith(color: color ?? context.luma.textPrimary, height: 1.6);
+  TextStyle _bodyStyle(BuildContext context) =>
+      (style ?? chatBodyTextStyle(context)).copyWith(
+        color: color ?? context.luma.textPrimary,
+        height: 1.6,
+      );
 
   static final _inlinePattern = RegExp(
     r'\[[^\]]+\]\([^)\s]+\)'

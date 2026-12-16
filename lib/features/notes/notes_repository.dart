@@ -176,6 +176,23 @@ class NotesRepository extends ChangeNotifier {
     await _persist();
   }
 
+  /// Adds notes brought over from another app and returns how many were new.
+  /// One that is already here keeps any change made to it in luma.
+  Future<int> addImported(List<Note> imported) async {
+    final known = {for (final note in _notes) note.id};
+    final added = [
+      for (final note in imported)
+        if (known.add(note.id)) note,
+    ];
+    if (added.isEmpty) return 0;
+    _notes = [..._notes, ...added]
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    notifyListeners();
+    await _persist();
+    StorageGuard.instance.scheduleRefresh();
+    return added.length;
+  }
+
   /// Colours a note's card ([color] null takes the colour off) without
   /// moving it to the top: a colour is not an edit.
   Future<void> setColor(String id, String? color) async {

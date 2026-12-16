@@ -1,4 +1,5 @@
-FROM node:24-bookworm-slim
+ARG NODE_IMAGE=node:24-bookworm-slim
+FROM ${NODE_IMAGE}
 # lute runs the Fishing Waters fish editor's model previews (POST /luau); the
 # AI-written Luau they execute belongs in this sandbox, not the main server.
 ARG LUTE_VERSION=v1.0.0

@@ -190,6 +190,7 @@ class AgentHarness {
     this.defaultModel = '',
     this.efforts = const [],
     this.models = const [],
+    this.modelsUpdatedAtMs = 0,
     this.listsModels = false,
     this.free = '',
     this.freebuff,
@@ -211,6 +212,7 @@ class AgentHarness {
   /// Empty when it takes none; a run without a level always works.
   final List<AgentEffort> efforts;
   final List<String> models;
+  final int modelsUpdatedAtMs;
   final bool listsModels;
   final String free;
   final FreebuffAllowance? freebuff;
@@ -254,6 +256,7 @@ class AgentHarness {
           for (final m in models.take(500))
             if (m is String && _agentModelPattern.hasMatch(m)) m,
       ],
+      modelsUpdatedAtMs: (raw['modelsUpdatedAtMs'] as num?)?.toInt() ?? 0,
       listsModels: raw['listsModels'] == true,
       free: str('free'),
       freebuff: id == 'freebuff' ? FreebuffAllowance.parse(raw['freebuff']) : null,
@@ -275,6 +278,7 @@ class AgentHarness {
         'defaultModel': defaultModel,
         'efforts': _effortsJson(efforts),
         'models': models,
+        'modelsUpdatedAtMs': modelsUpdatedAtMs,
         'listsModels': listsModels,
         'free': free,
         if (freebuff case final allowance?) 'freebuff': allowance.toJson(),

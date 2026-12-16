@@ -3077,6 +3077,10 @@ const _bgScript = r'''
         + (h.version ? ' <span class="muted">' + esc(h.version) + '</span>' : '') + '</div>'
         + '<span class="bg-agent-st is-' + st[1] + '">' + st[0] + (h.queued ? ' · ' + h.queued + ' queued' : '') + '</span>'
         + '<div class="bg-agent-free">' + esc(h.free) + '</div>'
+        + (h.modelsUpdatedAtMs > 0
+          ? '<div class="bg-agent-free">Models updated ' + esc(new Date(h.modelsUpdatedAtMs).toLocaleString())
+            + (h.id === 'opencode' || h.id === 'kilo' ? ' · refreshes every 12 h' : '') + '</div>'
+          : '')
         + (h.id === 'freebuff' && h.ready ? '<div class="bg-agent-free">' + esc(freebuffBalance(h)) + '</div>' : '')
         + (h.installed && r.online && r.loginAvailable
           ? '<button type="button" class="btn btn-ghost btn-sm bg-agent-login" data-login="' + esc(h.id) + '"'

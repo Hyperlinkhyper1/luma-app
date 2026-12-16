@@ -30,14 +30,30 @@ final _museEmber11 = RegExp(
   r'(?:^|/)muse-ember-1\.1(?:-\d{4,8})?(?:[:-]free)?$',
 );
 
+/// The price shown for Nemotron 3.5 Super VL's free endpoint. It has no
+/// separate cache-write rate, so those tokens are charged as plain input.
+const AiPricingRates kNemotron35SuperVlPricing = AiPricingRates(
+  input: 0.06,
+  output: 0.35,
+  cacheWrite: 0.06,
+  cacheRead: 0.01,
+);
+
+final _nemotron35SuperVlFree = RegExp(
+  r'(?:^|/)nemotron-3\.5-super-vl(?:-\d{4,8})?[:-]free$',
+);
+
 /// The fixed list price of a model whose free endpoint is shown at the paid
 /// rate too, or null for every other model. Applies whichever tool or
 /// provider the turn went through, ahead of the live OpenRouter list, which
 /// has the free endpoint at $0.
-AiPricingRates? listPricingFor(String? model) =>
-    model != null && _museEmber11.hasMatch(model.trim().toLowerCase())
-    ? kMuseEmber11Pricing
-    : null;
+AiPricingRates? listPricingFor(String? model) {
+  if (model == null) return null;
+  final id = model.trim().toLowerCase();
+  if (_museEmber11.hasMatch(id)) return kMuseEmber11Pricing;
+  if (_nemotron35SuperVlFree.hasMatch(id)) return kNemotron35SuperVlPricing;
+  return null;
+}
 
 /// Antigravity's own UI names the model in prose (e.g. `"Gemini 3.1 Pro
 /// (High)"`, `"Claude Opus 4.6 (Thinking)"`) rather than a raw API slug.

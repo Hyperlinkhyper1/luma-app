@@ -73,6 +73,7 @@ import '../features/plugins/installed/worth_counter/worth_counter_page.dart';
 import '../features/plugins/installed/media_downloader/media_downloader_page.dart';
 import '../features/plugins/installed/recipe_book/recipe_book_page.dart';
 import '../features/plugins/installed/team_clipboard/team_clipboard_page.dart';
+import '../features/chat/agent/agent_host.dart';
 import '../features/plugins/builtin_plugins.dart';
 import '../features/plugins/plugin_icons.dart';
 import '../features/plugins/plugin_l10n.dart';
@@ -504,6 +505,34 @@ class _AppShellState extends State<AppShell> {
     });
   }
 
+  /// Opens a page by the name the assistant's tools use for it.
+  void _navigateTo(String destination) {
+    switch (destination.toLowerCase()) {
+      case 'home':
+        _selectFixed(0);
+      case 'converter':
+        _selectFixed(1);
+      case 'finance':
+        _selectFixed(2);
+      case 'passwords':
+        _selectFixed(3);
+      case 'notes':
+        _selectFixed(4);
+      case 'assistant':
+        _selectFixed(kAssistantSectionIndex);
+      case 'plugins':
+        _selectFixed(NavRail.pluginsIndex);
+      case 'settings':
+        _selectFixed(NavRail.settingsIndex);
+      case 'account':
+        _selectFixed(NavRail.accountIndex);
+      case 'account-sync' || 'sync':
+        _openAccountSync();
+      default:
+        _selectPlugin(destination);
+    }
+  }
+
   void _selectPlugin(String id) {
     if (isAiPlugin(id) && !aiFeaturesEnabled(context)) return;
     if (_selectedPluginId == id) return;
@@ -582,7 +611,12 @@ class _AppShellState extends State<AppShell> {
   };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AssistantAgentHost(
+    onNavigate: _navigateTo,
+    child: Builder(builder: _buildShell),
+  );
+
+  Widget _buildShell(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
     final settings = SettingsScope.of(context);
@@ -681,32 +715,6 @@ class _AppShellState extends State<AppShell> {
                         onOpenSettings: () =>
                             _selectFixed(NavRail.settingsIndex),
                         onOpenPlugin: _selectPlugin,
-                        onNavigate: (destination) {
-                          switch (destination.toLowerCase()) {
-                            case 'home':
-                              _selectFixed(0);
-                            case 'converter':
-                              _selectFixed(1);
-                            case 'finance':
-                              _selectFixed(2);
-                            case 'passwords':
-                              _selectFixed(3);
-                            case 'notes':
-                              _selectFixed(4);
-                            case 'assistant':
-                              _selectFixed(5);
-                            case 'plugins':
-                              _selectFixed(6);
-                            case 'settings':
-                              _selectFixed(NavRail.settingsIndex);
-                            case 'account':
-                              _selectFixed(NavRail.accountIndex);
-                            case 'account-sync' || 'sync':
-                              _openAccountSync();
-                            default:
-                              _selectPlugin(destination);
-                          }
-                        },
                       ),
                       PluginsPage(
                         onOpenPlugin: _selectPlugin,

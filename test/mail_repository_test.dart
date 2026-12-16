@@ -135,6 +135,24 @@ class _FakeTransport implements MailTransport {
   }
 
   @override
+  Future<List<RemoteHeader>> search(
+    String path, {
+    String? text,
+    bool unreadOnly = false,
+    DateTime? since,
+    int count = 20,
+  }) async {
+    _check();
+    final found = [
+      for (final h in server.folders[path]!)
+        if (text == null || h.subject.toLowerCase().contains(text.toLowerCase()))
+          if (!unreadOnly || !h.seen)
+            if (since == null || !h.date.isBefore(since)) h,
+    ];
+    return found.sublist(found.length > count ? found.length - count : 0);
+  }
+
+  @override
   Future<RemoteBody> fetchBody(String path, int uid) async {
     _check();
     return RemoteBody(
@@ -698,5 +716,30 @@ void main() {
       expect(a('photo.jpg').isRisky, isFalse);
       expect(a('README').isRisky, isFalse);
     });
+  });
+
+  test('the Assistant finds and reads mail without marking it read', () async {
+    final inbox = server.folders['INBOX']!
+      ..addAll([server.header(1, seen: true), server.header(2)]);
+    final id = await signedIn();
+    await repo.refreshFolder(id, 'INBOX');
+    final unread = inbox.firstWhere((h) => !h.seen);
+    final cached = await repo.watchMessages(id, 'INBOX').first;
+
+    final found = await repo.search(id, text: unread.subject);
+    expect(found.map((m) => m.uid), contains(unread.uid));
+    final body = await repo.readQuietly(id, 'INBOX', unread.uid);
+    expect(body.text, 'Body ${unread.uid}');
+    expect(
+      server.folders['INBOX']!.firstWhere((h) => h.uid == unread.uid).seen,
+      isFalse,
+    );
+    expect(
+      (await repo.watchMessages(id, 'INBOX').first).length,
+      cached.length,
+    );
+
+    await repo.lock(id);
+    await expectLater(repo.search(id), throwsA(isA<MailLockedException>()));
   });
 }
