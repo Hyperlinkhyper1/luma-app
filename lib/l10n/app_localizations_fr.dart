@@ -15759,6 +15759,13 @@ class LFr extends L {
       'Un court métrage en temps réel de 30 à 45 secondes où des vaisseaux MEGA et des essaims de chasseurs s’affrontent dans l’espace.';
 
   @override
+  String get aiTestCyberpunkSvgTitle => 'Cyberpunk SVG';
+
+  @override
+  String get aiTestCyberpunkSvgBlurb =>
+      'La ville cyberpunk la plus détaillée qu’un modèle puisse créer en pur code SVG.';
+
+  @override
   String get aiTestButterflyKnifeTitle => 'Test du couteau papillon';
 
   @override

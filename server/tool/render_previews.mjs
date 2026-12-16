@@ -605,7 +605,7 @@ async function shootSvgScene(page) {
 const SCORED_TASK_KINDS = new Set(['bug_fixing', 'data_analysis', 'document_understanding', 'planning_optimization', 'security_review']);
 const DOCUMENT_KINDS = new Set(['excel_workbook', 'powerpoint_deck', 'word_document', 'transit_launch', 'scaledown_transit']);
 const SCENE_KINDS = [...DOCUMENT_KINDS, 'engine', 'pc', 'cathedral', 'keyboard', 'cruise_ship', 'server_rack', ...SCORED_TASK_KINDS,
-  'sports_car', 'train_world', 'world_timeline', 'fluid_sim', 'galaxy', 'cruise_port', 'website_landing_page', 'website_3d_showcase', 'website_luma', 'butterfly_knife', 'weapon_skin', 'deagle_skin', 'm4a1s_skin', 'xm1014_skin', 'motherboard_pcb', 'lego_scene', 'minecraft_models', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'asset_threejs', 'asset_blender'];
+  'sports_car', 'train_world', 'world_timeline', 'fluid_sim', 'galaxy', 'cruise_port', 'website_landing_page', 'website_3d_showcase', 'website_luma', 'butterfly_knife', 'weapon_skin', 'deagle_skin', 'm4a1s_skin', 'xm1014_skin', 'motherboard_pcb', 'lego_scene', 'minecraft_models', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'cyberpunk_svg', 'asset_threejs', 'asset_blender'];
 // Kinds stored as a .glb rather than a page.
 const GLB_KINDS = new Set(['cathedral', 'asset_blender']);
 const CANVAS_SCENE_KINDS = new Set(['sports_car', 'train_world', 'fluid_sim', 'galaxy', 'cruise_port', 'butterfly_knife', 'weapon_skin', 'deagle_skin', 'm4a1s_skin', 'xm1014_skin', 'motherboard_pcb', 'lego_scene', 'minecraft_models', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'asset_threejs']);
@@ -1256,7 +1256,7 @@ async function main() {
         else if (kind === 'server_rack') await shootServerRack(page);
         else if (kind === 'keyboard') await shootKeyboard(page);
         else if (kind === 'cruise_ship') await shootCruiseShip(page);
-        else if (kind === 'world_timeline') await shootSvgScene(page);
+        else if (kind === 'world_timeline' || kind === 'cyberpunk_svg') await shootSvgScene(page);
         else if (kind === 'website_landing_page') await shootWebsiteLandingPage(page);
         // Its opening animation runs up to six seconds before it holds still.
         else if (kind === 'website_luma') await shootWebsiteLandingPage(page, 8000);

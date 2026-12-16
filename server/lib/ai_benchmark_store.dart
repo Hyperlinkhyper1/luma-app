@@ -168,6 +168,7 @@ class AiBenchmarkStore {
     'weather_sim',
     'medieval_battle_film',
     'space_battle_film',
+    'cyberpunk_svg',
     'bug_fixing',
     'data_analysis',
     'document_understanding',
@@ -539,6 +540,8 @@ class AiBenchmarkStore {
         'medieval battle',
     'space_battle_film': '30–45 second real-time short film of a space '
         'battle between MEGA ships and swarms of smaller craft',
+    'cyberpunk_svg': 'Hyperdetailed cyberpunk city illustration built entirely '
+        'in SVG code',
     'excel_workbook': 'Excel business review with a dashboard, charts and '
         'live formulas',
     'powerpoint_deck': 'PowerPoint investor deck',

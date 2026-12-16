@@ -801,21 +801,24 @@ void main() {
       }
     });
 
-    test('the SVG timeline is the one scene test that may not use a canvas',
+    test('SVG scene tests may not use a canvas',
         () {
-      expect(benchmarkPromptFor('world_timeline'),
-          contains('Do NOT use <canvas>'));
-      expect(
-        () => AiBenchmarkStore.validateUpload(
-          kind: 'world_timeline',
-          id: 'world_timeline_demo',
-          model: 'Demo',
-          vendor: '',
-          description: '',
-          bytes: utf8.encode('<!doctype html><svg><path d="M0 0"/></svg>'),
-        ),
-        returnsNormally,
-      );
+      for (final kind in ['world_timeline', 'cyberpunk_svg']) {
+        expect(benchmarkPromptFor(kind), contains('Do NOT use <canvas>'),
+            reason: kind);
+        expect(
+          () => AiBenchmarkStore.validateUpload(
+            kind: kind,
+            id: '${kind}_demo',
+            model: 'Demo',
+            vendor: '',
+            description: '',
+            bytes: utf8.encode('<!doctype html><svg><path d="M0 0"/></svg>'),
+          ),
+          returnsNormally,
+          reason: kind,
+        );
+      }
       for (final kind in [
         'sports_car',
         'train_world',

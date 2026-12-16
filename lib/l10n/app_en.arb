@@ -9406,6 +9406,8 @@
   "aiTestMedievalBattleFilmBlurb": "A 30–45 second real-time short film of an epic medieval battle, shot and edited like a trailer.",
   "aiTestSpaceBattleFilmTitle": "Space Battle Short Film",
   "aiTestSpaceBattleFilmBlurb": "A 30–45 second real-time short film of MEGA capital ships and swarms of fighters clashing in space.",
+  "aiTestCyberpunkSvgTitle": "Cyberpunk SVG",
+  "aiTestCyberpunkSvgBlurb": "The most detailed cyberpunk city illustration a model can build in pure SVG code.",
   "aiTestButterflyKnifeTitle": "Butterfly Knife Test",
   "aiTestOpenScreen": "Open the test screen",
   "aiTestNewOpenScreen": "New · Open the test screen",

@@ -14704,6 +14704,12 @@ class LZh extends L {
   String get aiTestSpaceBattleFilmBlurb => '一部30–45秒的实时渲染短片，巨型主力舰与成群的战机在太空中激战。';
 
   @override
+  String get aiTestCyberpunkSvgTitle => '赛博朋克 SVG';
+
+  @override
+  String get aiTestCyberpunkSvgBlurb => '模型仅用纯 SVG 代码绘制的极致细节赛博朋克城市插画。';
+
+  @override
   String get aiTestButterflyKnifeTitle => '蝴蝶刀测试';
 
   @override

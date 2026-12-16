@@ -4232,6 +4232,8 @@
   "aiTestMedievalBattleFilmBlurb": "Een realtime korte film van 30–45 seconden over een epische middeleeuwse veldslag, geschoten en gemonteerd als een trailer.",
   "aiTestSpaceBattleFilmTitle": "Korte film: ruimteslag",
   "aiTestSpaceBattleFilmBlurb": "Een realtime korte film van 30–45 seconden waarin MEGA-ruimteschepen en zwermen jagers in de ruimte botsen.",
+  "aiTestCyberpunkSvgTitle": "Cyberpunk SVG",
+  "aiTestCyberpunkSvgBlurb": "De meest gedetailleerde cyberpunkstad die een model in pure SVG-code kan maken.",
   "aiTestButterflyKnifeTitle": "Vlindermestest",
   "aiTestOpenScreen": "Open het testscherm",
   "aiTestNewOpenScreen": "Nieuw · Open het testscherm",

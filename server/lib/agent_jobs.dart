@@ -292,6 +292,7 @@ class AgentHarness {
 class AgentRunnerStatus {
   const AgentRunnerStatus({
     required this.updatedAtMs,
+    this.refreshAckMs = 0,
     required this.network,
     required this.accepting,
     required this.harnesses,
@@ -299,6 +300,7 @@ class AgentRunnerStatus {
   });
 
   final int updatedAtMs;
+  final int refreshAckMs;
 
   /// `locked` once its firewall is up, `open (…)` when the operator turned
   /// it off, `error: …` when it failed (the runner then takes no jobs).
@@ -320,6 +322,7 @@ class AgentRunnerStatus {
     final list = raw['harnesses'];
     return AgentRunnerStatus(
       updatedAtMs: (raw['updatedAtMs'] as num?)?.toInt() ?? 0,
+      refreshAckMs: (raw['refreshAckMs'] as num?)?.toInt() ?? 0,
       network: raw['network'] is String ? raw['network'] as String : '',
       accepting: raw['accepting'] == true,
       loginAvailable: raw['loginAvailable'] == true,
@@ -463,6 +466,20 @@ class AgentJobFolder {
 
   Future<AgentRunnerStatus?> status() async =>
       AgentRunnerStatus.parse(await _readJson('harnesses.json'));
+
+  /// Asks the runner to re-check harness statuses and force-refresh model
+  /// catalogs now (either one [harness] or all of them).
+  Future<int> requestRefresh({String? harness, DateTime? now}) async {
+    if (harness != null && !kAgentHarnessIds.contains(harness)) {
+      throw ArgumentError('Not an agent harness: $harness');
+    }
+    final requestedAtMs = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    await _writeJson('harnesses.refresh', {
+      'requestedAtMs': requestedAtMs,
+      if (harness != null) 'harness': harness,
+    });
+    return requestedAtMs;
+  }
 
   /// Login input and output stay in memory over the runner's socket.
   Future<Map<String, dynamic>> login(Map<String, dynamic> request) async {

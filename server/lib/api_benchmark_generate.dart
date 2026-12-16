@@ -769,6 +769,58 @@ extension BenchmarkGenerateApi on Api {
     }
   }
 
+  Future<Response> _adminBenchmarkAgentRefresh(Request request) async {
+    final dir = config.agentJobsDir;
+    if (dir == null) {
+      return errorResponse(503, 'unavailable', 'Agent runner is unavailable.');
+    }
+    String? harness;
+    if (request.mimeType == 'application/json') {
+      try {
+        final body = await Api._readJson(request, maxBytes: 1024);
+        final raw = body['harness'];
+        if (raw is String && raw.isNotEmpty) {
+          if (!kAgentHarnessIds.contains(raw)) {
+            return errorResponse(400, 'bad_request', 'Unknown agent harness.');
+          }
+          harness = raw;
+        }
+      } on FormatException {
+        return errorResponse(400, 'bad_request', 'Invalid refresh request.');
+      }
+    }
+    final folder = AgentJobFolder(dir);
+    final before = await folder.status();
+    if (before == null || !before.onlineAt(DateTime.now())) {
+      return errorResponse(503, 'unavailable', 'Agent runner is offline.');
+    }
+    final requestedAtMs = await folder.requestRefresh(harness: harness);
+    final deadline = DateTime.now().add(const Duration(seconds: 25));
+    var latest = before;
+    var completed = false;
+    while (DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      final next = await folder.status();
+      if (next != null) {
+        latest = next;
+        if (next.refreshAckMs >= requestedAtMs) {
+          completed = true;
+          break;
+        }
+      }
+    }
+    final agentHost = await _power.agentsState();
+    return jsonResponse(200, {
+      'ok': true,
+      'pending': !completed,
+      'agentRunner': {
+        ...latest.toJson(DateTime.now()),
+        'host': agentHost,
+        if (agentHost == 'failed') 'hostLog': await _power.agentsLog(),
+      },
+    }).change(headers: {'Cache-Control': 'no-store'});
+  }
+
   /// The providers OpenRouter serves one model through, with their prices,
   /// for the dialog's provider list.
   Future<Response> _adminBenchmarkGenProviders(Request request) async {
@@ -2935,7 +2987,7 @@ button.bg-prov-row[aria-checked=true]{background:#1a1530;box-shadow:inset 3px 0 
 .bg-run-err{grid-column:1/-1;font-size:12.5px;color:#ec9a9a;overflow-wrap:anywhere}
 .bg-agent{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#16131f;border:1px solid #2c2640;display:flex;flex-direction:column;gap:8px}
 .bg-agent[hidden]{display:none}
-.bg-agent-head{font-size:12.5px;color:#b7b0cc}
+.bg-agent-head{font-size:12.5px;color:#b7b0cc;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .bg-agent-head code,code.bg-agent-login{font-size:11.5px;background:#0f0d16;border:1px solid #2c2640;border-radius:6px;padding:1px 6px;color:#d9d3f0;overflow-wrap:anywhere}
 .bg-agent-bad{color:#ec9a9a}
 .bg-agent-warn{color:#e0c87e}
@@ -3017,6 +3069,7 @@ const _bgScript = r'''
   const providersBox = $('bgProviders');
   const agentPanel = $('bgAgentPanel'), harnessFilter = $('bgHarness');
   const AGENT = 'agent';
+  let agentRefreshing = false;
 
   // The agent runner's harnesses as model cards, rebuilt from every state
   // load so a harness signed in since the page loaded shows up at once.
@@ -3069,7 +3122,12 @@ const _bgScript = r'''
       ? offline
       : r.network === 'locked' ? 'Agent runner online · firewall up: agents reach the internet, never this host or the LAN.'
       : 'Agent runner online · <b class="bg-agent-bad">firewall: ' + esc(r.network) + '</b>';
-    agentPanel.innerHTML = '<div class="bg-agent-head">' + net + '</div>' + harnesses.filter((h) => !selected || h.id === selected).map((h) => {
+    const reloadBtn = r.online
+      ? '<button type="button" class="btn btn-ghost btn-sm" data-agent-refresh'
+        + (agentRefreshing ? ' disabled' : '') + '>'
+        + (agentRefreshing ? 'Reloading…' : 'Reload now') + '</button>'
+      : '';
+    agentPanel.innerHTML = '<div class="bg-agent-head"><span>' + net + '</span>' + reloadBtn + '</div>' + harnesses.filter((h) => !selected || h.id === selected).map((h) => {
       const st = !h.installed ? ['Not installed', 'bad'] : h.busy ? ['Running a test', 'busy']
         : h.ready ? ['Ready', 'ok'] : ['Sign in first', 'warn'];
       return '<div class="bg-agent-row"><div class="bg-agent-name">' + esc(h.name)
@@ -3180,6 +3238,31 @@ const _bgScript = r'''
     }
   }
   agentPanel.addEventListener('click', (e) => {
+    const reload = e.target.closest('button[data-agent-refresh]');
+    if (reload) {
+      if (agentRefreshing || reload.disabled) return;
+      agentRefreshing = true;
+      renderAgentPanel();
+      const target = harnessFilter.value || '';
+      post('/admin/benchmarks/agent-refresh', target ? { harness: target } : {})
+        .then((r) => {
+          if (state && r.agentRunner) {
+            state.agentRunner = r.agentRunner;
+            syncAgentModels(state);
+            model = modelsFor(key).find((m) => m.id === modelId.value.trim()) || null;
+            renderModels();
+            syncStart();
+          } else {
+            refreshAgentPanel();
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          agentRefreshing = false;
+          renderAgentPanel();
+        });
+      return;
+    }
     const button = e.target.closest('button[data-login]');
     const h = state?.agentRunner?.harnesses.find((item) => item.id === button?.dataset.login);
     if (!h || button.disabled || loginDialog.open) return;

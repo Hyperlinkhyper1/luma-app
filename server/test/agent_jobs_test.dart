@@ -146,6 +146,14 @@ void main() {
       expect(AgentHarness.parse(harness.toJson())!.efforts, harness.efforts);
       expect(AgentHarness.parse({'id': 'gemini'})!.efforts, isEmpty);
     });
+
+    test('parses refreshAckMs from the heartbeat', () {
+      final status = AgentRunnerStatus.parse({
+        ...beat(),
+        'refreshAckMs': 1700000000123,
+      })!;
+      expect(status.refreshAckMs, 1700000000123);
+    });
   });
 
   group('job folder', () {
@@ -230,6 +238,23 @@ void main() {
       expect(live.existsSync(), isTrue);
       expect(fresh.existsSync(), isTrue);
       expect(beat.existsSync(), isTrue);
+    });
+
+    test('writes a manual refresh request file and validates harness ids',
+        () async {
+      final at = DateTime.utc(2026, 12, 16, 22);
+      final ts = await folder.requestRefresh(harness: 'opencode', now: at);
+      expect(ts, at.millisecondsSinceEpoch);
+      final written = jsonDecode(
+          await File('${dir.path}/harnesses.refresh').readAsString()) as Map;
+      expect(written, {'requestedAtMs': ts, 'harness': 'opencode'});
+
+      await folder.requestRefresh(now: at);
+      final all = jsonDecode(
+          await File('${dir.path}/harnesses.refresh').readAsString()) as Map;
+      expect(all, {'requestedAtMs': ts});
+
+      expect(() => folder.requestRefresh(harness: 'nope'), throwsArgumentError);
     });
   });
 

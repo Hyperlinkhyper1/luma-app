@@ -4002,6 +4002,8 @@
   "aiTestMedievalBattleFilmBlurb": "Un court métrage en temps réel de 30 à 45 secondes sur une bataille médiévale épique, tourné et monté comme une bande-annonce.",
   "aiTestSpaceBattleFilmTitle": "Court métrage : bataille spatiale",
   "aiTestSpaceBattleFilmBlurb": "Un court métrage en temps réel de 30 à 45 secondes où des vaisseaux MEGA et des essaims de chasseurs s’affrontent dans l’espace.",
+  "aiTestCyberpunkSvgTitle": "Cyberpunk SVG",
+  "aiTestCyberpunkSvgBlurb": "La ville cyberpunk la plus détaillée qu’un modèle puisse créer en pur code SVG.",
   "aiTestButterflyKnifeTitle": "Test du couteau papillon",
   "aiTestOpenScreen": "Ouvrir l'écran de test",
   "aiTestNewOpenScreen": "Nouveau · Ouvrir l'écran de test",

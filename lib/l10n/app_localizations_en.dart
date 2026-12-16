@@ -15595,6 +15595,13 @@ class LEn extends L {
       'A 30–45 second real-time short film of MEGA capital ships and swarms of fighters clashing in space.';
 
   @override
+  String get aiTestCyberpunkSvgTitle => 'Cyberpunk SVG';
+
+  @override
+  String get aiTestCyberpunkSvgBlurb =>
+      'The most detailed cyberpunk city illustration a model can build in pure SVG code.';
+
+  @override
   String get aiTestButterflyKnifeTitle => 'Butterfly Knife Test';
 
   @override

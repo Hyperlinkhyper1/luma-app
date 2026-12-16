@@ -15706,6 +15706,13 @@ class LNl extends L {
       'Een realtime korte film van 30–45 seconden waarin MEGA-ruimteschepen en zwermen jagers in de ruimte botsen.';
 
   @override
+  String get aiTestCyberpunkSvgTitle => 'Cyberpunk SVG';
+
+  @override
+  String get aiTestCyberpunkSvgBlurb =>
+      'De meest gedetailleerde cyberpunkstad die een model in pure SVG-code kan maken.';
+
+  @override
   String get aiTestButterflyKnifeTitle => 'Vlindermestest';
 
   @override

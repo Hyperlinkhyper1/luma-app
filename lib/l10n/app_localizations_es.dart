@@ -15710,6 +15710,13 @@ class LEs extends L {
       'Un cortometraje en tiempo real de 30 a 45 segundos en el que naves MEGA y enjambres de cazas chocan en el espacio.';
 
   @override
+  String get aiTestCyberpunkSvgTitle => 'Cyberpunk SVG';
+
+  @override
+  String get aiTestCyberpunkSvgBlurb =>
+      'La ciudad ciberpunk más detallada que un modelo pueda crear en código SVG puro.';
+
+  @override
   String get aiTestButterflyKnifeTitle => 'Prueba de navaja mariposa';
 
   @override

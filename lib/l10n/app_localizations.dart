@@ -25380,6 +25380,18 @@ abstract class L {
   /// **'A 30–45 second real-time short film of MEGA capital ships and swarms of fighters clashing in space.'**
   String get aiTestSpaceBattleFilmBlurb;
 
+  /// No description provided for @aiTestCyberpunkSvgTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cyberpunk SVG'**
+  String get aiTestCyberpunkSvgTitle;
+
+  /// No description provided for @aiTestCyberpunkSvgBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'The most detailed cyberpunk city illustration a model can build in pure SVG code.'**
+  String get aiTestCyberpunkSvgBlurb;
+
   /// No description provided for @aiTestButterflyKnifeTitle.
   ///
   /// In en, this message translates to:

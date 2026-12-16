@@ -80,6 +80,8 @@ const running = new Map();
 const signingIn = new Set();
 let loginAvailable = false;
 let heartbeatWrite = Promise.resolve();
+let refreshAckMs = 0;
+let refreshChain = Promise.resolve();
 
 const homeOf = (h) => `${HOMES}/${h.id}`;
 const workOf = (h) => `${WORK}/${h.id}`;
@@ -300,20 +302,30 @@ async function writeControl(name, data) {
 }
 
 async function heartbeat() {
-  for (const h of HARNESSES) {
-    if (signingIn.has(h.id)) continue;
-    try {
-      await refreshHarness(h);
-    } catch (e) {
-      log(`could not check ${h.id}: ${e.message ?? e}`);
+  return runRefreshPass({ force: false });
+}
+
+function runRefreshPass({ force = false, harnessId = null, ackMs = 0 } = {}) {
+  refreshChain = refreshChain.then(async () => {
+    const targets = harnessId ? HARNESSES.filter((h) => h.id === harnessId) : HARNESSES;
+    for (const h of targets) {
+      if (signingIn.has(h.id)) continue;
+      try {
+        await refreshHarness(h, { models: force });
+      } catch (e) {
+        log(`could not check ${h.id}: ${e.message ?? e}`);
+      }
     }
-  }
-  await publishHeartbeat();
+    if (ackMs > refreshAckMs) refreshAckMs = ackMs;
+    await publishHeartbeat();
+  }).catch((e) => log(`refresh pass failed: ${e.message ?? e}`));
+  return refreshChain;
 }
 
 function publishHeartbeat() {
   heartbeatWrite = heartbeatWrite.then(() => writeControl('harnesses.json', {
     updatedAtMs: Date.now(),
+    refreshAckMs,
     network: status.network,
     accepting: status.accepting,
     loginAvailable,
@@ -352,6 +364,21 @@ async function scan() {
     return;
   }
   for (const name of names) {
+    if (name === 'harnesses.refresh') {
+      const file = `${CONTROL}/${name}`;
+      let req = {};
+      try {
+        req = JSON.parse(await fs.readFile(file, 'utf8'));
+      } catch {}
+      await fs.rm(file, { force: true });
+      const harnessId = typeof req?.harness === 'string' && HARNESSES.some((h) => h.id === req.harness)
+        ? req.harness
+        : null;
+      const ackMs = Number.isFinite(req?.requestedAtMs) ? req.requestedAtMs : Date.now();
+      log(`manual refresh requested${harnessId ? ` for ${harnessId}` : ''}`);
+      runRefreshPass({ force: true, harnessId, ackMs }).catch(() => {});
+      continue;
+    }
     if (name.endsWith('.stop')) {
       const id = name.slice(0, -5);
       await fs.rm(`${CONTROL}/${name}`, { force: true });
