@@ -57,6 +57,19 @@ void main() {
       expect((q['criteria'] as Map).keys, contains('ALLOW'));
     });
 
+    test('Raven gets the same text as a one-message chat', () {
+      final c = suite.cases.first;
+      expect(c.request('langchain/raven-1')['state'], [
+        {'role': 'user', 'content': c.stateText},
+      ]);
+    });
+
+    test('every built-in question fits Raven\'s 16 options and 10 levels', () {
+      for (final q in suite.cases.expand((c) => c.questions)) {
+        expect(q.optionCount, lessThanOrEqualTo(q.type == 'score' ? 10 : 16));
+      }
+    });
+
     test('a yes/no-only model gets every question split into yes/no ones', () {
       for (final c in suite.cases) {
         final body = c.request('respan/span-01-lite:free');
@@ -306,6 +319,13 @@ void main() {
       expect(deciderKeyProblem(google, 'sk-or-v1-0123456789abcdef'), isNotNull);
       expect(deciderKeyHint(key), 'AIza…ijkl');
     });
+  });
+
+  test('only Prism is ruled out for its fixed questions', () {
+    expect(deciderFixedQuestions('morph/prism'), isTrue);
+    expect(deciderFixedQuestions('morph/prism:free'), isTrue);
+    expect(deciderFixedQuestions('morph/reflex'), isFalse);
+    expect(deciderFixedQuestions('langchain/raven-1'), isFalse);
   });
 
   test('extraction-only catalog models are left out', () {

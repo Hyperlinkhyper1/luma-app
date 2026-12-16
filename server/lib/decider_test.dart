@@ -57,6 +57,21 @@ const kDeciderDefaultInstructions =
 /// instructions and criteria on the yes/no ones.
 bool deciderNoulOnly(String model) => model.startsWith('respan/span-01');
 
+/// Models with a fixed question of their own: Morph's Prism only tells
+/// whether an AI wrote a text and which company's, so it can take neither
+/// this suite nor any other policy question.
+bool deciderFixedQuestions(String model) =>
+    model.split(':').first == 'morph/prism';
+
+/// [text] as the `state` [model] takes. LangChain's Raven judges agent runs
+/// and refuses plain text, so it gets the same text as a one-message chat.
+Object deciderState(String model, String text) =>
+    model.startsWith('langchain/raven-')
+        ? [
+            {'role': 'user', 'content': text},
+          ]
+        : text;
+
 /// How many failed cases, before any was answered, stop a run: the model is
 /// refusing the request itself, so the rest would fail the same way.
 const kDeciderEarlyFailures = 5;
@@ -345,13 +360,13 @@ class DeciderCase {
       ? questions.single.expectedLabel
       : questions.map((q) => '${q.name}: ${q.expectedLabel}').join(', ');
 
-  /// The decisions API body for [model]. The state is one plain text, the
-  /// one shape every decisions model takes: Respan's accept only a string
-  /// or their own chat transcript, not an arbitrary object. A yes/no-only
+  /// The decisions API body for [model]. The state is one plain text,
+  /// which nearly every decisions model takes (Respan's refuse an arbitrary
+  /// object); [deciderState] reshapes it for the exceptions. A yes/no-only
   /// model gets every question split into yes/no ones.
   Map<String, dynamic> request(String model) => {
         'model': model,
-        'state': stateText,
+        'state': deciderState(model, stateText),
         'questions': deciderNoulOnly(model)
             ? {for (final q in questions) ...q.toNoulRequests()}
             : {for (final q in questions) q.name: q.toRequest()},

@@ -86,6 +86,7 @@ extension DeciderTestsApi on Api {
           if (id.startsWith('~') || id.endsWith('-latest')) continue;
           final outputs = m['architecture']?['output_modalities'];
           if (outputs is List && !outputs.contains('decisions')) continue;
+          if (deciderFixedQuestions(id)) continue;
           if (!deciderServesDecisions(m)) {
             offEndpoint.add(id);
             continue;
@@ -223,6 +224,10 @@ extension DeciderTestsApi on Api {
     for (final m in models) {
       if (!isValidAiModelId(m)) {
         return errorResponse(400, 'bad_request', '"$m" is not a valid model ID.');
+      }
+      if (deciderFixedQuestions(m)) {
+        return errorResponse(400, 'bad_model',
+            '"$m" only detects AI-written text, so it cannot answer the suite.');
       }
       if (provider == DeciderProvider.google && !m.startsWith('google/')) {
         return errorResponse(400, 'bad_model',

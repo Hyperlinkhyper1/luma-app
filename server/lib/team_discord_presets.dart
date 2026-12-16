@@ -171,7 +171,7 @@ Map<String, dynamic> discordTargetedRequest(
 }) =>
     {
       'model': model,
-      'state': [
+      'state': deciderState(model, [
         'EARLIER MESSAGES (oldest first)',
         if (earlier.isEmpty) '(none)',
         for (final m in earlier) jsonEncode(m.toJson()),
@@ -181,7 +181,7 @@ Map<String, dynamic> discordTargetedRequest(
         '',
         'MESSAGE',
         jsonEncode(message.toJson()),
-      ].join('\n'),
+      ].join('\n')),
       'questions': deciderNoulOnly(model)
           ? _targetedQuestion.toNoulRequests()
           : {_targetedQuestion.name: _targetedQuestion.toRequest()},
