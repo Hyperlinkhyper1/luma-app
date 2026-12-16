@@ -307,6 +307,7 @@ class ChatController extends ChangeNotifier {
     required AssistantEffort effort,
     AiMode? googleMode,
     bool authoringFiles = false,
+    String? feature,
   }) async {
     var apiKey = providerId == AiProviderId.local.name
         ? 'local'
@@ -326,6 +327,7 @@ class ChatController extends ChangeNotifier {
           effort: effort,
           authoringFiles: authoringFiles,
           promoMode: promoMode,
+          feature: feature,
         );
         apiKey = sync.authToken!;
       } else if (apiKey != null) {
@@ -751,13 +753,6 @@ class ChatController extends ChangeNotifier {
                 : auto?.chatMode ?? aiModeById(_settings.aiMode),
           )
         : null;
-    final (client: client, apiKey: apiKey) = await _resolveChatClient(
-      providerId,
-      effort: effort,
-      googleMode: googleMode,
-      authoringFiles: authoringFiles,
-    );
-
     if (mode == AssistantComposeMode.deepResearch &&
         !deepResearchAvailable(
           providerId,
@@ -765,6 +760,14 @@ class ChatController extends ChangeNotifier {
         )) {
       mode = AssistantComposeMode.chat;
     }
+
+    final (client: client, apiKey: apiKey) = await _resolveChatClient(
+      providerId,
+      effort: effort,
+      googleMode: googleMode,
+      authoringFiles: authoringFiles,
+      feature: mode == AssistantComposeMode.deepResearch ? 'research' : null,
+    );
 
     if (apiKey == null) {
       final provider = aiProviderById(providerId);

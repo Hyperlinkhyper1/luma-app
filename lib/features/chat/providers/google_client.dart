@@ -55,6 +55,7 @@ class GoogleProxyClient extends OpenAiCompatibleClient {
     this.effort = AssistantEffort.medium,
     bool authoringFiles = false,
     String? promoMode,
+    String? feature,
   }) : super(
          baseUrl: _proxyUrl(serverUrl),
          // A limited model is named by its `promo:<id>`; the server alone
@@ -71,7 +72,9 @@ class GoogleProxyClient extends OpenAiCompatibleClient {
            authoringFiles: authoringFiles,
          ),
          timeout: effort.timeout,
-         extraBody: {'luma_effort': effort.name},
+         // Which part of luma asks, so the server can label the request for
+         // OpenRouter. It changes nothing about the answer or the usage.
+         extraBody: {'luma_effort': effort.name, 'luma_feature': ?feature},
          viaLumaServer: true,
        );
 

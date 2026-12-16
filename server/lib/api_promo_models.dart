@@ -109,6 +109,7 @@ extension PromoModelsApi on Api {
     try {
       reply = await _openAiChatReply(route, upstreamBody,
           stream: body['stream'] == true,
+          categories: openRouterCategoriesForFeature(body['luma_feature']),
           timeout: effort.level.index >= AssistantEffort.extra.index
               ? const Duration(seconds: 170)
               : const Duration(seconds: 60));

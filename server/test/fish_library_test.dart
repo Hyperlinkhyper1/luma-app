@@ -780,7 +780,7 @@ void main() {
       expect(headers['Authorization'], 'Bearer or-key');
       expect(headers['HTTP-Referer'], 'https://luma-app.cc');
       expect(headers['X-OpenRouter-Title'], 'luma');
-      expect(headers['X-OpenRouter-Categories'], 'game');
+      expect(headers['X-OpenRouter-Categories'], 'game,programming-app');
       if (method == 'POST') {
         requestId = ((jsonDecode(body!) as Map)['requests'] as List)
             .single['custom_id'] as String;

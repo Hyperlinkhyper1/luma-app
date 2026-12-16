@@ -4516,6 +4516,7 @@ class Api {
       try {
         reply = await _openAiChatReply(route, upstreamBody,
             stream: body['stream'] == true,
+            categories: openRouterCategoriesForFeature(body['luma_feature']),
             timeout: effort.level.index >= AssistantEffort.extra.index
                 ? const Duration(seconds: 170)
                 : const Duration(seconds: 60));
@@ -5072,7 +5073,8 @@ class Api {
       'temperature': 0.3,
     }, route);
     if (guardKey != null) _applyAiMaxPrice(guardKey, route, upstreamBody);
-    final (status, responseBody) = await _callAiUpstream(route, upstreamBody);
+    final (status, responseBody) = await _callAiUpstream(route, upstreamBody,
+        categories: kOpenRouterWritingCategories);
     if (guardKey != null && status == HttpStatus.ok) {
       await _recordAiPaid(guardKey, route, responseBody);
     }

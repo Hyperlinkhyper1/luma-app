@@ -6,6 +6,7 @@ extension _AiChatStreaming on Api {
     Map<String, dynamic> upstreamBody, {
     required bool stream,
     required Duration timeout,
+    String categories = kOpenRouterCategories,
   }) async {
     final body = {
       ...upstreamBody,
@@ -16,7 +17,7 @@ extension _AiChatStreaming on Api {
     };
     final (client, response) = await _openAiPostWithRetry(
       Uri.parse(route.upstream.endpoint),
-      _aiUpstreamHeaders(route),
+      _aiUpstreamHeaders(route, categories: categories),
       jsonEncode(body),
       timeout,
     );

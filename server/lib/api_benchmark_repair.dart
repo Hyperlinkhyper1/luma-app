@@ -961,7 +961,8 @@ extension BenchmarkRepairApi on Api {
       req.headers.contentType = ContentType.json;
       req.headers.set(HttpHeaders.acceptHeader, 'text/event-stream');
       if (route.upstream == AiUpstream.openrouter) {
-        openRouterAttributionHeaders().forEach(req.headers.set);
+        openRouterAttributionHeaders(categories: kOpenRouterCodingCategories)
+            .forEach(req.headers.set);
       }
       req.add(utf8.encode(jsonEncode(body)));
       final res = await req.close();

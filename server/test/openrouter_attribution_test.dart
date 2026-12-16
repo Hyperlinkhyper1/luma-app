@@ -9,6 +9,9 @@ void main() {
     kOpenRouterAutomationCategories,
     kOpenRouterGameCategories,
     kOpenRouterClassroomCategories,
+    kOpenRouterCodingCategories,
+    kOpenRouterWritingCategories,
+    kOpenRouterResearchCategories,
   ];
 
   test('attribution names luma on its primary domain', () {
@@ -38,9 +41,17 @@ void main() {
     }
   });
 
-  test('together they cover Business and Entertainment within ten per app', () {
+  test('an Assistant request is labelled by the feature that sent it', () {
+    expect(openRouterCategoriesForFeature('notes'), 'writing-assistant');
+    expect(openRouterCategoriesForFeature('research'), 'research');
+    for (final other in [null, 'game', 7]) {
+      expect(openRouterCategoriesForFeature(other), kOpenRouterCategories);
+    }
+  });
+
+  test('together they cover every group luma fits within ten per app', () {
     final all = {for (final list in lists) ...list.split(',')};
-    expect(all, containsAll(['workflow-automation', 'game']));
+    expect(all, containsAll(['workflow-automation', 'game', 'programming-app']));
     expect(all.length, lessThanOrEqualTo(10));
   });
 }

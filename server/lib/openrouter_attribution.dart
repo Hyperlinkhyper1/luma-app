@@ -22,11 +22,29 @@ const String kOpenRouterAudioCategories = 'audio-gen';
 /// team's Discord. OpenRouter's Business group.
 const String kOpenRouterAutomationCategories = 'workflow-automation';
 
-/// The Fishing Waters fish editor. OpenRouter's Entertainment group.
-const String kOpenRouterGameCategories = 'game';
+/// The Fishing Waters fish editor, which writes the game's own Luau modules.
+/// OpenRouter's Entertainment and Coding groups.
+const String kOpenRouterGameCategories = 'game,programming-app';
+
+/// Fixing the code of a benchmark scene.
+const String kOpenRouterCodingCategories = 'programming-app';
+
+/// The Notes writing panel and the book reviewer.
+const String kOpenRouterWritingCategories = 'writing-assistant';
+
+/// The Assistant's Deep Research.
+const String kOpenRouterResearchCategories = 'research';
 
 /// The tutor in the Minecraft hall's classroom.
 const String kOpenRouterClassroomCategories = 'education,game';
+
+/// The categories for an Assistant request, from the `luma_feature` the app
+/// sends along. It only labels the request; older apps don't send it.
+String openRouterCategoriesForFeature(Object? feature) => switch (feature) {
+      'notes' => kOpenRouterWritingCategories,
+      'research' => kOpenRouterResearchCategories,
+      _ => kOpenRouterCategories,
+    };
 
 /// The attribution headers for one OpenRouter request. `X-Title` is the
 /// legacy name for `X-OpenRouter-Title`, still sent for compatibility.

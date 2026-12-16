@@ -245,6 +245,7 @@ class NoteAiService {
           mode: mode,
           effort: effort,
           authoringFiles: true,
+          feature: feature == 'Notes' ? 'notes' : null,
         );
         apiKey = sync.authToken;
       }

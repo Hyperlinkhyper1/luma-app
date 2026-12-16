@@ -118,6 +118,10 @@ void main() {
         GoogleProxyClient(serverUrl: 'x').extraBody,
         {'luma_effort': 'medium'},
       );
+      expect(
+        GoogleProxyClient(serverUrl: 'x', feature: 'research').extraBody,
+        {'luma_effort': 'medium', 'luma_feature': 'research'},
+      );
     });
 
     test('an own Google key maps the level itself', () {
