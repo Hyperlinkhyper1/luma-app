@@ -724,7 +724,12 @@ extension BenchmarkGenerateApi on Api {
       'defaultMaxTokens': _defaultMaxTokens,
       'tested': [...tested],
       'github': benchmarkGithub.enabled,
-      'jobs': [for (final j in _benchmarkGenJobs.reversed) j.toJson()],
+      'jobs': [
+        for (final j in _benchmarkGenJobs.reversed)
+          if (j.status == 'running' && j.active) j.toJson(),
+        for (final j in _benchmarkGenJobs.reversed)
+          if (!(j.status == 'running' && j.active)) j.toJson(),
+      ],
     });
   }
 
@@ -4293,7 +4298,9 @@ const _bgScript = r'''
   window.addEventListener('pointerup', releasePress);
   window.addEventListener('pointercancel', releasePress);
   function renderRuns(jobs) {
-    lastJobs = (jobs || []).filter((j) => !dismissed.has(j.id));
+    const visible = (jobs || []).filter((j) => !dismissed.has(j.id));
+    const runningNow = (j) => j.status === 'running' && !j.waiting;
+    lastJobs = visible.filter(runningNow).concat(visible.filter((j) => !runningNow(j)));
     const queued = lastJobs.filter((j) => j.waiting && !j.batchId).length;
     const going = lastJobs.filter((j) => j.status === 'running' && !j.waiting).length;
     const head = queued ? '<div class="bg-queue"><span><b>' + going + '</b> running · <b>' + queued + '</b> queued'

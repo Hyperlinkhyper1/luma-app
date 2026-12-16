@@ -234,4 +234,16 @@ void main() {
         token: token, body: '{"lines":[]}');
     expect(fine.statusCode, 200);
   });
+
+  test('dashboard benchmark list pins actively running jobs first', () async {
+    final response = await send('GET', '/admin', admin: true);
+    expect(response.statusCode, 200);
+    final html = await response.readAsString();
+    expect(html,
+        contains("const runningNow = (j) => j.status === 'running' && !j.waiting;"));
+    expect(
+        html,
+        contains(
+            'lastJobs = visible.filter(runningNow).concat(visible.filter((j) => !runningNow(j)));'));
+  });
 }

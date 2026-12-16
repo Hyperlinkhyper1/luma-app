@@ -2123,6 +2123,105 @@ const s = "y";
       }
       expect(ours(await request('GET', '/admin/benchmarks/generate')), isEmpty);
     });
+    test('currently running benchmarks are pinned at the top of the list',
+        () async {
+      const path = '/admin/benchmarks/generate';
+      final completion = jsonEncode({
+        'choices': [
+          {
+            'delta': {'content': original},
+            'finish_reason': 'stop',
+          },
+        ],
+      });
+      final started = Completer<void>();
+      final holdReply = Completer<void>();
+      final ids = <String>{};
+      List<Map> ours(Map state) => [
+            for (final j in (state['jobs'] as List).cast<Map>())
+              if (ids.contains(j['id'])) j
+          ];
+
+      await HttpOverrides.runZoned(() async {
+        try {
+          final queued = await request('POST', path, body: {
+            'multi': true,
+            'upstream': 'openrouter',
+            'model': 'mistralai/mistral-nemo',
+            'name': 'Nemo',
+            'vendor': 'mistralai',
+            'kinds': ['pagoda'],
+            'efforts': ['low', 'high', ''],
+            'skipTested': false,
+          });
+          expect(queued['httpStatus'], 200, reason: '$queued');
+          final queuedJobs = (queued['jobs'] as List).cast<Map>();
+          ids.addAll([for (final j in queuedJobs) j['id'] as String]);
+          await started.future.timeout(const Duration(seconds: 5));
+
+          // Start a second model after the multi-test and let it finish so
+          // both queued and newer finished runs exist alongside the running one.
+          final quick = await request('POST', path, body: {
+            'upstream': 'openrouter',
+            'model': 'openai/gpt-4o-mini',
+            'kind': 'pagoda',
+            'name': 'Quick Model',
+            'vendor': 'openai',
+            'prompt': '',
+          });
+          expect(quick['httpStatus'], 200, reason: '$quick');
+          ids.add(quick['id'] as String);
+
+          final deadline = DateTime.now().add(const Duration(seconds: 5));
+          while (DateTime.now().isBefore(deadline)) {
+            final state = ours(await request('GET', path));
+            final done = state.firstWhere((j) => j['id'] == quick['id']);
+            if (done['status'] != 'running') break;
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          }
+
+          final listed = ours(await request('GET', path));
+          expect(listed, hasLength(4));
+          expect(listed.first['id'], queuedJobs.first['id']);
+          expect(listed.first['status'], 'running');
+          expect(listed.first['waiting'], isFalse);
+          expect(
+            listed.skip(1).map((j) => j['id']).toList(),
+            [quick['id'], queuedJobs[2]['id'], queuedJobs[1]['id']],
+          );
+        } finally {
+          if (!holdReply.isCompleted) holdReply.complete();
+          await request('POST', '$path/cancel-queued');
+          var state = await request('GET', path);
+          for (final j in ours(state)) {
+            if (j['status'] == 'running') {
+              await request('POST', '$path/${j['id']}/stop');
+            }
+          }
+          for (var n = 0;
+              n < 300 && ours(state).any((j) => j['status'] == 'running');
+              n++) {
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+            state = await request('GET', path);
+          }
+          for (final j in ours(state)) {
+            await request('POST', '$path/${j['id']}/dismiss');
+          }
+        }
+      },
+          createHttpClient: (_) =>
+              _BenchmarkPromptClient(_BenchmarkPromptRequest(
+                respond: (body) async {
+                  if (body['model'] == 'mistralai/mistral-nemo') {
+                    if (!started.isCompleted) started.complete();
+                    await holdReply.future;
+                  }
+                  return _BenchmarkPromptResponse(
+                      HttpStatus.ok, 'data: $completion\n\ndata: [DONE]\n\n');
+                },
+              )));
+      expect(ours(await request('GET', path)), isEmpty);
+    });
     test('an edit that unbalances the brackets is dropped, not built on',
         () async {
       await save();
