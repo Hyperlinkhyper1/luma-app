@@ -189,3 +189,49 @@ test('polling goes on after an error page', async () => {
   await page.runTimers();
   assert.match(page.html(), /data-id="run9"/);
 });
+
+// What markTested writes on the test cards for the picked levels.
+function testCards({ name, models, tested, kinds, multi = false, effort = '', efforts = [''] }) {
+  const part = script.slice(script.indexOf('  const MODEL_KEY_NOISE'),
+    script.indexOf('  // The estimate for what Start would queue'));
+  const cards = kinds.map((kind) => {
+    const sub = {}, classes = new Set();
+    return {
+      kind, sub, classes, dataset: { value: kind }, setAttribute() {}, querySelector: () => sub,
+      classList: {
+        toggle: (c, on) => { on ? classes.add(c) : classes.delete(c); },
+        remove: (...cs) => cs.forEach((c) => classes.delete(c)),
+      },
+    };
+  });
+  runInNewContext(part + '\nmarkTested();', {
+    ENTRY_EFFORT: { minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Xhigh', max: 'Max', ultra: 'Ultra' },
+    state: { tested, tests: kinds.map((kind) => ({ kind, prompt: 'x' })) },
+    lastJobs: [], allModels: models.map((m) => ({ name: m })), cardName: (m) => m.name,
+    nameBox: { value: name }, multi, effort: { value: effort }, effortsInOrder: () => efforts,
+    cantRun: () => false, replace: null, key: 'openai', AGENT: 'agent', pickedKinds: new Set(),
+    kfmt: String, skipTested: { checked: true },
+    testsBox: { querySelectorAll: () => cards }, $: () => ({ querySelector: () => ({}) }),
+  });
+  return Object.fromEntries(cards.map((c) => [c.kind, [c.sub.textContent, ...c.classes].join(' | ')]));
+}
+
+test('a test card names the levels it was run at when the picked one has none', () => {
+  const terra = {
+    models: ['GPT-5.6 Terra'], kinds: ['pagoda', 'lego'],
+    tested: ['pagoda|gpt 5.6 terra xhigh', 'pagoda|gpt 5.6 terra low', 'lego|gpt 6.1 terra low'],
+  };
+  const other = { pagoda: 'Only tested at Low, Xhigh | is-tested-other', lego: '1 character prompt' };
+  assert.deepEqual(testCards({ ...terra, name: 'GPT-5.6 Terra' }), other);
+  assert.deepEqual(testCards({ ...terra, name: 'GPT-5.6 Terra (High)', effort: 'high' }), other);
+  assert.deepEqual(testCards({ ...terra, name: 'GPT-5.6 Terra', multi: true }), other);
+  assert.equal(testCards({ ...terra, name: 'GPT-5.6 Terra (Xhigh)', effort: 'xhigh' }).pagoda, 'Already tested | is-tested');
+  assert.equal(testCards({ ...terra, name: 'GPT-5.6 Terra', multi: true, efforts: ['', 'xhigh'] }).pagoda,
+    'Tested at 1 of 2 picked levels');
+});
+
+test('a model whose name ends in a level is not another model at that level', () => {
+  const qwen = { models: ['Qwen 3.7', 'Qwen 3.7 Max'], kinds: ['pagoda'] };
+  assert.equal(testCards({ ...qwen, name: 'Qwen 3.7', tested: ['pagoda|qwen 3.7 max'] }).pagoda, '1 character prompt');
+  assert.equal(testCards({ ...qwen, name: 'Qwen 3.7 Max', tested: ['pagoda|qwen 3.7'] }).pagoda, '1 character prompt');
+});

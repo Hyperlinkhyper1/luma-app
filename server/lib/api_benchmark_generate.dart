@@ -2904,7 +2904,7 @@ button.bg-prov-row[aria-checked=true]{background:#1a1530;box-shadow:inset 3px 0 
 .bg-test-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
 .bg-skip{display:inline-flex;align-items:center;gap:7px;margin-left:auto;font-size:12.5px;color:#c5bed9;cursor:pointer}
 .bg-skip input{accent-color:#8a7ee0;width:15px;height:15px;margin:0}
-.bg-tests .bg-opt.is-tested .bg-opt-sub{color:#7ee08a}
+.bg-tests .bg-opt.is-tested .bg-opt-sub,.bg-tests .bg-opt.is-tested-other .bg-opt-sub{color:#7ee08a}
 .bg-test-tools[hidden]{display:none}
 .bg-queue{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:#c5bed9;padding:8px 12px;border-radius:10px;background:#16132a;border:1px solid #2a2346;font-variant-numeric:tabular-nums}
 .bg-queue b{color:#ece8f7}
@@ -3368,18 +3368,32 @@ const _bgScript = r'''
     });
     return { byModel, total: runnable.size, models: new Set(allModels.map((m) => modelKey(cardName(m)))) };
   }
+  // The reasoning levels the model keyed [base] has runs at, each with the
+  // tests it ran there.
+  function testedLevels(index, base) {
+    return ['', ...Object.keys(ENTRY_EFFORT), 'ultracode']
+      // "Qwen 3.7 Max" is a model of its own, not Qwen 3.7 at Max.
+      .filter((eff) => !eff || !index.models.has(base + ' ' + eff))
+      .map((eff) => ({ label: ENTRY_EFFORT[eff] || (eff ? 'Ultracode' : 'Default'),
+        kinds: index.byModel.get(eff ? base + ' ' + eff : base) }))
+      .filter((l) => l.kinds);
+  }
+  // The key of the model being entered, without the level a single run's
+  // name ends in.
+  function enteredModelKey(index) {
+    const name = modelKey(nameBox.value);
+    if (multi || index.models.has(name)) return name;
+    const eff = [...Object.keys(ENTRY_EFFORT), 'ultracode'].find((e) => name.endsWith(' ' + e));
+    return eff ? name.slice(0, -eff.length - 1) : name;
+  }
   function cardTested(index, m) {
     const base = modelKey(cardName(m));
     if (!base) return null;
     const at = (eff) => index.byModel.get(eff && eff !== 'none' ? base + ' ' + eff : base);
     const any = new Set(), levels = [];
-    ['', ...Object.keys(ENTRY_EFFORT), 'ultracode'].forEach((eff) => {
-      // "Qwen 3.7 Max" is a model of its own, not Qwen 3.7 at Max.
-      if (eff && index.models.has(base + ' ' + eff)) return;
-      const has = at(eff);
-      if (!has) return;
-      has.forEach((k) => any.add(k));
-      levels.push((ENTRY_EFFORT[eff] || (eff ? 'Ultracode' : 'Default')) + ': ' + has.size);
+    testedLevels(index, base).forEach((l) => {
+      l.kinds.forEach((k) => any.add(k));
+      levels.push(l.label + ': ' + l.kinds.size);
     });
     const t = currentTest();
     const kinds = multi ? multiTests().map((x) => x.kind) : t ? [kind] : [];
@@ -3399,12 +3413,14 @@ const _bgScript = r'''
     return out;
   }
   function multiCount() { return multiPairs().length; }
-  // Says on each test card how much of the picked levels it already has.
+  // Says on each test card how much of the picked levels it already has, or
+  // which other levels it was run at when it has none of them.
   function markTested() {
     if (!state) return;
     const keys = testedKeys(), effs = multi ? effortsInOrder() : [effort.value];
     // A single run's name already ends in its level.
     const has = (k, eff) => multi ? isTested(keys, k, eff) : keys.has(testedKey(k, nameBox.value));
+    const index = testedIndex(), levels = testedLevels(index, enteredModelKey(index));
     testsBox.querySelectorAll('[data-value]').forEach((b) => {
       const t = state.tests.find((x) => x.kind === b.dataset.value);
       if (!t) return;
@@ -3412,13 +3428,16 @@ const _bgScript = r'''
       b.disabled = blocked || !!(replace && replace.kind !== t.kind);
       if (multi) b.setAttribute('aria-checked', pickedKinds.has(t.kind) && !blocked ? 'true' : 'false');
       if (blocked) {
-        b.classList.remove('is-tested');
+        b.classList.remove('is-tested', 'is-tested-other');
         b.querySelector('.bg-opt-sub').textContent = key === AGENT ? 'Can’t run on an agent harness' : 'Can’t run as a batch';
         return;
       }
       const done = effs.filter((eff) => has(t.kind, eff)).length;
+      const others = done ? [] : levels.filter((l) => l.kinds.has(t.kind)).map((l) => l.label);
       b.classList.toggle('is-tested', done > 0 && done === effs.length);
-      b.querySelector('.bg-opt-sub').textContent = !done ? kfmt(t.prompt.length) + ' character prompt'
+      b.classList.toggle('is-tested-other', others.length > 0);
+      b.querySelector('.bg-opt-sub').textContent = others.length ? 'Only tested at ' + others.join(', ')
+        : !done ? kfmt(t.prompt.length) + ' character prompt'
         : done === effs.length ? 'Already tested' + (effs.length > 1 ? ' at every picked level' : '')
         : 'Tested at ' + done + ' of ' + effs.length + ' picked levels';
     });
