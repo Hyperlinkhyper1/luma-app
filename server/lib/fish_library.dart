@@ -983,7 +983,8 @@ class FishLibrary {
     final headers = {
       'Authorization': 'Bearer $key',
       'Content-Type': 'application/json',
-      if (upstream == AiUpstream.openrouter) ...openRouterAttributionHeaders(),
+      if (upstream == AiUpstream.openrouter)
+        ...openRouterAttributionHeaders(categories: kOpenRouterGameCategories),
     };
     final decoded = batch
         ? await _batchChat(job, body, headers)

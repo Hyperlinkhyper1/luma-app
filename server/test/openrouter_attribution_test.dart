@@ -2,6 +2,15 @@ import 'package:luma_sync_server/openrouter_attribution.dart';
 import 'package:test/test.dart';
 
 void main() {
+  const lists = [
+    kOpenRouterCategories,
+    kOpenRouterImageCategories,
+    kOpenRouterAudioCategories,
+    kOpenRouterAutomationCategories,
+    kOpenRouterGameCategories,
+    kOpenRouterClassroomCategories,
+  ];
+
   test('attribution names luma on its primary domain', () {
     expect(openRouterAttributionHeaders(), {
       'HTTP-Referer': 'https://luma-app.cc',
@@ -24,12 +33,14 @@ void main() {
   });
 
   test('every category list stays within OpenRouter\'s two per request', () {
-    for (final categories in [
-      kOpenRouterCategories,
-      kOpenRouterImageCategories,
-      kOpenRouterAudioCategories,
-    ]) {
+    for (final categories in lists) {
       expect(categories.split(',').length, lessThanOrEqualTo(2));
     }
+  });
+
+  test('together they cover Business and Entertainment within ten per app', () {
+    final all = {for (final list in lists) ...list.split(',')};
+    expect(all, containsAll(['workflow-automation', 'game']));
+    expect(all.length, lessThanOrEqualTo(10));
   });
 }

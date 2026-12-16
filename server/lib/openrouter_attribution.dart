@@ -9,12 +9,24 @@ const String kOpenRouterReferer = 'https://luma-app.cc';
 
 const String kOpenRouterTitle = 'luma';
 
-/// At most two per request, from OpenRouter's fixed list.
+/// At most two per request, from OpenRouter's fixed list. OpenRouter adds up
+/// what an app has sent, to at most ten, so each feature names its own kind of
+/// work and luma is listed in every group those belong to.
 const String kOpenRouterCategories = 'general-chat,personal-agent';
 
 const String kOpenRouterImageCategories = 'image-gen';
 
 const String kOpenRouterAudioCategories = 'audio-gen';
+
+/// Work luma does on its own: sorting imported transactions and moderating a
+/// team's Discord. OpenRouter's Business group.
+const String kOpenRouterAutomationCategories = 'workflow-automation';
+
+/// The Fishing Waters fish editor. OpenRouter's Entertainment group.
+const String kOpenRouterGameCategories = 'game';
+
+/// The tutor in the Minecraft hall's classroom.
+const String kOpenRouterClassroomCategories = 'education,game';
 
 /// The attribution headers for one OpenRouter request. `X-Title` is the
 /// legacy name for `X-OpenRouter-Title`, still sent for compatibility.

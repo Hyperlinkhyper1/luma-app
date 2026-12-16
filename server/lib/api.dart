@@ -4214,7 +4214,9 @@ class Api {
     ..judge = config.openRouterKeyConfigured
         ? (body) => _deciderCall(DeciderProvider.openrouter,
             config.aiUpstreamKey(AiUpstream.openrouter)!, body,
-            retries: 1, timeout: const Duration(seconds: 12))
+            retries: 1,
+            categories: kOpenRouterAutomationCategories,
+            timeout: const Duration(seconds: 12))
         : null;
 
   /// The Team Clipboard's assets library (see `api_team_library.dart`). It
@@ -4343,20 +4345,23 @@ class Api {
       AiModeRoute route, Map<String, dynamic> upstreamBody,
       {String? apiKey,
       Uri? endpoint,
+      String categories = kOpenRouterCategories,
       Duration timeout = const Duration(seconds: 60)}) {
     return _postJsonWithRetry(
       timeout: timeout,
       endpoint ?? Uri.parse(route.upstream.endpoint),
-      _aiUpstreamHeaders(route, apiKey: apiKey),
+      _aiUpstreamHeaders(route, apiKey: apiKey, categories: categories),
       jsonEncode(upstreamBody),
     );
   }
 
-  Map<String, String> _aiUpstreamHeaders(AiModeRoute route, {String? apiKey}) => {
+  Map<String, String> _aiUpstreamHeaders(AiModeRoute route,
+          {String? apiKey, String categories = kOpenRouterCategories}) =>
+      {
         HttpHeaders.authorizationHeader:
             'Bearer ${apiKey ?? config.aiUpstreamKey(route.upstream)}',
         if (route.upstream == AiUpstream.openrouter)
-          ...openRouterAttributionHeaders(),
+          ...openRouterAttributionHeaders(categories: categories),
       };
 
   /// Shared POST-JSON-with-retry for the AI proxies (Mistral, Google,

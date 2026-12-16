@@ -298,7 +298,8 @@ class FinanceImportService {
       final request = await client.openUrl(body == null ? 'GET' : 'POST',
           Uri.https('openrouter.ai', '/api/v1/$path'));
       request.followRedirects = false;
-      openRouterAttributionHeaders().forEach(request.headers.set);
+      openRouterAttributionHeaders(categories: kOpenRouterAutomationCategories)
+          .forEach(request.headers.set);
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $key');
       if (body != null) {
         request.headers

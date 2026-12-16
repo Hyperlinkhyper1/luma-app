@@ -126,7 +126,8 @@ extension ClassroomApi on Api {
           }, callRoute, maxTokensCap: kClassroomMaxTokens);
           _applyAiMaxPrice(candidate.key, callRoute, upstreamBody);
           final (status, responseBody) =
-              await _callAiUpstream(callRoute, upstreamBody);
+              await _callAiUpstream(callRoute, upstreamBody,
+                  categories: kOpenRouterClassroomCategories);
           if (status != HttpStatus.ok) {
             stderr.writeln('[luma] classroom tutor: $model answered $status: '
                 '${snippet(responseBody)}');
