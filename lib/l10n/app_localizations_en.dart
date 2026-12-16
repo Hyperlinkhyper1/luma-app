@@ -44126,7 +44126,9 @@ class LEn extends L {
       'Results show up here once a decision model has been run through the suite.';
 
   @override
-  String get aiDeciderDirect => 'via Perplexity';
+  String aiDeciderDirect(String provider) {
+    return 'via $provider';
+  }
 
   @override
   String aiDeciderHidden(String old, String unfinished) {

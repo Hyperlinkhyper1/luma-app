@@ -12486,7 +12486,7 @@
   "aiDeciderSuiteLine": "{cases} cas · le hasard obtient {pct} %",
   "aiDeciderEmpty": "Aucun modèle testé",
   "aiDeciderEmptyDetail": "Les résultats s'affichent ici dès qu'un modèle de décision a passé la série.",
-  "aiDeciderDirect": "via Perplexity",
+  "aiDeciderDirect": "via {provider}",
   "aiDeciderHidden": "Écartés : {old} modèles testés sur une ancienne série, {unfinished} dont l'exécution ne s'est pas terminée. Relancez-les depuis le tableau de bord admin.",
   "aiBenchmarkWhatDecider": "les résultats Decider",
   "aiBenchmarkWhatTts": "les résultats de synthèse vocale",

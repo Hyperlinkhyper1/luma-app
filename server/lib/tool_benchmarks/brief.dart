@@ -258,9 +258,11 @@ call. Write every step exactly like this:
 ### Step
 One or two plain sentences: which tool to use, on which file, and where
 (append, insert, replace or delete, at which index, which sheet).
-```json
+```
 the content of the call
 ```
+
+For example: "Use edit_slides on pitch.pptx to replace the slide at index 4."
 
 - One step is one call. Put 1 to 4 steps in a reply, then stop: you get the
   results, and go on from there.
@@ -268,5 +270,9 @@ the content of the call
   there (file, action, at, count, sheet, name, title). The block goes to the
   tool as you wrote it, so it holds only the large part listed for the tool
   under "block". A tool without a block gets none.
+- Write every index and length as a number, and every file and sheet name in
+  full. A call that says something your sentences don't is refused, so that
+  nothing is overwritten by mistake.
+- Where a block is plain code, write it as it is: nothing to escape.
 - Anything before the first `### Step` is shown to the user as your message.
 ''';

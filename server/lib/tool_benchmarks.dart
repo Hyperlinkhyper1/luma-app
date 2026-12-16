@@ -38,6 +38,11 @@ const toolBenchmarks = <String, ({String label, bool scaleDown})>{
 /// text. The fast one (100k tokens of context) turns each step into its call.
 /// The other (1M) sees the whole desk: it has a second go at a call that went
 /// to the wrong place, and reviews every file before the job may end.
+///
+/// Neither is taken at its word. A call that says something its step doesn't
+/// is refused ([scaleDownMismatch]), and a review's finding only reaches the
+/// model when what it quotes is really there ([reviewNotes]). The replay shows
+/// the file checks before and after the review.
 const kToolcallFast = 'scaledown/toolcall-fast:free';
 const kToolcall = 'scaledown/toolcall:free';
 

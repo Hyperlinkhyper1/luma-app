@@ -42036,7 +42036,9 @@ class LZh extends L {
   String get aiDeciderEmptyDetail => '决策模型跑完这套题后，结果会显示在这里。';
 
   @override
-  String get aiDeciderDirect => '经由 Perplexity';
+  String aiDeciderDirect(String provider) {
+    return '经由 $provider';
+  }
 
   @override
   String aiDeciderHidden(String old, String unfinished) {

@@ -44442,7 +44442,9 @@ class LNl extends L {
       'Resultaten verschijnen hier zodra een beslismodel de set heeft doorlopen.';
 
   @override
-  String get aiDeciderDirect => 'via Perplexity';
+  String aiDeciderDirect(String provider) {
+    return 'via $provider';
+  }
 
   @override
   String aiDeciderHidden(String old, String unfinished) {

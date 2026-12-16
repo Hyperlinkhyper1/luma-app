@@ -5,7 +5,11 @@ part of '../tool_benchmarks.dart';
 /// from the model's step instead of through Toolcall.
 class BenchmarkTool {
   const BenchmarkTool(this.name, this.description, this.parameters,
-      {this.required = const [], this.block = const [], this.blockHint = ''});
+      {this.required = const [],
+      this.block = const [],
+      this.blockHint = '',
+      this.stepParameters = const {},
+      this.plainBlock = false});
 
   final String name;
   final String description;
@@ -16,11 +20,22 @@ class BenchmarkTool {
   /// How the block is written when it isn't the one argument's value.
   final String blockHint;
 
+  /// Small values that only exist with ScaleDown, where the block can then be
+  /// plain code instead of JSON around it.
+  final Map<String, Map<String, Object>> stepParameters;
+
+  /// The block is the content itself, not JSON.
+  final bool plainBlock;
+
+  /// What Toolcall fills in from a step's sentences.
+  Map<String, Map<String, Object>> get small => {
+        for (final e in parameters.entries)
+          if (!block.contains(e.key)) e.key: e.value,
+        ...stepParameters,
+      };
+
   Map<String, Object> definition({required bool scaleDown}) {
-    final left = {
-      for (final e in parameters.entries)
-        if (!scaleDown || !block.contains(e.key)) e.key: e.value,
-    };
+    final left = scaleDown ? small : parameters;
     return {
       'type': 'function',
       'function': {
@@ -474,7 +489,8 @@ final List<BenchmarkTool> benchmarkTools = [
       },
       required: ['file', 'content'],
       block: ['content'],
-      blockHint: 'the file itself, not JSON.'),
+      blockHint: 'the file itself, not JSON.',
+      plainBlock: true),
   BenchmarkTool(
       'replace_in_file',
       'Replaces one exact piece of text in an .svg or .html file.',
@@ -485,7 +501,9 @@ final List<BenchmarkTool> benchmarkTools = [
       },
       required: ['file', 'find', 'replace'],
       block: ['find', 'replace'],
-      blockHint: 'an object with find and replace.'),
+      blockHint: 'two blocks, neither of them JSON: first the exact text to '
+          'find, then what comes in its place.',
+      plainBlock: true),
   BenchmarkTool(
       'edit_film',
       'Adds or changes scenes of an .mp4 file. $_filmGuide',
@@ -509,7 +527,16 @@ final List<BenchmarkTool> benchmarkTools = [
             'The scenes, in order.'),
       },
       required: ['file', 'action'],
-      block: ['scenes']),
+      block: ['scenes'],
+      blockHint: 'the code of one scene as plain JavaScript, not JSON. One '
+          'scene per step.',
+      stepParameters: {
+        'name': _text('The scene\'s short name.'),
+        'seconds': _number('The scene\'s length, 1 to 20.'),
+        'transition': _oneOf(['cut', 'fade', 'slide', 'wipe'],
+            'How the scene takes over from the last one.'),
+      },
+      plainBlock: true),
   BenchmarkTool(
       'look_at_file',
       'Shows a file\'s parts with their indices.',
@@ -536,17 +563,16 @@ String _toolsAsText() {
   for (final t in benchmarkTools) {
     out.write('\n## ${t.name}\n${t.description}\n');
     final small = [
-      for (final e in t.parameters.entries)
-        if (!t.block.contains(e.key))
-          '- ${e.key}${t.required.contains(e.key) ? '' : ' (optional)'}: '
-              '${e.value['description']}'
-              '${e.value['enum'] is List ? ' One of: ${(e.value['enum'] as List).join(', ')}.' : ''}',
+      for (final e in t.small.entries)
+        '- ${e.key}${t.required.contains(e.key) || t.stepParameters.containsKey(e.key) && e.key != 'transition' ? '' : ' (optional)'}: '
+            '${e.value['description']}'
+            '${e.value['enum'] is List ? ' One of: ${(e.value['enum'] as List).join(', ')}.' : ''}',
     ];
     if (small.isNotEmpty) out.write('In the sentences:\n${small.join('\n')}\n');
     if (t.block.isEmpty) continue;
     final single = t.block.length == 1;
     out.write('In the block: ${t.blockHint.isEmpty ? t.block.single : t.blockHint}\n');
-    if (t.name == 'write_file') continue;
+    if (t.plainBlock) continue;
     out.write('${jsonEncode(single ? t.parameters[t.block.single]! : {
             for (final b in t.block) b: t.parameters[b],
           })}\n');
@@ -562,13 +588,16 @@ String toolSystemPrompt({required bool scaleDown}) => scaleDown
 
 /// One `### Step` of a model working through ScaleDown.
 class ScaleDownStep {
-  const ScaleDownStep(this.sentences, this.block);
+  const ScaleDownStep(this.sentences, this.blocks, {this.cut = false});
 
   /// What Toolcall gets to see.
   final String sentences;
 
-  /// The fenced block, for the tool itself; null when there is none.
-  final String? block;
+  /// The fenced blocks, for the tool itself.
+  final List<String> blocks;
+
+  /// The reply ended inside the last block.
+  final bool cut;
 }
 
 final _stepHead = RegExp(r'^#{2,4}[ \t]*step\b[^\n]*(?:\n|$)',
@@ -578,55 +607,140 @@ final _fenceOpen = RegExp(r'^[ \t]*(`{3,}|~{3,})[^\n`]*$');
 /// The steps in a reply. A heading inside a block doesn't count: an .html
 /// file can hold anything.
 List<ScaleDownStep> parseScaleDownSteps(String reply) {
-  final steps = <(StringBuffer, StringBuffer?)>[];
+  final steps = <(StringBuffer, List<StringBuffer>)>[];
   String? closing;
   for (final line in reply.replaceAll('\r\n', '\n').split('\n')) {
     if (closing != null) {
       if (line.trim() == closing) {
         closing = null;
       } else {
-        steps.last.$2!.writeln(line);
+        steps.last.$2.last.writeln(line);
       }
       continue;
     }
     if (_stepHead.hasMatch(line)) {
-      steps.add((StringBuffer(), null));
+      steps.add((StringBuffer(), []));
       continue;
     }
     if (steps.isEmpty) continue;
     final fence = _fenceOpen.firstMatch(line);
-    if (fence != null && steps.last.$2 == null) {
+    if (fence != null) {
       closing = fence.group(1);
-      steps.last = (steps.last.$1, StringBuffer());
+      steps.last.$2.add(StringBuffer());
     } else {
       steps.last.$1.writeln(line);
     }
   }
   return [
-    for (final (said, block) in steps)
-      ScaleDownStep(said.toString().trim(), block?.toString().trimRight()),
+    for (final (i, (said, blocks)) in steps.indexed)
+      ScaleDownStep(said.toString().trim(),
+          [for (final b in blocks) b.toString().trimRight()],
+          cut: closing != null && i == steps.length - 1),
   ];
 }
 
-/// The arguments of [tool]'s call: what Toolcall filled in, plus the step's
-/// [block]. Throws [ToolCallError] when the block can't be what the tool
+/// [text] as JSON. A model writing it by hand, instead of through an API that
+/// escapes for it, leaves line breaks inside strings, a comma too many or a
+/// regular expression's `\d`: those are put right, anything else is an error.
+Object? looseJson(String text) {
+  try {
+    return jsonDecode(text);
+  } on FormatException {
+    try {
+      return jsonDecode(_mendJson(text));
+    } on FormatException {
+      // The first error is the one about the text as it was written.
+    }
+    rethrow;
+  }
+}
+
+String _mendJson(String text) {
+  final out = StringBuffer();
+  var inside = false;
+  for (var i = 0; i < text.length; i++) {
+    final c = text[i];
+    if (!inside) {
+      if (c == ',' && RegExp(r'\s*[\]}]').matchAsPrefix(text, i + 1) != null) {
+        continue;
+      }
+      if (c == '"') inside = true;
+      out.write(c);
+      continue;
+    }
+    if (c == r'\' && i + 1 < text.length) {
+      final next = text[++i];
+      if (next == "'") {
+        out.write(next);
+      } else if ('"\\/bfnrtu'.contains(next)) {
+        out.write('$c$next');
+      } else {
+        out.write('\\\\');
+        i--;
+      }
+      continue;
+    }
+    if (c == '"') inside = false;
+    out.write(switch (c) { '\n' => r'\n', '\r' => r'\r', '\t' => r'\t', _ => c });
+  }
+  return out.toString();
+}
+
+/// The arguments of [tool]'s call: what Toolcall filled in, plus the
+/// [step]'s blocks. Throws [ToolCallError] when they can't be what the tool
 /// takes.
 Map<String, dynamic> mergeScaleDownBlock(
-    BenchmarkTool tool, Map<String, dynamic> args, String? block) {
+    BenchmarkTool tool, Map<String, dynamic> args, ScaleDownStep step) {
   final merged = {
     for (final e in args.entries)
-      if (!tool.block.contains(e.key)) e.key: e.value,
+      if (!tool.block.contains(e.key) && !tool.stepParameters.containsKey(e.key))
+        e.key: e.value,
   };
-  if (tool.block.isEmpty) return merged;
-  if (block == null || block.trim().isEmpty) {
-    if (args['action'] == 'delete') return merged;
-    throw ToolCallError('The step has no block, and ${tool.name} needs one: '
-        '${tool.blockHint.isEmpty ? tool.block.single : tool.blockHint}');
+  final blocks = step.blocks;
+  if (tool.block.isEmpty) {
+    if (blocks.isEmpty) return merged;
+    throw ToolCallError('${tool.name} takes no block, and this step has one. '
+        'Name the tool the block is for, or leave the block out.', misrouted: true);
   }
+  final hint = tool.blockHint.isEmpty ? tool.block.single : tool.blockHint;
+  if (blocks.every((b) => b.trim().isEmpty)) {
+    if (args['action'] == 'delete') return merged;
+    throw ToolCallError('The step has no block, and ${tool.name} needs one: $hint',
+        misrouted: true);
+  }
+  if (step.cut) {
+    throw const ToolCallError('The reply was cut off inside this step\'s '
+        'block, so it did nothing. Send it again in smaller parts.');
+  }
+  final pair = tool.name == 'replace_in_file';
+  if (blocks.length > (pair ? 2 : 1)) {
+    throw ToolCallError('The step has ${blocks.length} blocks, and a step is '
+        'one call. ${tool.name} takes $hint');
+  }
+  final block = blocks.first;
   if (tool.name == 'write_file') return {...merged, 'content': block};
+  if (pair && blocks.length == 2) {
+    return {...merged, 'find': block, 'replace': blocks.last};
+  }
+  if (tool.name == 'edit_film' && !RegExp(r'^\s*[\[{]\s*(?:\{\s*)?"').hasMatch(block)) {
+    if (args['seconds'] == null) {
+      throw const ToolCallError('The step doesn\'t say how many seconds the '
+          'scene lasts.', misrouted: true);
+    }
+    return {
+      ...merged,
+      'scenes': [
+        {
+          for (final key in tool.stepParameters.keys)
+            if (args[key] != null) key: args[key],
+          'code': block,
+        }
+      ],
+    };
+  }
   final Object? value;
   try {
-    value = jsonDecode(block);
+    value = looseJson(block);
   } on FormatException catch (e) {
     throw ToolCallError('The block is not valid JSON: ${e.message}'
         '${e.offset == null ? '' : ' at character ${e.offset}'}.');
@@ -638,13 +752,74 @@ Map<String, dynamic> mergeScaleDownBlock(
         if (value.containsKey(b)) b: value[b],
     };
   }
-  if (tool.name == 'edit_sheet' || tool.name == 'replace_in_file') {
-    throw ToolCallError('The block must be ${tool.blockHint}');
+  if (tool.name == 'edit_sheet' || pair) {
+    throw ToolCallError('The block must be $hint');
   }
   // One slide, block or scene on its own is a list of one.
   final main = tool.block.first;
   final list = tool.parameters[main]!['type'] == 'array';
   return {...merged, main: list && value is! List ? [value] : value};
+}
+
+/// Where Toolcall's [call] says something the step's [sentences] don't, or
+/// null. A wrong index, sheet or file that happens to exist would otherwise
+/// overwrite good work without anybody noticing. [files] are the files there
+/// are. With [strict] off, a count that had to be worked out is let through.
+String? scaleDownMismatch(BenchmarkTool tool, Map<String, dynamic> call,
+    String sentences, Iterable<String> files,
+    {bool strict = true}) {
+  var said = sentences.toLowerCase();
+  if (tool.name == 'finish') {
+    return RegExp(r'\bfinish').hasMatch(said) ? null : 'the step doesn\'t say to finish';
+  }
+  if (tool.parameters.containsKey('file')) {
+    final file = '${call['file']}'.trim().toLowerCase();
+    final named = [
+      for (final f in files)
+        if (said.contains(f.toLowerCase())) f.toLowerCase(),
+    ];
+    if (tool.name == 'create_file' ? !said.contains(file) : named.isNotEmpty && !named.contains(file)) {
+      return 'the step doesn\'t name the file "${call['file']}"';
+    }
+    for (final f in {file, ...named}) {
+      said = said.replaceAll(f, ' ');
+    }
+  }
+  if (tool.name == 'edit_sheet') {
+    final sheet = '${call['sheet']}'.trim().toLowerCase();
+    if (!said.contains(sheet)) return 'the step doesn\'t name a sheet "${call['sheet']}"';
+    said = said.replaceAll(sheet, ' ');
+  }
+  final action = '${call['action'] ?? ''}';
+  if (tool.name == 'edit_sheet') {
+    if (action == 'replace' && !RegExp(r'\breplac').hasMatch(said) ||
+        action == 'delete' && !RegExp(r'\b(?:delet|remov)').hasMatch(said)) {
+      return 'the step doesn\'t say to $action the sheet';
+    }
+    return null;
+  }
+  if (tool.parameters['action']?['enum'] case final List actions) {
+    final told = actions.where((a) => RegExp('\\b$a\\b').hasMatch(said)).toList();
+    if (told.length == 1 && told.single != action) {
+      return 'the step says ${told.single}, not $action';
+    }
+    final numbers = {
+      for (final m in RegExp(r'\d+(?:\.\d+)?').allMatches(said)) double.parse(m[0]!),
+    };
+    bool has(Object? n) => numbers.contains(n is num ? n.toDouble() : double.tryParse('$n'));
+    if (action != 'append' && !has(call['at'])) {
+      return call['at'] == null
+          ? 'the step doesn\'t give the index to $action at'
+          : 'the step doesn\'t mention index ${call['at']}';
+    }
+    final sent = call[tool.block.first];
+    final usual = action == 'replace' && sent is List ? sent.length : 1;
+    if (strict && action != 'append' && action != 'insert' &&
+        call['count'] != null && '${call['count']}' != '$usual' && !has(call['count'])) {
+      return 'the step doesn\'t say how many to $action';
+    }
+  }
+  return null;
 }
 
 /// A call that could not be carried out. The message goes to the model.

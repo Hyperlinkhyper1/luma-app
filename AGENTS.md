@@ -175,7 +175,11 @@ Assistant. Each call really builds its file: Office files in document-runner
 (`document_runner/luma_tools.py`, which replays every call made on a file), the
 film in the renderer (`tool/film_render.mjs`). The replay's clock only counts
 time a model was working. In `scaledown_transit` the model writes steps;
-ScaleDown's two free models make the calls and review the files. A tool's
+ScaleDown's two free models make the calls and review the files. Both are
+checked: `scaleDownMismatch` refuses a call that says something its step
+doesn't, and `reviewNotes` drops a finding whose quote or evidence isn't
+really there. The replay shows the file checks before and after the review;
+never feed `checks.dart` to the model or the reviewer, it is the grader. A tool's
 arguments live in both `tool_benchmarks/tools.dart` and `luma_tools.py`:
 change both. The `late-changes` source replaces figures on purpose, and
 `checks.dart` looks for the new ones.

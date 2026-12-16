@@ -9,16 +9,30 @@ DateTime? _deciderModelsAt;
 /// is refused up front instead of failing case by case.
 final Set<String> _deciderOffEndpoint = {};
 
-/// Models the picker offers when OpenRouter's list can't be fetched.
-const _kDeciderFallbackModels = [
-  'perplexity/pplx-decider-v1.2',
-  'perplexity/pplx-decider-flash-v1.2',
-];
+/// Models the picker offers when OpenRouter's list can't be fetched, with
+/// their price per million input tokens.
+const _kDeciderFallbackModels = {
+  'perplexity/pplx-decider-v1.2': 0.02,
+  'perplexity/pplx-decider-flash-v1.2': 0.01,
+  'google/gemini-decision-2': 0.10,
+  'google/gemini-decision-1': 0.10,
+};
 
 /// The Add benchmark dialog's Decider test: the moderation suite in
-/// `decider_test.dart` run against decision models on OpenRouter or
-/// Perplexity, with the server's OpenRouter key or one pasted for the batch.
+/// `decider_test.dart` run against decision models on OpenRouter, Perplexity
+/// or Google AI Studio, with the server's own OpenRouter or Google key or one
+/// pasted for the batch.
 extension DeciderTestsApi on Api {
+  /// The server's own key for [provider], or null when it has none.
+  String? _deciderServerKey(DeciderProvider provider) {
+    final key = switch (provider) {
+      DeciderProvider.openrouter => config.openRouterApiKey,
+      DeciderProvider.google => config.googleApiKey,
+      DeciderProvider.perplexity => null,
+    };
+    return key == null || key.isEmpty ? null : key;
+  }
+
   /// The suite, whether it is the operator's own, and every run.
   Future<Response> _adminDeciderTestsState(Request request) async {
     String? suiteError;
@@ -36,7 +50,8 @@ extension DeciderTestsApi on Api {
       'suiteHash': deciderSuiteHash(deciderTests.suiteText),
       if (suiteError != null) 'suiteError': suiteError,
       'serverKeys': [
-        if (config.openRouterKeyConfigured) DeciderProvider.openrouter.name,
+        for (final p in DeciderProvider.values)
+          if (_deciderServerKey(p) != null) p.name,
       ],
       'runs': [for (final r in deciderTests.runs) r.summaryJson()],
     });
@@ -102,7 +117,8 @@ extension DeciderTestsApi on Api {
     }
     return _deciderModels ??
         [
-          for (final id in _kDeciderFallbackModels) {'id': id, 'name': id},
+          for (final e in _kDeciderFallbackModels.entries)
+            {'id': e.key, 'name': e.key, 'inputPerM': e.value},
         ];
   }
 
@@ -195,7 +211,8 @@ extension DeciderTestsApi on Api {
     final models = <String>{
       if (body['models'] case final List list)
         for (final m in list)
-          if (m is String && m.trim().isNotEmpty) m.trim(),
+          if (m is String && m.trim().isNotEmpty)
+            provider.storedModel(m.trim()),
     }.toList();
     if (models.isEmpty) {
       return errorResponse(400, 'bad_request', 'Pick at least one model.');
@@ -206,6 +223,10 @@ extension DeciderTestsApi on Api {
     for (final m in models) {
       if (!isValidAiModelId(m)) {
         return errorResponse(400, 'bad_request', '"$m" is not a valid model ID.');
+      }
+      if (provider == DeciderProvider.google && !m.startsWith('google/')) {
+        return errorResponse(400, 'bad_model',
+            '"$m" is not a Google model, so Google AI Studio cannot run it.');
       }
     }
     if (provider == DeciderProvider.openrouter) {
@@ -225,9 +246,8 @@ extension DeciderTestsApi on Api {
         return errorResponse(400, 'bad_key', problem);
       }
     }
-    final key = apiKey ??
-        (provider == DeciderProvider.openrouter ? config.openRouterApiKey : null);
-    if (key == null || key.isEmpty) {
+    final key = apiKey ?? _deciderServerKey(provider);
+    if (key == null) {
       return errorResponse(409, 'no_key',
           'The server has no ${provider.label} key. Paste one to run with it.');
     }
@@ -286,7 +306,8 @@ extension DeciderTestsApi on Api {
         await runDeciderSuite(
           run,
           suite,
-          (body) => _deciderCall(run.provider, key, body),
+          (body) => _deciderCall(run.provider, key, body,
+              retries: run.provider == DeciderProvider.google ? 6 : 4),
           pricePerMInput: prices[priceId],
           onProgress: () async {
             if (DateTime.now().difference(lastSave).inSeconds < 3) return;
@@ -324,6 +345,8 @@ extension DeciderTestsApi on Api {
   }
 
   /// One decisions request, retried on rate limits and provider hiccups.
+  /// Google's free tier allows 50,000 tokens a minute, about one pass of the
+  /// suite, so its waits may last the full minute it asks for.
   Future<DeciderReply> _deciderCall(
       DeciderProvider provider, String key, Map<String, dynamic> body,
       {int retries = 4,
@@ -333,7 +356,7 @@ extension DeciderTestsApi on Api {
       return flat.length > 300 ? '${flat.substring(0, 300)}…' : flat;
     }
 
-    final payload = jsonEncode(body);
+    final payload = jsonEncode(provider.requestBody(body));
     for (var attempt = 0;; attempt++) {
       int status;
       String text;
@@ -342,7 +365,8 @@ extension DeciderTestsApi on Api {
         ..connectionTimeout = const Duration(seconds: 15);
       try {
         final req = await client.postUrl(Uri.parse(provider.endpoint));
-        req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $key');
+        final auth = provider.authHeader(key);
+        req.headers.set(auth.key, auth.value);
         if (provider == DeciderProvider.openrouter) {
           openRouterAttributionHeaders().forEach(req.headers.set);
         }
@@ -367,8 +391,10 @@ extension DeciderTestsApi on Api {
         decoded = jsonDecode(text);
       } catch (_) {}
       String? error;
+      int? retryDelay;
       if (decoded is Map) {
         final e = decoded['error'];
+        retryDelay = deciderRetryDelay(e);
         error = e is Map ? e['message']?.toString() : e?.toString();
       }
 
@@ -377,9 +403,7 @@ extension DeciderTestsApi on Api {
         final answers = decoded['answers'];
         return DeciderReply(
           answers: answers is Map ? answers : null,
-          inputTokens: usage is Map && usage['input_tokens'] is num
-              ? (usage['input_tokens'] as num).toInt()
-              : 0,
+          inputTokens: deciderInputTokens(usage),
           costUsd: usage is Map && usage['cost'] is num
               ? (usage['cost'] as num).toDouble()
               : null,
@@ -390,18 +414,24 @@ extension DeciderTestsApi on Api {
           status == 0 ||
           (status >= 500 && status != 501);
       if (retryable && attempt < retries) {
-        final wait = int.tryParse(retryAfter ?? '') ?? (2 << attempt);
-        await Future<void>.delayed(Duration(seconds: wait.clamp(1, 20)));
+        final wait =
+            int.tryParse(retryAfter ?? '') ?? retryDelay ?? (2 << attempt);
+        final longest = provider == DeciderProvider.google ? 60 : 20;
+        await Future<void>.delayed(Duration(seconds: wait.clamp(1, longest)));
         continue;
       }
-      final refused = status == 401 || status == 402 || status == 403;
       final lower = (error ?? '').toLowerCase();
+      // Google answers a wrong key with a 400, not a 401.
+      final badKey = status == 401 ||
+          status == 403 ||
+          (status == 400 && lower.contains('api key'));
+      final refused = badKey || status == 402;
       final badModel = (status == 400 || status == 404) &&
           (lower.contains('model') || lower.contains('not served on'));
       return DeciderReply(
         fatal: refused || badModel,
         error: scrub('HTTP $status${error == null ? '' : ': $error'}'
-            '${status == 401 || status == 403 ? ' — ${provider.label} refused the key' : ''}'
+            '${badKey ? ' — ${provider.label} refused the key' : ''}'
             '${status == 402 ? ' — the ${provider.label} account is out of credit' : ''}'),
       );
     }
@@ -466,8 +496,7 @@ extension DeciderTestsApi on Api {
   /// switch in the dialog's header. Its own form, endpoints and runs.
   String _adminDeciderView() {
     final providerOptions = DeciderProvider.values.map((p) {
-      final hasKey =
-          p == DeciderProvider.openrouter && config.openRouterKeyConfigured;
+      final hasKey = _deciderServerKey(p) != null;
       return '<option value="${p.name}">${Api._htmlEscape(p.label)}'
           '${hasKey ? '' : ' (paste a key)'}</option>';
     }).join();
@@ -482,12 +511,12 @@ extension DeciderTestsApi on Api {
         'counts, quote marks and which rule outranks which — work a decision '
         'model has to do in one pass. The server checks each answer against '
         'the expected one; a checklist case only counts when every question '
-        'is right. Runs use the server\'s OpenRouter key unless you paste '
-        'one; a pasted key is used for this batch only and never saved.</div>'
+        'is right. OpenRouter and Google AI Studio runs use the server\'s own '
+        'key unless you paste one; a pasted key is used for this batch only and never saved.</div>'
         '<div class="dt-form">'
         '<div><label for="dtProvider">Provider</label>'
         '<select id="dtProvider">$providerOptions</select></div>'
-        '<div><label for="dtKey">API key (optional on OpenRouter)</label>'
+        '<div><label for="dtKey">API key (optional if the server has one)</label>'
         '<input id="dtKey" name="dt-provider-key" type="password" '
         'autocomplete="new-password" data-1p-ignore data-lpignore="true" '
         'data-bwignore data-form-type="other" spellcheck="false" '
@@ -745,8 +774,9 @@ const _deciderScript = r'''
   const hideFree = document.getElementById('dtHideFree');
   try { hideFree.checked = localStorage.getItem('lumaDeciderHideFree') === '1'; } catch (_) {}
   function isFree(m) { return m.inputPerM === 0 || /:free$/.test(m.id); }
+  // Perplexity and Google serve only their own models.
   function visibleModels() {
-    return models.filter((m) => (provider.value !== 'perplexity' || /^perplexity\//.test(m.id))
+    return models.filter((m) => (provider.value === 'openrouter' || m.id.startsWith(provider.value + '/'))
       && !(hideFree.checked && isFree(m)));
   }
   hideFree.addEventListener('change', () => {
@@ -761,14 +791,20 @@ const _deciderScript = r'''
     pickCount.textContent = list.length + ' decision models · ' + todo + ' not run yet · ' + n + ' selected';
   }
   let rendered = false;
+  const pickDeciders = document.getElementById('dtPickDeciders');
+  function preselected(id) {
+    return provider.value === 'google' ? id === 'google/gemini-decision-2'
+      : /^perplexity\/pplx-decider-(flash-)?v1\.2$/.test(id);
+  }
   function renderModels() {
+    pickDeciders.hidden = provider.value === 'google';
     const was = new Set(Array.from(modelsBox.querySelectorAll('input:checked')).map((i) => i.value));
     const st = standing();
     const list = visibleModels().slice().sort((x, y) =>
       (st.has(x.id) ? 1 : 0) - (st.has(y.id) ? 1 : 0) || x.id.localeCompare(y.id));
     modelsBox.innerHTML = list.map((m) => {
       const s = st.get(m.id);
-      const checked = rendered ? was.has(m.id) : !s && /^perplexity\/pplx-decider-(flash-)?v1\.2$/.test(m.id);
+      const checked = rendered ? was.has(m.id) : !s && preselected(m.id);
       const tag = !s ? '<span class="dt-tag todo">Not run yet</span>'
         : s.busy ? '<span class="dt-tag busy">Running</span>'
         : '<span class="dt-tag done">' + s.run.accuracy.toFixed(1) + '% · ' + esc(new Date(s.run.startedAtMs).toLocaleDateString()) + '</span>';
@@ -795,7 +831,7 @@ const _deciderScript = r'''
     const st = standing();
     pick((id) => !st.has(id));
   });
-  document.getElementById('dtPickDeciders').addEventListener('click',
+  pickDeciders.addEventListener('click',
     () => pick((id) => /^perplexity\/pplx-decider/.test(id)));
 
   fetch('/admin/decider-tests/models').then(json).then((j) => {
@@ -883,7 +919,7 @@ const _deciderScript = r'''
     sorted.forEach((p) => {
       const px = x(p.costPer1k), py = y(p[key]);
       const color = colorOf(p.model);
-      const name = p.model.replace(/^[^/]+\//, '') + (p.provider === 'perplexity' ? ' (direct)' : '');
+      const name = p.model.replace(/^[^/]+\//, '') + (p.provider !== 'openrouter' ? ' (direct)' : '');
       let ly = py - 9;
       while (placed.some((q) => Math.abs(q.y - ly) < 13 && Math.abs(q.x - px) < 150)) ly += 13;
       placed.push({ x: px, y: ly });
@@ -892,14 +928,14 @@ const _deciderScript = r'''
         + 'Accuracy ' + p.accuracy.toFixed(1) + '% · P(right) ' + p.meanPTrue.toFixed(1) + '%\n'
         + money(p.costPer1k) + ' per 1,000 cases · run cost ' + money(p.costUsd) + '</title>'
         + '<circle cx="' + px + '" cy="' + py + '" r="' + (front.includes(p) ? 7 : 6) + '" fill="' + color + '"'
-        + (p.provider === 'perplexity' ? ' class="dt-direct"' : '') + '/></g>'
+        + (p.provider !== 'openrouter' ? ' class="dt-direct"' : '') + '/></g>'
         + '<text class="dt-label" x="' + (px + (anchor === 'end' ? -9 : 9)) + '" y="' + ly + '" text-anchor="' + anchor + '">'
         + esc(name) + ' · ' + p[key].toFixed(1) + '%</text>';
     });
     const vendors = Array.from(new Set(sorted.map((p) => vendorOf(p.model)))).sort();
     chart.innerHTML = svg + '</svg><div class="dt-legend">' + vendors.map((v) =>
       '<span><i style="background:' + colorOf(v + '/x') + '"></i>' + esc(v) + '</span>').join('')
-      + (sorted.some((p) => p.provider === 'perplexity') ? '<span><i class="dt-direct-key"></i>white ring: Perplexity direct</span>' : '')
+      + (sorted.some((p) => p.provider !== 'openrouter') ? '<span><i class="dt-direct-key"></i>white ring: run directly with Perplexity or Google</span>' : '')
       + '</div>';
   }
   metric.addEventListener('change', () => { if (lastState) renderChart(lastState); });

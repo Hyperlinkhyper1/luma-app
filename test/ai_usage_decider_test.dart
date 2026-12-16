@@ -43,6 +43,13 @@ DeciderBoard _board() => DeciderBoard.fromJson({
           'accuracy': 36.0,
           'costPer1k': 0.012,
         },
+        {
+          'model': 'google/gemini-decision-2',
+          'provider': 'google',
+          'providerLabel': 'Google AI Studio',
+          'accuracy': 10.0,
+          'costPer1k': 0.1,
+        },
         {'no': 'model'},
       ],
     });
@@ -53,7 +60,7 @@ void main() {
     expect(board.cases, 57);
     expect(board.chance, 17.7);
     expect(board.entries.map((e) => e.accuracy),
-        [47.4, 36.0, 35.9, 30.0, 20.0]);
+        [47.4, 36.0, 35.9, 30.0, 20.0, 10.0]);
     final flash = board.entries
         .firstWhere((e) => e.model == 'perplexity/pplx-decider-flash-v1.2');
     expect(flash.bySkill, {'dates': 25.0});
@@ -65,6 +72,14 @@ void main() {
     final direct = _board().entries.firstWhere((e) => e.direct);
     expect(direct.vendor, 'perplexity');
     expect(direct.shortName, 'pplx-decider-flash-v1.2');
+  });
+
+  test('a run on Google AI Studio counts as direct', () {
+    final google =
+        _board().entries.firstWhere((e) => e.provider == 'google');
+    expect(google.direct, isTrue);
+    expect(google.vendor, 'google');
+    expect(google.providerLabel, 'Google AI Studio');
   });
 
   test('the frontier keeps only models nothing beats on cost and accuracy',

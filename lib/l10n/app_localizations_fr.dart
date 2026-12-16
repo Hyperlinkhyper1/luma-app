@@ -44674,7 +44674,9 @@ class LFr extends L {
       'Les résultats s\'affichent ici dès qu\'un modèle de décision a passé la série.';
 
   @override
-  String get aiDeciderDirect => 'via Perplexity';
+  String aiDeciderDirect(String provider) {
+    return 'via $provider';
+  }
 
   @override
   String aiDeciderHidden(String old, String unfinished) {

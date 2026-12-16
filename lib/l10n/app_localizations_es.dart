@@ -44585,7 +44585,9 @@ class LEs extends L {
       'Los resultados aparecen aquí cuando un modelo de decisión ha pasado la batería.';
 
   @override
-  String get aiDeciderDirect => 'vía Perplexity';
+  String aiDeciderDirect(String provider) {
+    return 'vía $provider';
+  }
 
   @override
   String aiDeciderHidden(String old, String unfinished) {

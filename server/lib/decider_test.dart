@@ -62,10 +62,13 @@ bool deciderNoulOnly(String model) => model.startsWith('respan/span-01');
 const kDeciderEarlyFailures = 5;
 
 /// Where a run sends its requests. OpenRouter serves every decisions model
-/// on one endpoint; Perplexity serves its own Decider models.
+/// on one endpoint; Perplexity serves its own Decider models and Google its
+/// own Gemini Decision models.
 enum DeciderProvider {
   openrouter('OpenRouter', 'https://openrouter.ai/api/v1/decisions'),
-  perplexity('Perplexity', 'https://api.perplexity.ai/v1/decisions');
+  perplexity('Perplexity', 'https://api.perplexity.ai/v1/decisions'),
+  google('Google AI Studio',
+      'https://generativelanguage.googleapis.com/v1beta/decisions');
 
   const DeciderProvider(this.label, this.endpoint);
 
@@ -80,11 +83,57 @@ enum DeciderProvider {
   }
 
   /// Perplexity takes its own model names; OpenRouter's `perplexity/` prefix
-  /// is accepted there too, but the bare name is the documented one.
-  String modelFor(String model) =>
-      this == perplexity && model.startsWith('perplexity/')
-          ? model.substring('perplexity/'.length)
-          : model;
+  /// is accepted there too, but the bare name is the documented one. Google
+  /// takes only the bare name.
+  String modelFor(String model) => switch (this) {
+        openrouter => model,
+        perplexity || google => model.startsWith('$name/')
+            ? model.substring(name.length + 1)
+            : model,
+      };
+
+  /// The id a run of [model] is stored under. A bare id typed for Google
+  /// gets its `google/` prefix, which prices, charts and the app read the
+  /// company from.
+  String storedModel(String model) =>
+      this == google && !model.contains('/') ? 'google/$model' : model;
+
+  /// The header [key] travels in.
+  MapEntry<String, String> authHeader(String key) => this == google
+      ? MapEntry('x-goog-api-key', key)
+      : MapEntry(HttpHeaders.authorizationHeader, 'Bearer $key');
+
+  /// [body], a [DeciderCase.request], in this provider's own shape: Google
+  /// calls the state `input`.
+  Map<String, dynamic> requestBody(Map<String, dynamic> body) =>
+      this == google
+          ? {
+              for (final e in body.entries)
+                e.key == 'state' ? 'input' : e.key: e.value,
+            }
+          : body;
+}
+
+/// The input tokens a reply's `usage` reports; Google names them
+/// `total_input_tokens`.
+int deciderInputTokens(Object? usage) {
+  if (usage is! Map) return 0;
+  final tokens = usage['input_tokens'] ?? usage['total_input_tokens'];
+  return tokens is num ? tokens.toInt() : 0;
+}
+
+/// How many seconds a Google rate-limit error asks to wait, from the
+/// `retryDelay` in its details ("31s"); it sends no Retry-After header.
+int? deciderRetryDelay(Object? error) {
+  final details = error is Map ? error['details'] : null;
+  if (details is! List) return null;
+  for (final d in details) {
+    final raw = d is Map ? d['retryDelay'] : null;
+    if (raw is! String || !raw.endsWith('s')) continue;
+    final seconds = double.tryParse(raw.substring(0, raw.length - 1));
+    if (seconds != null && seconds.isFinite) return seconds.ceil();
+  }
+  return null;
 }
 
 final _pastedKeyPattern = RegExp(r'^[A-Za-z0-9_\-.]{16,300}$');
@@ -101,11 +150,21 @@ String? deciderKeyProblem(DeciderProvider provider, String key) {
   if (provider == DeciderProvider.perplexity && !key.startsWith('pplx-')) {
     return 'That is not a Perplexity key — they start with "pplx-".';
   }
+  if (provider == DeciderProvider.google &&
+      (key.startsWith('sk-') || key.startsWith('pplx-'))) {
+    return 'That is not a Google AI Studio key — it belongs to another '
+        'provider.';
+  }
   return null;
 }
 
 /// Enough of [key] to recognise it, never enough to use it.
 String deciderKeyHint(String key) {
+  for (final prefix in const ['AIza', 'AQ.']) {
+    if (key.startsWith(prefix)) {
+      return '$prefix…${key.substring(key.length - 4)}';
+    }
+  }
   final dash = key.lastIndexOf('-', math.min(key.length - 1, 12));
   final head = dash > 0 ? key.substring(0, dash + 1) : key.substring(0, 3);
   return '$head…${key.substring(key.length - 4)}';

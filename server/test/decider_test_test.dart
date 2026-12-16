@@ -253,6 +253,61 @@ void main() {
     });
   });
 
+  group('Google AI Studio', () {
+    const google = DeciderProvider.google;
+
+    test('takes the bare model name and stores the prefixed one', () {
+      expect(google.storedModel('gemini-decision-2'), 'google/gemini-decision-2');
+      expect(google.storedModel('google/gemini-decision-2'),
+          'google/gemini-decision-2');
+      expect(google.modelFor('google/gemini-decision-2'), 'gemini-decision-2');
+      expect(DeciderProvider.openrouter.modelFor('google/gemini-decision-2'),
+          'google/gemini-decision-2');
+    });
+
+    test('gets the state as input and the key in its own header', () {
+      final c = DeciderSuite.parse(kStarterDeciderSuite).cases.first;
+      final body = google.requestBody(c.request('gemini-decision-2'));
+      expect(body.keys, unorderedEquals(['model', 'input', 'questions']));
+      expect(body['input'], c.stateText);
+      expect(google.authHeader('k').key, 'x-goog-api-key');
+      expect(google.authHeader('k').value, 'k');
+      final plain = c.request('x/y');
+      expect(DeciderProvider.openrouter.requestBody(plain), plain);
+    });
+
+    test('every built-in question fits its key rules', () {
+      for (final c in DeciderSuite.parse(kStarterDeciderSuite).cases) {
+        for (final q in c.questions) {
+          expect(q.name, matches(RegExp(r'^[A-Za-z0-9_-]{1,64}$')));
+        }
+      }
+    });
+
+    test('its token count and retry delay are read', () {
+      expect(deciderInputTokens({'total_input_tokens': 324}), 324);
+      expect(deciderInputTokens({'input_tokens': 12}), 12);
+      expect(deciderInputTokens(null), 0);
+      expect(
+          deciderRetryDelay({
+            'code': 429,
+            'details': [
+              {'@type': 'type.googleapis.com/google.rpc.Help'},
+              {'retryDelay': '30.4s'},
+            ],
+          }),
+          31);
+      expect(deciderRetryDelay('rate limited'), isNull);
+    });
+
+    test('keys are checked and hinted without giving them away', () {
+      const key = 'AIzaSyD-0123456789abcdefghijkl';
+      expect(deciderKeyProblem(google, key), isNull);
+      expect(deciderKeyProblem(google, 'sk-or-v1-0123456789abcdef'), isNotNull);
+      expect(deciderKeyHint(key), 'AIza…ijkl');
+    });
+  });
+
   test('extraction-only catalog models are left out', () {
     expect(deciderServesDecisions({'endpoints': ['/api/alpha/extractions']}), isFalse);
     expect(

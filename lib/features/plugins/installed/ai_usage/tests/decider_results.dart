@@ -6,6 +6,7 @@ class DeciderEntry {
   const DeciderEntry({
     required this.model,
     required this.provider,
+    this.providerLabel = '',
     required this.accuracy,
     required this.meanPTrue,
     required this.costUsd,
@@ -16,8 +17,11 @@ class DeciderEntry {
   /// The model id, `vendor/name` (bare for runs straight on Perplexity).
   final String model;
 
-  /// `openrouter` or `perplexity`.
+  /// `openrouter`, `perplexity` or `google`.
   final String provider;
+
+  /// The provider's name as shown, e.g. `Google AI Studio`.
+  final String providerLabel;
 
   /// Share of cases it got right, 0 to 100.
   final double accuracy;
@@ -32,7 +36,8 @@ class DeciderEntry {
   /// Accuracy per skill the suite tests (dates, counting…), 0 to 100.
   final Map<String, double> bySkill;
 
-  bool get direct => provider == 'perplexity';
+  /// Run straight with the model's maker instead of through OpenRouter.
+  bool get direct => provider == 'perplexity' || provider == 'google';
 
   /// The company behind the model: the id's vendor prefix.
   String get vendor =>
@@ -49,6 +54,8 @@ class DeciderEntry {
     return DeciderEntry(
       model: raw['model'] as String,
       provider: raw['provider'] is String ? raw['provider'] as String : '',
+      providerLabel:
+          raw['providerLabel'] is String ? raw['providerLabel'] as String : '',
       accuracy: n(raw['accuracy']),
       meanPTrue: n(raw['meanPTrue']),
       costUsd: n(raw['costUsd']),

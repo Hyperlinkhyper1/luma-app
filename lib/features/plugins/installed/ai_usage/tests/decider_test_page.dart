@@ -229,7 +229,7 @@ class _DeciderTestPageState extends State<DeciderTestPage> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${e.vendor}${e.direct ? ' · ${t.aiDeciderDirect}' : ''}'
+                  '${e.vendor}${e.direct ? ' · ${t.aiDeciderDirect(e.providerLabel)}' : ''}'
                   ' · ${t.aiDeciderPerThousand(deciderMoney(e.costPer1k))}',
                   style: TextStyle(color: luma.textMuted, fontSize: 12),
                 ),

@@ -17,6 +17,28 @@ export 'ai_usage_pricing_openai.dart';
 export 'ai_usage_pricing_openrouter.dart';
 export 'ai_usage_pricing_rates.dart';
 
+/// Muse Ember 1.1's list price. It has no separate cache-write rate, so those
+/// tokens are charged as plain input.
+const AiPricingRates kMuseEmber11Pricing = AiPricingRates(
+  input: 0.07,
+  output: 0.35,
+  cacheWrite: 0.07,
+  cacheRead: 0.002,
+);
+
+final _museEmber11 = RegExp(
+  r'(?:^|/)muse-ember-1\.1(?:-\d{4,8})?(?:[:-]free)?$',
+);
+
+/// The fixed list price of a model whose free endpoint is shown at the paid
+/// rate too, or null for every other model. Applies whichever tool or
+/// provider the turn went through, ahead of the live OpenRouter list, which
+/// has the free endpoint at $0.
+AiPricingRates? listPricingFor(String? model) =>
+    model != null && _museEmber11.hasMatch(model.trim().toLowerCase())
+    ? kMuseEmber11Pricing
+    : null;
+
 /// Antigravity's own UI names the model in prose (e.g. `"Gemini 3.1 Pro
 /// (High)"`, `"Claude Opus 4.6 (Thinking)"`) rather than a raw API slug.
 /// Tries Gemini first, then falls back to Anthropic's family-word matching
@@ -145,7 +167,8 @@ void _syncCachesWithPriceBook() {
 bool isBillableModel(AiUsageSource source, String? model) {
   _syncCachesWithPriceBook();
   return _billableCache.putIfAbsent(
-      (source, model), () => _resolveBillable(source, model));
+      (source, model),
+      () => listPricingFor(model) != null || _resolveBillable(source, model));
 }
 
 bool _resolveBillable(AiUsageSource source, String? model) => switch (source) {
@@ -164,7 +187,8 @@ bool _resolveBillable(AiUsageSource source, String? model) => switch (source) {
 AiPricingRates? pricingFor(AiUsageSource source, String? model) {
   _syncCachesWithPriceBook();
   return _pricingCache.putIfAbsent(
-      (source, model), () => _resolvePricing(source, model));
+      (source, model),
+      () => listPricingFor(model) ?? _resolvePricing(source, model));
 }
 
 AiPricingRates? _resolvePricing(AiUsageSource source, String? model) => switch (source) {

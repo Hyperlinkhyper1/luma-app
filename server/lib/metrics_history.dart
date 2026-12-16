@@ -140,7 +140,17 @@ class MetricsHistory {
     }
   }
 
-  Future<void> _save() => atomicWriteString(
+  Future<void> _saving = Future.value();
+
+  /// One save at a time: every open dashboard samples, and two saves at once
+  /// would fight over the temp file.
+  Future<void> _save() {
+    final result = _saving.then((_) => _write());
+    _saving = result.then((_) {}, onError: (Object _) {});
+    return result;
+  }
+
+  Future<void> _write() => atomicWriteString(
         _filePath,
         jsonEncode({
           'raw': _raw.map((p) => p.toJson()).toList(),

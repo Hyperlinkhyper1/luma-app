@@ -260,6 +260,10 @@ class ToolFile {
   DocumentBuild? build;
   FilmRender? film;
 
+  /// The version ScaleDown last reviewed, and what it sent back then.
+  int? reviewedAt;
+  List<String> sentBack = const [];
+
   bool get empty => office
       ? (report['parts'] as int? ?? 0) == 0
       : page
@@ -746,6 +750,10 @@ class ToolBenchmarkRun {
   int reviews = 0;
   int sentBack = 0;
 
+  /// The checks as they stood when ScaleDown first sent something back, so
+  /// the replay can show whether its review made the files any better.
+  List<ToolCheck>? beforeReview;
+
   Future<void> run() async {
     messages
       ..add({'role': 'system', 'content': toolSystemPrompt(scaleDown: scaleDown)})
@@ -873,8 +881,13 @@ class ToolBenchmarkRun {
 
   /// One request to a ScaleDown model, tried again while it is busy. Returns
   /// its recorded call too, or null when the run was stopped.
-  Future<(int, ToolcallAnswer)?> _askScaleDown(String model, String instruction, String text, List<Map<String, Object>> tools, {bool review = false}) async {
+  Future<(int, ToolcallAnswer)?> _askScaleDown(String wanted, String instruction, String text, List<Map<String, Object>> tools, {bool review = false}) async {
     for (var tries = 0;; tries++) {
+      // The two run on servers of their own: either can stand in for the
+      // other, except that only the larger one can read a whole review.
+      final model = review || tries < 2 || tries.isOdd
+          ? wanted
+          : wanted == kToolcallFast ? kToolcall : kToolcallFast;
       recorder.start();
       final id = recorder.call(by: model == kToolcallFast ? 'Toolcall Fast' : 'Toolcall', review: review);
       final from = recorder.now;
@@ -889,13 +902,12 @@ class ToolBenchmarkRun {
       } on ToolTurnRetry catch (e) {
         recorder.rollback();
         if (stopped()) return null;
-        // The two run on servers of their own: one can stand in for the other.
-        if (tries == 2 && model == kToolcallFast && !review) {
-          return _askScaleDown(kToolcall, instruction, text, tools);
-        }
-        if (tries >= maxRetries) rethrow;
+        if (tries >= (review ? 4 : maxRetries)) rethrow;
         onProgress?.call('retrying', e.message);
         await _wait(e.wait ?? Duration(seconds: math.min(60, 4 << tries)));
+      } on ToolModelRefused {
+        recorder.rollback();
+        rethrow;
       }
     }
   }
@@ -911,68 +923,100 @@ class ToolBenchmarkRun {
     for (final (i, step) in steps.indexed) {
       if (stopped()) return true;
       onProgress?.call('tool', 'ScaleDown');
-      final asked = step.block == null ? step.sentences : '${step.sentences}\n\n(The content of the call is attached: ${step.block!.length} characters.)';
+      final files = workspace.files.keys.join(', ');
+      final asked = [
+        step.sentences,
+        if (step.blocks.isNotEmpty) '(The content of the call is attached: ${step.blocks.fold(0, (n, b) => n + b.length)} characters.)',
+        if (files.isNotEmpty) '(The files there are: $files.)',
+      ].join('\n\n');
       var made = await _askScaleDown(kToolcallFast, _route, asked, tools);
       if (made == null) return true;
-      if (made.$2.name == 'finish' && workspace.missing.isEmpty && reviews < 2) {
+      final finishing = made.$2.name == 'finish' && step.blocks.isEmpty && made.$2.args['summary'] != null && RegExp(r'\bfinish', caseSensitive: false).hasMatch(step.sentences);
+      if (finishing && workspace.missing.isEmpty && reviews < 2) {
         // The review's rows replace this one: the job isn't over yet.
         final notes = await _review();
         if (stopped()) return true;
         if (notes.isNotEmpty) {
           recorder.calls[made.$1].addAll({'ok': true, 'label': 'Asked to finish', 'step': step.sentences});
           recorder.effect(made.$1);
-          answers.add('Step ${i + 1}: not finished yet. A reviewer looked at every file and sent these back:\n${notes.join('\n')}\nLook at each one, fix what is right, then finish again.');
+          answers.add('Step ${i + 1}: not finished yet. A reviewer looked at every file and sent these back:\n${notes.join('\n')}\nLook at each one, fix what is right without making the rest of that part worse, then finish again.');
           break;
         }
       }
-      var answer = await _apply(made, step, last: false);
-      if (answer == null) {
+      var (answer, wrong) = await _apply(made, step, last: false);
+      if (wrong != null) {
         // It went to the wrong place. The larger model gets the same step with
         // the whole desk in view before the model under test is bothered.
-        made = await _askScaleDown(kToolcall, _route, 'The files and their parts now:\n${workspace.overview}\n\nThe step:\n$asked\n\nThe call "${made.$2.name}(${jsonEncode(made.$2.args)})" was wrong.', tools);
-        if (made == null) return true;
-        answer = await _apply(made, step, last: true);
+        try {
+          final again = await _askScaleDown(kToolcall, _route, 'The files and their parts now:\n${workspace.overview}\n\nThe step:\n$asked\n\nThe call "${made.$2.name}(${jsonEncode(made.$2.args)})" was wrong: $wrong', tools);
+          if (again == null) return true;
+          made = again;
+          (answer, _) = await _apply(made, step, last: true);
+        } on ToolTurnRetry {
+          // It is down: the model under test hears what went wrong instead.
+        }
       }
+      final call = made!.$2;
       final small = {
-        for (final e in made.$2.args.entries)
+        for (final e in call.args.entries)
           if (e.value is! Map && e.value is! List) e.key: e.value,
       };
-      answers.add('Step ${i + 1} became ${made.$2.name}(${small.entries.map((e) => '${e.key}: ${e.value}').join(', ')}).\n$answer');
+      answers.add('Step ${i + 1} became ${call.name}(${small.entries.map((e) => '${e.key}: ${e.value}').join(', ')}).\n$answer');
       if (workspace.summary != null) break;
     }
     messages.add({'role': 'user', 'content': answers.join('\n\n')});
     return true;
   }
 
-  /// Carries out a step's call. Null when it was misrouted and [last] is
-  /// false: somebody else may still get it right.
-  Future<String?> _apply((int, ToolcallAnswer) made, ScaleDownStep step, {required bool last}) async {
+  /// Carries out a step's call. `wrong` says why when it was misrouted and
+  /// [last] is false: somebody else may still get it right.
+  Future<(String, String?)> _apply((int, ToolcallAnswer) made, ScaleDownStep step, {required bool last}) async {
     final (id, call) = made;
     recorder.calls[id]['step'] = step.sentences;
-    var misrouted = false;
+    String? wrong;
     final answer = await _carryOut(id, () {
       final tool = benchmarkTools.where((t) => t.name == call.name).firstOrNull;
       recorder.calls[id]['name'] = call.name;
       if (tool == null) {
         throw ToolCallError('Toolcall answered with a tool that doesn\'t exist: "${call.name}".', misrouted: true);
       }
-      return (call.name, mergeScaleDownBlock(tool, call.args, step.block));
-    }, onError: (e) => misrouted = e.misrouted);
-    return misrouted && !last ? null : answer;
+      final args = mergeScaleDownBlock(tool, call.args, step);
+      if (scaleDownMismatch(tool, args, step.sentences, workspace.files.keys, strict: !last) case final why?) {
+        throw ToolCallError('ScaleDown\'s call didn\'t match the step: $why. Say it in the step\'s sentences, with exact names and numbers.', misrouted: true);
+      }
+      return (call.name, args);
+    }, onError: (e) => wrong = e.misrouted ? e.message : null);
+    return (answer, last ? null : wrong);
   }
 
   /// Toolcall reads every finished file against the brief and sends weak
-  /// parts back. Returns what the model is told, one line each.
+  /// parts back. Returns what the model is told, one line each. A file that
+  /// hasn't changed since its last review isn't read again: it was approved,
+  /// or the model chose to leave it as it is.
   Future<List<String>> _review() async {
     reviews++;
     final notes = <String>[];
     for (final file in workspace.files.values) {
       if (file.empty || stopped()) continue;
+      final version = recorder.versions[file.name]?.length ?? 0;
+      if (file.reviewedAt == version) continue;
       onProgress?.call('tool', 'review');
-      final made = await _askScaleDown(kToolcall, reviewInstruction, reviewText(workspace, file, prompt), reviewTools, review: true);
+      final (int, ToolcallAnswer)? made;
+      try {
+        made = await _askScaleDown(kToolcall, reviewInstruction, reviewText(workspace, file, prompt, before: file.sentBack), reviewTools(file), review: true);
+      } on ToolTurnRetry {
+        // Without a reviewer the files go out as they are: hours of work
+        // don't depend on a free model being up.
+        break;
+      } on ToolModelRefused {
+        break;
+      }
       if (made == null) return notes;
       final (id, call) = made;
-      final found = reviewNotes(file, call);
+      final found = reviewNotes(file, call, prompt);
+      file
+        ..reviewedAt = version
+        ..sentBack = found;
       notes.addAll(found);
       sentBack += found.length;
       recorder.calls[id].addAll({
@@ -984,7 +1028,39 @@ class ToolBenchmarkRun {
       });
       recorder.effect(id);
     }
+    if (notes.isNotEmpty && beforeReview == null && !stopped()) {
+      onProgress?.call('finals', '');
+      try {
+        await workspace.buildFinals();
+        beforeReview = _fileChecks(toolBenchmarkChecks(workspace, calls: 0, failed: 0));
+      } on DocumentRunnerUnavailable {
+        // Only the comparison is lost.
+      } on ToolCallError {
+        // The same.
+      }
+    }
     return notes;
+  }
+
+  /// The checks on the files themselves, which a review can change.
+  static List<ToolCheck> _fileChecks(List<ToolCheck> checks) => [
+        for (final c in checks)
+          if (c.group != 'Tools' || c.label == 'No layout warnings left') c,
+      ];
+
+  /// What the review changed in the checks, or null when there was nothing
+  /// to change.
+  Map<String, Object>? reviewEffect(List<ToolCheck> checks) {
+    final before = beforeReview;
+    if (before == null) return null;
+    final after = {for (final c in _fileChecks(checks)) c.label: c.pass};
+    return {
+      'before': before.where((c) => c.pass).length,
+      'after': after.values.where((p) => p).length,
+      'all': before.length,
+      'fixed': [for (final c in before) if (!c.pass && after[c.label]!) c.label],
+      'broken': [for (final c in before) if (c.pass && !after[c.label]!) c.label],
+    };
   }
 
   /// Builds the final files and the replay. [header] is what the replay says
@@ -1003,6 +1079,7 @@ class ToolBenchmarkRun {
         'mainTokens': main.toJson(),
         if (scaleDown) 'helperTokens': helper.toJson(),
         if (scaleDown) 'sentBack': sentBack,
+        if (reviewEffect(checks) case final effect?) 'review': effect,
       }),
       checks: checks,
       calls: calls,

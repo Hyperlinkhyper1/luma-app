@@ -609,6 +609,12 @@ function filmUrl(name) {
 }
 
 /* ---- the end ---- */
+// Whether ScaleDown's review made the files any better, also when it didn't.
+function reviewed() {
+  const r = D.review; if (!r) return '';
+  const list = (word, labels) => labels.length ? ` ${word}: ${labels.map(esc).join(', ')}.` : '';
+  return `<p>ScaleDown's review: ${r.before} of ${r.all} file checks before it, ${r.after} after.${list('Fixed', r.fixed)}${list('Lost', r.broken)}</p>`;
+}
 function results() {
   if (D.summary) { const say = el('div', 'say'); say.innerHTML = prose(D.summary); log.append(say); }
   const chips = el('div', 'chips');
@@ -618,7 +624,7 @@ function results() {
   const box = el('div', 'result');
   const made = D.calls.filter((c) => !c.review), worked = made.filter((c) => c.ok).length;
   const nums = [[span(TOTAL), 'model time'], [span(spent.r), 'thinking'], [span(spent.a + spent.x), D.scaleDown ? 'writing' : 'writing and calls'], ...(D.scaleDown ? [[span(spent.s), 'ScaleDown']] : []), [`${worked} of ${made.length}`, 'calls worked'], ...(D.scaleDown ? [[String(D.sentBack || 0), 'sent back']] : [])];
-  box.innerHTML = `<div class="top"><div class="ring"><svg viewBox="0 0 70 70"><circle cx="35" cy="35" r="30"/><circle cx="35" cy="35" r="30" stroke-dasharray="${C * pass / all} ${C}"/></svg><b class="num">${pass}/${all}</b></div><div><h2>${pass} of ${all} checks passed</h2><p>What can be measured. How good it looks is yours to judge.</p></div></div>`
+  box.innerHTML = `<div class="top"><div class="ring"><svg viewBox="0 0 70 70"><circle cx="35" cy="35" r="30"/><circle cx="35" cy="35" r="30" stroke-dasharray="${C * pass / all} ${C}"/></svg><b class="num">${pass}/${all}</b></div><div><h2>${pass} of ${all} checks passed</h2><p>What can be measured. How good it looks is yours to judge.</p>${reviewed()}</div></div>`
     + `<div class="nums num">${nums.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>`
     + [...new Set(D.checks.map((c) => c.group))].map((g) => `<div class="group">${esc(g)}</div>` + D.checks.filter((c) => c.group === g).map((c) => `<div class="check${c.pass ? '' : ' no'}">${icon(c.pass ? I.done : I.bad)}<span>${esc(c.label)}</span><span>${esc(c.detail)}</span></div>`).join('')).join('');
   log.append(box);

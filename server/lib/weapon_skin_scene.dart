@@ -153,13 +153,9 @@ final _hexColor = RegExp(r'^#[\da-fA-F]{6}$');
 /// The current viewer can present both a new recipe and the recipe embedded
 /// in a previously published scene.
 class WeaponSkinViewer {
-  WeaponSkinViewer._(this._template)
-      : overhead = utf8.encode(_template).length - _recipePlaceholder.length;
+  WeaponSkinViewer._(this._template);
 
   final String _template;
-
-  /// Shared output bytes, excluded from estimated model generation costs.
-  final int overhead;
 
   static Future<WeaponSkinViewer?> load(String? seedDir,
       [WeaponSkinGun? gun]) async {
@@ -186,12 +182,17 @@ class WeaponSkinViewer {
     }
   }
 
-  List<int> build(Map<String, dynamic> recipe) {
-    final data = const JsonEncoder.withIndent('  ')
-        .convert(recipe)
-        .replaceAll('<', r'\u003c');
-    return utf8.encode(_template.replaceFirst(_recipePlaceholder, data));
-  }
+  List<int> build(Map<String, dynamic> recipe) => utf8
+      .encode(_template.replaceFirst(_recipePlaceholder, _recipeJson(recipe)));
+
+  /// [recipe] as [build] writes it into the page.
+  static List<int> encode(Map<String, dynamic> recipe) =>
+      utf8.encode(_recipeJson(recipe));
+
+  static String _recipeJson(Map<String, dynamic> recipe) =>
+      const JsonEncoder.withIndent('  ')
+          .convert(recipe)
+          .replaceAll('<', r'\u003c');
 }
 
 const _workshopSlot =

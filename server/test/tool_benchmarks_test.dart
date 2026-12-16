@@ -244,22 +244,167 @@ void main() {
     test('steps are read, and a heading inside a block is not one', () {
       final steps = parseScaleDownSteps('Hello.\n\n### Step\nWrite map.svg.\n```svg\n<svg>\n### Step\n</svg>\n```\n### Step 2\nFinish.\n');
       expect(steps.map((s) => s.sentences), ['Write map.svg.', 'Finish.']);
-      expect(steps.first.block, '<svg>\n### Step\n</svg>');
-      expect(steps.last.block, isNull);
+      expect(steps.first.blocks, ['<svg>\n### Step\n</svg>']);
+      expect(steps.last.blocks, isEmpty);
+      expect(steps.first.cut, isFalse);
+      expect(parseScaleDownSteps('### Step\nA\n```\n{"title":').single.cut, isTrue);
     });
 
     test('a block goes straight to the tool', () {
       BenchmarkTool tool(String name) => benchmarkTools.firstWhere((t) => t.name == name);
-      expect(mergeScaleDownBlock(tool('edit_slides'), {'file': 'a.pptx', 'slides': 'made up'}, '{"title":"One"}'),
+      Map<String, dynamic> merge(String name, Map<String, dynamic> args, [List<String> blocks = const [], bool cut = false]) =>
+          mergeScaleDownBlock(tool(name), args, ScaleDownStep('', blocks, cut: cut));
+      Matcher refused(String why, {bool misrouted = false}) =>
+          throwsA(isA<ToolCallError>().having((e) => e.message, 'message', contains(why)).having((e) => e.misrouted, 'misrouted', misrouted));
+      expect(merge('edit_slides', {'file': 'a.pptx', 'slides': 'made up'}, ['{"title":"One"}']),
           {'file': 'a.pptx', 'slides': [{'title': 'One'}]});
-      expect(mergeScaleDownBlock(tool('edit_sheet'), {'sheet': 'A'}, '{"cells":[]}'), {'sheet': 'A', 'cells': <Object>[]});
-      expect(mergeScaleDownBlock(tool('write_file'), {'file': 'a.svg'}, '<svg/>')['content'], '<svg/>');
-      expect(() => mergeScaleDownBlock(tool('edit_slides'), {}, '{oops'), throwsA(isA<ToolCallError>()));
-      expect(() => mergeScaleDownBlock(tool('edit_slides'), {}, null), throwsA(isA<ToolCallError>()));
+      expect(merge('edit_sheet', {'sheet': 'A'}, ['{"cells":[]}']), {'sheet': 'A', 'cells': <Object>[]});
+      expect(merge('write_file', {'file': 'a.svg'}, ['<svg/>'])['content'], '<svg/>');
+      expect(merge('replace_in_file', {'file': 'a.svg'}, ['fill="red"', 'fill="#FF5A36"']), {'file': 'a.svg', 'find': 'fill="red"', 'replace': 'fill="#FF5A36"'});
+      expect(merge('replace_in_file', {'file': 'a.svg'}, ['{"find":"a","replace":"b"}'])['replace'], 'b');
+      const code = 'const s = "a\\n";\nctx.fillText(s, 1, 2);';
+      expect(merge('edit_film', {'file': 'f.mp4', 'action': 'append', 'name': 'Dawn', 'seconds': 6}, [code]),
+          {'file': 'f.mp4', 'action': 'append', 'scenes': [{'name': 'Dawn', 'seconds': 6, 'code': code}]});
+      expect(merge('edit_film', {'seconds': 6}, ['[{"name":"A","seconds":5,"code":"x"}]'])['scenes'], [{'name': 'A', 'seconds': 5, 'code': 'x'}]);
+      expect(() => merge('edit_film', {}, [code]), refused('how many seconds', misrouted: true));
+      expect(() => merge('edit_slides', {}, ['{oops']), refused('not valid JSON'));
+      expect(() => merge('edit_slides', {}, ['{"title":'], true), refused('cut off'));
+      expect(() => merge('edit_slides', {}, ['{}', '{}']), refused('2 blocks'));
+      expect(() => merge('edit_slides', {}), refused('no block', misrouted: true));
+      expect(() => merge('finish', {'summary': 'x'}, ['{"title":"Closing"}']), refused('takes no block', misrouted: true));
       for (final d in benchmarkToolDefinitions(scaleDown: true)) {
         final function = d['function'] as Map;
         expect((function['parameters'] as Map)['properties'], isNot(anyOf(contains('slides'), contains('content'), contains('scenes'))));
       }
+    });
+
+    test('JSON written by hand is put right, and broken JSON is not guessed at', () {
+      expect(looseJson('{"a": "one\ntwo", "b": [1, 2,], }'), {'a': 'one\ntwo', 'b': [1, 2]});
+      expect(looseJson(r'''{"code": "/\d+/.test(x), \'a\', \"b\", \n\u0041,]"}'''), {'code': '/\\d+/.test(x), \'a\', "b", \nA,]'});
+      expect(() => looseJson('{"a": 1 "b": 2}'), throwsFormatException);
+    });
+
+    test('a call that says something the step does not is refused', () {
+      String? wrong(String name, Map<String, dynamic> call, String said, {bool strict = true}) =>
+          scaleDownMismatch(benchmarkTools.firstWhere((t) => t.name == name), call, said, ['plan.docx', 'pitch4.pptx', 'model.xlsx'], strict: strict);
+      Map<String, dynamic> slide(String action, [int? at, int? count]) => {'file': 'pitch4.pptx', 'action': action, if (at != null) 'at': at, if (count != null) 'count': count, 'slides': [1, 2]};
+      expect(wrong('edit_slides', slide('replace', 3), 'Replace the slides at index 3 of pitch4.pptx.'), isNull);
+      expect(wrong('edit_slides', slide('replace', 4), 'Replace the slides at index 3 of pitch4.pptx.'), contains('index 4'));
+      expect(wrong('edit_slides', slide('replace'), 'Replace a slide of pitch4.pptx.'), contains('index'));
+      expect(wrong('edit_slides', slide('replace', 3), 'Append to pitch4.pptx after slide 3.'), contains('append'));
+      expect(wrong('edit_slides', slide('append'), 'Use edit_slides on pitch4.pptx to append.'), isNull);
+      expect(wrong('edit_slides', slide('append'), 'Append to plan.docx.'), contains('pitch4.pptx'));
+      expect(wrong('edit_slides', slide('append'), 'Append to the pitch.'), isNull);
+      expect(wrong('edit_slides', slide('replace', 3, 2), 'Replace index 3 in pitch4.pptx.'), isNull);
+      expect(wrong('edit_slides', slide('replace', 3, 1), 'Replace index 3 in pitch4.pptx.'), contains('how many'));
+      expect(wrong('edit_slides', slide('delete', 3, 3), 'Delete slides 3 to 5 of pitch4.pptx.', strict: false), isNull);
+      expect(wrong('edit_sheet', {'file': 'model.xlsx', 'sheet': 'Fleet'}, 'Update the fleet sheet of model.xlsx.'), isNull);
+      expect(wrong('edit_sheet', {'file': 'model.xlsx', 'sheet': 'Fleets'}, 'Update the Fleet sheet of model.xlsx.'), contains('Fleets'));
+      expect(wrong('edit_sheet', {'file': 'model.xlsx', 'sheet': 'Fleet', 'action': 'replace'}, 'Update the Fleet sheet of model.xlsx.'), contains('replace'));
+      expect(wrong('finish', {'summary': 'x'}, 'Look at the deck.'), isNotNull);
+      expect(wrong('create_file', {'file': 'film.mp4'}, 'Create film.mp4, titled Film.'), isNull);
+      expect(wrong('create_file', {'file': 'movie.mp4'}, 'Create film.mp4, titled Film.'), isNotNull);
+    });
+
+    /// A run whose replies are [replies], with ScaleDown played by [toolcall].
+    ToolBenchmarkRun scripted(List<String> replies, AskToolcall toolcall) {
+      var n = 0;
+      return ToolBenchmarkRun(
+        kind: kScaleDownTransit,
+        prompt: transitLaunchPrompt,
+        workspace: desk,
+        stopped: () => false,
+        wait: (_) async {},
+        ask: (messages, tools, acc) async {
+          feed(acc, {'content': n < replies.length ? replies[n++] : 'Nothing left.'});
+          end(acc);
+        },
+        toolcall: toolcall,
+      );
+    }
+
+    test('a wrong call never damages a file, whatever ScaleDown answers', () async {
+      await desk.run('create_file', {'file': 'pitch.pptx', 'title': 'P', 'theme': _theme});
+      await desk.run('edit_slides', {'file': 'pitch.pptx', 'action': 'append', 'slides': [for (var i = 0; i < 6; i++) {'title': 'Slide $i'}]});
+      final before = jsonEncode(desk.files['pitch.pptx']!.calls);
+      const step = '### Step\nUse edit_slides on pitch.pptx to replace the slide at index 2.\n```\n{"title":"New"}\n```\n';
+      final bad = <ToolcallAnswer>[
+        const ToolcallAnswer('edit_slides', {'file': 'pitch.pptx', 'action': 'replace', 'at': 3}),
+        const ToolcallAnswer('edit_slides', {'file': 'pitch.pptx', 'action': 'delete', 'at': 2}),
+        const ToolcallAnswer('edit_slides', {'file': 'pitch.pptx', 'action': 'append'}),
+        const ToolcallAnswer('finish', {'summary': 'Done.'}),
+        const ToolcallAnswer('look_at_file', {'file': 'pitch.pptx'}),
+        const ToolcallAnswer('made_up', {}),
+      ];
+      for (final b in bad) {
+        await scripted([step], (model, instruction, text, tools) async => b).run();
+        expect(jsonEncode(desk.files['pitch.pptx']!.calls), before, reason: '${b.name} ${b.args}');
+        expect(desk.summary, isNull);
+        // The larger model getting it right is all it takes.
+        desk.files['pitch.pptx']!.calls.length = 1;
+        await scripted([step], (model, instruction, text, tools) async => model == kToolcallFast
+            ? b
+            : const ToolcallAnswer('edit_slides', {'file': 'pitch.pptx', 'action': 'replace', 'at': 2})).run();
+        expect(desk.files['pitch.pptx']!.calls, hasLength(2));
+        expect(desk.files['pitch.pptx']!.calls.last, {'action': 'replace', 'at': 2, 'slides': [{'title': 'New'}]});
+        desk.files['pitch.pptx']!.calls.length = 1;
+      }
+    });
+
+    test('a review only says what can be found, and never brings an old figure back', () async {
+      await desk.run('create_file', {'file': 'pitch.pptx', 'title': 'P', 'theme': _theme});
+      await desk.run('edit_slides', {'file': 'pitch.pptx', 'action': 'append', 'slides': [{'title': 'A'}, {'title': 'B'}]});
+      final file = desk.files['pitch.pptx']!;
+      file.report = {
+        ...file.report,
+        'text': 'EUR 2,900 million\nAsia-Pacific, Q3 2029\nEUR 2,800 million\nFunicular 99 million',
+        'openWarnings': ['slides[1].elements[2]: the text is taller than its box.'],
+      };
+      List<String> notes(Map<String, Object> problem) =>
+          reviewNotes(file, ToolcallAnswer('send_back', {'problems': [{'part': 1, ...problem}]}), transitLaunchPrompt);
+      Map<String, Object> fact(String quote, String evidence) => {'problem': 'wrong_or_outdated_fact', 'quote': quote, 'evidence': evidence};
+      expect(notes(fact('EUR 2,900 million', 'We now ask for EUR 2,800 million, not 2,900.')).single, allOf(contains('EUR 2,900 million'), contains('We now ask for')));
+      expect(notes(fact('Q3 2029', 'Asia-Pacific opens in Q1 2030, not Q3 2029.')), hasLength(1));
+      expect(notes(fact('EUR 2,800 million', 'Funding asked for: EUR 2,900 million.')), isEmpty, reason: 'the old figure');
+      expect(notes(fact('Funicular 99 million', 'Funding asked for: EUR 2,900 million.')), isEmpty, reason: 'replaced evidence');
+      expect(notes(fact('EUR 3,100 million', 'We now ask for EUR 2,800 million')), isEmpty, reason: 'not in the file');
+      expect(notes(fact('EUR 2,900 million', 'We ask for a billion')), isEmpty, reason: 'not in a source');
+      expect(notes({'problem': 'wrong_or_outdated_fact'}), isEmpty);
+      expect(notes({'problem': 'missing_content', 'evidence': 'with speaker notes on every slide'}), hasLength(1));
+      expect(notes({'problem': 'missing_content'}), isEmpty);
+      expect(notes({'problem': 'layout_warning', 'evidence': 'the text is taller than its box'}), hasLength(1));
+      expect(notes({'problem': 'no_motion'}), isEmpty);
+      expect(notes({'problem': 'off_brand_colour'}), isEmpty);
+      expect(jsonEncode(reviewTools(file)), allOf(contains('missing_chart'), isNot(contains('no_motion'))));
+    });
+
+    test('the reviewer reads what is there now, not what was replaced', () async {
+      await desk.run('create_file', {'file': 'pitch.pptx', 'title': 'P', 'theme': _theme});
+      Future<void> slides(Map<String, Object> args) => desk.run('edit_slides', {'file': 'pitch.pptx', ...args});
+      await slides({'action': 'append', 'slides': [{'title': 'OldOne'}, {'title': 'Gone'}, {'title': 'Last'}]});
+      await slides({'action': 'replace', 'at': 0, 'slides': [{'title': 'NewOne'}]});
+      await slides({'action': 'delete', 'at': 1});
+      await desk.run('create_file', {'file': 'model.xlsx', 'title': 'M', 'theme': _theme});
+      for (final (action, at) in [('update', 'A1'), ('replace', 'B7')]) {
+        await desk.run('edit_sheet', {'file': 'model.xlsx', 'sheet': 'Fleet', 'action': action, 'cells': [{'at': at, 'rows': <Object>[]}]});
+      }
+      String now(String name) => reviewText(desk, desk.files[name]!, '').split('WHAT IS IN IT NOW').last;
+      expect(now('pitch.pptx').trim(), 'PART 0\n{"title":"NewOne"}\nPART 1\n{"title":"Last"}');
+      expect(now('model.xlsx'), allOf(contains('B7'), isNot(contains('A1'))));
+    });
+
+    test('without a reviewer the job still finishes', () async {
+      for (final c in _wholeJob.take(10)) {
+        await desk.run(c['name'] as String, {...c['args'] as Map<String, dynamic>});
+      }
+      final run = scripted(['### Step\nUse finish. Done.\n'], (model, instruction, text, tools) async {
+        if (instruction == reviewInstruction) throw const ToolTurnRetry('503');
+        return const ToolcallAnswer('finish', {'summary': 'Done.'});
+      });
+      await run.run();
+      expect(desk.summary, 'Done.');
+      expect(run.recorder.calls.where((c) => c['review'] == true), isEmpty);
+      expect(run.beforeReview, isNull);
     });
 
     test('both models work on the run: one calls, one corrects and reviews', () async {
@@ -281,7 +426,7 @@ void main() {
             final args = {...c['args'] as Map<String, dynamic>};
             final block = {for (final b in tool.block) if (args.containsKey(b)) b: args.remove(b)};
             queue.add({'name': c['name'], 'args': args});
-            text.write('### Step\nUse ${c['name']}.\n');
+            text.write('### Step\nUse ${c['name']} to ${args['action'] ?? 'work'} on ${args['file']} ${args['sheet'] ?? ''}.\n');
             if (block.isNotEmpty) text.write('```\n${block['content'] ?? jsonEncode(block)}\n```\n');
           }
           feed(acc, {'content': '$text'});
@@ -318,7 +463,10 @@ void main() {
       expect(data['helperTokens']['total'], 440 * asked.length);
       expect(data['helperTokens']['tps'], 20);
       expect(data['mainTokens']['total'], 2100);
-      expect((data['calls'] as List).where((c) => c['review'] == true), hasLength(10));
+      // Nothing changed after the first review, so nothing is read twice.
+      expect((data['calls'] as List).where((c) => c['review'] == true), hasLength(5));
+      expect(data['review'], containsPair('broken', isEmpty));
+      expect(data['review']['before'], data['review']['after']);
     });
 
     test('an answer without a call is no answer', () {

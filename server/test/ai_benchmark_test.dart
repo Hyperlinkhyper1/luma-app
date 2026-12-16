@@ -69,6 +69,41 @@ void main() {
       if (await seed.exists()) await seed.delete(recursive: true);
     });
 
+    test('the manifest follows a scene that changes on disk', () async {
+      final store =
+          await AiBenchmarkStore.open(dir.path, seedDir: seed.path);
+      final first = (await store.list()).first;
+      expect((await store.list()).first.sha256, first.sha256);
+      await File('${seed.path}/scenes/pagoda_demo.html')
+          .writeAsString('<html>a longer demo</html>');
+      final second = (await store.list()).first;
+      expect(second.sizeBytes, greaterThan(first.sizeBytes));
+      expect(second.sha256, isNot(first.sha256));
+    });
+
+    test('authoredScenes is kept between polls but sees a save', () async {
+      final store =
+          await AiBenchmarkStore.open(dir.path, seedDir: seed.path);
+      final first = store.authoredScenes();
+      expect(identical(store.authoredScenes(), first), isTrue);
+      expect([for (final s in await first) (s.kind, s.model, s.bytes)], [
+        ('pagoda', 'Demo 1.0', 17),
+        ('engine', 'Demo Engine', 19),
+      ]);
+      await store.saveUpload(
+          kind: 'pagoda',
+          id: 'pagoda_new',
+          model: 'New',
+          vendor: '',
+          description: '',
+          bytes: utf8.encode('<html><canvas></canvas></html>'));
+      expect([for (final s in await store.authoredScenes()) s.model],
+          contains('New'));
+      await store.deleteUpload('pagoda_new');
+      expect([for (final s in await store.authoredScenes()) s.model],
+          isNot(contains('New')));
+    });
+
     test('lists roster entries that have a scene file', () async {
       final store =
           await AiBenchmarkStore.open(dir.path, seedDir: seed.path);

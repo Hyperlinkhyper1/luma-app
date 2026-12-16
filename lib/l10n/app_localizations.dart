@@ -72188,8 +72188,8 @@ abstract class L {
   /// No description provided for @aiDeciderDirect.
   ///
   /// In en, this message translates to:
-  /// **'via Perplexity'**
-  String get aiDeciderDirect;
+  /// **'via {provider}'**
+  String aiDeciderDirect(String provider);
 
   /// No description provided for @aiDeciderHidden.
   ///

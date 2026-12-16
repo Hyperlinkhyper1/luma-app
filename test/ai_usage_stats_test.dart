@@ -200,6 +200,43 @@ void main() {
     });
   });
 
+  group('Muse Ember 1.1 pricing', () {
+    test('the paid and free endpoints share one price in every source', () {
+      for (final (source, model) in [
+        (AiUsageSource.openRouter, 'meta/muse-ember-1.1'),
+        (AiUsageSource.openRouter, 'meta/muse-ember-1.1:free'),
+        (AiUsageSource.luma, 'openrouter/meta/muse-ember-1.1'),
+        (AiUsageSource.luma, 'google/meta/muse-ember-1.1:free'),
+        (AiUsageSource.opencode, 'opencode/muse-ember-1.1-free'),
+        (AiUsageSource.freebuff, 'meta/muse-ember-1.1'),
+        (AiUsageSource.claudeCode, 'meta/muse-ember-1.1:free'),
+      ]) {
+        expect(isBillableModel(source, model), isTrue, reason: model);
+        final rates = pricingFor(source, model)!;
+        expect(rates.input, 0.07, reason: model);
+        expect(rates.output, 0.35, reason: model);
+        expect(rates.cacheRead, 0.002, reason: model);
+      }
+    });
+
+    test('a free call reported at \$0 shows the list price', () {
+      double cost(String model, double? reported) => costForRow(_turn(
+            timestamp: DateTime(2026, 12, 16),
+            source: AiUsageSource.luma,
+            model: model,
+            inputTokens: 1000000,
+            outputTokens: 1000000,
+            cacheReadTokens: 1000000,
+            reportedCost: reported,
+          ));
+      const free = 'openrouter/meta/muse-ember-1.1:free';
+      expect(cost(free, 0), closeTo(0.422, 1e-9));
+      expect(cost(free, null), closeTo(0.422, 1e-9));
+      expect(cost('openrouter/meta/muse-ember-1.1', 0.3), 0.3);
+      expect(cost('openrouter/deepseek/deepseek-v4-pro:free', 0), 0);
+    });
+  });
+
   group('OpenCode Zen pricing (via dispatcher)', () {
     test("a named free model is billable, not treated as actually free", () {
       expect(

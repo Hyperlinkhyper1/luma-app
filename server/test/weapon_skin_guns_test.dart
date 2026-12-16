@@ -248,7 +248,9 @@ void main() {
         description: '',
         bytes: bytes);
     expect((await store.readScene('xm1014_skin_demo'))!.bytes, bytes);
-    expect(await store.weaponSkinSceneOverhead('xm1014_skin'), isPositive);
-    expect(await store.weaponSkinSceneOverhead('lego_scene'), isNull);
+    final authored = (await store.authoredScenes())
+        .singleWhere((s) => s.kind == 'xm1014_skin');
+    expect(authored.model, 'Demo');
+    expect(authored.bytes, inInclusiveRange(1, bytes.length ~/ 10));
   });
 }

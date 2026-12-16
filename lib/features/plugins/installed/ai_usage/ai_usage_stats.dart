@@ -330,6 +330,8 @@ bool rowHasKnownCost(AiUsageTurn t) {
 ///
 /// Luma replies use the provider's reported cost when available, including
 /// OpenRouter models reached through the server's configurable mode routes.
+/// A reported $0 gives way to [listPricingFor], so a free endpoint with a
+/// fixed list price shows that price.
 /// Other sources retain their API-equivalent estimates.
 /// This app's own pricing table wins for those sources where it has the model, so the same
 /// model costs the same whether it was run through Claude Code/Codex or
@@ -337,8 +339,11 @@ bool rowHasKnownCost(AiUsageTurn t) {
 /// covers every provider outside the anthropic/openai tables — MiniMax,
 /// OpenRouter, opencode's gateway and so on.
 double costForRow(AiUsageTurn t) {
-  if (t.source == AiUsageSource.luma && t.reportedCost != null) {
-    return t.reportedCost!;
+  final reported = t.reportedCost;
+  if (t.source == AiUsageSource.luma &&
+      reported != null &&
+      (reported > 0 || listPricingFor(t.model) == null)) {
+    return reported;
   }
   final (source, model) = t._pricingModel;
   if (isBillableModel(source, model)) {
@@ -351,7 +356,7 @@ double costForRow(AiUsageTurn t) {
       t.cacheCreationTokens,
     );
   }
-  return t.reportedCost ?? 0;
+  return reported ?? 0;
 }
 
 /// Running sums for one bucket of turns.

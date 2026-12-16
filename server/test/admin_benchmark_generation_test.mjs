@@ -181,3 +181,11 @@ test('an agent run shows its output and no output cap', async () => {
   assert.match(html, /Writing index.html &lt;script&gt;/);
   assert.doesNotMatch(html, /Output cap/);
 });
+
+test('polling goes on after an error page', async () => {
+  const page = livePage(undefined);
+  await page.flush();
+  page.setJobs([{ ...job, id: 'run9', status: 'running', phase: 'writing' }]);
+  await page.runTimers();
+  assert.match(page.html(), /data-id="run9"/);
+});

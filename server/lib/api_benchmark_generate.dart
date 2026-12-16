@@ -652,11 +652,7 @@ extension BenchmarkGenerateApi on Api {
     final configured = config.benchmarkAiUpstreams;
     final pageSizes = <String, List<int>>{};
     final tested = <String>{};
-    final skinOverheads = {
-      for (final kind in kWeaponSkinGuns.keys)
-        kind: await aiBenchmarks.weaponSkinSceneOverhead(kind),
-    };
-    for (final entry in await aiBenchmarks.list()) {
+    for (final entry in await aiBenchmarks.authoredScenes()) {
       tested.add(benchmarkTestedKey(entry.kind, entry.model));
       // What is stored is mostly pictures or a built model, not what the
       // model wrote.
@@ -665,13 +661,7 @@ extension BenchmarkGenerateApi on Api {
           isBlenderKind(entry.kind)) {
         continue;
       }
-      final size = kWeaponSkinGuns.containsKey(entry.kind)
-          ? switch (skinOverheads[entry.kind]) {
-              final overhead? => entry.sizeBytes - overhead,
-              null => 0,
-            }
-          : entry.sizeBytes;
-      (pageSizes[entry.kind] ??= []).add(size);
+      (pageSizes[entry.kind] ??= []).add(entry.bytes);
     }
     final agentDir = config.agentJobsDir;
     final agentStatus =
@@ -706,8 +696,11 @@ extension BenchmarkGenerateApi on Api {
                 : benchmarkMedianPageTokens(pageSizes[e.key] ?? const []),
             // A tool test is dozens of requests, each with the whole
             // conversation so far.
-            if (toolBenchmarks.containsKey(e.key))
+            if (toolBenchmarks.containsKey(e.key)) ...{
               'loopInput': kToolBenchmarkTokens.input,
+              // Calls luma's tools itself: no agent harness, no batch.
+              'tools': true,
+            },
           },
       ],
       'costModel': benchmarkCostModelJson(),
@@ -2985,7 +2978,7 @@ const _bgScript = r'''
   let replace = null;
   // Set when the coverage grid opened the dialog: the model's name as the
   // roster spells it, which the entry keeps so the run lands on its row.
-  let baseName = '';
+  let baseName = '', baseModel = '';
   let timer = null;
   // Multi-test: every test in pickedKinds at every effort in pickedEfforts,
   // each queued as a run of its own (the server runs one per model, up to 5 models at once).
@@ -3090,7 +3083,7 @@ const _bgScript = r'''
   }
   function json(r) {
     return r.text().then((t) => {
-      if (r.redirected && /\/admin\/login/.test(r.url)) return { message: 'Your admin session expired. Reload and sign in again.' };
+      if (r.redirected && /\/admin\/login/.test(r.url)) return { signedOut: true, message: 'Your admin session expired. Reload and sign in again.' };
       try { return JSON.parse(t); } catch (_) { return { message: 'The server answered with HTTP ' + r.status + '.' }; }
     });
   }
@@ -3292,7 +3285,10 @@ const _bgScript = r'''
       cost: p ? (input * p.input + out * p.output) / 1e6 : null };
   }
   function currentTest() { return state && state.costModel ? state.tests.find((x) => x.kind === kind) : null; }
-  function multiTests() { return state ? state.tests.filter((t) => pickedKinds.has(t.kind)) : []; }
+  // The Longitude tests call luma's tools while they run, so an agent harness
+  // or a batch can't take them; the server refuses those runs too.
+  function cantRun(t) { return !!t?.tools && (key === AGENT || isBatch(modelId.value.trim())); }
+  function multiTests() { return state ? state.tests.filter((t) => pickedKinds.has(t.kind) && !cantRun(t)) : []; }
   function effortsInOrder() {
     if (key === AGENT) {
       if (!agentEfforts().length) return [''];
@@ -3412,6 +3408,14 @@ const _bgScript = r'''
     testsBox.querySelectorAll('[data-value]').forEach((b) => {
       const t = state.tests.find((x) => x.kind === b.dataset.value);
       if (!t) return;
+      const blocked = cantRun(t);
+      b.disabled = blocked || !!(replace && replace.kind !== t.kind);
+      if (multi) b.setAttribute('aria-checked', pickedKinds.has(t.kind) && !blocked ? 'true' : 'false');
+      if (blocked) {
+        b.classList.remove('is-tested');
+        b.querySelector('.bg-opt-sub').textContent = key === AGENT ? 'Can’t run on an agent harness' : 'Can’t run as a batch';
+        return;
+      }
       const done = effs.filter((eff) => has(t.kind, eff)).length;
       b.classList.toggle('is-tested', done > 0 && done === effs.length);
       b.querySelector('.bg-opt-sub').textContent = !done ? kfmt(t.prompt.length) + ' character prompt'
@@ -3832,6 +3836,7 @@ const _bgScript = r'''
     if (key === u) return;
     key = u;
     radio(keysBox, u);
+    if (baseModel) dropOldName('');
     model = null;
     modelId.value = '';
     modelId.placeholder = MODEL_PLACEHOLDER[u] || 'vendor/model-name';
@@ -3842,7 +3847,17 @@ const _bgScript = r'''
     if (multi) renderEfforts();
     autofill();
   }
+  // A name typed or filled in for one model doesn't go with another: left in
+  // place it would say which tests the old one has. The coverage grid's name
+  // stays for the first model picked when the grid's own isn't listed.
+  function dropOldName(id) {
+    if (replace || id === modelId.value.trim()) return;
+    if (baseName && !baseModel) { baseModel = id; return; }
+    baseName = baseModel = '';
+    nameEdited = vendorEdited = false;
+  }
   function pickModel(id) {
+    dropOldName(id);
     model = modelsFor(key).find((m) => m.id === id) || null;
     modelId.value = id;
     modelsBox.querySelectorAll('[role=option]').forEach((b) =>
@@ -4027,7 +4042,7 @@ const _bgScript = r'''
     const keys = skipTested.checked ? testedKeys() : null;
     const effs = effortsInOrder();
     if (b.dataset.tests === 'all') state.tests.forEach((t) => {
-      if (!keys || !effs.length || effs.some((eff) => !isTested(keys, t.kind, eff))) pickedKinds.add(t.kind);
+      if (!cantRun(t) && (!keys || !effs.length || effs.some((eff) => !isTested(keys, t.kind, eff)))) pickedKinds.add(t.kind);
     });
     renderTests();
     renderModels();
@@ -4052,6 +4067,7 @@ const _bgScript = r'''
   $('bgBatchId').addEventListener('input', syncStart);
   modelId.addEventListener('input', () => {
     const id = modelId.value.trim();
+    if (baseModel && id !== baseModel) baseName = baseModel = '';
     model = modelsFor(key).find((m) => m.id === id) || null;
     modelsBox.querySelectorAll('[role=option]').forEach((b) =>
       b.setAttribute('aria-selected', model && b.dataset.id === id ? 'true' : 'false'));
@@ -4079,6 +4095,7 @@ const _bgScript = r'''
     replace = rep || null;
     pre = !replace && pre ? pre : null;
     baseName = pre && pre.model ? pre.model : '';
+    baseModel = '';
     if ((replace || pre) && window.lumaBenchmarkMode) window.lumaBenchmarkMode('scene');
     // Regenerating rewrites one existing test, so it is always a single run.
     $('bgRunModeField').hidden = !!replace;
@@ -4201,6 +4218,10 @@ const _bgScript = r'''
       return;
     }
     if (!kind) { status.textContent = 'Pick a test.'; return; }
+    if (cantRun(state.tests.find((x) => x.kind === kind))) {
+      status.textContent = 'This test calls luma’s tools while it runs: pick a normal model, not an agent harness or a batch.';
+      return;
+    }
     if (!nameBox.value.trim()) { status.textContent = 'Give the entry a name.'; nameBox.focus(); return; }
     const t = state.tests.find((x) => x.kind === kind);
     start.disabled = true;
@@ -4362,7 +4383,8 @@ const _bgScript = r'''
   function poll() {
     clearTimeout(timer);
     fetch('/admin/benchmarks/generate', { credentials: 'same-origin' }).then(json).then((s) => {
-      if (!s.jobs) return;
+      // An error page (a timeout, a deploy) is not the end of the runs.
+      if (!s.jobs) { if (!s.signedOut) timer = setTimeout(poll, 8000); return; }
       const again = showRuns(s.jobs);
       if (state && s.tested) {
         const before = testedSeen;

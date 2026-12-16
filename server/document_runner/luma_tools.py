@@ -1677,7 +1677,7 @@ class Report:
     def __init__(self):
         self.facts, self.text, self.outline, self.warnings, self.parts = {}, [], [], [], 0
         self.drawn = []
-        self.all_warnings = 0
+        self.all_warnings, self.open_warnings = 0, []
 
     def count(self, name):
         self.facts[name] = self.facts.get(name, 0) + 1
@@ -1693,6 +1693,8 @@ class Report:
         all of them are counted."""
         def warn(text):
             self.all_warnings += 1
+            if len(self.open_warnings) < 40:
+                self.open_warnings.append(text)
             if recent and len(self.warnings) < 12:
                 self.warnings.append(text)
         return warn
@@ -1719,6 +1721,7 @@ def build(job, target):
     maker = {'.pptx': build_pptx, '.docx': build_docx, '.xlsx': build_xlsx}[Path(target).suffix]
     maker(calls, theme, report)(str(target))
     return {'outline': report.outline, 'warnings': report.warnings, 'allWarnings': report.all_warnings,
+            'openWarnings': report.open_warnings,
             'facts': report.facts, 'parts': report.parts, 'text': '\n'.join(report.text)[:200000],
             'colors': theme.used, 'fonts': [theme.heading, theme.body], 'drawn': report.drawn}
 

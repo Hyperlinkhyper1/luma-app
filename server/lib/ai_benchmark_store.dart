@@ -239,13 +239,6 @@ class AiBenchmarkStore {
     return viewer.build(recipe);
   }
 
-  /// The shared viewer bytes in a stored [kind] skin, which the model did
-  /// not write. Null for other tests.
-  Future<int?> weaponSkinSceneOverhead(String kind) async {
-    final gun = kWeaponSkinGuns[kind];
-    return gun == null ? null : (await _weaponSkinViewer(gun))?.overhead;
-  }
-
   /// Generic artwork lives under fixed historical names (`pagoda-preview.png`),
   /// so hyphens are allowed here — unlike scene ids, these never become cache
   /// keys or file stems, they are only looked up in the previews directory.
@@ -371,6 +364,7 @@ class AiBenchmarkStore {
         await rosterTmp.writeAsString(jsonEncode(uploads));
         await renameReplacing(rosterTmp, _uploadsRoster.path);
       });
+      _revision++;
       return entry;
     });
   }
@@ -394,6 +388,7 @@ class AiBenchmarkStore {
         uploads.removeWhere((e) => e['id'] == id);
         await atomicWriteString(_uploadsRoster.path, jsonEncode(uploads));
       });
+      _revision++;
       return true;
     });
   }
@@ -688,6 +683,82 @@ class AiBenchmarkStore {
     }
     return entries;
   }
+
+  /// What the Add benchmark dialog needs of the roster: each scene's test,
+  /// model and roughly how much of it the model wrote. The dashboard polls
+  /// this every two seconds while a run goes, so it hashes nothing, reads only
+  /// weapon skins (once each), and is kept for [_authoredFor] or until a save.
+  Future<List<AuthoredScene>> authoredScenes() {
+    final now = DateTime.now();
+    final kept = _authored;
+    if (kept != null &&
+        kept.revision == _revision &&
+        now.difference(kept.at) < _authoredFor) {
+      return kept.scenes;
+    }
+    final scenes = _readAuthoredScenes();
+    final mine = (at: now, revision: _revision, scenes: scenes);
+    _authored = mine;
+    scenes.then<void>((_) {}, onError: (Object _) {
+      if (identical(_authored, mine)) _authored = null;
+    });
+    return scenes;
+  }
+
+  static const _authoredFor = Duration(seconds: 20);
+
+  /// Counts saves and deletions, in any store of this process.
+  static int _revision = 0;
+  ({DateTime at, int revision, Future<List<AuthoredScene>> scenes})? _authored;
+
+  Future<List<AuthoredScene>> _readAuthoredScenes() async {
+    final out = <AuthoredScene>[];
+    final seen = <String>{};
+    Future<void> add(String id, String kind, String model) async {
+      final scene = await _sceneFile(id);
+      if (scene == null) return;
+      seen.add(id);
+      final stat = await scene.stat();
+      final gun = kWeaponSkinGuns[kind];
+      out.add((
+        kind: kind,
+        model: model,
+        bytes: gun == null ? stat.size : await _recipeBytes(scene, stat, gun),
+      ));
+    }
+
+    for (final item in (await _readRoster()).benchmarks) {
+      await add(item.id, item.kind, item.model);
+    }
+    for (final id in await _sceneIdsOnDisk()) {
+      if (!seen.contains(id)) await add(id, _kindOf(id), _prettyId(id));
+    }
+    return out;
+  }
+
+  final _recipeSizes = <String, ({FileStat stat, int bytes})>{};
+
+  /// The size of the recipe in a stored weapon skin; the viewer around it is
+  /// shared. Zero for a page that has none.
+  Future<int> _recipeBytes(File file, FileStat stat, WeaponSkinGun gun) async {
+    final known = _recipeSizes[file.path];
+    if (known != null && _unchanged(known.stat, stat)) return known.bytes;
+    var bytes = 0;
+    try {
+      bytes = WeaponSkinViewer.encode(parseWeaponSkinRecipe(
+              await file.readAsBytes(),
+              stored: true,
+              gun: gun))
+          .length;
+    } on ArgumentError {
+      // A hand-installed page without a recipe.
+    }
+    _recipeSizes[file.path] = (stat: stat, bytes: bytes);
+    return bytes;
+  }
+
+  static bool _unchanged(FileStat a, FileStat b) =>
+      a.size == b.size && a.modified == b.modified;
 
   /// Every servable scene id and whether it has a preview, in [list] order.
   /// Unlike [list] this hashes nothing, so the admin dashboard can poll it.
@@ -1007,24 +1078,49 @@ class AiBenchmarkStore {
 
   Future<AiBenchmarkEntry> _describe(_RosterItem item, File scene) async {
     final stat = await scene.stat();
-    final bytes = await _readSceneBytes(item.id, scene);
+    final facts = await _factsOf(item, scene, stat);
     final preview = await _previewFile('${item.id}.png');
     return AiBenchmarkEntry(
       id: item.id,
       kind: item.kind,
       model: item.model,
       description: item.description,
-      sizeBytes: bytes.length,
-      sha256: sha256.convert(bytes).toString(),
+      sizeBytes: facts.size,
+      sha256: facts.sha256,
       updatedAtMs: stat.modified.millisecondsSinceEpoch,
       hasPreview: preview != null,
       previewSha256: preview == null ? '' : await _fileHash(preview),
       vendor: item.vendor,
       harness: item.harness,
-      score: benchmarkTasks.containsKey(item.kind)
-          ? benchmarkTaskScore(utf8.decode(bytes, allowMalformed: true))
-          : null,
+      score: facts.score,
     );
+  }
+
+  /// What [list] says about a scene's contents, kept until its file changes:
+  /// there are thousands of scenes, and every device asks for the manifest.
+  /// Requests that arrive together share one read.
+  final _facts = <String, ({FileStat stat, Future<_SceneFacts> facts})>{};
+
+  Future<_SceneFacts> _factsOf(_RosterItem item, File scene, FileStat stat) {
+    final key = '${item.kind}:${scene.path}';
+    final known = _facts[key];
+    if (known != null && _unchanged(known.stat, stat)) return known.facts;
+    final facts = () async {
+      final bytes = await _readSceneBytes(item.id, scene);
+      return (
+        size: bytes.length,
+        sha256: sha256.convert(bytes).toString(),
+        score: benchmarkTasks.containsKey(item.kind)
+            ? benchmarkTaskScore(utf8.decode(bytes, allowMalformed: true))
+            : null,
+      );
+    }();
+    final mine = (stat: stat, facts: facts);
+    _facts[key] = mine;
+    facts.then<void>((_) {}, onError: (Object _) {
+      if (identical(_facts[key], mine)) _facts.remove(key);
+    });
+    return facts;
   }
 
   Future<List<int>> _readSceneBytes(String id, File file) async =>
@@ -1146,6 +1242,16 @@ class AiBenchmarkStore {
 class BenchmarkGenerationSuperseded implements Exception {
   const BenchmarkGenerationSuperseded();
 }
+
+/// A scene as the Add benchmark dialog counts it; [bytes] leaves out a weapon
+/// skin's shared viewer.
+typedef AuthoredScene = ({String kind, String model, int bytes});
+
+typedef _SceneFacts = ({
+  int size,
+  String sha256,
+  ({int passed, int total})? score,
+});
 
 class _RosterItem {
   const _RosterItem({
