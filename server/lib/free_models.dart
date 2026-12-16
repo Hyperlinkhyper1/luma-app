@@ -42,10 +42,12 @@ class FreeModelOffer {
 
 /// The public page each provider publishes its free offer on. The other keys
 /// need none: OpenRouter lists prices, Command Code marks free ids itself,
-/// and the rest are free (or not) as a whole.
+/// and the rest are free (or not) as a whole. OpenAI is left out on purpose:
+/// its help article lists more models than an organization's own Sharing page
+/// offers, and any other model is billed, so `benchmarkModelIsFree` keeps the
+/// organization's list.
 const kFreeModelPages = {
   AiUpstream.google: 'https://ai.google.dev/gemini-api/docs/pricing.md.txt',
-  AiUpstream.openai: 'https://help.openai.com/en/articles/10306912',
   AiUpstream.zai: 'https://docs.z.ai/guides/overview/pricing.md',
   AiUpstream.cloudflare:
       'https://developers.cloudflare.com/workers-ai/platform/pricing/index.md',
@@ -57,7 +59,6 @@ const kFreeModelPages = {
 FreeModelOffer? parseFreeModelPage(AiUpstream upstream, String page) =>
     switch (upstream) {
       AiUpstream.google => _parseGoogle(page),
-      AiUpstream.openai => _parseOpenAi(page),
       AiUpstream.zai => _parseZai(page),
       AiUpstream.cloudflare => _parseCloudflare(page),
       _ => null,
@@ -89,26 +90,6 @@ FreeModelOffer? _parseGoogle(String page) {
   }
   if (free.length + paid.length < 5) return null;
   return FreeModelOffer(free: free, paid: paid.difference(free));
-}
-
-final _openAiDate = RegExp(r'-\d{4}-\d{2}-\d{2}$');
-
-/// The help article's "What models are included in this offer?" lists.
-FreeModelOffer? _parseOpenAi(String page) {
-  final start = page.indexOf('models are included in this offer');
-  if (start < 0) return null;
-  final body = page.substring(start);
-  final heading = RegExp(r'<h[1-6][ >]').firstMatch(body);
-  final section = heading == null ? body : body.substring(0, heading.start);
-  final free = <String>{};
-  for (final m
-      in RegExp(r'<li[^>]*>\s*(?:<p[^>]*>)?([^<]+)').allMatches(section)) {
-    final text = m[1]!.trim().toLowerCase();
-    if (text.contains('deprecated') || text.contains('shut down')) continue;
-    if (!RegExp(r'^(gpt|chatgpt|codex|o\d)[\w.-]*$').hasMatch(text)) continue;
-    free.add(text.replaceFirst(_openAiDate, ''));
-  }
-  return free.length < 3 ? null : FreeModelOffer(free: free);
 }
 
 /// Price tables with an Input and an Output column; a free model says "Free"
@@ -176,8 +157,6 @@ bool? freeModelOfferSays(
       final base = id.replaceFirst(
           RegExp(r'(-preview)?-(\d{2}-\d{4}|\d{2}-\d{2}|\d{3})$'), '');
       return offer.free.contains(base) || offer.free.contains('$base-preview');
-    case AiUpstream.openai:
-      return offer.free.contains(id.replaceFirst(_openAiDate, ''));
     case AiUpstream.zai:
       return false;
     default:

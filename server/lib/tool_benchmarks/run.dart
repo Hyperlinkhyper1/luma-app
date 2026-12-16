@@ -7,6 +7,7 @@ class ToolTurn {
     this.calls = const [],
     this.reasoningDetails = const [],
     this.reasoningContent = '',
+    this.responseItems = const [],
     this.finishReason,
     this.usage = const AiCallUsage(),
   });
@@ -19,6 +20,9 @@ class ToolTurn {
   /// The reasoning a provider wants returned with the tool results.
   final List<Map<String, dynamic>> reasoningDetails;
   final String reasoningContent;
+
+  /// Everything a Responses API reply put out, in order and ready to go back.
+  final List<Map<String, dynamic>> responseItems;
   final String? finishReason;
   final AiCallUsage usage;
 }
@@ -40,7 +44,8 @@ class ToolModelRefused implements Exception {
   String toString() => message;
 }
 
-/// Reads one streamed chat completion, telling [recorder] what arrives when.
+/// Reads one streamed chat completion or Responses API reply, telling
+/// [recorder] what arrives when.
 class ToolTurnAccumulator {
   ToolTurnAccumulator(this.recorder);
 
@@ -49,6 +54,7 @@ class ToolTurnAccumulator {
   final _reasoning = StringBuffer();
   final _calls = <int, ({Map<String, dynamic> call, StringBuffer args, int id})>{};
   final _details = <String, Map<String, dynamic>>{};
+  final _items = <int, Map<String, dynamic>>{};
   String? _finish;
   AiCallUsage usage = const AiCallUsage();
   String? error;
@@ -70,6 +76,10 @@ class ToolTurnAccumulator {
       return;
     }
     if (chunk is! Map) return;
+    if (chunk['type'] case final String type when type == 'error' || type.startsWith('response.')) {
+      _addResponseEvent(type, chunk);
+      return;
+    }
     if (chunk['error'] case final err?) {
       error = err is Map ? '${err['message'] ?? err['code'] ?? 'Upstream error'}' : '$err';
       if (err is Map) errorCode = int.tryParse('${err['code']}');
@@ -100,6 +110,81 @@ class ToolTurnAccumulator {
         if (part is Map) _addCall(part['index'] is int ? part['index'] as int : i, part);
       }
     }
+  }
+
+  void _addResponseEvent(String type, Map event) {
+    final index = event['output_index'] is int ? event['output_index'] as int : 0;
+    final delta = event['delta'];
+    switch (type) {
+      case 'response.output_item.added' || 'response.output_item.done':
+        final item = event['item'];
+        if (item is! Map<String, dynamic>) return;
+        recorder.firstToken();
+        _items[index] = item;
+        if (item['type'] != 'function_call') return;
+        final known = _calls[index];
+        if (known == null || known.args.isEmpty) {
+          _addCall(index, {
+            'id': item['call_id'],
+            'function': {'name': item['name'], 'arguments': item['arguments']},
+          });
+        }
+      case 'response.function_call_arguments.delta' when delta is String:
+        _addCall(index, {
+          'function': {'arguments': delta},
+        });
+      case 'response.output_text.delta' || 'response.refusal.delta' when delta is String:
+        _content.write(delta);
+        recorder.wrote(delta);
+      case 'response.reasoning_summary_text.delta' when delta is String:
+        recorder.thought(delta);
+      case 'response.completed' || 'response.incomplete' || 'response.failed':
+        final response = event['response'];
+        if (response is Map) {
+          usage = AiCallUsage.parse(jsonEncode(response));
+          if (response['error'] case final Map err) _responseError(err);
+        }
+        _finish = switch (type) {
+          'response.completed' => 'stop',
+          'response.failed' => 'error',
+          _ => response is Map && response['incomplete_details'] is Map && response['incomplete_details']['reason'] == 'content_filter' ? 'content_filter' : 'length',
+        };
+        if (_finish == 'error') error ??= 'Upstream error';
+        done = true;
+      case 'error':
+        _responseError(event['error'] is Map ? event['error'] as Map : event);
+    }
+  }
+
+  void _responseError(Map err) {
+    error = '${err['message'] ?? err['code'] ?? 'Upstream error'}';
+    errorCode = int.tryParse('${err['code']}');
+  }
+
+  /// The reply's items as the next request takes them. Their ids name things
+  /// OpenAI only knows when it stores replies, and reasoning it never acted on
+  /// (a reply cut off while thinking) is refused.
+  List<Map<String, dynamic>> get _responseItems {
+    final out = <Map<String, dynamic>>[];
+    for (final index in [..._items.keys]..sort()) {
+      final item = {..._items[index]!}
+        ..remove('id')
+        ..remove('status');
+      switch (item['type']) {
+        case 'reasoning' when item['encrypted_content'] == null:
+          continue;
+        case 'function_call':
+          final args = _calls[index]!.args;
+          item['arguments'] = args.isEmpty ? '{}' : args.toString();
+        case 'message' when (item['content'] as List?)?.isEmpty ?? true:
+          continue;
+      }
+      out.add(item);
+    }
+    while (out.isNotEmpty && out.last['type'] == 'reasoning') {
+      out.removeLast();
+    }
+    return out;
   }
 
   /// Pieces of one reasoning block share an index and type; their text joins.
@@ -173,6 +258,7 @@ class ToolTurnAccumulator {
         ],
         reasoningDetails: [..._details.values],
         reasoningContent: _reasoning.toString(),
+        responseItems: _responseItems,
         finishReason: _finish,
         usage: usage,
       );
@@ -773,6 +859,7 @@ class ToolBenchmarkRun {
           if (acted) 'tool_calls': turn.calls,
           if (turn.reasoningDetails.isNotEmpty) 'reasoning_details': turn.reasoningDetails,
           if (turn.reasoningDetails.isEmpty && turn.reasoningContent.isNotEmpty) 'reasoning_content': turn.reasoningContent,
+          if (turn.responseItems.isNotEmpty) 'response_items': turn.responseItems,
         });
         for (final (i, call) in turn.calls.indexed) {
           if (stopped()) return;

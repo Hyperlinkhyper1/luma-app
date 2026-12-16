@@ -13469,8 +13469,7 @@ syncToolbar();
       for (final id in upstreamModels[AiUpstream.openai] ?? const <String>[])
         {
           'upstream': 'openai',
-          'free': benchmarkModelIsFree(AiUpstream.openai, id,
-              offer: freeModels.offerFor(AiUpstream.openai)),
+          'free': benchmarkModelIsFree(AiUpstream.openai, id),
           'id': id,
           ...modelStats(catalogById['openai/$id'], pricing: false),
         },

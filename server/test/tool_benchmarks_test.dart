@@ -240,6 +240,116 @@ void main() {
     expect(isBrandTint('00AA00'), isFalse);
   });
 
+  group('Responses API', () {
+    void send(ToolTurnAccumulator acc, Map<String, Object?> event) {
+      now += 100;
+      acc.addLine('event: ${event['type']}');
+      acc.addLine('data: ${jsonEncode(event)}');
+    }
+
+    void item(ToolTurnAccumulator acc, int index, Map<String, Object?> item, {bool done = true}) =>
+        send(acc, {'type': 'response.output_item.${done ? 'done' : 'added'}', 'output_index': index, 'item': item});
+
+    Map<String, Object?> call(int i, String name, String args) =>
+        {'type': 'function_call', 'id': 'fc_$i', 'status': 'completed', 'call_id': 'call_$i', 'name': name, 'arguments': args};
+
+    test('a run goes through, and each request hands the last reply back', () async {
+      final requests = <Map<String, dynamic>>[];
+      final run = ToolBenchmarkRun(
+        kind: kTransitLaunch,
+        prompt: 'Make it.',
+        workspace: desk,
+        stopped: () => false,
+        ask: (messages, tools, acc) async {
+          requests.add(jsonDecode(jsonEncode(responsesRequestBody({
+            'model': 'gpt-6-astra',
+            'messages': messages,
+            'tools': tools,
+            'reasoning_effort': 'xhigh',
+            'max_completion_tokens': 9000,
+          }))) as Map<String, dynamic>);
+          final calls = requests.length == 1 ? _wholeJob.sublist(0, 2) : _wholeJob.sublist(2);
+          item(acc, 0, {'type': 'reasoning', 'id': 'rs_1', 'summary': <Object>[], 'encrypted_content': 'secret${requests.length}'});
+          for (final (i, c) in calls.indexed) {
+            final args = jsonEncode(c['args']);
+            item(acc, i + 1, call(i, c['name'] as String, ''), done: false);
+            send(acc, {'type': 'response.function_call_arguments.delta', 'output_index': i + 1, 'delta': args.substring(0, 1)});
+            send(acc, {'type': 'response.function_call_arguments.delta', 'output_index': i + 1, 'delta': args.substring(1)});
+            item(acc, i + 1, call(i, c['name'] as String, args));
+          }
+          expect(acc.done, isFalse);
+          send(acc, {
+            'type': 'response.completed',
+            'response': {
+              'model': 'gpt-6-astra',
+              'error': null,
+              'usage': {'input_tokens': 1000, 'input_tokens_details': {'cached_tokens': 400}, 'output_tokens': 50, 'total_tokens': 1050},
+            },
+          });
+          expect(acc.done, isTrue);
+          expect(acc.usage.cacheReadTokens, 400);
+        },
+      );
+      await run.run();
+      expect(desk.summary, 'Done.');
+      expect(run.failedCalls, 0);
+      expect(run.main.toJson(), containsPair('total', 2100));
+
+      final first = requests.first;
+      expect(first['reasoning'], {'effort': 'xhigh'});
+      expect(first['max_output_tokens'], 9000);
+      expect(first['store'], isFalse);
+      expect(first.keys, isNot(contains('messages')));
+      expect(first.keys, isNot(contains('reasoning_effort')));
+      expect(first['tools'].first, allOf(containsPair('name', benchmarkTools.first.name), containsPair('strict', false), contains('parameters')));
+      expect((first['input'] as List).map((m) => m['role']), ['system', 'user']);
+
+      final handed = (requests[1]['input'] as List).sublist(2);
+      expect(handed.map((m) => m['type']), ['reasoning', 'function_call', 'function_call', 'function_call_output', 'function_call_output']);
+      expect(handed.first['encrypted_content'], 'secret1');
+      expect(handed[1]['arguments'], jsonEncode(_wholeJob.first['args']));
+      expect(handed.map((m) => m['call_id']).skip(1), ['call_0', 'call_1', 'call_0', 'call_1']);
+      expect(handed.any((m) => m.containsKey('id') || m.containsKey('status')), isFalse);
+    });
+
+    test('a reply cut off keeps its half call, and drops thinking that led nowhere', () {
+      final acc = ToolTurnAccumulator(desk.recorder);
+      item(acc, 0, call(0, 'write_file', ''), done: false);
+      send(acc, {'type': 'response.function_call_arguments.delta', 'output_index': 0, 'delta': '{"file"'});
+      item(acc, 1, {'type': 'reasoning', 'summary': <Object>[], 'encrypted_content': 'x'});
+      send(acc, {'type': 'response.incomplete', 'response': {'incomplete_details': {'reason': 'max_output_tokens'}}});
+      expect(acc.turn.finishReason, 'length');
+      expect((acc.turn.calls.single['function'] as Map)['arguments'], '{"file"');
+      expect(acc.turn.responseItems, [
+        {'type': 'function_call', 'call_id': 'call_0', 'name': 'write_file', 'arguments': '{"file"'},
+      ]);
+    });
+
+    test('text and failures are read', () {
+      final acc = ToolTurnAccumulator(desk.recorder);
+      send(acc, {'type': 'response.output_text.delta', 'output_index': 0, 'delta': 'Hello'});
+      expect(acc.turn.content, 'Hello');
+      send(acc, {'type': 'response.failed', 'response': {'error': {'code': 'server_error', 'message': 'Broke'}}});
+      expect((acc.error, acc.turn.finishReason, acc.done), ('Broke', 'error', true));
+    });
+
+    test('a model without reasoning is not asked for it', () {
+      final body = responsesRequestBody({
+        'model': 'gpt-4o',
+        'messages': [
+          {'role': 'assistant', 'response_items': [{'type': 'reasoning', 'encrypted_content': 'x'}, {'type': 'message', 'role': 'assistant', 'content': <Object>[]}]},
+        ],
+      }, encryptedReasoning: false);
+      expect(body.keys, isNot(anyOf(contains('include'), contains('reasoning'))));
+      expect((body['input'] as List).map((i) => i['type']), ['message']);
+    });
+
+    test('the refusal that names it is recognised', () {
+      expect(wantsResponsesApi('To use function tools, use /v1/responses or set reasoning_effort to \'none\'.'), isTrue);
+      expect(wantsResponsesApi('Unsupported value: \'reasoning_effort\' does not support \'none\''), isFalse);
+    });
+  });
+
   group('ScaleDown', () {
     test('steps are read, and a heading inside a block is not one', () {
       final steps = parseScaleDownSteps('Hello.\n\n### Step\nWrite map.svg.\n```svg\n<svg>\n### Step\n</svg>\n```\n### Step 2\nFinish.\n');

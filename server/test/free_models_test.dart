@@ -73,21 +73,10 @@ Some models require a paid billing method. This applies to `@cf/zai-org/glm-5.3`
 | @cf/openai/gpt-oss-20b | \$0.2 |
 ''';
 
-const _openAiPage = '''
-<li><p>gpt-9-unrelated</p></li>
-<h3>What models are included in this offer?</h3><p>Only these.</p><ul>
-<li><p>1M token group for Launch and Grow (250K for Build):</p><ul>
-<li><p>gpt-6-sol</p></li><li><p>gpt-5.4-2026-03-05</p></li>
-<li><p>gpt-4.5-preview-2025-02-27 (deprecated and shut down)</p></li></ul></li>
-<li><p>10M token group:</p><ul><li><p>o4-mini-2025-04-16</p></li></ul></li></ul>
-<h3>How does the quota work?</h3><ul><li><p>gpt-5-pro</p></li></ul>
-''';
-
 final _pages = {
   kFreeModelPages[AiUpstream.google]!: _googlePage,
   kFreeModelPages[AiUpstream.zai]!: _zaiPage,
   kFreeModelPages[AiUpstream.cloudflare]!: _cloudflarePage,
-  kFreeModelPages[AiUpstream.openai]!: _openAiPage,
 };
 
 void main() {
@@ -135,11 +124,18 @@ void main() {
     expect(c('@cf/moonshotai/kimi-k3'), isFalse, reason: 'not on the page');
   });
 
-  test('OpenAI: only the models in the offer, without their dates', () {
-    final offer = parseFreeModelPage(AiUpstream.openai, _openAiPage)!;
-    expect(offer.free, {'gpt-6-sol', 'gpt-5.4', 'o4-mini'});
-    expect(free(AiUpstream.openai, _openAiPage, 'gpt-5.4-2026-03-05'), isTrue);
-    expect(free(AiUpstream.openai, _openAiPage, 'gpt-4o'), isFalse);
+  test('OpenAI: a saved help-article offer no longer marks models free', () {
+    final dir = Directory.systemTemp.createTempSync('free_models');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File('${dir.path}/free_models.json').writeAsStringSync(
+        '{"openai":{"checkedAtMs":1,"free":["gpt-6.1-sol","gpt-5.5"]}}');
+    final offer = FreeModelStore(dir.path).offerFor(AiUpstream.openai);
+    expect(offer, isNull);
+    for (final id in ['gpt-6.1-sol', 'gpt-5.5-2026-04-23', 'gpt-5.6-terra']) {
+      expect(benchmarkModelIsFree(AiUpstream.openai, id, offer: offer), isFalse,
+          reason: id);
+    }
+    expect(benchmarkModelIsFree(AiUpstream.openai, 'gpt-5.4-mini'), isTrue);
   });
 
   test('an unexpected page reads as nothing', () {
@@ -163,14 +159,14 @@ void main() {
       final day = DateTime(2026, 12, 14, 12);
       final store = open();
       await store.refreshDue(now: day);
-      expect(asked, hasLength(4));
+      expect(asked, hasLength(3));
 
       final again = open();
       expect(again.offerFor(AiUpstream.zai)!.free, contains('glm-5.5-flash'));
       await again.refreshDue(now: day.add(const Duration(hours: 23)));
-      expect(asked, hasLength(4));
+      expect(asked, hasLength(3));
       await again.refreshDue(now: day.add(const Duration(hours: 24)));
-      expect(asked, hasLength(8));
+      expect(asked, hasLength(6));
     });
 
     test('a failed page keeps its offer, is retried, and spares the others',

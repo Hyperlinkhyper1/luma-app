@@ -150,7 +150,8 @@ extension ToolBenchmarkApi on Api {
       throw TimeoutException(kBenchmarkTotalTimeout, _limit);
     }
     final route = job.route;
-    final body = {
+    final responses = tools != null && job.responsesApi;
+    final chat = {
       ..._benchmarkRequestBody(job, stream: true, withMaxTokens: job.outputCapSent),
       'messages': messages,
       if (tools != null) 'tools': tools,
@@ -160,13 +161,19 @@ extension ToolBenchmarkApi on Api {
           route.model.startsWith('anthropic/'))
         'cache_control': {'type': 'ephemeral'},
     };
+    final body = responses
+        ? responsesRequestBody(chat, encryptedReasoning: job.encryptedReasoning)
+        : chat;
+    final chatEndpoint = config.aiUpstreamEndpoint(route.upstream);
+    final endpoint = Uri.parse(responses
+        ? chatEndpoint.replaceFirst('/chat/completions', '/responses')
+        : chatEndpoint);
     job.client?.close(force: true);
     final client = config.benchmarkHttpClient()
       ..connectionTimeout = const Duration(seconds: 30);
     job.client = client;
     try {
-      final req = await client
-          .postUrl(Uri.parse(config.aiUpstreamEndpoint(route.upstream)));
+      final req = await client.postUrl(endpoint);
       final auth = config.aiUpstreamAuthHeader(route.upstream);
       req.headers
         ..set(auth.key, auth.value)
@@ -222,6 +229,20 @@ extension ToolBenchmarkApi on Api {
     final status = res.statusCode;
     const soon = Duration(seconds: 1);
     if (benchmarkRequestRefused(status)) {
+      if (!job.responsesApi &&
+          job.route.upstream == AiUpstream.azure &&
+          wantsResponsesApi(text)) {
+        job.responsesApi = true;
+        throw const ToolTurnRetry(
+            'The model only takes tools on the Responses API', wait: soon);
+      }
+      if (job.responsesApi &&
+          job.encryptedReasoning &&
+          RegExp(r'encrypted[ _]content', caseSensitive: false).hasMatch(text)) {
+        job.encryptedReasoning = false;
+        throw const ToolTurnRetry('The model has no reasoning to hand back',
+            wait: soon);
+      }
       if (job.outputCapSent &&
           RegExp(r'max[_ ]?(output[_ ]?)?tokens|max_completion',
                   caseSensitive: false)

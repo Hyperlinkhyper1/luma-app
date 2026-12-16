@@ -225,6 +225,11 @@ class BenchmarkGenJob {
   /// one sent (empty: it refuses the field), or null before any refusal.
   List<String>? acceptedEfforts;
 
+  /// Whether a tool-calling run's model only takes tools on the Responses API,
+  /// and whether that can hand its reasoning back encrypted.
+  late bool responsesApi = route.upstream == AiUpstream.openai;
+  bool encryptedReasoning = true;
+
   BenchmarkRateLimit? rateLimit;
   String? error;
 

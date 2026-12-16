@@ -9,3 +9,5 @@ fbd05abbd2c1dff02cdc4dbe97e571ea3c3a8dc7:test/cs2_bomb_timer_test.dart:generic-a
 cb1170e80a94fc00f133ddc36842b9543e8f0acf:.pws-diagram-work/chrome/Default/Preferences:generic-api-key:1
 cb1170e80a94fc00f133ddc36842b9543e8f0acf:.pws-diagram-work/chrome/Local State:generic-api-key:1
 cb1170e80a94fc00f133ddc36842b9543e8f0acf:.pws-diagram-work/chrome/Default/Secure Preferences:generic-api-key:1
+# Synthetic Google AI Studio key fixture in decider_test_test.dart; not a real credential.
+5b34f97d5d2983d9c02dfd442ced6ce4fe81872a:server/test/decider_test_test.dart:generic-api-key:304

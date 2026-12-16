@@ -1378,9 +1378,9 @@ bool _isOpenAiChatModel(String id) {
 /// pays for when Microsoft sells the model itself.
 ///
 /// None of these providers marks free models in its model list. [offer] is
-/// what Google, OpenAI, Z.ai and Cloudflare publish today ([FreeModelStore],
+/// what Google, Z.ai and Cloudflare publish today ([FreeModelStore],
 /// read daily) and wins where it covers the model; the rules below are for
-/// the other keys, and for those four until their page has been read:
+/// the other keys, and for those three until their page has been read:
 /// - Google AI Studio: the models its pricing page gives a free tier
 ///   (ai.google.dev/gemini-api/docs/pricing, December 2026). An allowlist,
 ///   because paid models now carry codenames (gemini-4-carbon, -neon,
@@ -1389,8 +1389,9 @@ bool _isOpenAiChatModel(String id) {
 ///   Large and Medium lines.
 /// - OpenAI: no free tier; these are the models in the daily pools of
 ///   complimentary tokens for traffic shared with OpenAI (2.5M a day on the
-///   mini/nano models, 250K on the larger ones),
-///   help.openai.com/en/articles/10306912.
+///   mini/nano models, 250K on the larger ones), as the organization's own
+///   Sharing page lists them. The public help article names more models than
+///   that page offers, so it is not used.
 /// - Kado: its two managed models (`kado`, `kado-overflow`, DeepSeek Flash
 ///   on Azure) are its permanent ad-funded $0 tier (kado.so/docs, December
 ///   2026); any other id goes through a BYOK key and bills that upstream.

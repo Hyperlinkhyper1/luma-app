@@ -182,7 +182,9 @@ really there. The replay shows the file checks before and after the review;
 never feed `checks.dart` to the model or the reviewer, it is the grader. A tool's
 arguments live in both `tool_benchmarks/tools.dart` and `luma_tools.py`:
 change both. The `late-changes` source replaces figures on purpose, and
-`checks.dart` looks for the new ones.
+`checks.dart` looks for the new ones. OpenAI's reasoning models refuse
+tools on chat completions, so those runs go to its Responses API
+(`tool_benchmarks/responses.dart`); Azure switches when a deployment asks.
 
 **AI Lab** (`server/lib/ai_lab.dart`, the admin dashboard's AI Lab tab) trains
 the operator's own language models, up to 8B parameters, on Google Colab. The

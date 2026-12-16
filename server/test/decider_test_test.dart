@@ -301,7 +301,7 @@ void main() {
     });
 
     test('keys are checked and hinted without giving them away', () {
-      const key = 'AIzaSyD-0123456789abcdefghijkl';
+      const key = 'AIzaSyD-000000000000000000ijkl';
       expect(deciderKeyProblem(google, key), isNull);
       expect(deciderKeyProblem(google, 'sk-or-v1-0123456789abcdef'), isNotNull);
       expect(deciderKeyHint(key), 'AIza…ijkl');
