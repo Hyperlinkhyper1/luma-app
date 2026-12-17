@@ -18,6 +18,12 @@ String renderToolReplay(ToolWorkspace desk, List<ToolCheck> checks, Map<String, 
           for (final p in file.build!.pages) {'n': p.name, 'i': recorder.image(p.jpeg)},
         ],
       };
+    } else if (file.png != null) {
+      bytes = file.png;
+      finals[file.name] = {'png': true, 'w': file.imageWidth, 'h': file.imageHeight};
+    } else if (file.glb != null) {
+      bytes = file.glb;
+      finals[file.name] = {'glb': true, 'bytes': file.glbBytes};
     } else if (file.film?.mp4 != null) {
       bytes = file.film!.mp4;
       finals[file.name] = {'film': true};
@@ -42,11 +48,106 @@ String renderToolReplay(ToolWorkspace desk, List<ToolCheck> checks, Map<String, 
     'summary': desk.summary ?? '',
     'total': math.max(recorder.now, events.isEmpty ? 0 : events.last[1] as int),
   };
-  // `<` can't end the script element or open a comment once it is escaped.
-  final json = jsonEncode(data).replaceAll('<', r'<');
-  return _replayPage
-      .replaceFirst('<!--FILES-->', attached.toString())
-      .replaceFirst('<!--DATA-->', '<script type="application/json" $_replayMarker>$json</script>');
+  return _replayWith(attached.toString(), jsonEncode(data));
+}
+
+const _dataTag = '<script type="application/json" $_replayMarker>';
+
+String _replayWith(String attached, String json) {
+  final files = _replayPage.indexOf('<!--FILES-->'), data = _replayPage.indexOf('<!--DATA-->');
+  return (StringBuffer()
+        ..write(_replayPage.substring(0, files))
+        ..write(attached)
+        ..write(_replayPage.substring(files + 12, data))
+        ..write(_dataTag)
+        // `<` can't end the script element or open a comment once escaped.
+        ..write(json.replaceAll('<', r'\u003c'))
+        ..write('</script>')
+        ..write(_replayPage.substring(data + 11)))
+      .toString();
+}
+
+/// Where things are in a stored replay: the attached files up to [data], and
+/// the JSON from [from] to [to]. Works on bytes, since a page is tens of
+/// megabytes and the server answers others while it reads one.
+///
+/// Pages made before `<` was escaped can hold a `</script>` of the model's
+/// own; the one that ends the data is the first with a line break after it,
+/// which JSON never has.
+({int files, int data, int from, int to})? _replayParts(Uint8List page) {
+  final tag = ascii.encode(_dataTag);
+  final data = _find(page, tag, 0);
+  if (data < 0) return null;
+  var to = _find(page, _scriptEnd, data);
+  while (to >= 0 && page[to + 9] != 10 && page[to + 9] != 13) {
+    to = _find(page, _scriptEnd, to + 9);
+  }
+  if (to < 0) return null;
+  final files = _find(page, ascii.encode('<script type="application/octet-stream" class="luma-file" '), 0);
+  return (files: files < 0 || files > data ? data : files, data: data, from: data + tag.length, to: to);
+}
+
+final _scriptEnd = ascii.encode('</script>');
+
+int _find(Uint8List bytes, List<int> what, int from) {
+  final first = what.first, last = bytes.length - what.length;
+  search:
+  for (var i = from; i <= last; i++) {
+    if (bytes[i] != first) continue;
+    for (var k = 1; k < what.length; k++) {
+      if (bytes[i + k] != what[k]) continue search;
+    }
+    return i;
+  }
+  return -1;
+}
+
+/// A stored replay [page] in today's player. The recording and the files in
+/// it stay exactly as they are; only the page around them is new, so a better
+/// player also reaches the runs made before it.
+List<int> currentToolReplay(List<int> page) {
+  final bytes = page is Uint8List ? page : Uint8List.fromList(page);
+  final parts = _replayParts(bytes);
+  if (parts == null) return page;
+  final files = _replayPage.indexOf('<!--FILES-->'), data = _replayPage.indexOf('<!--DATA-->');
+  final out = BytesBuilder(copy: false)
+    ..add(utf8.encode(_replayPage.substring(0, files)))
+    ..add(Uint8List.sublistView(bytes, parts.files, parts.data))
+    ..add(utf8.encode('${_replayPage.substring(files + 12 + (parts.files < parts.data ? 1 : 0), data)}$_dataTag'));
+  final escaped = ascii.encode(r'\u003c');
+  var from = parts.from;
+  for (var i = from; i < parts.to; i++) {
+    if (bytes[i] != 60) continue;
+    out
+      ..add(Uint8List.sublistView(bytes, from, i))
+      ..add(escaped);
+    from = i + 1;
+  }
+  return (out
+        ..add(Uint8List.sublistView(bytes, from, parts.to))
+        ..add(utf8.encode('</script>${_replayPage.substring(data + 11)}')))
+      .takeBytes();
+}
+
+/// The data of a stored replay [page], or null when it isn't one.
+Map<String, dynamic>? toolReplayData(List<int> page) {
+  final bytes = page is Uint8List ? page : Uint8List.fromList(page);
+  final parts = _replayParts(bytes);
+  if (parts == null) return null;
+  return utf8.decoder.fuse(json.decoder).convert(Uint8List.sublistView(bytes, parts.from, parts.to)) as Map<String, dynamic>;
+}
+
+/// Whether the run in a stored replay [page] ended without all five files or
+/// without calling finish. The checks that say so are at the end of its data,
+/// behind the pictures.
+bool toolReplayUnfinished(List<int> page) {
+  final bytes = page is Uint8List ? page : Uint8List.fromList(page);
+  final parts = _replayParts(bytes);
+  if (parts == null) return false;
+  final tail = utf8.decode(Uint8List.sublistView(bytes, math.max(parts.from, parts.to - 40000), parts.to), allowMalformed: true);
+  return tail.contains('"label":"All five files made","pass":false') ||
+      tail.contains('"label":"All deliverables made","pass":false') ||
+      tail.contains('"label":"Finished the job itself","pass":false');
 }
 
 const _replayPage = r'''<!DOCTYPE html>
@@ -215,7 +316,8 @@ button.row:hover{color:var(--text)}
 .grid figure{margin:0;position:relative;overflow:hidden;border-radius:5px;background:#000}
 .shot{max-width:1000px;margin:0 auto 6px;font-size:12.5px;color:var(--text2);display:flex;justify-content:space-between}
 video{width:100%;height:100%;min-height:0;object-fit:contain;background:#000;border-radius:8px}
-.flip{display:flex;gap:4px;margin-left:8px}.flip button{padding:3px 10px;border-radius:99px;color:var(--text2)}.flip button[aria-pressed=true]{background:var(--soft);color:var(--text)}
+.flip{display:flex;gap:4px;margin-left:8px}.flip button{display:inline-flex;align-items:center;gap:6px;min-height:28px;white-space:nowrap;padding:3px 10px;border-radius:99px;color:var(--text2)}.flip button[aria-pressed=true]{background:var(--soft);color:var(--text)}.flip svg,.go svg{width:12px;height:12px;fill:currentColor}
+.go{position:absolute;inset:0;display:grid;place-items:center;color:#fff;z-index:1}.go svg{box-sizing:content-box;padding:10px 9px 10px 11px;border-radius:50%;background:#000a;opacity:0;transition:opacity .15s}.go:hover svg,.go:focus-visible svg{opacity:1}@media (hover:none){.go svg{opacity:.8}}
 
 @media (max-width:820px){
  body{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
@@ -285,7 +387,7 @@ const I = {
   sd: '<path fill="currentColor" stroke="none" d="M12 1.500c1.300 5.600 3.200 8 10.500 10.500C15.200 14.500 13.300 16.900 12 22.500 10.700 16.900 8.800 14.500 1.500 12 8.800 9.500 10.700 7.100 12 1.500z"/>',
 };
 const DOTS = '<svg class="dots" viewBox="0 0 18 18" aria-hidden="true"><circle r="2.300" cx="5.400" cy="4"/><circle r="2.300" cx="13.300" cy="7.200"/><circle r="2.300" cx="11.200" cy="14.400"/><circle r="2.300" cx="4" cy="11.900"/></svg>';
-const KIND = { docx: ['W', '#3570d4', 'Word document'], xlsx: ['X', '#1d8a55', 'Excel workbook'], pptx: ['P', '#d0562f', 'PowerPoint deck'], svg: ['✦', '#8a5cf0', 'Picture'], html: ['✦', '#8a5cf0', 'Web page'], mp4: ['▶', '#c23a78', 'Film'] };
+const KIND = { docx: ['W', '#3570d4', 'Word document'], xlsx: ['X', '#1d8a55', 'Excel workbook'], pptx: ['P', '#d0562f', 'PowerPoint deck'], svg: ['✦', '#8a5cf0', 'Picture'], html: ['✦', '#8a5cf0', 'Web page'], png: ['▣', '#17a2a2', 'PNG map'], glb: ['◆', '#d9a441', '3D model'], mp4: ['▶', '#c23a78', 'Film'] };
 const badge = (ext) => `<span class="kind" style="--c:${KIND[ext][1]}">${KIND[ext][0]}</span>`;
 const fileOf = (name) => D.files.find((f) => f.name === name);
 const clock = (ms) => { const s = Math.floor(ms / 1000); return (s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') : Math.floor(s / 60)) + ':' + String(s % 60).padStart(2, '0'); };
@@ -373,7 +475,7 @@ class Saying {
     if (this.to == null && last) last.classList.add('caret');
   }
 }
-const RUNNING = { list_sources: 'Looking for sources', read_source: 'Reading a source', create_file: 'Creating a file', edit_document: 'Writing the document', edit_slides: 'Drawing slides', edit_sheet: 'Filling a sheet', write_file: 'Writing a file', replace_in_file: 'Touching up a file', edit_film: 'Animating a scene', look_at_file: 'Looking at a file', finish: 'Finishing' };
+const RUNNING = { list_sources: 'Looking for sources', read_source: 'Reading a source', create_file: 'Creating a file', edit_document: 'Writing the document', edit_slides: 'Drawing slides', edit_sheet: 'Filling a sheet', write_file: 'Writing a file', replace_in_file: 'Touching up a file', draw_image: 'Drawing a PNG map', build_model: 'Building a 3D model', edit_film: 'Animating a scene', look_at_file: 'Looking at a file', finish: 'Finishing' };
 const iconOf = (name) => name === 'edit_film' ? I.film : /read|list|look|review/.test(name) ? I.read : name === 'create_file' ? I.create : name === 'finish' ? I.done : I.edit;
 class Call {
   constructor(id, t) {
@@ -444,7 +546,7 @@ function reset() {
 }
 
 /* ---- the files ---- */
-let active = null, follow = true, freshFile = null, ended = false, shownKey = '', chosen = {}, filmView = 'film';
+let active = null, follow = true, freshFile = null, ended = false, shownKey = '', chosen = {}, filmView = null, filmFrom = 0;
 const blobs = {};
 function working() {
   // The file the running call is about. The recording knows its name; a
@@ -457,7 +559,7 @@ function stateOf(name) {
   const list = D.versions[name] || [], s = fileState[name];
   const v = list[s ? s.version : list.length - 1] || { pages: [], changed: [] };
   const last = D.finals[name];
-  return ended && last ? { ...v, ...(last.pages ? { pages: last.pages } : {}), changed: [], film: last.film } : v;
+  return ended && last ? { ...v, ...(last.pages ? { pages: last.pages } : {}), changed: [] } : v;
 }
 function drawTabs() {
   const list = filesNow(), bar = $('tabs'), busy = working()?.file;
@@ -484,6 +586,15 @@ function open(name) {
   drawTabs(); drawFile();
   document.querySelector('#tabs [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
+// The finished film can be watched at any moment of the replay; until the end
+// its tab opens on the scenes as the model was making them.
+const hasFilm = (name) => !!D.finals[name]?.film;
+const filmShown = (name) => hasFilm(name) && (filmView || (ended ? 'film' : 'scenes')) === 'film';
+function watchFilm(from) {
+  filmView = 'film'; filmFrom = from; setFollow(false);
+  if (!ended) setPlaying(false);
+  shownKey = ''; $('now').dataset.text = ''; $('view').querySelector('video')?.remove(); drawFile();
+}
 function setFollow(on) { follow = on; $('follow').setAttribute('aria-pressed', on); }
 
 function pageImg(page, fresh) {
@@ -507,15 +618,15 @@ function drawFile() {
     }
     return;
   }
-  const s = stateOf(active), pages = s.pages || [];
-  const key = [active, fileState[active]?.version, ended, busy, chosen[active], filmView].join('|');
+  const s = stateOf(active), pages = s.pages || [], film = filmShown(active);
+  const key = film ? active + '|film' : [active, fileState[active]?.version, ended, busy, chosen[active], filmView].join('|');
   if (busy && call && f.ext !== 'docx') { /* text below keeps counting */ }
   const size = busy ? openCalls[Object.keys(openCalls)[0]].size : 0;
-  const what = busy ? (RUNNING[call.name] || 'Working') + (size > 200 ? ' · ' + count(size) + ' characters' : '') : describe(f, s, pages);
+  const what = film ? describe(f, D.versions[active].at(-1), pages) : busy ? (RUNNING[call.name] || 'Working') + (size > 200 ? ' · ' + count(size) + ' characters' : '') : describe(f, s, pages);
   if (now.dataset.text !== what + ended + active) {
     now.dataset.text = what + ended + active;
-    now.innerHTML = (busy ? DOTS : '') + `<span class="num">${esc(what)}</span>` + (f.ext === 'mp4' && s.film ? `<div class="flip"><button type="button" aria-pressed="${filmView === 'film'}">Film</button><button type="button" aria-pressed="${filmView !== 'film'}">Scenes</button></div>` : '');
-    now.querySelectorAll('.flip button').forEach((b, i) => { b.onclick = () => { filmView = i ? 'scenes' : 'film'; now.dataset.text = ''; drawFile(); }; });
+    now.innerHTML = (busy && !film ? DOTS : '') + `<span class="num">${esc(what)}</span>` + (hasFilm(active) ? `<div class="flip"><button type="button" aria-pressed="${film}">${PLAY}Play film</button><button type="button" aria-pressed="${!film}">Scenes</button></div>` : '');
+    now.querySelectorAll('.flip button').forEach((b, i) => { b.onclick = () => { if (!i) { watchFilm(0); return; } filmView = 'scenes'; now.dataset.text = ''; drawFile(); }; });
   }
   // Source code types itself out while its call streams.
   if (busy && (f.ext === 'svg' || f.ext === 'html') && call.name === 'write_file' && call.ok) {
@@ -525,12 +636,13 @@ function drawFile() {
     return;
   }
   if (shownKey === key) return;
+  if (film && view.querySelector('video')?.dataset.name === active) { shownKey = key; return; }
   const fresh = new Set(!ended && freshFile === active ? s.changed : []);
   freshFile = freshFile === active ? null : freshFile;
   const before = view.querySelector('.scroll'), keep = shownKey.split('|')[0] === active && before ? before.scrollTop : 0;
   shownKey = key;
   const pane = el('div', 'pane');
-  if (!pages.length && !s.src) {
+  if (!film && !pages.length && !s.src) {
     pane.innerHTML = `<div class="empty">${badge(f.ext)}<div><b>${esc(f.title || f.name)}</b><br>${busy ? 'The first part is on its way' : 'Still an empty ' + KIND[f.ext][2].toLowerCase()}</div></div>`;
     view.replaceChildren(pane); return;
   }
@@ -572,11 +684,20 @@ function drawFile() {
     pane.innerHTML = '<div class="art"><img class="in" alt=""></div>';
     const img = pane.querySelector('img'); img.alt = f.title; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s.src);
     view.replaceChildren(pane);
+  } else if (f.ext === 'png') {
+    pane.innerHTML = '<div class="art"><img class="in" alt=""></div>';
+    const img = pane.querySelector('img'); img.alt = f.title || f.name; img.src = pic(pages[0].i);
+    view.replaceChildren(pane);
+  } else if (f.ext === 'glb') {
+    const kb = Math.round((s.bytes || D.finals[active]?.bytes || 0) / 1024);
+    pane.innerHTML = `<div class="empty">${badge('glb')}<div><b>${esc(f.title || f.name)}</b><br>3D Blender .glb model (${kb.toLocaleString('en')} KB)<br>Open the attached .glb file to inspect in 3D.</div></div>`;
+    view.replaceChildren(pane);
   } else if (f.ext === 'html') {
     const frame = el('iframe', 'page-frame'); frame.setAttribute('sandbox', 'allow-scripts'); frame.title = f.title; frame.srcdoc = s.src;
     pane.append(frame); view.replaceChildren(pane);
-  } else if (s.film && filmView === 'film') {
-    const art = el('div', 'art'), video = el('video'); video.controls = true; video.loop = true; video.playsInline = true; video.muted = true; video.src = filmUrl(active);
+  } else if (film) {
+    const art = el('div', 'art'), video = el('video'); video.dataset.name = active; video.controls = true; video.loop = true; video.playsInline = true; video.muted = true; video.src = filmUrl(active); video.currentTime = filmFrom;
+    video.onerror = () => { art.innerHTML = '<div class="empty"><div>This film can\'t be played here.<br>Open the file itself to watch it.</div></div>'; };
     art.append(video); pane.append(art); view.replaceChildren(pane);
     if (!document.documentElement.classList.contains('banner')) video.play().catch(() => {});
   } else {
@@ -584,7 +705,7 @@ function drawFile() {
     (s.scenes || []).forEach((scene, n) => {
       const line = el('div', 'shot'); line.append(el('b', '', `${n + 1}. ${scene.n}`), el('span', 'num', scene.s + ' s'));
       const grid = el('div', 'grid');
-      for (let k = n * 3; k < n * 3 + 3 && k < pages.length; k++) { const fig = el('figure', fresh.has(k) && !still ? 'new' : ''); const img = new Image(); img.alt = ''; img.src = pic(pages[k].i); fig.append(img); grid.append(fig); }
+      for (let k = n * 3; k < n * 3 + 3 && k < pages.length; k++) { const fig = el('figure', fresh.has(k) && !still ? 'new' : ''); if (hasFilm(active)) { const go = el('button', 'go'); go.type = 'button'; go.innerHTML = PLAY; go.setAttribute('aria-label', `Play the film from scene ${n + 1}`); go.onclick = () => watchFilm(filmStart(active, n)); fig.append(go); } const img = new Image(); img.alt = ''; img.src = pic(pages[k].i); fig.append(img); grid.append(fig); }
       list.append(line, grid);
     });
     if (busy) list.append(ghost('Animating the next scene…'));
@@ -595,9 +716,11 @@ function drawFile() {
 function settle(box, then) { Promise.all([...box.querySelectorAll('img')].map((i) => i.decode().catch(() => {}))).then(then); }
 function describe(f, s, pages) {
   const n = pages.length, many = (w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-  const text = f.ext === 'docx' ? many('page') : f.ext === 'pptx' ? many('slide') : f.ext === 'xlsx' ? many('sheet') : f.ext === 'mp4' ? (s.scenes ? `${s.scenes.length} scene${s.scenes.length === 1 ? '' : 's'} · ${s.scenes.reduce((a, b) => a + b.s, 0).toFixed(0)} seconds` : '') : KIND[f.ext][2];
+  const text = f.ext === 'docx' ? many('page') : f.ext === 'pptx' ? many('slide') : f.ext === 'xlsx' ? many('sheet') : f.ext === 'png' ? (s.w && s.h ? `${s.w}×${s.h} PNG` : 'PNG map') : f.ext === 'glb' ? (s.bytes ? `${Math.round(s.bytes / 1024).toLocaleString('en')} KB .glb` : '3D model') : f.ext === 'mp4' ? (s.scenes ? `${s.scenes.length} scene${s.scenes.length === 1 ? '' : 's'} · ${s.scenes.reduce((a, b) => a + b.s, 0).toFixed(0)} seconds` : '') : KIND[f.ext][2];
   return (f.title && f.title !== f.name ? f.title + ' · ' : '') + text;
 }
+// Where scene [n] starts in the finished film.
+function filmStart(name, n) { return (D.versions[name].at(-1).scenes || []).slice(0, n).reduce((sum, s) => sum + s.s, 0); }
 function filmUrl(name) {
   if (!blobs[name]) {
     const holder = [...document.querySelectorAll('.luma-file')].find((x) => x.dataset.name === name);
@@ -622,7 +745,7 @@ function results() {
   log.append(chips);
   const pass = D.checks.filter((c) => c.pass).length, all = D.checks.length, C = 2 * Math.PI * 30;
   const box = el('div', 'result');
-  const made = D.calls.filter((c) => !c.review), worked = made.filter((c) => c.ok).length;
+  const made = D.calls.filter((c) => !c.review && !c.interrupted), worked = made.filter((c) => c.ok).length;
   const nums = [[span(TOTAL), 'model time'], [span(spent.r), 'thinking'], [span(spent.a + spent.x), D.scaleDown ? 'writing' : 'writing and calls'], ...(D.scaleDown ? [[span(spent.s), 'ScaleDown']] : []), [`${worked} of ${made.length}`, 'calls worked'], ...(D.scaleDown ? [[String(D.sentBack || 0), 'sent back']] : [])];
   box.innerHTML = `<div class="top"><div class="ring"><svg viewBox="0 0 70 70"><circle cx="35" cy="35" r="30"/><circle cx="35" cy="35" r="30" stroke-dasharray="${C * pass / all} ${C}"/></svg><b class="num">${pass}/${all}</b></div><div><h2>${pass} of ${all} checks passed</h2><p>What can be measured. How good it looks is yours to judge.</p>${reviewed()}</div></div>`
     + `<div class="nums num">${nums.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>`

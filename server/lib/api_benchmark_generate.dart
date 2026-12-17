@@ -16,6 +16,7 @@ class BenchmarkGenJob {
     required this.startedAtMs,
     this.batchId,
     this.replaces = false,
+    this.resumeRun,
     this.provider,
     this.providerName,
     this.providerInput,
@@ -60,6 +61,7 @@ class BenchmarkGenJob {
       startedAtMs: (j['startedAtMs'] as num).toInt(),
       batchId: batchId is String ? batchId : null,
       replaces: j['replaces'] == true,
+      resumeRun: j['resumeRun'] as String?,
       provider: j['provider'] as String?,
       providerName: j['providerName'] as String?,
       providerInput: (j['providerInput'] as num?)?.toDouble(),
@@ -152,6 +154,11 @@ class BenchmarkGenJob {
   /// True when this run writes a new page for an existing entry (same id,
   /// name and company) instead of adding one. The old page is backed up.
   final bool replaces;
+
+  /// The stopped tool-calling run this one goes on from, and whether what
+  /// this run made is kept to go on from in turn.
+  final String? resumeRun;
+  bool resumable = false;
 
   /// The one OpenRouter provider the run is pinned to (`deepinfra/fp8`),
   /// with its name and the per-million prices it listed when the run
@@ -300,6 +307,9 @@ class BenchmarkGenJob {
         'batchStatus': batchStatus,
         'batchId': batchId,
         'replaces': replaces,
+        'resumed': resumeRun != null,
+        if (toolBenchmarks.containsKey(kind)) 'tools': true,
+        'resumable': resumable,
         'provider': provider,
         'providerName': providerName,
         'providerInput': providerInput,
@@ -351,6 +361,7 @@ class BenchmarkGenJob {
         'error': error,
         'finishedAtMs': finishedAtMs,
         'replaces': replaces,
+        if (resumeRun != null) 'resumeRun': resumeRun,
         'provider': provider,
         'providerName': providerName,
         'providerInput': providerInput,
@@ -730,6 +741,7 @@ extension BenchmarkGenerateApi on Api {
         for (final j in _benchmarkGenJobs.reversed)
           if (!(j.status == 'running' && j.active)) j.toJson(),
       ],
+      'unfinished': await _unfinishedToolRuns(),
     });
   }
 
@@ -3047,7 +3059,7 @@ const _bgScript = r'''
   let multi = false;
   const pickedKinds = new Set(), pickedEfforts = new Set();
   const runModeBox = $('bgRunMode'), effortsBox = $('bgEfforts');
-  let lastJobs = [], testedSeen = '';
+  let lastJobs = [], unfinished = [], testedSeen = '';
   // Cards dismissed here stay hidden while the server catches up; busy
   // holds runs with a Stop or Check again in flight, so their button stays
   // disabled across re-renders. A poll that lands while a button is held
@@ -4361,7 +4373,7 @@ const _bgScript = r'''
     }).catch(() => { start.disabled = false; status.textContent = 'Could not start the run (network error).'; });
   });
 
-  const PHASE = { connecting: 'Connecting', thinking: 'Thinking', writing: 'Writing', saving: 'Saving', building: 'Building in Blender', document: 'Building the file', tools: 'Using tools', finals: 'Building the final files', compacting: 'Preparing compact retry', fixing: 'Sending its error back', summarizing: 'Summarizing its thinking',
+  const PHASE = { connecting: 'Connecting', thinking: 'Thinking', writing: 'Writing', saving: 'Saving', building: 'Building in Blender', document: 'Building the file', tools: 'Using tools', resuming: 'Picking up where it stopped', finals: 'Building the final files', compacting: 'Preparing compact retry', fixing: 'Sending its error back', summarizing: 'Summarizing its thinking',
     retrying: 'Upstream failed, retrying', rate_limited: 'Rate limited, waiting to retry',
     pacing: 'Waiting for the per-minute quota',
     submitting: 'Submitting', queued: 'Queued', generating: 'In batch',
@@ -4384,6 +4396,26 @@ const _bgScript = r'''
   runsBox.addEventListener('pointerdown', (e) => { if (e.target.closest('button, a')) pressing = true; });
   window.addEventListener('pointerup', releasePress);
   window.addEventListener('pointercancel', releasePress);
+  // Longitude runs that stopped early, also from before a restart. The ones
+  // with a card above have their button there.
+  function unfinishedHtml() {
+    const list = unfinished.filter((u) => !lastJobs.some((j) => j.id === u.id));
+    if (!list.length) return '';
+    return '<div class="bg-queue"><span><b>' + list.length + '</b> unfinished Longitude run' + (list.length === 1 ? '' : 's') + ' · resume goes on from where it stopped</span></div>'
+      + list.map((u) => {
+        const off = busy.has(u.id) ? ' disabled' : '';
+        const made = (u.files || []).length;
+        const bits = [u.why, made ? made + ' of 5 files started' : '', u.calls ? u.calls + ' calls made' : '',
+          u.savedAtMs ? elapsed(Math.max(0, Date.now() - u.savedAtMs)) + ' ago' : ''].filter(Boolean);
+        return '<div class="bg-run is-stopped" data-id="' + esc(u.id) + '">'
+          + '<div><div class="bg-run-name">' + esc(u.name) + ' <span class="badge">' + esc(u.kindLabel) + '</span><span class="badge warn">Unfinished</span></div>'
+          + '<div class="bg-run-meta">' + esc(u.upstreamLabel) + ' · <code>' + esc(u.model) + '</code>'
+          + (u.effort ? ' · ' + esc(EFFORT_LABEL[u.effort] || u.effort) + ' reasoning' : '') + ' → <code>' + esc(u.sceneId) + '</code></div></div>'
+          + '<div class="bg-run-actions"><button type="button" class="btn btn-primary btn-sm" data-act="resume"' + off + '>Resume</button>'
+          + '<button type="button" class="btn btn-ghost btn-sm" data-act="discard"' + off + '>Discard</button></div>'
+          + '<div class="bg-run-line">' + esc(bits.join(' · ')) + '</div></div>';
+      }).join('');
+  }
   function renderRuns(jobs) {
     const visible = (jobs || []).filter((j) => !dismissed.has(j.id));
     const runningNow = (j) => j.status === 'running' && !j.waiting;
@@ -4397,6 +4429,7 @@ const _bgScript = r'''
       const took = elapsed((j.finishedAtMs || Date.now()) - j.startedAtMs);
       const badge = running ? '<span class="badge warn">' + esc(PHASE[j.phase] || 'Running') + '</span>'
         : j.resultStatus === 'SUPERSEDED' ? '<span class="badge">Superseded</span>'
+        : j.resultStatus === 'INCOMPLETE' ? '<span class="badge warn">INCOMPLETE</span>'
         : j.status === 'done' ? '<span class="badge ok">PASS</span>'
         : j.status === 'stopped' ? '<span class="badge">Stopped</span>'
         : '<span class="badge ' + (j.resultStatus === 'TRUNCATED' ? 'warn' : 'err') + '">'
@@ -4441,11 +4474,12 @@ const _bgScript = r'''
       if (j.batch && j.batchId && (j.status === 'failed' || j.status === 'stopped')) {
         actions.push('<button type="button" class="btn btn-ghost btn-sm" data-act="recheck" title="The batch may still be running at OpenRouter: wait for it again"' + off + '>Check again</button>');
       }
+      if (!running && j.resumable) actions.push('<button type="button" class="btn btn-primary btn-sm" data-act="resume"' + off + '>Resume</button>');
       if (!running) actions.push('<button type="button" class="btn btn-ghost btn-sm" data-act="dismiss" aria-label="Dismiss this run"' + off + '>Dismiss</button>');
       return '<div class="bg-run is-' + esc(j.resultStatus === 'TRUNCATED' ? 'truncated' : j.status) + '" data-id="' + esc(j.id) + '">'
         + '<div><div class="bg-run-name">' + esc(j.name) + ' <span class="badge">' + esc(j.kindLabel) + '</span>'
         + (j.batch ? '<span class="badge">Batch</span>' : '')
-        + (j.replaces ? '<span class="badge">Regenerate</span>' : '') + badge + '</div>'
+        + (j.resumed ? '<span class="badge">Resumed</span>' : j.replaces ? '<span class="badge">Regenerate</span>' : '') + badge + '</div>'
         + '<div class="bg-run-meta">' + esc(j.upstreamLabel) + ' · <code>' + esc(j.model) + '</code>'
         + (j.effort ? ' · ' + esc(EFFORT_LABEL[j.effort] || j.effort) + ' reasoning' : '')
         + (j.retryEffort ? ' (retried at ' + esc(EFFORT_LABEL[j.retryEffort] || j.retryEffort) + ': it thought its whole budget away)' : '')
@@ -4464,7 +4498,7 @@ const _bgScript = r'''
         + (j.agent && j.agentLog ? '<details class="bg-agent-log"' + (running ? ' open' : '') + '><summary>Agent output</summary><pre>'
           + esc(j.agentLog) + '</pre></details>' : '')
         + '</div>';
-    }).join('');
+    }).join('') + unfinishedHtml();
     return (jobs || []).some((j) => j.status === 'running');
   }
   runsBox.addEventListener('click', (e) => {
@@ -4481,7 +4515,18 @@ const _bgScript = r'''
     const card = b.closest('.bg-run');
     const id = card.dataset.id;
     const act = b.dataset.act;
-    const url = '/admin/benchmarks/generate/' + encodeURIComponent(id) + '/' + act;
+    const url = '/admin/benchmarks/generate/' + (act === 'resume' || act === 'discard' ? 'unfinished/' : '') + encodeURIComponent(id) + '/' + act;
+    if (act === 'discard' && !confirm('Discard this run? It can only be started over after that.')) return;
+    if (act === 'resume') {
+      b.disabled = true;
+      busy.add(id);
+      post(url).then((r) => {
+        busy.delete(id);
+        if (!r || !r.id) alert((r && r.message) || 'Could not resume the run.');
+        poll();
+      }, () => { busy.delete(id); alert('Could not resume the run (network error).'); poll(); });
+      return;
+    }
     if (act === 'dismiss') {
       dismissed.add(id);
       lastJobs = lastJobs.filter((j) => j.id !== id);
@@ -4492,7 +4537,8 @@ const _bgScript = r'''
     }
     if (act === 'stop' && !confirm(b.dataset.batch
       ? 'Stop waiting for this batch? OpenRouter can\'t cancel a submitted batch, so it still runs and is billed; luma just won\'t add its scene.'
-      : 'Stop this run? What the model wrote so far is kept as its reply, but no entry is added.')) return;
+      : 'Stop this run? What the model wrote so far is kept as its reply, but no entry is added.'
+        + (lastJobs.some((j) => j.id === id && j.tools) ? ' It can be resumed later.' : ''))) return;
     b.disabled = true;
     busy.add(id);
     const done = () => { busy.delete(id); poll(); };
@@ -4503,6 +4549,7 @@ const _bgScript = r'''
     fetch('/admin/benchmarks/generate', { credentials: 'same-origin' }).then(json).then((s) => {
       // An error page (a timeout, a deploy) is not the end of the runs.
       if (!s.jobs) { if (!s.signedOut) timer = setTimeout(poll, 8000); return; }
+      unfinished = s.unfinished || [];
       const again = showRuns(s.jobs);
       if (state && s.tested) {
         const before = testedSeen;

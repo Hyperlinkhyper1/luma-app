@@ -394,6 +394,12 @@ class AiBenchmarkStore {
     });
   }
 
+  /// The generation that wrote each uploaded scene, by scene id.
+  Future<Map<String, int>> generationOrders() async => {
+        for (final e in await _readUploads())
+          if (e['generationOrder'] case final int order) e['id'] as String: order,
+      };
+
   String _sceneWriteKey(String id) => '$_dir:scene:$id';
 
   String _uploadedScenePath(String id) => '$_uploadsDir/$id.${_extOf(id)}';
@@ -546,10 +552,12 @@ class AiBenchmarkStore {
         'live formulas',
     'powerpoint_deck': 'PowerPoint investor deck',
     'word_document': 'Word annual report',
-    kTransitLaunch: 'Launch package of five files for a worldwide transit '
-        'company, made with luma\'s tools',
-    kScaleDownTransit: 'Launch package of five files for a worldwide transit '
-        'company, with ScaleDown making the tool calls',
+    kTransitLaunch: 'Launch package for a mondial-to-local transit company '
+        '(plan, model, pitch, PNG route maps, 3D ship models, showcase and '
+        'film), made with luma\'s tools',
+    kScaleDownTransit: 'Launch package for a mondial-to-local transit company '
+        '(plan, model, pitch, PNG route maps, 3D ship models, showcase and '
+        'film), with ScaleDown making the tool calls',
   };
 
   static const _efforts = {
@@ -919,7 +927,8 @@ class AiBenchmarkStore {
     final file = await _sceneFile(id);
     if (file == null) return null;
     final bytes = await _readSceneBytes(id, file);
-    final etag = weaponSkinGunForId(id) != null
+    final etag = weaponSkinGunForId(id) != null ||
+            toolBenchmarks.containsKey(_kindOf(id))
         ? '"${sha256.convert(bytes)}"'
         : _etagFor(await file.stat(), bytes);
     return (bytes: bytes, etag: etag);
@@ -1131,6 +1140,9 @@ class AiBenchmarkStore {
 
   /// Resolves shared viewer assets for a stored scene or a review snapshot.
   Future<List<int>> sceneForViewing(String id, List<int> bytes) async {
+    if (toolBenchmarks.containsKey(_kindOf(id))) {
+      return currentToolReplay(bytes);
+    }
     final gun = weaponSkinGunForId(id);
     if (gun == null) return bytes;
     final viewer = await _weaponSkinViewer(gun);

@@ -22137,7 +22137,7 @@ abstract class L {
   /// No description provided for @aiUsageTotalTokensTooltip.
   ///
   /// In en, this message translates to:
-  /// **'New tokens only: input + output + first-time cache writes. Doesn\'t include cache reads (see that tile). A long session re-reads the same growing context on nearly every turn, which would otherwise count the same conversation over and over.'**
+  /// **'All tokens processed: input + output + cache reads + cache writes.'**
   String get aiUsageTotalTokensTooltip;
 
   /// No description provided for @aiUsageCacheReads.
@@ -22149,7 +22149,7 @@ abstract class L {
   /// No description provided for @aiUsageCacheReadsTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Cached context re-read across all turns in range: real and billed, but at a steep discount, and not counted in \"Total tokens\" since it\'s re-use of content rather than new content.'**
+  /// **'Cached context re-read across all turns in range: billed at a steep discount and included in \"Total tokens\".'**
   String get aiUsageCacheReadsTooltip;
 
   /// No description provided for @aiUsageEstCost.
@@ -22161,7 +22161,7 @@ abstract class L {
   /// No description provided for @aiUsageEstCostTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Estimated cost at API rates, including cache reads/writes at their discounted rate, so this reflects more usage than \"Total tokens\" shows on its own. Subscription plans (Max/Pro) bill differently than this per-token estimate.'**
+  /// **'Estimated cost at API rates, including cache reads/writes at their discounted rate. Subscription plans (Max/Pro) bill differently than this per-token estimate.'**
   String get aiUsageEstCostTooltip;
 
   /// No description provided for @aiUsageTurns.

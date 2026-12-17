@@ -1776,7 +1776,7 @@ const s = "y";
         },
             createHttpClient: (_) => _BenchmarkPromptClient(
                 _BenchmarkPromptRequest(respond: respond)));
-        expect(result['resultStatus'], 'PASS', reason: '$result');
+        expect(result['resultStatus'], 'INCOMPLETE', reason: '$result');
         expect(result['upstreamRetries'], 1);
         final main = sent.where((b) => b['stream'] == true).toList();
         expect(main.first.containsKey('tools'), isFalse);

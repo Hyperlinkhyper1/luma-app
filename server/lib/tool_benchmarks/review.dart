@@ -87,7 +87,7 @@ List<Map<String, Object>> reviewTools(ToolFile file) => [
 /// hold everything that has been replaced since, which isn't the file's fault
 /// any more.
 String _currentContent(ToolFile file) {
-  if (file.page) return file.content;
+  if (file.page || file.image || file.model) return file.content;
   if (file.ext == 'mp4') {
     return [for (final (i, s) in file.scenes.indexed) 'PART $i\n${jsonEncode(s)}'].join('\n');
   }
@@ -194,7 +194,7 @@ Iterable<String> _colorsOf(ToolFile file) => file.office
 List<String> reviewNotes(ToolFile file, ToolcallAnswer answer, String prompt) {
   final problems = answer.args['problems'];
   if (answer.name != 'send_back' || problems is! List) return const [];
-  final parts = file.page
+  final parts = (file.page || file.image || file.model)
       ? 1
       : file.ext == 'mp4'
           ? file.scenes.length

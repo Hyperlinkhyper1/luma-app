@@ -374,7 +374,7 @@ void main() {
       expect(totals.first.billable, isTrue);
     });
 
-    test('totalTokens excludes cache reads even though cost still bills them', () {
+    test('totalTokens includes cache reads alongside cost', () {
       final turns = [
         _turn(
           timestamp: DateTime(2026, 1, 1),
@@ -385,7 +385,7 @@ void main() {
         ),
       ];
       final result = aggregateByModel(turns).single;
-      expect(result.totalTokens, 300);
+      expect(result.totalTokens, 5000300);
       expect(result.cacheReadTokens, 5000000, reason: 'raw field is untouched');
       expect(result.cost, greaterThan(1.0), reason: 'cost calc still includes the cache read');
     });
@@ -434,7 +434,7 @@ void main() {
       expect(buckets[1].totalTokens, 10);
     });
 
-    test('excludes cache reads from the daily total', () {
+    test('includes cache reads in the daily total', () {
       final turns = [
         _turn(
           timestamp: DateTime(2026, 1, 1),
@@ -444,8 +444,7 @@ void main() {
         ),
       ];
       final buckets = aggregateByDay(turns);
-      expect(buckets.single.totalTokens, 150,
-          reason: 'a huge repeated cache read must not dominate the daily total');
+      expect(buckets.single.totalTokens, 500150);
     });
 
     test('sums each of the four token categories independently per day', () {
@@ -502,11 +501,11 @@ void main() {
     };
 
     expect(byCompany, {
-      'Meta': 700,
-      'Microsoft': 700,
-      'OpenAI': 700,
-      'Alibaba': 700,
-      currentL.commonOther: 350,
+      'Meta': 20700,
+      'Microsoft': 20700,
+      'OpenAI': 20700,
+      'Alibaba': 20700,
+      currentL.commonOther: 10350,
     });
     expect(
       byCompany.values.reduce((a, b) => a + b),
@@ -549,14 +548,14 @@ void main() {
             (total.provider, total.viaOpenRouter): total.totalTokens,
         },
         {
-          ('Novita', true): 700,
-          ('OpenRouter', false): 350,
-          ('Novita', false): 350,
-          ('Anthropic', false): 700,
-          ('Azure AI Foundry', false): 350,
+          ('Novita', true): 20700,
+          ('OpenRouter', false): 10350,
+          ('Novita', false): 10350,
+          ('Anthropic', false): 20700,
+          ('Azure AI Foundry', false): 10350,
         },
       );
-      expect(snapshot.summary.totalTokens, 2450);
+      expect(snapshot.summary.totalTokens, 72450);
     },
   );
 
@@ -789,12 +788,8 @@ void main() {
       expect(result.hasUnbillable, isTrue);
     });
 
-    test('totalTokens excludes cache reads, but cost and cacheReadTokens still reflect them',
+    test('totalTokens includes cache reads, and cost and cacheReadTokens reflect them',
         () {
-      // Regression test for a real bug: a long agentic session re-reads the
-      // same growing cached context on nearly every turn, so summing cache
-      // reads into "total tokens" inflated real usage by ~100x in practice
-      // (1.93B reported vs. a reference tool's ~15M for the same history).
       final turns = [
         _turn(
           timestamp: DateTime(2026, 1, 1),
@@ -807,10 +802,10 @@ void main() {
       ];
 
       final result = totals(turns);
-      expect(result.totalTokens, 300, reason: 'input + output only, cache read excluded');
-      expect(result.cacheReadTokens, 1000000, reason: 'still reported, just separately');
+      expect(result.totalTokens, 1000300, reason: 'input + output + cache reads');
+      expect(result.cacheReadTokens, 1000000, reason: 'still reported separately too');
       expect(result.cost, greaterThan(0.29),
-          reason: 'cost must still bill the cache read, even though tokens excludes it');
+          reason: 'cost must still bill the cache read');
     });
 
     test('costs a mixed Claude Code + Codex CLI list using each turn\'s own source', () {

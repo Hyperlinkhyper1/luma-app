@@ -241,6 +241,25 @@ final _style = _object({
   'indent': _whole('0 to 15.'),
 }, about: 'How the cells look.');
 
+const _imageGuide =
+    'Draws a high-resolution .png image using the body of the JavaScript '
+    'function draw(ctx, W, H, theme). ctx is a 2D canvas context of W by H '
+    'pixels (default 1920 by 1080, each 400 to 2560). theme.midnight and so '
+    'on are the theme\'s colours; theme.heading and theme.body are its fonts. '
+    'Helpers: ease(x), clamp(x, a, b), lerp(a, b, x), seg(p, a, b), rand(n). '
+    'No network or external images. The answer shows any error.';
+
+const _modelGuide =
+    'Builds a 3D .glb model in headless Blender 4.5 using a Python (bpy) '
+    'script. Every mesh in the scene is exported to one .glb. Do not open, '
+    'save, import, export or render files; no network or add-ons. Prefer '
+    'bpy.data, bmesh and mathutils (no viewport/UI operators). Z is up, '
+    '1 unit = 1 metre, standing on z = 0 at the origin. Use Principled BSDF '
+    'with plain values for base colour, metallic, roughness, emission and '
+    'alpha (procedural texture nodes are lost on glTF export). Look inputs '
+    'up safely with bsdf.inputs.get(...). No cameras, lights or backdrops. '
+    'Stay under 400,000 triangles and finish within two minutes.';
+
 const _filmGuide =
     'A scene is the body of the JavaScript function draw(ctx, t, p, W, H, '
     'theme), called once per frame. ctx is a 2D canvas context of W = 1280 '
@@ -265,8 +284,8 @@ final List<BenchmarkTool> benchmarkTools = [
   BenchmarkTool(
       'create_file',
       'Starts a new, empty file that appears beside the chat. The extension '
-          'decides what it is: .docx, .xlsx, .pptx, .svg, .html or .mp4. The '
-          'theme\'s colour names then work everywhere in the file.',
+          'decides what it is: .docx, .xlsx, .pptx, .svg, .html, .png, .glb '
+          'or .mp4. The theme\'s colour names then work everywhere in the file.',
       {
         'file': _text('File name, such as plan.docx.'),
         'title': _text('What the file is called for the reader.'),
@@ -505,6 +524,30 @@ final List<BenchmarkTool> benchmarkTools = [
           'find, then what comes in its place.',
       plainBlock: true),
   BenchmarkTool(
+      'draw_image',
+      'Renders a .png image from a 2D canvas script. $_imageGuide',
+      {
+        'file': _text('The .png file.'),
+        'width': _whole('Width in pixels, 400 to 2560. Default 1920.'),
+        'height': _whole('Height in pixels, 400 to 2560. Default 1080.'),
+        'code': _text('The body of draw(ctx, W, H, theme).'),
+      },
+      required: ['file', 'code'],
+      block: ['code'],
+      blockHint: 'the JavaScript body of draw(ctx, W, H, theme), not JSON.',
+      plainBlock: true),
+  BenchmarkTool(
+      'build_model',
+      'Builds a 3D .glb model from a Blender 4.5 Python script. $_modelGuide',
+      {
+        'file': _text('The .glb file.'),
+        'script': _text('The complete Blender 4.5 Python (bpy) script.'),
+      },
+      required: ['file', 'script'],
+      block: ['script'],
+      blockHint: 'the Blender Python (bpy) script, not JSON.',
+      plainBlock: true),
+  BenchmarkTool(
       'edit_film',
       'Adds or changes scenes of an .mp4 file. $_filmGuide',
       {
@@ -544,7 +587,7 @@ final List<BenchmarkTool> benchmarkTools = [
       required: ['file']),
   BenchmarkTool(
       'finish',
-      'Ends the job. Only call it when all five files are done.',
+      'Ends the job. Only call it when all deliverables are done.',
       {
         'summary':
             _text('Two or three sentences to the user about what you made.')
@@ -719,6 +762,8 @@ Map<String, dynamic> mergeScaleDownBlock(
   }
   final block = blocks.first;
   if (tool.name == 'write_file') return {...merged, 'content': block};
+  if (tool.name == 'draw_image') return {...merged, 'code': block};
+  if (tool.name == 'build_model') return {...merged, 'script': block};
   if (pair && blocks.length == 2) {
     return {...merged, 'find': block, 'replace': blocks.last};
   }
@@ -759,6 +804,66 @@ Map<String, dynamic> mergeScaleDownBlock(
   final main = tool.block.first;
   final list = tool.parameters[main]!['type'] == 'array';
   return {...merged, main: list && value is! List ? [value] : value};
+}
+
+/// [args] in the shape [tool] takes, where a model only wrote the same thing
+/// differently: JSON inside a string, one item without the list around it, or
+/// the fields of one slide, block or scene beside the file's name.
+Map<String, dynamic> tidyToolArguments(
+    BenchmarkTool tool, Map<String, dynamic> args) {
+  Object? read(Object? value) {
+    if (value is! String || !RegExp(r'^\s*[\[{]').hasMatch(value)) return value;
+    try {
+      return looseJson(value);
+    } on FormatException {
+      return value;
+    }
+  }
+
+  final out = {...args};
+  for (final e in tool.parameters.entries) {
+    final type = e.value['type'];
+    if (out[e.key] == null || type != 'array' && type != 'object') continue;
+    var value = read(out[e.key]);
+    if (type == 'array') {
+      if (value is Map && value.length == 1 && value[e.key] is List) {
+        value = value[e.key];
+      }
+      if (value is Map) value = [value];
+      if (value is List && (e.value['items'] as Map)['type'] == 'object') {
+        value = [for (final v in value) read(v)];
+      }
+    }
+    out[e.key] = value;
+  }
+  final main = tool.block.firstOrNull;
+  if (main == null || tool.name == 'edit_sheet') return out;
+  if (out[main] == null && out['action'] != 'delete') {
+    if (tool.parameters[main]!['items'] case {'properties': final Map fields}) {
+      final own = {
+        for (final key in args.keys)
+          if (fields.containsKey(key) && !tool.parameters.containsKey(key))
+            key: args[key],
+      };
+      if (own.isNotEmpty) {
+        out
+          ..removeWhere((key, _) => own.containsKey(key))
+          ..[main] = [own];
+      }
+    }
+  }
+  if (tool.name == 'edit_document' && out[main] is List) {
+    out[main] = [
+      for (final b in out[main] as List)
+        b is Map<String, dynamic> &&
+                b['type'] == 'heading' &&
+                '${b['text'] ?? ''}'.trim().isEmpty &&
+                b['title'] is String
+            ? {...b, 'text': b['title']}
+            : b,
+    ];
+  }
+  return out;
 }
 
 /// Where Toolcall's [call] says something the step's [sentences] don't, or

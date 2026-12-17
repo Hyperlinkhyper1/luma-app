@@ -325,6 +325,92 @@ class FilmRenderer {
   }
 }
 
+/// What a rendered .png image looks like, or why it failed.
+class ImageRender {
+  const ImageRender({this.png, this.jpeg, this.width = 1920, this.height = 1080, this.error});
+
+  /// Full-resolution lossless PNG as base64.
+  final String? png;
+
+  /// Preview JPEG as base64 for the replay timeline.
+  final String? jpeg;
+  final int width;
+  final int height;
+  final String? error;
+}
+
+/// Turns a 2D canvas script into a .png image in the isolated renderer
+/// (`tool/film_render.mjs` via POST /image).
+class ImageRenderer {
+  ImageRenderer(this.endpoint);
+
+  final Uri endpoint;
+
+  Future<ImageRender> render({
+    required Map<String, Object?> theme,
+    required int width,
+    required int height,
+    required String code,
+  }) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    try {
+      final req = await client.postUrl(endpoint);
+      req.headers.contentType = ContentType.json;
+      req.add(utf8.encode(jsonEncode({'theme': theme, 'width': width, 'height': height, 'code': code})));
+      final res = await req.close().timeout(const Duration(minutes: 2));
+      final text = await utf8.decoder.bind(res).join();
+      if (res.statusCode != HttpStatus.ok) {
+        throw DocumentRunnerUnavailable('The renderer could not draw the image (HTTP ${res.statusCode}).');
+      }
+      final j = jsonDecode(text) as Map<String, dynamic>;
+      bool base64Only(Object? s) => s is String && RegExp(r'^[A-Za-z0-9+/]+={0,2}$').hasMatch(s);
+      return ImageRender(
+        png: base64Only(j['png']) ? j['png'] as String : null,
+        jpeg: base64Only(j['jpeg']) ? j['jpeg'] as String : null,
+        width: (j['width'] as num?)?.toInt() ?? width,
+        height: (j['height'] as num?)?.toInt() ?? height,
+        error: j['error'] as String?,
+      );
+    } on IOException catch (e) {
+      throw DocumentRunnerUnavailable('The renderer did not answer: $e');
+    } finally {
+      client.close(force: true);
+    }
+  }
+}
+
+/// What a Blender 3D model build produced, or why it failed.
+class ModelRender {
+  const ModelRender({this.glb, this.bytes = 0, this.error});
+
+  /// The finished .glb file as base64.
+  final String? glb;
+  final int bytes;
+  final String? error;
+}
+
+/// Runs a Blender 4.5 Python script in the isolated blender-runner container
+/// (`server/blender_runner/`) and returns the exported .glb.
+class ModelRenderer {
+  ModelRenderer(this.folder);
+
+  final BlenderJobFolder folder;
+  int _seq = 0;
+
+  Future<ModelRender> build({required String script, required bool Function() stopped}) async {
+    final id = 'tb${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}${(_seq++).toRadixString(36)}';
+    final cleanId = id.length > 32 ? id.substring(id.length - 32) : id;
+    try {
+      final bytes = await folder.build(cleanId, script, stopped: stopped, timeout: const Duration(minutes: 4));
+      if (bytes == null) return const ModelRender(error: 'Model build was cancelled.');
+      return ModelRender(glb: base64.encode(bytes), bytes: bytes.length);
+    } on BlenderBuildException catch (e) {
+      if (e.scriptFault) return ModelRender(error: e.message);
+      throw DocumentRunnerUnavailable(e.message);
+    }
+  }
+}
+
 /// One file the model is making.
 class ToolFile {
   ToolFile(this.name, this.title, this.theme);
@@ -336,12 +422,19 @@ class ToolFile {
   String get ext => name.substring(name.lastIndexOf('.') + 1);
   bool get office => const {'docx', 'xlsx', 'pptx'}.contains(ext);
   bool get page => ext == 'svg' || ext == 'html';
+  bool get image => ext == 'png';
+  bool get model => ext == 'glb';
 
   /// An Office file is every call made on it; see luma_tools.py.
   final List<Map<String, dynamic>> calls = [];
   List<Map<String, dynamic>> scenes = [];
   List<List<String>> sceneStills = [];
   String content = '';
+  int imageWidth = 1920;
+  int imageHeight = 1080;
+  String? png;
+  String? glb;
+  int glbBytes = 0;
   Map<String, dynamic> report = const {};
   DocumentBuild? build;
   FilmRender? film;
@@ -352,7 +445,7 @@ class ToolFile {
 
   bool get empty => office
       ? (report['parts'] as int? ?? 0) == 0
-      : page
+      : (page || image || model)
           ? content.isEmpty
           : scenes.isEmpty;
 
@@ -365,11 +458,28 @@ class ToolFile {
 /// The desk the tools work on: carries out calls, keeps the files, and
 /// records every state they go through.
 class ToolWorkspace {
-  ToolWorkspace({required this.documents, required this.film, required this.recorder});
+  ToolWorkspace({
+    required this.documents,
+    required this.film,
+    ImageRenderer? images,
+    this.models,
+    required this.recorder,
+    this.startsFiles = true,
+    this.stopped,
+  }) : images = images ?? ImageRenderer(film.endpoint.resolve('/image'));
 
   final DocumentRunner documents;
   final FilmRenderer film;
+  final ImageRenderer images;
+  final ModelRenderer? models;
   final ReplayRecorder recorder;
+  final bool Function()? stopped;
+
+  /// Whether a file is started when the first edit of its kind arrives
+  /// without a `create_file`: after three long files many models forget that
+  /// call, and then everything they make for the last two is lost. Off with
+  /// ScaleDown, where a name that isn't there is a call to put right.
+  bool startsFiles;
   final files = <String, ToolFile>{};
   final read = <String>{};
 
@@ -378,16 +488,17 @@ class ToolWorkspace {
   String? summary;
   int _refusedFinishes = 0;
 
-  static const maxFiles = 8;
-  static final _fileName = RegExp(r'^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,60}\.(docx|xlsx|pptx|svg|html|mp4)$');
+  static const maxFiles = 24;
+  static final _fileName = RegExp(r'^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,60}\.(docx|xlsx|pptx|svg|html|png|glb|mp4)$');
 
   /// Carries out one call. The answer is for the model; [file] and
   /// [version] point at what changed.
-  Future<({String text, String? file, int? version, String label})> run(String name, Map<String, dynamic> args) async {
+  Future<({String text, String? file, int? version, String label})> run(String name, Map<String, dynamic> raw) async {
     final tool = benchmarkTools.where((t) => t.name == name).firstOrNull;
     if (tool == null) {
       throw ToolCallError('There is no tool "$name". The tools are: ${benchmarkTools.map((t) => t.name).join(', ')}.', misrouted: true);
     }
+    final args = tidyToolArguments(tool, raw);
     for (final r in tool.required) {
       if (args[r] == null) throw ToolCallError('$r is missing.', misrouted: !tool.block.contains(r));
     }
@@ -411,17 +522,101 @@ class ToolWorkspace {
       case 'finish':
         return _finish(args);
     }
-    final file = _file(args['file']);
+    final started = _start(name, args['file']);
+    final file = started ?? _file(args['file']);
+    if (started == null) return _edit(file, name, args);
+    final theme = files.values.last.name;
+    files[file.name] = file;
+    recorder.version(file.name, const []);
+    try {
+      final done = await _edit(file, name, args);
+      return (
+        text: '${file.name} didn\'t exist yet, so it was created with the theme of $theme.\n${done.text}',
+        file: done.file,
+        version: done.version,
+        label: done.label,
+      );
+    } on ToolCallError {
+      files.remove(file.name);
+      recorder.versions.remove(file.name);
+      rethrow;
+    }
+  }
+
+  Future<({String text, String? file, int? version, String label})> _edit(ToolFile file, String name, Map<String, dynamic> args) async {
     switch (name) {
       case 'look_at_file':
         return (text: _describe(file), file: file.name, version: null, label: 'Looked at ${file.name}');
       case 'write_file' || 'replace_in_file':
         return _write(file, name, args);
+      case 'draw_image':
+        return _image(file, args);
+      case 'build_model':
+        return _model(file, args);
       case 'edit_film':
         return _film(file, args);
       default:
         return _office(file, name, args);
     }
+  }
+
+  /// Carries out a call that worked before, without building or recording
+  /// anything: the replay already has it.
+  Future<void> _again(String name, Map<String, dynamic> raw) async {
+    final tool = benchmarkTools.firstWhere((t) => t.name == name);
+    final args = tidyToolArguments(tool, raw);
+    switch (name) {
+      case 'list_sources' || 'look_at_file' || 'finish':
+        return;
+      case 'read_source':
+        read.add('${args['name']}'.trim());
+        return;
+      case 'create_file':
+        final file = '${args['file']}'.trim();
+        readBeforeFirstFile ??= {...read};
+        files[file] = ToolFile(file, '${args['title']}'.trim(), _theme(args['theme'] as Map<String, dynamic>));
+        return;
+    }
+    final file = _file(args['file']);
+    switch (name) {
+      case 'write_file':
+        file.content = '${args['content'] ?? ''}';
+      case 'replace_in_file':
+        file.content = file.content.replaceFirst('${args['find']}', '${args['replace']}');
+      case 'draw_image':
+        file
+          ..content = '${args['code'] ?? ''}'
+          ..imageWidth = _int(args['width']) ?? 1920
+          ..imageHeight = _int(args['height']) ?? 1080;
+      case 'build_model':
+        file.content = '${args['script'] ?? ''}';
+      case 'edit_film':
+        file.scenes = _cut(file.scenes, args).scenes;
+      default:
+        file.calls.add({...args}..remove('file'));
+    }
+  }
+
+  static const _fills = {
+    'edit_document': {'docx'},
+    'edit_sheet': {'xlsx'},
+    'edit_slides': {'pptx'},
+    'write_file': {'svg', 'html'},
+    'draw_image': {'png'},
+    'build_model': {'glb'},
+    'edit_film': {'mp4'},
+  };
+
+  /// The new file [tool] is about to fill, or null when the call has to name
+  /// one that is there: because it is, or because another of its kind is and
+  /// the name may well be a slip.
+  ToolFile? _start(String tool, Object? named) {
+    final kinds = _fills[tool];
+    final name = '$named'.trim();
+    if (!startsFiles || kinds == null || files.isEmpty || files.length >= maxFiles || !_fileName.hasMatch(name)) return null;
+    if (!kinds.contains(name.substring(name.lastIndexOf('.') + 1)) || files.values.any((f) => kinds.contains(f.ext))) return null;
+    final words = name.substring(0, name.lastIndexOf('.')).replaceAll(RegExp(r'[-_]+'), ' ').trim();
+    return ToolFile(name, '${words[0].toUpperCase()}${words.substring(1)}', files.values.last.theme);
   }
 
   ToolFile _file(Object? name) {
@@ -431,13 +626,13 @@ class ToolWorkspace {
     }
     throw ToolCallError(files.isEmpty
         ? 'There are no files yet. Make one with create_file first.'
-        : 'There is no file "$name". The files are: ${files.keys.join(', ')}.', misrouted: files.isNotEmpty);
+        : 'There is no file "$name". The files are: ${files.keys.join(', ')}. A new file starts with create_file.', misrouted: files.isNotEmpty);
   }
 
   Future<({String text, String? file, int? version, String label})> _create(Map<String, dynamic> args) async {
     final name = '${args['file']}'.trim();
     if (!_fileName.hasMatch(name)) {
-      throw ToolCallError('"$name" is not a file name this tool takes: letters, digits, spaces, - and _, ending in .docx, .xlsx, .pptx, .svg, .html or .mp4.');
+      throw ToolCallError('"$name" is not a file name this tool takes: letters, digits, spaces, - and _, ending in .docx, .xlsx, .pptx, .svg, .html, .png, .glb or .mp4.');
     }
     if (files.keys.any((f) => f.toLowerCase() == name.toLowerCase())) {
       throw ToolCallError('$name already exists. Change it with its own tool instead.');
@@ -454,6 +649,8 @@ class ToolWorkspace {
         'docx' => 'edit_document',
         'xlsx' => 'edit_sheet',
         'pptx' => 'edit_slides',
+        'png' => 'draw_image',
+        'glb' => 'build_model',
         'mp4' => 'edit_film',
         _ => 'write_file',
       }}.',
@@ -500,7 +697,12 @@ class ToolWorkspace {
     if (file.ext != wants) throw ToolCallError('$tool works on .$wants files, and ${file.name} is not one.', misrouted: true);
     final call = {...args}..remove('file');
     final before = file.report['parts'] as int? ?? 0;
-    final build = await _build(file, [...file.calls, call]);
+    final DocumentBuild build;
+    try {
+      build = await _build(file, [...file.calls, call]);
+    } on ToolCallError catch (e) {
+      throw ToolCallError(_inCall(e.message, call, before), misrouted: e.misrouted);
+    }
     file
       ..calls.add(call)
       ..build = build
@@ -536,6 +738,19 @@ class ToolWorkspace {
       label: label,
     );
   }
+
+  /// [message] with the index of a slide or block as it was sent. The builder
+  /// counts from the start of the file, so the one block of a call that
+  /// failed could be "blocks[3]", and the model looked for its mistake in
+  /// parts that were fine.
+  static String _inCall(String message, Map<String, dynamic> call, int before) => message.replaceFirstMapped(RegExp(r'^(slides|blocks)\[(\d+)\]'), (m) {
+        final sent = call[m[1]];
+        final first = (call['action'] ?? 'append') == 'append' ? before : _int(call['at']) ?? 0;
+        final at = int.parse(m[2]!) - first;
+        if (sent is! List || at < 0 || at >= sent.length) return m[0]!;
+        final part = sent[at];
+        return '${m[1]}[$at]${part is Map && part['type'] is String ? ' (${part['type']})' : ''}';
+      });
 
   static int? _int(Object? v) => v is num ? v.toInt() : int.tryParse('$v');
 
@@ -583,44 +798,71 @@ class ToolWorkspace {
     );
   }
 
+  Future<({String text, String? file, int? version, String label})> _image(ToolFile file, Map<String, dynamic> args) async {
+    if (!file.image) throw ToolCallError('draw_image works on .png files, and ${file.name} is not one.', misrouted: true);
+    final code = '${args['code'] ?? ''}';
+    if (code.trim().isEmpty) throw const ToolCallError('code is empty.');
+    if (code.length > 200000) throw const ToolCallError('code is over 200,000 characters.');
+    final width = _int(args['width']) ?? 1920;
+    final height = _int(args['height']) ?? 1080;
+    if (width < 400 || width > 2560 || height < 400 || height > 2560) {
+      throw const ToolCallError('width and height must be between 400 and 2560 pixels.');
+    }
+    final res = await images.render(theme: file.theme, width: width, height: height, code: code);
+    if (res.error != null || res.png == null) {
+      throw ToolCallError(res.error ?? 'The image could not be drawn.');
+    }
+    file
+      ..content = code
+      ..imageWidth = res.width
+      ..imageHeight = res.height
+      ..png = res.png;
+    final preview = res.jpeg ?? res.png!;
+    final v = recorder.version(
+      file.name,
+      [(name: file.title.isEmpty ? file.name : file.title, jpeg: preview)],
+      extra: {'w': res.width, 'h': res.height},
+    );
+    return (
+      text: 'Rendered ${file.name} (${res.width}x${res.height} PNG).',
+      file: file.name,
+      version: v.version,
+      label: 'Drew ${file.name}',
+    );
+  }
+
+  Future<({String text, String? file, int? version, String label})> _model(ToolFile file, Map<String, dynamic> args) async {
+    if (!file.model) throw ToolCallError('build_model works on .glb files, and ${file.name} is not one.', misrouted: true);
+    final script = '${args['script'] ?? ''}';
+    if (script.trim().isEmpty || !script.contains('bpy')) {
+      throw const ToolCallError('script must be a Blender Python script that imports and uses bpy.');
+    }
+    if (script.length > 200000) throw const ToolCallError('script is over 200,000 characters.');
+    final runner = models;
+    if (runner == null) throw const ToolCallError('The Blender runner is not configured.');
+    final res = await runner.build(script: script, stopped: stopped ?? () => false);
+    if (res.error != null || res.glb == null) {
+      throw ToolCallError('Blender failed: ${res.error ?? 'no .glb produced'}');
+    }
+    file
+      ..content = script
+      ..glb = res.glb
+      ..glbBytes = res.bytes;
+    final kb = (res.bytes / 1024).round();
+    final v = recorder.version(file.name, const [], extra: {'glb': true, 'bytes': res.bytes, 'src': script});
+    return (
+      text: 'Built ${file.name} ($kb KB .glb).',
+      file: file.name,
+      version: v.version,
+      label: 'Built 3D model ${file.name}',
+    );
+  }
+
   Future<({String text, String? file, int? version, String label})> _film(ToolFile file, Map<String, dynamic> args) async {
     if (file.ext != 'mp4') throw ToolCallError('edit_film works on .mp4 files, and ${file.name} is not one.', misrouted: true);
-    final scenes = [...file.scenes], stills = [...file.sceneStills];
+    final stills = [...file.sceneStills];
     final action = args['action'];
-    final sent = args['scenes'] ?? const [];
-    if (sent is! List || sent.any((s) => s is! Map<String, dynamic>)) throw const ToolCallError('scenes must be a list of objects.');
-    final fresh = [
-      for (final (i, s) in sent.cast<Map<String, dynamic>>().indexed)
-        () {
-          final seconds = s['seconds'] is num ? (s['seconds'] as num).toDouble() : double.tryParse('${s['seconds']}');
-          if (seconds == null || seconds < 1 || seconds > 20) throw ToolCallError('scenes[$i].seconds must be from 1 to 20.');
-          if ('${s['code'] ?? ''}'.trim().isEmpty) throw ToolCallError('scenes[$i].code is empty.');
-          if ('${s['code']}'.length > 60000) throw ToolCallError('scenes[$i].code is over 60,000 characters.');
-          final transition = '${s['transition'] ?? 'cut'}';
-          return {
-            'name': '${s['name'] ?? 'Scene'}'.trim(),
-            'seconds': seconds,
-            'transition': const {'cut', 'fade', 'slide', 'wipe'}.contains(transition) ? transition : 'cut',
-            'code': '${s['code']}',
-          };
-        }(),
-    ];
-    if (action != 'delete' && fresh.isEmpty) throw const ToolCallError('scenes is empty.');
-    final at = action == 'append' ? scenes.length : _int(args['at']);
-    if (at == null || at < 0 || at > scenes.length || (action != 'append' && action != 'insert' && at >= scenes.length)) {
-      throw ToolCallError('at must point at a scene; the film has ${scenes.length}.', misrouted: true);
-    }
-    final count = switch (action) {
-      'append' || 'insert' => 0,
-      'replace' => _int(args['count']) ?? fresh.length,
-      'delete' => _int(args['count']) ?? 1,
-      _ => throw const ToolCallError('action must be append, insert, replace or delete.'),
-    };
-    final end = math.min<int>(scenes.length, at + math.max<int>(0, count));
-    final put = action == 'delete' ? const <Map<String, dynamic>>[] : fresh;
-    scenes.replaceRange(at, end, put);
-    final total = scenes.fold(0.0, (sum, s) => sum + (s['seconds'] as double));
-    if (total > 60) throw ToolCallError('The film would be ${total.toStringAsFixed(1)} seconds long; 60 is the most.');
+    final (:scenes, :at, :end, :put) = _cut(file.scenes, args);
     if (put.isNotEmpty) {
       final shot = await film.render(theme: file.theme, scenes: scenes, only: [for (var i = 0; i < put.length; i++) at + i]);
       if (shot.errors.isNotEmpty) {
@@ -656,11 +898,61 @@ class ToolWorkspace {
     );
   }
 
+  /// A film's scenes after an `edit_film` call: [put] took the place of the
+  /// old ones from [at] to [end].
+  static ({List<Map<String, dynamic>> scenes, int at, int end, List<Map<String, dynamic>> put}) _cut(
+      List<Map<String, dynamic>> before, Map<String, dynamic> args) {
+    final scenes = [...before];
+    final action = args['action'];
+    final sent = args['scenes'] ?? const [];
+    if (sent is! List || sent.any((s) => s is! Map<String, dynamic>)) throw const ToolCallError('scenes must be a list of objects.');
+    final fresh = [
+      for (final (i, s) in sent.cast<Map<String, dynamic>>().indexed)
+        () {
+          final seconds = s['seconds'] is num ? (s['seconds'] as num).toDouble() : double.tryParse('${s['seconds']}');
+          if (seconds == null || seconds < 1 || seconds > 20) throw ToolCallError('scenes[$i].seconds must be from 1 to 20. Split something longer into two scenes.');
+          if ('${s['code'] ?? ''}'.trim().isEmpty) throw ToolCallError('scenes[$i].code is empty.');
+          if ('${s['code']}'.length > 60000) throw ToolCallError('scenes[$i].code is over 60,000 characters.');
+          final transition = '${s['transition'] ?? 'cut'}';
+          return {
+            'name': '${s['name'] ?? 'Scene'}'.trim(),
+            'seconds': seconds,
+            'transition': const {'cut', 'fade', 'slide', 'wipe'}.contains(transition) ? transition : 'cut',
+            'code': '${s['code']}',
+          };
+        }(),
+    ];
+    if (action != 'delete' && fresh.isEmpty) throw const ToolCallError('scenes is empty.');
+    final at = action == 'append' ? scenes.length : _int(args['at']);
+    if (at == null || at < 0 || at > scenes.length || (action != 'append' && action != 'insert' && at >= scenes.length)) {
+      throw ToolCallError('at must point at a scene; the film has ${scenes.length}.', misrouted: true);
+    }
+    final count = switch (action) {
+      'append' || 'insert' => 0,
+      'replace' => _int(args['count']) ?? fresh.length,
+      'delete' => _int(args['count']) ?? 1,
+      _ => throw const ToolCallError('action must be append, insert, replace or delete.'),
+    };
+    final end = math.min<int>(scenes.length, at + math.max<int>(0, count));
+    final put = action == 'delete' ? const <Map<String, dynamic>>[] : fresh;
+    scenes.replaceRange(at, end, put);
+    final total = scenes.fold(0.0, (sum, s) => sum + (s['seconds'] as double));
+    if (total > 60) throw ToolCallError('The film would be ${total.toStringAsFixed(1)} seconds long; 60 is the most.');
+    return (scenes: scenes, at: at, end: end, put: put);
+  }
+
   String _describe(ToolFile file) {
     if (file.empty) return '${file.name} is still empty.';
     if (file.page) {
       final text = file.content;
       return '${file.name}, ${text.length} characters:\n${text.length > 12000 ? '${text.substring(0, 12000)}\n… (the rest is left out)' : text}';
+    }
+    if (file.image) {
+      return '${file.name}, ${file.imageWidth}x${file.imageHeight} PNG (${file.content.length} chars of drawing code).';
+    }
+    if (file.model) {
+      final kb = (file.glbBytes / 1024).round();
+      return '${file.name}, 3D .glb model ($kb KB, ${file.content.length} chars of Blender Python).';
     }
     if (file.ext == 'mp4') {
       final total = file.scenes.fold(0.0, (sum, s) => sum + (s['seconds'] as double));
@@ -683,10 +975,14 @@ class ToolWorkspace {
   /// What the job still lacks, or empty.
   List<String> get missing {
     bool has(Set<String> ext) => files.values.any((f) => ext.contains(f.ext) && !f.empty);
+    final pngs = files.values.where((f) => f.ext == 'png' && !f.empty).length;
+    final glbs = files.values.where((f) => f.ext == 'glb' && !f.empty).length;
     return [
       if (!has({'docx'})) 'the .docx plan',
       if (!has({'xlsx'})) 'the .xlsx model',
       if (!has({'pptx'})) 'the .pptx pitch',
+      if (pngs < 4) 'at least 4 detailed .png route/floorplan maps (have $pngs)',
+      if (glbs < 2) 'at least 2 3D .glb ship/cruise models (have $glbs)',
       if (!has({'svg', 'html'})) 'the .svg or .html file of your own choice',
       if (!has({'mp4'})) 'the .mp4 film',
     ];
@@ -710,6 +1006,21 @@ class ToolWorkspace {
       if (file.office) {
         file.build = await _build(file, file.calls, preview: false);
         file.report = file.build!.report;
+      } else if (file.image && file.png == null) {
+        final res = await images.render(
+            theme: file.theme, width: file.imageWidth, height: file.imageHeight, code: file.content);
+        if (res.png == null) {
+          throw DocumentRunnerUnavailable('The image ${file.name} could not be rendered: ${res.error ?? 'unknown error'}');
+        }
+        file.png = res.png;
+      } else if (file.model && file.glb == null && models != null) {
+        final res = await models!.build(script: file.content, stopped: stopped ?? () => false);
+        if (res.glb == null) {
+          throw DocumentRunnerUnavailable('The 3D model ${file.name} could not be built: ${res.error ?? 'unknown error'}');
+        }
+        file
+          ..glb = res.glb
+          ..glbBytes = res.bytes;
       } else if (file.ext == 'mp4') {
         final film = await this.film.render(theme: file.theme, scenes: file.scenes);
         if (film.mp4 == null) {
@@ -734,6 +1045,23 @@ class ToolTokens {
     cached += usage.cacheReadTokens;
     output += usage.outputTokens;
     total += usage.totalTokens;
+  }
+
+  Map<String, Object> toState() => {
+        'input': input,
+        'cached': cached,
+        'output': output,
+        'total': total,
+        'milliseconds': milliseconds,
+      };
+
+  void restore(Map<String, dynamic> saved) {
+    int read(String key) => (saved[key] as num?)?.toInt() ?? 0;
+    input = read('input');
+    cached = read('cached');
+    output = read('output');
+    total = read('total');
+    milliseconds = read('milliseconds');
   }
 
   /// Average output tokens per second, or 0 when it can't be said.
@@ -808,8 +1136,11 @@ class ToolBenchmarkRun {
     required this.stopped,
     this.onUsage,
     this.onProgress,
+    this.onTurn,
     Future<void> Function(Duration)? wait,
-  }) : _wait = wait ?? Future<void>.delayed;
+  }) : _wait = wait ?? Future<void>.delayed {
+    workspace.startsFiles = !scaleDown;
+  }
 
   final String kind;
   final String prompt;
@@ -819,6 +1150,10 @@ class ToolBenchmarkRun {
   final bool Function() stopped;
   final Future<void> Function(AiCallUsage usage)? onUsage;
   final void Function(String phase, String detail)? onProgress;
+
+  /// After every turn whose calls were all answered: the moment to keep a
+  /// [ToolCheckpoint.save].
+  final Future<void> Function()? onTurn;
   final Future<void> Function(Duration) _wait;
 
   bool get scaleDown => toolBenchmarks[kind]!.scaleDown;
@@ -826,6 +1161,12 @@ class ToolBenchmarkRun {
 
   static const maxTurns = 140;
   static const maxRetries = 8;
+
+  /// How often in a row a model may be pulled out of repeating itself before
+  /// the run ends. Going on would only buy the same calls again.
+  static const maxLoops = 6;
+  int _loops = 0;
+  final _tried = <String>{};
 
   final List<Map<String, dynamic>> messages = [];
   int failedCalls = 0;
@@ -841,9 +1182,7 @@ class ToolBenchmarkRun {
   List<ToolCheck>? beforeReview;
 
   Future<void> run() async {
-    messages
-      ..add({'role': 'system', 'content': toolSystemPrompt(scaleDown: scaleDown)})
-      ..add({'role': 'user', 'content': prompt});
+    if (messages.isEmpty) _open();
     var idle = 0;
     for (var n = 0; n < maxTurns && workspace.summary == null; n++) {
       final (turn, recorded) = await _turn();
@@ -856,7 +1195,7 @@ class ToolBenchmarkRun {
         messages.add({
           'role': 'assistant',
           'content': turn.content.isEmpty && acted ? null : turn.content,
-          if (acted) 'tool_calls': turn.calls,
+          if (acted) 'tool_calls': _sendable(turn.calls),
           if (turn.reasoningDetails.isNotEmpty) 'reasoning_details': turn.reasoningDetails,
           if (turn.reasoningDetails.isEmpty && turn.reasoningContent.isNotEmpty) 'reasoning_content': turn.reasoningContent,
           if (turn.responseItems.isNotEmpty) 'response_items': turn.responseItems,
@@ -865,11 +1204,13 @@ class ToolBenchmarkRun {
           if (stopped()) return;
           final function = call['function'] as Map<String, dynamic>;
           final answer = await _carryOut(recorded[i], () {
-            final name = '${function['name']}';
-            return (name, _arguments('${function['arguments']}', cut: turn.finishReason == 'length'));
+            final name = '${function['name']}', raw = '${function['arguments']}';
+            recorder.calls[recorded[i]]['args'] = _shortened(raw);
+            return (name, _arguments(raw, cut: turn.finishReason == 'length'));
           });
           messages.add({'role': 'tool', 'tool_call_id': call['id'], 'content': answer});
         }
+        if (acted && workspace.summary == null && !_movesOn()) break;
       }
       if (acted) {
         idle = 0;
@@ -881,11 +1222,57 @@ class ToolBenchmarkRun {
               ? 'Your reply was cut off before it did anything. Think less and make one smaller step now.'
               : workspace.missing.isEmpty
                   ? 'If everything is done, ${scaleDown ? 'write a step that calls' : 'call'} finish. Otherwise go on.'
-                  : 'Go on ${scaleDown ? 'with the next `### Step`' : 'with your tools'}. Still missing: ${workspace.missing.join(', ')}.',
+                  : _goOn,
         });
       }
+      await onTurn?.call();
     }
   }
+
+  void _open() => messages
+    ..add({'role': 'system', 'content': toolSystemPrompt(scaleDown: scaleDown)})
+    ..add({'role': 'user', 'content': prompt});
+
+  String get _goOn => 'Go on ${scaleDown ? 'with the next `### Step`' : 'with your tools'}. Still missing: ${workspace.missing.join(', ')}.';
+
+  /// Pulls a model out of a loop. With its own repeated turns in front of it,
+  /// a model mostly writes the next one the same way, so all but the first
+  /// of them leave the conversation (the replay keeps them) and it is told
+  /// where the job stands. False when that has stopped helping.
+  bool _movesOn() {
+    final last = _exchanges(messages).last;
+    if (!last.looking && last.failure == null && _tried.add(last.same)) _loops = 0;
+    final extra = _repeats(messages);
+    final calls = extra.where((e) => e.same == last.same).length;
+    final errors = last.failure == null ? 0 : extra.where((e) => e.failure == last.failure).length;
+    if (calls < 2 && errors < 4) return true;
+    if (++_loops > maxLoops) return false;
+    _forget(extra);
+    final tools = {for (final c in last.calls) '${(c['function'] as Map)['name']}'}.join(' and ');
+    messages.add({
+      'role': 'user',
+      'content': [
+        'You sent nearly the same $tools call ${1 + math.max(calls, errors)} times. '
+            '${last.failure == null ? 'It is done; sending it again changes nothing.' : 'It fails every time, for the reason in its answer.'} '
+            'Don\'t send it again: send a smaller or a different one, or go on with the next part of the job.',
+        standing,
+      ].join('\n\n'),
+    });
+    return true;
+  }
+
+  void _forget(List<_Exchange> extra) {
+    final gone = Set<Object>.identity()..addAll([for (final e in extra) ...e.messages]);
+    messages.removeWhere(gone.contains);
+  }
+
+  /// The files and what is left to do, in a few lines.
+  String get standing => [
+        'The job so far:',
+        for (final f in workspace.files.values)
+          '- ${f.name}: ${f.empty ? 'still empty' : f.page ? '${f.content.length} characters' : f.ext == 'mp4' ? '${f.scenes.length} scenes' : '${f.report['parts']} ${switch (f.ext) { 'pptx' => 'slides', 'xlsx' => 'sheets', _ => 'blocks' }}'}',
+        workspace.missing.isEmpty ? 'All deliverables are there. Call finish when they are good.' : _goOn,
+      ].join('\n');
 
   Future<(ToolTurn, List<int>)> _turn() async {
     for (var tries = 0;; tries++) {
@@ -895,6 +1282,10 @@ class ToolBenchmarkRun {
       final acc = ToolTurnAccumulator(recorder);
       try {
         await ask(messages, scaleDown ? null : benchmarkToolDefinitions(), acc);
+        if (stopped()) {
+          recorder.rollback();
+          return (const ToolTurn(), const <int>[]);
+        }
         recorder
           ..lastToken()
           ..pause();
@@ -909,13 +1300,18 @@ class ToolBenchmarkRun {
         final wait = e.wait ?? Duration(seconds: math.min(120, 5 << tries));
         onProgress?.call('retrying', e.message);
         await _wait(wait);
+      } catch (_) {
+        // Half a reply is nothing to go on from later.
+        recorder.rollback();
+        rethrow;
       }
     }
   }
 
   static Map<String, dynamic> _arguments(String raw, {bool cut = false}) {
     try {
-      final value = jsonDecode(raw.trim().isEmpty ? '{}' : raw);
+      final text = raw.trim().isEmpty ? '{}' : raw;
+      final value = cut ? jsonDecode(text) : looseJson(text);
       if (value is Map<String, dynamic>) return value;
     } on FormatException catch (e) {
       throw ToolCallError(cut
@@ -944,7 +1340,7 @@ class ToolBenchmarkRun {
     } on ToolCallError catch (e) {
       failedCalls++;
       onError?.call(e);
-      answer = 'This call failed and changed nothing: ${e.message}';
+      answer = '$_failed${e.message}';
       record
         ..['ok'] = false
         ..['label'] = _failedLabel('${record['name']}');
@@ -961,8 +1357,9 @@ class ToolBenchmarkRun {
         _ => 'That change didn\'t work',
       };
 
-  static String _preview(Map<String, dynamic> args) {
-    final text = const JsonEncoder.withIndent('  ').convert(args);
+  static String _preview(Map<String, dynamic> args) => _shortened(const JsonEncoder.withIndent('  ').convert(args));
+
+  static String _shortened(String text) {
     return text.length > 3000 ? '${text.substring(0, 3000)}\n… ${text.length - 3000} more characters' : text;
   }
 
@@ -1155,7 +1552,7 @@ class ToolBenchmarkRun {
   Future<ToolBenchmarkResult> result(Map<String, Object?> header) async {
     onProgress?.call('finals', '');
     await workspace.buildFinals();
-    final calls = recorder.calls.where((c) => c['review'] != true).length;
+    final calls = recorder.calls.where((c) => c['review'] != true && c['interrupted'] != true).length;
     final checks = toolBenchmarkChecks(workspace, calls: calls, failed: failedCalls);
     main.milliseconds = recorder.generating;
     return ToolBenchmarkResult(

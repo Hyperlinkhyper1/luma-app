@@ -65,16 +65,10 @@ class ModelUsageTotal {
   final double cost;
   final bool billable;
 
-  /// Input + output + first-time cache writes — i.e. tokens that represent
-  /// genuinely new content. Deliberately excludes [cacheReadTokens]: a
-  /// cache read is Anthropic/OpenAI re-serving context that was already
-  /// counted when it was first written, and in a long agentic session the
-  /// same growing context gets re-read on nearly every turn — so summing
-  /// it in would count the same conversation history over and over and
-  /// balloon "tokens used" into something that no longer means "how much
-  /// did I use." Cache reads are still real and still billed (at a steep
-  /// discount) — see [cacheReadTokens] and [cost], which does include them.
-  int get totalTokens => inputTokens + outputTokens + cacheCreationTokens;
+  /// All tokens processed for this model: uncached input + output +
+  /// cache reads + cache writes.
+  int get totalTokens =>
+      inputTokens + outputTokens + cacheReadTokens + cacheCreationTokens;
 }
 
 /// One local calendar day's totals, for the daily bar chart. [day] is local
@@ -98,9 +92,10 @@ class AiDayUsageBucket {
   final int cacheCreationTokens;
   final double cost;
 
-  /// Same "new tokens only" definition as [ModelUsageTotal.totalTokens] —
-  /// excludes [cacheReadTokens].
-  int get totalTokens => inputTokens + outputTokens + cacheCreationTokens;
+  /// Same definition as [ModelUsageTotal.totalTokens] — includes
+  /// [cacheReadTokens].
+  int get totalTokens =>
+      inputTokens + outputTokens + cacheReadTokens + cacheCreationTokens;
 }
 
 /// Fallback label for turns with no derivable project (currently every
@@ -117,6 +112,8 @@ class ProjectUsageTotal {
     required this.sessionCount,
     required this.inputTokens,
     required this.outputTokens,
+    this.cacheReadTokens = 0,
+    this.cacheCreationTokens = 0,
     required this.cost,
   });
 
@@ -125,9 +122,12 @@ class ProjectUsageTotal {
   final int sessionCount;
   final int inputTokens;
   final int outputTokens;
+  final int cacheReadTokens;
+  final int cacheCreationTokens;
   final double cost;
 
-  int get totalTokens => inputTokens + outputTokens;
+  int get totalTokens =>
+      inputTokens + outputTokens + cacheReadTokens + cacheCreationTokens;
 }
 
 /// Total usage for one session (keyed by (source, sessionId) — see
@@ -260,7 +260,7 @@ int localHourOf(DateTime timestamp) =>
     Duration.millisecondsPerHour;
 
 int _totalTokensFor(AiUsageTurn t) =>
-    t.inputTokens + t.outputTokens + t.cacheCreationTokens;
+    t.inputTokens + t.outputTokens + t.cacheReadTokens + t.cacheCreationTokens;
 
 final _claudeModel = RegExp(r'(?:^|[/.])claude(?:$|[- .])');
 final _claudeAlias = RegExp(
@@ -458,8 +458,10 @@ class ProviderUsageTotal {
   /// — see [rowHasKnownCost].
   final bool billable;
 
-  /// Same "new tokens only" definition as [ModelUsageTotal.totalTokens].
-  int get totalTokens => inputTokens + outputTokens + cacheCreationTokens;
+  /// Same definition as [ModelUsageTotal.totalTokens] — includes
+  /// [cacheReadTokens].
+  int get totalTokens =>
+      inputTokens + outputTokens + cacheReadTokens + cacheCreationTokens;
 }
 
 /// Totals per underlying provider across the opencode turns in [turns],
@@ -592,6 +594,7 @@ class ModelEffortUsageTotal {
     required this.turnCount,
     required this.inputTokens,
     required this.outputTokens,
+    this.cacheReadTokens = 0,
     required this.cacheCreationTokens,
     required this.cost,
   });
@@ -604,12 +607,14 @@ class ModelEffortUsageTotal {
   final int turnCount;
   final int inputTokens;
   final int outputTokens;
+  final int cacheReadTokens;
   final int cacheCreationTokens;
   final double cost;
 
-  /// Same definition as [ModelUsageTotal.totalTokens] — see there for why
-  /// cache reads are excluded.
-  int get totalTokens => inputTokens + outputTokens + cacheCreationTokens;
+  /// Same definition as [ModelUsageTotal.totalTokens] — includes
+  /// [cacheReadTokens].
+  int get totalTokens =>
+      inputTokens + outputTokens + cacheReadTokens + cacheCreationTokens;
 }
 
 /// Totals per (model, effort) pair, Claude Code turns only, sorted by
@@ -630,6 +635,7 @@ List<ModelEffortUsageTotal> aggregateByModelAndEffort(
         turnCount: e.value.turnCount,
         inputTokens: e.value.inputTokens,
         outputTokens: e.value.outputTokens,
+        cacheReadTokens: e.value.cacheReadTokens,
         cacheCreationTokens: e.value.cacheCreationTokens,
         cost: e.value.cost,
       ),
@@ -707,6 +713,9 @@ List<ProjectUsageTotal> aggregateByProject(Iterable<AiUsageTurn> turns) {
         sessionCount: entry.value.map((t) => t.sessionId).toSet().length,
         inputTokens: entry.value.fold(0, (a, t) => a + t.inputTokens),
         outputTokens: entry.value.fold(0, (a, t) => a + t.outputTokens),
+        cacheReadTokens: entry.value.fold(0, (a, t) => a + t.cacheReadTokens),
+        cacheCreationTokens:
+            entry.value.fold(0, (a, t) => a + t.cacheCreationTokens),
         cost: entry.value.fold(0.0, (a, t) => a + costForRow(t)),
       ),
   ];
@@ -945,7 +954,8 @@ class CompanyUsageTotal {
   /// token counts are length-based estimates rather than metered counts.
   final bool estimated;
 
-  int get totalTokens => inputTokens + outputTokens + cacheCreationTokens;
+  int get totalTokens =>
+      inputTokens + outputTokens + cacheReadTokens + cacheCreationTokens;
 }
 
 /// Totals per company across [turns], sorted by [sort].

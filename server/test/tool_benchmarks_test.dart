@@ -7,6 +7,7 @@ import 'package:luma_sync_server/ai_usage_store.dart';
 import 'package:luma_sync_server/benchmark_prompts.dart';
 import 'package:luma_sync_server/document_benchmarks.dart';
 import 'package:luma_sync_server/tool_benchmarks.dart';
+import 'package:luma_sync_server/tool_run_folder.dart';
 import 'package:test/test.dart';
 
 const _theme = {
@@ -238,6 +239,161 @@ void main() {
     expect(isBrandTint('FF5A36'), isTrue);
     expect(isBrandTint('FFAD9B'), isTrue, reason: 'signal mixed with white');
     expect(isBrandTint('00AA00'), isFalse);
+  });
+
+  group('A model that calls the tools clumsily', () {
+    test('a file it forgot to create starts with the edit that fills it', () async {
+      final run = direct([
+        _wholeJob.sublist(0, 6),
+        [_wholeJob[7], _wholeJob[9]],
+        [_wholeJob.last],
+      ]);
+      await run.run();
+      expect(run.failedCalls, 0);
+      expect(desk.files.keys, ['plan.docx', 'model.xlsx', 'pitch.pptx', 'map.svg', 'film.mp4']);
+      expect(desk.files['film.mp4']!.theme, desk.files['plan.docx']!.theme);
+      expect(desk.summary, 'Done.');
+      final answers = [for (final m in run.messages) if (m['role'] == 'tool') '${m['content']}'];
+      expect(answers[6], contains('map.svg didn\'t exist yet'));
+    });
+
+    test('a new file whose first edit fails is not there', () async {
+      await desk.run('create_file', _wholeJob.first['args'] as Map<String, dynamic>);
+      await expectLater(
+          desk.run('edit_film', {'file': 'film.mp4', 'action': 'append', 'scenes': [{'name': 'A', 'seconds': 5, 'code': 'boom'}]}), throwsA(isA<ToolCallError>()));
+      expect(desk.files.keys, ['plan.docx']);
+    });
+
+    test('a misspelt name of a file that is there is not a new one', () async {
+      await desk.run('create_file', _wholeJob[4]['args'] as Map<String, dynamic>);
+      await expectLater(desk.run('edit_slides', {'file': 'pich.pptx', 'action': 'append', 'slides': [{'title': 'A'}]}), throwsA(isA<ToolCallError>()));
+    });
+
+    test('a scene written beside the file name, or as a string, still counts', () async {
+      await desk.run('create_file', _wholeJob[8]['args'] as Map<String, dynamic>);
+      await desk.run('edit_film', {'file': 'film.mp4', 'action': 'append', 'name': 'A', 'seconds': 5, 'code': 'x'});
+      await desk.run('edit_film', {'file': 'film.mp4', 'action': 'append', 'scenes': '[{"name": "B", "seconds": 6, "code": "y"}]'});
+      expect(desk.files['film.mp4']!.scenes.map((s) => s['name']), ['A', 'B']);
+    });
+
+    test('a failing call sent over and over leaves the conversation, and the run ends', () async {
+      final bad = _call('edit_slides', {'file': 'pitch.pptx', 'action': 'append', 'slides': [{'title': 'bad'}]});
+      final run = direct([
+        [_wholeJob[4]],
+        for (var i = 0; i < 100; i++) [bad],
+      ]);
+      await run.run();
+      expect(run.recorder.calls.length, lessThan(40));
+      expect(run.messages.length, lessThan(30));
+      expect(run.messages.map((m) => '${m['content']}').join('\n'), contains('nearly the same edit_slides call'));
+    });
+  });
+
+  group('Picking up a run', () {
+    ToolWorkspace fresh() => ToolWorkspace(documents: documents, film: _Film(), recorder: ReplayRecorder(milliseconds: () => now));
+
+    test('it goes on where it was kept, through JSON, with the same replay', () async {
+      Map<String, dynamic>? saved;
+      final broken = direct([_wholeJob.sublist(0, 4), _wholeJob.sublist(4, 6)], failAt: [for (var i = 2; i < 30; i++) i]);
+      await expectLater(broken.run(), throwsA(isA<ToolTurnRetry>()));
+      saved = jsonDecode(jsonEncode(broken.save())) as Map<String, dynamic>;
+      final before = desk.recorder.now, builds = documents.built.length;
+
+      desk = fresh();
+      final run = direct([_wholeJob.sublist(6)])..restore(saved);
+      expect(desk.files.keys, ['plan.docx', 'model.xlsx', 'pitch.pptx']);
+      expect(documents.built.length, builds, reason: 'nothing is made twice');
+      await run.run();
+      expect(desk.summary, 'Done.');
+      final result = await run.result({'model': 'Demo', 'effort': ''});
+      expect((result.calls, result.failedCalls, result.finished), (11, 0, true));
+      final data = dataOf(result.page);
+      expect(data['total'], greaterThan(before));
+      expect(data['mainTokens'], containsPair('total', 3 * 1050));
+      expect((data['versions'] as Map)['plan.docx'].last['pages'], isNotEmpty);
+      final times = [for (final e in data['events'] as List) e[1] as int];
+      expect(times, [...times]..sort());
+    });
+
+    test('calls cut off halfway are answered, so the conversation stays valid', () async {
+      var stop = false;
+      final run = ToolBenchmarkRun(
+        kind: kTransitLaunch,
+        prompt: 'Make it.',
+        workspace: desk,
+        stopped: () => stop,
+        onProgress: (phase, detail) => stop = detail == 'edit_document',
+        ask: (messages, tools, acc) async {
+          for (final (i, c) in _wholeJob.take(4).indexed) {
+            feed(acc, {'tool_calls': [{'index': i, 'id': 'c$i', 'function': {'name': c['name'], 'arguments': jsonEncode(c['args'])}}]});
+          }
+          end(acc);
+        },
+      );
+      await run.run();
+      expect(desk.files.keys, ['plan.docx']);
+      final saved = jsonDecode(jsonEncode(run.save())) as Map<String, dynamic>;
+
+      desk = fresh();
+      final next = direct([_wholeJob.sublist(2)])..restore(saved);
+      final asked = [for (final m in next.messages) if (m['role'] == 'assistant') for (final c in m['tool_calls'] as List) c['id']];
+      expect([for (final m in next.messages) if (m['role'] == 'tool') m['tool_call_id']], asked);
+      expect('${next.messages.lastWhere((m) => m['role'] == 'tool')['content']}', contains('interrupted before this call'));
+      await next.run();
+      final result = await next.result({'model': 'Demo', 'effort': ''});
+      expect((result.calls, result.failedCalls, result.finished), (11, 0, true));
+    });
+
+    test('a run from before checkpoints is rebuilt from its replay and transcript', () async {
+      final old = direct([_wholeJob.sublist(0, 4), _wholeJob.sublist(4, 8)]);
+      await old.run();
+      expect(desk.summary, isNull);
+      final page = utf8.encode((await old.result({'model': 'Demo', 'effort': ''})).page);
+      expect(toolReplayUnfinished(page), isTrue);
+
+      desk = fresh();
+      final run = direct([_wholeJob.sublist(8)]);
+      await run.rebuild(page, old.transcript);
+      expect(desk.files.keys, ['plan.docx', 'model.xlsx', 'pitch.pptx', 'map.svg']);
+      expect(desk.files['map.svg']!.content, '<svg>a < b</svg>');
+      expect(desk.files['pitch.pptx']!.calls, hasLength(1));
+      await run.run();
+      final result = await run.result({'model': 'Demo', 'effort': ''});
+      expect((result.calls, result.finished), (11, true));
+      expect(toolReplayUnfinished(utf8.encode(result.page)), isFalse);
+      expect(result.checks.firstWhere((c) => c.label == 'All five files made').pass, isTrue);
+    });
+  });
+
+  test('a page with </script> in a file stays whole, also in a stored replay', () async {
+    final web = [..._wholeJob]
+      ..[6] = _call('create_file', {'file': 'map.html', 'title': 'Map', 'theme': _theme})
+      ..[7] = _call('write_file', {'file': 'map.html', 'content': '<html><script>go()</script></html>'});
+    final run = direct([web]);
+    await run.run();
+    final page = (await run.result({'model': 'Demo', 'effort': ''})).page;
+    expect(dataOf(page)['versions']['map.html'].last['src'], contains('</script>'));
+
+    final old = page.replaceAll(r'<', '<').replaceFirst('Play film', 'An older player');
+    final now = utf8.decode(currentToolReplay(utf8.encode(old)));
+    expect(now, page);
+    expect(currentToolReplay(utf8.encode(now)), utf8.encode(now));
+    expect(currentToolReplay(utf8.encode('<html></html>')), utf8.encode('<html></html>'));
+  });
+
+  test('kept runs are listed newest first, and the oldest make room', () async {
+    final dir = Directory.systemTemp.createTempSync('luma_kept');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final folder = ToolRunFolder(dir.path, keep: 2);
+    for (final (i, id) in ['a1', 'a2', 'a3'].indexed) {
+      await folder.save(id, meta: {'savedAtMs': i, 'name': id}, state: {'n': i});
+    }
+    expect((await folder.list()).map((m) => m['id']), ['a3', 'a2']);
+    expect(await folder.state('a1'), isNull);
+    expect(await folder.state('../a2'), isNull);
+    expect((await folder.state('a2'))!['n'], 1);
+    await folder.drop('a2');
+    expect(await folder.meta('a2'), isNull);
   });
 
   group('Responses API', () {

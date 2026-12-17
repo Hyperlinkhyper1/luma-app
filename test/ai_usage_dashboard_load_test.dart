@@ -64,7 +64,7 @@ void main() {
     heartbeat.cancel();
 
     expect(snapshot.summary.turnCount, 120000);
-    expect(snapshot.summary.totalTokens, 120000 * 110);
+    expect(snapshot.summary.totalTokens, 120000 * 1110);
     expect(snapshot.summary.inputTokens, 120000 * 100);
     expect(snapshot.summary.outputTokens, 120000 * 10);
     expect(snapshot.summary.cacheReadTokens, 120000 * 1000);
@@ -92,8 +92,8 @@ void main() {
     );
     expect(lastDay.summary.turnCount, 480);
     expect(lastDay.companyTotals.map((company) => company.totalTokens), [
-      240 * 110,
-      240 * 110,
+      240 * 1110,
+      240 * 1110,
     ]);
 
     final claudeOnly = await repo.loadDashboard(
@@ -103,7 +103,7 @@ void main() {
     expect(claudeOnly.summary.turnCount, 500);
     expect(claudeOnly.modelTotals.single.model, 'claude-opus-5-5');
     expect(claudeOnly.companyTotals.single.company, 'Anthropic');
-    expect(claudeOnly.companyTotals.single.totalTokens, 500 * 110);
+    expect(claudeOnly.companyTotals.single.totalTokens, 500 * 1110);
     expect(claudeOnly.providerTotals, isEmpty);
   });
 

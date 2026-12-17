@@ -13714,21 +13714,21 @@ class LFr extends L {
 
   @override
   String get aiUsageTotalTokensTooltip =>
-      'Uniquement les nouveaux jetons : entrée + sortie + premières écritures de cache. Les lectures de cache ne sont pas incluses (voir la carte correspondante). Une longue session relit presque à chaque tour le même contexte grandissant, ce qui compterait sinon la même conversation encore et encore.';
+      'Tous les jetons traités : entrée + sortie + lectures du cache + écritures du cache.';
 
   @override
   String get aiUsageCacheReads => 'Lectures du cache';
 
   @override
   String get aiUsageCacheReadsTooltip =>
-      'Contexte en cache relu sur tous les tours de la période : réel et facturé, mais à tarif fortement réduit, et non compté dans « Total de jetons » car il s\'agit de réutilisation de contenu et non de contenu nouveau.';
+      'Contexte en cache relu sur tous les tours de la période : facturé à tarif fortement réduit et inclus dans « Total de jetons ».';
 
   @override
   String get aiUsageEstCost => 'Coût est.';
 
   @override
   String get aiUsageEstCostTooltip =>
-      'Coût estimé aux tarifs de l\'API, y compris les lectures/écritures de cache au tarif réduit. Cela reflète donc plus d\'utilisation que « Total de jetons » seul. Les abonnements (Max/Pro) sont facturés différemment de cette estimation par jeton.';
+      'Coût estimé aux tarifs de l\'API, y compris les lectures/écritures de cache au tarif réduit. Les abonnements (Max/Pro) sont facturés différemment de cette estimation par jeton.';
 
   @override
   String get aiUsageTurns => 'Tours';

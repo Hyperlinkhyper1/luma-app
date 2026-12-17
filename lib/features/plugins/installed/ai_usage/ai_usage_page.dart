@@ -1693,10 +1693,10 @@ String _compactCost(double v) {
 }
 
 /// Tokens (stacked by kind) or cost over the selected range, one bar per
-/// day, week or month. Cache reads start hidden: they are re-read context,
+/// day, week or month. Cache reads start hidden on the chart: they are
 /// usually tens of times everything else combined, and left in they flatten
-/// the other series into an invisible sliver. "Total tokens" leaves them out
-/// for the same reason; one click on the legend brings them back.
+/// the other series into an invisible sliver; one click on the legend brings
+/// them back.
 class _UsageOverTimeChart extends StatefulWidget {
   const _UsageOverTimeChart({
     required this.dayBuckets,

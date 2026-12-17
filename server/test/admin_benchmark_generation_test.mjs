@@ -6,7 +6,7 @@ import test from 'node:test';
 const source = readFileSync(new URL('../lib/api_benchmark_generate.dart', import.meta.url), 'utf8');
 const script = source.match(/const _bgScript = r'''([\s\S]*?)''';/)[1];
 
-async function render(jobs, now = Date.now()) {
+async function render(jobs, now = Date.now(), unfinished = []) {
   const elements = new Map();
   function element(id) {
     if (id === 'aiPickerData') return null;
@@ -22,7 +22,7 @@ async function render(jobs, now = Date.now()) {
     document: { getElementById: element, addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; } },
     window: { addEventListener() {} },
     setTimeout() {}, clearTimeout() {},
-    fetch: async () => ({ text: async () => JSON.stringify({ jobs }) }),
+    fetch: async () => ({ text: async () => JSON.stringify({ jobs, unfinished }) }),
   });
   await new Promise(setImmediate);
   return element('bgRuns').innerHTML;
@@ -234,4 +234,16 @@ test('a model whose name ends in a level is not another model at that level', ()
   const qwen = { models: ['Qwen 3.7', 'Qwen 3.7 Max'], kinds: ['pagoda'] };
   assert.equal(testCards({ ...qwen, name: 'Qwen 3.7', tested: ['pagoda|qwen 3.7 max'] }).pagoda, '1 character prompt');
   assert.equal(testCards({ ...qwen, name: 'Qwen 3.7 Max', tested: ['pagoda|qwen 3.7'] }).pagoda, '1 character prompt');
+});
+
+test('a stopped Longitude run can be resumed from its card or from the list', async () => {
+  const kept = { id: 'run2', name: '<b>Old', kindLabel: 'Longitude', upstreamLabel: 'OpenRouter', model: 'm', sceneId: 'transit_launch_old', files: ['a.docx'], calls: 7, why: 'Server restarted', savedAtMs: 1 };
+  const html = await render([{ ...job, tools: true, resumable: true }], undefined, [{ ...kept, id: job.id }, kept]);
+  assert.equal(html.match(/data-act="resume"/g).length, 2);
+  assert.equal(html.match(/data-act="discard"/g).length, 1);
+  assert.match(html, /<b>1<\/b> unfinished Longitude run /);
+  assert.match(html, /&lt;b&gt;Old/);
+  assert.match(html, /Server restarted · 1 of 5 files started · 7 calls made/);
+  assert.doesNotMatch(await render([job]), /data-act="resume"/);
+  assert.match(await render([{ ...job, status: 'done', resultStatus: 'INCOMPLETE' }]), /badge warn">INCOMPLETE/);
 });

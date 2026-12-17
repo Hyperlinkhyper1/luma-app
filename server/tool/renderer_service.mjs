@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { renderFilm, validateFilm } from './film_render.mjs';
+import { renderFilm, renderImage, validateFilm, validateImage } from './film_render.mjs';
 import { NoWebGlError, launchRenderBrowser } from './render_browser.mjs';
 
 const toolDir = path.dirname(fileURLToPath(import.meta.url));
@@ -288,6 +288,18 @@ export async function renderFilmWithBrowser(film, signal, { pool = renderBrowser
   }
 }
 
+export async function renderImageWithBrowser(image, signal, { pool = renderBrowserPool() } = {}) {
+  const warm = pool ? await pool.take() : await launchWarmBrowser();
+  let clean = false;
+  try {
+    const result = await renderImage(image, { browser: warm.browser, signal });
+    clean = !signal.aborted && !result.error;
+    return result;
+  } finally {
+    if (pool) pool.give(warm, clean); else await warm.close();
+  }
+}
+
 const safeHeader = (text) => String(text ?? '').replace(/[^\x20-\x7e]/g, ' ').slice(0, 1000);
 
 // Runs one Luau bundle under lute: the Fishing Waters fish editor's model
@@ -365,7 +377,7 @@ export function createSlots(size) {
   };
 }
 
-export function createRendererServer({ render = renderWithProcess, runLuau = runLuauWithProcess, film = renderFilmWithBrowser, maxJobs = 12,
+export function createRendererServer({ render = renderWithProcess, runLuau = runLuauWithProcess, film = renderFilmWithBrowser, image = renderImageWithBrowser, maxJobs = 12,
   renderSlots = defaultRenderSlots() } = {}) {
   let active = 0;
   const slots = createSlots(renderSlots);
@@ -375,7 +387,7 @@ export function createRendererServer({ render = renderWithProcess, runLuau = run
       return;
     }
     const luau = request.url === '/luau';
-    if (request.method !== 'POST' || !['/render', '/film', '/luau'].includes(request.url)) {
+    if (request.method !== 'POST' || !['/render', '/film', '/image', '/luau'].includes(request.url)) {
       response.writeHead(404).end();
       return;
     }
@@ -413,6 +425,16 @@ export function createRendererServer({ render = renderWithProcess, runLuau = run
         await slots.acquire(controller.signal);
         let result;
         try { result = await film(asked, controller.signal); } finally { slots.release(); }
+        response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result));
+        return;
+      }
+      if (request.url === '/image') {
+        let asked;
+        try { asked = validateImage(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
+        catch { response.writeHead(400).end('Invalid image request.'); return; }
+        await slots.acquire(controller.signal);
+        let result;
+        try { result = await image(asked, controller.signal); } finally { slots.release(); }
         response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result));
         return;
       }

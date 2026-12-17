@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { validateFilm } from '../tool/film_render.mjs';
+import { sceneBody, validateFilm } from '../tool/film_render.mjs';
 import { createRendererServer } from '../tool/renderer_service.mjs';
 
 const scene = { code: 'ctx.fillRect(0,0,W,H)', seconds: 3, transition: 'fade' };
@@ -25,5 +25,12 @@ test('/film answers with what the film renderer makes', async () => {
     assert.equal((await ask({ scenes: 'x' })).status, 400);
   } finally {
     server.close();
+  }
+});
+
+test('a scene sent as a whole function is drawn, not only defined', () => {
+  const run = (code) => { const calls = []; new Function('ctx', 't', 'p', 'W', 'H', 'theme', sceneBody(code))({ fillRect: (...a) => calls.push(a) }, 0, 0, 16, 9, {}); return calls; };
+  for (const code of ['ctx.fillRect(0,0,W,H)', 'function draw(ctx, t, p, W, H) { ctx.fillRect(0,0,W,H) }', 'const W = 16, H = 9; ctx.fillRect(0,0,W,H)', 'function box() { ctx.fillRect(0,0,W,H) }\nbox();']) {
+    assert.deepEqual(run(code), [[0, 0, 16, 9]], code);
   }
 });

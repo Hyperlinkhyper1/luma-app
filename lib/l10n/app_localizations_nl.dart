@@ -13668,21 +13668,21 @@ class LNl extends L {
 
   @override
   String get aiUsageTotalTokensTooltip =>
-      'Alleen nieuwe tokens: invoer + uitvoer + eerste keer cache-schrijfacties. Cache-lezingen zijn niet meegeteld (zie die tegel). Een lange sessie leest bijna bij elke beurt dezelfde groeiende context opnieuw, wat anders hetzelfde gesprek steeds opnieuw zou tellen.';
+      'Alle verwerkte tokens: invoer + uitvoer + cache-lezingen + cache-schrijfacties.';
 
   @override
   String get aiUsageCacheReads => 'Cache-lezingen';
 
   @override
   String get aiUsageCacheReadsTooltip =>
-      'Opnieuw gelezen gecachte context over alle beurten in het bereik: echt en wordt gefactureerd, maar tegen een flinke korting, en niet meegeteld in \"Totaal tokens\" omdat het hergebruik van inhoud is en geen nieuwe inhoud.';
+      'Opnieuw gelezen gecachte context over alle beurten in het bereik: wordt tegen een flinke korting gefactureerd en is meegeteld in \"Totaal tokens\".';
 
   @override
   String get aiUsageEstCost => 'Geschatte kosten';
 
   @override
   String get aiUsageEstCostTooltip =>
-      'Geschatte kosten tegen API-tarieven, inclusief cache-lezingen/-schrijfacties tegen hun korting. Dit geeft dus meer gebruik weer dan \"Totaal tokens\" alleen laat zien. Abonnementen (Max/Pro) worden anders gefactureerd dan deze schatting per token.';
+      'Geschatte kosten tegen API-tarieven, inclusief cache-lezingen/-schrijfacties tegen hun korting. Abonnementen (Max/Pro) worden anders gefactureerd dan deze schatting per token.';
 
   @override
   String get aiUsageTurns => 'Beurten';

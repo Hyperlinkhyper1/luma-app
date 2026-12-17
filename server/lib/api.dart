@@ -85,6 +85,7 @@ import 'site_icon.dart';
 import 'team_discord.dart';
 import 'team_library.dart';
 import 'tool_benchmarks.dart';
+import 'tool_run_folder.dart';
 import 'transcribe.dart';
 import 'util.dart';
 import 'web_search.dart';
@@ -114,6 +115,7 @@ part 'api_team_board.dart';
 part 'api_team_discord.dart';
 part 'api_team_library.dart';
 part 'api_tool_benchmarks.dart';
+part 'api_tool_resume.dart';
 part 'api_transcribe.dart';
 part 'api_finance_import.dart';
 part 'admin_finance_import.dart';
@@ -1390,6 +1392,10 @@ class Api {
           _requireAdmin(_sameOriginOnly(_adminBenchmarkAgentRefresh)))
       ..post('/admin/benchmarks/generate/cancel-queued',
           _requireAdmin(_adminBenchmarkGenCancelQueued))
+      ..post('/admin/benchmarks/generate/unfinished/<id>/resume',
+          _requireAdmin(_sameOriginOnly(_adminToolRunResume)))
+      ..post('/admin/benchmarks/generate/unfinished/<id>/discard',
+          _requireAdmin(_sameOriginOnly(_adminToolRunDiscard)))
       ..post('/admin/benchmarks/generate/<id>/stop',
           _requireAdmin(_adminBenchmarkGenStop))
       ..post('/admin/benchmarks/generate/<id>/dismiss',

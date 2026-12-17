@@ -6,6 +6,8 @@ import 'package:webview_windows/webview_windows.dart';
 import 'package:ffi/ffi.dart';
 import 'package:win32/win32.dart' as win32;
 
+import 'webview_scroll_filter.dart';
+
 /// Resolves a Flutter asset's on-disk path for a Windows desktop build.
 ///
 /// Flutter's Windows runner ships assets as loose files next to the exe
@@ -162,6 +164,6 @@ class _WindowsWebviewState extends State<WindowsWebview>
     _tickerEnabled = TickerMode.valuesOf(context).enabled;
     _syncSuspended();
     if (!_ready) return const SizedBox.shrink();
-    return Webview(_controller);
+    return WebviewScrollFilter(child: Webview(_controller));
   }
 }

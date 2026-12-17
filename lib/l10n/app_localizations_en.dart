@@ -13578,21 +13578,21 @@ class LEn extends L {
 
   @override
   String get aiUsageTotalTokensTooltip =>
-      'New tokens only: input + output + first-time cache writes. Doesn\'t include cache reads (see that tile). A long session re-reads the same growing context on nearly every turn, which would otherwise count the same conversation over and over.';
+      'All tokens processed: input + output + cache reads + cache writes.';
 
   @override
   String get aiUsageCacheReads => 'Cache reads';
 
   @override
   String get aiUsageCacheReadsTooltip =>
-      'Cached context re-read across all turns in range: real and billed, but at a steep discount, and not counted in \"Total tokens\" since it\'s re-use of content rather than new content.';
+      'Cached context re-read across all turns in range: billed at a steep discount and included in \"Total tokens\".';
 
   @override
   String get aiUsageEstCost => 'Est. cost';
 
   @override
   String get aiUsageEstCostTooltip =>
-      'Estimated cost at API rates, including cache reads/writes at their discounted rate, so this reflects more usage than \"Total tokens\" shows on its own. Subscription plans (Max/Pro) bill differently than this per-token estimate.';
+      'Estimated cost at API rates, including cache reads/writes at their discounted rate. Subscription plans (Max/Pro) bill differently than this per-token estimate.';
 
   @override
   String get aiUsageTurns => 'Turns';

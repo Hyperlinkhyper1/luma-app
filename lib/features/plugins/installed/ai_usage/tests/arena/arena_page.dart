@@ -1295,7 +1295,9 @@ class _ArenaSideState extends State<_ArenaSide> {
                         path: scene.path,
                         assetPath: scene.assetPath,
                         workshopGun: scene.workshopGun,
-                        hideOverlays: true,
+                        // A website is its text and buttons: with a canvas
+                        // as its backdrop, all of them would be hidden.
+                        hideOverlays: !b.kind.startsWith('website_'),
                         onKey: widget.onKey,
                         onLoaded: () {
                           if (mounted) setState(() => _loading = false);

@@ -12832,22 +12832,21 @@ class LZh extends L {
   String get aiUsageTotalTokens => '总 token 数';
 
   @override
-  String get aiUsageTotalTokensTooltip =>
-      '仅计入新 token：输入 + 输出 + 首次缓存写入。不包括缓存读取（见对应卡片）。长会话几乎每轮都会重复读取不断增长的上下文，如果计入，会把同一段对话反复统计。';
+  String get aiUsageTotalTokensTooltip => '所有已处理的 token：输入 + 输出 + 缓存读取 + 缓存写入。';
 
   @override
   String get aiUsageCacheReads => '缓存读取';
 
   @override
   String get aiUsageCacheReadsTooltip =>
-      '时间范围内所有轮次重复读取的缓存上下文：真实存在且计费，但折扣很大，并且不计入“总 token 数”，因为它是对已有内容的复用，而非新内容。';
+      '时间范围内所有轮次重复读取的缓存上下文：按大幅折扣计费，并已计入“总 token 数”。';
 
   @override
   String get aiUsageEstCost => '估算费用';
 
   @override
   String get aiUsageEstCostTooltip =>
-      '按 API 费率估算的费用，包括以折扣价计算的缓存读写。因此它反映的用量比单独的“总 token 数”更多。订阅套餐（Max/Pro）的计费方式与这种按 token 的估算不同。';
+      '按 API 费率估算的费用，包括以折扣价计算的缓存读写。订阅套餐（Max/Pro）的计费方式与这种按 token 的估算不同。';
 
   @override
   String get aiUsageTurns => '轮次';

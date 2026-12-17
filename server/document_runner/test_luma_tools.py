@@ -78,6 +78,15 @@ class Building(unittest.TestCase):
         self.assertIn('needs about', report['warnings'][0])
         self.assertIn('2028', report['text'])
 
+    def test_text_without_a_height_is_as_tall_as_it_needs(self):
+        text = {'type': 'text', 'x': 1, 'y': 1, 'w': 2, 'size': 30, 'text': 'Three or four lines of this'}
+        report = self.build('pptx', {'action': 'append', 'slides': [{'title': 'One', 'elements': [text]}]})
+        self.assertEqual(report['warnings'], [])
+        report = self.build('docx', {'action': 'append', 'blocks': [{'type': 'drawing', 'height': 4, 'elements': [text]}]})
+        self.assertEqual(report['warnings'], [])
+        with self.assertRaisesRegex(luma_tools.ToolError, 'h is missing'):
+            self.build('pptx', {'action': 'append', 'slides': [{'title': 'One', 'elements': [{'type': 'rect', 'w': 2}]}]})
+
     def test_every_block(self):
         chart = {'kind': 'line', 'categories': ['a', 'b'], 'series': [{'name': 's', 'values': [1, 2]}]}
         drawing = [{'type': 'ellipse', 'x': 1, 'y': .2, 'w': 1, 'h': 1, 'fill': 'coral', 'shadow': True, 'text': 'Hi'}]

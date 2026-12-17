@@ -28,8 +28,9 @@ extension ToolBenchmarkApi on Api {
     }
     if (await documents.refusal() case final refusal?) return refusal;
     if (_filmEndpoint == null) {
-      return 'The film needs the isolated renderer (LUMA_RENDERER_URL).';
+      return 'The film and PNG maps need the isolated renderer (LUMA_RENDERER_URL).';
     }
+    if (await _blenderProblem() case final refusal?) return refusal;
     if (kinds.any((k) => toolBenchmarks[k]?.scaleDown ?? false) &&
         !config.benchmarkAiUpstreams.contains(AiUpstream.openrouter)) {
       return 'ScaleDown\'s models run on OpenRouter, and the server has no '
@@ -43,13 +44,17 @@ extension ToolBenchmarkApi on Api {
     final refusal = await _toolBenchmarkRefusal([job.kind], agent: false, batch: job.batch);
     if (refusal != null) throw StateError(refusal);
     final deadline = DateTime.now().add(_limit);
-    final run = ToolBenchmarkRun(
+    DateTime? kept;
+    late final ToolBenchmarkRun run;
+    run = ToolBenchmarkRun(
       kind: job.kind,
       prompt: job.prompt,
       workspace: ToolWorkspace(
         documents: aiBenchmarks.documents!,
         film: FilmRenderer(_filmEndpoint!),
+        models: ModelRenderer(BlenderJobFolder(config.blenderJobsDir!)),
         recorder: ReplayRecorder(),
+        stopped: () => job.stopRequested,
       ),
       stopped: () => job.stopRequested,
       ask: (messages, tools, turn) =>
@@ -73,6 +78,12 @@ extension ToolBenchmarkApi on Api {
           ..tokens = acc.usage.totalTokens
           ..outputTokens = acc.usage.outputTokens;
       },
+      onTurn: () async {
+        final now = DateTime.now();
+        if (kept != null && now.difference(kept!) < _keepEvery) return;
+        kept = now;
+        await _keepToolRun(job, run, 'Was interrupted, for example by a restart of the server');
+      },
       onProgress: (phase, detail) {
         job.phase = switch (phase) { 'tool' => 'tools', _ => phase };
         if (phase == 'retrying') {
@@ -83,6 +94,32 @@ extension ToolBenchmarkApi on Api {
         }
       },
     );
+    if (job.resumeRun != null) await _resumeToolRun(job, run);
+    try {
+      await _finishToolBenchmark(job, run);
+    } catch (e) {
+      await _keepStoppedRun(job, run, job.stopRequested ? 'Stopped from the dashboard' : _toolRunError(e));
+      rethrow;
+    }
+  }
+
+  static const _keepEvery = Duration(minutes: 1);
+
+  static String _toolRunError(Object error) {
+    final text = '$error';
+    return text.length > 300 ? '${text.substring(0, 300)}…' : text;
+  }
+
+  Future<void> _keepStoppedRun(
+      BenchmarkGenJob job, ToolBenchmarkRun run, String why) async {
+    if (run.recorder.calls.isEmpty && run.messages.length <= 2) return;
+    job.resumable = await _keepToolRun(job, run, why);
+  }
+
+  /// Runs to the end and stores the replay. A run that stopped short of that
+  /// is kept to be resumed, also when what it made is already worth an entry.
+  Future<void> _finishToolBenchmark(
+      BenchmarkGenJob job, ToolBenchmarkRun run) async {
     try {
       await run.run();
     } finally {
@@ -90,6 +127,7 @@ extension ToolBenchmarkApi on Api {
     }
     if (job.stopRequested) {
       job.status = 'stopped';
+      await _keepStoppedRun(job, run, 'Stopped from the dashboard');
       return;
     }
     if (run.workspace.files.values.every((f) => f.empty)) {
@@ -97,6 +135,7 @@ extension ToolBenchmarkApi on Api {
         ..status = 'failed'
         ..resultStatus = 'INVALID_OUTPUT'
         ..error = 'The model made no files.';
+      await _keepStoppedRun(job, run, 'Made no files');
       return;
     }
     final effort = job.route.reasoningEffort;
@@ -132,11 +171,24 @@ extension ToolBenchmarkApi on Api {
         ..status = 'done'
         ..resultStatus = 'SUPERSEDED'
         ..resultReason = 'A newer generation already saved this benchmark.';
+      await _dropToolRun(job.id);
       return;
     }
     job.publish = await _publishBenchmarkScene(entry,
         kind: job.kind, id: job.sceneId, bytes: bytes);
     job.status = 'done';
+    final missing = run.workspace.missing;
+    if (result.finished && missing.isEmpty) {
+      await _dropToolRunsOf(job);
+      return;
+    }
+    final why = missing.isEmpty
+        ? 'Never called finish'
+        : 'Still missing: ${missing.join(', ')}';
+    job
+      ..resultStatus = 'INCOMPLETE'
+      ..resultReason = why;
+    await _keepStoppedRun(job, run, why);
   }
 
   /// One streamed turn of the model under test.

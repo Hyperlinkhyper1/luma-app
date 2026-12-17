@@ -333,9 +333,15 @@ def gradient_image(size, fill, opacity):
 ELEMENTS = ('rect', 'round_rect', 'ellipse', 'line', 'polygon', 'text', 'chart', 'table')
 
 
-def box_of(el, where):
-    return (num(el.get('x'), f'{where}.x', 0), num(el.get('y'), f'{where}.y', 0),
-            num(el.get('w'), f'{where}.w', low=0), num(el.get('h'), f'{where}.h', low=0))
+def box_of(el, where, theme, size):
+    """x, y, w and h. Plain text without a height is as tall as it needs to
+    be at [size], the size it gets when it doesn't name one."""
+    wide, tall = num(el.get('w'), f'{where}.w', low=0), el.get('h')
+    if tall is None and el.get('type') == 'text' and el.get('text'):
+        points = num(el.get('size'), f'{where}.size', size, 3, 400)
+        spacing = num(el.get('line_spacing'), f'{where}.line_spacing', 1.15, .6, 3)
+        tall = text_height(el['text'], wide * 72, points, theme, el.get('font'), el.get('bold'), 1.2 * spacing) / 72
+    return (num(el.get('x'), f'{where}.x', 0), num(el.get('y'), f'{where}.y', 0), wide, num(tall, f'{where}.h', low=0))
 
 
 def points_of(el, where):
@@ -389,7 +395,7 @@ def draw_elements(spec, theme, where, warn, scale=200):
         elif kind == 'table':
             raise ToolError(f'{at}: a table can\'t go inside a drawing; use a table of its own.')
         else:
-            x, y, w, h = box_of(el, at)
+            x, y, w, h = box_of(el, at, theme, 14)
             bounds = (x * scale, y * scale, (x + w) * scale, (y + h) * scale)
             if x < -1 or y < -1 or x + w > width + 1 or y + h > height + 1:
                 warn(f'{at} ({kind}) lies outside its {width:g} x {height:g} in drawing.')
@@ -734,7 +740,7 @@ def add_element(slide, el, theme, where, report, warn):
                 from pptx.oxml.ns import qn
                 etree.SubElement(shape.line._ln, qn('a:tailEnd')).set('type', 'triangle')
         return
-    x, y, w, h = box_of(el, where)
+    x, y, w, h = box_of(el, where, theme, 16)
     if not w or not h:
         raise ToolError(f'{where}: w and h must be above 0.')
     if kind in ('text', 'chart', 'table') and (x < -.01 or y < -.01 or x + w > SLIDE_W + .02 or y + h > SLIDE_H + .02):

@@ -33,6 +33,20 @@ export function validateFilm(value) {
   return { scenes: clean, theme, stills };
 }
 
+const ARGS = 'ctx, t, p, W, H, theme';
+
+// A scene should be the body of draw(), but many models send the whole
+// function. Run as a body that only declares it, and the film stays black
+// without a word about why; so a draw() nobody calls is called. The braces let
+// a scene name its own W, theme or ease.
+export function sceneBody(code) {
+  const text = code.trim().replace(/;+$/, '');
+  if (/^(function\s*\(|\([\w\s,]*\)\s*=>|\w+\s*=>)/.test(text)) return `(${text}\n)(${ARGS});`;
+  const declared = /\bfunction\s+draw\s*\(|\b(?:const|let|var)\s+draw\s*=/.test(code);
+  const called = /(?<!\bfunction\s+)(?<![\w.$])draw\s*\(/.test(code);
+  return `{\n${code}\n${declared && !called ? `;draw(${ARGS});\n` : ''}}`;
+}
+
 // Runs in the page. Scenes get frozen copies of nothing but their own
 // arguments and the helpers.
 function setUp({ scenes, theme, width, height, transition }) {
@@ -48,7 +62,7 @@ function setUp({ scenes, theme, width, height, transition }) {
   const out = canvas(), one = canvas(), two = canvas();
   const draws = scenes.map((s) => {
     try {
-      return { run: new Function('ctx', 't', 'p', 'W', 'H', 'theme', ...names, s.code) };
+      return { run: new Function('ctx', 't', 'p', 'W', 'H', 'theme', ...names, s.body) };
     } catch (e) {
       return { error: `${e.name}: ${e.message}` };
     }
@@ -75,6 +89,15 @@ function setUp({ scenes, theme, width, height, transition }) {
       const small = Object.assign(document.createElement('canvas'), { width: w, height: Math.round(w * height / width) });
       small.getContext('2d').drawImage(one, 0, 0, small.width, small.height);
       return small.toDataURL('image/jpeg', 0.82).split(',')[1];
+    },
+    // Whether the last still is the black it started from.
+    blank: () => {
+      const tiny = Object.assign(document.createElement('canvas'), { width: 160, height: 90 });
+      const g = tiny.getContext('2d', { willReadFrequently: true });
+      g.drawImage(one, 0, 0, 160, 90);
+      const px = g.getImageData(0, 0, 160, 90).data;
+      for (let i = 0; i < px.length; i += 4) if (px[i] > 3 || px[i + 1] > 3 || px[i + 2] > 3) return false;
+      return true;
     },
     frames: (from, count, fps) => {
       const list = [];
@@ -132,22 +155,26 @@ export async function renderFilm(film, { browser, ffmpeg = process.env.LUMA_FFMP
     const page = await context.newPage();
     // 'unsafe-eval' is for new Function; nothing may be fetched.
     await page.setContent(`<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; img-src data:"><body></body>`);
-    await page.evaluate(setUp, { scenes: film.scenes, theme: film.theme, width: FILM.width, height: FILM.height, transition: TRANSITION });
+    await page.evaluate(setUp, { scenes: film.scenes.map((s) => ({ ...s, body: sceneBody(s.code) })), theme: film.theme, width: FILM.width, height: FILM.height, transition: TRANSITION });
     const errors = [];
     const ask = film.stills ?? film.scenes.map((_, i) => i);
     const compiled = await page.evaluate(() => window.lumaFilm.check());
     const stills = [];
     for (const i of ask) {
       if (compiled[i]) { errors.push({ scene: i, message: compiled[i] }); continue; }
+      let blank = Boolean(film.stills);
       for (const share of film.stills ? STILLS : [0]) {
         try {
           stills.push(await within(page.evaluate((...a) => window.lumaFilm.still(...a), i, share, 800), 20000,
             'one frame took longer than 20 seconds to draw'));
+          blank &&= await page.evaluate(() => window.lumaFilm.blank());
         } catch (e) {
           errors.push({ scene: i, message: reason(e) });
+          blank = false;
           break;
         }
       }
+      if (blank) errors.push({ scene: i, message: 'the scene stays black from start to end. Its code has to draw on ctx when it runs' });
       // A page stuck in a loop answers nothing after it either.
       if (errors.at(-1)?.message.includes('20 seconds')) break;
     }
@@ -189,5 +216,97 @@ export async function renderFilm(film, { browser, ffmpeg = process.env.LUMA_FFMP
     encoder?.kill('SIGKILL');
     await context.close().catch(() => {});
     await fs.rm(scratch, { recursive: true, force: true });
+  }
+}
+
+export const IMAGE = { min: 400, max: 2560, defaultWidth: 1920, defaultHeight: 1080 };
+
+export function validateImage(value) {
+  if (typeof value?.code !== 'string' || !value.code.trim() || value.code.length > 200000) {
+    throw new Error('Invalid image code.');
+  }
+  const width = Math.round(Number(value.width ?? IMAGE.defaultWidth));
+  const height = Math.round(Number(value.height ?? IMAGE.defaultHeight));
+  if (!(width >= IMAGE.min && width <= IMAGE.max) || !(height >= IMAGE.min && height <= IMAGE.max)) {
+    throw new Error(`Image size must be between ${IMAGE.min} and ${IMAGE.max} pixels.`);
+  }
+  const theme = {};
+  for (const c of Array.isArray(value.theme?.colors) ? value.theme.colors : []) {
+    if (/^[A-Za-z][\w-]{0,30}$/.test(c?.name) && /^#?[0-9a-f]{6}$/i.test(c?.value)) theme[c.name.toLowerCase()] = `#${c.value.replace('#', '')}`;
+  }
+  const font = (name) => (/^[A-Za-z][A-Za-z ]{1,40}$/.test(name ?? '') ? name : 'Arial');
+  theme.heading = font(value.theme?.heading_font);
+  theme.body = font(value.theme?.body_font);
+  return { code: value.code, width, height, theme };
+}
+
+const IMAGE_ARGS = 'ctx, W, H, theme';
+
+export function imageBody(code) {
+  const text = code.trim().replace(/;+$/, '');
+  if (/^(function\s*\(|\([\w\s,]*\)\s*=>|\w+\s*=>)/.test(text)) return `(${text}\n)(${IMAGE_ARGS});`;
+  const declared = /\bfunction\s+draw\s*\(|\b(?:const|let|var)\s+draw\s*=/.test(code);
+  const called = /(?<!\bfunction\s+)(?<![\w.$])draw\s*\(/.test(code);
+  return `{\n${code}\n${declared && !called ? `;draw(${IMAGE_ARGS});\n` : ''}}`;
+}
+
+// Draws a single high-resolution PNG from a model's 2D canvas script.
+export async function renderImage(image, { browser, signal } = {}) {
+  const context = await browser.createBrowserContext();
+  const stop = () => { void context.close().catch(() => {}); };
+  signal?.addEventListener('abort', stop, { once: true });
+  try {
+    const page = await context.newPage();
+    await page.setContent(`<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; img-src data:"><body></body>`);
+    const result = await within(page.evaluate(({ body, width, height, theme }) => {
+      const helpers = {
+        clamp: (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)),
+        lerp: (a, b, x) => a + (b - a) * x,
+        ease: (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); },
+        seg: (p, a, b) => helpers.ease((p - a) / ((b - a) || 1e-9)),
+        rand: (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); },
+      };
+      const names = Object.keys(helpers);
+      let fn;
+      try {
+        fn = new Function('ctx', 'W', 'H', 'theme', ...names, body);
+      } catch (e) {
+        return { error: `${e.name}: ${e.message}` };
+      }
+      const canvas = Object.assign(document.createElement('canvas'), { width, height });
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, width, height);
+      try {
+        fn(ctx, width, height, { ...theme }, ...names.map((n) => helpers[n]));
+      } catch (e) {
+        return { error: `${e.name}: ${e.message}` };
+      }
+      const tiny = Object.assign(document.createElement('canvas'), { width: 160, height: 90 });
+      const g = tiny.getContext('2d', { willReadFrequently: true });
+      g.drawImage(canvas, 0, 0, 160, 90);
+      const px = g.getImageData(0, 0, 160, 90).data;
+      const r0 = px[0], g0 = px[1], b0 = px[2];
+      let uniform = true;
+      for (let i = 4; i < px.length; i += 4) {
+        if (Math.abs(px[i] - r0) > 3 || Math.abs(px[i + 1] - g0) > 3 || Math.abs(px[i + 2] - b0) > 3) {
+          uniform = false;
+          break;
+        }
+      }
+      if (uniform) return { error: 'the canvas is completely blank. Your code must draw onto ctx when it runs' };
+      const png = canvas.toDataURL('image/png').split(',')[1];
+      const maxW = Math.min(width, 1200);
+      const prev = Object.assign(document.createElement('canvas'), { width: maxW, height: Math.round(maxW * height / width) });
+      prev.getContext('2d').drawImage(canvas, 0, 0, prev.width, prev.height);
+      const jpeg = prev.toDataURL('image/jpeg', 0.88).split(',')[1];
+      return { png, jpeg, width, height };
+    }, { body: imageBody(image.code), width: image.width, height: image.height, theme: image.theme }), 30000, 'drawing the image took longer than 30 seconds');
+    return result;
+  } catch (e) {
+    return { error: reason(e) };
+  } finally {
+    signal?.removeEventListener('abort', stop);
+    await context.close().catch(() => {});
   }
 }

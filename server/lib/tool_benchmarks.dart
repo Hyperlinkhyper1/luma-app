@@ -1,11 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'ai_usage_store.dart' show AiCallUsage;
+import 'asset_models.dart';
 import 'document_benchmarks.dart';
 
 part 'tool_benchmarks/brief.dart';
+part 'tool_benchmarks/checkpoint.dart';
 part 'tool_benchmarks/checks.dart';
 part 'tool_benchmarks/recorder.dart';
 part 'tool_benchmarks/replay_page.dart';

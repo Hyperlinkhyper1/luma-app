@@ -66,6 +66,34 @@ class ReplayRecorder {
     _first = null;
   }
 
+  /// Goes on from a recording kept earlier; its clock starts where that one
+  /// stopped, so the time in between never shows.
+  void restore(Map<String, dynamic> saved) {
+    events
+      ..clear()
+      ..addAll([for (final e in saved['events'] as List) List<Object>.from(e as List)]);
+    calls
+      ..clear()
+      ..addAll([for (final c in saved['calls'] as List) {...c as Map<String, dynamic>}]);
+    versions
+      ..clear()
+      ..addAll({
+        for (final e in (saved['versions'] as Map<String, dynamic>).entries)
+          e.key: [for (final v in e.value as List) {...v as Map<String, dynamic>}],
+      });
+    _images
+      ..clear()
+      ..addAll((saved['images'] as List).cast<String>());
+    _imageAt
+      ..clear()
+      ..addAll({for (final (i, image) in _images.indexed) image: i});
+    _done = (saved['done'] as num).toInt();
+    generating = (saved['generating'] as num).toInt();
+    _since = null;
+    _mark = null;
+    _first = null;
+  }
+
   void thought(String text) => _say('r', text);
   void wrote(String text) => _say('x', text);
 

@@ -216,6 +216,18 @@ change both. The `late-changes` source replaces figures on purpose, and
 tools on chat completions, so those runs go to its Responses API
 (`tool_benchmarks/responses.dart`); Azure switches when a deployment asks.
 
+A model under test that only words a call differently still gets it carried out
+(`tidyToolArguments`), an edit of a file it forgot to create starts that file
+(`ToolWorkspace.startsFiles`, not through ScaleDown), and one that keeps
+sending the same call is pulled out of it (`_movesOn`), which takes the repeats
+out of the conversation but not out of the replay. A run is kept every minute
+and whenever it stops short (`checkpoint.dart`, `ToolRunFolder`, in
+`benchmark_runs/<id>.tool.json`), and `api_tool_resume.dart` goes on from that:
+anything new a run remembers belongs in `save` and `restore`. Saved runs from
+before that are rebuilt from their replay and transcript. A stored replay is
+served in today's player (`currentToolReplay`), so a change to the page reaches
+old runs, and must keep reading their data.
+
 **AI Lab** (`server/lib/ai_lab.dart`, the admin dashboard's AI Lab tab) trains
 the operator's own language models, up to 8B parameters, on Google Colab. The
 server only keeps datasets, runs and reported progress in `/data/ai_lab`. The

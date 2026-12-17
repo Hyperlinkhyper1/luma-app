@@ -193,8 +193,7 @@ void main() {
       expect(only.outputTokens, 22);
       expect(only.cacheReadTokens, 33);
       expect(only.cacheCreationTokens, 44);
-      // Cache reads stay out of totalTokens by design.
-      expect(only.totalTokens, 11 + 22 + 44);
+      expect(only.totalTokens, 11 + 22 + 33 + 44);
       expect(only.billable,
           isBillableModel(AiUsageSource.claudeCode, 'claude-sonnet-4-6'));
     });

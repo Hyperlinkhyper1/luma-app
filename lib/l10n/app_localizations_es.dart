@@ -13672,21 +13672,21 @@ class LEs extends L {
 
   @override
   String get aiUsageTotalTokensTooltip =>
-      'Solo tokens nuevos: entrada + salida + escrituras de caché por primera vez. No incluye las lecturas de caché (mira esa tarjeta). Una sesión larga vuelve a leer casi en cada turno el mismo contexto creciente, lo que contaría la misma conversación una y otra vez.';
+      'Todos los tokens procesados: entrada + salida + lecturas de caché + escrituras de caché.';
 
   @override
   String get aiUsageCacheReads => 'Lecturas de caché';
 
   @override
   String get aiUsageCacheReadsTooltip =>
-      'Contexto en caché releído en todos los turnos del rango: es real y se factura, pero con un gran descuento, y no se cuenta en \"Tokens totales\" porque es reutilización de contenido, no contenido nuevo.';
+      'Contexto en caché releído en todos los turnos del rango: se factura con un gran descuento y se incluye en \"Tokens totales\".';
 
   @override
   String get aiUsageEstCost => 'Coste est.';
 
   @override
   String get aiUsageEstCostTooltip =>
-      'Coste estimado a tarifas de API, incluidas las lecturas/escrituras de caché con su tarifa rebajada, así que refleja más uso que \"Tokens totales\" por sí solo. Los planes de suscripción (Max/Pro) se facturan de forma distinta a esta estimación por token.';
+      'Coste estimado a tarifas de API, incluidas las lecturas/escrituras de caché con su tarifa rebajada. Los planes de suscripción (Max/Pro) se facturan de forma distinta a esta estimación por token.';
 
   @override
   String get aiUsageTurns => 'Turnos';

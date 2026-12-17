@@ -8,8 +8,9 @@
 /// of them, and the elements holding it, stay; any other element whose box
 /// overlaps one of them is hidden with `display: none !important`, so it
 /// takes no clicks either. A panel beside the canvas, not over it, stays.
-/// A page with no canvas that large, like a website test, is left alone:
-/// there the page is the scene.
+/// A page with no canvas that large is left alone: there the page is the
+/// scene. The arena doesn't run this on the website tests at all, since
+/// some of them draw their background on a canvas.
 ///
 /// Scenes add their overlays late and move them around, so the page is
 /// checked again on every DOM change outside what is already hidden (at most
