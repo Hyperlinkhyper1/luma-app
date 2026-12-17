@@ -36,9 +36,10 @@ RUN uv tool install --python 3.13 kimi-cli==1.52.0 \
 WORKDIR /app
 RUN npm install --no-fund --no-audit --no-save @xterm/headless@5.5.0 \
     && npm cache clean --force
-COPY freebuff.mjs harnesses.mjs login.mjs runner.mjs ./
+COPY freebuff.mjs harnesses.mjs login.mjs luma-tool.mjs runner.mjs ./
 COPY agent-login.sh /usr/local/bin/agent-login
-RUN chmod 0755 /usr/local/bin/agent-login \
+RUN chmod 0755 /usr/local/bin/agent-login /app/luma-tool.mjs \
+    && ln -sf /app/luma-tool.mjs /usr/local/bin/luma-tool \
     && mkdir -p /control /agents /work
 
 # One user per harness, uids as in harnesses.mjs. Some tools (git, Python's

@@ -535,8 +535,10 @@ class AdminFishLibrary {
     flat: { body: 'M4 18C10 9 24 7 36 9C46 10 54 13 57 18C54 23 46 26 36 27C24 29 10 27 4 18Z', fins: [], eye: [14, 15, 2.2] },
     puffer: { body: 'M6 18C6 8 16 4 26 4C36 4 42 10 42 18C42 26 36 32 26 32C16 32 6 28 6 18Z', fins: ['M40 18L51 12L51 24Z'], eye: [16, 15, 2.8] }
   };
+  function hex(v, fallback) { return typeof v === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(v) ? v : fallback; }
   function fishIcon(f) {
-    var pal = f.palette || { back: '#2b4f5c', body: '#4c7383', belly: '#9bb6c2', fin: '#3a6172', eye: '#14110f' };
+    var raw = f.palette || {};
+    var pal = { back: hex(raw.back, '#2b4f5c'), body: hex(raw.body, '#4c7383'), belly: hex(raw.belly, '#9bb6c2'), fin: hex(raw.fin, '#3a6172'), eye: hex(raw.eye, '#14110f') };
     var shape = /shark/i.test(f.name) ? FISH_SHAPES.shark : /eel\b/i.test(f.name) ? FISH_SHAPES.eel : /ray\b|flounder|halibut/i.test(f.name) ? FISH_SHAPES.flat : /puffer/i.test(f.name) ? FISH_SHAPES.puffer : FISH_SHAPES.fish;
     var id = 'fl-fish-' + String(f.id).replace(/[^A-Za-z0-9]/g, ''), eye = shape.eye;
     return '<svg class="fl-fish" viewBox="0 0 60 36" aria-hidden="true" focusable="false">' +
@@ -552,7 +554,7 @@ class AdminFishLibrary {
     var list = filtered();
     $('flGrid').innerHTML = list.length ? list.map(function (f) {
       var color = RARITY_COLOR[f.rarity] || '#9bb6c2', pal = f.palette;
-      var swatch = pal ? 'linear-gradient(180deg,' + pal.back + ' 0%,' + pal.body + ' 50%,' + pal.belly + ' 100%)' : '#1f3a46';
+      var swatch = pal ? 'linear-gradient(180deg,' + hex(pal.back, '#2b4f5c') + ' 0%,' + hex(pal.body, '#4c7383') + ' 50%,' + hex(pal.belly, '#9bb6c2') + ' 100%)' : '#1f3a46';
       var tags = f.pools.map(function (p) { return '<span class="fl-tag">' + esc(poolName(p)) + '</span>'; }).join('');
       var kind = kindOf(f);
       if (kind) tags += '<span class="fl-tag">' + esc(kind) + '</span>';

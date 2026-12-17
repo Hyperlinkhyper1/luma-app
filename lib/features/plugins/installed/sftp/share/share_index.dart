@@ -126,6 +126,8 @@ String? normalizeSharePath(String raw) {
       .where((s) => s.isNotEmpty && s != '.' && s != '..')
       .where((s) => !s.contains(':'))
       .toList();
-  if (segments.isEmpty) return null;
+  if (segments.isEmpty || segments.first.toLowerCase() == '.incoming') {
+    return null;
+  }
   return segments.join('/');
 }

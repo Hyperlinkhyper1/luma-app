@@ -261,6 +261,22 @@ void main() {
       listener.handle(_state(null, token: 'nope'));
       expect(updates, 2);
     });
+
+    test('rejects oversized POST bodies with 413', () async {
+      final listener = Cs2GsiListener(token: 'secret-token-1234', port: 0);
+      await listener.start();
+      addTearDown(listener.stop);
+
+      final client = HttpClient();
+      addTearDown(client.close);
+      final req = await client.postUrl(
+        Uri.parse('http://127.0.0.1:${listener.boundPort}/'),
+      );
+      req.write('a' * (Cs2GsiListener.maxBodyBytes + 1024));
+      final res = await req.close();
+      await res.drain<void>();
+      expect(res.statusCode, HttpStatus.requestEntityTooLarge);
+    });
   });
 
   group('restart detection', () {

@@ -497,8 +497,16 @@ class _LoginPageState extends State<LoginPage> {
     final t = L.of(context);
     final handle = _handle;
     if (handle == null) return;
+    final uri = Uri.tryParse(handle.authUrl);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty) {
+      if (mounted) setState(() => _error = t.loginCouldNotOpenBrowser);
+      return;
+    }
     final opened = await launchUrl(
-      Uri.parse(handle.authUrl),
+      uri,
       mode: LaunchMode.externalApplication,
     );
     if (!opened && mounted) {

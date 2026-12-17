@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 
@@ -78,6 +79,66 @@ class AiBenchmarkRepository extends ChangeNotifier {
   bool _loaded = false;
   String? _etag;
   String? _error;
+  DateTime? _lastRefreshAt;
+
+  AiBenchmarkApi? _sharedApi;
+  String? _sharedApiKey;
+
+  /// In-memory index of cached previews/fallbacks so [previewFile] and
+  /// [fallbackFile] never hammer synchronous `existsSync()` inside `build()`.
+  final Map<String, File> _previewFiles = {};
+  final Map<String, File> _fallbackFiles = {};
+  bool _diskIndexReady = false;
+
+  /// Maps `id -> manifest previewSha256` for locally cached WebP thumbnails
+  /// (whose bytes differ from the source PNG hash advertised by the manifest).
+  final Map<String, String> _previewMeta = {};
+  Timer? _metaSaveTimer;
+
+  /// Priority queue of preview ids requested by visible cards / open tests.
+  final ListQueue<String> _previewQueue = ListQueue<String>();
+  final Set<String> _previewQueued = {};
+  final Set<String> _previewInFlight = {};
+  final Set<String> _previewFailed = {};
+  int _activePreviewWorkers = 0;
+  static const int _maxPreviewConcurrency = 8;
+
+  Timer? _notifyTimer;
+  bool _disposed = false;
+
+  AiBenchmarkApi _apiFor(String baseUrl, String? token) {
+    final key = '$baseUrl\u0000${token ?? ''}';
+    if (_sharedApi != null && _sharedApiKey == key) return _sharedApi!;
+    _sharedApi?.close();
+    final api = _apiFactory(baseUrl, token);
+    _sharedApi = api;
+    _sharedApiKey = key;
+    return api;
+  }
+
+  void _scheduleNotify() {
+    if (_disposed) return;
+    _notifyTimer ??= Timer(const Duration(milliseconds: 80), () {
+      _notifyTimer = null;
+      if (!_disposed) notifyListeners();
+    });
+  }
+
+  void _flushNotify() {
+    _notifyTimer?.cancel();
+    _notifyTimer = null;
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _notifyTimer?.cancel();
+    _metaSaveTimer?.cancel();
+    _sharedApi?.close();
+    _sharedApi = null;
+    super.dispose();
+  }
 
   AiBenchmarkManifest get manifest => _manifest;
 
@@ -106,7 +167,11 @@ class AiBenchmarkRepository extends ChangeNotifier {
   /// load.
   Future<void> load() async {
     if (_loaded) {
-      unawaited(refreshFromServer());
+      final last = _lastRefreshAt;
+      if (last == null ||
+          DateTime.now().difference(last) > const Duration(seconds: 15)) {
+        unawaited(refreshFromServer());
+      }
       return;
     }
     _loaded = true;
@@ -114,6 +179,7 @@ class AiBenchmarkRepository extends ChangeNotifier {
     notifyListeners();
 
     try {
+      await _initDiskIndex();
       final cached = await _readCache();
       if (cached != null) {
         _manifest = cached.manifest;
@@ -141,15 +207,18 @@ class AiBenchmarkRepository extends ChangeNotifier {
     _error = null;
     notifyListeners();
 
-    final api = _apiFactory(baseUrl, sync.authToken);
+    final api = _apiFor(baseUrl, sync.authToken);
     try {
+      await _initDiskIndex();
       final result = await api.fetchManifest(knownEtag: force ? null : _etag);
+      _lastRefreshAt = DateTime.now();
       if (!result.unchanged && result.manifest != null) {
         _manifest = result.manifest!;
         _etag = result.etag;
+        _previewFailed.clear();
         await _writeCache(result.manifest!, result.etag);
       }
-      unawaited(warmPreviews());
+      unawaited(_warmFallbacksAndPrune());
     } on ServerAccessDeniedException {
       // The gate shut between the check above and the request. Nothing to
       // report: the cached roster is already on screen.
@@ -157,8 +226,7 @@ class AiBenchmarkRepository extends ChangeNotifier {
       _error = '$e';
     } finally {
       _refreshing = false;
-      api.close();
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 
@@ -198,20 +266,16 @@ class AiBenchmarkRepository extends ChangeNotifier {
   /// Runs one call against the arena's shared vote board. Like every other
   /// call here it refuses outright, without touching the network, unless
   /// this device holds an approved account.
-  Future<Map<String, dynamic>> arenaBoard(
-    Future<Map<String, dynamic>> Function(AiBenchmarkApi api) call,
+  Future<T> arenaBoard<T>(
+    Future<T> Function(AiBenchmarkApi api) call,
   ) async {
     final sync = _sync;
     final baseUrl = sync?.serverUrl;
     if (sync == null || !sync.serverReady || baseUrl == null) {
       throw const ServerAccessDeniedException();
     }
-    final api = _apiFactory(baseUrl, sync.authToken);
-    try {
-      return await call(api);
-    } finally {
-      api.close();
-    }
+    final api = _apiFor(baseUrl, sync.authToken);
+    return call(api);
   }
 
   Map<String, dynamic>? wikiSearch;
@@ -313,21 +377,217 @@ class AiBenchmarkRepository extends ChangeNotifier {
     }
   }
 
+  /// Requests that [id]'s preview banner be downloaded (or refreshed if the
+  /// server re-rendered it) at high priority. Safe to call during `build()`:
+  /// deduplicated and runs asynchronously across a small concurrent pool.
+  void ensurePreview(String id) {
+    if (_disposed || !canRefresh) return;
+    final b = byId(id);
+    if (b != null && !b.hasPreview) return;
+    if (_previewInFlight.contains(id) ||
+        _previewQueued.contains(id) ||
+        _previewFailed.contains(id)) {
+      return;
+    }
+    final expected = _expectedPreviewHash(id);
+    final existing = _previewFiles[id];
+    if (existing != null && _isUpToDateSync(id, existing, expected)) return;
+    _previewQueued.add(id);
+    _previewQueue.addLast(id);
+    _pumpPreviewWorkers();
+  }
+
+  /// Enqueues up to [limit] uncached previews of [kind] so opening a test's
+  /// Banners view starts fetching immediately in parallel.
+  void prioritizeKind(String kind, {int limit = 24}) {
+    if (_disposed || !canRefresh) return;
+    var added = 0;
+    for (final b in benchmarksOfKind(kind)) {
+      if (!b.hasPreview) continue;
+      if (added >= limit) break;
+      final existing = _previewFiles[b.id];
+      final expected = _expectedPreviewHash(b.id);
+      if (existing != null && _isUpToDateSync(b.id, existing, expected)) {
+        continue;
+      }
+      if (_previewInFlight.contains(b.id) ||
+          _previewQueued.contains(b.id) ||
+          _previewFailed.contains(b.id)) {
+        continue;
+      }
+      _previewQueued.add(b.id);
+      _previewQueue.addLast(b.id);
+      added++;
+    }
+    if (added > 0) _pumpPreviewWorkers();
+  }
+
+  String _expectedPreviewHash(String id) =>
+      _manifest.previewHashes[id] ?? byId(id)?.previewSha256 ?? '';
+
+  bool _isUpToDateSync(String id, File file, String expected) {
+    if (expected.isEmpty) return true;
+    if (_previewMeta[id] == expected) return true;
+    final verified = _verifiedHashes[file.path];
+    return verified != null && verified.hash == expected;
+  }
+
+  void _pumpPreviewWorkers() {
+    while (_activePreviewWorkers < _maxPreviewConcurrency &&
+        _previewQueue.isNotEmpty &&
+        !_disposed) {
+      final id = _previewQueue.removeFirst();
+      _previewQueued.remove(id);
+      if (_previewInFlight.contains(id)) continue;
+      _previewInFlight.add(id);
+      _activePreviewWorkers++;
+      unawaited(
+        _fetchOnePreview(id).whenComplete(() {
+          _previewInFlight.remove(id);
+          _activePreviewWorkers--;
+          _pumpPreviewWorkers();
+          if (_activePreviewWorkers == 0 && _previewQueue.isEmpty) {
+            _flushNotify();
+          }
+        }),
+      );
+    }
+  }
+
+  Future<void> _fetchOnePreview(String id) async {
+    final sync = _sync;
+    final baseUrl = sync?.serverUrl;
+    if (sync == null || !sync.serverReady || baseUrl == null) return;
+    final root = await _cacheRoot();
+    final expected = _expectedPreviewHash(id);
+    final pngFile = File('${root.path}/previews/$id.png');
+    final webpFile = File('${root.path}/previews/$id.webp');
+
+    if (expected.isNotEmpty && _previewMeta[id] == expected) {
+      if (await webpFile.exists()) {
+        _previewFiles[id] = webpFile;
+        _scheduleNotify();
+        return;
+      }
+    }
+    if (await pngFile.exists() && await _matchesHash(pngFile, expected)) {
+      _previewFiles[id] = pngFile;
+      if (expected.isNotEmpty) _recordPreviewMeta(id, expected);
+      _scheduleNotify();
+      return;
+    }
+
+    final api = _apiFor(baseUrl, sync.authToken);
+    try {
+      final webpBytes = await api.fetchPreviewWebp(id);
+      if (webpBytes != null && webpBytes.isNotEmpty) {
+        await webpFile.parent.create(recursive: true);
+        await webpFile.writeAsBytes(webpBytes, flush: true);
+        _previewFiles[id] = webpFile;
+        if (expected.isNotEmpty) _recordPreviewMeta(id, expected);
+        _scheduleNotify();
+        return;
+      }
+      final pngBytes = await api.fetchPreview(id);
+      if (pngBytes == null) {
+        _previewFailed.add(id);
+        return;
+      }
+      await pngFile.parent.create(recursive: true);
+      await pngFile.writeAsBytes(pngBytes, flush: true);
+      _previewFiles[id] = pngFile;
+      if (expected.isNotEmpty) {
+        _recordPreviewMeta(id, expected);
+      }
+      _scheduleNotify();
+    } catch (_) {
+      _previewFailed.add(id);
+    }
+  }
+
+  Future<void>? _fallbacksFuture;
+
+  Future<void> _warmFallbacksAndPrune() =>
+      _fallbacksFuture ??= _warmFallbacksAndPruneImpl().whenComplete(
+        () => _fallbacksFuture = null,
+      );
+
+  Future<void> _warmFallbacksAndPruneImpl() async {
+    final sync = _sync;
+    final baseUrl = sync?.serverUrl;
+    if (sync == null || !sync.serverReady || baseUrl == null) return;
+    try {
+      final root = await _cacheRoot();
+      final api = _apiFor(baseUrl, sync.authToken);
+      var changed = false;
+
+      // Remove cached previews the server dropped (e.g. broken render cleared)
+      // and invalidate any cached preview whose manifest hash changed.
+      for (final b in _manifest.benchmarks) {
+        if (!b.hasPreview) {
+          final had = _previewFiles.remove(b.id);
+          if (had != null) {
+            changed = true;
+            if (await had.exists()) {
+              await had.delete().catchError((_) => had);
+            }
+          }
+          final png = File('${root.path}/previews/${b.id}.png');
+          if (await png.exists()) await png.delete().catchError((_) => png);
+          final webp = File('${root.path}/previews/${b.id}.webp');
+          if (await webp.exists()) await webp.delete().catchError((_) => webp);
+          _previewMeta.remove(b.id);
+        } else {
+          final expected = _expectedPreviewHash(b.id);
+          if (expected.isNotEmpty &&
+              _previewMeta[b.id] != null &&
+              _previewMeta[b.id] != expected) {
+            // Re-rendered on server: drop stale entry so visible cards refetch.
+            _previewMeta.remove(b.id);
+            _previewFiles.remove(b.id);
+            changed = true;
+          }
+        }
+      }
+
+      // Generic fallback artwork is only a handful of files; warm them now.
+      for (final fallback in _manifest.fallbackPreviews.values.toSet()) {
+        final file = File('${root.path}/fallbacks/$fallback');
+        if (await file.exists() &&
+            await _matchesHash(
+              file,
+              _manifest.fallbackHashes[fallback] ?? '',
+            )) {
+          _fallbackFiles[fallback] = file;
+          continue;
+        }
+        try {
+          final bytes = await api.fetchFallback(fallback);
+          if (bytes == null) continue;
+          await file.parent.create(recursive: true);
+          await file.writeAsBytes(bytes, flush: true);
+          _fallbackFiles[fallback] = file;
+          changed = true;
+        } catch (_) {
+          // Best effort only.
+        }
+      }
+      if (changed) _scheduleNotify();
+    } catch (_) {
+      // Cosmetic; stay silent.
+    }
+  }
+
   /// The in-flight preview warm, if any. Concurrent callers share it instead
   /// of starting a second pass — and, just as importantly, awaiting
   /// [warmPreviews] always waits for the work to finish rather than silently
-  /// skipping it because a background pass (kicked off by
-  /// [refreshFromServer]) is still running.
+  /// skipping it because a background pass is still running.
   Future<void>? _warmingFuture;
 
-  /// Downloads the PNG previews for the whole roster in the background, so the
-  /// model cards show artwork instead of placeholder icons. Small files, cached
-  /// once — the scene HTML itself still only downloads when opened.
-  ///
-  /// Cached files are verified against the manifest's hashes: a preview the
-  /// server re-rendered is re-downloaded rather than sitting stale behind the
-  /// old bytes forever. Hashing a dozen megabytes of PNGs takes a fraction of
-  /// a second and only runs on roster refreshes.
+  /// Downloads previews for the whole roster concurrently (up to 8 in flight).
+  /// Normal UI navigation uses [ensurePreview] / [prioritizeKind] instead so
+  /// only visible banners are fetched; this remains available for explicit
+  /// full-roster prefetching and tests.
   Future<void> warmPreviews() {
     if (_manifest.isEmpty) return Future.value();
     _warmingFuture ??= _warmPreviewsImpl().whenComplete(
@@ -340,53 +600,28 @@ class AiBenchmarkRepository extends ChangeNotifier {
     final sync = _sync;
     final baseUrl = sync?.serverUrl;
     if (sync == null || !sync.serverReady || baseUrl == null) return;
-    final api = _apiFactory(baseUrl, sync.authToken);
     try {
-      final root = await _cacheRoot();
-      for (final b in _manifest.benchmarks) {
-        final file = File('${root.path}/previews/${b.id}.png');
-        if (!b.hasPreview) {
-          // The server dropped a banner that showed an error or loading
-          // screen; the cached copy must go too, or the tile keeps it.
-          if (await file.exists()) await file.delete().catchError((_) => file);
-          continue;
-        }
-        final expected = _manifest.previewHashes[b.id] ?? b.previewSha256;
-        if (await file.exists() && await _matchesHash(file, expected)) {
-          continue;
-        }
-        try {
-          final bytes = await api.fetchPreview(b.id);
-          if (bytes == null) continue;
-          await file.parent.create(recursive: true);
-          await file.writeAsBytes(bytes, flush: true);
-        } catch (_) {
-          // One missing preview must not stop the rest.
+      await _initDiskIndex();
+      await _warmFallbacksAndPrune();
+      final ids = [
+        for (final b in _manifest.benchmarks)
+          if (b.hasPreview) b.id,
+      ];
+      var cursor = 0;
+      Future<void> worker() async {
+        while (cursor < ids.length && !_disposed) {
+          final id = ids[cursor++];
+          await _fetchOnePreview(id);
         }
       }
-      for (final fallback in _manifest.fallbackPreviews.values) {
-        final file = File('${root.path}/fallbacks/$fallback');
-        if (await file.exists() &&
-            await _matchesHash(
-              file,
-              _manifest.fallbackHashes[fallback] ?? '',
-            )) {
-          continue;
-        }
-        try {
-          final bytes = await api.fetchFallback(fallback);
-          if (bytes == null) continue;
-          await file.parent.create(recursive: true);
-          await file.writeAsBytes(bytes, flush: true);
-        } catch (_) {
-          // Same: best effort only.
-        }
-      }
+
+      await Future.wait([
+        for (var i = 0; i < _maxPreviewConcurrency; i++) worker(),
+      ]);
     } catch (_) {
       // Preview warming is cosmetic; failures stay silent.
     } finally {
-      api.close();
-      notifyListeners();
+      _flushNotify();
     }
   }
 
@@ -466,40 +701,119 @@ class AiBenchmarkRepository extends ChangeNotifier {
     if (sync == null || !sync.serverReady || baseUrl == null) {
       throw StateError(currentL.aiBenchmarkSignInToDownload);
     }
-    final api = _apiFactory(baseUrl, sync.authToken);
-    try {
-      final bytes = await api.fetchScene(id);
-      if (bytes.length != benchmark.sizeBytes ||
-          sha256.convert(bytes).toString() != benchmark.sha256) {
-        // Usually the roster is older than the scene (repaired or re-uploaded
-        // since), so fetch a fresh one for the retry.
-        await refreshFromServer(force: true);
-        throw AiBenchmarkApiException(200, currentL.aiBenchmarkIntegrityFailed);
-      }
-      await file.parent.create(recursive: true);
-      await file.writeAsBytes(bytes, flush: true);
-      return file;
-    } finally {
-      api.close();
+    final api = _apiFor(baseUrl, sync.authToken);
+    final bytes = await api.fetchScene(id);
+    if (bytes.length != benchmark.sizeBytes ||
+        sha256.convert(bytes).toString() != benchmark.sha256) {
+      // Usually the roster is older than the scene (repaired or re-uploaded
+      // since), so fetch a fresh one for the retry.
+      await refreshFromServer(force: true);
+      throw AiBenchmarkApiException(200, currentL.aiBenchmarkIntegrityFailed);
     }
+    await file.parent.create(recursive: true);
+    await file.writeAsBytes(bytes, flush: true);
+    return file;
   }
 
-  /// A scene's cached preview, or null when it hasn't downloaded yet (see
-  /// [warmPreviews]). Synchronous so cards can read it during build.
+  /// A scene's cached preview, or null when it hasn't downloaded yet.
+  /// Synchronous and backed by an in-memory index so cards never block
+  /// `build()` on disk `existsSync()` checks.
   File? previewFile(String id) {
+    final cached = _previewFiles[id];
+    if (cached != null) return cached;
+    if (_diskIndexReady) return null;
     final root = _rootPath;
     if (root == null) return null;
-    final file = File('$root/previews/$id.png');
-    return file.existsSync() ? file : null;
+    final webp = File('$root/previews/$id.webp');
+    if (webp.existsSync()) {
+      _previewFiles[id] = webp;
+      return webp;
+    }
+    final png = File('$root/previews/$id.png');
+    if (png.existsSync()) {
+      _previewFiles[id] = png;
+      return png;
+    }
+    return null;
   }
 
   /// Generic tile artwork for a test kind, or null when not cached yet.
   File? fallbackFile(String kind) {
-    final root = _rootPath;
     final name = _manifest.fallbackPreviews[kind];
-    if (root == null || name == null) return null;
+    if (name == null) return null;
+    final cached = _fallbackFiles[name];
+    if (cached != null) return cached;
+    if (_diskIndexReady) return null;
+    final root = _rootPath;
+    if (root == null) return null;
     final file = File('$root/fallbacks/$name');
-    return file.existsSync() ? file : null;
+    if (file.existsSync()) {
+      _fallbackFiles[name] = file;
+      return file;
+    }
+    return null;
+  }
+
+  Future<void>? _diskIndexFuture;
+
+  Future<void> _initDiskIndex() => _diskIndexFuture ??= () async {
+    try {
+      final root = await _cacheRoot();
+      final previewsDir = Directory('${root.path}/previews');
+      if (await previewsDir.exists()) {
+        final metaFile = File('${previewsDir.path}/meta.json');
+        if (await metaFile.exists()) {
+          try {
+            final decoded = jsonDecode(await metaFile.readAsString());
+            if (decoded is Map) {
+              for (final entry in decoded.entries) {
+                if (entry.key is String && entry.value is String) {
+                  _previewMeta[entry.key as String] = entry.value as String;
+                }
+              }
+            }
+          } catch (_) {}
+        }
+        await for (final entity in previewsDir.list()) {
+          if (entity is! File) continue;
+          final name = entity.uri.pathSegments.last;
+          if (name.endsWith('.webp')) {
+            final id = name.substring(0, name.length - 5);
+            _previewFiles[id] = entity;
+          } else if (name.endsWith('.png')) {
+            final id = name.substring(0, name.length - 4);
+            _previewFiles.putIfAbsent(id, () => entity);
+          }
+        }
+      }
+      final fallbacksDir = Directory('${root.path}/fallbacks');
+      if (await fallbacksDir.exists()) {
+        await for (final entity in fallbacksDir.list()) {
+          if (entity is! File) continue;
+          final name = entity.uri.pathSegments.last;
+          _fallbackFiles[name] = entity;
+        }
+      }
+    } catch (_) {
+      // Fall back cleanly if cache dir is unreadable.
+    } finally {
+      _diskIndexReady = true;
+    }
+  }();
+
+  void _recordPreviewMeta(String id, String hash) {
+    if (_previewMeta[id] == hash) return;
+    _previewMeta[id] = hash;
+    _metaSaveTimer?.cancel();
+    _metaSaveTimer = Timer(const Duration(milliseconds: 400), () async {
+      if (_disposed) return;
+      try {
+        final root = await _cacheRoot();
+        final file = File('${root.path}/previews/meta.json');
+        await file.parent.create(recursive: true);
+        await file.writeAsString(jsonEncode(_previewMeta));
+      } catch (_) {}
+    });
   }
 
   /// Each test's best-voted scene ids, best first, as the Tests board last

@@ -73,8 +73,8 @@ String _fontName(L t, String id) => switch (id) {
     };
 
 const _textColors = [
-  0xFFFFFFFF, 0xFF141014, 0xFFD4FF3F, 0xFFFFD02E, 0xFFFF4A26, //
-  0xFFFF4D9D, 0xFFFF9EE2, 0xFF6B3DFF, 0xFF2B55FF, 0xFF62FF92,
+  0xFFF5F2EB, 0xFF101010, 0xFF1ED760, 0xFFF4FF3E, 0xFFFF3124, //
+  0xFFFF47B5, 0xFF9D5CFF, 0xFF173BFF, 0xFFFF8F42, 0xFFFFFFFF,
 ];
 
 String _seconds(double v) => '${v.toStringAsFixed(1)} s';

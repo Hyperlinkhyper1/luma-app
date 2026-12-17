@@ -137,10 +137,32 @@ Map<String, dynamic>? toolReplayData(List<int> page) {
   return utf8.decoder.fuse(json.decoder).convert(Uint8List.sublistView(bytes, parts.from, parts.to)) as Map<String, dynamic>;
 }
 
-/// Whether the run in a stored replay [page] ended without all five files or
-/// without calling finish. The checks that say so are at the end of its data,
-/// behind the pictures.
+/// The checks stored at the end of a replay [page], or null when absent.
+List<Map<String, dynamic>>? toolReplayChecks(List<int> page) {
+  final bytes = page is Uint8List ? page : Uint8List.fromList(page);
+  final parts = _replayParts(bytes);
+  if (parts == null) return null;
+  final tail = utf8.decode(
+      Uint8List.sublistView(bytes, math.max(parts.from, parts.to - 40000), parts.to),
+      allowMalformed: true);
+  final at = tail.lastIndexOf('"checks":[');
+  if (at < 0) return null;
+  final end = tail.indexOf('],"summary":', at);
+  if (end < 0) return null;
+  try {
+    return (jsonDecode(tail.substring(at + 9, end + 1)) as List).cast<Map<String, dynamic>>();
+  } on FormatException {
+    return null;
+  } on TypeError {
+    return null;
+  }
+}
+
+/// Whether the run in a stored replay [page] did not pass every check, or
+/// ended without all deliverables or without calling finish.
 bool toolReplayUnfinished(List<int> page) {
+  final checks = toolReplayChecks(page);
+  if (checks != null) return checks.any((c) => c['pass'] != true);
   final bytes = page is Uint8List ? page : Uint8List.fromList(page);
   final parts = _replayParts(bytes);
   if (parts == null) return false;

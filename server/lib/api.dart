@@ -193,6 +193,7 @@ class ServerConfig {
     this.benchmarkProxy,
     this.adminTotpRequired = false,
     this.adminTotpSecret,
+    this.secretsKey,
     this.clientIpHeader,
     this.turnstileSiteKey,
     this.turnstileSecret,
@@ -240,6 +241,15 @@ class ServerConfig {
   /// LUMA_ADMIN_TOTP_SECRET: a base32 TOTP key to use instead of enrolling
   /// from the login page.
   final String? adminTotpSecret;
+
+  /// LUMA_SECRETS_KEY: optional dedicated master key (kept in .env, outside
+  /// /data) for encrypting persisted operational secrets such as
+  /// admin_totp.json and team_board/discord.json. Falls back to [adminKey]
+  /// when unset.
+  final String? secretsKey;
+
+  String? get effectiveSecretsKey =>
+      (secretsKey != null && secretsKey!.isNotEmpty) ? secretsKey : adminKey;
 
   /// LUMA_CLIENT_IP_HEADER: a header the reverse proxy always overwrites
   /// with the real client address (the shipped Caddyfile sets
@@ -556,6 +566,9 @@ class ServerConfig {
       adminKey: _strongAdminKey(env['LUMA_ADMIN_KEY']),
       adminTotpRequired: true,
       adminTotpSecret: env['LUMA_ADMIN_TOTP_SECRET'],
+      secretsKey: (env['LUMA_SECRETS_KEY'] ?? '').trim().isEmpty
+          ? null
+          : env['LUMA_SECRETS_KEY']!.trim(),
       clientIpHeader: (env['LUMA_CLIENT_IP_HEADER'] ?? '').trim().isEmpty
           ? null
           : env['LUMA_CLIENT_IP_HEADER']!.trim().toLowerCase(),
@@ -804,7 +817,9 @@ class Api {
   final ArenaBotGuard _arenaBotGuard;
 
   /// The website's benchmark roster, see `_publicCatalog`.
-  ({int atMs, List<PublicBenchmark> entries})? _publicCatalogCache;
+  ({int atMs, int revision, List<PublicBenchmark> entries})? _publicCatalogCache;
+  ({int atMs, int revision, String hiddenKey, String body, String etag})?
+      _publicListCache;
 
   /// Arena reports per account: plenty for flagging a few broken scenes in
   /// a row, not enough to bury the dashboard's Inbox.
@@ -1071,6 +1086,7 @@ class Api {
           _requireAuth(_getAiBenchmarkPreview))
       ..get('/api/v1/ai-benchmarks/fallback/<file>',
           _requireAuth(_getAiBenchmarkFallback))
+      ..get('/api/v1/ai-benchmarks/votes', _requireAuth(_benchmarkVotesAll))
       ..get('/api/v1/ai-benchmarks/votes/<kind>',
           _requireAuth(_benchmarkVotesGet))
       ..post('/api/v1/ai-benchmarks/votes/<kind>',
@@ -1158,6 +1174,7 @@ class Api {
       ..get('/api/v1/public/benchmarks', _publicBenchmarkList)
       ..get('/api/v1/public/benchmarks/preview/<id>', _publicBenchmarkPreview)
       ..get('/api/v1/public/benchmarks/scene/<id>', _publicBenchmarkScene)
+      ..get('/api/v1/public/benchmarks/votes', _publicBenchmarkVotesAll)
       ..get('/api/v1/public/benchmarks/votes/<kind>', _publicBenchmarkVotesGet)
       ..post(
           '/api/v1/public/benchmarks/votes/<kind>', _publicBenchmarkVoteCast)
@@ -1527,12 +1544,31 @@ class Api {
       };
 
   Handler _cors(Handler inner) => (request) async {
+        final path = request.url.path;
+        final isAdmin = path == 'admin' || path.startsWith('admin/');
+        final isPublicVotes = path == 'api/v1/public/benchmarks/votes' ||
+            path.startsWith('api/v1/public/benchmarks/votes/');
+        String? allowOrigin;
+        if (!isAdmin) {
+          if (isPublicVotes) {
+            final origin = request.headers['origin']?.trim() ?? '';
+            if (origin.isNotEmpty && _isAllowedPublicVoteOrigin(origin)) {
+              allowOrigin = origin;
+            }
+          } else {
+            allowOrigin = config.corsOrigin;
+          }
+        }
         final headers = {
-          'Access-Control-Allow-Origin': config.corsOrigin,
-          'Access-Control-Allow-Methods': 'GET, PUT, POST, DELETE, OPTIONS',
-          'Access-Control-Allow-Headers':
-              'Authorization, Content-Type, X-Base-Version, X-Payload-Saved-At, X-Luma-Track-AI-Usage',
-          'Access-Control-Expose-Headers': 'X-Version, X-Payload-Saved-At',
+          if (allowOrigin != null) 'Access-Control-Allow-Origin': allowOrigin,
+          if (isPublicVotes) 'Vary': 'Origin',
+          if (!isAdmin && allowOrigin != null)
+            'Access-Control-Allow-Methods': 'GET, PUT, POST, DELETE, OPTIONS',
+          if (!isAdmin && allowOrigin != null)
+            'Access-Control-Allow-Headers':
+                'Authorization, Content-Type, X-Base-Version, X-Payload-Saved-At, X-Luma-Track-AI-Usage',
+          if (!isAdmin && allowOrigin != null)
+            'Access-Control-Expose-Headers': 'X-Version, X-Payload-Saved-At',
           'X-Content-Type-Options': 'nosniff',
           // Nothing this server serves should ever render inside a frame on
           // someone else's site (clickjacking the admin dashboard, mainly).
@@ -2006,8 +2042,11 @@ class Api {
       config.dataDir,
       fileName: 'admin_trusted_devices.json');
 
-  late final AdminTotp _adminTotp =
-      AdminTotp(config.dataDir, envSecret: config.adminTotpSecret);
+  late final AdminTotp _adminTotp = AdminTotp(
+    config.dataDir,
+    envSecret: config.adminTotpSecret,
+    storageKey: config.effectiveSecretsKey,
+  );
 
   /// Server-wide ceiling on failed admin sign-ins (wrong key or wrong code),
   /// on top of the per-IP [_adminFailLimiter]: an attacker spreading guesses
@@ -2920,6 +2959,14 @@ class Api {
     });
   }
 
+  /// Opaque public identifier for a session, derived via HMAC with the server
+  /// secret so [StoredSession.tokenHash] is never exposed over HTTP.
+  String _publicSessionId(String tokenHash) =>
+      c.Hmac(c.sha256, store.serverSecret)
+          .convert(utf8.encode('public-session-id:$tokenHash'))
+          .toString()
+          .substring(0, 32);
+
   /// Lists this account's active (non-expired) sessions, newest first, with
   /// the caller's own session flagged via `isCurrent` so the UI can show
   /// "This device" and disable revoking it (use Sign out for that instead).
@@ -2935,7 +2982,7 @@ class Api {
     return jsonResponse(200, {
       'sessions': sessions
           .map((s) => {
-                'id': s.tokenHash,
+                'id': _publicSessionId(s.tokenHash),
                 'deviceLabel': s.deviceLabel,
                 'createdAtMs': s.createdAtMs,
                 'expiresAtMs': s.expiresAtMs,
@@ -2945,24 +2992,33 @@ class Api {
     });
   }
 
-  /// Revokes one of the caller's own sessions by id (its tokenHash). Revoking
-  /// the current session is rejected — use /auth/logout for that, which also
-  /// clears the client's local token.
+  /// Revokes one of the caller's own sessions by its opaque public id.
+  /// Revoking the current session is rejected — use /auth/logout for that,
+  /// which also clears the client's local token.
   Future<Response> _revokeSession(Request request, StoredUser user) async {
     final id = request.params['id']!;
     final auth = request.headers['authorization']!;
     final currentTokenHash =
         c.sha256.convert(utf8.encode(auth.substring(7).trim())).toString();
-    if (id == currentTokenHash) {
+    if (constantTimeEquals(
+        utf8.encode(id), utf8.encode(_publicSessionId(currentTokenHash)))) {
       return errorResponse(400, 'cannot_revoke_current',
           'Cannot revoke the session you are currently using — sign out instead.');
     }
     return store.lock.synchronized(() async {
-      final session = store.sessionsByTokenHash[id];
-      if (session == null || session.userId != user.id) {
+      StoredSession? target;
+      for (final s in store.sessionsByTokenHash.values) {
+        if (s.userId == user.id &&
+            constantTimeEquals(
+                utf8.encode(id), utf8.encode(_publicSessionId(s.tokenHash)))) {
+          target = s;
+          break;
+        }
+      }
+      if (target == null) {
         return errorResponse(404, 'not_found', 'Session not found.');
       }
-      store.sessionsByTokenHash.remove(id);
+      store.sessionsByTokenHash.remove(target.tokenHash);
       await store.saveSessions();
       return jsonResponse(200, {'ok': true});
     });
@@ -4088,7 +4144,8 @@ class Api {
   Future<Response> _adminAiPriceAccept(Request request) async {
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await _readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     final mode = form['mode'] ?? '';
     if (!kAiGuardedSelectors.contains(mode)) {
@@ -4113,7 +4170,8 @@ class Api {
   Future<Response> _adminAiPriceGuard(Request request) async {
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await _readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     final mode = form['mode'] ?? '';
     if (!kAiGuardedSelectors.contains(mode)) {
@@ -4217,7 +4275,10 @@ class Api {
 
   /// The Team Clipboard's Discord bot (see `api_team_discord.dart`). It
   /// only connects once `main` calls `start`.
-  late final TeamDiscordBot teamDiscord = TeamDiscordBot(config.dataDir)
+  late final TeamDiscordBot teamDiscord = TeamDiscordBot(
+    config.dataDir,
+    storageKey: config.effectiveSecretsKey,
+  )
     ..board = teamBoard
     ..judge = config.openRouterKeyConfigured
         ? (body) => _deciderCall(DeciderProvider.openrouter,
@@ -4618,7 +4679,8 @@ class Api {
   Future<Response> _adminAiRoutesSave(Request request) async {
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await _readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     final preferred = <String, AiModeRoute?>{};
     for (final mode in kAiModeNames.keys) {
@@ -5014,7 +5076,8 @@ class Api {
   Future<Response> _adminAiDetectorSave(Request request) async {
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await _readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     AiModeRoute? route;
     final model = (form['detector.model'] ?? '').trim();
@@ -5180,7 +5243,8 @@ class Api {
   Future<Response> _adminAiBookReviewSave(Request request) async {
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await _readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     AiModeRoute? route;
     final model = (form['bookreview.model'] ?? '').trim();
@@ -5493,7 +5557,8 @@ class Api {
   Future<Response> _adminAiImageSave(Request request) async {
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await _readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     final selector = form['selector'] == kAiImageProSelector
         ? kAiImageProSelector
@@ -6215,13 +6280,13 @@ class Api {
   /// every install bigger. They live here now; the app downloads each scene
   /// on demand and caches it on disk.
   Future<Response> _listAiBenchmarks(Request request, StoredUser user) async {
-    final manifest = await aiBenchmarks.manifest();
+    final manifest = await aiBenchmarks.manifestEncoded();
     if (request.headers['if-none-match'] == manifest.etag) {
       return Response.notModified(headers: {'ETag': manifest.etag});
     }
     return Response(
       200,
-      body: jsonEncode(manifest.json),
+      body: manifest.encoded,
       headers: {
         'Content-Type': 'application/json',
         'ETag': manifest.etag,
@@ -6249,6 +6314,9 @@ class Api {
       'Content-Type': 'text/html; charset=utf-8',
       'ETag': scene.etag,
       'Cache-Control': 'private, max-age=3600',
+      'Content-Security-Policy': 'sandbox allow-scripts allow-pointer-lock; '
+          "default-src * data: blob: 'unsafe-inline' 'unsafe-eval'; "
+          "frame-ancestors 'none'",
     });
   }
 
@@ -6256,16 +6324,29 @@ class Api {
   /// preview 404 here and the client falls back to the kind's generic artwork.
   Future<Response> _getAiBenchmarkPreview(
       Request request, StoredUser user) async {
-    final id = request.params['id']!;
+    final raw = request.params['id']!;
+    final wantWebp =
+        raw.endsWith('.webp') || request.url.queryParameters['format'] == 'webp';
+    final id = raw.endsWith('.webp')
+        ? raw.substring(0, raw.length - 5)
+        : raw.endsWith('.png')
+            ? raw.substring(0, raw.length - 4)
+            : raw;
     if (!AiBenchmarkStore.idPattern.hasMatch(id)) {
       return errorResponse(400, 'bad_benchmark_id', 'Invalid benchmark id.');
     }
-    final preview = await aiBenchmarks.readPreview(id);
+    final preview = await aiBenchmarks.readPreviewImage(id, webp: wantWebp);
     if (preview == null) {
       return errorResponse(404, 'not_found', 'No preview for this benchmark.');
     }
+    if (request.headers['if-none-match'] == preview.etag) {
+      return Response.notModified(headers: {
+        'ETag': preview.etag,
+        'Cache-Control': 'private, max-age=86400',
+      });
+    }
     return Response(200, body: preview.bytes, headers: {
-      'Content-Type': 'image/png',
+      'Content-Type': preview.contentType,
       'ETag': preview.etag,
       'Cache-Control': 'private, max-age=86400',
     });
@@ -6276,13 +6357,25 @@ class Api {
   /// are served.
   Future<Response> _getAiBenchmarkFallback(
       Request request, StoredUser user) async {
-    final file = request.params['file']!;
-    final fallback = await aiBenchmarks.readFallback(file);
+    final raw = request.params['file']!;
+    final wantWebp =
+        raw.endsWith('.webp') || request.url.queryParameters['format'] == 'webp';
+    final file = raw.endsWith('.webp')
+        ? '${raw.substring(0, raw.length - 5)}.png'
+        : raw;
+    final fallback =
+        await aiBenchmarks.readFallbackImage(file, webp: wantWebp);
     if (fallback == null) {
       return errorResponse(404, 'not_found', 'No such artwork file.');
     }
+    if (request.headers['if-none-match'] == fallback.etag) {
+      return Response.notModified(headers: {
+        'ETag': fallback.etag,
+        'Cache-Control': 'private, max-age=86400',
+      });
+    }
     return Response(200, body: fallback.bytes, headers: {
-      'Content-Type': 'image/png',
+      'Content-Type': fallback.contentType,
       'ETag': fallback.etag,
       'Cache-Control': 'private, max-age=86400',
     });
@@ -6637,7 +6730,7 @@ class Api {
     }
     List<String> ids;
     try {
-      final text = await request.readAsString();
+      final text = await _readCappedString(request, 256 * 1024) ?? '';
       final body = text.trim().isEmpty ? null : jsonDecode(text);
       final posted = body is Map ? body['ids'] : null;
       ids = posted is List
@@ -8545,7 +8638,7 @@ class Api {
   /// until the operator presses Approve in the dashboard. It doubles as the
   /// escape hatch under [ApprovalMode.email] when the mail never arrived.
   Future<Response> _adminVerifyUser(Request request) async {
-    final raw = await request.readAsString();
+    final raw = await _readCappedString(request, 64 * 1024) ?? '';
     String? email;
     try {
       email = Uri.splitQueryString(raw)['email'];
@@ -8576,7 +8669,7 @@ class Api {
   /// the app shuts its own server-access gate when it sees
   /// `account_not_approved`.
   Future<Response> _adminRevokeUser(Request request) async {
-    final raw = await request.readAsString();
+    final raw = await _readCappedString(request, 64 * 1024) ?? '';
     String? email;
     try {
       email = Uri.splitQueryString(raw)['email'];
@@ -8666,7 +8759,8 @@ class Api {
   Future<Response> _adminRevokeAccess(Request request) async {
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await _readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     final email = form['email']?.trim().toLowerCase();
     final reason = (form['reason'] ?? '').trim();
@@ -8763,7 +8857,8 @@ class Api {
   Future<Response> _adminBanIp(Request request) async {
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await _readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     final email = form['email']?.trim().toLowerCase();
     final ip = form['ip']?.trim();
@@ -8827,7 +8922,8 @@ class Api {
   Future<Response> _adminUnbanIp(Request request) async {
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await _readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     final email = form['email']?.trim().toLowerCase();
     final ip = form['ip']?.trim();
@@ -8895,7 +8991,8 @@ class Api {
   Future<Response> _adminDecideDeletionRequest(Request request) async {
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await _readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     final id = form['id']?.trim();
     final decision = form['decision'];
@@ -8955,7 +9052,7 @@ class Api {
   /// `emails` (`audience=selected`; comma, space or newline separated, plus
   /// any number of repeated `email` fields from the dashboard's checkboxes).
   Future<Response> _adminSendMessage(Request request) async {
-    final raw = await request.readAsString();
+    final raw = await _readCappedString(request, 128 * 1024) ?? '';
     final fields = <String, List<String>>{};
     try {
       Uri(query: raw).queryParametersAll.forEach((k, v) => fields[k] = v);
@@ -9051,7 +9148,8 @@ class Api {
   Future<Response> _adminDeleteMessage(Request request) async {
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await _readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     final id = form['id']?.trim();
     if (id == null || id.isEmpty) {
@@ -9069,7 +9167,7 @@ class Api {
   /// Reads the single `email` field the Users tab's little forms POST,
   /// normalised the same way sign-in normalises it. Null when absent.
   Future<String?> _adminFormEmail(Request request) async {
-    final raw = await request.readAsString();
+    final raw = await _readCappedString(request, 64 * 1024) ?? '';
     String? email;
     try {
       email = Uri.splitQueryString(raw)['email'];
@@ -9094,7 +9192,7 @@ class Api {
   /// the "Products" tab on the dashboard. Storage quota is updated to match
   /// the plan immediately (see kPlanQuotaBytes).
   Future<Response> _adminSetPlan(Request request) async {
-    final raw = await request.readAsString();
+    final raw = await _readCappedString(request, 64 * 1024) ?? '';
     Map<String, String> form = const {};
     try {
       form = Uri.splitQueryString(raw);
@@ -9129,7 +9227,7 @@ class Api {
   /// credits" card on the Products tab. There is no payment provider yet, so
   /// the operator records a sale here once it has been paid.
   Future<Response> _adminGrantCredits(Request request) async {
-    final raw = await request.readAsString();
+    final raw = await _readCappedString(request, 64 * 1024) ?? '';
     Map<String, String> form = const {};
     try {
       form = Uri.splitQueryString(raw);
@@ -9164,7 +9262,8 @@ class Api {
   Future<Response> _adminResetAiLimits(Request request) async {
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await _readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     final email = form['email']?.trim().toLowerCase();
     final userId = email == null ? null : store.userIdByEmail[email];
@@ -9190,7 +9289,8 @@ class Api {
     }
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await _readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     final market = form['market'];
     if (market != null &&
@@ -9240,7 +9340,8 @@ class Api {
     }
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await _readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     final market = form['market'];
 
@@ -10099,6 +10200,9 @@ border-radius:999px;padding:2px 8px}
       'Content-Type': type,
       'Content-Length': '${file.lengthSync()}',
       'Cache-Control': cache,
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      if (ext == 'svg') 'Content-Disposition': 'attachment',
     });
   }
 
@@ -10229,16 +10333,34 @@ border-radius:999px;padding:2px 8px}
         !RegExp(r'^[A-Za-z0-9._/-]+$').hasMatch(rel)) {
       return errorResponse(404, 'not_found', 'Not found.');
     }
+    bool inside(File candidate, String rootPath) {
+      if (!candidate.existsSync()) return false;
+      final dir = Directory(rootPath);
+      if (!dir.existsSync()) return false;
+      try {
+        final realRoot =
+            '${dir.resolveSymbolicLinksSync().replaceAll('\\', '/').replaceAll(RegExp(r'/+$'), '')}/';
+        final realFile =
+            candidate.resolveSymbolicLinksSync().replaceAll('\\', '/');
+        return realFile.startsWith(realRoot);
+      } catch (_) {
+        return false;
+      }
+    }
+
     final root = '${config.wikiDir}/source/public';
     final file = File('$root/$rel');
-    if (!file.absolute.path
-        .replaceAll('\\', '/')
-        .startsWith(Directory(root).absolute.path.replaceAll('\\', '/'))) {
+    final fallbackRoot = '${config.wikiDir}/site';
+    final fallback = File('$fallbackRoot/$rel');
+    final target = inside(file, root)
+        ? file
+        : inside(fallback, fallbackRoot)
+            ? fallback
+            : null;
+    if (target == null) {
       return errorResponse(404, 'not_found', 'Not found.');
     }
-    // Fall back to the built site (already-published assets like wiki-bg.jpg).
-    final fallback = File('${config.wikiDir}/site/$rel');
-    return _serveFile(file.existsSync() ? file : fallback, rel.split('/').last);
+    return _serveFile(target, rel.split('/').last);
   }
 
   static const _wikiUploadMax = 8 * 1024 * 1024;
@@ -10435,7 +10557,11 @@ border-radius:999px;padding:2px 8px}
     }
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      final raw = await _readCappedString(request, 1024 * 1024);
+      if (raw == null) {
+        return errorResponse(413, 'too_large', 'Roster too large.');
+      }
+      form = Uri.splitQueryString(raw);
     } catch (_) {}
     final data = form['data'];
     if (data == null) {
@@ -10595,7 +10721,8 @@ border-radius:999px;padding:2px 8px}
     }
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await _readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     final title = (form['title'] ?? '').trim();
     final description = (form['description'] ?? '').trim();
@@ -10683,7 +10810,11 @@ border-radius:999px;padding:2px 8px}
     }
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      final raw = await _readCappedString(request, 4 * 1024 * 1024);
+      if (raw == null) {
+        return errorResponse(413, 'too_large', 'Page content too large.');
+      }
+      form = Uri.splitQueryString(raw);
     } catch (_) {}
     final content = form['content'];
     if (content == null) {
@@ -17508,12 +17639,66 @@ window.lumaAskReason = function (form, message) {
   // One row per repair model: { upstream, model, reasoningEffort, workers }.
   let repairRoutes = [];
   const EFFORTS = [['', 'Default (low)'], ['none', 'Off'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']];
-  function repairModels(i) {
+  function repairAgentHarness(model) {
+    const id = String(model || '').trim().split(':')[0];
+    return ((repairSettings && repairSettings.agentHarnesses) || []).find((h) => h.id === id) || null;
+  }
+  function repairEfforts(i, preferred) {
+    const key = $('bnRepairKey' + i).value;
+    const effortEl = $('bnRepairEffort' + i);
+    const keep = preferred !== undefined ? preferred : effortEl.value;
+    let opts;
+    if (key === 'agent') {
+      const val = String($('bnRepairModel' + i).value || '').trim();
+      const colon = val.indexOf(':');
+      const modelPart = colon >= 0 ? val.slice(colon + 1) : '';
+      const h = repairAgentHarness(val);
+      if (h) {
+        const list = (h.freebuff && h.freebuff.models && h.freebuff.models[modelPart] && h.freebuff.models[modelPart].efforts)
+          || h.efforts || [];
+        opts = list.length
+          ? [['', 'Harness default']].concat(list.map((e) => [e.value, e.label]))
+          : [['', 'Harness default (no effort flag)']];
+      } else {
+        opts = [['', 'Harness default']].concat(EFFORTS.slice(1));
+      }
+    } else {
+      const def = (key === 'openrouter' || key === 'google' || key === 'openai' || key === 'azure')
+        ? 'Default (low)' : 'Default';
+      opts = [['', def]].concat(EFFORTS.slice(1));
+    }
+    effortEl.innerHTML = opts.map(([v, l]) => '<option value="' + esc(v) + '">' + esc(l) + '</option>').join('');
+    effortEl.value = opts.some(([v]) => v === keep) ? keep : '';
+  }
+  function repairAgentHint(i) {
+    const key = $('bnRepairKey' + i).value;
+    const note = $('bnRepairAgentNote' + i);
+    if (!note) return;
+    note.hidden = key !== 'agent';
+    if (key !== 'agent') { note.textContent = ''; return; }
+    if (repairSettings && repairSettings.agentOnline === false) {
+      note.textContent = 'Agent runner is offline. Start it before running repairs.';
+      return;
+    }
+    const h = repairAgentHarness($('bnRepairModel' + i).value);
+    if (!h) {
+      note.textContent = 'Enter harness or harness:model (e.g. opencode:opencode/big-pickle, or bare kimi).';
+    } else if (!h.installed) {
+      note.textContent = h.name + ' is not installed in the agent runner.';
+    } else if (!h.ready) {
+      note.textContent = h.name + ' is not signed in yet. Sign in from Add benchmark → Agent harness.';
+    } else {
+      note.textContent = h.name + ' is ready.';
+    }
+  }
+  function repairModels(i, preferredEffort) {
     const key = $('bnRepairKey' + i).value;
     const ids = repairSettings && repairSettings.models[key] || [];
-    $('bnRepairModelLabel' + i).textContent = key === 'azure' ? 'Deployment name' : 'Model';
+    $('bnRepairModelLabel' + i).textContent = key === 'azure' ? 'Deployment name' : key === 'agent' ? 'Harness : model' : 'Model';
     $('bnRepairReferencePrice' + i).hidden = key !== 'openai' && key !== 'azure';
     $('bnRepairModels' + i).innerHTML = ids.map((id) => '<option value="' + esc(id) + '"></option>').join('');
+    repairEfforts(i, preferredEffort);
+    repairAgentHint(i);
   }
   // Reads what is typed into the rows back into repairRoutes.
   function readRepairRows() {
@@ -17533,10 +17718,11 @@ window.lumaAskReason = function (form, message) {
     $('bnRepairRoutes').innerHTML = repairRoutes.map((r, i) =>
       '<fieldset class="bn-repair-route" style="border:1px solid #2d2645;border-radius:10px;padding:10px 12px;margin:0 0 10px;display:grid;gap:8px">'
       + '<legend class="muted" style="padding:0 6px">' + (i === 0 ? 'Model 1 · also used by a single Repair' : 'Model ' + (i + 1)) + '</legend>'
-      + '<label class="bn-field">Server API key<select id="bnRepairKey' + i + '" class="bn-input" required>'
+      + '<label class="bn-field">Server API key / harness<select id="bnRepairKey' + i + '" class="bn-input" required>'
       + keys.map((k) => '<option value="' + esc(k.upstream) + '">' + esc(k.label) + '</option>').join('') + '</select></label>'
       + '<label class="bn-field"><span id="bnRepairModelLabel' + i + '">Model</span><input id="bnRepairModel' + i + '" class="bn-input" list="bnRepairModels' + i
       + '" required maxlength="200" autocomplete="off"><datalist id="bnRepairModels' + i + '"></datalist></label>'
+      + '<p id="bnRepairAgentNote' + i + '" class="muted" style="margin:0" hidden></p>'
       + '<p id="bnRepairReferencePrice' + i + '" class="muted" hidden>Cost limits for this provider use catalogue estimates. Your provider\'s billed rates may vary.</p>'
       + '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">'
       + '<label class="bn-field" style="flex:1 1 140px">Reasoning effort<select id="bnRepairEffort' + i + '" class="bn-input">'
@@ -17544,15 +17730,21 @@ window.lumaAskReason = function (form, message) {
       + '<label class="bn-field" style="flex:0 1 110px">Workers<input id="bnRepairWorkers' + i + '" class="bn-input" type="number" min="' + min + '" max="' + max + '" step="1" required></label>'
       + '<button type="button" class="btn btn-ghost btn-sm" data-repair-remove="' + i + '"' + (one ? ' disabled' : '') + '>Remove</button>'
       + '</div>'
-      + (r.acceptedPrice ? '<p class="muted" style="margin:0">Accepted USD / million tokens: input ' + esc(r.acceptedPrice.input) + ' · output ' + esc(r.acceptedPrice.output) + '</p>' : '')
+      + (r.upstream === 'agent'
+        ? '<p class="muted" style="margin:0">Runs in agent-runner (uses the harness’s own account / free tier).</p>'
+        : r.acceptedPrice
+          ? '<p class="muted" style="margin:0">Accepted USD / million tokens: input ' + esc(r.acceptedPrice.input) + ' · output ' + esc(r.acceptedPrice.output) + '</p>'
+          : r.model ? '<p class="muted" style="margin:0">No catalogue price for this provider — token cost limits are not enforced.</p>' : '')
       + '</fieldset>').join('');
     repairRoutes.forEach((r, i) => {
       if (r.upstream) $('bnRepairKey' + i).value = r.upstream;
       $('bnRepairModel' + i).value = r.model || '';
-      $('bnRepairEffort' + i).value = r.reasoningEffort || '';
       $('bnRepairWorkers' + i).value = r.workers || 3;
-      repairModels(i);
-      $('bnRepairKey' + i).addEventListener('change', () => { $('bnRepairModel' + i).value = ''; repairModels(i); });
+      repairModels(i, r.reasoningEffort || '');
+      $('bnRepairKey' + i).addEventListener('change', () => { $('bnRepairModel' + i).value = ''; repairModels(i, ''); });
+      $('bnRepairModel' + i).addEventListener('input', () => {
+        if ($('bnRepairKey' + i).value === 'agent') { repairEfforts(i); repairAgentHint(i); }
+      });
     });
     const max2 = (repairSettings && repairSettings.maxModels) || 8;
     $('bnRepairAdd').disabled = !keys.length || repairRoutes.length >= max2;

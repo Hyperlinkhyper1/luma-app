@@ -15,6 +15,43 @@ abstract final class DocumentErrorCode {
   static const notWordDocument = 'not-word-document';
   static const noDocumentBody = 'no-document-body';
   static const noWorksheets = 'no-worksheets';
+  static const fileTooLarge = 'file-too-large';
+}
+
+const int _maxZipEntries = 4096;
+const int _maxZipPartBytes = 32 * 1024 * 1024;
+const int _maxZipTotalBytes = 128 * 1024 * 1024;
+const int _maxXlsxCols = 2048;
+const int _maxXlsxCells = 500000;
+
+Archive _decodeBoundedArchive(Uint8List bytes) {
+  final archive = ZipDecoder().decodeBytes(bytes);
+  if (archive.files.length > _maxZipEntries) {
+    throw const FormatException(DocumentErrorCode.fileTooLarge);
+  }
+  var total = 0;
+  for (final file in archive.files) {
+    if (file.isSymbolicLink) continue;
+    if (file.size < 0 || file.size > _maxZipPartBytes) {
+      throw const FormatException(DocumentErrorCode.fileTooLarge);
+    }
+    total += file.size;
+    if (total > _maxZipTotalBytes) {
+      throw const FormatException(DocumentErrorCode.fileTooLarge);
+    }
+  }
+  return archive;
+}
+
+Uint8List _readArchiveFileBytes(ArchiveFile file) {
+  if (file.isSymbolicLink) {
+    throw const FormatException(DocumentErrorCode.fileTooLarge);
+  }
+  final raw = file.content as List<int>;
+  if (raw.length > _maxZipPartBytes) {
+    throw const FormatException(DocumentErrorCode.fileTooLarge);
+  }
+  return Uint8List.fromList(raw);
 }
 
 // ---- PDF --------------------------------------------------------------------
@@ -79,8 +116,10 @@ class _DocxMedia {
     // Flutter can't decode Office vector formats like .emf/.wmf — skip them.
     if (!_renderableExts.contains(ext)) return null;
     final file = _files[path];
-    if (file == null) return null;
-    return Uint8List.fromList(file.content as List<int>);
+    if (file == null || file.isSymbolicLink) return null;
+    if (file.size < 0 || file.size > _maxZipPartBytes) return null;
+    final bytes = _readArchiveFileBytes(file);
+    return bytes;
   }
 }
 
@@ -88,8 +127,11 @@ class _DocxMedia {
 /// paragraphs. Tables are included row by row with cells joined by tabs, and
 /// embedded pictures are attached to the paragraph they appear in.
 List<DocxParagraph> extractDocxParagraphs(Uint8List bytes) {
-  final archive = ZipDecoder().decodeBytes(bytes);
-  final files = {for (final f in archive.files) f.name: f};
+  final archive = _decodeBoundedArchive(bytes);
+  final files = {
+    for (final f in archive.files)
+      if (!f.isSymbolicLink) f.name: f,
+  };
 
   final entry = files['word/document.xml'];
   if (entry == null) {
@@ -100,7 +142,7 @@ List<DocxParagraph> extractDocxParagraphs(Uint8List bytes) {
   final relTargets = <String, String>{};
   final rels = files['word/_rels/document.xml.rels'];
   if (rels != null) {
-    final relDoc = XmlDocument.parse(utf8.decode(rels.content as List<int>));
+    final relDoc = XmlDocument.parse(utf8.decode(_readArchiveFileBytes(rels)));
     for (final rel in relDoc.findAllElements('Relationship')) {
       final id = rel.getAttribute('Id');
       final target = rel.getAttribute('Target');
@@ -109,7 +151,7 @@ List<DocxParagraph> extractDocxParagraphs(Uint8List bytes) {
   }
   final media = _DocxMedia(relTargets, files);
 
-  final doc = XmlDocument.parse(utf8.decode(entry.content as List<int>));
+  final doc = XmlDocument.parse(utf8.decode(_readArchiveFileBytes(entry)));
   final body = doc.findAllElements('w:body').firstOrNull;
   if (body == null) {
     throw const FormatException(DocumentErrorCode.noDocumentBody);
@@ -200,16 +242,16 @@ String _paragraphText(XmlElement p) {
 /// Reads the first worksheet of an xlsx into a rectangular grid of strings.
 /// An xlsx is a zip of XML parts: shared strings + per-sheet cell data.
 List<List<String>> extractXlsxGrid(Uint8List bytes) {
-  final archive = ZipDecoder().decodeBytes(bytes);
+  final archive = _decodeBoundedArchive(bytes);
 
   ArchiveFile? find(String name) {
     for (final f in archive.files) {
-      if (f.name == name) return f;
+      if (!f.isSymbolicLink && f.name == name) return f;
     }
     return null;
   }
 
-  String content(ArchiveFile f) => utf8.decode(f.content as List<int>);
+  String content(ArchiveFile f) => utf8.decode(_readArchiveFileBytes(f));
 
   final sharedStrings = <String>[];
   final sst = find('xl/sharedStrings.xml');
@@ -223,8 +265,10 @@ List<List<String>> extractXlsxGrid(Uint8List bytes) {
   }
 
   final sheetFiles = archive.files
-      .where(
-          (f) => f.name.startsWith('xl/worksheets/') && f.name.endsWith('.xml'))
+      .where((f) =>
+          !f.isSymbolicLink &&
+          f.name.startsWith('xl/worksheets/') &&
+          f.name.endsWith('.xml'))
       .toList()
     ..sort((a, b) => a.name.compareTo(b.name));
   if (sheetFiles.isEmpty) {
@@ -238,8 +282,11 @@ List<List<String>> extractXlsxGrid(Uint8List bytes) {
   for (final rowEl in doc.findAllElements('row')) {
     final cells = <String>[];
     for (final c in rowEl.findElements('c')) {
-      final ref = c.getAttribute('r'); // e.g. "C5"
+      final ref = c.getAttribute('r');
       final colIdx = ref == null ? cells.length : _colIndex(ref);
+      if (colIdx < 0 || colIdx >= _maxXlsxCols) {
+        throw const FormatException(DocumentErrorCode.fileTooLarge);
+      }
       while (cells.length < colIdx) {
         cells.add('');
       }
@@ -263,6 +310,9 @@ List<List<String>> extractXlsxGrid(Uint8List bytes) {
     }
     if (cells.length > maxCols) maxCols = cells.length;
     rows.add(cells);
+    if (rows.length * maxCols > _maxXlsxCells) {
+      throw const FormatException(DocumentErrorCode.fileTooLarge);
+    }
   }
 
   // Pad rows so the grid is rectangular.

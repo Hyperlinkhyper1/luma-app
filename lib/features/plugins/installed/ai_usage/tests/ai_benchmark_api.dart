@@ -195,6 +195,28 @@ class AiBenchmarkApi {
     }
   }
 
+  /// Downloads one scene's compact WebP preview when the server supports it,
+  /// or returns null to let the caller fall back to [fetchPreview].
+  Future<Uint8List?> fetchPreviewWebp(String id) async {
+    try {
+      final response = await _client
+          .get(
+            Uri.parse('$baseUrl/api/v1/ai-benchmarks/preview/$id.webp'),
+            headers: {
+              if (token case final value?) 'Authorization': 'Bearer $value',
+            },
+          )
+          .timeout(_timeout);
+      if (response.statusCode == 200) {
+        final contentType = response.headers['content-type'] ?? '';
+        if (contentType.contains('webp')) return response.bodyBytes;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Downloads generic tile artwork, e.g. `pagoda-preview.png`.
   Future<Uint8List?> fetchFallback(String file) async {
     try {
@@ -232,6 +254,35 @@ class AiBenchmarkApi {
   /// contestants across every account, plus this account's own votes.
   Future<Map<String, dynamic>> fetchArenaVotes(String kind) =>
       _arena('GET', kind);
+
+  /// Every test's arena board in a single round-trip, keyed by test kind.
+  /// Returns null when an older server does not expose the batched endpoint.
+  Future<Map<String, Map<String, dynamic>>?> fetchAllArenaVotes() async {
+    final response = await _client
+        .get(
+          Uri.parse('$baseUrl/api/v1/ai-benchmarks/votes'),
+          headers: {
+            if (token case final value?) 'Authorization': 'Bearer $value',
+          },
+        )
+        .timeout(_timeout);
+    if (response.statusCode == 404) return null;
+    if (response.statusCode != 200) {
+      throw AiBenchmarkApiException(
+        response.statusCode,
+        currentL.aiArenaServerFailed(response.statusCode),
+      );
+    }
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    if (decoded is! Map<String, dynamic>) return null;
+    final boards = decoded['boards'];
+    if (boards is! Map) return null;
+    return {
+      for (final entry in boards.entries)
+        if (entry.key is String && entry.value is Map<String, dynamic>)
+          entry.key as String: entry.value as Map<String, dynamic>,
+    };
+  }
 
   /// Casts this account's vote and returns the board with it counted.
   /// Throws [ArenaVoteLimitException] once this pair (or the test) has had

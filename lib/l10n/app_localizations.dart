@@ -75173,6 +75173,12 @@ abstract class L {
   /// **'Discover content'**
   String get mcLauncherDiscover;
 
+  /// No description provided for @mcLauncherBrowseAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse all'**
+  String get mcLauncherBrowseAll;
+
   /// No description provided for @mcLauncherDiscoverAnyInstance.
   ///
   /// In en, this message translates to:
@@ -80058,6 +80064,276 @@ abstract class L {
   /// In en, this message translates to:
   /// **'See you next year'**
   String get videoMakerOutroNote;
+
+  /// No description provided for @videoMakerFieldAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'Album'**
+  String get videoMakerFieldAlbum;
+
+  /// No description provided for @videoMakerFieldShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Podcast'**
+  String get videoMakerFieldShow;
+
+  /// No description provided for @videoMakerFieldHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get videoMakerFieldHost;
+
+  /// No description provided for @videoMakerFieldRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get videoMakerFieldRole;
+
+  /// No description provided for @videoMakerFieldSeason.
+  ///
+  /// In en, this message translates to:
+  /// **'Season'**
+  String get videoMakerFieldSeason;
+
+  /// No description provided for @videoMakerFieldMood.
+  ///
+  /// In en, this message translates to:
+  /// **'Mood'**
+  String get videoMakerFieldMood;
+
+  /// No description provided for @videoMakerFieldDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get videoMakerFieldDate;
+
+  /// No description provided for @videoMakerFieldCity.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get videoMakerFieldCity;
+
+  /// No description provided for @videoMakerModAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'Top album'**
+  String get videoMakerModAlbum;
+
+  /// No description provided for @videoMakerModStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening streak'**
+  String get videoMakerModStreak;
+
+  /// No description provided for @videoMakerModClub.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening club'**
+  String get videoMakerModClub;
+
+  /// No description provided for @videoMakerModEvolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Music evolution'**
+  String get videoMakerModEvolution;
+
+  /// No description provided for @videoMakerModAura.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio aura'**
+  String get videoMakerModAura;
+
+  /// No description provided for @videoMakerModPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak day'**
+  String get videoMakerModPeak;
+
+  /// No description provided for @videoMakerModTown.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound town'**
+  String get videoMakerModTown;
+
+  /// No description provided for @videoMakerModPodcast.
+  ///
+  /// In en, this message translates to:
+  /// **'Top podcast'**
+  String get videoMakerModPodcast;
+
+  /// No description provided for @videoMakerAlbumKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Your top album'**
+  String get videoMakerAlbumKicker;
+
+  /// No description provided for @videoMakerAlbumUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'minutes played'**
+  String get videoMakerAlbumUnit;
+
+  /// No description provided for @videoMakerStreakKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest listening streak'**
+  String get videoMakerStreakKicker;
+
+  /// No description provided for @videoMakerStreakUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'days in a row'**
+  String get videoMakerStreakUnit;
+
+  /// No description provided for @videoMakerStreakNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You didn\'t miss a single day'**
+  String get videoMakerStreakNote;
+
+  /// No description provided for @videoMakerClubKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Your listening club'**
+  String get videoMakerClubKicker;
+
+  /// No description provided for @videoMakerClubTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud State Society'**
+  String get videoMakerClubTitle;
+
+  /// No description provided for @videoMakerClubRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Founder · Late-night dreamer'**
+  String get videoMakerClubRole;
+
+  /// No description provided for @videoMakerClubNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You turn every quiet evening into a cinematic soundtrack.'**
+  String get videoMakerClubNote;
+
+  /// No description provided for @videoMakerEvolutionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your music evolution'**
+  String get videoMakerEvolutionTitle;
+
+  /// No description provided for @videoMakerEvolutionS1.
+  ///
+  /// In en, this message translates to:
+  /// **'Spring'**
+  String get videoMakerEvolutionS1;
+
+  /// No description provided for @videoMakerEvolutionM1.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft Indie Morning'**
+  String get videoMakerEvolutionM1;
+
+  /// No description provided for @videoMakerEvolutionS2.
+  ///
+  /// In en, this message translates to:
+  /// **'Summer'**
+  String get videoMakerEvolutionS2;
+
+  /// No description provided for @videoMakerEvolutionM2.
+  ///
+  /// In en, this message translates to:
+  /// **'Electric Rooftop House'**
+  String get videoMakerEvolutionM2;
+
+  /// No description provided for @videoMakerEvolutionS3.
+  ///
+  /// In en, this message translates to:
+  /// **'Autumn'**
+  String get videoMakerEvolutionS3;
+
+  /// No description provided for @videoMakerEvolutionM3.
+  ///
+  /// In en, this message translates to:
+  /// **'Velvet Late-Night R&B'**
+  String get videoMakerEvolutionM3;
+
+  /// No description provided for @videoMakerAuraKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Your audio aura'**
+  String get videoMakerAuraKicker;
+
+  /// No description provided for @videoMakerAuraMood1.
+  ///
+  /// In en, this message translates to:
+  /// **'Euphoric'**
+  String get videoMakerAuraMood1;
+
+  /// No description provided for @videoMakerAuraMood2.
+  ///
+  /// In en, this message translates to:
+  /// **'Wistful'**
+  String get videoMakerAuraMood2;
+
+  /// No description provided for @videoMakerAuraNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Bright synth hooks with a midnight heart'**
+  String get videoMakerAuraNote;
+
+  /// No description provided for @videoMakerPeakKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Your biggest day'**
+  String get videoMakerPeakKicker;
+
+  /// No description provided for @videoMakerPeakDate.
+  ///
+  /// In en, this message translates to:
+  /// **'July 19'**
+  String get videoMakerPeakDate;
+
+  /// No description provided for @videoMakerPeakUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'minutes in one day'**
+  String get videoMakerPeakUnit;
+
+  /// No description provided for @videoMakerPeakNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You had Midnight Signal on repeat'**
+  String get videoMakerPeakNote;
+
+  /// No description provided for @videoMakerTownKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sound town'**
+  String get videoMakerTownKicker;
+
+  /// No description provided for @videoMakerTownCity.
+  ///
+  /// In en, this message translates to:
+  /// **'Amsterdam'**
+  String get videoMakerTownCity;
+
+  /// No description provided for @videoMakerTownNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Listeners here share your exact taste in indie pop and house'**
+  String get videoMakerTownNote;
+
+  /// No description provided for @videoMakerPodcastKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Your top podcast'**
+  String get videoMakerPodcastKicker;
+
+  /// No description provided for @videoMakerPodcastUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'minutes listened'**
+  String get videoMakerPodcastUnit;
 
   /// No description provided for @converterHubVideoMakerTitle.
   ///

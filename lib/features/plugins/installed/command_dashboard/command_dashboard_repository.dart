@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -112,9 +114,24 @@ class CommandDashboardRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<Directory> _workDir() async {
+  static final _safeCommandId = RegExp(r'^[a-zA-Z0-9_-]{1,64}$');
+
+  static String _randomToken() {
+    final rng = Random.secure();
+    return List.generate(
+      16,
+      (_) => rng.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+  }
+
+  Future<Directory> _runDir() async {
+    final store = await _storeFile();
+    final base = Directory(
+      '${store.parent.path}${Platform.pathSeparator}command_runs',
+    );
     final dir = Directory(
-        '${Directory.systemTemp.path}${Platform.pathSeparator}luma_commands');
+      '${base.path}${Platform.pathSeparator}${_randomToken()}',
+    );
     await dir.create(recursive: true);
     return dir;
   }
@@ -127,10 +144,16 @@ class CommandDashboardRepository extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final dir = await _workDir();
+      if (!_safeCommandId.hasMatch(command.id)) {
+        throw const FormatException('Invalid command identifier.');
+      }
+      final dir = await _runDir();
       final sep = Platform.pathSeparator;
       final batch = File('${dir.path}$sep${command.id}.bat');
-      await batch.writeAsString(wrapperBatch(command), flush: true);
+      final batchContent = wrapperBatch(command);
+      final batchBytes = utf8.encode(batchContent);
+      await batch.writeAsBytes(batchBytes, flush: true);
+      final batchSha256 = sha256.convert(batchBytes).toString();
 
       if (!command.runAsAdmin && !command.ownWindow) {
         await _startPiped(command, batch.path);
@@ -139,7 +162,12 @@ class CommandDashboardRepository extends ChangeNotifier {
             ? File('${dir.path}$sep${command.id}.log')
             : null;
         if (log != null && await log.exists()) await log.delete();
-        await _startLaunched(command, batch.path, log);
+        await _startLaunched(
+          command,
+          batch.path,
+          log,
+          batchSha256: command.runAsAdmin ? batchSha256 : null,
+        );
       }
     } catch (e) {
       run
@@ -187,14 +215,16 @@ class CommandDashboardRepository extends ChangeNotifier {
   Future<void> _startLaunched(
     DashCommand command,
     String batchPath,
-    File? log,
-  ) async {
+    File? log, {
+    String? batchSha256,
+  }) async {
     final run = runOf(command.id)..elevated = command.runAsAdmin;
     final script = launcherScript(
       batchPath: batchPath,
       admin: command.runAsAdmin,
       ownWindow: command.ownWindow,
       logPath: log?.path,
+      expectedBatchSha256: batchSha256,
     );
     final launcher = await Process.start('powershell.exe', [
       '-NoProfile',

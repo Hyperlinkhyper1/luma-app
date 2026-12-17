@@ -13,8 +13,10 @@
 //   when the job ends, along with every process that uid left behind.
 
 import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { freebuffReady } from './freebuff.mjs';
@@ -23,8 +25,11 @@ import {
   AGENT_CONTRACT,
   HARNESSES,
   INSTRUCTION,
+  REPAIR_INSTRUCTION,
+  TOOL_INSTRUCTION,
   harnessEnv,
   parseModelList,
+  parseModelNames,
   parseUsage,
   parseVibeCatalog,
   pickPage,
@@ -273,6 +278,11 @@ async function refreshHarness(h, { models = false } = {}) {
       );
     }
   }
+  let modelNames = prev.modelNames ?? {};
+  if (installed && h.modelNames && (modelsAt !== prev.modelsAt || !prev.modelNames)) {
+    const r = await runAs(h, 'cat', [`${homeOf(h)}/${h.modelNames}`], { timeoutMs: 10000 });
+    modelNames = r.code === 0 ? parseModelNames(r.stdout.toString('utf8'), list) : {};
+  }
   if (installed && h.modelCache) {
     const r = await runAs(h, 'cat', [`${homeOf(h)}/${h.modelCache}`], { timeoutMs: 10000 });
     list = signedIn && r.code === 0 ? parseVibeCatalog(r.stdout.toString('utf8')) : [];
@@ -292,7 +302,7 @@ async function refreshHarness(h, { models = false } = {}) {
     if (!signedIn) freebuff = null;
     list = Object.keys(freebuff?.models ?? {});
   }
-  status.harnesses.set(h.id, { installed, version, signedIn, models: list, modelsAt, modelsNextAt, freebuff });
+  status.harnesses.set(h.id, { installed, version, signedIn, models: list, modelNames, modelsAt, modelsNextAt, freebuff });
 }
 
 async function writeControl(name, data) {
@@ -342,6 +352,7 @@ function publishHeartbeat() {
         defaultModel: h.defaultModel,
         efforts: Object.entries(h.efforts ?? {}).map(([value, label]) => ({ value, label })),
         models: s.models ?? [],
+        modelNames: s.modelNames ?? {},
         modelsUpdatedAtMs: s.modelsAt || 0,
         listsModels: !!h.models || !!h.modelCache || h.id === 'freebuff',
         ...(s.freebuff ? { freebuff: s.freebuff } : {}),
@@ -467,12 +478,116 @@ async function listFiles(h, dir) {
     .filter((f) => f.path !== 'PROMPT.md');
 }
 
+const MAX_TOOL_BODY = 4 * 1024 * 1024;
+const TOOL_CALL_TIMEOUT_MS = 20 * 60 * 1000;
+
+/** Per-job loopback HTTP bridge for Longitude tool benchmarks. Accepts calls
+ * from `luma-tool` (authenticated by a per-job random token), hands them to
+ * luma-sync via `<id>.treq.<seq>.json`, and returns `<id>.tres.<seq>.json`. */
+export async function startToolBridge(jobId, run, { controlDir = CONTROL, pollMs = 150, timeoutMs = TOOL_CALL_TIMEOUT_MS } = {}) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const expected = Buffer.from(`Bearer ${token}`, 'utf8');
+  let seq = 0;
+  let closed = false;
+
+  const writeFile = async (name, data) => {
+    const tmp = `${controlDir}/.${name}.${process.pid}.tmp`;
+    await fs.writeFile(tmp, JSON.stringify(data));
+    await fs.rename(tmp, `${controlDir}/${name}`);
+  };
+
+  const waitForReply = async (n) => {
+    const resPath = `${controlDir}/${jobId}.tres.${n}.json`;
+    const deadline = Date.now() + timeoutMs;
+    while (!closed && !run.stopped && Date.now() < deadline) {
+      try {
+        const raw = await fs.readFile(resPath, 'utf8');
+        await fs.rm(resPath, { force: true }).catch(() => {});
+        return JSON.parse(raw);
+      } catch (e) {
+        if (e?.code !== 'ENOENT' && !(e instanceof SyntaxError)) throw e;
+      }
+      await new Promise((r) => setTimeout(r, pollMs));
+    }
+    if (run.stopped || closed) return { ok: false, answer: 'The run was stopped.', finished: false };
+    return { ok: false, answer: 'Timed out waiting for luma-sync to answer this tool call.', finished: false };
+  };
+
+  const server = http.createServer(async (req, res) => {
+    const send = (code, body) => {
+      const buf = Buffer.from(JSON.stringify(body), 'utf8');
+      res.writeHead(code, { 'Content-Type': 'application/json', 'Content-Length': buf.length });
+      res.end(buf);
+    };
+    if (req.method !== 'POST' || req.url !== '/call') return send(404, { error: 'Not found.' });
+    const auth = Buffer.from(String(req.headers.authorization ?? ''), 'utf8');
+    if (auth.length !== expected.length || !crypto.timingSafeEqual(auth, expected)) {
+      return send(401, { error: 'Unauthorized.' });
+    }
+    try {
+      const chunks = [];
+      let bytes = 0;
+      for await (const c of req) {
+        bytes += c.length;
+        if (bytes > MAX_TOOL_BODY) return send(413, { error: 'Tool call payload too large.' });
+        chunks.push(c);
+      }
+      const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      if (!body || typeof body !== 'object') return send(400, { error: 'Invalid tool call.' });
+      const n = ++seq;
+      await writeFile(`${jobId}.treq.${n}.json`, {
+        seq: n,
+        type: body.type === 'step' ? 'step' : 'tool',
+        ...(typeof body.name === 'string' ? { name: body.name } : {}),
+        ...(typeof body.argsRaw === 'string' ? { argsRaw: body.argsRaw } : {}),
+        ...(typeof body.text === 'string' ? { text: body.text } : {}),
+      });
+      const reply = await waitForReply(n);
+      if (reply?.finished === true) run.toolFinished = true;
+      send(200, {
+        ok: reply?.ok === true,
+        answer: typeof reply?.answer === 'string' ? reply.answer : '',
+        finished: reply?.finished === true,
+      });
+    } catch (e) {
+      send(500, { error: String(e?.message ?? e) });
+    }
+  });
+
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const addr = server.address();
+  return {
+    url: `http://127.0.0.1:${addr.port}`,
+    token,
+    get count() {
+      return seq;
+    },
+    async close() {
+      closed = true;
+      await new Promise((resolve) => server.close(() => resolve()));
+      const names = await fs.readdir(controlDir).catch(() => []);
+      for (const name of names) {
+        if (name.startsWith(`${jobId}.treq.`) || name.startsWith(`${jobId}.tres.`)) {
+          await fs.rm(`${controlDir}/${name}`, { force: true }).catch(() => {});
+        }
+      }
+    },
+  };
+}
+
 async function runJob(job) {
   const h = job.harness;
   const dir = `${workOf(h)}/${job.id}`;
-  const run = { job, stopped: false, tail: '', stdout: [], stdoutBytes: 0 };
+  const toolsMode = job.mode === 'tools';
+  const repairMode = job.mode === 'repair';
+  const instruction = toolsMode ? TOOL_INSTRUCTION : repairMode ? REPAIR_INSTRUCTION : INSTRUCTION;
+  const run = { job, stopped: false, toolFinished: false, tail: '', stdout: [], stdoutBytes: 0 };
   running.set(h.id, run);
   const startedAtMs = Date.now();
+  let bridge = null;
   const state = (phase) =>
     writeControl(`${job.id}.state.json`, {
       id: job.id,
@@ -487,12 +602,22 @@ async function runJob(job) {
     await state('preparing');
     await killAll(h);
     const mk = await runAs(h, 'sh', ['-c', 'rm -rf "$1" && mkdir -p "$1" && cat > "$1/PROMPT.md"', 'sh', dir], {
-      input: job.prompt + AGENT_CONTRACT,
+      input: toolsMode || repairMode ? job.prompt : job.prompt + AGENT_CONTRACT,
     });
     if (mk.code !== 0) throw new Error(`could not make the job folder: ${mk.stderr.trim()}`);
+    if (repairMode) {
+      const wr = await runAs(h, 'sh', ['-c', 'cat > "$1/index.html"', 'sh', dir], {
+        input: job.html,
+      });
+      if (wr.code !== 0) throw new Error(`could not write index.html: ${wr.stderr.trim()}`);
+    }
 
     const usageFile = h.usageFile ? `${workOf(h)}/${h.usageFile}` : null;
     if (usageFile) await runAs(h, 'rm', ['-rf', path.posix.dirname(usageFile)], { timeoutMs: 60000 });
+
+    if (toolsMode) {
+      bridge = await startToolBridge(job.id, run);
+    }
 
     const tty = h.id === 'freebuff';
     let terminal;
@@ -514,8 +639,9 @@ async function runJob(job) {
     if (run.stopped) throw new Error('Stopped.');
     const command = tty
       ? ['script', '-qfec', 'stty cols 160 rows 50 && exec freebuff', '/dev/null']
-      : [h.bin, ...h.args(job.model, INSTRUCTION, job.effort)];
-    const child = spawnAs(h, 'timeout', ['-k', '30', String(job.timeoutSec), ...command], { cwd: dir });
+      : [h.bin, ...h.args(job.model, instruction, job.effort)];
+    const bridgeEnv = bridge ? { TOOL_BRIDGE_URL: bridge.url, TOOL_BRIDGE_TOKEN: bridge.token } : undefined;
+    const child = spawnAs(h, 'timeout', ['-k', '30', String(job.timeoutSec), ...command], { cwd: dir, env: bridgeEnv });
     let lastOutputAt = Date.now();
     const onData = (b) => {
       terminal?.write(b);
@@ -546,12 +672,40 @@ async function runJob(job) {
 
     const ticker = setInterval(() => state('working'), 5000);
     let settle = null;
-    if (tty) settle = driveFreebuff(h, child, terminal, dir, picked, () => lastOutputAt, run);
+    if (tty) settle = driveFreebuff(h, child, terminal, dir, picked, () => lastOutputAt, run, { instruction, toolsMode, repairMode });
     const exit = await exited;
     clearInterval(ticker);
     if (settle) settle.cancel();
     terminal?.dispose();
     await state('collecting');
+
+    const timedOut = exit.code === 124 || exit.code === 137;
+    const settled = tty && run.settled;
+    let usage = Buffer.concat(run.stdout).toString('utf8');
+    if (usageFile) {
+      const r = await runAs(h, 'cat', [usageFile], { timeoutMs: 30000, maxBytes: 4 * 1024 * 1024 });
+      usage = r.code === 0 ? r.stdout.toString('utf8') : '';
+    }
+    if (toolsMode) {
+      const error = run.stopped
+        ? 'Stopped.'
+        : run.ttyError ?? (timedOut && !settled ? `Timed out after ${Math.round(job.timeoutSec / 60)} minutes.` : null);
+      await finish(job.id, {
+        state: run.stopped ? 'stopped' : run.ttyError ? 'failed' : 'done',
+        error,
+        exitCode: exit.code ?? null,
+        timedOut: timedOut && !settled,
+        durationSec: Math.round((Date.now() - startedAtMs) / 1000),
+        tokens: tty ? { input: 0, output: 0, total: 0, cost: 0 } : parseUsage(usage),
+        toolCalls: bridge?.count ?? 0,
+        toolFinished: !!run.toolFinished,
+        logTail: run.tail.slice(-8000),
+        harness: h.id,
+        model: job.model,
+      });
+      log(`${job.id} on ${h.id} (tools): ${bridge?.count ?? 0} calls${run.toolFinished ? ', finished' : ''}`);
+      return;
+    }
 
     const files = await listFiles(h, dir);
     const page = pickPage(files);
@@ -565,19 +719,12 @@ async function runJob(job) {
         html = r.stdout.toString('utf8');
       }
     }
-    const timedOut = exit.code === 124 || exit.code === 137;
-    const settled = tty && run.settled;
     if (!html && !error) {
       error = run.stopped
         ? 'Stopped.'
         : run.ttyError ?? (timedOut
           ? `No page after ${Math.round(job.timeoutSec / 60)} minutes.`
           : `The agent ended (exit ${exit.code ?? exit.signal}) without writing index.html.`);
-    }
-    let usage = Buffer.concat(run.stdout).toString('utf8');
-    if (usageFile) {
-      const r = await runAs(h, 'cat', [usageFile], { timeoutMs: 30000, maxBytes: 4 * 1024 * 1024 });
-      usage = r.code === 0 ? r.stdout.toString('utf8') : '';
     }
     await finish(job.id, {
       state: run.stopped ? 'stopped' : html ? 'done' : 'failed',
@@ -598,6 +745,7 @@ async function runJob(job) {
     await finish(job.id, { state: run.stopped ? 'stopped' : 'failed', error: String(e.message ?? e), logTail: run.tail.slice(-8000), harness: h.id });
     log(`${job.id} failed: ${e.message ?? e}`);
   } finally {
+    await bridge?.close().catch(() => {});
     await killAll(h).catch(() => {});
     if (h.id === 'freebuff') {
       const restored = await runAs(h, process.execPath, [FREEBUFF_HELPER, 'restore'], { timeoutMs: 10000 });
@@ -611,7 +759,7 @@ async function runJob(job) {
 
 /** Use the rendered footer to confirm the CLI's actual choice before typing.
  * A saved row can be unavailable or replaced by the Freebuff default. */
-function driveFreebuff(h, child, terminal, dir, picked, lastOutputAt, run) {
+function driveFreebuff(h, child, terminal, dir, picked, lastOutputAt, run, { instruction = INSTRUCTION, toolsMode = false, repairMode = false } = {}) {
   let cancelled = false;
   const interrupted = () => cancelled || run.stopped;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -630,11 +778,17 @@ function driveFreebuff(h, child, terminal, dir, picked, lastOutputAt, run) {
       await killAll(h);
       return;
     }
-    child.stdin.write(INSTRUCTION);
+    let initialFile = '';
+    if (repairMode) {
+      const r0 = await runAs(h, 'stat', ['-c', '%s %y', `${dir}/index.html`], { timeoutMs: 10000 });
+      if (interrupted()) return;
+      if (r0.code === 0) initialFile = r0.stdout.toString('utf8').trim();
+    }
+    child.stdin.write(instruction);
     await sleep(500);
     if (interrupted()) return;
     child.stdin.write('\r');
-    let lastFile = '';
+    let lastFile = initialFile;
     let stableSince = 0;
     while (!interrupted()) {
       await sleep(15000);
@@ -645,16 +799,29 @@ function driveFreebuff(h, child, terminal, dir, picked, lastOutputAt, run) {
         await killAll(h);
         return;
       }
+      if (toolsMode) {
+        if (run.toolFinished && Date.now() - lastOutputAt() >= 15000) {
+          run.settled = true;
+          await run.stopCli();
+          return;
+        }
+        continue;
+      }
       const r = await runAs(h, 'stat', ['-c', '%s %y', `${dir}/index.html`], { timeoutMs: 10000 });
       if (interrupted()) return;
       const file = r.code === 0 ? r.stdout.toString('utf8').trim() : '';
-      if (file && !file.startsWith('0 ') && file === lastFile) {
+      const edited = !repairMode || file !== initialFile;
+      if (file && !file.startsWith('0 ') && edited && file === lastFile) {
         stableSince ||= Date.now();
         if (Date.now() - stableSince >= 90000 && Date.now() - lastOutputAt() >= 60000) {
           run.settled = true;
           await run.stopCli();
           return;
         }
+      } else if (repairMode && file === initialFile && Date.now() - lastOutputAt() >= 120000) {
+        run.settled = true;
+        await run.stopCli();
+        return;
       } else stableSince = 0;
       lastFile = file;
     }

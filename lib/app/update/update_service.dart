@@ -1,7 +1,10 @@
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' as crypto;
+import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:open_file/open_file.dart';
@@ -18,6 +21,7 @@ class UpdateInfo {
     required this.notes,
     required this.downloadUrl,
     required this.assetName,
+    this.expectedSha256,
     this.assetReady = true,
   });
 
@@ -26,6 +30,11 @@ class UpdateInfo {
   final String notes;
   final String downloadUrl;
   final String assetName;
+
+  /// Lowercase hex SHA-256 digest reported for the release asset (from the
+  /// signed release manifest or GitHub's asset digest field). Verified before
+  /// the downloaded installer is ever launched.
+  final String? expectedSha256;
 
   /// False when a newer release exists but the installer/APK for this
   /// platform hasn't been attached to it yet — the release is published but
@@ -53,6 +62,45 @@ class UpdateService {
   final http.Client _client;
 
   static const _apiBase = 'https://api.github.com';
+
+  /// Base64-encoded 32-byte Ed25519 public key pinned at build time via
+  /// `--dart-define=UPDATE_SIGNING_PUBLIC_KEY=...`. When non-empty, updates
+  /// require a valid Ed25519 signature over the release manifest covering
+  /// `(tagName, assetName, sha256)`.
+  static const String signingPublicKeyBase64 = String.fromEnvironment(
+    'UPDATE_SIGNING_PUBLIC_KEY',
+  );
+
+  /// Verifies an Ed25519 signature over a canonical release manifest payload.
+  @visibleForTesting
+  static Future<bool> verifyManifestSignature({
+    required List<int> manifestBytes,
+    required List<int> signatureBytes,
+    required String publicKeyBase64,
+  }) async {
+    try {
+      final pubBytes = base64Decode(publicKeyBase64.trim());
+      if (pubBytes.length != 32 || signatureBytes.length != 64) return false;
+      final algorithm = Ed25519();
+      return algorithm.verify(
+        manifestBytes,
+        signature: Signature(
+          signatureBytes,
+          publicKey: SimplePublicKey(pubBytes, type: KeyPairType.ed25519),
+        ),
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static String? _parseSha256Digest(Object? raw) {
+    if (raw is! String) return null;
+    final match = RegExp(
+      r'^(?:sha256:)?([0-9a-fA-F]{64})$',
+    ).firstMatch(raw.trim());
+    return match?.group(1)?.toLowerCase();
+  }
 
   /// A short, human-readable reason the last download/install attempt failed,
   /// surfaced to the user instead of a generic "try again" so a persistent
@@ -144,7 +192,8 @@ class UpdateService {
     if (!RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9._-]*$').hasMatch(installerName)) {
       throw const FormatException('Invalid installer filename.');
     }
-    if (appExePath.contains('"') || appExePath.contains('\n')) {
+    if (appExePath.contains('"') ||
+        RegExp(r'[\x00-\x1F\x7F]').hasMatch(appExePath)) {
       throw const FormatException('Invalid app path.');
     }
     final launcher = File(
@@ -252,6 +301,7 @@ class UpdateService {
         notes: notes,
         downloadUrl: installerAsset['browser_download_url'] as String,
         assetName: installerAsset['name'] as String,
+        expectedSha256: _parseSha256Digest(installerAsset['digest']),
       );
     } catch (e, st) {
       await _logError('checkForUpdate', e, st);
@@ -374,9 +424,28 @@ class UpdateService {
         '$_downloadDirPrefix$version-',
       );
       final installerPath = '${dir.path}/${info.assetName}';
-      if (!await _download(info.downloadUrl, installerPath, onProgress)) {
+      String? requiredSha256 = info.expectedSha256;
+      if (signingPublicKeyBase64.isNotEmpty) {
+        requiredSha256 = await _verifySignedReleaseManifest(info);
+        if (requiredSha256 == null) {
+          throw const FormatException(
+            'Release signature verification failed.',
+          );
+        }
+      }
+      final actualSha256 = await _download(
+        info.downloadUrl,
+        installerPath,
+        onProgress,
+      );
+      if (actualSha256 == null) {
         await _deleteDownload(dir);
         return null;
+      }
+      if (requiredSha256 == null || actualSha256 != requiredSha256) {
+        throw const FormatException(
+          'Installer SHA-256 digest missing or mismatch.',
+        );
       }
       return installerPath;
     } catch (e, st) {
@@ -438,7 +507,9 @@ class UpdateService {
         appPid: pid,
         appExePath: Platform.resolvedExecutable,
       );
-      await Process.start('wscript.exe', [
+      final systemRoot = Platform.environment['SystemRoot'] ?? r'C:\Windows';
+      final wscript = '$systemRoot\\System32\\wscript.exe';
+      await Process.start(wscript, [
         launcherPath,
       ], mode: ProcessStartMode.detached);
       return true;
@@ -449,12 +520,63 @@ class UpdateService {
     }
   }
 
+  Future<String?> _verifySignedReleaseManifest(UpdateInfo info) async {
+    final base =
+        'https://github.com/${AppVersion.repoOwner}/${AppVersion.repoName}'
+        '/releases/download/${info.tagName}';
+    final manifestRes = await _installerResponse(
+      Uri.parse('$base/luma-release-manifest.json'),
+    );
+    if (manifestRes.statusCode != 200) {
+      await manifestRes.stream.drain<void>();
+      return null;
+    }
+    final manifestBytes = await _readBounded(manifestRes, maxBytes: 256 * 1024);
+    final sigRes = await _installerResponse(
+      Uri.parse('$base/luma-release-manifest.json.sig'),
+    );
+    if (sigRes.statusCode != 200) {
+      await sigRes.stream.drain<void>();
+      return null;
+    }
+    final sigRaw = await _readBounded(sigRes, maxBytes: 1024);
+    final sigBytes = sigRaw.length == 64
+        ? sigRaw
+        : base64Decode(utf8.decode(sigRaw).trim());
+    final valid = await verifyManifestSignature(
+      manifestBytes: manifestBytes,
+      signatureBytes: sigBytes,
+      publicKeyBase64: signingPublicKeyBase64,
+    );
+    if (!valid) return null;
+    final decoded = jsonDecode(utf8.decode(manifestBytes));
+    if (decoded is! Map<String, dynamic> || decoded['tag'] != info.tagName) {
+      return null;
+    }
+    final assets = decoded['assets'];
+    if (assets is! Map) return null;
+    return _parseSha256Digest(assets[info.assetName]);
+  }
+
+  Future<List<int>> _readBounded(
+    http.StreamedResponse response, {
+    required int maxBytes,
+  }) async {
+    final builder = BytesBuilder(copy: false);
+    await for (final chunk in response.stream.timeout(
+      const Duration(seconds: 20),
+    )) {
+      builder.add(chunk);
+      if (builder.length > maxBytes) {
+        throw const FormatException('Release metadata exceeds size limit.');
+      }
+    }
+    return builder.takeBytes();
+  }
+
   /// Streams the response body straight to [destPath] rather than buffering
-  /// it in a `List<int>` first. Buffering a whole installer (tens of MB) into
-  /// a boxed `List<int>` and then writing it out is cheap on a desktop CPU
-  /// but was the actual bottleneck on Android — per-byte boxing plus the
-  /// list's growth copies dominate on a phone CPU, not the network.
-  Future<bool> _download(
+  /// it in a `List<int>` first, computing its SHA-256 digest on the fly.
+  Future<String?> _download(
     String url,
     String destPath,
     void Function(double)? onProgress,
@@ -463,7 +585,7 @@ class UpdateService {
     if (res.statusCode != 200) {
       lastError = currentL.updateServerHttpError('${res.statusCode}');
       await _logError('download', 'HTTP ${res.statusCode} for $url');
-      return false;
+      return null;
     }
     final total = res.contentLength ?? 0;
     const maxInstallerBytes = 512 * 1024 * 1024;
@@ -471,19 +593,14 @@ class UpdateService {
       throw const FormatException('Installer exceeds the download size limit.');
     }
     var received = 0;
-    // Reported progress is throttled to whole percent. Unthrottled, a
-    // multi-hundred-megabyte download fires this tens of thousands of times,
-    // and every one of them rebuilds and repaints the full-screen
-    // UpdatingScreen (an animated shader ring and a blurred progress bar) on
-    // the very isolate that is reading the socket and writing the file.
     var reported = -1;
     final file = File(destPath);
     final sink = file.openWrite();
+    crypto.Digest? digest;
+    final hashSink = crypto.sha256.startChunkedConversion(
+      _SingleDigestSink((d) => digest = d),
+    );
     try {
-      // Resets on every chunk, so this only fires if the connection actually
-      // stalls — a slow-but-steady download is unaffected. Without this, a
-      // stalled connection leaves the non-dismissible UpdatingScreen stuck
-      // forever with no way to back out.
       await for (final chunk in res.stream.timeout(
         const Duration(seconds: 30),
       )) {
@@ -494,6 +611,7 @@ class UpdateService {
           );
         }
         sink.add(chunk);
+        hashSink.add(chunk);
         if (total > 0) {
           final percent = received * 100 ~/ total;
           if (percent != reported) {
@@ -505,6 +623,7 @@ class UpdateService {
       if (total > 0 && received != total) {
         throw const FormatException('Incomplete installer download.');
       }
+      hashSink.close();
       await sink.flush();
       await sink.close();
     } catch (_) {
@@ -512,7 +631,7 @@ class UpdateService {
       if (await file.exists()) await file.delete();
       rethrow;
     }
-    return true;
+    return digest?.toString().toLowerCase();
   }
 
   Future<http.StreamedResponse> _installerResponse(Uri uri) async {
@@ -567,4 +686,15 @@ class UpdateService {
       // Logging must never throw back into the update flow.
     }
   }
+}
+
+class _SingleDigestSink implements Sink<crypto.Digest> {
+  _SingleDigestSink(this._onDigest);
+  final void Function(crypto.Digest) _onDigest;
+
+  @override
+  void add(crypto.Digest data) => _onDigest(data);
+
+  @override
+  void close() {}
 }

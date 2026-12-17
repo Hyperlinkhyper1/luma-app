@@ -46227,6 +46227,9 @@ class LNl extends L {
   String get mcLauncherDiscover => 'Inhoud ontdekken';
 
   @override
+  String get mcLauncherBrowseAll => 'Alles bekijken';
+
+  @override
   String get mcLauncherDiscoverAnyInstance =>
       'Alles wordt getoond. Je kiest de instantie bij het installeren.';
 
@@ -49092,6 +49095,144 @@ class LNl extends L {
 
   @override
   String get videoMakerOutroNote => 'Tot volgend jaar';
+
+  @override
+  String get videoMakerFieldAlbum => 'Album';
+
+  @override
+  String get videoMakerFieldShow => 'Podcast';
+
+  @override
+  String get videoMakerFieldHost => 'Host';
+
+  @override
+  String get videoMakerFieldRole => 'Rol';
+
+  @override
+  String get videoMakerFieldSeason => 'Seizoen';
+
+  @override
+  String get videoMakerFieldMood => 'Sfeer';
+
+  @override
+  String get videoMakerFieldDate => 'Datum';
+
+  @override
+  String get videoMakerFieldCity => 'Stad';
+
+  @override
+  String get videoMakerModAlbum => 'Topalbum';
+
+  @override
+  String get videoMakerModStreak => 'Luisterreeks';
+
+  @override
+  String get videoMakerModClub => 'Luisterclub';
+
+  @override
+  String get videoMakerModEvolution => 'Muziekevolutie';
+
+  @override
+  String get videoMakerModAura => 'Audio-aura';
+
+  @override
+  String get videoMakerModPeak => 'Piekdag';
+
+  @override
+  String get videoMakerModTown => 'Muziekstad';
+
+  @override
+  String get videoMakerModPodcast => 'Toppodcast';
+
+  @override
+  String get videoMakerAlbumKicker => 'Je topalbum';
+
+  @override
+  String get videoMakerAlbumUnit => 'minuten geluisterd';
+
+  @override
+  String get videoMakerStreakKicker => 'Langste luisterreeks';
+
+  @override
+  String get videoMakerStreakUnit => 'dagen op rij';
+
+  @override
+  String get videoMakerStreakNote => 'Je hebt geen enkele dag overgeslagen';
+
+  @override
+  String get videoMakerClubKicker => 'Jouw luisterclub';
+
+  @override
+  String get videoMakerClubTitle => 'Cloud State Society';
+
+  @override
+  String get videoMakerClubRole => 'Oprichter · Nachtdromer';
+
+  @override
+  String get videoMakerClubNote =>
+      'Je maakt van elke rustige avond een filmische soundtrack.';
+
+  @override
+  String get videoMakerEvolutionTitle => 'Jouw muziekevolutie';
+
+  @override
+  String get videoMakerEvolutionS1 => 'Lente';
+
+  @override
+  String get videoMakerEvolutionM1 => 'Zachte Indie-ochtend';
+
+  @override
+  String get videoMakerEvolutionS2 => 'Zomer';
+
+  @override
+  String get videoMakerEvolutionM2 => 'Elektrische Dak-house';
+
+  @override
+  String get videoMakerEvolutionS3 => 'Herfst';
+
+  @override
+  String get videoMakerEvolutionM3 => 'Fluwelen Nacht-R&B';
+
+  @override
+  String get videoMakerAuraKicker => 'Jouw audio-aura';
+
+  @override
+  String get videoMakerAuraMood1 => 'Euforisch';
+
+  @override
+  String get videoMakerAuraMood2 => 'Weemoedig';
+
+  @override
+  String get videoMakerAuraNote =>
+      'Heldere synth-hooks met een middernachtshart';
+
+  @override
+  String get videoMakerPeakKicker => 'Je grootste dag';
+
+  @override
+  String get videoMakerPeakDate => '19 juli';
+
+  @override
+  String get videoMakerPeakUnit => 'minuten op één dag';
+
+  @override
+  String get videoMakerPeakNote => 'Midnight Signal stond op repeat';
+
+  @override
+  String get videoMakerTownKicker => 'Jouw muziekstad';
+
+  @override
+  String get videoMakerTownCity => 'Amsterdam';
+
+  @override
+  String get videoMakerTownNote =>
+      'Luisteraars hier delen precies jouw smaak in indiepop en house';
+
+  @override
+  String get videoMakerPodcastKicker => 'Je toppodcast';
+
+  @override
+  String get videoMakerPodcastUnit => 'minuten geluisterd';
 
   @override
   String get converterHubVideoMakerTitle => 'Videomaker';

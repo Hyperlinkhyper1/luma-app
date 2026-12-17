@@ -150,15 +150,15 @@ class SystemEq {
     }
   }
 
-  /// Replaces the curve atomically: the APO polls the file, and a rename
-  /// means it never reads a half-written one.
+  /// Writes the fixed-size curve directly into the pre-created config file.
+  /// The parent directory is admin-owned (read-only for standard users) to
+  /// prevent symlink/junction hijacking, while eq.bin itself grants write
+  /// access to standard users.
   Future<void> writeConfig(Uint8List bytes) async {
     try {
-      final tmp = File('$configPath.tmp');
-      await tmp.writeAsBytes(bytes, flush: true);
-      await tmp.rename(configPath);
+      await File(configPath).writeAsBytes(bytes, flush: true);
     } catch (_) {
-      // Best effort: the directory only exists once the helper made it.
+      // Best effort: the file only exists once the elevated helper prepared it.
     }
   }
 }

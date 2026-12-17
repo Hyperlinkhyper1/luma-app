@@ -36,6 +36,14 @@ class PeerListener {
   int _port = 0;
   StreamSubscription<Socket>? _subscription;
 
+  /// Hard cap on concurrent inbound sockets and per-IP connections so an
+  /// unauthenticated LAN host cannot exhaust memory or descriptors.
+  static const int maxActiveConnections = 16;
+  static const int maxConnectionsPerIp = 4;
+
+  int _activeConnections = 0;
+  final Map<String, int> _connectionsByIp = {};
+
   /// The port this listener is bound to (0 until [start] succeeds).
   int get port => _port;
   bool get isRunning => _server != null;
@@ -64,6 +72,27 @@ class PeerListener {
     _port = _server!.port;
     _subscription = _server!.listen(
       (socket) {
+        final ip = socket.remoteAddress.address;
+        final perIp = _connectionsByIp[ip] ?? 0;
+        if (_activeConnections >= maxActiveConnections ||
+            perIp >= maxConnectionsPerIp) {
+          socket.destroy();
+          return;
+        }
+        _activeConnections++;
+        _connectionsByIp[ip] = perIp + 1;
+        unawaited(
+          socket.done.catchError((Object _) {}).whenComplete(() {
+            _activeConnections =
+                _activeConnections > 0 ? _activeConnections - 1 : 0;
+            final left = (_connectionsByIp[ip] ?? 1) - 1;
+            if (left <= 0) {
+              _connectionsByIp.remove(ip);
+            } else {
+              _connectionsByIp[ip] = left;
+            }
+          }),
+        );
         // The link performs the handshake; mismatches self-close.
         _factory!(socket);
       },
@@ -80,5 +109,7 @@ class PeerListener {
     await _server?.close();
     _server = null;
     _port = 0;
+    _activeConnections = 0;
+    _connectionsByIp.clear();
   }
 }

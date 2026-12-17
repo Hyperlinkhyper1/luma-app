@@ -22,22 +22,26 @@ class ScenePalette {
 }
 
 const kScenePalettes = [
-  ScenePalette('acid', Color(0xFFD4FF3F), Color(0xFF141014), Color(0xFFFF4D9D),
-      Color(0xFF5A2BFF), Color(0xFFFFFFFF)),
-  ScenePalette('flame', Color(0xFFFF4A26), Color(0xFF1A0712), Color(0xFFFFD02E),
-      Color(0xFF3B0B5E), Color(0xFFFFB3E2)),
-  ScenePalette('violet', Color(0xFF4A14E0), Color(0xFFF6F1FF),
-      Color(0xFFC9FF3B), Color(0xFFFF63C8), Color(0xFF1A0648)),
-  ScenePalette('bubble', Color(0xFFFF9EE2), Color(0xFF1C0A2C),
-      Color(0xFFFF3D24), Color(0xFF3517F0), Color(0xFFFFF4C9)),
-  ScenePalette('ocean', Color(0xFF0B5CFF), Color(0xFFFFFFFF),
-      Color(0xFFB9FF57), Color(0xFFFFB5EA), Color(0xFF04143F)),
-  ScenePalette('night', Color(0xFF0E0D10), Color(0xFFFFFFFF),
-      Color(0xFFD4FF3F), Color(0xFFFF4D9D), Color(0xFF6B3DFF)),
-  ScenePalette('cream', Color(0xFFF7EFDD), Color(0xFF15120F),
-      Color(0xFFFF4A26), Color(0xFF2B55FF), Color(0xFF12A868)),
-  ScenePalette('forest', Color(0xFF07382A), Color(0xFFEFFFE0),
-      Color(0xFF62FF92), Color(0xFFFF8F42), Color(0xFFFFE066)),
+  ScenePalette('night', Color(0xFF121212), Color(0xFFF5F2EB), Color(0xFF1ED760),
+      Color(0xFFF4FF3E), Color(0xFFFF3124)),
+  ScenePalette('acid', Color(0xFFF4FF3E), Color(0xFF101010), Color(0xFF101010),
+      Color(0xFF1ED760), Color(0xFFFF2E4D)),
+  ScenePalette('cream', Color(0xFFF3EFE6), Color(0xFF111111), Color(0xFFFF3124),
+      Color(0xFF1ED760), Color(0xFF173BFF)),
+  ScenePalette('flame', Color(0xFFFF3124), Color(0xFF101010), Color(0xFFF4FF3E),
+      Color(0xFFF5F2EB), Color(0xFF121212)),
+  ScenePalette('violet', Color(0xFF140E26), Color(0xFFF5F2EB), Color(0xFF9D5CFF),
+      Color(0xFF1ED760), Color(0xFFF4FF3E)),
+  ScenePalette('bubble', Color(0xFF121212), Color(0xFFF5F2EB), Color(0xFFFF47B5),
+      Color(0xFFF4FF3E), Color(0xFF8A4BFF)),
+  ScenePalette('ocean', Color(0xFF173BFF), Color(0xFFF5F2EB), Color(0xFFE8FF30),
+      Color(0xFFFF47B5), Color(0xFF101010)),
+  ScenePalette('forest', Color(0xFF09261C), Color(0xFFF5F2EB), Color(0xFF1ED760),
+      Color(0xFFF4FF3E), Color(0xFFFF5733)),
+  ScenePalette('zine', Color(0xFFF5F2EB), Color(0xFF111111), Color(0xFF7B3DFF),
+      Color(0xFFFF3124), Color(0xFF1ED760)),
+  ScenePalette('noir', Color(0xFF101010), Color(0xFFF5F2EB), Color(0xFFF5F2EB),
+      Color(0xFFFF3124), Color(0xFF1ED760)),
 ];
 
 ScenePalette paletteById(String id) => kScenePalettes.firstWhere(
@@ -374,10 +378,192 @@ class Scene {
 
   Paint fill(Color c) => Paint()..color = c;
 
+  Paint stroke(Color c, double width) => Paint()
+    ..color = c
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width
+    ..strokeCap = StrokeCap.square;
+
   void background(Color c) => canvas.drawRect(frame, fill(c));
 
   void roundRect(Rect r, double radius, Color c) => canvas.drawRRect(
       RRect.fromRectAndRadius(r, Radius.circular(radius)), fill(c));
+
+  /// A bold Wrapped editorial card with a crisp border and hard offset shadow.
+  void offsetCard(
+    Rect r, {
+    required Color fillColor,
+    required Color borderColor,
+    Color? shadowColor,
+    double radius = 22,
+    double borderWidth = 5,
+    Offset shadow = const Offset(14, 14),
+  }) {
+    final rad = Radius.circular(radius);
+    if (shadow != Offset.zero) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(r.shift(shadow), rad),
+        fill(shadowColor ?? borderColor),
+      );
+    }
+    final rr = RRect.fromRectAndRadius(r, rad);
+    canvas.drawRRect(rr, fill(fillColor));
+    if (borderWidth > 0) {
+      canvas.drawRRect(rr, stroke(borderColor, borderWidth));
+    }
+  }
+
+  /// Fine architectural/zine grid lines across the frame.
+  void editorialGrid(Color color, {double step = 96, double strokeWidth = 1.5}) {
+    final p = stroke(color, strokeWidth);
+    for (var x = step; x < w; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, h), p);
+    }
+    for (var y = step; y < h; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(w, y), p);
+    }
+  }
+
+  /// Print-style corner registration marks around [r].
+  void cropMarks(Rect r, Color color,
+      {double len = 24, double strokeWidth = 4}) {
+    final p = stroke(color, strokeWidth);
+    void corner(Offset c, double dx, double dy) {
+      canvas.drawLine(c, c + Offset(dx * len, 0), p);
+      canvas.drawLine(c, c + Offset(0, dy * len), p);
+    }
+
+    corner(r.topLeft, 1, 1);
+    corner(r.topRight, -1, 1);
+    corner(r.bottomLeft, 1, -1);
+    corner(r.bottomRight, -1, -1);
+  }
+
+  /// A scrolling zine checkerboard strip.
+  void checker(Rect area, Color a, Color b,
+      {double cell = 34, double speed = 64}) {
+    canvas.save();
+    canvas.clipRect(area);
+    canvas.drawRect(area, fill(a));
+    final paintB = fill(b);
+    final rows = (area.height / cell).ceil() + 1;
+    final shift = (t * speed) % (cell * 2);
+    final cols = (area.width / cell).ceil() + 3;
+    for (var r = 0; r < rows; r++) {
+      for (var c = -2; c < cols; c++) {
+        if ((r + c).isOdd) {
+          canvas.drawRect(
+            Rect.fromLTWH(
+                area.left + c * cell + shift, area.top + r * cell, cell, cell),
+            paintB,
+          );
+        }
+      }
+    }
+    canvas.restore();
+  }
+
+  /// Flowing kinetic Wrapped ribbons sweeping across the canvas.
+  void ribbon(
+    List<Color> colors, {
+    double yFrac = 0.5,
+    double thickness = 110,
+    double amp = 110,
+    double speed = 1.1,
+    int layers = 3,
+    double angle = -10,
+  }) {
+    rotated(center, angle, () {
+      const steps = 44;
+      final startX = -w * 0.35;
+      final endX = w * 1.35;
+      final baseY = h * yFrac;
+      for (var l = 0; l < layers; l++) {
+        final offset = (l - (layers - 1) / 2) * thickness * 0.92;
+        final path = Path();
+        for (var i = 0; i <= steps; i++) {
+          final f = i / steps;
+          final x = startX + (endX - startX) * f;
+          final y = baseY +
+              offset +
+              amp * math.sin(f * math.pi * 2.4 + t * speed + l * 0.55) +
+              amp * 0.35 * math.cos(f * math.pi * 4.2 - t * speed * 0.7);
+          i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+        }
+        canvas.drawPath(
+          path,
+          Paint()
+            ..color = colors[l % colors.length]
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = thickness
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round,
+        );
+      }
+    });
+  }
+
+  /// Sleek vertical audio waveform bars.
+  void waveform(
+    Rect area,
+    Color color, {
+    int bars = 28,
+    double seed = 1,
+    double grow = 1,
+  }) {
+    final step = area.width / bars;
+    final barW = math.max(4.0, step * 0.56);
+    final paint = fill(color);
+    for (var i = 0; i < bars; i++) {
+      final f = i / math.max(1, bars - 1);
+      final env = math.sin(f * math.pi);
+      final wave = 0.35 +
+          0.35 * math.sin(t * 5.0 + i * 0.85 + seed) +
+          0.3 * math.cos(t * 7.8 - i * 1.3 + seed * 2);
+      final bh = math.max(barW, area.height * (0.14 + 0.86 * env * wave.abs().clamp(0, 1)) * grow);
+      final x = area.left + i * step + (step - barW) / 2;
+      roundRect(
+        Rect.fromCenter(center: Offset(x + barW / 2, area.center.dy), width: barW, height: bh),
+        barW / 2,
+        paint.color,
+      );
+    }
+  }
+
+  /// Soft luminous radial glow for Audio Aura / Club scenes.
+  void auraGlow(Offset c, double radius, Color color, {double alpha = 0.85}) {
+    if (radius <= 0) return;
+    canvas.drawCircle(
+      c,
+      radius,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          c,
+          radius,
+          [
+            color.withValues(alpha: alpha),
+            color.withValues(alpha: alpha * 0.45),
+            color.withValues(alpha: 0),
+          ],
+          const [0.0, 0.52, 1.0],
+        ),
+    );
+  }
+
+  /// Subtle Wrapped editorial chrome bar at the top edge.
+  void wrappedBar(String left, String right, Color color, {double y = 34}) {
+    final pad = w * 0.06;
+    final size = stacked ? 26.0 : 24.0;
+    final lp = sceneText(left, SceneFont.label, size, color.withValues(alpha: 0.72));
+    lp.paint(canvas, Offset(pad, y));
+    final rp = sceneText(right, SceneFont.heavy, size, color.withValues(alpha: 0.85));
+    rp.paint(canvas, Offset(w - pad - rp.width, y));
+    canvas.drawLine(
+      Offset(pad, y + size + 12),
+      Offset(w - pad, y + size + 12),
+      stroke(color.withValues(alpha: 0.22), 2),
+    );
+  }
 
   /// Runs [draw] scaled about [origin].
   void scaled(Offset origin, double sx, double sy, void Function() draw) {
@@ -779,45 +965,50 @@ class Scene {
     for (final u in field.codeUnits) {
       seed = (seed * 31 + u) & 0x7fffffff;
     }
-    final colors = [palette.a, palette.b, palette.c, palette.ink, palette.bg];
-    final shift = seed % 3;
-    Color at(int i) => colors[(i + shift) % 3];
-    canvas.drawRect(r, fill(at(0)));
+    final colors = [palette.a, palette.b, palette.c, palette.ink];
+    final shift = seed % colors.length;
+    Color at(int i) => colors[(i + shift) % colors.length];
+    final base = at(0);
+    final accent = readable(base, [at(1), at(2), at(3)]);
+    final third = readable(accent, [at(2), at(3), base]);
+    canvas.drawRect(r, fill(base));
     final side = r.shortestSide;
     switch (seed % 4) {
       case 0:
-        for (var i = 4; i >= 1; i--) {
-          canvas.drawCircle(
-            Offset(r.center.dx, r.bottom),
-            r.longestSide * 0.2 * i,
-            fill(i.isEven ? at(1) : at(0)),
-          );
-        }
-        canvas.drawCircle(
-            r.topRight + Offset(-side * 0.28, side * 0.28), side * 0.14, fill(at(2)));
+        canvas.drawCircle(r.center, side * 0.42, fill(const Color(0xFF101010)));
+        canvas.drawCircle(r.center, side * 0.32, stroke(accent.withValues(alpha: 0.35), side * 0.02));
+        canvas.drawCircle(r.center, side * 0.18, fill(accent));
+        canvas.drawCircle(r.center, side * 0.05, fill(base));
       case 1:
-        canvas.drawPath(
-          flower(r.center, side * 0.42,
-              petals: 7, depth: 0.24, turn: t * 0.25),
-          fill(at(1)),
+        canvas.drawRect(
+          Rect.fromLTWH(r.left, r.top, r.width * 0.5, r.height),
+          fill(accent),
         );
-        canvas.drawCircle(r.center, side * 0.14, fill(at(2)));
+        canvas.drawCircle(
+          Offset(r.center.dx, r.center.dy),
+          side * 0.28,
+          fill(third),
+        );
+        canvas.drawRect(
+          Rect.fromLTWH(r.left, r.bottom - r.height * 0.16, r.width, r.height * 0.16),
+          fill(const Color(0xFF101010)),
+        );
       case 2:
         for (var i = 0; i < 6; i++) {
           if (i.isEven) continue;
           canvas.drawRect(
-            Rect.fromLTWH(r.left, r.top + r.height * i / 6, r.width,
-                r.height / 6),
-            fill(at(1)),
+            Rect.fromLTWH(r.left, r.top + r.height * i / 6, r.width, r.height / 6),
+            fill(accent),
           );
         }
-        canvas.drawCircle(r.center, side * 0.27, fill(at(2)));
-      default:
-        canvas.drawPath(
-          star(r.center, side * 0.46, points: 10, inner: 0.6, turn: t * 0.2),
-          fill(at(1)),
+        canvas.drawRect(
+          Rect.fromCenter(center: r.center, width: side * 0.46, height: side * 0.46),
+          fill(third),
         );
-        canvas.drawCircle(r.center, side * 0.2, fill(at(2)));
+      default:
+        auraGlow(r.topLeft + Offset(side * 0.25, side * 0.25), side * 0.7, accent, alpha: 0.9);
+        auraGlow(r.bottomRight - Offset(side * 0.2, side * 0.2), side * 0.65, third, alpha: 0.85);
+        canvas.drawRect(r.deflate(side * 0.12), stroke(onColor(base).withValues(alpha: 0.45), side * 0.025));
     }
   }
 

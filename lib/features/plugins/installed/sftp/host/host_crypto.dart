@@ -435,6 +435,9 @@ class HostHandshake {
           SimplePublicKey(remotePublicKey, type: KeyPairType.x25519),
     );
     final sharedBytes = Uint8List.fromList(await shared.extractBytes());
+    if (sharedBytes.every((b) => b == 0)) {
+      throw const HostProtocolException('Rejected low-order peer public key.');
+    }
     final passwordKey =
         await derivePasswordKey(normalizePairingPassword(password), salt);
 

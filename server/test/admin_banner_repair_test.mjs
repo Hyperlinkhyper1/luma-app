@@ -113,3 +113,102 @@ test('banner settings and status never start repairs; only Repair does', async (
   assert.match(card, /Attempt 1: model 1m40s · render 6m10s/);
   assert.match(card, /Attempt 2: model 42s · <strong>waiting for a render slot 1m0[5-6]s<\/strong>/);
 });
+
+test('all other providers and agent harnesses can be selected and saved', async () => {
+  const source = readFileSync(new URL('../lib/api.dart', import.meta.url), 'utf8');
+  const script = source.match(/static const _adminBannersScript = r'''([\s\S]*?)''';/)[1];
+  const elements = new Map();
+  function element(id) {
+    if (!elements.has(id)) elements.set(id, {
+      value: '', style: {}, dataset: {}, listeners: {}, innerHTML: '', textContent: '',
+      classList: { toggle() {}, add() {}, remove() {} },
+      addEventListener(type, callback) { this.listeners[type] = callback; },
+      querySelectorAll() { return []; }, setAttribute() {},
+      showModal() { this.open = true; }, close() { this.open = false; },
+      getBoundingClientRect() { return { width: 400, height: 250 }; },
+    });
+    return elements.get(id);
+  }
+  const requests = [];
+  runInNewContext(script, {
+    document: { body: { appendChild() {} }, getElementById: element, addEventListener() {}, querySelectorAll() { return []; } },
+    window: { addEventListener() {} },
+    setTimeout() {}, clearTimeout() {}, setInterval() {}, clearInterval() {},
+    fetch: async (url, init) => {
+      requests.push([url, init.method || 'GET', init.body]);
+      let body;
+      if (url.endsWith('/repair/settings')) {
+        body = init.method === 'PUT'
+          ? {
+              saved: true,
+              acceptedPrice: null,
+              routes: JSON.parse(init.body).routes.map((r) => Object.assign({ acceptedPrice: null }, r)),
+            }
+          : {
+              routes: [],
+              keys: [
+                { upstream: 'ollama', label: 'Ollama Cloud' },
+                { upstream: 'groq', label: 'Groq' },
+                { upstream: 'nvidia', label: 'NVIDIA' },
+                { upstream: 'agent', label: 'Agent harness' },
+              ],
+              models: {
+                ollama: ['qwen3-coder:480b-cloud'],
+                groq: ['llama-3.3-70b-versatile'],
+                nvidia: ['deepseek-ai/deepseek-v3.2'],
+                agent: ['opencode', 'opencode:opencode/big-pickle', 'gemini'],
+              },
+              agentOnline: true,
+              agentHarnesses: [
+                { id: 'opencode', name: 'OpenCode', installed: true, ready: true, efforts: [{ value: 'high', label: 'High' }] },
+                { id: 'gemini', name: 'Gemini CLI', installed: true, ready: true, efforts: [] },
+              ],
+              maxCostUsd: 0.25,
+              maxOutputTokens: 16384,
+            };
+      } else {
+        body = { running: false, sceneCount: 0, missingCount: 0, items: [], repairs: [] };
+      }
+      return { ok: true, status: 200, json: async () => body };
+    },
+  });
+  await new Promise(setImmediate);
+  await element('bannersRepairSettingsBtn').listeners.click();
+  assert.match(element('bnRepairRoutes').innerHTML, /value="ollama"/);
+  assert.match(element('bnRepairRoutes').innerHTML, /value="groq"/);
+  assert.match(element('bnRepairRoutes').innerHTML, /value="nvidia"/);
+  assert.match(element('bnRepairRoutes').innerHTML, /value="agent"/);
+  assert.match(element('bnRepairEffort0').innerHTML, /Default<\/option>/);
+
+  // Switching to Agent harness adapts the model label, hint, and efforts.
+  element('bnRepairKey0').value = 'agent';
+  element('bnRepairKey0').listeners.change();
+  assert.equal(element('bnRepairModelLabel0').textContent, 'Harness : model');
+  assert.equal(element('bnRepairAgentNote0').hidden, false);
+  assert.match(element('bnRepairModels0').innerHTML, /value="opencode:opencode\/big-pickle"/);
+  element('bnRepairModel0').value = 'opencode:opencode/big-pickle';
+  element('bnRepairModel0').listeners.input();
+  assert.match(element('bnRepairAgentNote0').textContent, /OpenCode is ready/);
+  assert.match(element('bnRepairEffort0').innerHTML, /value="high"/);
+  element('bnRepairEffort0').value = 'high';
+
+  // Switching to a harness without effort flags resets effort back to ''.
+  element('bnRepairModel0').value = 'gemini';
+  element('bnRepairModel0').listeners.input();
+  assert.equal(element('bnRepairEffort0').value, '');
+  assert.match(element('bnRepairEffort0').innerHTML, /no effort flag/);
+
+  element('bnRepairModel0').value = 'opencode:opencode/big-pickle';
+  element('bnRepairModel0').listeners.input();
+  element('bnRepairEffort0').value = 'high';
+  await element('bnRepairForm').listeners.submit({ preventDefault() {} });
+  const [, method, savedBody] = requests.at(-1);
+  assert.equal(method, 'PUT');
+  assert.deepEqual(JSON.parse(savedBody).routes[0], {
+    upstream: 'agent',
+    model: 'opencode:opencode/big-pickle',
+    reasoningEffort: 'high',
+    workers: 3,
+  });
+  assert.match(element('bnRepairRoutes').innerHTML, /Runs in agent-runner/);
+});

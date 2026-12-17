@@ -30,6 +30,8 @@
 		dns cloudflare {$CLOUDFLARE_API_TOKEN}
 	}
 
+	encode zstd gzip
+
 	# The admin login is unauthenticated and its forms are a few fields, so Caddy
 	# refuses anything bigger before it reaches the app (which caps it too).
 	@adminLogin path /admin/login /admin/login/enroll

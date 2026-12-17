@@ -29,11 +29,11 @@ void main() {
         resumeSessionId: 'sess_123',
       );
       expect(cmd.executable, 'claude');
+      expect(cmd.runInShell, isFalse);
       expect(
         cmd.arguments,
         containsAllInOrder([
           '-p',
-          'Fix tests',
           '--output-format',
           'stream-json',
           '--verbose',
@@ -43,6 +43,8 @@ void main() {
           'claude-sonnet-4-6',
           '--resume',
           'sess_123',
+          '--',
+          'Fix tests',
         ]),
       );
     });
@@ -64,6 +66,7 @@ void main() {
         '--full-auto',
         '--model',
         'gpt-5.4',
+        '--',
         'Add feature',
       ]);
 
@@ -83,6 +86,7 @@ void main() {
         'thr_99',
         '--json',
         '--full-auto',
+        '--',
         'Continue',
       ]);
     });
@@ -109,12 +113,37 @@ void main() {
         'json',
         '--session',
         'oc_42',
+        '--',
         'Refactor main.dart',
       ]);
       expect(cmd.environment['GEMINI_API_KEY'], 'AIza-secret');
       expect(cmd.environment['GOOGLE_GENERATIVE_AI_API_KEY'], 'AIza-secret');
       expect(cmd.environment['OPENCODE_CONFIG'], '/app/opencode.json');
       expect(cmd.environment['OPENCODE_DISABLE_AUTOUPDATE'], '1');
+      expect(cmd.runInShell, isFalse);
+    });
+
+    test('rejects invalid model IDs and refuses cmd.exe shell fallback', () {
+      expect(
+        () => CodeRunner.buildCommand(
+          settings: const CodeSettings(
+            backend: CodeBackendKind.claudeCli,
+            claudeModel: 'bad model & calc',
+          ),
+          executable: 'claude',
+          workingDirectory: '/tmp/app',
+          prompt: 'hello',
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => CodeHarnessManager.resolveDirectInvocation(
+          r'C:\nonexistent\codex.cmd',
+          const ['exec'],
+          isWindowsOverride: true,
+        ),
+        throwsStateError,
+      );
     });
   });
 

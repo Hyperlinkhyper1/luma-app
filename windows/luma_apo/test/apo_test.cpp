@@ -219,6 +219,12 @@ void TestDsp() {
 void TestComObject(const wchar_t* config_path) {
   using namespace luma_apo;
   DeleteFileW(config_path);
+  std::wstring dir(config_path);
+  dir = dir.substr(0, dir.find_last_of(L'\\') + 1);
+  std::wstring state_dir = dir + L"state";
+  CreateDirectoryW(state_dir.c_str(), nullptr);
+  std::wstring alive = state_dir + L"\\alive.bin";
+  DeleteFileW(alive.c_str());
   wcscpy_s(g_config_path_override, config_path);
 
   IClassFactory* factory = nullptr;
@@ -356,8 +362,6 @@ void TestComObject(const wchar_t* config_path) {
   rt->APOProcess(1, &ppin, 1, &ppout);
   Check(cout.u32BufferFlags == BUFFER_SILENT, "passes silence through as silence");
 
-  std::wstring alive(config_path);
-  alive = alive.substr(0, alive.find_last_of(L'\\') + 1) + L"alive.bin";
   Sleep(400);
   {
     uint64_t counted = 0;
@@ -371,12 +375,13 @@ void TestComObject(const wchar_t* config_path) {
     if (f != INVALID_HANDLE_VALUE) CloseHandle(f);
     std::printf("      heartbeat: %llu frames\n", counted);
     Check(ok && counted >= 4 * 100 * frames,
-          "writes alive.bin with the frames it processed");
+          "writes state\\alive.bin with the frames it processed");
   }
 
   Check(SUCCEEDED(cfg->UnlockForProcess()), "UnlockForProcess");
   Check(cfg->UnlockForProcess() == APOERR_ALREADY_UNLOCKED, "second unlock is refused");
   DeleteFileW(alive.c_str());
+  RemoveDirectoryW(state_dir.c_str());
 
   sfx->Release();
   cfg->Release();

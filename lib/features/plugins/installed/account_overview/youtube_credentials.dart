@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../../../security/authenticated_cipher.dart';
 import '../../../../security/secure_secret_store.dart';
 
 /// Everything luma needs to keep a YouTube channel connected: the user's own
@@ -178,20 +178,29 @@ class YoutubeCredentialStore {
     if (await file.exists()) await file.delete();
   }
 
+  static const _v2Prefix = 'enc:v2:';
+  static const _aad = 'luma-youtube-credentials:v2';
+
   String _encrypt(String plaintext) {
-    final nonce = _randomBytes(_nonceLength);
-    final data = utf8.encode(plaintext);
-    final cipher = _xorKeystream(data, nonce);
-    final mac = _mac(nonce, cipher);
-    final out = Uint8List(nonce.length + cipher.length + mac.length)
-      ..setAll(0, nonce)
-      ..setAll(nonce.length, cipher)
-      ..setAll(nonce.length + cipher.length, mac);
-    return base64Encode(out);
+    final sealed = AuthenticatedCipher.seal(
+      utf8.encode(plaintext),
+      _key,
+      _aad,
+    );
+    return '$_v2Prefix${base64Encode(sealed)}';
   }
 
   String _decrypt(String token) {
     try {
+      if (token.startsWith(_v2Prefix)) {
+        return utf8.decode(
+          AuthenticatedCipher.open(
+            base64Decode(token.substring(_v2Prefix.length)),
+            _key,
+            _aad,
+          ),
+        );
+      }
       final raw = base64Decode(token);
       if (raw.length < _nonceLength + _macLength) return '';
       final nonce = raw.sublist(0, _nonceLength);
@@ -228,13 +237,6 @@ class YoutubeCredentialStore {
   static Uint8List _counterBytes(int counter) {
     final b = ByteData(4)..setUint32(0, counter, Endian.big);
     return b.buffer.asUint8List();
-  }
-
-  static Uint8List _randomBytes(int length) {
-    final rng = Random.secure();
-    return Uint8List.fromList(
-      List<int>.generate(length, (_) => rng.nextInt(256)),
-    );
   }
 
   static bool _constantTimeEquals(List<int> a, List<int> b) {

@@ -45,6 +45,10 @@ class _Tools implements AiToolRegistry {
   }
 
   @override
+  Future<Map<String, dynamic>> Function(String, Map<String, dynamic>)
+  createBackgroundExecutor() => executeReadOnly;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -105,6 +109,8 @@ class _Screen implements ScreenReader {
   ScreenWindow? foreground() => front;
   @override
   List<ScreenWindow> visible() => [?front, ...others];
+  @override
+  List<ScreenWindow> visibleForPrivacy() => visible();
   @override
   ScreenWindow? lastUsed() => visible().where((w) => !w.isLuma).firstOrNull;
   @override
@@ -397,7 +403,9 @@ void main() {
 
   group('asking', () {
     test('sends the screen along without keeping it', () async {
-      final agent = await start(const AgentConfig(enabled: true));
+      final agent = await start(
+        const AgentConfig(enabled: true, watchExplained: true),
+      );
       client.reply = 'An invoice.';
       await agent.ask('What is this?', look: true);
 
@@ -415,6 +423,19 @@ void main() {
 
       await agent.ask('And now?');
       expect(client.requests.last.expand((turn) => turn.images), isEmpty);
+    });
+
+    test('refuses screen capture until watchExplained consent is recorded', () async {
+      final agent = await start(
+        const AgentConfig(enabled: true, watching: true, watchExplained: false),
+      );
+      expect(agent.watching, isFalse);
+      await agent.tick();
+      expect(screen.captures, isEmpty);
+
+      await agent.ask('What is on my screen?', look: true);
+      expect(screen.captures, isEmpty);
+      expect(agent.replyFailed, isTrue);
     });
 
     test('an answered update joins the conversation', () async {

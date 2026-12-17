@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../../../security/authenticated_cipher.dart';
 import '../../../../security/secure_secret_store.dart';
 
 /// Encrypts the passwords and key passphrases the SFTP plugin remembers, so
@@ -44,36 +45,40 @@ class SftpSecretCrypto {
   /// must not touch the real key file.
   static SftpSecretCrypto forTesting(Uint8List key) => SftpSecretCrypto._(key);
 
-  /// Returns a base64 token of `version || nonce || ciphertext || mac`, the
-  /// MAC bound to [siteId] and [field].
+  static const _v2Prefix = 'enc:v2:';
+
+  /// Returns an AES-256-GCM envelope bound to [siteId] and [field].
   String encrypt(
     String plaintext, {
     required String siteId,
     required String field,
   }) {
-    final nonce = _randomBytes(_nonceLength);
-    final cipher = _xorKeystream(
-      Uint8List.fromList(utf8.encode(plaintext)),
-      nonce,
+    final sealed = AuthenticatedCipher.seal(
+      utf8.encode(plaintext),
+      _key,
+      'luma-sftp-site|id:$siteId|field:$field',
     );
-    final mac = _mac(_context(siteId, field), nonce, cipher);
-    final out = Uint8List(1 + nonce.length + cipher.length + mac.length)
-      ..[0] = _versionByte
-      ..setAll(1, nonce)
-      ..setAll(1 + nonce.length, cipher)
-      ..setAll(1 + nonce.length + cipher.length, mac);
-    return base64Encode(out);
+    return '$_v2Prefix${base64Encode(sealed)}';
   }
 
-  /// Reverses [encrypt]. Returns null when the token is malformed, was
-  /// written under a different key, or belongs to another site or field —
-  /// callers must treat that as "no saved secret", never as an empty one.
+  /// Reverses [encrypt] (AES-256-GCM v2 and legacy v1). Returns null when the
+  /// token is malformed, was written under a different key, or belongs to
+  /// another site or field — callers must treat that as "no saved secret",
+  /// never as an empty one.
   String? decrypt(
     String token, {
     required String siteId,
     required String field,
   }) {
     try {
+      if (token.startsWith(_v2Prefix)) {
+        final clear = AuthenticatedCipher.open(
+          base64Decode(token.substring(_v2Prefix.length)),
+          _key,
+          'luma-sftp-site|id:$siteId|field:$field',
+        );
+        return utf8.decode(clear);
+      }
       final raw = base64Decode(token);
       if (raw.isEmpty || raw[0] != _versionByte) return null;
       final body = raw.sublist(1);
@@ -138,12 +143,5 @@ class SftpSecretCrypto {
       diff |= a[i] ^ b[i];
     }
     return diff == 0;
-  }
-
-  static Uint8List _randomBytes(int length) {
-    final rand = Random.secure();
-    return Uint8List.fromList(
-      List<int>.generate(length, (_) => rand.nextInt(256)),
-    );
   }
 }

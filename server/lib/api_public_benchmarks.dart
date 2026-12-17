@@ -23,6 +23,10 @@ extension PublicBenchmarksApi on Api {
   static const _publicSceneFrameAncestors =
       'https://wiki.luma-app.cc http://localhost:* http://127.0.0.1:*';
 
+  bool _isAllowedPublicVoteOrigin(String origin) =>
+      _arenaBotGuard.isAllowedOrigin(origin) ||
+      (config.corsOrigin != '*' && origin == config.corsOrigin);
+
   String _webVoterId(Request request) {
     final mac = c.Hmac(c.sha256, store.serverSecret)
         .convert(utf8.encode('arena-web:${_clientKey(request)}'));
@@ -30,48 +34,96 @@ extension PublicBenchmarksApi on Api {
   }
 
   /// The roster, walked from disk at most once a minute however many
-  /// visitors ask.
+  /// visitors ask (or sooner if a benchmark or preview was saved).
   Future<List<PublicBenchmark>> _publicCatalog() async {
     final cached = _publicCatalogCache;
     final now = DateTime.now().millisecondsSinceEpoch;
-    if (cached != null && now - cached.atMs < 60000) return cached.entries;
+    final rev = AiBenchmarkStore.revision;
+    if (cached != null && cached.revision == rev && now - cached.atMs < 60000) {
+      return cached.entries;
+    }
     final entries = await aiBenchmarks.publicCatalog();
-    _publicCatalogCache = (atMs: now, entries: entries);
+    _publicCatalogCache = (atMs: now, revision: rev, entries: entries);
     return entries;
   }
 
   Future<Response> _publicBenchmarkList(Request request) async {
-    final entries = await _publicCatalog();
-    final kinds = <String>{};
-    final benchmarks = <Map<String, Object>>[];
-    for (final b in entries) {
-      if (!_publicSceneAllowed(b.id, b.kind)) continue;
-      kinds.add(b.kind);
-      benchmarks.add({
-        'id': b.id,
-        'kind': b.kind,
-        'model': b.model,
-        'description': b.description,
-        'hasPreview': b.hasPreview,
-        if (b.vendor.isNotEmpty) 'vendor': b.vendor,
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final rev = AiBenchmarkStore.revision;
+    final hiddenKey = [
+      for (final e in benchmarkReports.hidden.entries)
+        if (e.value.isNotEmpty) '${e.key}:${(e.value.toList()..sort()).join(',')}',
+    ].join('|');
+    final cached = _publicListCache;
+    final String body;
+    final String etag;
+    if (cached != null &&
+        cached.revision == rev &&
+        cached.hiddenKey == hiddenKey &&
+        now - cached.atMs < 60000) {
+      body = cached.body;
+      etag = cached.etag;
+    } else {
+      final entries = await _publicCatalog();
+      final kinds = <String>{};
+      final benchmarks = <Map<String, Object>>[];
+      for (final b in entries) {
+        if (!_publicSceneAllowed(b.id, b.kind)) continue;
+        kinds.add(b.kind);
+        benchmarks.add({
+          'id': b.id,
+          'kind': b.kind,
+          'model': b.model,
+          'description': b.description,
+          'hasPreview': b.hasPreview,
+          if (b.hasPreview && b.previewAtMs > 0) 'pv': b.previewAtMs,
+          if (b.vendor.isNotEmpty) 'vendor': b.vendor,
+        });
+      }
+      body = jsonEncode({
+        'kinds': [
+          for (final k in AiBenchmarkStore.kinds)
+            if (kinds.contains(k)) k,
+        ],
+        'benchmarks': benchmarks,
+      });
+      etag = '"${c.sha256.convert(utf8.encode(body))}"';
+      _publicListCache = (
+        atMs: now,
+        revision: rev,
+        hiddenKey: hiddenKey,
+        body: body,
+        etag: etag,
+      );
+    }
+    if (request.headers['if-none-match'] == etag) {
+      return Response.notModified(headers: {
+        'ETag': etag,
+        'Cache-Control': 'public, max-age=60',
       });
     }
     return Response(200,
-        body: jsonEncode({
-          'kinds': [
-            for (final k in AiBenchmarkStore.kinds)
-              if (kinds.contains(k)) k,
-          ],
-          'benchmarks': benchmarks,
-        }),
+        body: body,
         headers: {
           'Content-Type': 'application/json',
+          'ETag': etag,
           'Cache-Control': 'public, max-age=60',
         });
   }
 
+  static (String id, bool webp) _parsePreviewParam(String raw) {
+    if (raw.endsWith('.webp')) {
+      return (raw.substring(0, raw.length - 5), true);
+    }
+    if (raw.endsWith('.png')) {
+      return (raw.substring(0, raw.length - 4), false);
+    }
+    return (raw, false);
+  }
+
   Future<Response> _publicBenchmarkPreview(Request request) async {
-    final id = request.params['id'] ?? '';
+    final raw = request.params['id'] ?? '';
+    final (id, wantWebp) = _parsePreviewParam(raw);
     if (!AiBenchmarkStore.idPattern.hasMatch(id)) {
       return errorResponse(400, 'bad_benchmark_id', 'Invalid benchmark id.');
     }
@@ -81,14 +133,25 @@ extension PublicBenchmarksApi on Api {
     if (kind.isEmpty || !_publicSceneAllowed(id, kind)) {
       return errorResponse(404, 'not_found', 'No preview for this benchmark.');
     }
-    final preview = await aiBenchmarks.readPreview(id);
+    final preview =
+        await aiBenchmarks.readPreviewImage(id, webp: wantWebp);
     if (preview == null) {
       return errorResponse(404, 'not_found', 'No preview for this benchmark.');
     }
+    final versioned = (request.url.queryParameters['v'] ?? '').isNotEmpty;
+    final cacheControl = versioned
+        ? 'public, max-age=31536000, immutable'
+        : 'public, max-age=86400';
+    if (request.headers['if-none-match'] == preview.etag) {
+      return Response.notModified(headers: {
+        'ETag': preview.etag,
+        'Cache-Control': cacheControl,
+      });
+    }
     return Response(200, body: preview.bytes, headers: {
-      'Content-Type': 'image/png',
+      'Content-Type': preview.contentType,
       'ETag': preview.etag,
-      'Cache-Control': 'public, max-age=3600',
+      'Cache-Control': cacheControl,
     });
   }
 
@@ -110,6 +173,12 @@ extension PublicBenchmarksApi on Api {
     if (scene == null) {
       return errorResponse(404, 'not_found', 'No viewable scene with that id.');
     }
+    if (request.headers['if-none-match'] == scene.etag) {
+      return Response.notModified(headers: {
+        'ETag': scene.etag,
+        'Cache-Control': 'public, max-age=600',
+      });
+    }
     return Response(200, body: scene.bytes, headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'ETag': scene.etag,
@@ -130,6 +199,24 @@ extension PublicBenchmarksApi on Api {
     return jsonResponse(200, board);
   }
 
+  /// Every public test's arena board in a single round-trip, so the website's
+  /// Benchmarks page doesn't have to fire ~40 separate requests on load.
+  Future<Response> _publicBenchmarkVotesAll(Request request) async {
+    final voter = _webVoterId(request);
+    final boards = <String, Map<String, Object>>{};
+    for (final kind in AiBenchmarkStore.kinds) {
+      if (kind == 'cathedral' || isAssetKind(kind)) continue;
+      final board = benchmarkVotes.board(
+        kind,
+        voter,
+        hidden: benchmarkReports.hiddenIn(kind),
+      );
+      board.remove('reported');
+      boards[kind] = board;
+    }
+    return jsonResponse(200, {'boards': boards});
+  }
+
   Future<Response> _publicBenchmarkVotesGet(Request request) async {
     final (kind, refused) = _voteKind(request);
     if (refused != null) return refused;
@@ -139,6 +226,12 @@ extension PublicBenchmarksApi on Api {
   Future<Response> _publicBenchmarkVoteCast(Request request) async {
     final (kind, refused) = _voteKind(request);
     if (refused != null) return refused;
+    final origin = request.headers['origin']?.trim() ?? '';
+    if (origin.isNotEmpty &&
+        !_isAllowedPublicVoteOrigin(origin) &&
+        (config.turnstileSiteKey == null || _captchaVerifier == null)) {
+      return errorResponse(403, 'bad_origin', 'Origin not allowed.');
+    }
     final ipKey = _clientKey(request);
     if (!_publicVoteLimiter.allow(ipKey)) {
       return _tooManyRequests(_publicVoteLimiter, ipKey,
@@ -238,6 +331,10 @@ extension PublicBenchmarksApi on Api {
   Future<Response> _publicBenchmarkVoteUndo(Request request) async {
     final (kind, refused) = _voteKind(request);
     if (refused != null) return refused;
+    final origin = request.headers['origin']?.trim() ?? '';
+    if (origin.isNotEmpty && !_isAllowedPublicVoteOrigin(origin)) {
+      return errorResponse(403, 'bad_origin', 'Origin not allowed.');
+    }
     final voter = _webVoterId(request);
     await benchmarkVotes.undoLast(voter, kind!);
     return _publicVoteBoard(kind, voter);

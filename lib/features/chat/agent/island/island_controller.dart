@@ -135,7 +135,7 @@ class IslandController {
           : agent.pause == AgentPause.none
           ? IslandEye.watching
           : IslandEye.paused,
-      canLook: agent.screen != null,
+      canLook: agent.screen != null && agent.config.watchExplained,
       canTalk: agent.canTalk,
       status: agent.talk.problem ?? agentStatusLine(agent, t),
       question: agent.question,
@@ -166,7 +166,12 @@ class IslandController {
         _schedule();
       case islandAsk:
         final ask = Map<String, dynamic>.from(call.arguments as Map);
-        unawaited(agent.ask(ask['text'] as String, look: ask['look'] == true));
+        unawaited(
+          agent.ask(
+            ask['text'] as String,
+            look: ask['look'] == true && agent.config.watchExplained,
+          ),
+        );
       case islandTalk:
         agent.toggleTalk();
       case islandWatch:

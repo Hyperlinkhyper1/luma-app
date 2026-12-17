@@ -381,6 +381,16 @@ class FishLibrary {
     }
   }
 
+  static final _hexColor = RegExp(r'^#[0-9a-fA-F]{3,8}$');
+
+  static Map<String, String> _cleanPalette(Map raw) => {
+        for (final entry in raw.entries)
+          if (entry.key is String &&
+              entry.value is String &&
+              _hexColor.hasMatch((entry.value as String).trim()))
+            entry.key as String: (entry.value as String).trim(),
+      };
+
   Map<String, Map<String, dynamic>> _wikiPalettes() {
     final file = wikiDir == null
         ? null
@@ -390,8 +400,8 @@ class FishLibrary {
       final decoded = jsonDecode(file.readAsStringSync()) as Map;
       return {
         for (final s in (decoded['species'] as List).whereType<Map>())
-          if (s['palette'] is Map)
-            s['id'] as String: Map<String, dynamic>.from(s['palette'] as Map),
+          if (s['palette'] is Map && s['id'] is String)
+            s['id'] as String: _cleanPalette(s['palette'] as Map),
       };
     } catch (_) {
       return {};

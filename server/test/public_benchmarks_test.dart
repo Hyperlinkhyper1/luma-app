@@ -305,6 +305,56 @@ void main() {
     });
   });
 
+  test('batched votes endpoint returns all public boards in one call',
+      () async {
+    expect(
+        (await call('POST', '/api/v1/public/benchmarks/votes/pagoda', json: {
+          'left': 'pagoda_alpha_low',
+          'right': 'pagoda_beta_low',
+          'outcome': 'left',
+        }))
+            .$1,
+        200);
+    final (status, body) = await call('GET', '/api/v1/public/benchmarks/votes');
+    expect(status, 200);
+    final boards = body['boards'] as Map<String, dynamic>;
+    expect((boards['pagoda'] as Map)['total'], 1);
+    expect(boards, contains('engine'));
+    expect(boards, isNot(contains('cathedral')));
+  });
+
+  test('public list and previews support ETag 304, .webp suffix, and immutable',
+      () async {
+    final previews = Directory('${dir.path}/ai_benchmarks/previews')
+      ..createSync(recursive: true);
+    File('${previews.path}/pagoda_alpha_low.png').writeAsBytesSync([1, 2, 3]);
+    AiBenchmarkStore.notifyPreviewChanged();
+
+    final listRes = await raw('GET', '/api/v1/public/benchmarks');
+    expect(listRes.statusCode, 200);
+    final listEtag = listRes.headers['etag']!;
+    final listJson = jsonDecode(await listRes.readAsString()) as Map;
+    final alpha = (listJson['benchmarks'] as List)
+        .cast<Map>()
+        .firstWhere((b) => b['id'] == 'pagoda_alpha_low');
+    expect(alpha['pv'], greaterThan(0));
+
+    final list304 = await raw('GET', '/api/v1/public/benchmarks',
+        headers: {'if-none-match': listEtag});
+    expect(list304.statusCode, 304);
+
+    final prevRes = await raw(
+        'GET', '/api/v1/public/benchmarks/preview/pagoda_alpha_low.webp?v=123');
+    expect(prevRes.statusCode, 200);
+    expect(prevRes.headers['cache-control'], contains('immutable'));
+    final prevEtag = prevRes.headers['etag']!;
+
+    final prev304 = await raw(
+        'GET', '/api/v1/public/benchmarks/preview/pagoda_alpha_low.webp?v=123',
+        headers: {'if-none-match': prevEtag});
+    expect(prev304.statusCode, 304);
+  });
+
   group('ArenaBotGuard', () {
     test('bursts and expiring trust', () {
       var now = DateTime(2026, 12, 2, 12);
@@ -329,6 +379,62 @@ void main() {
           guard.suspicion('w',
               userAgent: 'Mozilla/5.0 HeadlessChrome/140.0', origin: origin),
           'agent');
+    });
+  });
+
+  group('public vote CORS and Origin enforcement', () {
+    test('does not emit wildcard ACAO and blocks foreign Origin votes/undos',
+        () async {
+      final goodPreflight = await raw(
+        'OPTIONS',
+        '/api/v1/public/benchmarks/votes/pagoda',
+        headers: {'origin': 'https://wiki.luma-app.cc'},
+      );
+      expect(goodPreflight.statusCode, 204);
+      expect(goodPreflight.headers['access-control-allow-origin'],
+          'https://wiki.luma-app.cc');
+      expect(goodPreflight.headers['vary'], contains('Origin'));
+
+      final badPreflight = await raw(
+        'OPTIONS',
+        '/api/v1/public/benchmarks/votes/pagoda',
+        headers: {'origin': 'https://evil.example'},
+      );
+      expect(badPreflight.statusCode, 204);
+      expect(badPreflight.headers['access-control-allow-origin'], isNull);
+
+      final (postStatus, postBody) = await call(
+        'POST',
+        '/api/v1/public/benchmarks/votes/pagoda',
+        json: {
+          'left': 'pagoda_alpha_low',
+          'right': 'pagoda_beta_low',
+          'outcome': 'left',
+        },
+        headers: {'origin': 'https://evil.example'},
+      );
+      expect(postStatus, 403);
+      expect(postBody['error'], 'bad_origin');
+
+      final (delStatus, delBody) = await call(
+        'DELETE',
+        '/api/v1/public/benchmarks/votes/pagoda/last',
+        headers: {'origin': 'https://evil.example'},
+      );
+      expect(delStatus, 403);
+      expect(delBody['error'], 'bad_origin');
+
+      final (okStatus, _) = await call(
+        'POST',
+        '/api/v1/public/benchmarks/votes/pagoda',
+        json: {
+          'left': 'pagoda_alpha_low',
+          'right': 'pagoda_beta_low',
+          'outcome': 'left',
+        },
+        headers: {'origin': 'https://wiki.luma-app.cc'},
+      );
+      expect(okStatus, 200);
     });
   });
 }

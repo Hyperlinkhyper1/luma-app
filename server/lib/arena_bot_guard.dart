@@ -47,6 +47,9 @@ class ArenaBotGuard {
   static bool _localOrigin(String origin) =>
       RegExp(r'^http://(localhost|127\.0\.0\.1)(:\d+)?$').hasMatch(origin);
 
+  bool isAllowedOrigin(String origin) =>
+      allowedOrigins.contains(origin) || _localOrigin(origin);
+
   /// Why a vote from [voter] would be treated as a bot, or null when it
   /// looks like a person (or the voter solved a captcha recently).
   String? suspicion(String voter, {String? userAgent, String? origin}) {
@@ -55,7 +58,7 @@ class ArenaBotGuard {
     if (agent.isEmpty || !agent.startsWith('Mozilla/')) return 'agent';
     if (_botAgent.hasMatch(agent)) return 'agent';
     final from = origin?.trim() ?? '';
-    if (!allowedOrigins.contains(from) && !_localOrigin(from)) return 'origin';
+    if (!isAllowedOrigin(from)) return 'origin';
     final now = _clock().millisecondsSinceEpoch;
     final times = _votes[voter] ?? const <int>[];
     if (times.isNotEmpty && now - times.last < minGap.inMilliseconds) {

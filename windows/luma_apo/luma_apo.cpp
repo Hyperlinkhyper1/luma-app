@@ -136,9 +136,9 @@ class SharedConfig {
     const wchar_t* slash = wcsrchr(config, L'\\');
     if (slash == nullptr) return;
     const size_t dir = size_t(slash - config) + 1;
-    if (dir + 10 > capacity) return;
+    if (dir + 16 > capacity) return;
     wcsncpy_s(out, capacity, config, dir);
-    wcscat_s(out, capacity, L"alive.bin");
+    wcscat_s(out, capacity, L"state\\alive.bin");
   }
 
   // Off the real-time thread, and only when the count moved, so an idle mic
@@ -147,10 +147,21 @@ class SharedConfig {
     if (alive_path_[0] == 0) return;
     const uint64_t frames = g_frames.load(std::memory_order_relaxed);
     if (frames == written_frames_) return;
-    HANDLE file = CreateFileW(alive_path_, GENERIC_WRITE,
-                              FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr,
-                              CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    HANDLE file = CreateFileW(
+        alive_path_, GENERIC_WRITE | FILE_READ_ATTRIBUTES,
+        FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_ALWAYS,
+        FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
     if (file == INVALID_HANDLE_VALUE) return;
+    BY_HANDLE_FILE_INFORMATION info{};
+    if (!GetFileInformationByHandle(file, &info) ||
+        (info.dwFileAttributes &
+         (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY))) {
+      CloseHandle(file);
+      return;
+    }
+    LARGE_INTEGER zero{};
+    SetFilePointerEx(file, zero, nullptr, FILE_BEGIN);
+    SetEndOfFile(file);
     DWORD written = 0;
     if (WriteFile(file, &frames, sizeof frames, &written, nullptr) &&
         written == sizeof frames) {

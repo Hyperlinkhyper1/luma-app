@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../../../../l10n/current_l.dart';
+import '../../../../security/guarded_download.dart';
 import '../../../../security/secure_secret_store.dart';
 import '../../../plugins/installed/calendar/calendar_repository.dart';
 import '../../../plugins/installed/mail/mail_transport.dart';
@@ -285,19 +285,18 @@ class CalendarConnections extends ChangeNotifier {
   }
 
   Future<ICalResult> _readLink(Uri uri) async {
-    final http.StreamedResponse response;
-    final bytes = BytesBuilder(copy: false);
+    final Uint8List data;
     try {
-      response = await _client.send(http.Request('GET', uri)).timeout(_timeout);
-      if (response.statusCode != 200) {
-        throw CalendarConnectionException(currentL.connectCalendarRefused);
+      data = await guardedDownload(
+        uri,
+        maxBytes: _maxBytes,
+        client: _client,
+      ).timeout(_timeout);
+    } on GuardedDownloadException catch (e) {
+      if (e.failure == GuardedDownloadFailure.tooLarge) {
+        throw CalendarConnectionException(currentL.connectCalendarTooBig);
       }
-      await for (final chunk in response.stream.timeout(_timeout)) {
-        bytes.add(chunk);
-        if (bytes.length > _maxBytes) {
-          throw CalendarConnectionException(currentL.connectCalendarTooBig);
-        }
-      }
+      throw CalendarConnectionException(currentL.connectCalendarRefused);
     } on SocketException {
       throw CalendarConnectionException(currentL.connectCalendarUnreachable);
     } on TimeoutException {
@@ -305,7 +304,6 @@ class CalendarConnections extends ChangeNotifier {
     } on http.ClientException {
       throw CalendarConnectionException(currentL.connectCalendarUnreachable);
     }
-    final data = bytes.takeBytes();
     final from = _from;
     final to = from.add(_ahead);
     try {

@@ -455,6 +455,8 @@ class _BannerArtwork extends StatelessWidget {
     if (file == null) return fallback();
     return Image.file(
       file,
+      cacheWidth: 640,
+      gaplessPlayback: true,
       fit: BoxFit.cover,
       alignment: Alignment.centerRight,
       errorBuilder: (context, error, stack) => fallback(),
@@ -498,6 +500,8 @@ class _TileArtwork extends StatelessWidget {
     if (file != null) {
       return Image.file(
         file,
+        cacheWidth: 640,
+        gaplessPlayback: true,
         fit: BoxFit.cover,
         alignment: alignment,
         errorBuilder: (context, error, stack) => fallback(),

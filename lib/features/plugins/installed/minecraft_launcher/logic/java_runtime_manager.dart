@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import '../../../../../l10n/current_l.dart';
 import '../../../../../security/guarded_download.dart';
 import 'mc_paths.dart';
+import 'safe_path.dart';
 
 class JavaRuntimeException implements Exception {
   JavaRuntimeException(this.message);
@@ -83,7 +84,27 @@ class JavaRuntimeManager {
     onProgress?.call(currentL.mcJavaExtracting('$majorVersion'), null);
     await dir.create(recursive: true);
     final archive = ZipDecoder().decodeBytes(bytes);
-    extractArchiveToDisk(archive, dir.path);
+    var totalUnpacked = 0;
+    const maxUnpackedBytes = 1024 * 1024 * 1024;
+    for (final entry in archive.files) {
+      if (!entry.isFile || entry.isSymbolicLink) continue;
+      final resolved = safeJoin(dir.path, entry.name);
+      if (resolved == null) {
+        throw JavaRuntimeException(
+          currentL.mcJavaCouldNotDownload('$majorVersion'),
+        );
+      }
+      final content = entry.content as List<int>;
+      totalUnpacked += content.length;
+      if (totalUnpacked > maxUnpackedBytes) {
+        throw JavaRuntimeException(
+          currentL.mcJavaCouldNotDownload('$majorVersion'),
+        );
+      }
+      final outFile = File(resolved);
+      await outFile.parent.create(recursive: true);
+      await outFile.writeAsBytes(content);
+    }
 
     final javaw = await _findJavawIn(dir);
     if (javaw == null) {

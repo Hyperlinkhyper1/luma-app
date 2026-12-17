@@ -110,6 +110,11 @@ class PeerLink implements PeerShareChannel, PeerGameChannel {
     // Every incoming frame waits behind this, so none is looked at before
     // our own hello — and the key pair the peer's is answered with — exists.
     _inbound = _sendHello();
+    _handshakeTimer = Timer(handshakeTimeout, () {
+      if (!_closed && _state != PeerLinkState.ready) {
+        _fail(currentL.p2pLinkHandshakeUnexpected);
+      }
+    });
   }
 
   final Socket socket;
@@ -187,6 +192,9 @@ class PeerLink implements PeerShareChannel, PeerGameChannel {
   int _queuedBytes = 0;
   bool _pausedForBackpressure = false;
   static const int _maxQueuedBytes = 3 * kMaxWireFrameBytes;
+  static const int _maxPreAuthFrameBytes = 16 * 1024;
+  static const Duration handshakeTimeout = Duration(seconds: 10);
+  Timer? _handshakeTimer;
 
   _ExpectedPayload? _expecting;
 
@@ -349,9 +357,21 @@ class PeerLink implements PeerShareChannel, PeerGameChannel {
 
   void _onData(Uint8List chunk) {
     if (_closed) return;
+    if (_channel == null &&
+        _pending.length + chunk.length > _maxPreAuthFrameBytes * 2) {
+      _fail(currentL.p2pLinkHandshakeUnexpected);
+      return;
+    }
     _pending.add(chunk);
     var remaining = _pending.takeBytes();
     while (true) {
+      if (_channel == null && remaining.length >= 4) {
+        final declaredLen = ByteData.sublistView(remaining, 0, 4).getUint32(0);
+        if (declaredLen > _maxPreAuthFrameBytes) {
+          _fail(currentL.p2pLinkHandshakeUnexpected);
+          return;
+        }
+      }
       ({Uint8List payload, int consumed})? frame;
       try {
         frame = decodeFrame(remaining);
@@ -688,6 +708,8 @@ class PeerLink implements PeerShareChannel, PeerGameChannel {
     final ready = claimed.withState(j);
     peer = ready;
     _state = PeerLinkState.ready;
+    _handshakeTimer?.cancel();
+    _handshakeTimer = null;
     logP2pDebug(
       'PeerLink: ready with ${ready.deviceId} '
       '(${ready.collections.length} collections advertised)',
@@ -699,6 +721,8 @@ class PeerLink implements PeerShareChannel, PeerGameChannel {
     if (_closed) return;
     _closed = true;
     _state = PeerLinkState.closed;
+    _handshakeTimer?.cancel();
+    _handshakeTimer = null;
     _expecting = null;
     _subscription.cancel().catchError((_) {});
     socket.destroy();

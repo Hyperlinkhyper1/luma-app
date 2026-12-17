@@ -80,21 +80,18 @@ class _TestsTabState extends State<TestsTab> {
         ? ServerArenaVoteSource(repo)
         : LocalArenaVoteSource();
     final fresh = <String, List<String>>{};
-    await Future.wait([
-      for (final kind in kinds)
-        () async {
-          try {
-            final board = await source.load(kind);
-            fresh[kind] = arenaTopIds(
-              repo.benchmarksOfKind(kind).map((b) => b.id),
-              board.all,
-              hidden: board.hidden,
-            );
-          } catch (_) {
-            // That test keeps its last known ranking.
-          }
-        }(),
-    ]);
+    try {
+      final boards = await source.loadAll(kinds);
+      for (final entry in boards.entries) {
+        fresh[entry.key] = arenaTopIds(
+          repo.benchmarksOfKind(entry.key).map((b) => b.id),
+          entry.value.all,
+          hidden: entry.value.hidden,
+        );
+      }
+    } catch (_) {
+      // Keep last known rankings if the server couldn't be reached.
+    }
     await repo.saveTopVoted(fresh);
     if (mounted) setState(() {});
   }
@@ -129,7 +126,9 @@ class _TestsTabState extends State<TestsTab> {
       id = pool[(_seed ^ kind.hashCode).abs() % pool.length];
       _picks[kind] = id;
     }
-    return repo.previewFile(id) ?? fallback;
+    final file = repo.previewFile(id);
+    if (file == null) repo.ensurePreview(id);
+    return file ?? fallback;
   }
 
   @override

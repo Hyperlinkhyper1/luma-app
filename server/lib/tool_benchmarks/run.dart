@@ -577,7 +577,9 @@ class ToolWorkspace {
         files[file] = ToolFile(file, '${args['title']}'.trim(), _theme(args['theme'] as Map<String, dynamic>));
         return;
     }
-    final file = _file(args['file']);
+    final started = _start(name, args['file']);
+    final file = started ?? _file(args['file']);
+    if (started != null) files[file.name] = file;
     switch (name) {
       case 'write_file':
         file.content = '${args['content'] ?? ''}';
@@ -1233,6 +1235,74 @@ class ToolBenchmarkRun {
     ..add({'role': 'system', 'content': toolSystemPrompt(scaleDown: scaleDown)})
     ..add({'role': 'user', 'content': prompt});
 
+  /// Carries out one tool call arriving over the agent-runner bridge.
+  Future<({bool ok, String answer, bool finished})> runAgentToolCall(
+      String name, String argsRaw) async {
+    if (messages.isEmpty) _open();
+    recorder.start();
+    recorder.turn();
+    final id = recorder.call(name: name);
+    recorder.arguments(id, argsRaw.length);
+    recorder
+      ..lastToken()
+      ..pause();
+    final callId = 'agent_call_${id + 1}';
+    messages.add({
+      'role': 'assistant',
+      'content': null,
+      'tool_calls': [
+        {
+          'id': callId,
+          'type': 'function',
+          'function': {'name': name, 'arguments': argsRaw},
+        },
+      ],
+    });
+    final answer = await _carryOut(id, () {
+      recorder.calls[id]['args'] = _shortened(argsRaw);
+      return (name, _arguments(argsRaw));
+    });
+    messages.add({'role': 'tool', 'tool_call_id': callId, 'content': answer});
+    await onTurn?.call();
+    return (
+      ok: recorder.calls[id]['ok'] == true,
+      answer: answer,
+      finished: workspace.summary != null,
+    );
+  }
+
+  /// Carries out one or more ScaleDown `### Step` blocks arriving over the
+  /// agent-runner bridge.
+  Future<({bool ok, String answer, bool finished})> runAgentStep(
+      String stepText) async {
+    if (messages.isEmpty) _open();
+    recorder.start();
+    recorder.turn();
+    recorder.wrote(stepText);
+    recorder
+      ..lastToken()
+      ..pause();
+    final before = messages.length;
+    final acted = await _steps(ToolTurn(content: stepText));
+    if (!acted) {
+      return (
+        ok: false,
+        answer:
+            'No `### Step` heading was found. Format each call as:\n### Step\n<plain sentences>\n```\n<block if needed>\n```',
+        finished: false,
+      );
+    }
+    await onTurn?.call();
+    final answer = messages.length > before + 1
+        ? '${messages.last['content'] ?? ''}'
+        : '';
+    return (
+      ok: true,
+      answer: answer,
+      finished: workspace.summary != null,
+    );
+  }
+
   String get _goOn => 'Go on ${scaleDown ? 'with the next `### Step`' : 'with your tools'}. Still missing: ${workspace.missing.join(', ')}.';
 
   /// Pulls a model out of a loop. With its own repeated turns in front of it,
@@ -1270,8 +1340,8 @@ class ToolBenchmarkRun {
   String get standing => [
         'The job so far:',
         for (final f in workspace.files.values)
-          '- ${f.name}: ${f.empty ? 'still empty' : f.page ? '${f.content.length} characters' : f.ext == 'mp4' ? '${f.scenes.length} scenes' : '${f.report['parts']} ${switch (f.ext) { 'pptx' => 'slides', 'xlsx' => 'sheets', _ => 'blocks' }}'}',
-        workspace.missing.isEmpty ? 'All deliverables are there. Call finish when they are good.' : _goOn,
+          '- ${f.name}: ${f.empty ? 'still empty' : f.page ? '${f.content.length} characters' : f.image ? '${f.imageWidth}x${f.imageHeight} PNG' : f.model ? '${(f.glbBytes / 1024).round()} KB 3D model' : f.ext == 'mp4' ? '${f.scenes.length} scenes' : '${f.report['parts']} ${switch (f.ext) { 'pptx' => 'slides', 'xlsx' => 'sheets', _ => 'blocks' }}'}',
+        workspace.missing.isEmpty ? 'All deliverables are there. ${scaleDown ? 'Write a step that calls' : 'Call'} finish when they are good.' : _goOn,
       ].join('\n');
 
   Future<(ToolTurn, List<int>)> _turn() async {

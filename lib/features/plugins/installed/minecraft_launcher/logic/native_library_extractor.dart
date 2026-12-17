@@ -16,6 +16,9 @@ import 'safe_path.dart';
 class NativeLibraryExtractor {
   const NativeLibraryExtractor._();
 
+  static const _maxEntriesPerJar = 2000;
+  static const _maxUnpackedBytes = 256 * 1024 * 1024;
+
   static Future<Directory> extractAll(
     String instanceId,
     List<ResolvedLibrary> libraries,
@@ -27,24 +30,36 @@ class NativeLibraryExtractor {
     await nativesDir.create(recursive: true);
 
     final librariesDir = await McPaths.libraries();
+    var totalUnpacked = 0;
 
     for (final lib in libraries.where((l) => l.isNative)) {
-      final jarPath = '${librariesDir.path}${Platform.pathSeparator}'
-          '${lib.mavenPath.replaceAll('/', Platform.pathSeparator)}';
+      final jarPath = safeJoin(librariesDir.path, lib.mavenPath);
+      if (jarPath == null) continue;
       final jarFile = File(jarPath);
       if (!await jarFile.exists()) continue;
 
       final archive = ZipDecoder().decodeBytes(await jarFile.readAsBytes());
+      if (archive.files.length > _maxEntriesPerJar) {
+        throw const FormatException('Native library archive has too many entries.');
+      }
       for (final entry in archive) {
-        if (!entry.isFile) continue;
+        if (!entry.isFile || entry.isSymbolicLink) continue;
         if (lib.extractExclude.any((prefix) => entry.name.startsWith(prefix))) {
           continue;
         }
         final resolved = safeJoin(nativesDir.path, entry.name);
-        if (resolved == null) continue; // refuse to write outside natives/
+        if (resolved == null) continue;
+        if (entry.size > _maxUnpackedBytes) {
+          throw const FormatException('Native library entry exceeds size limit.');
+        }
+        final content = entry.content as List<int>;
+        totalUnpacked += content.length;
+        if (totalUnpacked > _maxUnpackedBytes) {
+          throw const FormatException('Native libraries exceed unpacked size limit.');
+        }
         final outFile = File(resolved);
         await outFile.parent.create(recursive: true);
-        await outFile.writeAsBytes(entry.content as List<int>);
+        await outFile.writeAsBytes(content);
       }
     }
 

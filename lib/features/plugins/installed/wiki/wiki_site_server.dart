@@ -71,11 +71,15 @@ class WikiSiteServer {
 
   void _handle(HttpRequest request) {
     final response = request.response;
+    final isImmutable = request.uri.path.startsWith('/_astro/');
     response.headers
       ..set('Content-Security-Policy', contentSecurityPolicy)
       ..set('X-Content-Type-Options', 'nosniff')
       ..set('Referrer-Policy', 'no-referrer')
-      ..set('Cache-Control', 'no-cache');
+      ..set(
+        'Cache-Control',
+        isImmutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+      );
     final host = request.headers.host;
     if (host != '127.0.0.1' && host != 'localhost') {
       response.statusCode = HttpStatus.forbidden;

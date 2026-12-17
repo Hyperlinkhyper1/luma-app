@@ -248,6 +248,7 @@ class _LumaAppState extends State<LumaApp> {
     _pluginDb,
     PluginCatalogService(),
     authToken: () => _sync.authToken,
+    serverUrl: () => _sync.serverUrl,
     beforeUninstall: {
       'emergency-info-card': _emergencyInfoCardRepository.disableLockScreen,
     },

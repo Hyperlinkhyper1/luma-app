@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../l10n/current_l.dart';
@@ -24,10 +26,14 @@ class FfmpegInstallException implements Exception {
 class FfmpegInstaller {
   const FfmpegInstaller._();
 
+  static const _windowsAssetName = 'ffmpeg-master-latest-win64-gpl.zip';
   static const _windowsUrl =
-      'https://github.com/BtbN/FFmpeg-Builds/releases/latest/download/ffmpeg-master-latest-win64-gpl.zip';
+      'https://github.com/BtbN/FFmpeg-Builds/releases/latest/download/$_windowsAssetName';
+  static const _checksumsUrl =
+      'https://github.com/BtbN/FFmpeg-Builds/releases/latest/download/checksums.sha256';
 
   static const _maxArchiveBytes = 1024 * 1024 * 1024;
+  static const _maxExtractedExeBytes = 256 * 1024 * 1024;
 
   /// Only Windows ships a binary we know how to fetch and unpack here.
   static bool get supported => Platform.isWindows;
@@ -56,12 +62,27 @@ class FfmpegInstaller {
     }
 
     try {
+      final checksumBytes = await guardedDownload(
+        Uri.parse(_checksumsUrl),
+        maxBytes: 1024 * 1024,
+      );
+      final expectedSha256 = _parseChecksum(
+        utf8.decode(checksumBytes, allowMalformed: true),
+        _windowsAssetName,
+      );
+      if (expectedSha256 == null) {
+        throw const FfmpegInstallException('FFmpeg release checksum not found.');
+      }
+
       final zipBytes = await guardedDownload(
         Uri.parse(_windowsUrl),
         maxBytes: _maxArchiveBytes,
         onProgress: (received, total) =>
             onProgress((total == null || total == 0) ? null : received / total),
       );
+      if (sha256.convert(zipBytes).toString().toLowerCase() != expectedSha256) {
+        throw const FfmpegInstallException('FFmpeg archive SHA-256 mismatch.');
+      }
 
       // Extraction phase — size unknown to the progress bar.
       onProgress(null);
@@ -69,6 +90,8 @@ class FfmpegInstaller {
       ArchiveFile? exe;
       for (final f in archive.files) {
         if (f.isFile &&
+            !f.isSymbolicLink &&
+            f.size <= _maxExtractedExeBytes &&
             f.name.replaceAll('\\', '/').toLowerCase().endsWith(
                   'bin/ffmpeg.exe',
                 )) {
@@ -79,10 +102,14 @@ class FfmpegInstaller {
       if (exe == null) {
         throw FfmpegInstallException(currentL.ffmpegArchiveMissingExe);
       }
+      final extracted = exe.content as List<int>;
+      if (extracted.length > _maxExtractedExeBytes) {
+        throw FfmpegInstallException(currentL.ffmpegArchiveMissingExe);
+      }
 
       final path = await binaryPath();
       final part = File('$path.part');
-      await part.writeAsBytes(exe.content as List<int>, flush: true);
+      await part.writeAsBytes(extracted, flush: true);
       await part.rename(path);
 
       // Point the resolver straight at the freshly installed binary.
@@ -99,5 +126,17 @@ class FfmpegInstaller {
     } catch (e) {
       throw FfmpegInstallException(currentL.ffmpegInstallFailed('$e'));
     }
+  }
+
+  static String? _parseChecksum(String text, String assetName) {
+    for (final line in const LineSplitter().convert(text)) {
+      final m = RegExp(
+        r'^([0-9a-fA-F]{64})\s+\*?(.+)$',
+      ).firstMatch(line.trim());
+      if (m != null && m.group(2)!.trim() == assetName) {
+        return m.group(1)!.toLowerCase();
+      }
+    }
+    return null;
   }
 }

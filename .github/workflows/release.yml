@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release
@@ -28,6 +28,7 @@ concurrency:
 env:
   MODEL_VIEWER_GITHUB_CLIENT_ID: ${{ vars.MODEL_VIEWER_GITHUB_CLIENT_ID }}
   MAIL_MICROSOFT_CLIENT_ID: ${{ vars.MAIL_MICROSOFT_CLIENT_ID }}
+  UPDATE_SIGNING_PUBLIC_KEY: ${{ vars.UPDATE_SIGNING_PUBLIC_KEY }}
 
 jobs:
   security:
@@ -37,9 +38,13 @@ jobs:
 
   build:
     needs: security
+    permissions:
+      contents: write
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Derive version
         id: ver
@@ -77,6 +82,9 @@ jobs:
           $zip = Join-Path $env:RUNNER_TEMP 'onnxruntime.zip'
           curl.exe -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o $zip "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/$ver/microsoft.ml.onnxruntime.$ver.nupkg"
           if ($LASTEXITCODE -ne 0) { throw "ONNX Runtime download failed" }
+          $expectedSha512 = 'cdbddeaa42fa8473c6cd9800aecb931fd556754b38a2829324705717a6597d0b0fbf332875a004bf7bbaf73c2da8abb0509fc33dcf22fae2a8c97333770aab3e'
+          $actualSha512 = (Get-FileHash -Algorithm SHA512 $zip).Hash.ToLowerInvariant()
+          if ($actualSha512 -ne $expectedSha512) { throw "ONNX Runtime SHA-512 mismatch: $actualSha512" }
           Expand-Archive -Force $zip $pkg
           Remove-Item $zip
           New-Item -ItemType Directory -Force "$out/include", "$out/lib" | Out-Null
@@ -88,7 +96,7 @@ jobs:
           }
 
       - name: Build Windows release
-        run: flutter build windows --release --no-tree-shake-icons --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$env:MODEL_VIEWER_GITHUB_CLIENT_ID" "--dart-define=MAIL_MICROSOFT_CLIENT_ID=$env:MAIL_MICROSOFT_CLIENT_ID"
+        run: flutter build windows --release --no-tree-shake-icons --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$env:MODEL_VIEWER_GITHUB_CLIENT_ID" "--dart-define=MAIL_MICROSOFT_CLIENT_ID=$env:MAIL_MICROSOFT_CLIENT_ID" "--dart-define=UPDATE_SIGNING_PUBLIC_KEY=$env:UPDATE_SIGNING_PUBLIC_KEY"
 
       - name: Set up Minecraft version engine Java
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
@@ -118,7 +126,7 @@ jobs:
         shell: pwsh
         run: |
           if (-not (Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe')) {
-            choco install innosetup --no-progress -y
+            choco install innosetup --version=6.4.3 --no-progress -y
           }
 
       - name: Build installer
@@ -157,10 +165,14 @@ jobs:
 
   build-linux:
     needs: security
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Derive version
         id: ver
@@ -252,6 +264,7 @@ jobs:
           pkg="$RUNNER_TEMP/onnxruntime-nupkg"
           curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$RUNNER_TEMP/onnxruntime.nupkg" \
             "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/$ver/microsoft.ml.onnxruntime.$ver.nupkg"
+          echo "cdbddeaa42fa8473c6cd9800aecb931fd556754b38a2829324705717a6597d0b0fbf332875a004bf7bbaf73c2da8abb0509fc33dcf22fae2a8c97333770aab3e  $RUNNER_TEMP/onnxruntime.nupkg" | sha512sum -c -
           unzip -q -o "$RUNNER_TEMP/onnxruntime.nupkg" 'build/native/include/*' 'runtimes/linux-x64/native/*' -d "$pkg"
           mkdir -p "$out/include" "$out/lib"
           cp -r "$pkg/build/native/include/." "$out/include/"
@@ -265,7 +278,7 @@ jobs:
           objdump -p "$out/lib/libonnxruntime.so" | grep -q 'SONAME *libonnxruntime\.so\.1$'
 
       - name: Build Linux release
-        run: flutter build linux --release --no-tree-shake-icons --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$MODEL_VIEWER_GITHUB_CLIENT_ID" "--dart-define=MAIL_MICROSOFT_CLIENT_ID=$MAIL_MICROSOFT_CLIENT_ID"
+        run: flutter build linux --release --no-tree-shake-icons --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$MODEL_VIEWER_GITHUB_CLIENT_ID" "--dart-define=MAIL_MICROSOFT_CLIENT_ID=$MAIL_MICROSOFT_CLIENT_ID" "--dart-define=UPDATE_SIGNING_PUBLIC_KEY=$UPDATE_SIGNING_PUBLIC_KEY"
 
       # A bundled library the loader can't find only shows up when someone
       # starts the app; catch it here instead. ldd on the executable walks
@@ -327,9 +340,13 @@ jobs:
 
   build-android:
     needs: security
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Derive version
         id: ver
@@ -418,7 +435,7 @@ jobs:
             return 1
           }
 
-          retry flutter build apk --release --split-per-abi --no-tree-shake-icons --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$MODEL_VIEWER_GITHUB_CLIENT_ID" "--dart-define=MAIL_MICROSOFT_CLIENT_ID=$MAIL_MICROSOFT_CLIENT_ID"
+          retry flutter build apk --release --split-per-abi --no-tree-shake-icons --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$MODEL_VIEWER_GITHUB_CLIENT_ID" "--dart-define=MAIL_MICROSOFT_CLIENT_ID=$MAIL_MICROSOFT_CLIENT_ID" "--dart-define=UPDATE_SIGNING_PUBLIC_KEY=$UPDATE_SIGNING_PUBLIC_KEY"
 
       # Fail loudly if the APKs somehow got a debug signature anyway — a
       # debug-signed release is worse than no release, because phones with
@@ -487,10 +504,14 @@ jobs:
   # capacity is back.
   build-ios:
     needs: security
+    permissions:
+      contents: write
     runs-on: macos-latest
     continue-on-error: true
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Derive version
         id: ver
@@ -584,7 +605,7 @@ jobs:
             return 1
           }
 
-          retry flutter build ios --release --no-codesign --no-tree-shake-icons --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$MODEL_VIEWER_GITHUB_CLIENT_ID" "--dart-define=MAIL_MICROSOFT_CLIENT_ID=$MAIL_MICROSOFT_CLIENT_ID"
+          retry flutter build ios --release --no-codesign --no-tree-shake-icons --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$MODEL_VIEWER_GITHUB_CLIENT_ID" "--dart-define=MAIL_MICROSOFT_CLIENT_ID=$MAIL_MICROSOFT_CLIENT_ID" "--dart-define=UPDATE_SIGNING_PUBLIC_KEY=$UPDATE_SIGNING_PUBLIC_KEY"
 
       # An .ipa is just a zip of Payload/<App>.app, so this doesn't require
       # Xcode's archive/export step (which needs a signing identity).
@@ -621,3 +642,92 @@ jobs:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: luma ${{ steps.ver.outputs.version }}
           files: luma-${{ steps.ver.outputs.version }}-unsigned.ipa
+
+  # Publishes a signed luma-release-manifest.json (+ .sig) covering every
+  # published installer/APK once UPDATE_SIGNING_PRIVATE_KEY (32-byte raw
+  # Ed25519 seed base64 or PKCS#8 PEM) is configured in repo secrets and
+  # UPDATE_SIGNING_PUBLIC_KEY (32-byte raw Ed25519 public key base64) is set
+  # in repo variables.
+  sign-release:
+    needs: [build, build-linux, build-android]
+    if: always() && (needs.build.result == 'success' || needs.build-linux.result == 'success' || needs.build-android.result == 'success')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Derive version
+        id: ver
+        run: |
+          VERSION="1.0.${{ github.run_number }}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Generate and sign release manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNING_PRIVATE_KEY: ${{ secrets.UPDATE_SIGNING_PRIVATE_KEY }}
+          SIGNING_PUBLIC_KEY: ${{ vars.UPDATE_SIGNING_PUBLIC_KEY }}
+          RELEASE_TAG: ${{ steps.ver.outputs.tag }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SIGNING_PRIVATE_KEY:-}" ]; then
+            echo "::notice::UPDATE_SIGNING_PRIVATE_KEY is not configured; skipping signed release manifest."
+            exit 0
+          fi
+          mkdir -p release-assets
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir release-assets \
+            --pattern '*.exe' --pattern '*.apk' --pattern '*.tar.gz' || true
+          python3 - <<'PY'
+          import base64, hashlib, json, os, pathlib
+          from cryptography.hazmat.primitives import serialization
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+
+          tag = os.environ["RELEASE_TAG"]
+          raw_key = os.environ["SIGNING_PRIVATE_KEY"].strip()
+          if raw_key.startswith("-----BEGIN"):
+            priv = serialization.load_pem_private_key(raw_key.encode(), password=None)
+            if not isinstance(priv, Ed25519PrivateKey):
+              raise SystemExit("UPDATE_SIGNING_PRIVATE_KEY must be an Ed25519 key")
+          else:
+            seed = base64.b64decode(raw_key)
+            if len(seed) != 32:
+              raise SystemExit("Raw UPDATE_SIGNING_PRIVATE_KEY must decode to 32 bytes")
+            priv = Ed25519PrivateKey.from_private_bytes(seed)
+
+          assets = {}
+          for path in sorted(pathlib.Path("release-assets").iterdir()):
+            if path.is_file():
+              assets[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+          if not assets:
+            raise SystemExit("No release assets downloaded to sign")
+
+          manifest_bytes = json.dumps(
+            {"tag": tag, "assets": assets},
+            sort_keys=True,
+            separators=(",", ":"),
+          ).encode("utf-8")
+          sig_bytes = priv.sign(manifest_bytes)
+
+          pub_b64 = os.environ.get("SIGNING_PUBLIC_KEY", "").strip()
+          if pub_b64:
+            pub = Ed25519PublicKey.from_public_bytes(base64.b64decode(pub_b64))
+            pub.verify(sig_bytes, manifest_bytes)
+
+          pathlib.Path("luma-release-manifest.json").write_bytes(manifest_bytes)
+          pathlib.Path("luma-release-manifest.json.sig").write_text(
+            base64.b64encode(sig_bytes).decode("ascii") + "\n",
+            encoding="ascii",
+          )
+          print(f"Signed manifest for {tag} covering {len(assets)} assets.")
+          PY
+
+      - name: Publish signed release manifest
+        if: ${{ hashFiles('luma-release-manifest.json.sig') != '' }}
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: luma ${{ steps.ver.outputs.version }}
+          files: |
+            luma-release-manifest.json
+            luma-release-manifest.json.sig

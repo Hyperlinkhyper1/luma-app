@@ -776,13 +776,14 @@ while true; do
   # after whoever asked for it has moved on.
   if [ -f "$POWER_REQUEST_FILE" ]; then
     fresh="$(find "$POWER_REQUEST_FILE" -mmin -2 2>/dev/null)"
-    # Only a regular file is read: a symlink here would point the read at a
-    # host file of the container's choosing.
+    # Only a regular file is read (never a symlink or FIFO), with a bounded
+    # timeout so a hostile container cannot redirect reads or stall the loop.
     p_action=""
     p_target=""
     p_more=""
-    if [ -f "$POWER_REQUEST_FILE" ] && [ ! -L "$POWER_REQUEST_FILE" ]; then
-      read -r -n 64 p_action p_target p_more < "$POWER_REQUEST_FILE" || true
+    if [ -f "$POWER_REQUEST_FILE" ] && [ ! -L "$POWER_REQUEST_FILE" ] && [ ! -p "$POWER_REQUEST_FILE" ]; then
+      p_line="$(timeout 2 dd if="$POWER_REQUEST_FILE" iflag=nonblock bs=64 count=1 2>/dev/null || true)"
+      IFS=' ' read -r p_action p_target p_more <<< "$p_line" || true
     fi
     if [ -n "$fresh" ]; then
       # Log before dropping the request, so the dashboard never sees

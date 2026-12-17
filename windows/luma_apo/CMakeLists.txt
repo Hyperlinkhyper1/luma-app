@@ -23,10 +23,24 @@ endfunction()
 
 add_library(luma_apo SHARED luma_apo.cpp luma_apo.def)
 luma_apo_settings(luma_apo)
+target_link_options(luma_apo PRIVATE /DEPENDENTLOADFLAG:0x800)
 target_link_libraries(luma_apo PRIVATE ole32 shell32 audiomediatypecrt)
 
-add_executable(luma_apo_setup WIN32 setup.cpp setup.manifest)
+set(LUMA_APO_EMBED_RC "${CMAKE_CURRENT_BINARY_DIR}/luma_apo_embed.rc")
+add_custom_command(
+  OUTPUT "${LUMA_APO_EMBED_RC}"
+  COMMAND ${CMAKE_COMMAND}
+    -D "DLL_PATH=$<TARGET_FILE:luma_apo>"
+    -D "OUT_RC=${LUMA_APO_EMBED_RC}"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/embed_dll.cmake"
+  DEPENDS luma_apo "${CMAKE_CURRENT_SOURCE_DIR}/embed_dll.cmake"
+  COMMENT "Embedding luma_apo.dll into luma_apo_setup.exe"
+)
+
+add_executable(luma_apo_setup WIN32 setup.cpp setup.manifest "${LUMA_APO_EMBED_RC}")
+add_dependencies(luma_apo_setup luma_apo)
 luma_apo_settings(luma_apo_setup)
+target_link_options(luma_apo_setup PRIVATE /DEPENDENTLOADFLAG:0x800)
 target_link_libraries(luma_apo_setup PRIVATE advapi32 ole32 shell32)
 
 add_executable(luma_apo_test EXCLUDE_FROM_ALL test/apo_test.cpp luma_apo.cpp)

@@ -78,6 +78,16 @@ class CodeRunner {
     }
   }
 
+  static final _safeIdentifierPattern = RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9._:/@-]{0,159}$');
+
+  static String _validateIdentifier(String value, String label) {
+    final trimmed = value.trim();
+    if (!_safeIdentifierPattern.hasMatch(trimmed)) {
+      throw ArgumentError('Invalid $label: contains disallowed characters.');
+    }
+    return trimmed;
+  }
+
   /// Builds the CLI command arguments and environment for [settings].
   @visibleForTesting
   static CodeCliCommand buildCommand({
@@ -89,6 +99,9 @@ class CodeRunner {
     String? apiKey,
     String? openCodeConfigPath,
   }) {
+    final safeSessionId = resumeSessionId != null && resumeSessionId.trim().isNotEmpty
+        ? _validateIdentifier(resumeSessionId, 'session ID')
+        : null;
     final env = <String, String>{
       'NO_COLOR': '1',
       'CI': '1',
@@ -96,9 +109,11 @@ class CodeRunner {
     final List<String> args;
     switch (settings.backend) {
       case CodeBackendKind.claudeCli:
+        final claudeModel = settings.claudeModel.trim().isNotEmpty
+            ? _validateIdentifier(settings.claudeModel, 'Claude model')
+            : null;
         args = [
           '-p',
-          prompt,
           '--output-format',
           'stream-json',
           '--verbose',
@@ -106,27 +121,33 @@ class CodeRunner {
             '--permission-mode',
             'acceptEdits',
           ],
-          if (settings.claudeModel.trim().isNotEmpty) ...[
+          if (claudeModel != null) ...[
             '--model',
-            settings.claudeModel.trim(),
+            claudeModel,
           ],
-          if (resumeSessionId != null && resumeSessionId.isNotEmpty) ...[
+          if (safeSessionId != null) ...[
             '--resume',
-            resumeSessionId,
+            safeSessionId,
           ],
+          '--',
+          prompt,
         ];
       case CodeBackendKind.codexCli:
-        if (resumeSessionId != null && resumeSessionId.isNotEmpty) {
+        final codexModel = settings.codexModel.trim().isNotEmpty
+            ? _validateIdentifier(settings.codexModel, 'Codex model')
+            : null;
+        if (safeSessionId != null) {
           args = [
             'exec',
             'resume',
-            resumeSessionId,
+            safeSessionId,
             '--json',
             if (settings.autoApproveEdits) '--full-auto',
-            if (settings.codexModel.trim().isNotEmpty) ...[
+            if (codexModel != null) ...[
               '--model',
-              settings.codexModel.trim(),
+              codexModel,
             ],
+            '--',
             prompt,
           ];
         } else {
@@ -134,10 +155,11 @@ class CodeRunner {
             'exec',
             '--json',
             if (settings.autoApproveEdits) '--full-auto',
-            if (settings.codexModel.trim().isNotEmpty) ...[
+            if (codexModel != null) ...[
               '--model',
-              settings.codexModel.trim(),
+              codexModel,
             ],
+            '--',
             prompt,
           ];
         }
@@ -145,7 +167,7 @@ class CodeRunner {
         final provider = settings.apiProvider;
         final rawModel = settings.apiModel.trim().isEmpty
             ? provider.defaultModel
-            : settings.apiModel.trim();
+            : _validateIdentifier(settings.apiModel, 'API model');
         final fullModel = rawModel.contains('/') &&
                 rawModel.startsWith('${provider.openCodeProviderId}/')
             ? rawModel
@@ -165,22 +187,24 @@ class CodeRunner {
           fullModel,
           '--format',
           'json',
-          if (resumeSessionId != null && resumeSessionId.isNotEmpty) ...[
+          if (safeSessionId != null) ...[
             '--session',
-            resumeSessionId,
+            safeSessionId,
           ],
+          '--',
           prompt,
         ];
     }
-    final lower = executable.toLowerCase();
-    final runInShell =
-        Platform.isWindows && (lower.endsWith('.cmd') || lower.endsWith('.bat'));
+    final resolved = CodeHarnessManager.resolveDirectInvocation(
+      executable,
+      args,
+    );
     return CodeCliCommand(
-      executable: executable,
-      arguments: args,
+      executable: resolved.executable,
+      arguments: resolved.arguments,
       environment: env,
       workingDirectory: workingDirectory,
-      runInShell: runInShell,
+      runInShell: false,
     );
   }
 
@@ -259,7 +283,9 @@ class CodeRunner {
         await downloadFuture;
         if (executable == null) return;
       }
-      final cfg = await harnessManager.ensureOpenCodeConfig();
+      final cfg = await harnessManager.ensureOpenCodeConfig(
+        autoApproveEdits: settings.autoApproveEdits,
+      );
       openCodeConfigPath = cfg.path;
     } else {
       executable = await harnessManager.resolveExecutable(settings.backend);

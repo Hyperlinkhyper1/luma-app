@@ -55,3 +55,12 @@ app.*.map.json
 
 # Scratch output of the doc-gen diagram renderer, including a headless Chrome profile
 .pws-diagram-work/
+
+# Local scratch, temporary scripts, backups, and server build outputs
+/.tmp/
+/tmp/
+/server/build/
+/server/.regional-weather-backup-*/
+*.tmp.mjs
+/e.txt
+/pc_prompt.txt

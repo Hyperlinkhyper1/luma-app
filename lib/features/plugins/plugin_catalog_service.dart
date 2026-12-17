@@ -207,7 +207,12 @@ class PluginCatalogService {
     ];
   }
 
+  static final validPluginIdPattern = RegExp(r'^[a-z0-9][a-z0-9-]{0,63}$');
+
   Future<PluginManifest> fetchManifest(String pluginId) async {
+    if (!validPluginIdPattern.hasMatch(pluginId)) {
+      throw const FormatException('Invalid plugin id.');
+    }
     final body = switch (pluginId) {
       'smart-home' => await _bundledSmartHome(),
       'small-games' => await _bundledSmallGames(),

@@ -138,6 +138,16 @@ class ServerArenaVoteSource implements ArenaVoteSource {
     await _repo.arenaBoard((api) => api.fetchArenaVotes(kind)),
   );
 
+  Future<Map<String, ArenaBoard>?> _tryLoadAll(List<String> kinds) async {
+    final batched = await _repo.arenaBoard((api) => api.fetchAllArenaVotes());
+    if (batched == null) return null;
+    return {
+      for (final kind in kinds)
+        if (batched[kind] case final json?)
+          kind: ArenaBoard.fromServerJson(json),
+    };
+  }
+
   @override
   Future<ArenaBoard> vote(String kind, ArenaVote vote) async =>
       ArenaBoard.fromServerJson(
@@ -224,4 +234,30 @@ class LocalArenaVoteSource implements ArenaVoteSource {
     required ArenaReportReason reason,
     String note = '',
   }) async => throw const ArenaReportUnavailableException();
+}
+
+/// Batched board loading across every test kind, falling back cleanly to
+/// per-kind reads for local/fake sources or older servers.
+extension ArenaVoteSourceBatch on ArenaVoteSource {
+  Future<Map<String, ArenaBoard>> loadAll(List<String> kinds) async {
+    final self = this;
+    if (self is ServerArenaVoteSource) {
+      final batched = await self._tryLoadAll(kinds);
+      if (batched != null) return batched;
+    }
+    final out = <String, ArenaBoard>{};
+    Object? firstError;
+    await Future.wait([
+      for (final kind in kinds)
+        () async {
+          try {
+            out[kind] = await load(kind);
+          } catch (e) {
+            firstError ??= e;
+          }
+        }(),
+    ]);
+    if (out.isEmpty && firstError != null) throw firstError!;
+    return out;
+  }
 }

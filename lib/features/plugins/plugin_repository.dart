@@ -5,7 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../sync/server_access.dart';
-import '../../sync/sync_api.dart' show kDefaultSyncServerUrl;
+import '../../sync/sync_api.dart' show SyncApi, kDefaultSyncServerUrl;
 import 'data/plugin_database.dart';
 import 'plugin_catalog_service.dart';
 
@@ -43,6 +43,7 @@ class PluginRepository {
     this._db,
     this._service, {
     this._authToken,
+    this._serverUrl,
     this._beforeUninstall = const {},
   });
 
@@ -54,6 +55,10 @@ class PluginRepository {
   /// value because the sync service is constructed after this repository —
   /// and because the token changes on every sign-in/out.
   final String? Function()? _authToken;
+
+  /// Reads the currently configured sync server URL so download pings never
+  /// send a self-hosted server's bearer token to the default Luma server.
+  final String? Function()? _serverUrl;
 
   /// The [kGrantedOnlyPlugins] the signed-in account has been granted, as
   /// the server last reported them. Set from the sync service; empty while
@@ -168,7 +173,12 @@ class PluginRepository {
   /// [GatedServerClient] enforces that even if this check is ever missed.
   Future<void> _reportDownload(String pluginId, String name) async {
     final token = _authToken?.call();
+    final configuredServer = _serverUrl?.call();
     if (!ServerAccess.instance.approved || token == null) return;
+    if (configuredServer == null ||
+        SyncApi.normalizeBaseUrl(configuredServer) != kDefaultSyncServerUrl) {
+      return;
+    }
     final client = GatedServerClient();
     try {
       await client

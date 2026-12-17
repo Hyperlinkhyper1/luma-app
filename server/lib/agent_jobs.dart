@@ -190,6 +190,7 @@ class AgentHarness {
     this.defaultModel = '',
     this.efforts = const [],
     this.models = const [],
+    this.modelNames = const {},
     this.modelsUpdatedAtMs = 0,
     this.listsModels = false,
     this.free = '',
@@ -212,6 +213,10 @@ class AgentHarness {
   /// Empty when it takes none; a run without a level always works.
   final List<AgentEffort> efforts;
   final List<String> models;
+
+  /// Full display names for some of [models], when the CLI's catalog has
+  /// them (OpenCode's "DeepSeek V4.1 Flash 1214 Free").
+  final Map<String, String> modelNames;
   final int modelsUpdatedAtMs;
   final bool listsModels;
   final String free;
@@ -239,6 +244,12 @@ class AgentHarness {
     }
 
     final models = raw['models'];
+    final names = raw['modelNames'];
+    final listed = <String>[
+      if (models is List)
+        for (final m in models.take(500))
+          if (m is String && _agentModelPattern.hasMatch(m)) m,
+    ];
     return AgentHarness(
       id: id,
       name: str('name', 60).isEmpty ? id : str('name', 60),
@@ -251,11 +262,13 @@ class AgentHarness {
           ? str('defaultModel')
           : '',
       efforts: _parseEfforts(raw['efforts']),
-      models: [
-        if (models is List)
-          for (final m in models.take(500))
-            if (m is String && _agentModelPattern.hasMatch(m)) m,
-      ],
+      models: listed,
+      modelNames: {
+        if (names is Map)
+          for (final m in listed)
+            if (names[m] case final String n when n.trim().isNotEmpty)
+              m: n.trim().length > 120 ? n.trim().substring(0, 120) : n.trim(),
+      },
       modelsUpdatedAtMs: (raw['modelsUpdatedAtMs'] as num?)?.toInt() ?? 0,
       listsModels: raw['listsModels'] == true,
       free: str('free'),
@@ -278,6 +291,7 @@ class AgentHarness {
         'defaultModel': defaultModel,
         'efforts': _effortsJson(efforts),
         'models': models,
+        'modelNames': modelNames,
         'modelsUpdatedAtMs': modelsUpdatedAtMs,
         'listsModels': listsModels,
         'free': free,
@@ -508,19 +522,66 @@ class AgentJobFolder {
     required String model,
     required String prompt,
     String effort = '',
+    String mode = 'page',
+    String? html,
     Duration timeout = kAgentRunTimeout,
   }) async {
     _checkId(id);
     if (parseAgentModelId(model) == null) {
       throw ArgumentError('Not an agent harness model: $model');
     }
+    if (mode != 'page' && mode != 'tools' && mode != 'repair') {
+      throw ArgumentError('Unknown agent job mode: $mode');
+    }
+    if (mode == 'repair' && (html == null || html.isEmpty)) {
+      throw ArgumentError('Repair jobs require html.');
+    }
     await _writeJson('$id.job.json', {
       'id': id,
       'model': model,
       'prompt': prompt,
       if (effort.isNotEmpty) 'effort': effort,
+      if (mode != 'page') 'mode': mode,
+      if (html != null) 'html': html,
       'timeoutSec': timeout.inSeconds,
     });
+  }
+
+  /// Pending bridged tool calls from `agent-runner` for a `mode: 'tools'` run,
+  /// ordered by sequence number.
+  Future<List<({int seq, Map<String, dynamic> body})>> pendingToolCalls(
+      String id) async {
+    _checkId(id);
+    final pattern = RegExp('^${RegExp.escape(id)}\\.treq\\.(\\d+)\\.json\$');
+    final found = <({int seq, Map<String, dynamic> body})>[];
+    try {
+      await for (final entity in Directory(dir).list()) {
+        if (entity is! File) continue;
+        final name = entity.uri.pathSegments.last;
+        final m = pattern.firstMatch(name);
+        if (m == null) continue;
+        final seq = int.tryParse(m.group(1)!);
+        if (seq == null) continue;
+        final body = await _readJson(name);
+        if (body != null) found.add((seq: seq, body: body));
+      }
+    } on FileSystemException {
+      return const [];
+    }
+    found.sort((a, b) => a.seq.compareTo(b.seq));
+    return found;
+  }
+
+  /// Answers a bridged tool call and removes its request file.
+  Future<void> replyToolCall(
+      String id, int seq, Map<String, dynamic> reply) async {
+    _checkId(id);
+    await _writeJson('$id.tres.$seq.json', reply);
+    try {
+      await _file('$id.treq.$seq.json').delete();
+    } on FileSystemException {
+      // Already removed.
+    }
   }
 
   /// The runner's live state for a run, or null before it claimed it.
@@ -557,6 +618,19 @@ class AgentJobFolder {
         // Never written, or already gone.
       }
     }
+    final prefix = '$id.';
+    try {
+      await for (final entity in Directory(dir).list()) {
+        if (entity is! File) continue;
+        final name = entity.uri.pathSegments.last;
+        if (name.startsWith('${prefix}treq.') ||
+            name.startsWith('${prefix}tres.')) {
+          await entity.delete();
+        }
+      }
+    } on FileSystemException {
+      // Nothing to remove.
+    }
   }
 
   /// Drops results no run here is waiting for (a luma-sync restart loses
@@ -567,7 +641,8 @@ class AgentJobFolder {
       await for (final entity in Directory(dir).list()) {
         if (entity is! File) continue;
         final name = entity.uri.pathSegments.last;
-        final m = RegExp(r'^([a-z0-9]{6,32})\.(result\.json|job\.json|stop)$')
+        final m = RegExp(
+                r'^([a-z0-9]{6,32})\.(result\.json|job\.json|stop|(?:treq|tres)\.\d+\.json)$')
             .firstMatch(name);
         if (m == null || active.contains(m.group(1))) continue;
         if ((await entity.stat()).modified.isBefore(cutoff)) {

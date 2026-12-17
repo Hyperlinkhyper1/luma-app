@@ -11,6 +11,7 @@ import '../logic/library_view.dart';
 import '../logic/mc_paths.dart';
 import '../minecraft_launcher_repository.dart';
 import '../minecraft_launcher_scope.dart';
+import 'home_discover_section.dart';
 import 'hover_sync_scroll.dart';
 import 'instance_card.dart';
 import 'jump_in_section.dart';
@@ -186,6 +187,13 @@ class _LauncherHomePageState extends State<LauncherHomePage> {
                 ),
               ),
             ],
+          if (_search.text.trim().isEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
+              sliver: SliverToBoxAdapter(
+                child: HomeDiscoverSection(repository: repository),
+              ),
+            ),
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ],
       ),

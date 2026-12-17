@@ -18,9 +18,9 @@ extension ToolBenchmarkApi on Api {
   /// Why a tool test can't run now with this key and model, or null.
   Future<String?> _toolBenchmarkRefusal(Iterable<String> kinds,
       {required bool agent, required bool batch}) async {
-    if (agent || batch) {
+    if (batch) {
       return 'The Longitude tests call luma\'s tools while they run, so they '
-          'need a normal model: no agent harness and no :batch model.';
+          'can\'t run as a :batch model.';
     }
     final documents = aiBenchmarks.documents;
     if (documents == null) {
@@ -41,7 +41,9 @@ extension ToolBenchmarkApi on Api {
 
   Future<void> _runToolBenchmark(
       BenchmarkGenJob job, ContinuedStreamAccumulator acc) async {
-    final refusal = await _toolBenchmarkRefusal([job.kind], agent: false, batch: job.batch);
+    final agent = job.route.upstream == AiUpstream.agent;
+    final refusal =
+        await _toolBenchmarkRefusal([job.kind], agent: agent, batch: job.batch);
     if (refusal != null) throw StateError(refusal);
     final deadline = DateTime.now().add(_limit);
     DateTime? kept;
@@ -78,12 +80,15 @@ extension ToolBenchmarkApi on Api {
           ..tokens = acc.usage.totalTokens
           ..outputTokens = acc.usage.outputTokens;
       },
-      onTurn: () async {
-        final now = DateTime.now();
-        if (kept != null && now.difference(kept!) < _keepEvery) return;
-        kept = now;
-        await _keepToolRun(job, run, 'Was interrupted, for example by a restart of the server');
-      },
+      onTurn: agent
+          ? null
+          : () async {
+              final now = DateTime.now();
+              if (kept != null && now.difference(kept!) < _keepEvery) return;
+              kept = now;
+              await _keepToolRun(job, run,
+                  'Was interrupted, for example by a restart of the server');
+            },
       onProgress: (phase, detail) {
         job.phase = switch (phase) { 'tool' => 'tools', _ => phase };
         if (phase == 'retrying') {
@@ -94,13 +99,150 @@ extension ToolBenchmarkApi on Api {
         }
       },
     );
-    if (job.resumeRun != null) await _resumeToolRun(job, run);
+    if (!agent && job.resumeRun != null) await _resumeToolRun(job, run);
     try {
-      await _finishToolBenchmark(job, run);
+      await _finishToolBenchmark(job, run, acc: acc, agent: agent);
     } catch (e) {
-      await _keepStoppedRun(job, run, job.stopRequested ? 'Stopped from the dashboard' : _toolRunError(e));
+      if (!agent) {
+        await _keepStoppedRun(
+            job,
+            run,
+            job.stopRequested
+                ? 'Stopped from the dashboard'
+                : _toolRunError(e));
+      }
       rethrow;
     }
+  }
+
+  /// Runs a Longitude test through `agent-runner`: submits `mode: 'tools'` and
+  /// answers each bridged `luma-tool` call through [run] until the harness exits.
+  Future<AgentRunResult?> _runAgentToolBenchmark(BenchmarkGenJob job,
+      ToolBenchmarkRun run, ContinuedStreamAccumulator acc) async {
+    final refusal = await _agentRunRefusal(job.route.model);
+    if (refusal != null) {
+      job.resultStatus = 'AGENT_UNAVAILABLE';
+      throw AgentRunnerException(refusal);
+    }
+    final folder = AgentJobFolder(config.agentJobsDir!);
+    job.phase = 'submitting';
+    await folder.submit(
+      id: job.id,
+      model: job.route.model,
+      prompt: agentToolPrompt(job.prompt, scaleDown: run.scaleDown),
+      effort: job.route.reasoningEffort ?? '',
+      mode: 'tools',
+      timeout: _limit,
+    );
+    final deadline = DateTime.now().add(_limit + kAgentQueueGrace);
+    DateTime? stopSentAt;
+    var lastStateAt = DateTime.fromMillisecondsSinceEpoch(0);
+    AgentRunResult? result;
+    try {
+      while (true) {
+        if (job.stopRequested && stopSentAt == null) {
+          stopSentAt = DateTime.now();
+          await folder.stop(job.id);
+        }
+        final pending = await folder.pendingToolCalls(job.id);
+        for (final call in pending) {
+          final seq = call.seq;
+          final body = call.body;
+          if (job.stopRequested) {
+            await folder.replyToolCall(job.id, seq, {
+              'ok': false,
+              'answer': 'The run was stopped.',
+              'finished': false,
+            });
+            continue;
+          }
+          final type = '${body['type'] ?? 'tool'}';
+          final ({bool ok, String answer, bool finished}) res;
+          if (type == 'step') {
+            if (!run.scaleDown) {
+              res = (
+                ok: false,
+                answer:
+                    'This run calls tools directly. Use `luma-tool <tool_name> ...`, not `luma-tool step`.',
+                finished: false,
+              );
+            } else {
+              res = await run.runAgentStep('${body['text'] ?? ''}');
+            }
+          } else {
+            if (run.scaleDown) {
+              res = (
+                ok: false,
+                answer:
+                    'This is a ScaleDown run. Send `### Step` blocks with `luma-tool step --file step.md`.',
+                finished: false,
+              );
+            } else {
+              res = await run.runAgentToolCall(
+                '${body['name'] ?? ''}',
+                '${body['argsRaw'] ?? '{}'}',
+              );
+            }
+          }
+          await folder.replyToolCall(job.id, seq, {
+            'ok': res.ok,
+            'answer': res.answer,
+            'finished': res.finished,
+          });
+        }
+        result = await folder.result(job.id);
+        if (result != null) break;
+        if (stopSentAt != null &&
+            DateTime.now().difference(stopSentAt) >
+                const Duration(seconds: 90)) {
+          break;
+        }
+        if (DateTime.now().isAfter(deadline)) {
+          await folder.stop(job.id);
+          job.error = 'The agent runner sent no result within '
+              '${(_limit + kAgentQueueGrace).inMinutes} minutes.';
+          throw TimeoutException(job.error);
+        }
+        final now = DateTime.now();
+        if (now.difference(lastStateAt) >= const Duration(seconds: 2)) {
+          lastStateAt = now;
+          final state = await folder.state(job.id);
+          if (state != null) {
+            job.phase =
+                'agent_${state['phase'] is String ? state['phase'] : 'working'}';
+            final tail = state['logTail'];
+            if (tail is String) job.agentLog = BenchmarkGenerateApi._agentTail(tail);
+          } else {
+            job.phase = await folder.claimed(job.id)
+                ? 'agent_preparing'
+                : 'agent_queued';
+          }
+        }
+        final wake = job.wake = Completer<void>();
+        await Future.any([
+          wake.future,
+          Future<void>.delayed(const Duration(milliseconds: 200)),
+        ]);
+        if (identical(job.wake, wake)) job.wake = null;
+      }
+    } finally {
+      await folder.clear(job.id);
+    }
+    if (result != null) {
+      job.agentLog = BenchmarkGenerateApi._agentTail(result.logTail);
+      final usage = AiCallUsage(
+        inputTokens: result.inputTokens,
+        outputTokens: result.outputTokens,
+        totalTokens: result.totalTokens > 0 ? result.totalTokens : null,
+        costUsd: result.costUsd > 0 ? result.costUsd : null,
+      );
+      run.main.add(usage);
+      acc.usage = usage;
+      job
+        ..tokens = usage.totalTokens
+        ..outputTokens = usage.outputTokens;
+    }
+    return result;
   }
 
   static const _keepEvery = Duration(minutes: 1);
@@ -119,23 +261,39 @@ extension ToolBenchmarkApi on Api {
   /// Runs to the end and stores the replay. A run that stopped short of that
   /// is kept to be resumed, also when what it made is already worth an entry.
   Future<void> _finishToolBenchmark(
-      BenchmarkGenJob job, ToolBenchmarkRun run) async {
+    BenchmarkGenJob job,
+    ToolBenchmarkRun run, {
+    ContinuedStreamAccumulator? acc,
+    bool agent = false,
+  }) async {
+    AgentRunResult? agentResult;
     try {
-      await run.run();
+      if (agent) {
+        agentResult = await _runAgentToolBenchmark(job, run, acc!);
+      } else {
+        await run.run();
+      }
     } finally {
-      await _saveBenchmarkGenOutput(job, run.transcript);
+      final out = agentResult == null
+          ? run.transcript
+          : [
+              agentResult.report(job.route.model),
+              if (run.transcript.isNotEmpty) '--- tool calls ---\n${run.transcript}',
+            ].join('\n\n');
+      await _saveBenchmarkGenOutput(job, out);
     }
-    if (job.stopRequested) {
+    if (job.stopRequested || agentResult?.state == 'stopped') {
       job.status = 'stopped';
-      await _keepStoppedRun(job, run, 'Stopped from the dashboard');
+      if (!agent) await _keepStoppedRun(job, run, 'Stopped from the dashboard');
       return;
     }
     if (run.workspace.files.values.every((f) => f.empty)) {
       job
         ..status = 'failed'
-        ..resultStatus = 'INVALID_OUTPUT'
-        ..error = 'The model made no files.';
-      await _keepStoppedRun(job, run, 'Made no files');
+        ..resultStatus =
+            agentResult?.timedOut == true ? 'TIMEOUT' : 'INVALID_OUTPUT'
+        ..error = agentResult?.error ?? 'The model made no files.';
+      if (!agent) await _keepStoppedRun(job, run, 'Made no files');
       return;
     }
     final effort = job.route.reasoningEffort;
@@ -150,6 +308,17 @@ extension ToolBenchmarkApi on Api {
     var model = job.route.model;
     if (model.length > 110) model = '${model.substring(0, 110)}…';
     final bytes = utf8.encode(result.page);
+    final description = agent
+        ? 'Agent · ${agentRunLabel(job.route.model)}'
+            '${effort == null ? '' : ' · $effort reasoning'}'
+            '${run.scaleDown ? ' · tool calls by ScaleDown' : ''}'
+            ' · ${result.passed} of ${result.checks.length} checks, '
+            '${result.calls} tool calls.'
+        : 'API · ${job.route.upstream.label} · $model'
+            '${effort == null ? '' : ' · $effort reasoning'}'
+            '${run.scaleDown ? ' · tool calls by ScaleDown' : ''}'
+            ' · ${result.passed} of ${result.checks.length} checks, '
+            '${result.calls} tool calls.';
     final Map<String, dynamic> entry;
     try {
       entry = await aiBenchmarks.saveUpload(
@@ -157,13 +326,9 @@ extension ToolBenchmarkApi on Api {
         id: job.sceneId,
         model: job.name,
         vendor: job.vendor,
-        description: 'API · ${job.route.upstream.label} · $model'
-            '${effort == null ? '' : ' · $effort reasoning'}'
-            '${run.scaleDown ? ' · tool calls by ScaleDown' : ''}'
-            ' · ${result.passed} of ${result.checks.length} checks, '
-            '${result.calls} tool calls.',
+        description: description,
         bytes: bytes,
-        harness: 'api',
+        harness: agent ? 'agent' : 'api',
         generationOrder: int.parse(job.id, radix: 36),
       );
     } on BenchmarkGenerationSuperseded {
@@ -178,17 +343,25 @@ extension ToolBenchmarkApi on Api {
         kind: job.kind, id: job.sceneId, bytes: bytes);
     job.status = 'done';
     final missing = run.workspace.missing;
-    if (result.finished && missing.isEmpty) {
+    final failed = [for (final c in result.checks) if (!c.pass) c];
+    if (result.finished && missing.isEmpty && failed.isEmpty) {
       await _dropToolRunsOf(job);
       return;
     }
-    final why = missing.isEmpty
-        ? 'Never called finish'
-        : 'Still missing: ${missing.join(', ')}';
+    final String why;
+    if (missing.isNotEmpty) {
+      why = 'Still missing: ${missing.join(', ')}';
+    } else if (!result.finished) {
+      why = 'Never called finish';
+    } else {
+      final labels = failed.take(3).map((c) => c.label).join(', ');
+      final more = failed.length > 3 ? ' (+${failed.length - 3} more)' : '';
+      why = '${result.passed} of ${result.checks.length} checks passed · Failed: $labels$more';
+    }
     job
       ..resultStatus = 'INCOMPLETE'
       ..resultReason = why;
-    await _keepStoppedRun(job, run, why);
+    if (!agent) await _keepStoppedRun(job, run, why);
   }
 
   /// One streamed turn of the model under test.

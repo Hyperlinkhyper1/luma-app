@@ -1,14 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../../security/guarded_download.dart';
 import 'code_models.dart';
 
 /// Probe snapshot for one coding backend.
@@ -55,16 +56,27 @@ class CodeHarnessManager {
     return Directory(p.join(support.path, 'code_harness', 'opencode'));
   }
 
+  static const _maxOpenCodeArchiveBytes = 256 * 1024 * 1024;
+  static const _allowedReleaseHosts = {
+    'github.com',
+    'objects.githubusercontent.com',
+    'release-assets.githubusercontent.com',
+  };
+
   /// Path to the managed OpenCode config file (`opencode.json`).
-  Future<File> ensureOpenCodeConfig() async {
-    final dir = await openCodeDir();
+  Future<File> ensureOpenCodeConfig({
+    bool autoApproveEdits = false,
+    Directory? directory,
+  }) async {
+    final dir = directory ?? await openCodeDir();
     await dir.create(recursive: true);
     final configFile = File(p.join(dir.path, 'opencode.json'));
-    const config = {
+    final mode = autoApproveEdits ? 'allow' : 'deny';
+    final config = {
       r'$schema': 'https://opencode.ai/config.json',
       'autoupdate': false,
       'share': 'disabled',
-      'permission': {'edit': 'allow', 'bash': 'allow', 'webfetch': 'allow'},
+      'permission': {'edit': mode, 'bash': mode, 'webfetch': mode},
     };
     await configFile.writeAsString(
       const JsonEncoder.withIndent('  ').convert(config),
@@ -237,35 +249,46 @@ class CodeHarnessManager {
     }
     final assetName = asset['name'] as String;
     final downloadUrl = asset['browser_download_url'] as String;
+    final downloadUri = Uri.tryParse(downloadUrl);
+    if (downloadUri == null ||
+        downloadUri.scheme != 'https' ||
+        !_allowedReleaseHosts.contains(downloadUri.host.toLowerCase())) {
+      throw StateError('Refused OpenCode download from untrusted host.');
+    }
 
     onProgress?.call(0.0, 'Downloading OpenCode $tag ($assetName)…');
-    final request = http.Request('GET', Uri.parse(downloadUrl))
-      ..headers['User-Agent'] = 'luma-app';
-    final streamed = await _http
-        .send(request)
-        .timeout(const Duration(minutes: 5));
-    if (streamed.statusCode != 200) {
-      throw HttpException(
-        'Failed to download $assetName (HTTP ${streamed.statusCode}).',
+    final bytes = await guardedDownload(
+      downloadUri,
+      maxBytes: _maxOpenCodeArchiveBytes,
+      client: _http,
+      onProgress: (received, total) {
+        if (total != null && total > 0) {
+          onProgress?.call(
+            (received / total).clamp(0.0, 1.0),
+            'Downloading OpenCode $tag (${(received / (1024 * 1024)).toStringAsFixed(1)} / ${(total / (1024 * 1024)).toStringAsFixed(1)} MB)…',
+          );
+        }
+      },
+    ).timeout(const Duration(minutes: 5));
+
+    final expectedSha256 = await _expectedAssetSha256(
+      asset: asset,
+      assets: assets,
+      assetName: assetName,
+    );
+    if (expectedSha256 == null) {
+      throw StateError(
+        'OpenCode release checksum could not be verified for $assetName.',
+      );
+    }
+    final actual = sha256.convert(bytes).toString().toLowerCase();
+    if (actual != expectedSha256) {
+      throw StateError(
+        'OpenCode checksum mismatch for $assetName (expected $expectedSha256, got $actual).',
       );
     }
 
-    final total = streamed.contentLength ?? 0;
-    final chunks = BytesBuilder(copy: false);
-    var received = 0;
-    await for (final chunk in streamed.stream) {
-      chunks.add(chunk);
-      received += chunk.length;
-      if (total > 0) {
-        onProgress?.call(
-          (received / total).clamp(0.0, 1.0),
-          'Downloading OpenCode $tag (${(received / (1024 * 1024)).toStringAsFixed(1)} / ${(total / (1024 * 1024)).toStringAsFixed(1)} MB)…',
-        );
-      }
-    }
-
     onProgress?.call(null, 'Extracting OpenCode…');
-    final bytes = chunks.takeBytes();
     final targetDir = await openCodeDir();
     await targetDir.create(recursive: true);
 
@@ -279,13 +302,61 @@ class CodeHarnessManager {
     if (extracted == null) {
       throw StateError('Archive $assetName did not contain $binaryName.');
     }
-    await targetFile.writeAsBytes(extracted, flush: true);
+    final part = File('${targetFile.path}.part');
+    await part.writeAsBytes(extracted, flush: true);
+    await part.rename(targetFile.path);
     if (!Platform.isWindows) {
       await Process.run('chmod', ['+x', targetFile.path]);
     }
     await ensureOpenCodeConfig();
     onProgress?.call(1.0, 'OpenCode $tag ready.');
     return targetFile.path;
+  }
+
+  Future<String?> _expectedAssetSha256({
+    required Map<String, Object?> asset,
+    required List<Map<String, Object?>> assets,
+    required String assetName,
+  }) async {
+    final digest = asset['digest'];
+    if (digest is String) {
+      final match = RegExp(
+        r'^sha256:([0-9a-fA-F]{64})$',
+      ).firstMatch(digest.trim());
+      if (match != null) return match.group(1)!.toLowerCase();
+    }
+    for (final candidate in assets) {
+      final name = (candidate['name'] as String? ?? '').toLowerCase();
+      if (name != 'checksums.txt' &&
+          name != 'sha256sums' &&
+          name != 'sha256sums.txt') {
+        continue;
+      }
+      final url = candidate['browser_download_url'];
+      final uri = url is String ? Uri.tryParse(url) : null;
+      if (uri == null ||
+          uri.scheme != 'https' ||
+          !_allowedReleaseHosts.contains(uri.host.toLowerCase())) {
+        continue;
+      }
+      try {
+        final raw = await guardedDownload(
+          uri,
+          maxBytes: 1024 * 1024,
+          client: _http,
+        ).timeout(const Duration(seconds: 20));
+        final text = utf8.decode(raw, allowMalformed: true);
+        for (final line in const LineSplitter().convert(text)) {
+          final m = RegExp(
+            r'^([0-9a-fA-F]{64})\s+\*?(.+)$',
+          ).firstMatch(line.trim());
+          if (m != null && m.group(2)!.trim() == assetName) {
+            return m.group(1)!.toLowerCase();
+          }
+        }
+      } catch (_) {}
+    }
+    return null;
   }
 
   /// Selects the matching GitHub Release asset for the current OS/arch.
@@ -347,11 +418,83 @@ class CodeHarnessManager {
       return null;
     }
     for (final entry in archive) {
-      if (!entry.isFile) continue;
+      if (!entry.isFile || entry.isSymbolicLink) continue;
+      if (entry.size > _maxOpenCodeArchiveBytes) {
+        throw StateError('Archive entry exceeds maximum allowed size.');
+      }
       final base = p.basename(entry.name).toLowerCase();
       if (base == binaryName.toLowerCase()) {
-        return entry.content;
+        final content = entry.content;
+        if (content.length > _maxOpenCodeArchiveBytes) {
+          throw StateError('Extracted binary exceeds maximum allowed size.');
+        }
+        return content;
       }
+    }
+    return null;
+  }
+
+  /// Resolves a Windows npm `.cmd`/`.bat` shim to a direct `node.exe` + script
+  /// (or sibling `.exe`) invocation so processes never spawn `cmd.exe` with
+  /// `runInShell: true`.
+  static ({String executable, List<String> arguments}) resolveDirectInvocation(
+    String executable,
+    List<String> arguments, {
+    bool? isWindowsOverride,
+  }) {
+    final isWindows = isWindowsOverride ?? Platform.isWindows;
+    if (!isWindows || !_needsShell(executable)) {
+      return (executable: executable, arguments: arguments);
+    }
+    final dir = p.dirname(executable);
+    final stem = p.basenameWithoutExtension(executable);
+    final siblingExe = p.join(dir, '$stem.exe');
+    if (File(siblingExe).existsSync()) {
+      return (executable: siblingExe, arguments: arguments);
+    }
+    final shimFile = File(executable);
+    if (shimFile.existsSync()) {
+      final content = shimFile.readAsStringSync();
+      final match = RegExp(
+        r'"%(?:dp0|~dp0)%\\([^"\r\n]+\.(?:js|mjs|cjs))"',
+        caseSensitive: false,
+      ).firstMatch(content);
+      if (match != null) {
+        final rel = match.group(1)!;
+        final script = p.normalize(p.join(dir, rel));
+        if (File(script).existsSync()) {
+          final node = _findNodeExe(dir);
+          if (node != null) {
+            return (executable: node, arguments: [script, ...arguments]);
+          }
+        }
+      }
+    }
+    throw StateError(
+      'Refusing to execute batch shim "$executable" via cmd.exe shell. '
+      'Install the native executable or ensure node.exe is available.',
+    );
+  }
+
+  static String? _findNodeExe(String shimDir) {
+    final candidates = <String>[
+      p.join(shimDir, 'node.exe'),
+      if (Platform.environment['ProgramFiles'] case final pf?)
+        p.join(pf, 'nodejs', 'node.exe'),
+      if (Platform.environment['ProgramFiles(x86)'] case final pf86?)
+        p.join(pf86, 'nodejs', 'node.exe'),
+      if (Platform.environment['LOCALAPPDATA'] case final local?)
+        p.join(local, 'Programs', 'nodejs', 'node.exe'),
+    ];
+    for (final c in candidates) {
+      if (File(c).existsSync()) return c;
+    }
+    final pathEnv = Platform.environment['PATH'] ?? '';
+    for (final entry in pathEnv.split(';')) {
+      final trimmed = entry.trim();
+      if (trimmed.isEmpty) continue;
+      final candidate = p.join(trimmed, 'node.exe');
+      if (File(candidate).existsSync()) return candidate;
     }
     return null;
   }
@@ -367,10 +510,11 @@ class CodeHarnessManager {
       CodeBackendKind.codexCli => const ['login'],
       CodeBackendKind.apiKey => throw StateError('API Key mode uses an API key.'),
     };
+    final resolved = resolveDirectInvocation(exe, args);
     return Process.run(
-      exe,
-      args,
-      runInShell: Platform.isWindows && _needsShell(exe),
+      resolved.executable,
+      resolved.arguments,
+      runInShell: false,
     ).timeout(const Duration(minutes: 5));
   }
 
@@ -381,10 +525,18 @@ class CodeHarnessManager {
       CodeBackendKind.codexCli => '@openai/codex',
       CodeBackendKind.apiKey => 'opencode-ai',
     };
+    final npm = await _findExecutable('npm') ?? 'npm';
+    final resolved = resolveDirectInvocation(npm, [
+      'install',
+      '-g',
+      '--no-fund',
+      '--no-audit',
+      pkg,
+    ]);
     return Process.run(
-      'npm',
-      ['install', '-g', '--no-fund', '--no-audit', pkg],
-      runInShell: Platform.isWindows,
+      resolved.executable,
+      resolved.arguments,
+      runInShell: false,
     ).timeout(const Duration(minutes: 5));
   }
 
@@ -416,13 +568,11 @@ class CodeHarnessManager {
             .toList();
         if (lines.isNotEmpty) {
           if (Platform.isWindows) {
-            final preferred = lines.firstWhere(
-              (l) =>
-                  l.toLowerCase().endsWith('.exe') ||
-                  l.toLowerCase().endsWith('.cmd'),
-              orElse: () => lines.first,
-            );
-            return preferred;
+            final exe = lines.where((l) => l.toLowerCase().endsWith('.exe'));
+            if (exe.isNotEmpty) return exe.first;
+            final cmd = lines.where((l) => l.toLowerCase().endsWith('.cmd'));
+            if (cmd.isNotEmpty) return cmd.first;
+            return lines.first;
           }
           return lines.first;
         }
@@ -438,10 +588,11 @@ class CodeHarnessManager {
 
   Future<String?> _readVersion(String exe) async {
     try {
+      final resolved = resolveDirectInvocation(exe, const ['--version']);
       final result = await Process.run(
-        exe,
-        const ['--version'],
-        runInShell: Platform.isWindows && _needsShell(exe),
+        resolved.executable,
+        resolved.arguments,
+        runInShell: false,
       ).timeout(const Duration(seconds: 8));
       final out = '${result.stdout}\n${result.stderr}'.trim();
       if (out.isEmpty) return null;
@@ -463,10 +614,11 @@ class CodeHarnessManager {
       }
     }
     try {
+      final resolved = resolveDirectInvocation(exe, const ['auth', 'status']);
       final result = await Process.run(
-        exe,
-        const ['auth', 'status'],
-        runInShell: Platform.isWindows && _needsShell(exe),
+        resolved.executable,
+        resolved.arguments,
+        runInShell: false,
       ).timeout(const Duration(seconds: 6));
       if (result.exitCode == 0) {
         final text = '${result.stdout} ${result.stderr}'.toLowerCase();
@@ -489,10 +641,11 @@ class CodeHarnessManager {
       }
     }
     try {
+      final resolved = resolveDirectInvocation(exe, const ['login', 'status']);
       final result = await Process.run(
-        exe,
-        const ['login', 'status'],
-        runInShell: Platform.isWindows && _needsShell(exe),
+        resolved.executable,
+        resolved.arguments,
+        runInShell: false,
       ).timeout(const Duration(seconds: 6));
       if (result.exitCode == 0) {
         final text = '${result.stdout} ${result.stderr}'.toLowerCase();
@@ -535,10 +688,10 @@ class CodeHarnessManager {
     final home = _homeDir();
     final appData = Platform.environment['APPDATA'];
     return [
-      if (appData != null && Platform.isWindows)
-        p.join(appData, 'npm', 'codex.cmd'),
       if (home != null && Platform.isWindows)
         p.join(home, '.local', 'bin', 'codex.exe'),
+      if (appData != null && Platform.isWindows)
+        p.join(appData, 'npm', 'codex.cmd'),
       if (home != null && !Platform.isWindows) ...[
         p.join(home, '.local', 'bin', 'codex'),
         '/usr/local/bin/codex',

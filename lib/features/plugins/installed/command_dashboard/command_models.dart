@@ -229,21 +229,71 @@ String wrapperBatch(DashCommand command) {
   ].join('\r\n');
 }
 
+final _unsafeLauncherPath = RegExp(r'[\x00-\x1F\x7F"&|<>^!%]');
+final _sha256Pattern = RegExp(r'^[0-9a-fA-F]{64}$');
+
+void _validateLauncherPath(String path, String label) {
+  if (path.isEmpty || _unsafeLauncherPath.hasMatch(path)) {
+    throw FormatException('Unsafe characters in $label.');
+  }
+}
+
 /// The PowerShell that starts a run luma can't pipe directly: an elevated
 /// one (UAC can't hand pipes back to an unelevated parent, so the elevated
 /// cmd writes to [logPath], which luma tails) or one in its own console
 /// window. It prints the started PID so Stop can target it, then waits so
 /// luma learns the exit code.
+///
+/// When [admin] is true and [expectedBatchSha256] is supplied, the elevated
+/// process verifies the batch file's SHA-256 digest and refuses reparse points
+/// on the batch file, log path, and parent folder after elevation so an
+/// unelevated process cannot hijack the elevated run during the UAC window.
 String launcherScript({
   required String batchPath,
   required bool admin,
   required bool ownWindow,
   String? logPath,
+  String? expectedBatchSha256,
 }) {
+  _validateLauncherPath(batchPath, 'batchPath');
+  if (logPath != null) _validateLauncherPath(logPath, 'logPath');
+  if (expectedBatchSha256 != null &&
+      !_sha256Pattern.hasMatch(expectedBatchSha256)) {
+    throw const FormatException('Invalid batch SHA-256 digest.');
+  }
+  final window = ownWindow ? 'Normal' : 'Hidden';
+  if (admin && expectedBatchSha256 != null) {
+    final hash = expectedBatchSha256.toLowerCase();
+    final inner = [
+      r"$ErrorActionPreference = 'Stop'",
+      "\$bat = '${_psQuote(batchPath)}'",
+      "\$dir = [IO.Path]::GetDirectoryName(\$bat)",
+      r'if (([IO.File]::GetAttributes($dir) -band [IO.FileAttributes]::ReparsePoint) -ne 0) { exit 126 }',
+      r'if (([IO.File]::GetAttributes($bat) -band [IO.FileAttributes]::ReparsePoint) -ne 0) { exit 126 }',
+      "\$actual = (Get-FileHash -Algorithm SHA256 -LiteralPath \$bat).Hash.ToLowerInvariant()",
+      "if (\$actual -ne '$hash') { exit 126 }",
+      if (!ownWindow && logPath != null) ...[
+        "\$log = '${_psQuote(logPath)}'",
+        r'if ([IO.File]::Exists($log) -and (([IO.File]::GetAttributes($log) -band [IO.FileAttributes]::ReparsePoint) -ne 0)) { exit 126 }',
+        r'& cmd.exe /s /c "`"$bat`"" *> $log',
+      ] else
+        r'& cmd.exe /k "`"$bat`""',
+      r'exit $LASTEXITCODE',
+    ].join('\n');
+    final encodedInner = encodePowerShell(inner);
+    return [
+      r"$ErrorActionPreference = 'Stop'",
+      "\$p = Start-Process -FilePath 'powershell.exe' -Verb RunAs "
+          "-WindowStyle $window -PassThru -ArgumentList "
+          "'-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand $encodedInner'",
+      r'Write-Output "LUMA_PID:$($p.Id)"',
+      r'$p.WaitForExit()',
+      r'exit $p.ExitCode',
+    ].join('\n');
+  }
   final args = ownWindow || logPath == null
       ? '/k "$batchPath"'
       : '/s /c ""$batchPath" > "$logPath" 2>&1"';
-  final window = ownWindow ? 'Normal' : 'Hidden';
   return [
     r"$ErrorActionPreference = 'Stop'",
     "\$p = Start-Process -FilePath 'cmd.exe'${admin ? ' -Verb RunAs' : ''} "

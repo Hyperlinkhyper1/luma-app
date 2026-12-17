@@ -248,7 +248,8 @@ extension PromoModelsApi on Api {
   Future<Response> _adminPromoEnd(Request request) async {
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await Api._readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     final id = form['id']?.trim() ?? '';
     final delete = form['action'] == 'delete';

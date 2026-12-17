@@ -184,10 +184,15 @@ void main() {
 
     test('tampering with the ciphertext fails the check', () {
       final token = crypto.encrypt('hunter2', siteId: 'site-a', field: 'secret');
-      final raw = base64Decode(token);
+      expect(token, startsWith('enc:v2:'));
+      final raw = base64Decode(token.substring('enc:v2:'.length));
       raw[raw.length - 3] ^= 0xff;
       expect(
-        crypto.decrypt(base64Encode(raw), siteId: 'site-a', field: 'secret'),
+        crypto.decrypt(
+          'enc:v2:${base64Encode(raw)}',
+          siteId: 'site-a',
+          field: 'secret',
+        ),
         isNull,
       );
       expect(crypto.decrypt('not base64 at all!', siteId: 'a', field: 'b'),

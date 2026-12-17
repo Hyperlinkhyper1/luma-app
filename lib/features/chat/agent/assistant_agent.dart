@@ -107,7 +107,8 @@ class AssistantAgent extends ChangeNotifier {
   List<EventRecord> _events = const [];
 
   bool get running => _loaded && _allowed && _config.enabled;
-  bool get watching => running && _config.watching && screen != null;
+  bool get watching =>
+      running && _config.watchExplained && _config.watching && screen != null;
 
   Future<void> init() async {
     final config = await _store.load();
@@ -701,19 +702,22 @@ class AssistantAgent extends ChangeNotifier {
   /// luma's own window may have the password manager open, so while it can
   /// be seen only the window in use is pictured.
   bool get _takesWholeScreen =>
-      _config.wholeScreen && !screen!.visible().any((w) => w.isLuma);
+      _config.wholeScreen && !screen!.visibleForPrivacy().any((w) => w.isLuma);
 
   /// A whole-screen picture shows every window, so one hidden window
   /// anywhere on it is enough to leave it.
   bool _isHidden(ScreenWindow window, {required bool wholeScreen}) => [
     window,
-    if (wholeScreen) ...screen!.visible(),
+    if (wholeScreen) ...screen!.visibleForPrivacy(),
   ].any((w) => w.hiddenBy(_config.hiddenWords));
 
   /// A picture because the user asked for one right now.
   Future<(ScreenShot?, String?)> _lookNow() async {
     final reader = screen;
     if (reader == null) return (null, currentL.agentScreenUnsupported);
+    if (!_config.watchExplained) {
+      return (null, currentL.agentScreenUnsupported);
+    }
     if (!assistantFilesAllowed(settings.selectedPlanId)) {
       return (null, currentL.agentScreenNeedsPlan);
     }

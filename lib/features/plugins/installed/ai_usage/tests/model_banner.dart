@@ -58,9 +58,11 @@ class _ModelBannerState extends State<ModelBanner> {
             widget.benchmark.model,
             vendor: widget.benchmark.vendor,
           ).first;
-    final preview =
-        repo.previewFile(widget.benchmark.id) ??
-        repo.fallbackFile(widget.benchmark.kind);
+    final cachedPreview = repo.previewFile(widget.benchmark.id);
+    if (cachedPreview == null && widget.benchmark.hasPreview) {
+      repo.ensurePreview(widget.benchmark.id);
+    }
+    final preview = cachedPreview ?? repo.fallbackFile(widget.benchmark.kind);
 
     /// Branded stand-in for artwork that has not downloaded (or was never
     /// made): the vendor's colour wash with its logo, plus the test's own
@@ -421,6 +423,56 @@ class ModelBannerGrid extends StatelessWidget {
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
+          itemCount: models.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            crossAxisSpacing: spacing,
+            mainAxisSpacing: spacing,
+            mainAxisExtent: mainAxisExtent,
+          ),
+          itemBuilder: (context, index) {
+            final model = models[index];
+            return ModelBanner(
+              benchmark: model,
+              fallbackIcon: fallbackIcon,
+              onTap: () => onPick(model),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+/// Truly lazy sliver counterpart to [ModelBannerGrid], for use inside a
+/// [CustomScrollView] so only visible rows plus `cacheExtent` are built,
+/// decoded, and fetched at once.
+class SliverModelBannerGrid extends StatelessWidget {
+  const SliverModelBannerGrid({
+    super.key,
+    required this.models,
+    required this.onPick,
+    this.fallbackIcon = Icons.image_outlined,
+  });
+
+  final List<AiBenchmark> models;
+  final ValueChanged<AiBenchmark> onPick;
+  final IconData fallbackIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        const spacing = 12.0;
+        final maxWidth = constraints.crossAxisExtent;
+        final columns = maxWidth >= 900
+            ? 4
+            : maxWidth > 560
+            ? 2
+            : 1;
+        final width = (maxWidth - spacing * (columns - 1)) / columns;
+        final mainAxisExtent = width * 10 / 16 + 72;
+        return SliverGrid.builder(
           itemCount: models.length,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,

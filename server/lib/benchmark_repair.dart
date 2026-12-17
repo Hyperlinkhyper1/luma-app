@@ -21,7 +21,7 @@ class RepairWorkerRoute {
       {this.workers = kDefaultRepairWorkers});
 
   final AiModeRoute route;
-  final AiPrice acceptedPrice;
+  final AiPrice? acceptedPrice;
   final int workers;
 
   /// The same model and provider, whatever the effort or worker count.
@@ -30,17 +30,22 @@ class RepairWorkerRoute {
 
   Map<String, dynamic> toJson() => {
         'route': route.toJson(),
-        'acceptedPrice': acceptedPrice.toJson(),
+        if (acceptedPrice != null) 'acceptedPrice': acceptedPrice!.toJson(),
         'workers': workers,
       };
 
   static RepairWorkerRoute? fromJson(Object? raw, {int? workers}) {
     if (raw is! Map) return null;
     final route = AiModeRoute.fromJson(raw['route']);
-    final price = AiPrice.fromJson(raw['acceptedPrice']);
-    if (route == null || !completeRepairPrice(price)) return null;
+    final rawPrice = raw['acceptedPrice'];
+    final price = AiPrice.fromJson(rawPrice);
+    if (route == null) return null;
+    if (route.upstream == AiUpstream.openrouter && !completeRepairPrice(price)) {
+      return null;
+    }
+    if (rawPrice != null && !completeRepairPrice(price)) return null;
     final n = raw['workers'];
-    return RepairWorkerRoute(route, price!,
+    return RepairWorkerRoute(route, price,
         workers: n is int && BenchmarkRepairSettings.validWorkers(n)
             ? n
             : workers ?? kDefaultRepairWorkers);
@@ -108,7 +113,7 @@ class BenchmarkRepairSettings {
   static bool validWorkers(int value) =>
       value >= kMinRepairWorkers && value <= kMaxRepairWorkers;
 
-  Future<void> save(AiModeRoute selected, AiPrice price, double limit,
+  Future<void> save(AiModeRoute selected, AiPrice? price, double limit,
           [int? outputTokens]) =>
       saveAll([
         RepairWorkerRoute(selected, price,
@@ -122,7 +127,10 @@ class BenchmarkRepairSettings {
         selected.length > kMaxRepairModels ||
         !validLimit(limit) ||
         selected.any((r) =>
-            !completeRepairPrice(r.acceptedPrice) ||
+            (r.route.upstream == AiUpstream.openrouter &&
+                !completeRepairPrice(r.acceptedPrice)) ||
+            (r.acceptedPrice != null &&
+                !completeRepairPrice(r.acceptedPrice)) ||
             !validWorkers(r.workers))) {
       throw ArgumentError(
           'Valid prices, worker counts and a spending limit are required.');

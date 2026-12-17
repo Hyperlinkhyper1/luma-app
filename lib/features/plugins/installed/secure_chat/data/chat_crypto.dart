@@ -92,8 +92,12 @@ class ChatCrypto {
   /// if the blob is malformed, was sealed for a different key, or (v2) did
   /// not come from [expectedSender].
   static Future<OpenedMessage> open(String blob, SimpleKeyPair ownIdentity,
-      {required SimplePublicKey expectedSender}) async {
+      {required SimplePublicKey expectedSender,
+      bool allowLegacyV1 = true}) async {
     final v2 = blob.startsWith(_v2Prefix);
+    if (!v2 && !allowLegacyV1) {
+      throw ChatCryptoException(currentL.secureChatCouldNotDecrypt);
+    }
     late final Uint8List bytes;
     try {
       bytes = base64Decode(v2 ? blob.substring(_v2Prefix.length) : blob);
@@ -113,11 +117,19 @@ class ChatCrypto {
 
     final es = await _x25519.sharedSecretKey(
         keyPair: ownIdentity, remotePublicKey: ephemeralPublic);
+    final esBytes = await es.extractBytes();
+    if (esBytes.every((b) => b == 0)) {
+      throw ChatCryptoException(currentL.secureChatCouldNotDecrypt);
+    }
     final SecretKey key;
     if (v2) {
       final ownPublic = await ownIdentity.extractPublicKey();
       final ss = await _x25519.sharedSecretKey(
           keyPair: ownIdentity, remotePublicKey: expectedSender);
+      final ssBytes = await ss.extractBytes();
+      if (ssBytes.every((b) => b == 0)) {
+        throw ChatCryptoException(currentL.secureChatCouldNotDecrypt);
+      }
       key = await _deriveV2Key(es, ss,
           ephemeral: ephemeralBytes,
           sender: expectedSender.bytes,

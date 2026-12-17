@@ -403,6 +403,7 @@ class ChatController extends ChangeNotifier {
     }
     await _memory?.ready;
     final about = _memory?.promptContext(canRemember: false) ?? '';
+    final backgroundExecutor = _tools.createBackgroundExecutor();
     final result = await client.chat(
       apiKey: apiKey,
       history: [
@@ -411,7 +412,7 @@ class ChatController extends ChangeNotifier {
       systemPrompt: [systemPrompt, if (about.isNotEmpty) about].join('\n\n'),
       tools: lookUp ? _tools.readOnlySchemas : const [],
       executeTool: (name, input) async => lookUp
-          ? _tools.executeReadOnly(name, input)
+          ? backgroundExecutor(name, input)
           : const {'status': 'unavailable'},
       metadataFor: (_, _) => null,
     );
@@ -967,6 +968,12 @@ class ChatController extends ChangeNotifier {
         String name,
         Map<String, dynamic> input,
       ) async {
+        if (!toolSchemas.any((tool) => tool.name == name)) {
+          return {
+            'status': 'unavailable',
+            'message': 'Tool "$name" is unavailable for this turn.',
+          };
+        }
         if (name == AssistantArtifactStore.toolName ||
             AssistantWorkbench.toolNames.contains(name) ||
             name == AssistantFileConverter.toolName ||

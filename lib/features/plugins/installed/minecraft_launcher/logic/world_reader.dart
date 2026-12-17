@@ -149,11 +149,20 @@ class WorldReader {
     await _copyDirectory(source, target);
   }
 
+  static const _maxWorldZipEntries = 25000;
+  static const _maxWorldUnpackedBytes = 2 * 1024 * 1024 * 1024;
+
   /// Zips the world folder into `saves/<name>-backup-<timestamp>.zip`, next
   /// to the other saves so it's easy to find in the instance's file browser.
   static Future<File> backupWorld(String instanceId, String folderName) async {
     final savesDir = await McPaths.instanceSubDir(instanceId, 'saves');
-    final source = Directory('${savesDir.path}${Platform.pathSeparator}$folderName');
+    final sourcePath = safeJoin(savesDir.path, folderName);
+    if (sourcePath == null ||
+        folderName.contains('/') ||
+        folderName.contains('\\')) {
+      throw WorldReaderException(currentL.mcWorldNoLongerExists(folderName));
+    }
+    final source = Directory(sourcePath);
     if (!await source.exists()) {
       throw WorldReaderException(currentL.mcWorldNoLongerExists(folderName));
     }
@@ -172,6 +181,9 @@ class WorldReader {
     final savesDir = await McPaths.instanceSubDir(instanceId, 'saves');
     final bytes = await zipFile.readAsBytes();
     final archive = ZipDecoder().decodeBytes(bytes);
+    if (archive.files.length > _maxWorldZipEntries) {
+      throw const FormatException('World archive has too many entries.');
+    }
 
     final topLevelDirs = <String>{};
     for (final entry in archive) {
@@ -180,14 +192,23 @@ class WorldReader {
     }
     final worldName = topLevelDirs.length == 1 ? topLevelDirs.first : zipFile.uri.pathSegments.last.replaceAll('.zip', '');
 
+    var totalUnpacked = 0;
     for (final entry in archive) {
-      if (!entry.isFile) continue;
+      if (!entry.isFile || entry.isSymbolicLink) continue;
       final relativePath = topLevelDirs.length == 1 ? entry.name : '$worldName/${entry.name}';
       final resolved = safeJoin(savesDir.path, relativePath);
-      if (resolved == null) continue; // refuse to write outside saves/
+      if (resolved == null) continue;
+      if (entry.size > _maxWorldUnpackedBytes) {
+        throw const FormatException('World archive entry exceeds size limit.');
+      }
+      final content = entry.content as List<int>;
+      totalUnpacked += content.length;
+      if (totalUnpacked > _maxWorldUnpackedBytes) {
+        throw const FormatException('World archive exceeds unpacked size limit.');
+      }
       final outFile = File(resolved);
       await outFile.parent.create(recursive: true);
-      await outFile.writeAsBytes(entry.content as List<int>);
+      await outFile.writeAsBytes(content);
     }
   }
 

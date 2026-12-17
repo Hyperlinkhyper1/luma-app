@@ -46376,6 +46376,9 @@ class LEs extends L {
   String get mcLauncherDiscover => 'Descubrir contenido';
 
   @override
+  String get mcLauncherBrowseAll => 'Ver todo';
+
+  @override
   String get mcLauncherDiscoverAnyInstance =>
       'Se muestra todo. Eliges la instancia al instalar.';
 
@@ -49231,6 +49234,144 @@ class LEs extends L {
 
   @override
   String get videoMakerOutroNote => 'Hasta el año que viene';
+
+  @override
+  String get videoMakerFieldAlbum => 'Álbum';
+
+  @override
+  String get videoMakerFieldShow => 'Podcast';
+
+  @override
+  String get videoMakerFieldHost => 'Presentador';
+
+  @override
+  String get videoMakerFieldRole => 'Rol';
+
+  @override
+  String get videoMakerFieldSeason => 'Temporada';
+
+  @override
+  String get videoMakerFieldMood => 'Ambiente';
+
+  @override
+  String get videoMakerFieldDate => 'Fecha';
+
+  @override
+  String get videoMakerFieldCity => 'Ciudad';
+
+  @override
+  String get videoMakerModAlbum => 'Top álbum';
+
+  @override
+  String get videoMakerModStreak => 'Racha de escucha';
+
+  @override
+  String get videoMakerModClub => 'Club de escucha';
+
+  @override
+  String get videoMakerModEvolution => 'Evolución musical';
+
+  @override
+  String get videoMakerModAura => 'Aura de audio';
+
+  @override
+  String get videoMakerModPeak => 'Día pico';
+
+  @override
+  String get videoMakerModTown => 'Ciudad sonora';
+
+  @override
+  String get videoMakerModPodcast => 'Top podcast';
+
+  @override
+  String get videoMakerAlbumKicker => 'Tu álbum principal';
+
+  @override
+  String get videoMakerAlbumUnit => 'minutos reproducidos';
+
+  @override
+  String get videoMakerStreakKicker => 'Racha más larga';
+
+  @override
+  String get videoMakerStreakUnit => 'días seguidos';
+
+  @override
+  String get videoMakerStreakNote => 'No te perdiste ni un solo día';
+
+  @override
+  String get videoMakerClubKicker => 'Tu club de escucha';
+
+  @override
+  String get videoMakerClubTitle => 'Cloud State Society';
+
+  @override
+  String get videoMakerClubRole => 'Fundador · Soñador nocturno';
+
+  @override
+  String get videoMakerClubNote =>
+      'Conviertes cada noche tranquila en una banda sonora de cine.';
+
+  @override
+  String get videoMakerEvolutionTitle => 'Tu evolución musical';
+
+  @override
+  String get videoMakerEvolutionS1 => 'Primavera';
+
+  @override
+  String get videoMakerEvolutionM1 => 'Mañana Indie Suave';
+
+  @override
+  String get videoMakerEvolutionS2 => 'Verano';
+
+  @override
+  String get videoMakerEvolutionM2 => 'House Eléctrico';
+
+  @override
+  String get videoMakerEvolutionS3 => 'Otoño';
+
+  @override
+  String get videoMakerEvolutionM3 => 'R&B Nocturno Suave';
+
+  @override
+  String get videoMakerAuraKicker => 'Tu aura de audio';
+
+  @override
+  String get videoMakerAuraMood1 => 'Eufórico';
+
+  @override
+  String get videoMakerAuraMood2 => 'Nostálgico';
+
+  @override
+  String get videoMakerAuraNote =>
+      'Sintetizadores brillantes con alma de medianoche';
+
+  @override
+  String get videoMakerPeakKicker => 'Tu día más grande';
+
+  @override
+  String get videoMakerPeakDate => '19 de julio';
+
+  @override
+  String get videoMakerPeakUnit => 'minutos en un día';
+
+  @override
+  String get videoMakerPeakNote => 'Tuviste Midnight Signal en repetición';
+
+  @override
+  String get videoMakerTownKicker => 'Tu ciudad sonora';
+
+  @override
+  String get videoMakerTownCity => 'Ámsterdam';
+
+  @override
+  String get videoMakerTownNote =>
+      'Los oyentes aquí comparten tu mismo gusto musical';
+
+  @override
+  String get videoMakerPodcastKicker => 'Tu podcast principal';
+
+  @override
+  String get videoMakerPodcastUnit => 'minutos escuchados';
 
   @override
   String get converterHubVideoMakerTitle => 'Creador de vídeos';

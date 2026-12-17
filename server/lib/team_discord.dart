@@ -5,6 +5,8 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'decider_test.dart';
+import 'private_directory.dart';
+import 'secret_box.dart';
 import 'team_board.dart';
 import 'util.dart';
 
@@ -339,7 +341,10 @@ class DiscordTokenRejected implements Exception {
 /// Nothing connects until [start] is called (the server's `main` does), so
 /// tests and tools that construct the API never reach Discord.
 class TeamDiscordBot {
-  TeamDiscordBot(String dataDir) : _path = '$dataDir/team_board/discord.json' {
+  TeamDiscordBot(String dataDir, {String? storageKey})
+      : _path = '$dataDir/team_board/discord.json',
+        _storageKey =
+            storageKey == null || storageKey.isEmpty ? null : storageKey {
     try {
       final file = File(_path);
       if (!file.existsSync()) return;
@@ -347,7 +352,14 @@ class TeamDiscordBot {
       final raw = jsonDecode(file.readAsStringSync());
       if (raw is! Map) return;
       final token = raw['token'];
-      if (token is String && token.isNotEmpty) _token = token;
+      if (token is String && token.isNotEmpty) {
+        final opened = ServerSecretBox.open(
+          token,
+          masterKey: _storageKey,
+          purpose: 'team_discord_token',
+        );
+        if (opened != null && opened.isNotEmpty) _token = opened;
+      }
       _identity = raw['botId'] is String && raw['botName'] is String
           ? DiscordIdentity(raw['botId'] as String, raw['botName'] as String,
               raw['botAvatar'] as String?)
@@ -400,6 +412,7 @@ class TeamDiscordBot {
   }
 
   final String _path;
+  final String? _storageKey;
   final AsyncLock _lock = AsyncLock();
 
   /// Counts what the bot alone costs: everything below runs in its zone.
@@ -513,8 +526,17 @@ class TeamDiscordBot {
 
   Future<void> _save() async {
     await Directory(File(_path).parent.path).create(recursive: true);
+    final storedToken = _token == null
+        ? null
+        : (_storageKey != null
+            ? ServerSecretBox.seal(
+                _token!,
+                masterKey: _storageKey!,
+                purpose: 'team_discord_token',
+              )
+            : _token);
     final text = jsonEncode({
-      'token': _token,
+      'token': storedToken,
       'botId': _identity?.id,
       'botName': _identity?.name,
       'botAvatar': _identity?.avatar,
@@ -535,6 +557,7 @@ class TeamDiscordBot {
       'scheduleSent': _scheduleSent,
     });
     await atomicWriteString(_path, text);
+    await restrictPrivateFile(File(_path));
     _settingsBytes = discordUtf8Length(text);
   }
 
@@ -1314,6 +1337,8 @@ class TeamDiscordBot {
     final uri = Uri.tryParse(url);
     if (uri == null ||
         uri.scheme != 'https' ||
+        uri.port != 443 ||
+        uri.userInfo.isNotEmpty ||
         !const {'cdn.discordapp.com', 'media.discordapp.net'}
             .contains(uri.host)) {
       return null;
@@ -1324,6 +1349,7 @@ class TeamDiscordBot {
     var held = 0;
     try {
       final request = await client.getUrl(uri);
+      request.followRedirects = false;
       request.headers.set('User-Agent', _userAgent);
       meter?.netOutBytes +=
           discordUtf8Length('GET $uri HTTP/1.1\r\n${request.headers}\r\n');

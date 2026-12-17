@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:path_provider/path_provider.dart';
 
@@ -111,14 +112,10 @@ class PeerSyncState {
   }
 
   static String _randomId() {
-    final rng = DateTime.now().microsecondsSinceEpoch;
+    final rng = Random.secure();
     final id = StringBuffer();
-    // Quick, non-crypto id: timestamp + random. Stable across app sessions
-    // only because we persist after first generation.
-    var v = rng;
     for (var i = 0; i < 16; i++) {
-      v = (v * 1103515245 + 12345) & 0x7fffffff;
-      id.write((v % 36).toRadixString(36));
+      id.write(rng.nextInt(36).toRadixString(36));
     }
     return id.toString();
   }

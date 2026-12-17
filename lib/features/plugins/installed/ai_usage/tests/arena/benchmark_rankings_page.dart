@@ -215,17 +215,13 @@ class _BenchmarkRankingsPageState extends State<BenchmarkRankingsPage> {
     Object? firstError;
     var succeeded = 0;
 
-    await Future.wait([
-      for (final kind in kinds)
-        () async {
-          try {
-            boards[kind] = await _source.load(kind);
-            succeeded++;
-          } catch (e) {
-            firstError ??= e;
-          }
-        }(),
-    ]);
+    try {
+      final loaded = await _source.loadAll(kinds);
+      boards.addAll(loaded);
+      succeeded = loaded.length;
+    } catch (e) {
+      firstError = e;
+    }
 
     if (!mounted) return;
     if (succeeded == 0 && firstError != null) {

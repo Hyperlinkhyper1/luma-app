@@ -13,21 +13,32 @@ import 'dart:io';
 /// user-supplied `.mrpack`/`modrinth.index.json` — and a crafted `../../`
 /// sequence in any of those would otherwise let the archive write outside
 /// the intended instance/natives folder ("Zip Slip").
+final _windowsReservedName = RegExp(
+  r'^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)',
+  caseSensitive: false,
+);
+
 String? safeJoin(String baseDir, String relativePath) {
-  if (relativePath.isEmpty) return null;
+  if (relativePath.isEmpty || relativePath.contains('\u0000')) return null;
   final normalized = relativePath.replaceAll('\\', '/');
 
-  if (normalized.startsWith('/')) return null; // absolute (posix-style)
-  if (normalized.startsWith('//')) return null; // UNC (//server/share)
-  if (RegExp(r'^[a-zA-Z]:').hasMatch(normalized)) return null; // C:\... drive letter
+  if (normalized.startsWith('/')) return null;
+  if (normalized.startsWith('//')) return null;
+  if (RegExp(r'^[a-zA-Z]:').hasMatch(normalized)) return null;
 
   final segments = <String>[];
   for (final part in normalized.split('/')) {
     if (part.isEmpty || part == '.') continue;
     if (part == '..') {
-      if (segments.isEmpty) return null; // would climb above baseDir
+      if (segments.isEmpty) return null;
       segments.removeLast();
     } else {
+      if (part.contains(':') ||
+          part.endsWith('.') ||
+          part.endsWith(' ') ||
+          _windowsReservedName.hasMatch(part)) {
+        return null;
+      }
       segments.add(part);
     }
   }

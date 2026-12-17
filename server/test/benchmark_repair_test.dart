@@ -1039,7 +1039,7 @@ const s = "y";
           const settingsUrl = '/admin/benchmark-banners/repair/settings';
           final settings = await request('GET', settingsUrl);
           expect((settings['keys'] as List).map((key) => key['upstream']),
-              ['openrouter', 'openai', 'azure']);
+              ['openrouter', 'openai', 'ollama', 'azure']);
           expect(settings['models'][provider], [model]);
           await save(upstream: provider, model: model, effort: 'high');
           expect(upstream.body.isCompleted, isFalse);
@@ -1070,9 +1070,294 @@ const s = "y";
             createHttpClient: (_) => _BenchmarkPromptClient(upstream,
                 read: (uri) => uri.host == 'api.openai.com'
                     ? '{"data":[{"id":"gpt-4.1"}]}'
-                    : '{"data":[{"id":"scene-repair","model":"gpt-5.2"}]}'));
+                    : uri.host == 'ollama.com'
+                        ? '{"data":[]}'
+                        : '{"data":[{"id":"scene-repair","model":"gpt-5.2"}]}'));
       });
     }
+
+    test('all other providers can be selected, saved, and used for repairs',
+        () async {
+      final agentDir = Directory('${dir.path}/agents')..createSync();
+      await File('${agentDir.path}/harnesses.json').writeAsString(jsonEncode({
+        'updatedAtMs': DateTime.now().millisecondsSinceEpoch,
+        'network': 'locked',
+        'accepting': true,
+        'harnesses': [
+          {
+            'id': 'opencode',
+            'name': 'OpenCode',
+            'installed': true,
+            'needsLogin': false,
+            'defaultModel': 'opencode/big-pickle',
+            'models': ['opencode/big-pickle', 'opencode/free-coder'],
+            'efforts': [
+              {'value': 'low', 'label': 'Low'},
+              {'value': 'high', 'label': 'High'},
+            ],
+          },
+          {
+            'id': 'gemini',
+            'name': 'Gemini CLI',
+            'installed': true,
+            'signedIn': true,
+            'needsLogin': true,
+            'models': [],
+            'efforts': [],
+          },
+        ],
+      }));
+      final fullApi = Api(
+        accounts,
+        ServerConfig(
+          port: 0,
+          dataDir: dir.path,
+          allowRegistration: true,
+          maxBlobBytes: 1024 * 1024,
+          tokenTtl: const Duration(days: 30),
+          corsOrigin: '*',
+          trustProxy: false,
+          verificationTtl: const Duration(hours: 24),
+          maxVerificationEmailsPerHour: 50,
+          approvalMode: ApprovalMode.open,
+          adminKey: 'test-admin-key',
+          mistralApiKey: 'test-mistral-key',
+          googleApiKey: 'test-google-key',
+          openRouterApiKey: 'test-openrouter-key',
+          openAiApiKey: 'test-openai-key',
+          ollamaApiKey: 'test-ollama-key',
+          azureFoundryApiKey: 'test-azure-key',
+          azureFoundryEndpoint: 'https://repair-foundry.example/openai/v1',
+          kadoApiKey: 'test-kado-key',
+          zaiApiKey: 'test-zai-key',
+          cloudflareApiToken: 'test-cf-token',
+          cloudflareAccountId: '0123456789abcdef0123456789abcdef',
+          groqApiKey: 'test-groq-key',
+          cohereApiKey: 'test-cohere-key',
+          huggingfaceApiKey: 'test-hf-key',
+          nvidiaApiKey: 'test-nvidia-key',
+          commandCodeApiKey: 'test-cc-key',
+          agentJobsDir: agentDir.path,
+          itadApiKey: null,
+          groceriesUrl: '',
+          groceriesAdminKey: null,
+          artificialAnalysisKey: null,
+          repoPath: null,
+          wikiDir: null,
+          publicUrl: 'http://localhost',
+          oauthProviders: const {},
+        ),
+        Mailer(MailConfig.fromEnvironment(const {})),
+        await FamilyStore.open(dir.path),
+        await ChatStore.open(dir.path),
+        usage,
+        await SubwayStore.open(dir.path),
+        await RecipeStore.open(dir.path),
+        await AiModelCatalogStore.open(dir.path),
+        scenes,
+        previewRenders: renderer,
+      );
+      api = fullApi;
+
+      _BenchmarkPromptRequest? currentReq;
+      await HttpOverrides.runZoned(() async {
+        final settings =
+            await request('GET', '/admin/benchmark-banners/repair/settings');
+        expect((settings['keys'] as List).map((k) => k['upstream']), [
+          'google',
+          'openrouter',
+          'openai',
+          'ollama',
+          'azure',
+          'kado',
+          'zai',
+          'cloudflare',
+          'groq',
+          'cohere',
+          'huggingface',
+          'nvidia',
+          'commandcode',
+          'agent',
+        ]);
+        expect(settings['models']['groq'], ['llama-3.3-70b-versatile']);
+        expect(settings['models']['ollama'], ['qwen3-coder:480b-cloud']);
+        expect(settings['models']['agent'],
+            ['opencode', 'opencode:opencode/free-coder', 'gemini']);
+        expect(settings['agentOnline'], isTrue);
+        expect((settings['agentHarnesses'] as List), hasLength(2));
+
+        // Free providers (groq, kado) save with $0/$0; unpriced ones (ollama) save without price guard blocking.
+        await save(upstream: 'ollama', model: 'qwen3-coder:480b-cloud');
+        final ollamaSaved =
+            await request('GET', '/admin/benchmark-banners/repair/settings');
+        expect(ollamaSaved['route']['upstream'], 'ollama');
+        expect(ollamaSaved['acceptedPrice'], isNull);
+
+        currentReq = _BenchmarkPromptRequest(
+          respond: (_) => _BenchmarkPromptResponse(
+            HttpStatus.ok,
+            'data: ${jsonEncode({
+                  'choices': [
+                    {
+                      'delta': {'content': reply},
+                      'finish_reason': 'stop',
+                    }
+                  ],
+                  'usage': {'prompt_tokens': 50, 'completion_tokens': 25},
+                })}\n\ndata: [DONE]\n\n',
+          ),
+        );
+        expect(
+            (await request(
+                'POST', '/admin/benchmark-banners/repair/pagoda_demo'))['httpStatus'],
+            202);
+        await finished();
+        expect(api.benchmarkRepairJobs['pagoda_demo']!.state, 'done',
+            reason: api.benchmarkRepairJobs['pagoda_demo']!.detail);
+        final ollamaBody = await currentReq!.body.future;
+        expect(currentReq!.postedTo?.host, 'ollama.com');
+        expect(ollamaBody, isNot(contains('reasoning_effort')));
+
+        // Kado sends its safety_identifier extra and saves as free.
+        await scenes.saveUpload(
+            kind: 'pagoda',
+            id: 'pagoda_demo',
+            model: 'Original model',
+            vendor: 'openai',
+            description: 'Original description',
+            bytes: utf8.encode(original));
+        renderer.recordFailure(
+            'pagoda_demo', 'ReferenceError: broken is not defined');
+        await save(upstream: 'kado', model: 'kado');
+        final kadoSaved =
+            await request('GET', '/admin/benchmark-banners/repair/settings');
+        expect(kadoSaved['acceptedPrice'], {'input': 0.0, 'output': 0.0});
+        currentReq = _BenchmarkPromptRequest(
+          respond: (_) => _BenchmarkPromptResponse(
+            HttpStatus.ok,
+            'data: ${jsonEncode({
+                  'choices': [
+                    {
+                      'delta': {'content': reply},
+                      'finish_reason': 'stop',
+                    }
+                  ],
+                })}\n\ndata: [DONE]\n\n',
+          ),
+        );
+        expect(
+            (await request(
+                'POST', '/admin/benchmark-banners/repair/pagoda_demo'))['httpStatus'],
+            202);
+        await finished();
+        expect(api.benchmarkRepairJobs['pagoda_demo']!.state, 'done');
+        final kadoBody = await currentReq!.body.future;
+        expect(kadoBody['safety_identifier'], 'luma-benchmark');
+
+        // Agent harnesses validate model & effort, and run repair jobs through AgentJobFolder.
+        expect(
+            (await request('PUT', '/admin/benchmark-banners/repair/settings',
+                body: {
+                  'route': {'upstream': 'agent', 'model': 'bash:ls'},
+                  'maxCostUsd': 0.25,
+                }))['httpStatus'],
+            400);
+        expect(
+            (await request('PUT', '/admin/benchmark-banners/repair/settings',
+                body: {
+                  'route': {
+                    'upstream': 'agent',
+                    'model': 'gemini',
+                    'reasoningEffort': 'low',
+                  },
+                  'maxCostUsd': 0.25,
+                }))['httpStatus'],
+            400);
+        await save(
+            upstream: 'agent',
+            model: 'opencode:opencode/big-pickle',
+            effort: 'high');
+        final agentSaved =
+            await request('GET', '/admin/benchmark-banners/repair/settings');
+        expect(agentSaved['route'], {
+          'upstream': 'agent',
+          'model': 'opencode:opencode/big-pickle',
+          'reasoningEffort': 'high',
+        });
+        expect(agentSaved['acceptedPrice'], isNull);
+
+        await scenes.saveUpload(
+            kind: 'pagoda',
+            id: 'pagoda_demo',
+            model: 'Original model',
+            vendor: 'openai',
+            description: 'Original description',
+            bytes: utf8.encode(original));
+        renderer.recordFailure(
+            'pagoda_demo', 'ReferenceError: broken is not defined');
+
+        // Simulate agent-runner claiming the repair job and returning fixed HTML.
+        late Map<String, dynamic> submittedJob;
+        final agentWorker = Timer.periodic(const Duration(milliseconds: 20), (t) {
+          for (final entity in agentDir.listSync().whereType<File>()) {
+            final name = entity.uri.pathSegments.last;
+            if (!name.endsWith('.job.json')) continue;
+            t.cancel();
+            submittedJob = jsonDecode(entity.readAsStringSync()) as Map<String, dynamic>;
+            final jobId = submittedJob['id'] as String;
+            entity.renameSync('${agentDir.path}/$jobId.claimed.json');
+            File('${agentDir.path}/$jobId.result.json').writeAsStringSync(jsonEncode({
+              'state': 'done',
+              'html': original.replaceFirst('broken()', 'fixed()'),
+              'durationSec': 12,
+              'tokens': {'input': 300, 'output': 100, 'total': 400, 'cost': 0},
+              'logTail': 'Fixed broken() in index.html',
+            }));
+          }
+        });
+        try {
+          expect(
+              (await request(
+                  'POST', '/admin/benchmark-banners/repair/pagoda_demo'))['httpStatus'],
+              202);
+          await finished();
+        } finally {
+          agentWorker.cancel();
+        }
+        expect(submittedJob['mode'], 'repair');
+        expect(submittedJob['model'], 'opencode:opencode/big-pickle');
+        expect(submittedJob['effort'], 'high');
+        expect(submittedJob['html'], original);
+        final agentJob = api.benchmarkRepairJobs['pagoda_demo']!;
+        expect(agentJob.state, 'done', reason: agentJob.detail);
+        expect(agentJob.replies.single, contains('Fixed broken() in index.html'));
+        expect(utf8.decode((await scenes.readScene('pagoda_demo'))!.bytes),
+            contains('fixed()'));
+
+        // An offline agent runner refuses before starting a repair.
+        await File('${agentDir.path}/harnesses.json').writeAsString(jsonEncode({
+          'updatedAtMs': 1,
+          'network': 'locked',
+          'accepting': false,
+          'harnesses': [],
+        }));
+        renderer.recordFailure(
+            'pagoda_demo', 'ReferenceError: broken is not defined');
+        final offline = await request(
+            'POST', '/admin/benchmark-banners/repair/pagoda_demo');
+        expect(offline['httpStatus'], 409);
+        expect(offline['error'], 'agent_unavailable');
+      },
+          createHttpClient: (_) => _BenchmarkPromptClient(
+              currentReq ?? _BenchmarkPromptRequest(),
+              read: (uri) => switch (uri.host) {
+                    'api.groq.com' => '{"data":[{"id":"llama-3.3-70b-versatile"}]}',
+                    'ollama.com' => '{"data":[{"id":"qwen3-coder:480b-cloud"}]}',
+                    'api.kado.so' => '{"data":[{"id":"kado"}]}',
+                    'api.openai.com' => '{"data":[{"id":"gpt-4.1"}]}',
+                    _ => '{"data":[]}',
+                  }));
+    });
 
     test(
         'settings persist without calls and price increases stop before spending',

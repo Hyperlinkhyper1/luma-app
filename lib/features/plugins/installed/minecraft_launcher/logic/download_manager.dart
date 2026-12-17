@@ -1,30 +1,44 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:http/http.dart' as http;
 
 import '../../../../../l10n/current_l.dart';
+import '../../../../../security/guarded_download.dart';
 
-/// One file to fetch: [sha1] is optional (some Mojang metadata omits it) but
-/// strongly preferred — without it we can only fall back to a size check to
-/// decide whether an existing file is already valid.
+/// One file to fetch: [sha512] or [sha1] is strongly preferred — without a
+/// digest we can only fall back to a size check to decide whether an existing
+/// file is already valid.
 class DownloadItem {
   DownloadItem({
     required this.url,
     required this.destPath,
     this.sha1,
+    this.sha512,
     this.size,
     this.label,
+    this.allowedHosts,
+    this.maxBytes = defaultMaxFileBytes,
   });
+
+  static const defaultMaxFileBytes = 512 * 1024 * 1024;
 
   final String url;
   final String destPath;
   final String? sha1;
+  final String? sha512;
   final int? size;
 
   /// Short human-readable name for progress UI (defaults to the file name).
   final String? label;
+
+  /// Optional allowlist of lowercase hostnames permitted on the initial URL
+  /// and every redirect hop.
+  final Set<String>? allowedHosts;
+
+  /// Hard upper bound on downloaded bytes for this file.
+  final int maxBytes;
 }
 
 class DownloadManagerException implements Exception {
@@ -115,27 +129,44 @@ class DownloadManager {
     if (await _isValid(file, item)) return 0;
     await file.parent.create(recursive: true);
 
+    final uri = Uri.tryParse(item.url);
+    if (uri == null) {
+      throw DownloadManagerException(currentL.mcDownloadFailed(item.url));
+    }
+    final allowedHosts = item.allowedHosts;
+
     for (var attempt = 0; attempt < 2; attempt++) {
-      final http.Response res;
+      final Uint8List bytes;
       try {
-        res = await http.get(Uri.parse(item.url)).timeout(const Duration(minutes: 5));
+        bytes = await guardedDownload(
+          uri,
+          maxBytes: item.maxBytes,
+          allowUri: allowedHosts == null
+              ? null
+              : (u) => allowedHosts.contains(u.host.toLowerCase()),
+        ).timeout(const Duration(minutes: 5));
+      } on GuardedDownloadException catch (e) {
+        if (e.failure == GuardedDownloadFailure.insecure) {
+          throw DownloadManagerException(currentL.mcDownloadFailed(item.url));
+        }
+        if (attempt == 1) {
+          if (e.statusCode != null) {
+            throw DownloadManagerException(
+              currentL.mcDownloadHttpError('${e.statusCode}', item.url),
+            );
+          }
+          throw DownloadManagerException(currentL.mcDownloadCouldNotReach(item.url));
+        }
+        continue;
       } catch (_) {
         if (attempt == 1) {
           throw DownloadManagerException(currentL.mcDownloadCouldNotReach(item.url));
         }
         continue;
       }
-      if (res.statusCode != 200) {
-        if (attempt == 1) {
-          throw DownloadManagerException(
-            currentL.mcDownloadHttpError('${res.statusCode}', item.url),
-          );
-        }
-        continue;
-      }
-      if (item.sha1 != null && item.sha1!.isNotEmpty) {
-        final actual = sha1.convert(res.bodyBytes).toString();
-        if (actual != item.sha1) {
+      if (item.sha512 != null && item.sha512!.isNotEmpty) {
+        final actual512 = sha512.convert(bytes).toString().toLowerCase();
+        if (actual512 != item.sha512!.toLowerCase()) {
           if (attempt == 1) {
             throw DownloadManagerException(
               currentL.mcDownloadChecksumMismatch(item.destPath),
@@ -144,17 +175,41 @@ class DownloadManager {
           continue;
         }
       }
-      await file.writeAsBytes(res.bodyBytes);
-      return res.bodyBytes.length;
+      if (item.sha1 != null && item.sha1!.isNotEmpty) {
+        final actual = sha1.convert(bytes).toString().toLowerCase();
+        if (actual != item.sha1!.toLowerCase()) {
+          if (attempt == 1) {
+            throw DownloadManagerException(
+              currentL.mcDownloadChecksumMismatch(item.destPath),
+            );
+          }
+          continue;
+        }
+      }
+      await file.writeAsBytes(bytes, flush: true);
+      return bytes.length;
     }
     throw DownloadManagerException(currentL.mcDownloadFailed(item.url));
   }
 
   Future<bool> _isValid(File file, DownloadItem item) async {
     if (!await file.exists()) return false;
+    if (item.sha512 != null && item.sha512!.isNotEmpty) {
+      final bytes = await file.readAsBytes();
+      if (sha512.convert(bytes).toString().toLowerCase() !=
+          item.sha512!.toLowerCase()) {
+        return false;
+      }
+      if (item.sha1 != null && item.sha1!.isNotEmpty) {
+        return sha1.convert(bytes).toString().toLowerCase() ==
+            item.sha1!.toLowerCase();
+      }
+      return true;
+    }
     if (item.sha1 != null && item.sha1!.isNotEmpty) {
       final bytes = await file.readAsBytes();
-      return sha1.convert(bytes).toString() == item.sha1;
+      return sha1.convert(bytes).toString().toLowerCase() ==
+          item.sha1!.toLowerCase();
     }
     if (item.size != null) {
       return await file.length() == item.size;

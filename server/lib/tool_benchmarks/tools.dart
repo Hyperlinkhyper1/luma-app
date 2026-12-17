@@ -629,6 +629,61 @@ String toolSystemPrompt({required bool scaleDown}) => scaleDown
     : '${_toolSystemPrompt.trimRight()}\n- You can send several calls in one '
         'reply when none needs the answer of another. That is faster.\n';
 
+/// Full JSON tool descriptions for an agent-harness CLI invoking `luma-tool`.
+String _agentToolsAsText() {
+  final out = StringBuffer('\nTHE TOOLS\n');
+  for (final t in benchmarkTools) {
+    final schema = {
+      'type': 'object',
+      'properties': t.parameters,
+      if (t.required.isNotEmpty) 'required': t.required,
+    };
+    out.write('\n## ${t.name}\n${t.description}\nParameters JSON schema:\n${jsonEncode(schema)}\n');
+  }
+  return out.toString();
+}
+
+/// Complete `PROMPT.md` handed to an agent harness for a Longitude run.
+String agentToolPrompt(String brief, {required bool scaleDown}) {
+  if (scaleDown) {
+    return '''
+${toolSystemPrompt(scaleDown: true).trimRight()}
+
+AGENT HARNESS BRIDGE (SCALEDOWN)
+You are running inside a coding-agent harness. Instead of replying in chat with your steps, send them through the `luma-tool` command on your PATH:
+- Write 1 to 4 `### Step` sections to a temporary file (for example `step.md`) and run:
+  `luma-tool step --file step.md`
+  (or pipe via stdin: `luma-tool step <<'EOF' ... EOF`).
+- Read the printed tool answers after each command and continue from there.
+- Local files in this folder are only scratch files; only files created and edited through `luma-tool step` count as deliverables.
+- When a `finish` step succeeds (it prints "The job is done."), stop.
+
+BRIEF
+
+${brief.trim()}
+''';
+  }
+  return '''
+${_toolSystemPrompt.trimRight()}
+
+AGENT HARNESS BRIDGE
+You are running inside a coding-agent harness. Luma's tools are available through the `luma-tool` command on your PATH:
+- Call a tool with a JSON file (recommended for large payloads):
+  `luma-tool <tool_name> --file args.json`
+- Or inline JSON / stdin:
+  `luma-tool <tool_name> '{"name":"company"}'`
+  `luma-tool list_sources`
+- Read the printed output after every call: it shows the file's part indices, warnings, or why a call failed.
+- Local files in this folder are only scratch files; only files created and edited through `luma-tool` count as deliverables.
+- Start by reading every source (`luma-tool list_sources`, then `luma-tool read_source` for each source).
+- When `luma-tool finish` succeeds (it prints "The job is done."), stop.
+${_agentToolsAsText()}
+BRIEF
+
+${brief.trim()}
+''';
+}
+
 /// One `### Step` of a model working through ScaleDown.
 class ScaleDownStep {
   const ScaleDownStep(this.sentences, this.blocks, {this.cut = false});

@@ -73,19 +73,27 @@ class AiToolRegistry {
   List<AiToolDefinition> get localAssistantSchemas =>
       _schemas(includeWebSearch: true);
 
-  /// What the always-on agent may use while nobody is asking: looking things
-  /// up, never changing them.
-  static const _readOnly = {
+  static const _outboundReadOnly = {
     'web_search',
+    'check_cs2_skin_price',
+    'get_market_trend',
+  };
+
+  static const _privateReadOnly = {
     'search_notes',
     'list_upcoming_events',
-    'search_cs2_skins',
-    'check_cs2_skin_price',
     'list_finance_transactions',
     'get_finance_summary',
     'list_finance_holdings',
-    'get_market_trend',
     ...ConnectedAiTools.names,
+  };
+
+  /// What the always-on agent may use while nobody is asking: looking things
+  /// up, never changing them.
+  static const _readOnly = {
+    'search_cs2_skins',
+    ..._outboundReadOnly,
+    ..._privateReadOnly,
   };
 
   List<AiToolDefinition> get readOnlySchemas => [
@@ -95,6 +103,35 @@ class AiToolRegistry {
         ])
           if (_readOnly.contains(tool.name)) tool,
       ];
+
+  /// Creates a per-check read-only executor that prevents indirect prompt
+  /// injection from reading private local data and then exfiltrating it via
+  /// outbound network queries in the same background turn.
+  Future<Map<String, dynamic>> Function(
+    String name,
+    Map<String, dynamic> input,
+  ) createBackgroundExecutor() {
+    var readPrivateData = false;
+    return (String name, Map<String, dynamic> input) async {
+      if (!_readOnly.contains(name)) {
+        return const {
+          'status': 'unavailable',
+          'message': 'Background checks can only look things up.',
+        };
+      }
+      if (readPrivateData && _outboundReadOnly.contains(name)) {
+        return const {
+          'status': 'unavailable',
+          'message':
+              'Outbound lookups are disabled after reading private local data in a background check.',
+        };
+      }
+      if (_privateReadOnly.contains(name)) {
+        readPrivateData = true;
+      }
+      return execute(name, input);
+    };
+  }
 
   /// Runs [name] only if it is one of [readOnlySchemas], whatever the model
   /// asks for.
@@ -297,8 +334,14 @@ class AiToolRegistry {
             };
           }
         case 'install_plugin':
-          final id = input['plugin_id'] as String?;
+          final id = (input['plugin_id'] as String?)?.trim();
           if (id == null || id.isEmpty) return _missing('plugin_id');
+          if (!RegExp(r'^[a-z0-9][a-z0-9-]{0,63}$').hasMatch(id)) {
+            return {
+              'status': 'invalid',
+              'message': 'Invalid plugin_id format.',
+            };
+          }
           await _installPlugin(id);
           return {'status': 'installed', 'plugin_id': id};
         case 'navigate_luma':

@@ -182,7 +182,8 @@ extension TranscribeApi on Api {
   Future<Response> _adminAiTranscribeSave(Request request) async {
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await Api._readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     final model = (form['transcribe.model'] ?? '').trim();
     if (model.isNotEmpty && !isValidAiModelId(model)) {

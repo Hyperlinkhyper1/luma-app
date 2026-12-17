@@ -131,6 +131,55 @@ void main() {
       final bytes = base64.decode(encoded);
       expect(bytes, [0x68, 0x00, 0xe9, 0x00]);
     });
+
+    test('rejects unsafe cmd metacharacters in batchPath or logPath', () {
+      for (final bad in [
+        r'C:\Temp\a&calc.bat',
+        r'C:\Temp\a|b.bat',
+        r'C:\Temp\a"b.bat',
+        r'C:\Temp\%TEMP%\a.bat',
+        'C:\\Temp\\a\r\nb.bat',
+      ]) {
+        expect(
+          () => launcherScript(
+            batchPath: bad,
+            admin: true,
+            ownWindow: false,
+          ),
+          throwsFormatException,
+          reason: 'Expected $bad to be rejected',
+        );
+      }
+    });
+
+    test('elevated launcher with expectedBatchSha256 verifies hash and reparse',
+        () {
+      const digest =
+          '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+      final ps = launcherScript(
+        batchPath: r'C:\Users\alice\AppData\Local\luma\command_runs\abc\s1.bat',
+        admin: true,
+        ownWindow: false,
+        logPath: r'C:\Users\alice\AppData\Local\luma\command_runs\abc\s1.log',
+        expectedBatchSha256: digest,
+      );
+      expect(ps, contains('-Verb RunAs'));
+      expect(ps, contains("-FilePath 'powershell.exe'"));
+      expect(ps, contains('-EncodedCommand '));
+
+      final match =
+          RegExp(r'-EncodedCommand ([A-Za-z0-9+/=]+)').firstMatch(ps);
+      expect(match, isNotNull);
+      final decodedBytes = base64.decode(match!.group(1)!);
+      final codeUnits = [
+        for (var i = 0; i < decodedBytes.length; i += 2)
+          decodedBytes[i] | (decodedBytes[i + 1] << 8),
+      ];
+      final elevatedBody = String.fromCharCodes(codeUnits);
+      expect(elevatedBody, contains('ReparsePoint'));
+      expect(elevatedBody, contains('Get-FileHash -Algorithm SHA256 -LiteralPath'));
+      expect(elevatedBody, contains(digest));
+    });
   });
 
   group('host detection', () {

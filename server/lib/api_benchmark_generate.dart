@@ -714,7 +714,7 @@ extension BenchmarkGenerateApi on Api {
             // conversation so far.
             if (toolBenchmarks.containsKey(e.key)) ...{
               'loopInput': kToolBenchmarkTokens.input,
-              // Calls luma's tools itself: no agent harness, no batch.
+              // Calls luma's tools while running: no batch.
               'tools': true,
             },
           },
@@ -3097,9 +3097,9 @@ const _bgScript = r'''
       if (!h.installed) return;
       const card = (id, m, info) => ({ upstream: AGENT, id, name: h.name + ' · ' + (info?.name || m), agentReady: h.ready,
         experimental: h.experimental, harnessId: h.id, freebuffPrice: info?.freebucks });
-      allModels.push(card(h.id, h.defaultModel || 'default model'));
+      allModels.push(card(h.id, h.defaultModel || 'default model', { name: h.modelNames?.[h.defaultModel] }));
       (h.models || []).forEach((m) => {
-        if (m !== h.defaultModel) allModels.push(card(h.id + ':' + m, m, h.freebuff?.models?.[m]));
+        if (m !== h.defaultModel) allModels.push(card(h.id + ':' + m, m, h.freebuff?.models?.[m] || { name: h.modelNames?.[m] }));
       });
     });
   }
@@ -3394,9 +3394,9 @@ const _bgScript = r'''
       cost: p ? (input * p.input + out * p.output) / 1e6 : null };
   }
   function currentTest() { return state && state.costModel ? state.tests.find((x) => x.kind === kind) : null; }
-  // The Longitude tests call luma's tools while they run, so an agent harness
-  // or a batch can't take them; the server refuses those runs too.
-  function cantRun(t) { return !!t?.tools && (key === AGENT || isBatch(modelId.value.trim())); }
+  // The Longitude tests call luma's tools while they run, so a batch
+  // can't take them; the server refuses those runs too.
+  function cantRun(t) { return !!t?.tools && isBatch(modelId.value.trim()); }
   function multiTests() { return state ? state.tests.filter((t) => pickedKinds.has(t.kind) && !cantRun(t)) : []; }
   function effortsInOrder() {
     if (key === AGENT) {
@@ -3538,7 +3538,7 @@ const _bgScript = r'''
       if (multi) b.setAttribute('aria-checked', pickedKinds.has(t.kind) && !blocked ? 'true' : 'false');
       if (blocked) {
         b.classList.remove('is-tested', 'is-tested-other');
-        b.querySelector('.bg-opt-sub').textContent = key === AGENT ? 'Can’t run on an agent harness' : 'Can’t run as a batch';
+        b.querySelector('.bg-opt-sub').textContent = 'Can’t run as a batch';
         return;
       }
       const done = effs.filter((eff) => has(t.kind, eff)).length;
@@ -4347,7 +4347,7 @@ const _bgScript = r'''
     }
     if (!kind) { status.textContent = 'Pick a test.'; return; }
     if (cantRun(state.tests.find((x) => x.kind === kind))) {
-      status.textContent = 'This test calls luma’s tools while it runs: pick a normal model, not an agent harness or a batch.';
+      status.textContent = 'This test calls luma’s tools while it runs: it can’t run as a batch.';
       return;
     }
     if (!nameBox.value.trim()) { status.textContent = 'Give the entry a name.'; nameBox.focus(); return; }
@@ -4405,7 +4405,7 @@ const _bgScript = r'''
       + list.map((u) => {
         const off = busy.has(u.id) ? ' disabled' : '';
         const made = (u.files || []).length;
-        const bits = [u.why, made ? made + ' of 5 files started' : '', u.calls ? u.calls + ' calls made' : '',
+        const bits = [u.why, made ? made + (made === 1 ? ' file started' : ' files started') : '', u.calls ? u.calls + ' calls made' : '',
           u.savedAtMs ? elapsed(Math.max(0, Date.now() - u.savedAtMs)) + ' ago' : ''].filter(Boolean);
         return '<div class="bg-run is-stopped" data-id="' + esc(u.id) + '">'
           + '<div><div class="bg-run-name">' + esc(u.name) + ' <span class="badge">' + esc(u.kindLabel) + '</span><span class="badge warn">Unfinished</span></div>'
@@ -4538,7 +4538,7 @@ const _bgScript = r'''
     if (act === 'stop' && !confirm(b.dataset.batch
       ? 'Stop waiting for this batch? OpenRouter can\'t cancel a submitted batch, so it still runs and is billed; luma just won\'t add its scene.'
       : 'Stop this run? What the model wrote so far is kept as its reply, but no entry is added.'
-        + (lastJobs.some((j) => j.id === id && j.tools) ? ' It can be resumed later.' : ''))) return;
+        + (lastJobs.some((j) => j.id === id && j.tools && !j.agent) ? ' It can be resumed later.' : ''))) return;
     b.disabled = true;
     busy.add(id);
     const done = () => { busy.delete(id); poll(); };

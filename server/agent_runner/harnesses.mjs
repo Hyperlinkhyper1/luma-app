@@ -17,6 +17,15 @@ export const INSTRUCTION =
   'Write the finished page to ./index.html (one self-contained HTML file). ' +
   'Work only inside the current folder. When index.html is complete, stop.';
 
+export const TOOL_INSTRUCTION =
+  'Read PROMPT.md in the current folder and complete the task using the `luma-tool` command as instructed in PROMPT.md. ' +
+  'Work only inside the current folder. When `luma-tool finish` succeeds, stop.';
+
+export const REPAIR_INSTRUCTION =
+  'Read PROMPT.md in the current folder and fix the render error in ./index.html in place. ' +
+  'Keep the scene\'s design, content, behaviour, controls, model identity and assets: change only what stops it rendering. ' +
+  'Work only inside the current folder. When ./index.html is fixed, stop.';
+
 /** Appended to the benchmark prompt in PROMPT.md: an agent writes a file
  * instead of replying with the page. */
 export const AGENT_CONTRACT = `
@@ -71,6 +80,9 @@ export const HARNESSES = [
     efforts: VARIANT_EFFORTS,
     models: ['models'],
     refreshModels: ['models', '--refresh'],
+    // `models` prints bare ids; the full names ("DeepSeek V4.1 Flash 1214
+    // Free") are in the models.dev catalog it caches here.
+    modelNames: '.cache/opencode/models.json',
     defaultModel: 'opencode/big-pickle',
     credentials: ['.local/share/opencode/auth.json'],
     needsLogin: false,
@@ -96,6 +108,7 @@ export const HARNESSES = [
     efforts: VARIANT_EFFORTS,
     models: ['models'],
     refreshModels: ['models', '--refresh'],
+    modelNames: '.cache/kilo/models.json',
     defaultModel: '',
     credentials: ['.local/share/kilo/auth.json', '.config/kilo/kilo.jsonc'],
     needsLogin: true,
@@ -265,6 +278,22 @@ export function parseModelList(text) {
   return [...out].slice(0, 500);
 }
 
+/** Full names for [models] (`provider/id`), out of a models.dev catalog as
+ * OpenCode caches it: `{ provider: { models: { id: { name } } } }`. Only
+ * listed models with a name are kept. */
+export function parseModelNames(text, models) {
+  const catalog = tryJson(String(text).trim());
+  const names = {};
+  if (!catalog || typeof catalog !== 'object') return names;
+  for (const id of models) {
+    const at = id.indexOf('/');
+    if (at < 0) continue;
+    const name = catalog[id.slice(0, at)]?.models?.[id.slice(at + 1)]?.name;
+    if (typeof name === 'string' && name.trim()) names[id] = name.trim().slice(0, 120);
+  }
+  return names;
+}
+
 /** The models a Mistral account can run, from Vibe's saved catalog: the
  * newest account's entries, minus those that need a higher plan or that
  * Vibe itself won't offer. */
@@ -352,16 +381,19 @@ const jobIdPattern = /^[a-z0-9]{6,32}$/;
 /** A job file from luma-sync, checked; null when it is not one. */
 export function validateJob(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  const { id, model, prompt, timeoutSec } = raw;
+  const { id, model, prompt, timeoutSec, html } = raw;
   const effort = raw.effort ?? '';
+  const mode = raw.mode ?? 'page';
   if (typeof id !== 'string' || !jobIdPattern.test(id)) return null;
   const parsed = parseAgentModel(model);
   if (!parsed) return null;
   if (typeof prompt !== 'string' || prompt.length < 1 || prompt.length > 400000) return null;
+  if (mode !== 'page' && mode !== 'tools' && mode !== 'repair') return null;
+  if (mode === 'repair' && (typeof html !== 'string' || html.length < 1 || html.length > 2 * 1024 * 1024)) return null;
   if (effort !== '' && !Object.hasOwn(parsed.harness.efforts ?? parsed.harness.modelEfforts ?? {}, effort)) return null;
   const maxTimeout = parsed.harness.id === 'freebuff' ? 3600 : 4 * 3600;
   const timeout = Number.isFinite(timeoutSec) ? Math.min(Math.max(timeoutSec, 60), maxTimeout) : 3600;
-  return { id, harness: parsed.harness, model: parsed.model, effort, prompt, timeoutSec: timeout };
+  return { id, harness: parsed.harness, model: parsed.model, effort, mode, prompt, ...(mode === 'repair' ? { html } : {}), timeoutSec: timeout };
 }
 
 /** The environment a harness runs with: nothing from the runner's own. */

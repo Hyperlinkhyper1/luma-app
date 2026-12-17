@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
@@ -191,8 +192,12 @@ class YtDlpManager {
   static String get _ytDlpUrl => _isWindows
       ? 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe'
       : 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp';
+  static const _ytDlpSumsUrl =
+      'https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS';
   static const _ffmpegZipUrl =
       'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip';
+  static const _ffmpegSha256Url =
+      'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip.sha256';
 
   static const _maxYtDlpBytes = 256 * 1024 * 1024;
   static const _maxFfmpegZipBytes = 512 * 1024 * 1024;
@@ -233,9 +238,16 @@ class YtDlpManager {
 
     if (!await ytDlpFile.exists()) {
       onProgress(ToolSetupProgress(currentL.mediaDlStatusDownloadingYtDlp, fraction: 0));
-      await _downloadFile(_ytDlpUrl, ytDlpFile, _maxYtDlpBytes, (frac) {
-        onProgress(ToolSetupProgress(currentL.mediaDlStatusDownloadingYtDlp, fraction: frac));
-      });
+      final expectedSha256 = await _fetchChecksumFromSums(_ytDlpSumsUrl, _ytDlpExe);
+      await _downloadFile(
+        _ytDlpUrl,
+        ytDlpFile,
+        _maxYtDlpBytes,
+        (frac) {
+          onProgress(ToolSetupProgress(currentL.mediaDlStatusDownloadingYtDlp, fraction: frac));
+        },
+        expectedSha256: expectedSha256,
+      );
       if (!_isWindows) {
         await Process.run('chmod', ['+x', await _ytDlpPath]);
       }
@@ -245,15 +257,23 @@ class YtDlpManager {
       final ffmpegFile = File(await _ffmpegPath);
       if (!await ffmpegFile.exists()) {
         onProgress(ToolSetupProgress(currentL.mediaDlStatusDownloadingFfmpeg, fraction: 0));
-        final zipBytes =
-            await _downloadBytes(_ffmpegZipUrl, _maxFfmpegZipBytes, (frac) {
-          onProgress(ToolSetupProgress(currentL.mediaDlStatusDownloadingFfmpeg, fraction: frac));
-        });
+        final expectedSha256 = await _fetchStandaloneSha256(_ffmpegSha256Url);
+        final zipBytes = await _downloadBytes(
+          _ffmpegZipUrl,
+          _maxFfmpegZipBytes,
+          (frac) {
+            onProgress(ToolSetupProgress(currentL.mediaDlStatusDownloadingFfmpeg, fraction: frac));
+          },
+          expectedSha256: expectedSha256,
+        );
         onProgress(ToolSetupProgress(currentL.mediaDlStatusExtractingFfmpeg, fraction: null));
         final archive = ZipDecoder().decodeBytes(zipBytes);
         ArchiveFile? ffmpegEntry;
         for (final entry in archive) {
-          if (entry.isFile && entry.name.toLowerCase().endsWith('/ffmpeg.exe')) {
+          if (entry.isFile &&
+              !entry.isSymbolicLink &&
+              entry.size <= _maxFfmpegZipBytes &&
+              entry.name.toLowerCase().endsWith('/ffmpeg.exe')) {
             ffmpegEntry = entry;
             break;
           }
@@ -261,7 +281,11 @@ class YtDlpManager {
         if (ffmpegEntry == null) {
           throw YtDlpException(currentL.mediaDlFfmpegNotInDownload);
         }
-        await _replaceFile(ffmpegFile, ffmpegEntry.content as List<int>);
+        final extracted = ffmpegEntry.content as List<int>;
+        if (extracted.length > _maxFfmpegZipBytes) {
+          throw YtDlpException(currentL.mediaDlFfmpegNotInDownload);
+        }
+        await _replaceFile(ffmpegFile, extracted);
       }
     } else {
       if (!await _ffmpegOnPath) {
@@ -277,18 +301,62 @@ class YtDlpManager {
   Future<void> updateYtDlp(void Function(ToolSetupProgress) onProgress) async {
     final file = File(await _ytDlpPath);
     onProgress(ToolSetupProgress(currentL.mediaDlStatusUpdatingYtDlp, fraction: 0));
-    await _downloadFile(_ytDlpUrl, file, _maxYtDlpBytes, (frac) {
-      onProgress(ToolSetupProgress(currentL.mediaDlStatusUpdatingYtDlp, fraction: frac));
-    });
+    final expectedSha256 = await _fetchChecksumFromSums(_ytDlpSumsUrl, _ytDlpExe);
+    await _downloadFile(
+      _ytDlpUrl,
+      file,
+      _maxYtDlpBytes,
+      (frac) {
+        onProgress(ToolSetupProgress(currentL.mediaDlStatusUpdatingYtDlp, fraction: frac));
+      },
+      expectedSha256: expectedSha256,
+    );
     if (!_isWindows) {
       await Process.run('chmod', ['+x', await _ytDlpPath]);
     }
     onProgress(ToolSetupProgress(currentL.mediaDlStatusReady, fraction: 1));
   }
 
-  Future<void> _downloadFile(String url, File dest, int maxBytes,
-      void Function(double) onFraction) async {
-    await _replaceFile(dest, await _downloadBytes(url, maxBytes, onFraction));
+  Future<void> _downloadFile(
+    String url,
+    File dest,
+    int maxBytes,
+    void Function(double) onFraction, {
+    required String expectedSha256,
+  }) async {
+    await _replaceFile(
+      dest,
+      await _downloadBytes(
+        url,
+        maxBytes,
+        onFraction,
+        expectedSha256: expectedSha256,
+      ),
+    );
+  }
+
+  Future<String> _fetchChecksumFromSums(String url, String fileName) async {
+    final raw = await _downloadRawBytes(url, 1024 * 1024);
+    final text = utf8.decode(raw, allowMalformed: true);
+    for (final line in const LineSplitter().convert(text)) {
+      final m = RegExp(
+        r'^([0-9a-fA-F]{64})\s+\*?(.+)$',
+      ).firstMatch(line.trim());
+      if (m != null && m.group(2)!.trim() == fileName) {
+        return m.group(1)!.toLowerCase();
+      }
+    }
+    throw YtDlpException(currentL.mediaDlCouldNotReach(url));
+  }
+
+  Future<String> _fetchStandaloneSha256(String url) async {
+    final raw = await _downloadRawBytes(url, 4096);
+    final text = utf8.decode(raw, allowMalformed: true).trim();
+    final m = RegExp(r'^([0-9a-fA-F]{64})\b').firstMatch(text);
+    if (m == null) {
+      throw YtDlpException(currentL.mediaDlCouldNotReach(url));
+    }
+    return m.group(1)!.toLowerCase();
   }
 
   /// Written beside [dest] and moved into place, so a download that dies
@@ -299,15 +367,20 @@ class YtDlpManager {
     await part.rename(dest.path);
   }
 
-  Future<Uint8List> _downloadBytes(
-      String url, int maxBytes, void Function(double) onFraction) async {
+  Future<Uint8List> _downloadRawBytes(
+    String url,
+    int maxBytes, [
+    void Function(double)? onFraction,
+  ]) async {
     try {
       return await guardedDownload(
         Uri.parse(url),
         maxBytes: maxBytes,
-        onProgress: (received, total) {
-          if (total != null && total > 0) onFraction(received / total);
-        },
+        onProgress: onFraction == null
+            ? null
+            : (received, total) {
+                if (total != null && total > 0) onFraction(received / total);
+              },
       );
     } on GuardedDownloadException catch (e) {
       if (e.failure == GuardedDownloadFailure.status) {
@@ -318,6 +391,20 @@ class YtDlpManager {
     } catch (_) {
       throw YtDlpException(currentL.mediaDlCouldNotReach(url));
     }
+  }
+
+  Future<Uint8List> _downloadBytes(
+    String url,
+    int maxBytes,
+    void Function(double) onFraction, {
+    required String expectedSha256,
+  }) async {
+    final bytes = await _downloadRawBytes(url, maxBytes, onFraction);
+    final actual = sha256.convert(bytes).toString().toLowerCase();
+    if (actual != expectedSha256.toLowerCase()) {
+      throw YtDlpException(currentL.mediaDlCouldNotReach(url));
+    }
+    return bytes;
   }
 
   static final _regionalEpisode = RegExp(
@@ -495,9 +582,10 @@ class YtDlpManager {
         throw YtDlpException(currentL.mediaDlToolsNotReady);
       }
       final source = await _resolve(url);
-      final baseName = source.id == null
+      final safeId = source.id == null ? null : _safeFileName(source.id!);
+      final baseName = safeId == null || safeId.isEmpty
           ? '%(title)s [%(id)s]'
-          : '${_safeFileName(source.title ?? source.id!)} [${source.id}]';
+          : '${_safeFileName(source.title ?? safeId)} [$safeId]';
       final outputTemplate =
           '$outputDir${Platform.pathSeparator}$baseName.%(ext)s';
 

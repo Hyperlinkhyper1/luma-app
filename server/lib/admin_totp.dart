@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -5,6 +6,8 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' as c;
 import 'package:qr/qr.dart';
 
+import 'private_directory.dart';
+import 'secret_box.dart';
 import 'util.dart';
 
 /// RFC 4648 base32 without padding — the alphabet authenticator apps expect
@@ -75,10 +78,12 @@ int totpStep(int nowMs) => nowMs ~/ 30000;
 /// directory. Deleting that file on the host is how an operator who lost
 /// their phone re-enrolls; nothing reachable over HTTP can reset it.
 class AdminTotp {
-  AdminTotp(this.dataDir, {String? envSecret})
+  AdminTotp(this.dataDir, {String? envSecret, String? storageKey})
       : _envSecret = envSecret == null || envSecret.trim().isEmpty
             ? null
-            : base32Decode(envSecret) {
+            : base32Decode(envSecret),
+        _storageKey =
+            storageKey == null || storageKey.isEmpty ? null : storageKey {
     if (envSecret != null && envSecret.trim().isNotEmpty) {
       final decoded = _envSecret;
       if (decoded == null || decoded.length < 10) {
@@ -93,6 +98,7 @@ class AdminTotp {
 
   final String dataDir;
   final Uint8List? _envSecret;
+  final String? _storageKey;
   Uint8List? _fileSecret;
 
   /// Whether a broken LUMA_ADMIN_TOTP_SECRET is locking the dashboard. It
@@ -126,7 +132,14 @@ class AdminTotp {
       final decoded = jsonDecode(_file.readAsStringSync());
       if (decoded is! Map) return;
       final raw = decoded['secret'];
-      if (raw is String) _fileSecret = base32Decode(raw);
+      if (raw is String) {
+        final opened = ServerSecretBox.open(
+          raw,
+          masterKey: _storageKey,
+          purpose: 'admin_totp',
+        );
+        if (opened != null) _fileSecret = base32Decode(opened);
+      }
       final last = decoded['lastStep'];
       if (last is int) _lastStep = last;
     } catch (e) {
@@ -136,10 +149,22 @@ class AdminTotp {
 
   void _save() {
     try {
+      String? storedSecret;
+      if (_fileSecret != null) {
+        final encoded = base32Encode(_fileSecret!);
+        storedSecret = _storageKey != null
+            ? ServerSecretBox.seal(
+                encoded,
+                masterKey: _storageKey!,
+                purpose: 'admin_totp',
+              )
+            : encoded;
+      }
       _file.writeAsStringSync(jsonEncode({
-        if (_fileSecret != null) 'secret': base32Encode(_fileSecret!),
+        if (storedSecret != null) 'secret': storedSecret,
         'lastStep': _lastStep,
       }));
+      unawaited(restrictPrivateFile(_file));
     } catch (e) {
       stderr.writeln('[luma] could not save ${_file.path}: $e');
     }

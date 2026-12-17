@@ -514,8 +514,16 @@ class _ClosedBanner extends StatelessWidget {
   }
 }
 
-Future<void> _openDiscord(String url) =>
-    launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+Future<void> _openDiscord(String url) async {
+  final uri = Uri.tryParse(url);
+  if (uri == null ||
+      (uri.scheme != 'https' && uri.scheme != 'http') ||
+      uri.host.isEmpty ||
+      uri.userInfo.isNotEmpty) {
+    return;
+  }
+  await launchUrl(uri, mode: LaunchMode.externalApplication);
+}
 
 /// Where an entry the bot made came from: who posted it, a link back to
 /// the thread, what it still misses, and the attachments only Discord has.

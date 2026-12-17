@@ -9,14 +9,18 @@ import {
   AGENT_CONTRACT,
   HARNESSES,
   INSTRUCTION,
+  REPAIR_INSTRUCTION,
+  TOOL_INSTRUCTION,
   harnessEnv,
   parseAgentModel,
   parseModelList,
+  parseModelNames,
   parseUsage,
   parseVibeCatalog,
   pickPage,
   validateJob,
 } from '../agent_runner/harnesses.mjs';
+import { parseCliArgs, postBridge } from '../agent_runner/luma-tool.mjs';
 import {
   BLOCKED_V4,
   BLOCKED_V6,
@@ -25,6 +29,7 @@ import {
   asUserCommand,
   firewallCommands,
   refreshHarnessModels,
+  startToolBridge,
 } from '../agent_runner/runner.mjs';
 
 // Checked-out text files may have Windows line endings.
@@ -119,6 +124,20 @@ test('reads model lists', () => {
     'opencode/deepseek-v4.1-flash-free',
     'openrouter/qwen/qwen3:free',
   ]);
+});
+
+test('names listed models from the cached models.dev catalog', () => {
+  const catalog = JSON.stringify({
+    opencode: { models: { 'deepseek-v4.1-flash-free': { name: 'DeepSeek V4.1 Flash 1214 Free' }, 'big-pickle': {} } },
+    openrouter: { models: { 'qwen/qwen3:free': { name: 'Qwen3 (free)' } } },
+  });
+  assert.deepEqual(
+    parseModelNames(catalog, ['opencode/deepseek-v4.1-flash-free', 'opencode/big-pickle', 'openrouter/qwen/qwen3:free', 'bare']),
+    { 'opencode/deepseek-v4.1-flash-free': 'DeepSeek V4.1 Flash 1214 Free', 'openrouter/qwen/qwen3:free': 'Qwen3 (free)' },
+  );
+  assert.deepEqual(parseModelNames('not json', ['opencode/big-pickle']), {});
+  const opencode = HARNESSES.find((h) => h.id === 'opencode');
+  assert.equal(opencode.modelNames, '.cache/opencode/models.json');
 });
 
 test('refreshes CLI model catalogs with --refresh every 12 hours and retries after 1 hour on failure', async () => {
@@ -401,4 +420,81 @@ test('Mistral Vibe lists only the models the plan includes', () => {
   })), ['mistral-large-4-0', 'zai-glm-5-3']);
   assert.deepEqual(parseVibeCatalog('not json'), []);
   assert.deepEqual(parseVibeCatalog('{"k":{}}'), []);
+});
+
+test('validateJob supports tools and repair modes and rejects unknown modes', () => {
+  const base = { id: 'abc123def', model: 'opencode:opencode/big-pickle', prompt: 'Launch Longitude' };
+  assert.equal(validateJob(base).mode, 'page');
+  assert.equal(validateJob({ ...base, mode: 'tools' }).mode, 'tools');
+  const rep = validateJob({ ...base, mode: 'repair', html: '<html></html>' });
+  assert.equal(rep.mode, 'repair');
+  assert.equal(rep.html, '<html></html>');
+  assert.equal(validateJob({ ...base, mode: 'repair' }), null);
+  assert.equal(validateJob({ ...base, mode: 'repair', html: '' }), null);
+  assert.equal(validateJob({ ...base, mode: 'shell' }), null);
+  assert.match(TOOL_INSTRUCTION, /luma-tool/);
+  assert.match(REPAIR_INSTRUCTION, /index\.html/);
+});
+
+test('luma-tool parses direct tool calls and ScaleDown steps', async () => {
+  assert.deepEqual(await parseCliArgs(['node', 'luma-tool', '--help']), { help: true });
+  assert.deepEqual(
+    await parseCliArgs(['node', 'luma-tool', 'list_sources'], { readStdinFn: async () => '' }),
+    { type: 'tool', name: 'list_sources', argsRaw: '{}' },
+  );
+  assert.deepEqual(
+    await parseCliArgs(['node', 'luma-tool', 'read_source', '{"name":"company"}']),
+    { type: 'tool', name: 'read_source', argsRaw: '{"name":"company"}' },
+  );
+  assert.deepEqual(
+    await parseCliArgs(['node', 'luma-tool', 'create_file', '--file', 'args.json'], {
+      readFile: async (p) => `{"from":"${p}"}`,
+    }),
+    { type: 'tool', name: 'create_file', argsRaw: '{"from":"args.json"}' },
+  );
+  assert.deepEqual(
+    await parseCliArgs(['node', 'luma-tool', 'step', '@step.md'], {
+      readFile: async () => '### Step\nList sources.',
+    }),
+    { type: 'step', text: '### Step\nList sources.' },
+  );
+});
+
+test('tool bridge authenticates calls, exchanges treq/tres files, and cleans up', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'luma-tool-bridge-'));
+  const run = { stopped: false, toolFinished: false };
+  const bridge = await startToolBridge('job12345', run, { controlDir: dir, pollMs: 15, timeoutMs: 5000 });
+  try {
+    await assert.rejects(
+      () => postBridge(bridge.url, 'wrong-token', { type: 'tool', name: 'list_sources', argsRaw: '{}' }),
+      /Unauthorized/,
+    );
+    const pending = postBridge(bridge.url, bridge.token, {
+      type: 'tool',
+      name: 'finish',
+      argsRaw: '{"summary":"All done."}',
+    });
+    const reqPath = path.join(dir, 'job12345.treq.1.json');
+    for (let i = 0; i < 50 && !fs.existsSync(reqPath); i++) {
+      await new Promise((r) => setTimeout(r, 15));
+    }
+    assert.ok(fs.existsSync(reqPath));
+    const req = JSON.parse(fs.readFileSync(reqPath, 'utf8'));
+    assert.deepEqual(req, { seq: 1, type: 'tool', name: 'finish', argsRaw: '{"summary":"All done."}' });
+    fs.writeFileSync(
+      path.join(dir, 'job12345.tres.1.json'),
+      JSON.stringify({ ok: true, answer: 'The job is done.', finished: true }),
+    );
+    const reply = await pending;
+    assert.deepEqual(reply, { ok: true, answer: 'The job is done.', finished: true });
+    assert.equal(run.toolFinished, true);
+    assert.equal(bridge.count, 1);
+  } finally {
+    await bridge.close();
+    assert.deepEqual(
+      fs.readdirSync(dir).filter((f) => f.includes('.treq.') || f.includes('.tres.')),
+      [],
+    );
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

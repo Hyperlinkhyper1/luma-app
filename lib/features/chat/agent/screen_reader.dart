@@ -74,6 +74,10 @@ abstract class ScreenReader {
   /// Every window that can be seen, for whole-screen pictures.
   List<ScreenWindow> visible();
 
+  /// Every visible top-level window including tool/popup overlays (such as
+  /// password-manager quick-access windows) so privacy filters never miss them.
+  List<ScreenWindow> visibleForPrivacy() => visible();
+
   /// How long ago the keyboard or mouse was last used.
   Duration idle();
 
@@ -111,6 +115,28 @@ class WindowsScreenReader implements ScreenReader {
       }
       final window = _describe(handle);
       if (window.title.isNotEmpty && window.title != 'Program Manager') {
+        windows.add(window);
+      }
+    }
+    return windows;
+  }
+
+  @override
+  List<ScreenWindow> visibleForPrivacy() {
+    final windows = <ScreenWindow>[];
+    for (
+      var handle = GetTopWindow(0);
+      handle != 0;
+      handle = GetWindow(handle, GW_HWNDNEXT)
+    ) {
+      if (IsWindowVisible(handle) == FALSE ||
+          IsIconic(handle) != FALSE ||
+          _cloaked(handle)) {
+        continue;
+      }
+      final window = _describe(handle);
+      if (window.title != 'Program Manager' &&
+          (window.title.isNotEmpty || window.program.isNotEmpty)) {
         windows.add(window);
       }
     }

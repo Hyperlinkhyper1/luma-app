@@ -107,6 +107,19 @@ const kAiModeNames = {
 /// "leave whatever the app sent alone" (the app sends `high` for Pulsar).
 const kAiReasoningEfforts = ['', 'none', 'low', 'medium', 'high'];
 
+/// Every reasoning effort a benchmark or agent harness route may carry.
+const kBenchmarkAcceptedEfforts = [
+  '',
+  'none',
+  'minimal',
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+  'max',
+  'ultra',
+];
+
 final _modelPattern = RegExp(r'^[A-Za-z0-9._:/@+-]{1,200}$');
 
 bool isValidAiModelId(String raw) => _modelPattern.hasMatch(raw);
@@ -167,10 +180,13 @@ class AiModeRoute {
       return null;
     }
     final effort = raw['reasoningEffort'];
+    final allowedEfforts = upstream.servesModes
+        ? kAiReasoningEfforts
+        : kBenchmarkAcceptedEfforts;
     return AiModeRoute(upstream, model,
         reasoningEffort: effort is String &&
                 effort.isNotEmpty &&
-                kAiReasoningEfforts.contains(effort)
+                allowedEfforts.contains(effort)
             ? effort
             : null);
   }

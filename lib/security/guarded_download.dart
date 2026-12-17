@@ -29,6 +29,7 @@ Future<Uint8List> guardedDownload(
   http.Client? client,
   void Function(int received, int? total)? onProgress,
   int maxRedirects = 5,
+  bool Function(Uri uri)? allowUri,
 }) async {
   final inner = client ?? http.Client();
   try {
@@ -36,7 +37,8 @@ Future<Uint8List> guardedDownload(
     for (var hop = 0; ; hop++) {
       if (current.scheme != 'https' ||
           current.host.isEmpty ||
-          current.userInfo.isNotEmpty) {
+          current.userInfo.isNotEmpty ||
+          (allowUri != null && !allowUri(current))) {
         throw const GuardedDownloadException(GuardedDownloadFailure.insecure);
       }
       final response = await inner.send(

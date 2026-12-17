@@ -96,8 +96,16 @@ class NotebookSourcesPanel extends StatelessWidget {
     onPressed: () => _launch(source),
   );
 
-  static void _launch(NotebookSource source) =>
-      launchUrl(Uri.parse(source.url!), mode: LaunchMode.externalApplication);
+  static void _launch(NotebookSource source) {
+    final uri = Uri.tryParse(source.url ?? '');
+    if (uri == null ||
+        (uri.scheme != 'https' && uri.scheme != 'http') ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty) {
+      return;
+    }
+    launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
 
   Widget _list(BuildContext context, L t) {
     final luma = context.luma;

@@ -29,6 +29,7 @@ typedef PublicBenchmark = ({
   String description,
   String vendor,
   bool hasPreview,
+  int previewAtMs,
 });
 
 class AiBenchmarkEntry {
@@ -254,6 +255,16 @@ class AiBenchmarkStore {
 
   String get _dir => '$_dataDir/$dirName';
 
+  String get _thumbsDir => '$_dir/previews/thumbs';
+
+  /// Bumps the store revision when a preview banner is written outside this
+  /// class (e.g. by [PreviewRenderService]), so cached manifests and catalogs
+  /// pick it up immediately.
+  static void notifyPreviewChanged() => _revision++;
+
+  /// Current mutation revision across stores in this process.
+  static int get revision => _revision;
+
   /// Scenes uploaded from the admin dashboard, kept apart from the operator's
   /// hand-dropped overrides: an upload is also committed to the repo, and
   /// once a deploy brings that (or a later) version into the seed, the seed
@@ -380,6 +391,7 @@ class AiBenchmarkStore {
       await scene.delete();
       for (final file in [
         File('$_dir/previews/$id.png'),
+        File('$_thumbsDir/$id.webp'),
         File('$_dir/framing/$id.json'),
       ]) {
         if (await file.exists()) await file.delete();
@@ -425,6 +437,7 @@ class AiBenchmarkStore {
             : _uploadedScenePath(id);
         await File(target).parent.create(recursive: true);
         await atomicWriteBytes(target, bytes);
+        _revision++;
         return true;
       });
 
@@ -670,18 +683,23 @@ class AiBenchmarkStore {
   /// dropped-in file shows up instead of silently 404ing).
   Future<List<AiBenchmarkEntry>> list() async {
     final roster = await _readRoster();
+    final sceneFiles = await _indexSceneFiles();
+    final previewFiles = await _indexPreviews();
     final entries = <AiBenchmarkEntry>[];
     final seen = <String>{};
     for (final item in roster.benchmarks) {
-      final scene = await _sceneFile(item.id);
+      final scene = sceneFiles[item.id];
       if (scene == null) continue;
-      entries.add(await _describe(item, scene));
+      entries.add(await _describe(item, scene,
+          preview: previewFiles['${item.id}.png']));
       seen.add(item.id);
     }
-    for (final id in await _sceneIdsOnDisk()) {
-      if (seen.contains(id)) continue;
-      final scene = await _sceneFile(id);
-      if (scene == null) continue;
+    final extraIds = sceneFiles.keys
+        .where((id) => !seen.contains(id))
+        .toList()
+      ..sort();
+    for (final id in extraIds) {
+      final scene = sceneFiles[id]!;
       entries.add(await _describe(
         _RosterItem(
           id: id,
@@ -690,6 +708,7 @@ class AiBenchmarkStore {
           description: describe(_kindOf(id), _prettyId(id), ''),
         ),
         scene,
+        preview: previewFiles['$id.png'],
       ));
     }
     return entries;
@@ -723,10 +742,11 @@ class AiBenchmarkStore {
   ({DateTime at, int revision, Future<List<AuthoredScene>> scenes})? _authored;
 
   Future<List<AuthoredScene>> _readAuthoredScenes() async {
+    final sceneFiles = await _indexSceneFiles();
     final out = <AuthoredScene>[];
     final seen = <String>{};
     Future<void> add(String id, String kind, String model) async {
-      final scene = await _sceneFile(id);
+      final scene = sceneFiles[id];
       if (scene == null) return;
       seen.add(id);
       final stat = await scene.stat();
@@ -741,8 +761,12 @@ class AiBenchmarkStore {
     for (final item in (await _readRoster()).benchmarks) {
       await add(item.id, item.kind, item.model);
     }
-    for (final id in await _sceneIdsOnDisk()) {
-      if (!seen.contains(id)) await add(id, _kindOf(id), _prettyId(id));
+    final extraIds = sceneFiles.keys
+        .where((id) => !seen.contains(id))
+        .toList()
+      ..sort();
+    for (final id in extraIds) {
+      await add(id, _kindOf(id), _prettyId(id));
     }
     return out;
   }
@@ -774,18 +798,21 @@ class AiBenchmarkStore {
   /// Every servable scene id and whether it has a preview, in [list] order.
   /// Unlike [list] this hashes nothing, so the admin dashboard can poll it.
   Future<List<({String id, bool hasPreview})>> previewCoverage() async {
+    final sceneFiles = await _indexSceneFiles();
+    final previewFiles = await _indexPreviews();
     final ids = <String>[];
+    final seen = <String>{};
     for (final item in (await _readRoster()).benchmarks) {
-      if (!ids.contains(item.id) && await _sceneFile(item.id) != null) {
+      if (seen.add(item.id) && sceneFiles.containsKey(item.id)) {
         ids.add(item.id);
       }
     }
-    for (final id in await _sceneIdsOnDisk()) {
-      if (!ids.contains(id)) ids.add(id);
-    }
+    final extraIds = sceneFiles.keys.where((id) => !seen.contains(id)).toList()
+      ..sort();
+    ids.addAll(extraIds);
     return [
       for (final id in ids)
-        (id: id, hasPreview: await _previewFile('$id.png') != null),
+        (id: id, hasPreview: previewFiles.containsKey('$id.png')),
     ];
   }
 
@@ -800,27 +827,47 @@ class AiBenchmarkStore {
   Future<List<PublicBenchmark>> publicCatalog() async {
     final roster = await _readRoster();
     final byId = {for (final item in roster.benchmarks) item.id: item};
-    return [
-      for (final c in await previewCoverage())
-        (
-          id: c.id,
-          kind: byId[c.id]?.kind ?? _kindOf(c.id),
-          model: byId[c.id]?.model ?? _prettyId(c.id),
-          description: byId[c.id]?.description ??
-              describe(_kindOf(c.id), _prettyId(c.id), ''),
-          vendor: byId[c.id]?.vendor ?? '',
-          hasPreview: c.hasPreview,
-        ),
-    ];
+    final sceneFiles = await _indexSceneFiles();
+    final previewFiles = await _indexPreviews();
+    final ids = <String>[];
+    final seen = <String>{};
+    for (final item in roster.benchmarks) {
+      if (seen.add(item.id) && sceneFiles.containsKey(item.id)) {
+        ids.add(item.id);
+      }
+    }
+    final extraIds = sceneFiles.keys.where((id) => !seen.contains(id)).toList()
+      ..sort();
+    ids.addAll(extraIds);
+    final out = <PublicBenchmark>[];
+    for (final id in ids) {
+      final item = byId[id];
+      final preview = previewFiles['$id.png'];
+      final previewAtMs = preview == null
+          ? 0
+          : (await preview.stat()).modified.millisecondsSinceEpoch;
+      out.add((
+        id: id,
+        kind: item?.kind ?? _kindOf(id),
+        model: item?.model ?? _prettyId(id),
+        description:
+            item?.description ?? describe(_kindOf(id), _prettyId(id), ''),
+        vendor: item?.vendor ?? '',
+        hasPreview: preview != null,
+        previewAtMs: previewAtMs,
+      ));
+    }
+    return out;
   }
 
   Future<List<Map<String, dynamic>>> bannerCatalog() async {
     final roster = await _readRoster();
     final byId = {for (final item in roster.benchmarks) item.id: item};
+    final previewFiles = await _indexPreviews();
     final out = <Map<String, dynamic>>[];
     for (final c in await previewCoverage()) {
       final item = byId[c.id];
-      final preview = c.hasPreview ? await _previewFile('${c.id}.png') : null;
+      final preview = previewFiles['${c.id}.png'];
       out.add({
         'id': c.id,
         'kind': item?.kind ?? _kindOf(c.id),
@@ -881,6 +928,7 @@ class AiBenchmarkStore {
       'savedAtMs': DateTime.now().millisecondsSinceEpoch,
     }));
     await tmp.rename(target.path);
+    _revision++;
     return true;
   }
 
@@ -891,6 +939,7 @@ class AiBenchmarkStore {
     final file = File('$_dir/framing/$id.json');
     if (!await file.exists()) return false;
     await file.delete();
+    _revision++;
     return true;
   }
 
@@ -987,6 +1036,19 @@ class AiBenchmarkStore {
     return (bytes: bytes, etag: _etagFor(await file.stat(), bytes));
   }
 
+  /// Reads a scene's preview image, optionally serving a compact resized WebP
+  /// thumbnail (generated lazily with `cwebp` and cached under
+  /// `previews/thumbs/<id>.webp`, falling back to PNG when `cwebp` is absent).
+  Future<({List<int> bytes, String etag, String contentType})?> readPreviewImage(
+    String id, {
+    bool webp = false,
+  }) async {
+    if (!_validId(id)) return null;
+    final file = await _previewFile('$id.png');
+    if (file == null) return null;
+    return _readImageFile(file, id, webp: webp);
+  }
+
   /// Serves a generic artwork file from the previews directory (see
   /// [fallbackPreviews]). Only files actually present there are served, so
   /// this can't be used to read anything else off disk.
@@ -998,9 +1060,162 @@ class AiBenchmarkStore {
     return (bytes: bytes, etag: _etagFor(await found.stat(), bytes));
   }
 
+  Future<({List<int> bytes, String etag, String contentType})?>
+      readFallbackImage(String file, {bool webp = false}) async {
+    if (!_previewFilePattern.hasMatch(file)) return null;
+    final found = await _previewFile(file);
+    if (found == null) return null;
+    final stem = file.substring(0, file.length - 4);
+    return _readImageFile(found, 'fallback_$stem', webp: webp);
+  }
+
+  static bool? _cwebpAvailable;
+  final _webpInFlight = <String, Future<File?>>{};
+
+  Future<({List<int> bytes, String etag, String contentType})> _readImageFile(
+    File src,
+    String thumbStem, {
+    required bool webp,
+  }) async {
+    if (webp) {
+      final thumb = await _webpThumbFor(src, thumbStem);
+      if (thumb != null) {
+        final stat = await thumb.stat();
+        final bytes = await thumb.readAsBytes();
+        return (
+          bytes: bytes,
+          etag: '"w-${stat.size}-${stat.modified.millisecondsSinceEpoch}"',
+          contentType: 'image/webp',
+        );
+      }
+    }
+    final stat = await src.stat();
+    final bytes = await src.readAsBytes();
+    return (
+      bytes: bytes,
+      etag: _etagFor(stat, bytes),
+      contentType: 'image/png',
+    );
+  }
+
+  Future<File?> _webpThumbFor(File src, String stem) async {
+    final thumb = File('$_thumbsDir/$stem.webp');
+    try {
+      final srcStat = await src.stat();
+      if (await thumb.exists()) {
+        final thumbStat = await thumb.stat();
+        if (thumbStat.size > 0 &&
+            !thumbStat.modified.isBefore(srcStat.modified)) {
+          return thumb;
+        }
+      }
+    } catch (_) {}
+    if (_cwebpAvailable == false) return null;
+    return _webpInFlight[stem] ??= _encodeWebpThumb(src, thumb).whenComplete(() {
+      _webpInFlight.remove(stem);
+    });
+  }
+
+  Future<File?> _encodeWebpThumb(File src, File thumb) async {
+    final tmp = File(
+        '${thumb.path}.${DateTime.now().microsecondsSinceEpoch}.tmp');
+    try {
+      await thumb.parent.create(recursive: true);
+      final result = await Process.run('cwebp', [
+        '-quiet',
+        '-q',
+        '80',
+        '-resize',
+        '640',
+        '0',
+        src.path,
+        '-o',
+        tmp.path,
+      ]);
+      _cwebpAvailable = true;
+      if (result.exitCode != 0 || !await tmp.exists()) {
+        if (await tmp.exists()) await tmp.delete();
+        return null;
+      }
+      await renameReplacing(tmp, thumb.path);
+      return thumb;
+    } on ProcessException {
+      _cwebpAvailable = false;
+      return null;
+    } catch (_) {
+      try {
+        if (await tmp.exists()) await tmp.delete();
+      } catch (_) {}
+      return null;
+    }
+  }
+
+  ({
+    int revision,
+    String diskStamp,
+    int atMs,
+    Map<String, dynamic> json,
+    String encoded,
+    String etag,
+  })? _manifestCache;
+  Future<({Map<String, dynamic> json, String encoded, String etag})>?
+      _manifestInFlight;
+
+  static const _manifestCacheTtlMs = 15000;
+
+  Future<String> _diskStamp() async {
+    Future<int> mtime(FileSystemEntity entity) async {
+      try {
+        final s = await entity.stat();
+        return s.type == FileSystemEntityType.notFound
+            ? 0
+            : s.modified.millisecondsSinceEpoch;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    final parts = await Future.wait([
+      mtime(Directory(_dir)),
+      mtime(Directory(_uploadsDir)),
+      mtime(Directory('$_dir/previews')),
+      mtime(_uploadsRoster),
+      mtime(File('$_dir/manifest.json')),
+      if (_seedDir != null) mtime(File('$_seedDir/manifest.json')),
+      if (_seedDir != null) mtime(Directory('$_seedDir/scenes')),
+      if (_seedDir != null) mtime(Directory('$_seedDir/previews')),
+    ]);
+    return parts.join(':');
+  }
+
   /// The manifest payload the app lists benchmarks from, with a content tag
   /// the client sends back as `If-None-Match`.
   Future<({Map<String, dynamic> json, String etag})> manifest() async {
+    final res = await manifestEncoded();
+    return (json: res.json, etag: res.etag);
+  }
+
+  /// Cached manifest with pre-encoded JSON so concurrent clients share one
+  /// build and repeated requests skip re-encoding ~1.5 MB of JSON.
+  Future<({Map<String, dynamic> json, String encoded, String etag})>
+      manifestEncoded() async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final stamp = await _diskStamp();
+    final cached = _manifestCache;
+    if (cached != null &&
+        cached.revision == _revision &&
+        cached.diskStamp == stamp &&
+        now - cached.atMs < _manifestCacheTtlMs) {
+      return (json: cached.json, encoded: cached.encoded, etag: cached.etag);
+    }
+    return _manifestInFlight ??= _buildManifest(stamp).whenComplete(
+      () => _manifestInFlight = null,
+    );
+  }
+
+  Future<({Map<String, dynamic> json, String encoded, String etag})>
+      _buildManifest(String stamp) async {
+    final rev = _revision;
     final benchmarks = await list();
     var refreshedAtMs = 0;
     final previewHashes = <String, String>{};
@@ -1015,8 +1230,17 @@ class AiBenchmarkStore {
       'previewHashes': previewHashes,
       'benchmarks': [for (final b in benchmarks) b.toJson()],
     };
-    final etag = '"${sha256.convert(utf8.encode(jsonEncode(json)))}"';
-    return (json: json, etag: etag);
+    final encoded = jsonEncode(json);
+    final etag = '"${sha256.convert(utf8.encode(encoded))}"';
+    _manifestCache = (
+      revision: rev,
+      diskStamp: stamp,
+      atMs: DateTime.now().millisecondsSinceEpoch,
+      json: json,
+      encoded: encoded,
+      etag: etag,
+    );
+    return (json: json, encoded: encoded, etag: etag);
   }
 
   // ---- Files ---------------------------------------------------------------
@@ -1055,24 +1279,38 @@ class AiBenchmarkStore {
     return null;
   }
 
-  Future<List<String>> _sceneIdsOnDisk() async {
-    final ids = <String>{};
+  Future<Map<String, File>> _indexPreviews() async {
+    final out = <String, File>{};
     final dirs = [
-      Directory(_dir),
-      Directory(_uploadsDir),
-      if (_seedDir != null) Directory('$_seedDir/scenes'),
+      if (_seedDir != null) Directory('$_seedDir/previews'),
+      Directory('$_dir/previews'),
     ];
     for (final dir in dirs) {
       if (!await dir.exists()) continue;
+      await for (final entity in dir.list()) {
+        if (entity is! File) continue;
+        final name = entity.uri.pathSegments.last;
+        if (name.endsWith('.png')) out[name] = entity;
+      }
+    }
+    return out;
+  }
+
+  /// Resolves every servable scene on disk in a single scan of each directory,
+  /// preserving the exact precedence of [_sceneFile]:
+  /// operator override (`_dir`) > upload (if not older than seed) > seed.
+  Future<Map<String, File>> _indexSceneFiles() async {
+    Future<Map<String, File>> scanDir(Directory dir) async {
+      final found = <String, File>{};
+      if (!await dir.exists()) return found;
       await for (final entity in dir.list()) {
         if (entity is Directory) {
           final id = entity.uri.pathSegments
               .where((segment) => segment.isNotEmpty)
               .last;
-          if (_validId(id) &&
-              _extOf(id) == 'html' &&
-              await File('${entity.path}/index.html').exists()) {
-            ids.add(id);
+          if (_validId(id) && _extOf(id) == 'html') {
+            final index = File('${entity.path}/index.html');
+            if (await index.exists()) found.putIfAbsent(id, () => index);
           }
           continue;
         }
@@ -1082,16 +1320,39 @@ class AiBenchmarkStore {
         if (dot < 0) continue;
         final id = base.substring(0, dot);
         if (base.substring(dot + 1) != _extOf(id)) continue;
-        if (_validId(id)) ids.add(id);
+        if (_validId(id)) found[id] = entity;
+      }
+      return found;
+    }
+
+    final seedMap = _seedDir == null
+        ? const <String, File>{}
+        : await scanDir(Directory('$_seedDir/scenes'));
+    final uploadMap = await scanDir(Directory(_uploadsDir));
+    final overrideMap = await scanDir(Directory(_dir));
+
+    final result = <String, File>{...seedMap};
+    for (final entry in uploadMap.entries) {
+      final seed = result[entry.key];
+      if (seed == null) {
+        result[entry.key] = entry.value;
+      } else {
+        final uploadMod = await entry.value.lastModified();
+        final seedMod = await seed.lastModified();
+        if (!uploadMod.isBefore(seedMod)) {
+          result[entry.key] = entry.value;
+        }
       }
     }
-    return ids.toList()..sort();
+    result.addAll(overrideMap);
+    return result;
   }
 
-  Future<AiBenchmarkEntry> _describe(_RosterItem item, File scene) async {
+  Future<AiBenchmarkEntry> _describe(_RosterItem item, File scene,
+      {File? preview}) async {
     final stat = await scene.stat();
     final facts = await _factsOf(item, scene, stat);
-    final preview = await _previewFile('${item.id}.png');
+    final resolvedPreview = preview ?? await _previewFile('${item.id}.png');
     return AiBenchmarkEntry(
       id: item.id,
       kind: item.kind,
@@ -1100,8 +1361,9 @@ class AiBenchmarkStore {
       sizeBytes: facts.size,
       sha256: facts.sha256,
       updatedAtMs: stat.modified.millisecondsSinceEpoch,
-      hasPreview: preview != null,
-      previewSha256: preview == null ? '' : await _fileHash(preview),
+      hasPreview: resolvedPreview != null,
+      previewSha256:
+          resolvedPreview == null ? '' : await _fileHash(resolvedPreview),
       vendor: item.vendor,
       harness: item.harness,
       score: facts.score,

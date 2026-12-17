@@ -229,10 +229,18 @@ extension ToolCheckpoint on ToolBenchmarkRun {
     final looped = _repeats(messages);
     _forget(looped);
     final stopped = workspace.summary != null;
-    if (workspace.missing.isEmpty && stopped) return;
     workspace.summary = null;
     if (stopped || looped.isNotEmpty || messages.last['role'] == 'assistant') {
-      messages.add({'role': 'user', 'content': 'The job isn\'t finished yet, so go on with it from here. $standing'});
+      final note = stopped && workspace.missing.isEmpty
+          ? 'The job isn\'t finished yet — not every requirement from the brief has been met. '
+              'Review the brief, the sources, and your files, fix or complete anything that is missing or wrong, '
+              'and ${scaleDown ? 'write a step that calls' : 'call'} finish when everything is ready.\n$standing'
+          : 'The job isn\'t finished yet, so go on with it from here. $standing';
+      if (messages.isNotEmpty && messages.last['role'] == 'user') {
+        messages.last = {...messages.last, 'content': '${messages.last['content']}\n\n$note'};
+      } else {
+        messages.add({'role': 'user', 'content': note});
+      }
     }
   }
 }

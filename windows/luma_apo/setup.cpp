@@ -139,14 +139,6 @@ std::wstring KnownFolder(REFKNOWNFOLDERID id) {
   return result;
 }
 
-std::wstring SelfDirectory() {
-  wchar_t path[MAX_PATH];
-  const DWORD n = GetModuleFileNameW(nullptr, path, MAX_PATH);
-  if (n == 0 || n == MAX_PATH) return L"";
-  std::wstring s(path, n);
-  return s.substr(0, s.find_last_of(L'\\'));
-}
-
 std::wstring InstallDirectory() {
   return KnownFolder(FOLDERID_ProgramFiles) + L"\\luma\\apo";
 }
@@ -155,13 +147,63 @@ std::wstring ConfigDirectory() {
   return KnownFolder(FOLDERID_ProgramData) + L"\\luma\\apo";
 }
 
+std::wstring StateDirectory() { return ConfigDirectory() + L"\\state"; }
+
+constexpr WORD kEmbeddedApoDllResourceId = 101;
+
+bool EmbeddedDllBytes(const BYTE** data, DWORD* size) {
+  HRSRC res = FindResourceW(nullptr, MAKEINTRESOURCEW(kEmbeddedApoDllResourceId),
+                            RT_RCDATA);
+  if (res == nullptr) return false;
+  const DWORD n = SizeofResource(nullptr, res);
+  if (n == 0) return false;
+  HGLOBAL loaded = LoadResource(nullptr, res);
+  if (loaded == nullptr) return false;
+  const void* ptr = LockResource(loaded);
+  if (ptr == nullptr) return false;
+  *data = static_cast<const BYTE*>(ptr);
+  *size = n;
+  return true;
+}
+
+bool SafeDeleteFile(const std::wstring& path) {
+  HANDLE f = CreateFileW(path.c_str(), DELETE | FILE_READ_ATTRIBUTES,
+                         FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                         nullptr, OPEN_EXISTING,
+                         FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+  if (f == INVALID_HANDLE_VALUE) {
+    return GetLastError() == ERROR_FILE_NOT_FOUND ||
+           GetLastError() == ERROR_PATH_NOT_FOUND;
+  }
+  BY_HANDLE_FILE_INFORMATION info{};
+  bool ok = false;
+  if (GetFileInformationByHandle(f, &info) &&
+      !(info.dwFileAttributes &
+        (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY))) {
+    FILE_DISPOSITION_INFO disp{TRUE};
+    ok = SetFileInformationByHandle(f, FileDispositionInfo, &disp,
+                                    sizeof disp) != 0;
+  }
+  CloseHandle(f);
+  return ok;
+}
+
 void Log(const std::wstring& line) {
   const std::wstring dir = ConfigDirectory();
   if (dir.size() <= 10) return;
-  HANDLE f = CreateFileW((dir + L"\\setup.log").c_str(), FILE_APPEND_DATA,
+  HANDLE f = CreateFileW((dir + L"\\setup.log").c_str(),
+                         FILE_APPEND_DATA | FILE_READ_ATTRIBUTES,
                          FILE_SHARE_READ, nullptr, OPEN_ALWAYS,
-                         FILE_ATTRIBUTE_NORMAL, nullptr);
+                         FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT,
+                         nullptr);
   if (f == INVALID_HANDLE_VALUE) return;
+  BY_HANDLE_FILE_INFORMATION info{};
+  if (!GetFileInformationByHandle(f, &info) ||
+      (info.dwFileAttributes &
+       (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY))) {
+    CloseHandle(f);
+    return;
+  }
   SYSTEMTIME t;
   GetLocalTime(&t);
   wchar_t stamp[32];
@@ -229,10 +271,31 @@ Key OpenRead(const std::wstring& path) {
 
 bool KeyExists(const std::wstring& path) { return bool(OpenRead(path)); }
 
+bool SetPrivilege(const wchar_t* name, bool enable);
+
+class ScopedBackupRestorePrivileges {
+ public:
+  ScopedBackupRestorePrivileges() {
+    backup_ = SetPrivilege(SE_BACKUP_NAME, true);
+    restore_ = SetPrivilege(SE_RESTORE_NAME, true);
+  }
+  ~ScopedBackupRestorePrivileges() {
+    if (restore_) SetPrivilege(SE_RESTORE_NAME, false);
+    if (backup_) SetPrivilege(SE_BACKUP_NAME, false);
+  }
+  bool ok() const { return backup_ && restore_; }
+
+ private:
+  bool backup_ = false;
+  bool restore_ = false;
+};
+
 // Opens through backup/restore semantics, which bypass the key's ACL. With
 // [create] false, a missing key stays missing.
 Key OpenPrivileged(const std::wstring& path, bool create) {
   if (!create && !KeyExists(path)) return Key();
+  ScopedBackupRestorePrivileges privs;
+  if (!privs.ok()) return Key();
   HKEY h = nullptr;
   DWORD disposition = 0;
   if (RegCreateKeyExW(HKEY_LOCAL_MACHINE, path.c_str(), 0, nullptr,
@@ -348,7 +411,7 @@ bool IsElevated() {
   return ok && elevation.TokenIsElevated;
 }
 
-bool EnablePrivilege(const wchar_t* name) {
+bool SetPrivilege(const wchar_t* name, bool enable) {
   HANDLE token = nullptr;
   if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY,
                         &token)) {
@@ -356,7 +419,7 @@ bool EnablePrivilege(const wchar_t* name) {
   }
   TOKEN_PRIVILEGES tp{};
   tp.PrivilegeCount = 1;
-  tp.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
+  tp.Privileges[0].Attributes = enable ? SE_PRIVILEGE_ENABLED : 0;
   bool ok = LookupPrivilegeValueW(nullptr, name, &tp.Privileges[0].Luid) &&
             AdjustTokenPrivileges(token, FALSE, &tp, 0, nullptr, nullptr) &&
             GetLastError() == ERROR_SUCCESS;
@@ -463,9 +526,14 @@ bool ReadFileBytes(const std::wstring& path, std::vector<BYTE>* out) {
   return ok;
 }
 
-bool SameFileContents(const std::wstring& a, const std::wstring& b) {
-  std::vector<BYTE> x, y;
-  return ReadFileBytes(a, &x) && ReadFileBytes(b, &y) && x == y;
+bool MatchesEmbeddedDll(const std::wstring& installed_path) {
+  const BYTE* embedded = nullptr;
+  DWORD embedded_size = 0;
+  if (!EmbeddedDllBytes(&embedded, &embedded_size)) return false;
+  std::vector<BYTE> installed;
+  return ReadFileBytes(installed_path, &installed) &&
+         installed.size() == embedded_size &&
+         std::memcmp(installed.data(), embedded, embedded_size) == 0;
 }
 
 std::wstring InstalledDllPath() {
@@ -480,7 +548,7 @@ std::wstring InstalledDllPath() {
 // ---------------------------------------------------------------------------
 // Checking the mic still works.
 
-std::wstring HeartbeatPath() { return ConfigDirectory() + L"\\alive.bin"; }
+std::wstring HeartbeatPath() { return StateDirectory() + L"\\alive.bin"; }
 
 uint64_t HeartbeatFrames() {
   std::vector<BYTE> data;
@@ -602,50 +670,133 @@ bool StillWorks(const std::wstring& device_id, const Recording& before) {
 // ---------------------------------------------------------------------------
 // Install.
 
-// Protected DACL: SYSTEM and Administrators full, Users modify (luma writes
-// the curve unelevated), LOCAL SERVICE modify (audiodg runs as it and
-// writes alive.bin).
-bool PrepareConfigDirectory() {
-  const std::wstring luma = KnownFolder(FOLDERID_ProgramData) + L"\\luma";
-  const std::wstring dir = ConfigDirectory();
-  CreateDirectoryW(luma.c_str(), nullptr);
-  CreateDirectoryW(dir.c_str(), nullptr);
+bool ApplyProtectedDaclByHandle(HANDLE handle, const wchar_t* sddl) {
   PSECURITY_DESCRIPTOR sd = nullptr;
   if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(
-          L"D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1301bf;;;BU)"
-          L"(A;OICI;0x1301bf;;;LS)",
-          SDDL_REVISION_1, &sd, nullptr)) {
+          sddl, SDDL_REVISION_1, &sd, nullptr)) {
     return false;
   }
   BOOL present = FALSE, defaulted = FALSE;
   PACL dacl = nullptr;
-  bool ok = GetSecurityDescriptorDacl(sd, &present, &dacl, &defaulted) &&
-            SetNamedSecurityInfoW(const_cast<LPWSTR>(dir.c_str()), SE_FILE_OBJECT,
-                                  DACL_SECURITY_INFORMATION |
-                                      PROTECTED_DACL_SECURITY_INFORMATION,
-                                  nullptr, nullptr, dacl, nullptr) == ERROR_SUCCESS;
+  const bool ok =
+      GetSecurityDescriptorDacl(sd, &present, &dacl, &defaulted) &&
+      SetSecurityInfo(handle, SE_FILE_OBJECT,
+                      DACL_SECURITY_INFORMATION |
+                          PROTECTED_DACL_SECURITY_INFORMATION,
+                      nullptr, nullptr, dacl, nullptr) == ERROR_SUCCESS;
   LocalFree(sd);
   return ok;
 }
 
+bool EnsureSecureDirectory(const std::wstring& path, const wchar_t* sddl) {
+  if (!CreateDirectoryW(path.c_str(), nullptr) &&
+      GetLastError() != ERROR_ALREADY_EXISTS) {
+    return false;
+  }
+  HANDLE dir = CreateFileW(
+      path.c_str(), READ_CONTROL | WRITE_DAC | FILE_READ_ATTRIBUTES,
+      FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+      OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+      nullptr);
+  if (dir == INVALID_HANDLE_VALUE) return false;
+  BY_HANDLE_FILE_INFORMATION info{};
+  bool ok = GetFileInformationByHandle(dir, &info) &&
+            (info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) &&
+            !(info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) &&
+            ApplyProtectedDaclByHandle(dir, sddl);
+  CloseHandle(dir);
+  return ok;
+}
+
+bool EnsureUserWritableConfigFile(const std::wstring& path) {
+  HANDLE f = CreateFileW(
+      path.c_str(), READ_CONTROL | WRITE_DAC | FILE_READ_ATTRIBUTES,
+      FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_ALWAYS,
+      FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+  if (f == INVALID_HANDLE_VALUE) return false;
+  BY_HANDLE_FILE_INFORMATION info{};
+  // Users may read/write eq.bin contents only (no DELETE, no WRITE_DAC, and
+  // the parent directory is read-only to Users, preventing symlink/junction
+  // redirection attacks).
+  bool ok = GetFileInformationByHandle(f, &info) &&
+            !(info.dwFileAttributes &
+              (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY)) &&
+            ApplyProtectedDaclByHandle(
+                f, L"D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;FR;;;LS)(A;;FRFW;;;BU)");
+  CloseHandle(f);
+  return ok;
+}
+
+// Protected DACLs applied by handle after reparse-point verification:
+// - %ProgramData%\luma and \luma\apo: SY/BA full, Users & LOCAL SERVICE read.
+// - %ProgramData%\luma\apo\state: SY/BA full, LOCAL SERVICE modify (alive.bin),
+//   Users read-only.
+// - %ProgramData%\luma\apo\eq.bin: pre-created, Users read+write data only.
+bool PrepareConfigDirectory() {
+  const std::wstring program_data = KnownFolder(FOLDERID_ProgramData);
+  if (program_data.empty()) return false;
+  const std::wstring luma = program_data + L"\\luma";
+  const std::wstring dir = ConfigDirectory();
+  const std::wstring state = StateDirectory();
+  const wchar_t* kAdminOnlyDirSddl =
+      L"D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FR;;;BU)(A;OICI;FR;;;LS)";
+  const wchar_t* kStateDirSddl =
+      L"D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FR;;;BU)"
+      L"(A;OICI;0x1301bf;;;LS)";
+  return EnsureSecureDirectory(luma, kAdminOnlyDirSddl) &&
+         EnsureSecureDirectory(dir, kAdminOnlyDirSddl) &&
+         EnsureSecureDirectory(state, kStateDirSddl) &&
+         EnsureUserWritableConfigFile(dir + L"\\eq.bin");
+}
+
+bool WriteEmbeddedDllTo(const std::wstring& target, const BYTE* data,
+                        DWORD size) {
+  HANDLE f = CreateFileW(target.c_str(), GENERIC_WRITE | FILE_READ_ATTRIBUTES,
+                         0, nullptr, CREATE_ALWAYS,
+                         FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT,
+                         nullptr);
+  if (f == INVALID_HANDLE_VALUE) return false;
+  BY_HANDLE_FILE_INFORMATION info{};
+  bool ok = GetFileInformationByHandle(f, &info) &&
+            !(info.dwFileAttributes &
+              (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY));
+  DWORD written = 0;
+  if (ok) {
+    ok = WriteFile(f, data, size, &written, nullptr) != 0 && written == size;
+  }
+  CloseHandle(f);
+  if (!ok) SafeDeleteFile(target);
+  return ok;
+}
+
 bool CopyDll(std::wstring* installed_path) {
-  const std::wstring source = SelfDirectory() + L"\\luma_apo.dll";
+  const BYTE* embedded = nullptr;
+  DWORD embedded_size = 0;
+  if (!EmbeddedDllBytes(&embedded, &embedded_size)) return false;
+
+  const std::wstring pf = KnownFolder(FOLDERID_ProgramFiles);
+  if (pf.empty()) return false;
   const std::wstring dir = InstallDirectory();
-  CreateDirectoryW((KnownFolder(FOLDERID_ProgramFiles) + L"\\luma").c_str(), nullptr);
-  CreateDirectoryW(dir.c_str(), nullptr);
+  const wchar_t* kProgramFilesSddl =
+      L"D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FRFX;;;BU)"
+      L"(A;OICI;FRFX;;;LS)";
+  if (!EnsureSecureDirectory(pf + L"\\luma", kProgramFilesSddl) ||
+      !EnsureSecureDirectory(dir, kProgramFilesSddl)) {
+    return false;
+  }
 
   const std::wstring previous = InstalledDllPath();
   std::wstring target = dir + L"\\luma_apo.dll";
-  if (!CopyFileW(source.c_str(), target.c_str(), FALSE)) {
+  if (!WriteEmbeddedDllTo(target, embedded, embedded_size)) {
     // Still mapped by an audiodg that would not stop: install beside it
     // and let the old copy go at the next reboot.
     wchar_t name[64];
     swprintf_s(name, L"\\luma_apo-%llu.dll", GetTickCount64());
     target = dir + name;
-    if (!CopyFileW(source.c_str(), target.c_str(), FALSE)) return false;
+    if (!WriteEmbeddedDllTo(target, embedded, embedded_size)) return false;
   }
   if (!previous.empty() && Lower(previous) != Lower(target) &&
-      !DeleteFileW(previous.c_str())) {
+      !SafeDeleteFile(previous)) {
     MoveFileExW(previous.c_str(), nullptr, MOVEFILE_DELAY_UNTIL_REBOOT);
   }
   *installed_path = target;
@@ -824,7 +975,7 @@ void RemoveApoIfUnused() {
   if (classes) RegDeleteTreeW(classes.get(), clsid.c_str());
 
   const std::wstring dll = InstalledDllPath();
-  if (!dll.empty() && !DeleteFileW(dll.c_str())) {
+  if (!dll.empty() && !SafeDeleteFile(dll)) {
     MoveFileExW(dll.c_str(), nullptr, MOVEFILE_DELAY_UNTIL_REBOOT);
   }
   RegDeleteTreeW(HKEY_LOCAL_MACHINE, kLumaRoot);
@@ -837,8 +988,7 @@ int Status() {
   const std::wstring dll = InstalledDllPath();
   const auto guids = InstalledEndpoints();
   const bool installed = !dll.empty() && !guids.empty();
-  const bool current =
-      installed && SameFileContents(SelfDirectory() + L"\\luma_apo.dll", dll);
+  const bool current = installed && MatchesEmbeddedDll(dll);
   std::wstring json = L"{\"installed\":";
   json += installed ? L"true" : L"false";
   json += L",\"current\":";
@@ -867,8 +1017,9 @@ int Check(const std::wstring& device_id) {
 int Install(const std::wstring& device_id) {
   std::wstring guid;
   if (!EndpointGuid(device_id, &guid)) return kUsage;
-  if (GetFileAttributesW((SelfDirectory() + L"\\luma_apo.dll").c_str()) ==
-      INVALID_FILE_ATTRIBUTES) {
+  const BYTE* embedded = nullptr;
+  DWORD embedded_size = 0;
+  if (!EmbeddedDllBytes(&embedded, &embedded_size)) {
     return kFilesMissing;
   }
   if (!KeyExists(kCaptureRoot + guid)) return kNoSuchDevice;
@@ -900,7 +1051,7 @@ int Install(const std::wstring& device_id) {
   bool working = false;
   for (const Slot& slot : kSlots) {
     if (!ok) break;
-    DeleteFileW(HeartbeatPath().c_str());
+    SafeDeleteFile(HeartbeatPath());
     ok = AttachToEndpoint(guid, device_id, slot);
     const bool started = audio.Start();
     if (ok && started && StillWorks(device_id, before)) {
@@ -967,9 +1118,6 @@ int Run(const std::vector<std::wstring>& args) {
   }
 
   if (!IsElevated()) return RelaunchElevated(args);
-  if (!EnablePrivilege(SE_BACKUP_NAME) || !EnablePrivilege(SE_RESTORE_NAME)) {
-    return kFailed;
-  }
   if (command == L"install") return Install(args[2]);
   if (command == L"uninstall") return Uninstall(&args[2]);
   return Uninstall(nullptr);
@@ -978,6 +1126,7 @@ int Run(const std::vector<std::wstring>& args) {
 }  // namespace
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
+  SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32);
   int argc = 0;
   LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
   if (argv == nullptr) return kUsage;

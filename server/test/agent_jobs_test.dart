@@ -58,6 +58,11 @@ void main() {
               'needsLogin': false,
               'defaultModel': 'opencode/big-pickle',
               'models': ['opencode/big-pickle', 'opencode/x-free', 'bad id!'],
+              'modelNames': {
+                'opencode/x-free': ' X 1214 Free ',
+                'opencode/gone': 'Not listed',
+                'opencode/big-pickle': 7,
+              },
               'modelsUpdatedAtMs': 1700000000000,
             },
             {'id': 'kimi', 'name': 'Kimi CLI', 'installed': true},
@@ -79,6 +84,11 @@ void main() {
       expect(status.harness('opencode')!.models,
           ['opencode/big-pickle', 'opencode/x-free']);
       expect(status.harness('opencode')!.modelsUpdatedAtMs, 1700000000000);
+      expect(status.harness('opencode')!.modelNames,
+          {'opencode/x-free': 'X 1214 Free'});
+      expect(
+          AgentHarness.parse(status.harness('opencode')!.toJson())!.modelNames,
+          {'opencode/x-free': 'X 1214 Free'});
       expect(
           AgentHarness.parse(status.harness('opencode')!.toJson())!
               .modelsUpdatedAtMs,
@@ -214,7 +224,71 @@ void main() {
           throwsArgumentError);
       expect(() => folder.submit(id: 'abc123def', model: 'sh', prompt: 'p'),
           throwsArgumentError);
+      expect(
+          () => folder.submit(
+              id: 'abc123def', model: 'opencode', prompt: 'p', mode: 'shell'),
+          throwsArgumentError);
+      expect(
+          () => folder.submit(
+              id: 'abc123def', model: 'opencode', prompt: 'p', mode: 'repair'),
+          throwsArgumentError);
       expect(() => folder.result('../../etc/passwd'), throwsArgumentError);
+    });
+
+    test('submits repair jobs with html and mode repair', () async {
+      await folder.submit(
+          id: 'rep12345',
+          model: 'opencode:opencode/big-pickle',
+          prompt: 'Fix render error',
+          mode: 'repair',
+          html: '<html><body>broken</body></html>');
+      final job = jsonDecode(
+          await File('${dir.path}/rep12345.job.json').readAsString()) as Map;
+      expect(job['mode'], 'repair');
+      expect(job['html'], '<html><body>broken</body></html>');
+    });
+
+    test('bridges tool-mode requests and replies and cleans them up', () async {
+      await folder.submit(
+          id: 'tool1234',
+          model: 'opencode:opencode/big-pickle',
+          prompt: 'Longitude brief',
+          mode: 'tools');
+      final job = jsonDecode(
+          await File('${dir.path}/tool1234.job.json').readAsString()) as Map;
+      expect(job['mode'], 'tools');
+
+      await File('${dir.path}/tool1234.treq.2.json').writeAsString(jsonEncode({
+        'seq': 2,
+        'type': 'tool',
+        'name': 'read_source',
+        'argsRaw': '{"name":"company"}',
+      }));
+      await File('${dir.path}/tool1234.treq.1.json').writeAsString(jsonEncode({
+        'seq': 1,
+        'type': 'tool',
+        'name': 'list_sources',
+        'argsRaw': '{}',
+      }));
+
+      final pending = await folder.pendingToolCalls('tool1234');
+      expect(pending.map((c) => c.seq).toList(), [1, 2]);
+      expect(pending.first.body['name'], 'list_sources');
+
+      await folder.replyToolCall('tool1234', 1, {
+        'ok': true,
+        'answer': '- company',
+        'finished': false,
+      });
+      expect(File('${dir.path}/tool1234.treq.1.json').existsSync(), isFalse);
+      final reply = jsonDecode(
+          await File('${dir.path}/tool1234.tres.1.json').readAsString()) as Map;
+      expect(reply['ok'], isTrue);
+      expect(reply['answer'], '- company');
+
+      await folder.clear('tool1234');
+      expect(File('${dir.path}/tool1234.treq.2.json').existsSync(), isFalse);
+      expect(File('${dir.path}/tool1234.tres.1.json').existsSync(), isFalse);
     });
 
     test('an unknown state reads as a failure', () {

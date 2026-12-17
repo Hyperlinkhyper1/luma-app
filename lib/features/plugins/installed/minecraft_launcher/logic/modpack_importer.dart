@@ -23,6 +23,30 @@ class ModpackImportException implements Exception {
 class ModpackImporter {
   const ModpackImporter._();
 
+  /// Modrinth's `.mrpack` specification restricts remote file downloads to a
+  /// small set of trusted HTTPS hosts (plus GitHub's asset redirect hosts).
+  static const allowedDownloadHosts = <String>{
+    'cdn.modrinth.com',
+    'github.com',
+    'raw.githubusercontent.com',
+    'objects.githubusercontent.com',
+    'release-assets.githubusercontent.com',
+    'gitlab.com',
+  };
+
+  static const _maxArchiveEntries = 10000;
+  static const _maxUnpackedBytes = 1024 * 1024 * 1024;
+  static final _sha1Hex = RegExp(r'^[0-9a-fA-F]{40}$');
+  static final _sha512Hex = RegExp(r'^[0-9a-fA-F]{128}$');
+
+  static bool isAllowedDownloadUrl(String rawUrl) {
+    final uri = Uri.tryParse(rawUrl.trim());
+    return uri != null &&
+        uri.scheme == 'https' &&
+        uri.userInfo.isEmpty &&
+        allowedDownloadHosts.contains(uri.host.toLowerCase());
+  }
+
   static Future<String> importMrpack({
     required MinecraftLauncherRepository repository,
     required File mrpackFile,
@@ -30,8 +54,11 @@ class ModpackImporter {
   }) async {
     onStatus?.call(currentL.mcModpackReading, null);
     final archive = ZipDecoder().decodeBytes(await mrpackFile.readAsBytes());
+    if (archive.files.length > _maxArchiveEntries) {
+      throw ModpackImportException(currentL.mcModpackNotValid);
+    }
     final indexEntry = archive.files.where((f) => f.name == 'modrinth.index.json').firstOrNull;
-    if (indexEntry == null) {
+    if (indexEntry == null || !indexEntry.isFile || indexEntry.isSymbolicLink) {
       throw ModpackImportException(currentL.mcModpackNotValid);
     }
     final index = jsonDecode(utf8.decode(indexEntry.content as List<int>)) as Map<String, dynamic>;
@@ -80,15 +107,32 @@ class ModpackImporter {
       final downloads = (map['downloads'] as List).cast<String>();
       if (downloads.isEmpty) continue;
       final destPath = safeJoin(instanceDir.path, relPath);
-      if (destPath == null) continue; // refuse to write outside the instance folder
-      final sha1 = (map['hashes'] as Map<String, dynamic>?)?['sha1'] as String?;
+      if (destPath == null) continue;
+      final allowedUrl = downloads.where(isAllowedDownloadUrl).firstOrNull;
+      if (allowedUrl == null) {
+        throw ModpackImportException(currentL.mcModpackNotValid);
+      }
+      final hashes = map['hashes'] as Map<String, dynamic>?;
+      final rawSha1 = hashes?['sha1'] as String?;
+      final rawSha512 = hashes?['sha512'] as String?;
+      final sha1 = rawSha1 != null && _sha1Hex.hasMatch(rawSha1.trim())
+          ? rawSha1.trim().toLowerCase()
+          : null;
+      final sha512 = rawSha512 != null && _sha512Hex.hasMatch(rawSha512.trim())
+          ? rawSha512.trim().toLowerCase()
+          : null;
+      if (sha1 == null && sha512 == null) {
+        throw ModpackImportException(currentL.mcModpackNotValid);
+      }
       final size = (map['fileSize'] as num?)?.toInt();
       downloadItems.add(DownloadItem(
-        url: downloads.first,
+        url: allowedUrl,
         destPath: destPath,
         sha1: sha1,
+        sha512: sha512,
         size: size,
         label: relPath.split('/').last,
+        allowedHosts: allowedDownloadHosts,
       ));
       toRecord.add((relPath, sha1));
     }
@@ -106,8 +150,9 @@ class ModpackImporter {
 
     onStatus?.call(currentL.mcModpackExtractingOverrides, null);
     const overridePrefixes = ['overrides/', 'client-overrides/'];
+    var totalUnpacked = 0;
     for (final entry in archive.files) {
-      if (!entry.isFile) continue;
+      if (!entry.isFile || entry.isSymbolicLink) continue;
       String? relative;
       for (final prefix in overridePrefixes) {
         if (entry.name.startsWith(prefix)) {
@@ -117,10 +162,18 @@ class ModpackImporter {
       }
       if (relative == null || relative.isEmpty) continue;
       final resolved = safeJoin(instanceDir.path, relative);
-      if (resolved == null) continue; // refuse to write outside the instance folder
+      if (resolved == null) continue;
+      if (entry.size > _maxUnpackedBytes) {
+        throw ModpackImportException(currentL.mcModpackNotValid);
+      }
+      final content = entry.content as List<int>;
+      totalUnpacked += content.length;
+      if (totalUnpacked > _maxUnpackedBytes) {
+        throw ModpackImportException(currentL.mcModpackNotValid);
+      }
       final outFile = File(resolved);
       await outFile.parent.create(recursive: true);
-      await outFile.writeAsBytes(entry.content as List<int>);
+      await outFile.writeAsBytes(content);
     }
 
     onStatus?.call(currentL.mcModpackRecording, null);

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
@@ -46,10 +47,22 @@ class _WikiPageState extends State<WikiPage> {
     unawaited(_start());
   }
 
+  static WikiSite? _cachedSite;
+
+  static WikiSite _decodeSite(Uint8List bytes) => WikiSite.fromZipBytes(bytes);
+
   Future<void> _start() async {
     try {
-      final data = await rootBundle.load(WikiSite.assetPath);
-      final site = WikiSite.fromZipBytes(data.buffer.asUint8List());
+      final site =
+          _cachedSite ??
+          await () async {
+            final data = await rootBundle.load(WikiSite.assetPath);
+            final decoded = await compute(
+              _decodeSite,
+              data.buffer.asUint8List(),
+            );
+            return _cachedSite = decoded;
+          }();
       final server = await WikiSiteServer.start(site);
       if (!mounted) {
         unawaited(server.close());

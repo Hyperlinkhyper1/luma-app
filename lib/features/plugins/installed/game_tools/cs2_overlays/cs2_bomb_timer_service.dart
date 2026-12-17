@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -176,12 +177,27 @@ class Cs2GsiListener {
     server.listen(_handle, onError: (_) {});
   }
 
+  static const int maxBodyBytes = 256 * 1024;
+
   Future<void> _handle(HttpRequest request) async {
     try {
       if (request.method == 'POST') {
-        final body = await utf8
-            .decodeStream(request)
-            .timeout(const Duration(seconds: 5));
+        if (request.contentLength > maxBodyBytes) {
+          request.response.statusCode = HttpStatus.requestEntityTooLarge;
+          await request.response.close();
+          return;
+        }
+        final builder = BytesBuilder(copy: false);
+        await for (final chunk
+            in request.timeout(const Duration(seconds: 5))) {
+          builder.add(chunk);
+          if (builder.length > maxBodyBytes) {
+            request.response.statusCode = HttpStatus.requestEntityTooLarge;
+            await request.response.close();
+            return;
+          }
+        }
+        final body = utf8.decode(builder.takeBytes());
         final decoded = jsonDecode(body);
         if (decoded is Map<String, dynamic>) handle(decoded);
       }

@@ -27,6 +27,21 @@ extension BenchmarkVotesApi on Api {
     return _voteBoard(kind!, user);
   }
 
+  /// Every test's arena board in a single round-trip, so the app's Tests tab
+  /// and Rankings screen don't open ~35 separate requests on load.
+  Future<Response> _benchmarkVotesAll(Request request, StoredUser user) async {
+    final boards = <String, Map<String, Object>>{};
+    for (final kind in AiBenchmarkStore.kinds) {
+      boards[kind] = benchmarkVotes.board(
+        kind,
+        user.id,
+        hidden: benchmarkReports.hiddenIn(kind),
+        reported: benchmarkReports.reportedBy(user.id, kind),
+      );
+    }
+    return jsonResponse(200, {'boards': boards});
+  }
+
   Future<Response> _benchmarkVoteCast(Request request, StoredUser user) async {
     final (kind, refused) = _voteKind(request);
     if (refused != null) return refused;
@@ -164,7 +179,8 @@ extension BenchmarkVotesApi on Api {
   Future<Response> _adminBenchmarkReportDecide(Request request) async {
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await Api._readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     final id = form['id']?.trim() ?? '';
     final decision = switch (form['decision']) {
@@ -218,7 +234,8 @@ extension BenchmarkVotesApi on Api {
   Future<Response> _adminBenchmarkUnhide(Request request) async {
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await Api._readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     final kind = form['kind'] ?? '';
     final contestant = form['contestant'] ?? '';

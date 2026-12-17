@@ -31,7 +31,7 @@ RUN dart pub get --offline && dart build cli --target bin/luma_server.dart -o /t
 # was only more to work with for whoever got code execution in here.
 FROM debian:bookworm-slim
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates \
+    && apt-get install -y --no-install-recommends ca-certificates webp \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /data
 

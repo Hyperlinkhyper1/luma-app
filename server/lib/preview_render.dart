@@ -785,6 +785,7 @@ class PreviewRenderService {
                 return;
               }
               await temporary.rename(target.path);
+              AiBenchmarkStore.notifyPreviewChanged();
               item
                 ..state = 'ok'
                 ..progress = 1;
@@ -996,6 +997,7 @@ class PreviewRenderService {
           ?..state = 'rendering'
           ..startedAtMs = now;
       } else if (ok != null) {
+        AiBenchmarkStore.notifyPreviewChanged();
         _item(ok.group(1)!)
           ?..state = 'ok'
           ..progress = 1

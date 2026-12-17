@@ -405,6 +405,10 @@ class SyncService extends ChangeNotifier {
     try {
       final normalizedEmail = email.trim().toLowerCase();
       final params = await api.authParams(normalizedEmail);
+      SyncCrypto.validateServerKdfParams(
+        kdfSalt: params.kdfSalt,
+        iterations: params.kdfIterations,
+      );
       final keys = await SyncCrypto.deriveKeys(
         password: password,
         kdfSalt: params.kdfSalt,
@@ -580,6 +584,17 @@ class SyncService extends ChangeNotifier {
     final api = SyncApi(serverUrl);
     try {
       final started = await api.oauthStart(providerId);
+      final authUri = Uri.tryParse(started.authUrl);
+      if (authUri == null ||
+          authUri.scheme != 'https' ||
+          authUri.host.isEmpty ||
+          authUri.userInfo.isNotEmpty) {
+        throw SyncApiException(
+          0,
+          'bad_oauth_url',
+          'Server returned an invalid OAuth authorization URL.',
+        );
+      }
       return OAuthSignInHandle._(
         api: api,
         providerId: providerId,
@@ -654,6 +669,10 @@ class SyncService extends ChangeNotifier {
         (reuseLocalSalt ? s.kdfSalt! : SyncCrypto.randomBytes(16));
     final iterations =
         identity.kdfIterations ?? SyncCrypto.defaultKdfIterations;
+    SyncCrypto.validateServerKdfParams(
+      kdfSalt: kdfSalt,
+      iterations: iterations,
+    );
 
     final keys = await SyncCrypto.deriveKeys(
       password: passphrase,
@@ -1213,6 +1232,11 @@ class SyncService extends ChangeNotifier {
     }
   }
 
+  static String _collectionContext(String collection) =>
+      'collection:$collection';
+  static String _objectContext(String collection) => 'object:$collection';
+  static String _jsonObjectContext(String collection) => 'json:$collection';
+
   /// Re-encrypts every snapshot the server holds from [oldKey] to [newKey],
   /// so devices that derive the new key from the new password can read them.
   /// Returns whether any snapshot could not be re-sealed.
@@ -1228,8 +1252,36 @@ class SyncService extends ChangeNotifier {
       try {
         final blob = await api.getBlob(meta.name);
         if (blob == null) continue;
-        final clear = await SyncCrypto.openBytes(blob.bytes, oldKey);
-        final sealed = await SyncCrypto.sealBytes(clear, newKey);
+        String? matchedContext;
+        Uint8List? clear;
+        if (SyncCrypto.isV3Envelope(blob.bytes)) {
+          for (final ctx in [
+            _collectionContext(meta.name),
+            _objectContext(meta.name),
+            _jsonObjectContext(meta.name),
+          ]) {
+            try {
+              clear = await SyncCrypto.openBytes(
+                blob.bytes,
+                oldKey,
+                context: ctx,
+                allowLegacyV2: false,
+              );
+              matchedContext = ctx;
+              break;
+            } on SyncCryptoException {
+              continue;
+            }
+          }
+          if (clear == null) throw SyncCryptoException('Unreadable v3 blob.');
+        } else {
+          clear = await SyncCrypto.openBytes(blob.bytes, oldKey);
+        }
+        final sealed = await SyncCrypto.sealBytes(
+          clear,
+          newKey,
+          context: matchedContext,
+        );
         final newVersion = await api.putBlob(
           meta.name,
           sealed,
@@ -1522,7 +1574,11 @@ class SyncService extends ChangeNotifier {
     if (api == null || s == null || !s.serverReady) {
       throw StateError(currentL.syncServiceApprovedAccountRequired);
     }
-    final sealed = await SyncCrypto.sealBytes(bytes, s.encryptionKey!);
+    final sealed = await SyncCrypto.sealBytes(
+      bytes,
+      s.encryptionKey!,
+      context: _objectContext(collection),
+    );
     return api.putBlob(
       collection,
       sealed,
@@ -1539,7 +1595,13 @@ class SyncService extends ChangeNotifier {
     }
     final blob = await api.getBlob(collection);
     if (blob == null) return null;
-    return _withRecoveryKeys((key) => SyncCrypto.openBytes(blob.bytes, key));
+    return _withRecoveryKeys(
+      (key) => SyncCrypto.openBytes(
+        blob.bytes,
+        key,
+        context: _objectContext(collection),
+      ),
+    );
   }
 
   /// Fetches and decrypts a JSON object with its current version, or null.
@@ -1553,7 +1615,11 @@ class SyncService extends ChangeNotifier {
     final blob = await api.getBlob(collection);
     if (blob == null) return null;
     final data = await _withRecoveryKeys(
-      (key) => SyncCrypto.openPayload(blob.bytes, key),
+      (key) => SyncCrypto.openPayload(
+        blob.bytes,
+        key,
+        context: _jsonObjectContext(collection),
+      ),
     );
     return (data: data, version: blob.version);
   }
@@ -1568,7 +1634,11 @@ class SyncService extends ChangeNotifier {
     if (api == null || s == null || !s.serverReady) {
       throw StateError(currentL.syncServiceApprovedAccountRequired);
     }
-    final sealed = await SyncCrypto.sealPayload(payload, s.encryptionKey!);
+    final sealed = await SyncCrypto.sealPayload(
+      payload,
+      s.encryptionKey!,
+      context: _jsonObjectContext(collection),
+    );
     return api.putBlob(
       collection,
       sealed,
@@ -1749,6 +1819,15 @@ class SyncService extends ChangeNotifier {
     final encoded = jsonEncode(exported);
     final hash = sha256.convert(utf8.encode(encoded)).toString();
 
+    if (meta != null &&
+        st.lastSyncedVersion != null &&
+        meta.version < st.lastSyncedVersion!) {
+      throw SyncCryptoException(
+        'Server returned an older snapshot version for ${collection.id} '
+        '(${meta.version} < ${st.lastSyncedVersion}).',
+      );
+    }
+
     if (collection.mergeOnImport && meta != null) {
       if (st.lastSyncedVersion == meta.version && st.lastSyncedHash == hash) {
         return;
@@ -1819,10 +1898,15 @@ class SyncService extends ChangeNotifier {
     final payload = {
       'v': 1,
       'collection': collection.id,
+      'expectedVersion': baseVersion + 1,
       'savedAtMs': (st.localChangedAt ?? DateTime.now()).millisecondsSinceEpoch,
       'data': exported,
     };
-    final sealed = await SyncCrypto.sealPayload(payload, s.encryptionKey!);
+    final sealed = await SyncCrypto.sealPayload(
+      payload,
+      s.encryptionKey!,
+      context: _collectionContext(collection.id),
+    );
     try {
       final version = await _api!.putBlob(
         collection.id,
@@ -1888,14 +1972,32 @@ class SyncService extends ChangeNotifier {
     final s = _state!;
     final st = s.collection(collection.id);
 
+    if (st.lastSyncedVersion != null && blob.version < st.lastSyncedVersion!) {
+      throw SyncCryptoException(
+        'Server returned an older snapshot version for ${collection.id} '
+        '(${blob.version} < ${st.lastSyncedVersion}).',
+      );
+    }
+
     final payload = await _withRecoveryKeys(
-      (key) => SyncCrypto.openPayload(blob.bytes, key),
+      (key) => SyncCrypto.openPayload(
+        blob.bytes,
+        key,
+        context: _collectionContext(collection.id),
+      ),
     );
     if (payload is! Map<String, dynamic> ||
         payload['collection'] != collection.id) {
       // Binding the collection name inside the ciphertext prevents a
       // (compromised) server from swapping snapshots between collections.
       throw SyncCryptoException(currentL.syncSnapshotCollectionMismatch);
+    }
+    final expectedVersion = payload['expectedVersion'];
+    if (expectedVersion is int && blob.version < expectedVersion) {
+      throw SyncCryptoException(
+        'Server returned an older snapshot version for ${collection.id} '
+        '(${blob.version} < $expectedVersion).',
+      );
     }
 
     _importing = true;
@@ -1987,7 +2089,11 @@ class SyncService extends ChangeNotifier {
       'savedAtMs': savedAt.millisecondsSinceEpoch,
       'data': exported,
     };
-    final sealed = await SyncCrypto.sealPayload(payload, s.encryptionKey!);
+    final sealed = await SyncCrypto.sealPayload(
+      payload,
+      s.encryptionKey!,
+      context: _collectionContext(collectionId),
+    );
     return (sealed: sealed, savedAtMs: savedAt.millisecondsSinceEpoch);
   }
 
@@ -2032,7 +2138,11 @@ class SyncService extends ChangeNotifier {
   ) async {
     final s = _state!;
     final payload = await _withRecoveryKeys(
-      (key) => SyncCrypto.openPayload(sealed, key),
+      (key) => SyncCrypto.openPayload(
+        sealed,
+        key,
+        context: _collectionContext(collection.id),
+      ),
     );
     if (payload is! Map<String, dynamic> ||
         payload['collection'] != collection.id) {

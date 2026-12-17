@@ -439,9 +439,13 @@ class _PdfWebViewerState extends State<_PdfWebViewer> {
                 ),
                 initialSettings: InAppWebViewSettings(
                   transparentBackground: true,
+                  javaScriptEnabled: false,
                   allowFileAccess: true,
-                  allowFileAccessFromFileURLs: true,
-                  allowUniversalAccessFromFileURLs: true,
+                  allowContentAccess: false,
+                  allowFileAccessFromFileURLs: false,
+                  allowUniversalAccessFromFileURLs: false,
+                  supportMultipleWindows: false,
+                  allowingReadAccessTo: WebUri(Uri.file(widget.path).toString()),
                 ),
                 onWebViewCreated: (controller) => _controller = controller,
                 onLoadStop: (controller, url) {

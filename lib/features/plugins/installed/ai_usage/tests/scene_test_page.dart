@@ -353,134 +353,163 @@ class _SceneTestPageState extends State<SceneTestPage> {
             ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              t.aiTestBenchmarkModel,
-              style: TextStyle(
-                color: luma.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              _test.blurb,
-              style: TextStyle(color: luma.textSecondary, fontSize: 13),
-            ),
-            const SizedBox(height: 20),
-            if (_test.scaleDownKind != null) ...[
-              LumaSegmentedTabs(
-                tabs: [t.aiTestToolsOwn, t.aiTestToolsScaleDown],
-                selectedIndex: _withScaleDown ? 1 : 0,
-                onSelect: (i) => setState(() => _withScaleDown = i == 1),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                _withScaleDown
-                    ? t.aiTestToolsScaleDownHint
-                    : t.aiTestToolsOwnHint,
-                style: TextStyle(color: luma.textMuted, fontSize: 12.5),
-              ),
-              const SizedBox(height: 16),
-            ],
-            ModelSearchField(
-              controller: _searchController,
-              onChanged: (v) => setState(() => _query = v),
-            ),
-            const SizedBox(height: 20),
-            if (_test.scored && !repo.loading && filtered.isNotEmpty) ...[
-              BenchmarkScoreChart(
-                entries: filtered,
-                onPick: (b) => setState(() => _selectedId = b.id),
-              ),
-              const SizedBox(height: 20),
-            ],
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 16,
-              runSpacing: 8,
-              children: [
-                Text(
-                  t.aiTestSelectModel,
-                  style: TextStyle(
-                    color: luma.textPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+      body: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    t.aiTestBenchmarkModel,
+                    style: TextStyle(
+                      color: luma.textPrimary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                LumaSegmentedTabs(
-                  tabs: [t.aiTestViewList, t.aiTestViewBanners],
-                  selectedIndex: _bannerView ? 1 : 0,
-                  onSelect: (i) {
-                    final banners = i == 1;
-                    setState(() => _bannerView = banners);
-                    TestViewPrefs.saveBannerView(_test.kind, banners);
-                  },
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  Text(
+                    _test.blurb,
+                    style: TextStyle(color: luma.textSecondary, fontSize: 13),
+                  ),
+                  const SizedBox(height: 20),
+                  if (_test.scaleDownKind != null) ...[
+                    LumaSegmentedTabs(
+                      tabs: [t.aiTestToolsOwn, t.aiTestToolsScaleDown],
+                      selectedIndex: _withScaleDown ? 1 : 0,
+                      onSelect: (i) => setState(() => _withScaleDown = i == 1),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      _withScaleDown
+                          ? t.aiTestToolsScaleDownHint
+                          : t.aiTestToolsOwnHint,
+                      style: TextStyle(color: luma.textMuted, fontSize: 12.5),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  ModelSearchField(
+                    controller: _searchController,
+                    onChanged: (v) => setState(() => _query = v),
+                  ),
+                  const SizedBox(height: 20),
+                  if (_test.scored && !repo.loading && filtered.isNotEmpty) ...[
+                    BenchmarkScoreChart(
+                      entries: filtered,
+                      onPick: (b) => setState(() => _selectedId = b.id),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 16,
+                    runSpacing: 8,
+                    children: [
+                      Text(
+                        t.aiTestSelectModel,
+                        style: TextStyle(
+                          color: luma.textPrimary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      LumaSegmentedTabs(
+                        tabs: [t.aiTestViewList, t.aiTestViewBanners],
+                        selectedIndex: _bannerView ? 1 : 0,
+                        onSelect: (i) {
+                          final banners = i == 1;
+                          setState(() => _bannerView = banners);
+                          TestViewPrefs.saveBannerView(_test.kind, banners);
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
-            if (repo.loading)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(32),
+          ),
+          if (repo.loading)
+            const SliverPadding(
+              padding: EdgeInsets.all(32),
+              sliver: SliverToBoxAdapter(
+                child: Center(
                   child: SizedBox(
                     width: 22,
                     height: 22,
                     child: CircularProgressIndicator(strokeWidth: 2.4),
                   ),
                 ),
-              )
-            else if (filtered.isEmpty && _query.trim().isNotEmpty)
-              LumaEmptyState(
-                icon: Icons.search_off_rounded,
-                title: t.aiTestNoMatch(_query.trim()),
-                subtitle: t.aiTestTrySearchShorter,
-              )
-            else if (filtered.isEmpty)
-              LumaEmptyState(
-                icon: _test.icon,
-                title: t.statsNoEntriesYet,
-                subtitle: repo.canRefresh
-                    ? (_test.scored
-                          ? t.aiTestNoResultsYet
-                          : t.aiTestNoScenesYet)
-                    : t.aiTestScenesDownloadNoAccount,
-                action: LumaGhostButton(
-                  label: repo.refreshing
-                      ? t.accountOverviewRefreshing
-                      : t.commonRefresh,
-                  icon: Icons.refresh_rounded,
-                  onTap: repo.refreshing || !repo.canRefresh
-                      ? null
-                      : () => repo.refreshFromServer(force: true),
+              ),
+            )
+          else if (filtered.isEmpty && _query.trim().isNotEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              sliver: SliverToBoxAdapter(
+                child: LumaEmptyState(
+                  icon: Icons.search_off_rounded,
+                  title: t.aiTestNoMatch(_query.trim()),
+                  subtitle: t.aiTestTrySearchShorter,
                 ),
-              )
-            else if (_bannerView)
-              ModelBannerGrid(
+              ),
+            )
+          else if (filtered.isEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              sliver: SliverToBoxAdapter(
+                child: LumaEmptyState(
+                  icon: _test.icon,
+                  title: t.statsNoEntriesYet,
+                  subtitle: repo.canRefresh
+                      ? (_test.scored
+                            ? t.aiTestNoResultsYet
+                            : t.aiTestNoScenesYet)
+                      : t.aiTestScenesDownloadNoAccount,
+                  action: LumaGhostButton(
+                    label: repo.refreshing
+                        ? t.accountOverviewRefreshing
+                        : t.commonRefresh,
+                    icon: Icons.refresh_rounded,
+                    onTap: repo.refreshing || !repo.canRefresh
+                        ? null
+                        : () => repo.refreshFromServer(force: true),
+                  ),
+                ),
+              ),
+            )
+          else if (_bannerView)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              sliver: SliverModelBannerGrid(
                 models: filtered,
                 fallbackIcon: _test.icon,
                 onPick: (b) => setState(() => _selectedId = b.id),
-              )
-            else
-              for (final entry in filtered) ...[
-                ModelButton(
-                  model: entry.model,
-                  vendor: entry.vendor,
-                  scaleDown: entry.usesScaleDown,
-                  description: entry.description,
-                  onTap: () => setState(() => _selectedId = entry.id),
-                  isSelected: false,
-                ),
-                const SizedBox(height: 12),
-              ],
-          ],
-        ),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              sliver: SliverList.builder(
+                itemCount: filtered.length,
+                itemBuilder: (context, index) {
+                  final entry = filtered[index];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: ModelButton(
+                      model: entry.model,
+                      vendor: entry.vendor,
+                      scaleDown: entry.usesScaleDown,
+                      description: entry.description,
+                      onTap: () => setState(() => _selectedId = entry.id),
+                      isSelected: false,
+                    ),
+                  );
+                },
+              ),
+            ),
+        ],
       ),
     );
   }

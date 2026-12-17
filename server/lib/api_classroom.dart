@@ -271,7 +271,8 @@ extension ClassroomApi on Api {
   Future<Response> _adminAiClassroomSave(Request request) async {
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await Api._readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     AiModeRoute? route;
     final model = (form['classroom.model'] ?? '').trim();
@@ -328,7 +329,8 @@ extension ClassroomApi on Api {
   Future<Response> _adminClassroomCountryReset(Request request) async {
     Map<String, String> form = const {};
     try {
-      form = Uri.splitQueryString(await request.readAsString());
+      form = Uri.splitQueryString(
+          await Api._readCappedString(request, 64 * 1024) ?? '');
     } catch (_) {}
     final email = form['email']?.trim().toLowerCase();
     final userId = email == null ? null : store.userIdByEmail[email];

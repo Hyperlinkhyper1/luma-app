@@ -224,15 +224,31 @@ class ChatRepository extends ChangeNotifier {
   /// Opens [blob] as a message from [senderUserId] in [conv]: the peer's
   /// messages must come from their pinned key, ours from our own.
   Future<OpenedMessage> _open(
-      String blob, String senderUserId, RemoteConversation conv) async {
+      String blob, String senderUserId, RemoteConversation conv,
+      {bool allowLegacyV1 = true}) async {
     final sender = senderUserId == conv.peerUserId
         ? (_cache!.pinnedKeys[conv.peerUserId] ?? conv.peerPublicKey)
         : _ownPublicKey;
     if (sender == null) {
       throw ChatCryptoException(currentL.secureChatCouldNotDecrypt);
     }
-    return ChatCrypto.open(blob, _identity!,
-        expectedSender: ChatCrypto.decodePublicKey(sender));
+    return ChatCrypto.open(
+      blob,
+      _identity!,
+      expectedSender: ChatCrypto.decodePublicKey(sender),
+      allowLegacyV1: allowLegacyV1,
+    );
+  }
+
+  static bool _hasVerifiedSender(List<dynamic> messages, String senderUserId) {
+    for (final raw in messages) {
+      if (raw is Map<String, dynamic> &&
+          raw['senderUserId'] == senderUserId &&
+          raw['verified'] == true) {
+        return true;
+      }
+    }
+    return false;
   }
 
   Map<String, dynamic> _messageJson(
@@ -277,7 +293,13 @@ class ChatRepository extends ChangeNotifier {
       if (m['failed'] != true || blob is! String) continue;
       OpenedMessage? opened;
       try {
-        opened = await _open(blob, m['senderUserId'] as String, remote);
+        final senderId = m['senderUserId'] as String;
+        opened = await _open(
+          blob,
+          senderId,
+          remote,
+          allowLegacyV1: !_hasVerifiedSender(messages, senderId),
+        );
       } on ChatCryptoException {
         opened = null;
       }
@@ -337,7 +359,12 @@ class ChatRepository extends ChangeNotifier {
           if (existingIds.contains(m.id)) continue;
           OpenedMessage? opened;
           try {
-            opened = await _open(m.blob, m.senderUserId, conv);
+            opened = await _open(
+              m.blob,
+              m.senderUserId,
+              conv,
+              allowLegacyV1: !_hasVerifiedSender(existing, m.senderUserId),
+            );
           } on ChatCryptoException {
             opened = null;
           }

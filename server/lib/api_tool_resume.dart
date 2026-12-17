@@ -111,14 +111,15 @@ extension ToolResumeApi on Api {
       final id = e.value.toRadixString(36);
       final result = File('$_genOutputDir/$id.json');
       if (!await File('$_genOutputDir/$id.txt').exists() || !await result.exists()) continue;
-      if (!await _endedEarly(e.key, e.value)) continue;
+      final why = await _endedEarly(e.key, e.value);
+      if (why == null) continue;
       try {
         final j = jsonDecode(await result.readAsString()) as Map<String, dynamic>;
         if (j['sceneId'] != e.key) continue;
         out.add({
           ...j,
           'id': id,
-          'why': 'Ended before everything was finished',
+          'why': why,
           'savedAtMs': j['finishedAtMs'],
         });
       } on FormatException {
@@ -128,15 +129,28 @@ extension ToolResumeApi on Api {
     return out;
   }
 
-  /// Whether the saved replay of [sceneId] shows an unfinished run. Reading
-  /// one takes a while, so each generation is only looked at once.
-  Future<bool> _endedEarly(String sceneId, int generation) async {
+  /// Why the saved replay of [sceneId] is unfinished or didn't pass every
+  /// check, or null when every check passed. Reading a replay takes a while,
+  /// so each generation is only looked at once.
+  Future<String?> _endedEarly(String sceneId, int generation) async {
     final known = _endedEarlyCache[sceneId];
     if (known != null && known.$1 == generation) return known.$2;
     final page = await aiBenchmarks.storedScene(sceneId);
-    final early = page != null && toolReplayUnfinished(page.bytes);
-    _endedEarlyCache[sceneId] = (generation, early);
-    return early;
+    String? why;
+    if (page != null && toolReplayUnfinished(page.bytes)) {
+      final checks = toolReplayChecks(page.bytes);
+      if (checks != null) {
+        final failed = [for (final c in checks) if (c['pass'] != true) '${c['label']}'];
+        final passed = checks.length - failed.length;
+        final labels = failed.take(3).join(', ');
+        final more = failed.length > 3 ? ' (+${failed.length - 3} more)' : '';
+        why = '$passed of ${checks.length} checks passed · Failed: $labels$more';
+      } else {
+        why = 'Ended before everything was finished';
+      }
+    }
+    _endedEarlyCache[sceneId] = (generation, why);
+    return why;
   }
 
   /// Queues a run that goes on where `<id>` stopped.
@@ -213,4 +227,4 @@ extension ToolResumeApi on Api {
   }
 }
 
-final _endedEarlyCache = <String, (int, bool)>{};
+final _endedEarlyCache = <String, (int, String?)>{};

@@ -43709,6 +43709,9 @@ class LZh extends L {
   String get mcLauncherDiscover => '发现内容';
 
   @override
+  String get mcLauncherBrowseAll => '浏览全部';
+
+  @override
   String get mcLauncherDiscoverAnyInstance => '显示全部内容，安装时再选择实例。';
 
   @override
@@ -46424,6 +46427,141 @@ class LZh extends L {
 
   @override
   String get videoMakerOutroNote => '明年再见';
+
+  @override
+  String get videoMakerFieldAlbum => '专辑';
+
+  @override
+  String get videoMakerFieldShow => '播客';
+
+  @override
+  String get videoMakerFieldHost => '主播';
+
+  @override
+  String get videoMakerFieldRole => '身份';
+
+  @override
+  String get videoMakerFieldSeason => '季节';
+
+  @override
+  String get videoMakerFieldMood => '氛围';
+
+  @override
+  String get videoMakerFieldDate => '日期';
+
+  @override
+  String get videoMakerFieldCity => '城市';
+
+  @override
+  String get videoMakerModAlbum => '年度专辑';
+
+  @override
+  String get videoMakerModStreak => '连续收听';
+
+  @override
+  String get videoMakerModClub => '听歌俱乐部';
+
+  @override
+  String get videoMakerModEvolution => '音乐演变';
+
+  @override
+  String get videoMakerModAura => '声音光环';
+
+  @override
+  String get videoMakerModPeak => '峰值日';
+
+  @override
+  String get videoMakerModTown => '声音之城';
+
+  @override
+  String get videoMakerModPodcast => '年度播客';
+
+  @override
+  String get videoMakerAlbumKicker => '你的年度专辑';
+
+  @override
+  String get videoMakerAlbumUnit => '分钟播放';
+
+  @override
+  String get videoMakerStreakKicker => '最长连续收听';
+
+  @override
+  String get videoMakerStreakUnit => '天不间断';
+
+  @override
+  String get videoMakerStreakNote => '你一天也没有错过';
+
+  @override
+  String get videoMakerClubKicker => '你的听歌俱乐部';
+
+  @override
+  String get videoMakerClubTitle => '云端漫游社';
+
+  @override
+  String get videoMakerClubRole => '创始人 · 深夜梦想家';
+
+  @override
+  String get videoMakerClubNote => '你把每一个安静的夜晚都变成电影原声带。';
+
+  @override
+  String get videoMakerEvolutionTitle => '你的音乐演变';
+
+  @override
+  String get videoMakerEvolutionS1 => '春';
+
+  @override
+  String get videoMakerEvolutionM1 => '轻柔独立清晨';
+
+  @override
+  String get videoMakerEvolutionS2 => '夏';
+
+  @override
+  String get videoMakerEvolutionM2 => '电音天台派对';
+
+  @override
+  String get videoMakerEvolutionS3 => '秋';
+
+  @override
+  String get videoMakerEvolutionM3 => '丝绒深夜 R&B';
+
+  @override
+  String get videoMakerAuraKicker => '你的声音光环';
+
+  @override
+  String get videoMakerAuraMood1 => '炽热';
+
+  @override
+  String get videoMakerAuraMood2 => '微醺';
+
+  @override
+  String get videoMakerAuraNote => '明亮的合成器旋律与午夜心事';
+
+  @override
+  String get videoMakerPeakKicker => '你听得最多的一天';
+
+  @override
+  String get videoMakerPeakDate => '7月19日';
+
+  @override
+  String get videoMakerPeakUnit => '单日分钟数';
+
+  @override
+  String get videoMakerPeakNote => '你单曲循环了 Midnight Signal';
+
+  @override
+  String get videoMakerTownKicker => '你的声音之城';
+
+  @override
+  String get videoMakerTownCity => '阿姆斯特丹';
+
+  @override
+  String get videoMakerTownNote => '这里的听众与你的独立流行和电子品位完美契合';
+
+  @override
+  String get videoMakerPodcastKicker => '你的年度播客';
+
+  @override
+  String get videoMakerPodcastUnit => '分钟收听';
 
   @override
   String get converterHubVideoMakerTitle => '视频制作';
