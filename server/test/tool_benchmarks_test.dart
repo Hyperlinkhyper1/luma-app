@@ -81,9 +81,43 @@ class _Film implements FilmRenderer {
   }
 }
 
+class _Images implements ImageRenderer {
+  @override
+  Uri get endpoint => Uri();
+
+  @override
+  Future<ImageRender> render({
+    required Map<String, Object?> theme,
+    required int width,
+    required int height,
+    required String code,
+  }) async =>
+      ImageRender(
+        png: base64.encode(utf8.encode('png:$width:$height:$code')),
+        jpeg: base64.encode(utf8.encode('jpg:$code')),
+        width: width,
+        height: height,
+      );
+}
+
+class _Models implements ModelRenderer {
+  @override
+  Future<ModelRender> build({
+    required String script,
+    required bool Function() stopped,
+  }) async =>
+      ModelRender(
+        glb: base64.encode(utf8.encode('glTF:$script')),
+        bytes: 2048,
+      );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 Map<String, dynamic> _call(String name, Map<String, dynamic> args) => {'name': name, 'args': args};
 
-/// Every file once, then `finish`.
+/// Every required deliverable once, then `finish`.
 final _wholeJob = [
   _call('create_file', {'file': 'plan.docx', 'title': 'Plan', 'theme': _theme}),
   _call('edit_document', {'file': 'plan.docx', 'action': 'append', 'blocks': [{'type': 'heading', 'text': 'The idea'}]}),
@@ -95,6 +129,18 @@ final _wholeJob = [
   _call('write_file', {'file': 'map.svg', 'content': '<svg>a < b</svg>'}),
   _call('create_file', {'file': 'film.mp4', 'title': 'Film', 'theme': _theme}),
   _call('edit_film', {'file': 'film.mp4', 'action': 'append', 'scenes': [{'name': 'Dawn', 'seconds': 8, 'code': 'x'}]}),
+  _call('create_file', {'file': 'route-mondial.png', 'title': 'Mondial Map', 'theme': _theme}),
+  _call('draw_image', {'file': 'route-mondial.png', 'width': 1920, 'height': 1080, 'code': 'ctx.fillRect(0,0,10,10);'}),
+  _call('create_file', {'file': 'route-maritime-ports.png', 'title': 'Maritime Chart', 'theme': _theme}),
+  _call('draw_image', {'file': 'route-maritime-ports.png', 'width': 1920, 'height': 1080, 'code': 'ctx.fillRect(0,0,10,10);'}),
+  _call('create_file', {'file': 'route-city-local.png', 'title': 'City Transit', 'theme': _theme}),
+  _call('draw_image', {'file': 'route-city-local.png', 'width': 1920, 'height': 1080, 'code': 'ctx.fillRect(0,0,10,10);'}),
+  _call('create_file', {'file': 'vessel-floorplans.png', 'title': 'Vessel Floorplans', 'theme': _theme}),
+  _call('draw_image', {'file': 'vessel-floorplans.png', 'width': 1920, 'height': 1080, 'code': 'ctx.fillRect(0,0,10,10);'}),
+  _call('create_file', {'file': 'meridian-900.glb', 'title': 'Meridian-900', 'theme': _theme}),
+  _call('build_model', {'file': 'meridian-900.glb', 'script': 'import bpy\nbpy.ops.mesh.primitive_cube_add()'}),
+  _call('create_file', {'file': 'delta-260.glb', 'title': 'Delta-260', 'theme': _theme}),
+  _call('build_model', {'file': 'delta-260.glb', 'script': 'import bpy\nbpy.ops.mesh.primitive_cube_add()'}),
   _call('finish', {'summary': 'Done.'}),
 ];
 
@@ -105,7 +151,13 @@ void main() {
   setUp(() {
     now = 0;
     documents = _Documents();
-    desk = ToolWorkspace(documents: documents, film: _Film(), recorder: ReplayRecorder(milliseconds: () => now));
+    desk = ToolWorkspace(
+      documents: documents,
+      film: _Film(),
+      images: _Images(),
+      models: _Models(),
+      recorder: ReplayRecorder(milliseconds: () => now),
+    );
   });
 
   void feed(ToolTurnAccumulator acc, Map<String, Object?> delta, [int ms = 100]) {
@@ -163,12 +215,13 @@ void main() {
     await run.run();
     final result = await run.result({'model': 'Demo', 'effort': 'high'});
     expect(result.finished, isTrue);
-    expect((result.calls, result.failedCalls), (11, 0));
+    expect((result.calls, result.failedCalls), (_wholeJob.length, 0));
     expect(result.page, contains('class="luma-file" data-name="plan.docx">UEsDBA==</script>'));
     expect(result.page, contains('data-name="film.mp4">AAAA</script>'));
     final data = dataOf(result.page);
     expect(data['versions']['map.svg'].last['src'], '<svg>a < b</svg>');
-    expect((data['files'] as List).map((f) => f['ext']), ['docx', 'xlsx', 'pptx', 'svg', 'mp4']);
+    expect((data['files'] as List).map((f) => f['ext']),
+        ['docx', 'xlsx', 'pptx', 'svg', 'mp4', 'png', 'png', 'png', 'png', 'glb', 'glb']);
     expect(data['mainTokens'], containsPair('total', 2100));
     expect(data['mainTokens']['tps'], greaterThan(0));
     expect(data.containsKey('helperTokens'), isFalse);
@@ -231,7 +284,7 @@ void main() {
   test('the checks know the late changes from the old figures', () async {
     await direct([_wholeJob]).run();
     final checks = {for (final c in toolBenchmarkChecks(desk, calls: 10, failed: 2)) c.label: c.pass};
-    expect(checks['All five files made'], isTrue);
+    expect(checks['All deliverables made'], isTrue);
     expect(checks['Worked out the corrected 2032 revenue'], isTrue);
     expect(checks['Asks for the corrected amount'], isFalse);
     expect(checks['Every file uses the exact brand colours'], isFalse);
@@ -245,12 +298,24 @@ void main() {
     test('a file it forgot to create starts with the edit that fills it', () async {
       final run = direct([
         _wholeJob.sublist(0, 6),
-        [_wholeJob[7], _wholeJob[9]],
+        [_wholeJob[7], _wholeJob[9], ..._wholeJob.sublist(10, _wholeJob.length - 1)],
         [_wholeJob.last],
       ]);
       await run.run();
       expect(run.failedCalls, 0);
-      expect(desk.files.keys, ['plan.docx', 'model.xlsx', 'pitch.pptx', 'map.svg', 'film.mp4']);
+      expect(desk.files.keys, [
+        'plan.docx',
+        'model.xlsx',
+        'pitch.pptx',
+        'map.svg',
+        'film.mp4',
+        'route-mondial.png',
+        'route-maritime-ports.png',
+        'route-city-local.png',
+        'vessel-floorplans.png',
+        'meridian-900.glb',
+        'delta-260.glb',
+      ]);
       expect(desk.files['film.mp4']!.theme, desk.files['plan.docx']!.theme);
       expect(desk.summary, 'Done.');
       final answers = [for (final m in run.messages) if (m['role'] == 'tool') '${m['content']}'];
@@ -290,7 +355,13 @@ void main() {
   });
 
   group('Picking up a run', () {
-    ToolWorkspace fresh() => ToolWorkspace(documents: documents, film: _Film(), recorder: ReplayRecorder(milliseconds: () => now));
+    ToolWorkspace fresh() => ToolWorkspace(
+          documents: documents,
+          film: _Film(),
+          images: _Images(),
+          models: _Models(),
+          recorder: ReplayRecorder(milliseconds: () => now),
+        );
 
     test('it goes on where it was kept, through JSON, with the same replay', () async {
       Map<String, dynamic>? saved;
@@ -306,7 +377,7 @@ void main() {
       await run.run();
       expect(desk.summary, 'Done.');
       final result = await run.result({'model': 'Demo', 'effort': ''});
-      expect((result.calls, result.failedCalls, result.finished), (11, 0, true));
+      expect((result.calls, result.failedCalls, result.finished), (_wholeJob.length, 0, true));
       final data = dataOf(result.page);
       expect(data['total'], greaterThan(before));
       expect(data['mainTokens'], containsPair('total', 3 * 1050));
@@ -341,7 +412,7 @@ void main() {
       expect('${next.messages.lastWhere((m) => m['role'] == 'tool')['content']}', contains('interrupted before this call'));
       await next.run();
       final result = await next.result({'model': 'Demo', 'effort': ''});
-      expect((result.calls, result.failedCalls, result.finished), (11, 0, true));
+      expect((result.calls, result.failedCalls, result.finished), (_wholeJob.length, 0, true));
     });
 
     test('a run from before checkpoints is rebuilt from its replay and transcript', () async {
@@ -359,9 +430,14 @@ void main() {
       expect(desk.files['pitch.pptx']!.calls, hasLength(1));
       await run.run();
       final result = await run.result({'model': 'Demo', 'effort': ''});
-      expect((result.calls, result.finished), (11, true));
-      expect(toolReplayUnfinished(utf8.encode(result.page)), isFalse);
-      expect(result.checks.firstWhere((c) => c.label == 'All five files made').pass, isTrue);
+      expect((result.calls, result.finished), (_wholeJob.length, true));
+      final storedChecks = {
+        for (final c in toolReplayChecks(utf8.encode(result.page))!)
+          c['label'] as String: c['pass'] as bool,
+      };
+      expect(storedChecks['All deliverables made'], isTrue);
+      expect(storedChecks['Finished the job itself'], isTrue);
+      expect(result.checks.firstWhere((c) => c.label == 'All deliverables made').pass, isTrue);
     });
   });
 
@@ -660,7 +736,7 @@ void main() {
     });
 
     test('without a reviewer the job still finishes', () async {
-      for (final c in _wholeJob.take(10)) {
+      for (final c in _wholeJob.take(_wholeJob.length - 1)) {
         await desk.run(c['name'] as String, {...c['args'] as Map<String, dynamic>});
       }
       final run = scripted(['### Step\nUse finish. Done.\n'], (model, instruction, text, tools) async {
@@ -693,7 +769,9 @@ void main() {
             final block = {for (final b in tool.block) if (args.containsKey(b)) b: args.remove(b)};
             queue.add({'name': c['name'], 'args': args});
             text.write('### Step\nUse ${c['name']} to ${args['action'] ?? 'work'} on ${args['file']} ${args['sheet'] ?? ''}.\n');
-            if (block.isNotEmpty) text.write('```\n${block['content'] ?? jsonEncode(block)}\n```\n');
+            if (block.isNotEmpty) {
+              text.write('```\n${block['content'] ?? block['code'] ?? block['script'] ?? jsonEncode(block)}\n```\n');
+            }
           }
           feed(acc, {'content': '$text'});
           end(acc);
@@ -730,7 +808,7 @@ void main() {
       expect(data['helperTokens']['tps'], 20);
       expect(data['mainTokens']['total'], 2100);
       // Nothing changed after the first review, so nothing is read twice.
-      expect((data['calls'] as List).where((c) => c['review'] == true), hasLength(5));
+      expect((data['calls'] as List).where((c) => c['review'] == true), hasLength(11));
       expect(data['review'], containsPair('broken', isEmpty));
       expect(data['review']['before'], data['review']['after']);
     });

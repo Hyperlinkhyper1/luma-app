@@ -1971,7 +1971,10 @@ const s = "y";
             await AiBenchmarkStore.open(dir.path, documents: _PickyRunner());
         renderer =
             RepairRenderer(dataDir: dir.path, rendererUrl: 'http://renderer');
-        api = await createApi();
+        final blenderDir = await Directory('${dir.path}/blender_tools').create();
+        await File('${blenderDir.path}/status.json').writeAsString(jsonEncode(
+            {'updatedAtMs': DateTime.now().millisecondsSinceEpoch}));
+        api = await createApi(blenderJobsDir: blenderDir.path);
         const path = '/admin/benchmarks/generate';
         final sent = <Map<String, dynamic>>[];
         var turns = 0, busy = true;
