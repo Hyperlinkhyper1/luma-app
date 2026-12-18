@@ -524,8 +524,21 @@ deploy() {
   step "Updating to origin/$branch"
   git reset --hard "origin/$branch" || return 1
 
+  # This shell still holds the functions it started with. Without handing
+  # over, a container added in the fetched commit would not be built until
+  # the deploy after this one.
+  if [ "$(script_hash)" != "$SELF_HASH" ]; then
+    step "deploy-watcher.sh was updated — rebuilding with the new version"
+    bash "$SCRIPT_DIR/deploy-watcher.sh" --rebuild
+  else
+    rebuild
+  fi
+}
+
+# The second half of a deploy: builds and starts what is checked out.
+rebuild() {
   step "Rebuilding and restarting luma-sync"
-  cd server || return 1
+  cd "$REPO_PATH/server" || return 1
   docker compose up -d --build luma-sync || return 1
 
   # The agent runner (Add benchmark's agent harnesses) rebuilds too, so CLI
@@ -693,6 +706,13 @@ reboot_host() {
     echo "See 'System updates and rebooting from the dashboard' in SERVER_SETUP.md."
   fi
 }
+
+# The running watcher calls the copy it just fetched this way (see deploy).
+# Before anything below: that watcher still holds the locks.
+if [ "${1:-}" = "--rebuild" ]; then
+  rebuild
+  exit
+fi
 
 # systemd restarts this script on failure; a stale lock left behind by a
 # killed run would otherwise make the button answer "a deploy is already in

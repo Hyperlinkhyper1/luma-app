@@ -70,6 +70,18 @@ void main() {
               r'"$REPO_PATH/wiki"; do'));
     });
 
+    test('a deploy that updates the script rebuilds with the new copy', () {
+      final reset = watcher.indexOf('git reset --hard');
+      final handOver =
+          watcher.indexOf(r'bash "$SCRIPT_DIR/deploy-watcher.sh" --rebuild');
+      final entry = watcher.indexOf(r'if [ "${1:-}" = "--rebuild" ]; then');
+      final locks = watcher.indexOf(r'rm -f "$LOCK_FILE" "$UPDATE_LOCK_FILE"');
+      expect(reset, isNonNegative);
+      expect(handOver, greaterThan(reset));
+      expect(entry, greaterThan(handOver));
+      expect(locks, greaterThan(entry));
+    });
+
     test('relays wiki requests without following planted symlinks', () {
       expect(watcher, contains(r'write_to "$WIKI_CHECKOUT/$flag" date -Is'));
       expect(RegExp(r'^\s*relay_wiki_requests$', multiLine: true)
