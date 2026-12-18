@@ -40,8 +40,10 @@ bool arenaTakesKind(String kind) =>
 /// What a downloaded or copied file holds: the text to save as the entry, or
 /// why there is none.
 class ArenaContent {
-  const ArenaContent.ok(this.text, {required this.page}) : problem = '';
-  const ArenaContent.bad(this.problem)
+  const ArenaContent.ok(this.text, {required this.page})
+      : problem = '',
+        needsBuild = false;
+  const ArenaContent.bad(this.problem, {this.needsBuild = false})
       : text = '',
         page = false;
 
@@ -50,6 +52,10 @@ class ArenaContent {
   /// Whether [text] is a web page. Skin tests answer with JSON instead.
   final bool page;
   final String problem;
+
+  /// Whether this is the source of a project rather than a finished page.
+  /// Those zips are kept in the benchmarks repository to be fixed by hand.
+  final bool needsBuild;
 }
 
 ArenaContent arenaContentOf(Uint8List bytes) {
@@ -131,6 +137,7 @@ ArenaContent _inlinePage(String path, Map<String, ZipEntry> files) {
   final folder =
       path.contains('/') ? path.substring(0, path.lastIndexOf('/') + 1) : '';
   String? problem;
+  String? unbuilt;
   final deferred = StringBuffer();
 
   var html = page.replaceAllMapped(
@@ -147,7 +154,7 @@ ArenaContent _inlinePage(String path, Map<String, ZipEntry> files) {
     final text = utf8.decode(code, allowMalformed: true);
     if (RegExp(r'\.(tsx?|jsx)$', caseSensitive: false).hasMatch(name) ||
         RegExp(r'''(\bfrom|\bimport)\s*\(?\s*["']\.{0,2}/''').hasMatch(text)) {
-      problem ??= 'This is a project that needs building first ($name), not '
+      unbuilt ??= 'This is a project that needs building first ($name), not '
           'one finished page.';
       return m.group(0)!;
     }
@@ -197,6 +204,9 @@ ArenaContent _inlinePage(String path, Map<String, ZipEntry> files) {
     return '${m.group(1)}"data:$type;base64,${base64Encode(bytes)}"';
   });
 
+  if (unbuilt case final reason?) {
+    return ArenaContent.bad(reason, needsBuild: true);
+  }
   final found = problem;
   if (found != null) return ArenaContent.bad(found);
   if (deferred.isNotEmpty) {
@@ -279,12 +289,28 @@ String arenaDescription({
 
 /// One file the operator downloaded, or text they copied, in the browser.
 class ArenaFile {
-  const ArenaFile(this.id, this.name, this.size, this.atMs, this.content);
+  const ArenaFile(this.id, this.name, this.size, this.atMs, this.content,
+      {this.commitUrl = ''});
   final String id;
   final String name;
   final int size;
   final int atMs;
   final ArenaContent content;
+
+  /// Where the file was committed to be fixed by hand, or empty.
+  final String commitUrl;
+
+  /// Its name in the repository's `broken` folder. The browser's container
+  /// chose [name], so only plain characters are taken over; [id] keeps two
+  /// downloads with one name apart.
+  String get brokenName {
+    final stem = name
+        .replaceFirst(RegExp(r'\.zip$', caseSensitive: false), '')
+        .replaceAll(RegExp('[^A-Za-z0-9_-]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    final short = stem.length > 80 ? stem.substring(0, 80) : stem;
+    return '${short.isEmpty ? 'project' : short}-$id.zip';
+  }
 
   Map<String, Object> toJson() => {
         'id': id,
@@ -374,6 +400,10 @@ class ArenaBrowserFolder {
         bytes == null || bytes.length > kArenaMaxFileBytes
             ? const ArenaContent.bad('The file is over 60 MB.')
             : arenaContentOf(bytes),
+        commitUrl: switch (meta['commitUrl']) {
+          final String url when url.startsWith('https://github.com/') => url,
+          _ => '',
+        },
       );
     } on FileSystemException {
       return null;
@@ -381,6 +411,21 @@ class ArenaBrowserFolder {
       return null;
     } on TypeError {
       return null;
+    }
+  }
+
+  Future<List<int>> bytes(String id) => File('$_files/$id.bin').readAsBytes();
+
+  /// Remembers that [id] was committed, so a restart doesn't do it again.
+  Future<void> setCommitted(String id, String url) async {
+    final file = File('$_files/$id.json');
+    try {
+      final meta = jsonDecode(await file.readAsString()) as Map;
+      await atomicWriteString(
+          file.path, jsonEncode({...meta, 'commitUrl': url}));
+      _known.remove(id);
+    } on FileSystemException {
+      // Removed while it was being committed.
     }
   }
 

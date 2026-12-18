@@ -9,7 +9,9 @@ import {
   browserArgs,
   firewallCommands,
   parseDownloads,
+  parseWindows,
   screenArgs,
+  withGpuGroup,
 } from '../arena_browser/runner.mjs';
 import * as agent from '../agent_runner/runner.mjs';
 
@@ -17,7 +19,7 @@ import * as agent from '../agent_runner/runner.mjs';
 const read = (rel) => fs.readFileSync(new URL(rel, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 test('the browser is an ordinary one, with nothing that can drive its pages', () => {
-  const args = browserArgs(PAGES.random).join(' ');
+  const args = [browserArgs(PAGES.random), browserArgs(PAGES.random, { gpu: true })].flat().join(' ');
   for (const flag of ['remote-debugging', 'enable-automation', 'headless', 'no-sandbox',
     'user-agent', 'AutomationControlled', 'load-extension']) {
     assert.ok(!args.includes(flag), flag);
@@ -43,6 +45,21 @@ test('the screen opens no network port', () => {
   assert.equal(args[args.indexOf('-nolisten') + 1], 'tcp');
 });
 
+test('3D draws on the GPU when there is one, else on the CPU', () => {
+  assert.ok(browserArgs(PAGES.random).includes('--use-angle=swiftshader'));
+  const args = browserArgs(PAGES.random, { gpu: true });
+  assert.ok(args.includes('--use-angle=vulkan') && !args.includes('--use-angle=swiftshader'));
+  assert.equal(args.at(-1), PAGES.random);
+  const [cmd, setpriv] = withGpuGroup(990, 'chromium', ['x']);
+  assert.equal(cmd, 'setpriv');
+  assert.deepEqual(setpriv, ['--reuid=10301', '--regid=10301', '--groups=990', '--', 'chromium', 'x']);
+});
+
+test('window ids are read from wmctrl', () => {
+  assert.deepEqual(parseWindows('0x00400002  0 host A page 0x1\n0x0040000a -1 host Sign in\n\nCannot open display.\n'),
+    ['0x00400002', '0x0040000a']);
+});
+
 test('the firewall blocks what agent-runner blocks', () => {
   assert.deepEqual(BLOCKED_V4, agent.BLOCKED_V4);
   assert.deepEqual(BLOCKED_V6, agent.BLOCKED_V6);
@@ -64,6 +81,7 @@ test('the container shares nothing but its own folder and network', () => {
   const volumes = /\n {4}volumes:\n([\s\S]*?)\n {4}\w/.exec(service)[1]
     .split('\n').map((l) => l.trim()).filter((l) => l.startsWith('- '));
   assert.deepEqual(volumes, ['- /opt/luma-arena-browser:/control', '- arena_profile:/profile']);
+  assert.match(service, /devices:\n {6}- \/dev\/dri\/renderD128:\/dev\/dri\/renderD128\n {4}\S/);
   assert.doesNotMatch(service, /env_file|ports:|docker\.sock|privileged/);
   assert.match(service, /read_only: true/);
   assert.equal(compose.match(/^ {6}- arena$/gm).length, 1);

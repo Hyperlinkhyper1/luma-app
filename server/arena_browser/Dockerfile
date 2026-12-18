@@ -1,12 +1,15 @@
 # The arena.ai browser: one ordinary Chromium on a virtual screen, shown in
 # the admin dashboard and used there by hand. See README.md here and the
 # arena-browser service in docker-compose.yml.
-FROM node:24-bookworm-slim
+# Debian 13: with the libraries of 12, Chromium cannot use the GPU (Vulkan) on
+# this virtual screen.
+FROM node:24-trixie-slim
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-       ca-certificates chromium tigervnc-standalone-server openbox \
-       iptables libgl1-mesa-dri libegl-mesa0 libegl1 \
+       ca-certificates chromium tigervnc-standalone-server openbox wmctrl \
+       iptables libgl1-mesa-dri libegl-mesa0 libegl1 libgl1 \
+       mesa-vulkan-drivers \
        fonts-liberation fonts-noto-cjk fonts-noto-color-emoji \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10301 arena \

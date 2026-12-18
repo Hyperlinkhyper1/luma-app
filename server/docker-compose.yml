@@ -287,6 +287,10 @@ services:
       - /opt/luma-arena-browser:/control
       # The browser profile, which holds the arena.ai sign-in.
       - arena_profile:/profile
+    # Only the render node, so 3D pages draw on the GPU. runner.mjs finds its
+    # group by itself. Remove this on a host without a GPU.
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
     # Root inside with only these: SETUID/SETGID to become the arena user,
     # CHOWN to hand it its folders, NET_ADMIN for the firewall at start. The
     # browser runs as that user, with none.
@@ -308,6 +312,7 @@ services:
     cpus: ${LUMA_ARENA_CPUS:-3}
     environment:
       LUMA_ARENA_IDLE_MINUTES: ${LUMA_ARENA_IDLE_MINUTES:-60}
+      LUMA_ARENA_GPU: ${LUMA_ARENA_GPU:-auto}
     networks:
       - arena
 

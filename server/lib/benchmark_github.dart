@@ -33,6 +33,10 @@ class BenchmarkGithubPublisher {
   static const scenesPath = 'scenes';
   static const manifestPath = 'manifest.json';
 
+  /// Results that need work by hand before they can be a scene. Nothing reads
+  /// this folder back: `BenchmarkRepoSync` only looks at [scenesPath].
+  static const brokenPath = 'broken';
+
   /// The app's repository, which this must never write to.
   static const appRepo = 'Hyperlinkhyper1/luma-app';
 
@@ -102,6 +106,25 @@ class BenchmarkGithubPublisher {
         ));
   }
 
+  /// Commits [bytes] untouched as `broken/<name>`, for a result that has to be
+  /// fixed by hand. The manifest stays as it is. Returns the commit's web URL.
+  Future<String> publishBroken({
+    required String name,
+    required List<int> bytes,
+  }) {
+    return _enqueue(() async {
+      if (setupProblem case final problem?) {
+        throw GithubPublishException(problem);
+      }
+      final file = await _blobItem('$brokenPath/$name', bytes);
+      return _commit(
+        message: 'benchmarks: keep $name to fix by hand, from the admin '
+            'dashboard [skip ci]',
+        items: (_) async => [file],
+      );
+    });
+  }
+
   Future<String> _enqueue(Future<String> Function() commit) {
     final result = _queue.then((_) => commit());
     _queue = result.then<void>((_) {}, onError: (Object _) {});
@@ -122,39 +145,50 @@ class BenchmarkGithubPublisher {
     if (setupProblem case final problem?) {
       throw GithubPublishException(problem);
     }
-    final sceneBlob = bytes == null
+    final scene = bytes == null || fileName == null
         ? null
-        : await _post('/git/blobs', {
-            'content': base64Encode(bytes),
-            'encoding': 'base64',
-          });
+        : await _blobItem('$scenesPath/$fileName', bytes);
+    return _commit(
+      message: message,
+      items: (headSha) async {
+        final manifest = await _raw('/contents/$manifestPath?ref=$headSha');
+        final manifestBlob = await _post('/git/blobs', {
+          'content': entries.fold(manifest, upsertManifest),
+          'encoding': 'utf-8',
+        });
+        return [
+          if (scene != null) scene,
+          _treeItem(manifestPath, manifestBlob['sha']),
+        ];
+      },
+    );
+  }
+
+  static Map<String, Object?> _treeItem(String path, Object? sha) =>
+      {'path': path, 'mode': '100644', 'type': 'blob', 'sha': sha};
+
+  Future<Map<String, Object?>> _blobItem(String path, List<int> bytes) async {
+    final blob = await _post('/git/blobs', {
+      'content': base64Encode(bytes),
+      'encoding': 'base64',
+    });
+    return _treeItem(path, blob['sha']);
+  }
+
+  /// Puts the files [items] gives for a branch head on top of that head, as
+  /// one commit. Asks again for the new head when the branch moved meanwhile.
+  Future<String> _commit({
+    required String message,
+    required Future<List<Map<String, Object?>>> Function(String headSha) items,
+  }) async {
     for (var attempt = 0;; attempt++) {
       final head = await _get('/git/ref/heads/$branch');
       final headSha = (head['object'] as Map)['sha'] as String;
       final commit = await _get('/git/commits/$headSha');
       final baseTree = (commit['tree'] as Map)['sha'] as String;
-      final manifest = await _raw('/contents/$manifestPath?ref=$headSha');
-      final manifestBlob = await _post('/git/blobs', {
-        'content': entries.fold(manifest, upsertManifest),
-        'encoding': 'utf-8',
-      });
       final tree = await _post('/git/trees', {
         'base_tree': baseTree,
-        'tree': [
-          if (sceneBlob != null && fileName != null)
-            {
-              'path': '$scenesPath/$fileName',
-              'mode': '100644',
-              'type': 'blob',
-              'sha': sceneBlob['sha'],
-            },
-          {
-            'path': manifestPath,
-            'mode': '100644',
-            'type': 'blob',
-            'sha': manifestBlob['sha'],
-          },
-        ],
+        'tree': await items(headSha),
       });
       final created = await _post('/git/commits', {
         'message': message,

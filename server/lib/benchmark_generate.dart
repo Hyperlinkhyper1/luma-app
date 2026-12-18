@@ -1491,6 +1491,7 @@ List<String> benchmarkModelsWithSeeds(
 /// The Gemini API models with a free tier that the plain flash pattern in
 /// [benchmarkModelIsFree] doesn't already cover.
 const _googleFreeTier = {
+  'gemini-helium',
   'gemini-4-hydrogen',
   'gemini-3.8-flash-tts',
   'gemini-3.8-flash-lite-tts',

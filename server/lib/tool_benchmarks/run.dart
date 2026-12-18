@@ -1370,6 +1370,11 @@ class ToolBenchmarkRun {
         final wait = e.wait ?? Duration(seconds: math.min(120, 5 << tries));
         onProgress?.call('retrying', e.message);
         await _wait(wait);
+      } on ToolContextFull catch (e) {
+        recorder.rollback();
+        if (stopped()) return (const ToolTurn(), const <int>[]);
+        if (tries >= maxRetries || !_makeRoom()) throw ToolModelRefused(e.message);
+        onProgress?.call('retrying', '${e.message} (too long for the model, so its older parts were shortened)');
       } catch (_) {
         // Half a reply is nothing to go on from later.
         recorder.rollback();

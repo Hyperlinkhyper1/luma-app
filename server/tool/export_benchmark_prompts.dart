@@ -6,6 +6,9 @@ import 'package:luma_sync_server/benchmark_prompts.dart';
 /// pasted into any chat outside the admin dashboard. Prompts of tests that no
 /// longer exist are deleted; other files in the folder, such as saved replies,
 /// are left alone. Run from `server/`.
+///
+/// The same prompts also go to `info/Prompts/` at the repo root as `.txt`.
+/// Nothing is ever deleted there.
 void main() {
   final dir = Directory('benchmarks/prompts')..createSync(recursive: true);
   final files = benchmarkPromptFiles();
@@ -17,4 +20,10 @@ void main() {
     File('${dir.path}/${e.key}').writeAsStringSync(e.value);
   }
   stdout.writeln('Wrote ${files.length} files to ${dir.path}');
+
+  final copies = Directory('../info/Prompts')..createSync(recursive: true);
+  for (final kind in kBenchmarkPrompts.keys) {
+    File('${copies.path}/$kind.txt').writeAsStringSync(files['$kind.md']!);
+  }
+  stdout.writeln('Wrote ${kBenchmarkPrompts.length} files to ${copies.path}');
 }

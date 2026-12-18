@@ -66,8 +66,11 @@ FreeModelOffer? parseFreeModelPage(AiUpstream upstream, String page) =>
 
 /// One `## ` section per model (or few), each linking its ids to
 /// `/docs/models/<id>`. The first table is the Standard tier; its rows read
-/// feature, free tier, paid tier.
+/// feature, free tier, paid tier, as HTML cells or as one bullet per cell.
 FreeModelOffer? _parseGoogle(String page) {
+  page = page.replaceAllMapped(
+      RegExp(r'<t([hd])\b[^>]*>(.*?)</t\1>', dotAll: true),
+      (m) => '\n* ${m[2]!.replaceAll(RegExp(r'<[^>]+>|\s+'), ' ').trim()}\n');
   final free = <String>{};
   final paid = <String>{};
   final link = RegExp(r'\[`([\w.-]+)`\]\([^)]*/models/');

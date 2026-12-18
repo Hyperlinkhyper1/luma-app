@@ -18,8 +18,16 @@ dashboard: **Tests → arena.ai browser** (`/admin/arena`).
 
 A zip becomes one page: scripts, styles and pictures that `index.html` loads
 from the zip are put into it. A project that still has to be built (a Vite or
-Next.js source tree) is refused with that reason. `cathedral` and the tests
+Next.js source tree) is refused with that reason, and its whole zip is
+committed to the benchmarks repository as `broken/<name>-<id>.zip`, to be fixed
+by hand. That needs `LUMA_BENCHMARK_GITHUB_TOKEN`. Nothing reads the folder
+back: add the fixed page to `scenes/` and the manifest. `cathedral` and the tests
 that use luma's own tools are not offered.
+
+Saved entries also appear in AI Usage, under the project "arena.ai
+(estimated)". Arena shows no token counts, so they come from the test, the
+reasoning level and the model (`lib/arena_usage.dart`). An entry counts when its
+description mentions arena.ai: add that to an older one to include it.
 
 ## What stays manual, and why
 
@@ -65,10 +73,20 @@ and later, load `renderer-apparmor` and set
 Nothing runs until someone opens the screen. It stops after 60 minutes without
 a viewer, so a long generation survives closing the tab.
 
+The window is minimized after 20 seconds without a viewer, and a dashboard tab
+left in the background for 20 seconds stops being one. A generation goes on,
+but 3D previews stop drawing, which otherwise costs whole cores. `wmctrl` does
+that; it manages windows and can't click or type in a page.
+
+3D is drawn on the host's GPU through `/dev/dri/renderD128`, the only device in
+the container. The log says which one it uses: `browser started, drawing on the
+GPU`. On a host without that device, remove it from the compose file.
+
 | Variable (`server/.env`) | Default | What |
 |---|---|---|
 | `LUMA_ARENA_MEMORY` | `4g` | Memory cap |
-| `LUMA_ARENA_CPUS` | `3` | CPU cap. 3D previews are drawn on the CPU, so they are slow |
+| `LUMA_ARENA_CPUS` | `3` | CPU cap |
+| `LUMA_ARENA_GPU` | `auto` | `off` draws 3D on the CPU, which is slow |
 | `LUMA_ARENA_IDLE_MINUTES` | `60` | Minutes without a viewer before it stops |
 
 ## The VNC client

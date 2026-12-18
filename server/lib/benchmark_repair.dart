@@ -575,7 +575,9 @@ String? providerErrorMessage(String body) {
     return null;
   }
   final error = decoded is Map ? decoded['error'] : null;
-  final message = error is Map ? error['message'] : error;
+  final message = error is Map
+      ? error['message']
+      : error ?? (decoded is Map ? _problemDetails(decoded) : null);
   if (message is! String || message.isEmpty) return null;
   final metadata = error is Map ? error['metadata'] : null;
   var raw = metadata is Map ? metadata['raw'] : null;
@@ -598,6 +600,25 @@ String? providerErrorMessage(String body) {
       '${provider is String && provider.isNotEmpty ? ' ($provider)' : ''}'
       '${raw is String && raw.trim().isNotEmpty && raw != message ? ': ${raw.trim()}' : ''}';
   return text.length > 500 ? '${text.substring(0, 500)}…' : text;
+}
+
+/// The reason in an error without an `error` key: NVIDIA and FastAPI servers
+/// put it in `detail`, as text or as a list of fields that were wrong.
+String? _problemDetails(Map body) {
+  final detail = body['detail'];
+  final fields = detail is List
+      ? [
+          for (final d in detail.whereType<Map>())
+            [
+              if (d['loc'] case final List loc) loc.join('.'),
+              if (d['msg'] != null) '${d['msg']}',
+            ].join(': '),
+        ].where((f) => f.isNotEmpty).join('; ')
+      : detail;
+  for (final text in [fields, body['message'], body['title']]) {
+    if (text is String && text.trim().isNotEmpty) return text.trim();
+  }
+  return null;
 }
 
 /// A repair call stopped by its own clock rather than by the provider.

@@ -44,11 +44,67 @@ extension ArenaBrowserApi on Api {
   Future<Response> _adminArenaState(Request request) async {
     final folder = arenaBrowser;
     if (folder == null) return jsonResponse(200, {'configured': false});
+    final files = await folder.files();
+    _arenaBroken.removeWhere((id, _) => !files.any((f) => f.id == id));
+    for (final f in files) {
+      if (!_arenaBroken.containsKey(f.id)) _commitArenaBroken(folder, f);
+    }
     return jsonResponse(200, {
       'configured': true,
       ...await folder.status(),
-      'files': [for (final f in await folder.files()) f.toJson()],
+      'files': [
+        for (final f in files)
+          {
+            ...f.toJson(),
+            if (f.content.needsBuild) 'broken': _arenaBrokenState(f),
+          },
+      ],
     });
+  }
+
+  /// Puts an unbuilt project's whole zip in the benchmarks repository's
+  /// `broken` folder, where the operator fixes it by hand. Runs on its own:
+  /// the upload can outlast the request that found the file.
+  void _commitArenaBroken(ArenaBrowserFolder folder, ArenaFile file) {
+    if (!file.content.needsBuild ||
+        file.commitUrl.isNotEmpty ||
+        !benchmarkGithub.enabled) {
+      return;
+    }
+    // Stays after success: a listing read just before it still lacks the url.
+    _arenaBroken[file.id] = '';
+    unawaited(() async {
+      try {
+        final url = await benchmarkGithub.publishBroken(
+            name: file.brokenName, bytes: await folder.bytes(file.id));
+        await folder.setCommitted(file.id, url);
+      } catch (e) {
+        _arenaBroken[file.id] = '$e';
+      }
+    }());
+  }
+
+  Map<String, Object> _arenaBrokenState(ArenaFile file) {
+    if (file.commitUrl.isNotEmpty) {
+      return {'state': 'committed', 'url': file.commitUrl};
+    }
+    return switch (_arenaBroken[file.id]) {
+      null => {'state': 'off'},
+      '' => {'state': 'committing'},
+      final error => {'state': 'failed', 'error': error},
+    };
+  }
+
+  /// "Try again" on a zip whose commit failed.
+  Future<Response> _adminArenaBroken(Request request, String id) async {
+    final folder = arenaBrowser;
+    if (folder == null) return _arenaOff;
+    final file = await folder.read(id);
+    if (file == null) {
+      return errorResponse(404, 'not_found', 'That file is gone.');
+    }
+    if (_arenaBroken[id] != '') _commitArenaBroken(folder, file);
+    return jsonResponse(200, {'ok': true});
   }
 
   /// What the form needs once: the tests, companies and reasoning levels.
@@ -294,6 +350,44 @@ extension ArenaBrowserApi on Api {
       return jsonResponse(200, {'saved': saved});
     } finally {
       _arenaImporting = false;
+      await logArenaUsage();
+    }
+  }
+
+  /// Puts every arena.ai entry that AI Usage doesn't have yet in it, with
+  /// estimated tokens. Runs at startup and after a save, so entries from
+  /// before this existed, or marked by hand, are picked up too.
+  Future<void> logArenaUsage() async {
+    try {
+      final owner = store.userIdByEmail[benchmarkRepairOwner];
+      if (owner == null) return;
+      final entries = [
+        for (final e in await aiBenchmarks.editableEntries())
+          if (isArenaEntry(e['description'] as String)) e,
+      ];
+      if (entries.isEmpty) return;
+      final times = await aiBenchmarks.sceneTimes();
+      final runs = await _benchmarkRunLog.runs();
+      final catalogIds = [for (final m in aiCatalog.models) m.id];
+      for (final e in entries) {
+        final usage = arenaUsageEstimate(
+            kind: e['kind'] as String,
+            model: e['model'] as String,
+            agent: e['harness'] == 'agent',
+            runs: runs,
+            catalogIds: catalogIds);
+        if (usage == null) continue;
+        await aiUsage.recordCall(owner,
+            feature: kArenaUsageFeature,
+            upstream: kArenaUsageUpstream,
+            model: usage.model!,
+            usage: usage,
+            includeInUsage: true,
+            atMs: times[e['id']] ?? DateTime.now().millisecondsSinceEpoch,
+            id: arenaUsageId(e['id'] as String));
+      }
+    } catch (e) {
+      stderr.writeln('[luma] could not log arena.ai usage: $e');
     }
   }
 }

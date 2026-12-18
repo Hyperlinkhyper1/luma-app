@@ -8,6 +8,9 @@ import RFB from './novnc.js';
 const $ = (id) => document.getElementById(id);
 const RETRY_MS = 3000;
 const POLL_MS = 2000;
+// How long this tab may be in the background before the stream is dropped, so
+// the server stops drawing and sending a screen nobody sees.
+const AWAY_MS = 20000;
 
 const HINTS = {
   random: 'Arena draws two hidden models. Choose Battle under Model on their page if it isn’t on already.',
@@ -42,6 +45,8 @@ let rfb = null;
 let connected = false;
 let wanted = true;
 let retry = 0;
+let away = false;
+let awayTimer = 0;
 let status = {};
 let copiedText = '';
 const sent = new Set();
@@ -61,12 +66,13 @@ function drawState() {
   $('start').hidden = Boolean(problem) || wanted;
   $('stop').disabled = !running;
   $('prompt').disabled = !connected || !$('kind').value;
+  $('promptHere').disabled = !$('kind').value;
   $('send').disabled = !connected;
 }
 
 function connect() {
   clearTimeout(retry);
-  if (rfb || !wanted || status.configured === false || status.online === false) return;
+  if (rfb || !wanted || away || status.configured === false || status.online === false) return;
   const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
   rfb = new RFB($('screen'), `${scheme}://${location.host}/admin/arena/socket`, { shared: true });
   rfb.scaleViewport = true;
@@ -91,6 +97,20 @@ function connect() {
     $('copied').hidden = false;
   });
 }
+
+document.addEventListener('visibilitychange', () => {
+  clearTimeout(awayTimer);
+  if (document.hidden) {
+    awayTimer = setTimeout(() => {
+      away = true;
+      clearTimeout(retry);
+      rfb?.disconnect();
+    }, AWAY_MS);
+  } else if (away) {
+    away = false;
+    connect();
+  }
+});
 
 function toBrowser(text) {
   sent.add(text);
@@ -154,6 +174,36 @@ $('prompt').addEventListener('click', async () => {
   }
 });
 
+// navigator.clipboard is missing when the dashboard is opened over plain http.
+async function toThisComputer(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return;
+  } catch { /* the older way below */ }
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.readOnly = true;
+  area.style.cssText = 'position:fixed;top:0;opacity:0';
+  document.body.append(area);
+  area.select();
+  const done = document.execCommand('copy');
+  area.remove();
+  $('promptHere').focus();
+  if (!done) throw new Error('Your browser blocked the copy. Try again.');
+}
+
+$('promptHere').addEventListener('click', async () => {
+  const select = $('kind');
+  const name = select.selectedOptions[0].label;
+  try {
+    const { prompt } = await api(`prompt/${select.value}`);
+    await toThisComputer(prompt);
+    $('promptNote').textContent = `The ${name} prompt is on your own clipboard. Paste it anywhere.`;
+  } catch (e) {
+    $('promptNote').textContent = e.message;
+  }
+});
+
 $('send').addEventListener('click', () => {
   const text = $('text').value;
   if (!text) return;
@@ -170,6 +220,37 @@ const offered = new Set();
 const size = (bytes) => (bytes < 1048576
   ? `${Math.max(1, Math.round(bytes / 1024))} KB`
   : `${(bytes / 1048576).toFixed(1)} MB`);
+
+/** What became of a project that has to be built: its zip goes to the
+ * repository's broken folder. */
+function brokenLine(file) {
+  const line = document.createElement('span');
+  line.className = 'file-broken';
+  const { state, url, error } = file.broken;
+  if (state === 'committed') {
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'See the commit';
+    line.append('The zip is in the repo’s broken folder. ', link);
+  } else if (state === 'failed') {
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.className = 'link';
+    again.textContent = 'Try again';
+    again.addEventListener('click', () => {
+      again.disabled = true;
+      api(`files/${file.id}/broken`, {}).then(poll, poll);
+    });
+    line.append(`Committing the zip failed: ${error} `, again);
+  } else {
+    line.textContent = state === 'committing'
+      ? 'Committing the zip to the repo’s broken folder…'
+      : 'GitHub isn’t set up on this server, so the zip was not committed.';
+  }
+  return line;
+}
 
 function drawFiles(next) {
   const changed = JSON.stringify(next) !== JSON.stringify(files);
@@ -194,6 +275,7 @@ function drawFiles(next) {
       api(`files/${file.id}/delete`, {}).then(poll, poll);
     });
     item.append(name, about, remove);
+    if (file.broken) item.append(brokenLine(file));
     return item;
   }));
   const choices = [
@@ -302,7 +384,10 @@ async function loop() {
 }
 
 for (const input of document.querySelectorAll('input[name=mode]')) input.addEventListener('change', drawMode);
-$('kind').addEventListener('change', drawState);
+$('kind').addEventListener('change', () => {
+  $('promptNote').textContent = '';
+  drawState();
+});
 drawMode();
 drawState();
 

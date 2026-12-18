@@ -481,6 +481,10 @@ class AiUsageStore {
 
   /// Logs one upstream call billed to the operator's keys. Recorded even
   /// when [usage] reports no tokens, so the request count stays honest.
+  ///
+  /// A call made earlier passes when it ran as [atMs]. One with an [id] is
+  /// logged only once, and the row limit spares it, since nothing would bring
+  /// it back.
   Future<void> recordCall(
     String userId, {
     required String feature,
@@ -488,14 +492,22 @@ class AiUsageStore {
     required String model,
     required AiCallUsage usage,
     bool includeInUsage = false,
+    int? atMs,
+    String? id,
   }) async {
     final cutoff =
         DateTime.now().subtract(_callRetention).millisecondsSinceEpoch;
+    final at = atMs ?? DateTime.now().millisecondsSinceEpoch;
+    final stored = _callRows(userId);
+    if (at <= cutoff ||
+        (id != null && stored.any((r) => r.length > 9 && r[9] == id))) {
+      return;
+    }
     final rows = [
-      for (final row in _callRows(userId))
+      for (final row in stored)
         if ((row[0] as int) > cutoff) row,
       [
-        DateTime.now().millisecondsSinceEpoch,
+        at,
         feature,
         upstream,
         usage.model ?? model,
@@ -504,13 +516,19 @@ class AiUsageStore {
         usage.totalTokens,
         usage.costUsd,
         includeInUsage,
-        '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}',
+        id ??
+            '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}',
         usage.cacheReadTokens,
         usage.servingProvider,
+        if (id != null) true,
       ],
     ];
-    if (rows.length > _maxCallsPerUser) {
-      rows.removeRange(0, rows.length - _maxCallsPerUser);
+    if (atMs != null) {
+      rows.sort((a, b) => (a[0] as int).compareTo(b[0] as int));
+    }
+    var extra = rows.length - _maxCallsPerUser;
+    if (extra > 0) {
+      rows.removeWhere((row) => row.length <= 12 && extra-- > 0);
     }
     _calls[userId] = rows;
     await _saveCalls();

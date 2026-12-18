@@ -147,6 +147,9 @@ details .field { margin-top: 8px; }
 .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-about { grid-row: 2; color: var(--soft); font-size: 12.5px; }
 .file-about.bad { color: var(--bad); }
+.file-broken { grid-column: 1 / -1; margin-top: 4px; color: var(--soft); font-size: 12.5px; overflow-wrap: anywhere; }
+.file-broken a, .link { color: var(--accent); }
+.link { padding: 0; border: 0; background: none; font: inherit; text-decoration: underline; cursor: pointer; }
 .files .btn { grid-column: 2; grid-row: 1 / span 2; }
 
 .model { margin-bottom: 14px; }

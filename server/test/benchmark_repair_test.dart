@@ -674,6 +674,16 @@ const s = "y";
     expect(providerErrorMessage('{"error":{"message":"Bad request"}}'),
         'Bad request');
     expect(providerErrorMessage('<html>502</html>'), isNull);
+    expect(
+        providerErrorMessage(
+            '{"title":"Bad Request","status":400,"detail":"Too long"}'),
+        'Too long');
+    expect(providerErrorMessage('{"title":"Bad Request","status":400}'),
+        'Bad Request');
+    expect(
+        providerErrorMessage(
+            '{"detail":[{"loc":["body","messages"],"msg":"required"}]}'),
+        'body.messages: required');
   });
 
   test('price guard handles unknown, free and expensive prices', () {

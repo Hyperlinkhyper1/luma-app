@@ -2544,7 +2544,7 @@ extension BenchmarkGenerateApi on Api {
         final err =
             decoded is List && decoded.isNotEmpty ? decoded.first : decoded;
         final e = err is Map ? err['error'] ?? err['message'] : null;
-        message = e is Map ? '${e['message'] ?? e}' : e?.toString();
+        message = e is Map ? '${e['message'] ?? e}' : e?.toString() ?? body;
       } catch (_) {
         message = body.trim().isEmpty ? null : body.trim();
       }

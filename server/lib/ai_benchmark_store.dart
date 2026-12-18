@@ -371,10 +371,16 @@ class AiBenchmarkStore {
 
       await _serialized(_uploadsRoster.path, () async {
         final uploads = await _readUploads();
+        final now = DateTime.now().millisecondsSinceEpoch;
+        // Editing the name or description doesn't make a scene new.
+        final before = scene != null
+            ? null
+            : uploads.where((e) => e['id'] == id).firstOrNull;
         uploads.removeWhere((e) => e['id'] == id);
         uploads.add({
           ...entry,
-          'uploadedAtMs': DateTime.now().millisecondsSinceEpoch,
+          'uploadedAtMs': now,
+          'sceneAtMs': before?['sceneAtMs'] ?? before?['uploadedAtMs'] ?? now,
           if (order != null) 'generationOrder': order,
         });
         final rosterTmp = File('${_uploadsRoster.path}.tmp');
@@ -415,6 +421,13 @@ class AiBenchmarkStore {
   Future<Map<String, int>> generationOrders() async => {
         for (final e in await _readUploads())
           if (e['generationOrder'] case final int order) e['id'] as String: order,
+      };
+
+  /// When each uploaded scene arrived, by id, in milliseconds.
+  Future<Map<String, int>> sceneTimes() async => {
+        for (final e in await _readUploads())
+          if (e['sceneAtMs'] ?? e['uploadedAtMs'] case final int at)
+            e['id'] as String: at,
       };
 
   String _sceneWriteKey(String id) => '$_dir:scene:$id';

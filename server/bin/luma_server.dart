@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:shelf/shelf_io.dart' as shelf_io;
@@ -74,6 +75,7 @@ Future<void> main() async {
   api.teamLibrary.start();
   await api.resumeBenchmarkBatches();
   api.startBenchmarkRepoSync();
+  unawaited(api.logArenaUsage());
 
   final server = await shelf_io.serve(
     api.handler,

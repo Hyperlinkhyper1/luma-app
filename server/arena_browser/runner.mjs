@@ -5,7 +5,8 @@
 // automation: the screen's VNC stream is all that leaves the container, and
 // the mouse and keyboard in it are the operator's. The only things this
 // program does with the browser are starting it, opening one of the fixed
-// addresses in PAGES when its button is pressed, and stopping it.
+// addresses in PAGES when its button is pressed, minimizing its window while
+// nobody is looking, and stopping it.
 //
 // Isolation, from the outside in:
 // - its own container and network, with none of luma-sync's data, env or
@@ -31,6 +32,10 @@ const SCREEN_DIR = '/run/arena';
 const SCREEN_SOCKET = `${SCREEN_DIR}/screen.sock`;
 const DISPLAY = ':1';
 const UID = 10301;
+const GPU = '/dev/dri/renderD128';
+// A page nobody sees still draws every frame, so its window is minimized after
+// this long without a viewer. Its downloads and network requests carry on.
+const HIDE_AFTER_MS = 20 * 1000;
 const PATH_ENV = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';
 
 export const MAX_FILE = 60 * 1024 * 1024;
@@ -82,6 +87,8 @@ export function screenArgs() {
     '-rfbunixmode', '0666',
     '-SecurityTypes', 'None',
     '-AlwaysShared',
+    // Every frame sent is encoded on the CPU and goes over a home uplink.
+    '-FrameRate=30',
     '-nolisten', 'tcp',
     // Selecting text must not replace a prompt waiting on the clipboard.
     '-SendPrimary=0',
@@ -90,7 +97,7 @@ export function screenArgs() {
   ];
 }
 
-export function browserArgs(url) {
+export function browserArgs(url, { gpu = false } = {}) {
   return [
     `--user-data-dir=${PROFILE}/chromium`,
     '--no-first-run',
@@ -98,11 +105,26 @@ export function browserArgs(url) {
     '--password-store=basic',
     '--hide-crash-restore-bubble',
     '--start-maximized',
-    // There is no GPU behind a virtual screen; WebGL runs on the CPU.
-    '--use-angle=swiftshader',
+    // Drawing on the CPU takes every core the container may use, at a few
+    // frames a second. It stays the fallback.
+    ...(gpu
+      ? ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--use-angle=vulkan',
+        '--enable-features=Vulkan', '--disable-vulkan-surface']
+      : ['--use-angle=swiftshader']),
     '--enable-unsafe-swiftshader',
     url,
   ];
+}
+
+/** The window ids in `wmctrl -l` output. */
+export function parseWindows(text) {
+  return text.split('\n').map((line) => /^0x[0-9a-f]+/i.exec(line)?.[0]).filter(Boolean);
+}
+
+/** The command that becomes the arena user and runs [cmd], with the group that
+ * owns the GPU as its only extra one. Node's own `uid` option drops them all. */
+export function withGpuGroup(gid, cmd, args) {
+  return ['setpriv', [`--reuid=${UID}`, `--regid=${UID}`, `--groups=${gid}`, '--', cmd, ...args]];
 }
 
 /** The finished downloads worth offering, from `find -printf` lines of
@@ -152,21 +174,17 @@ function runRoot(cmd, args) {
   return collect(spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: PATH_ENV } }));
 }
 
+const ARENA_ENV = {
+  PATH: PATH_ENV,
+  HOME: PROFILE,
+  DISPLAY,
+  LANG: 'C.UTF-8',
+  XDG_CACHE_HOME: '/tmp/cache',
+  XDG_CONFIG_HOME: `${PROFILE}/config`,
+};
+
 function spawnArena(cmd, args, stdio = ['ignore', 'ignore', 'inherit']) {
-  return spawn(cmd, args, {
-    uid: UID,
-    gid: UID,
-    cwd: '/',
-    stdio,
-    env: {
-      PATH: PATH_ENV,
-      HOME: PROFILE,
-      DISPLAY,
-      LANG: 'C.UTF-8',
-      XDG_CACHE_HOME: '/tmp/cache',
-      XDG_CONFIG_HOME: `${PROFILE}/config`,
-    },
-  });
+  return spawn(cmd, args, { uid: UID, gid: UID, cwd: '/', stdio, env: ARENA_ENV });
 }
 
 function runArena(cmd, args, options) {
@@ -215,8 +233,19 @@ function connectScreen() {
   });
 }
 
-function launchChromium(url) {
-  const child = spawnArena('chromium', browserArgs(url));
+/** The group that may use the GPU, or null to draw on the CPU. */
+async function gpuGroup() {
+  if (process.env.LUMA_ARENA_GPU === 'off') return null;
+  const st = await fs.stat(GPU).catch(() => null);
+  return st?.isCharacterDevice() && st.gid !== 0 ? st.gid : null;
+}
+
+async function launchChromium(url) {
+  const gid = await gpuGroup();
+  const child = gid === null
+    ? spawnArena('chromium', browserArgs(url))
+    : spawn(...withGpuGroup(gid, 'chromium', browserArgs(url, { gpu: true })),
+      { cwd: '/', stdio: ['ignore', 'ignore', 'inherit'], env: ARENA_ENV });
   child.on('error', (e) => log('chromium did not start:', e.message));
   return child;
 }
@@ -244,9 +273,9 @@ async function start(url) {
   }
   wm = spawnArena('openbox', []);
   wm.on('error', (e) => log('openbox did not start:', e.message));
-  watchChromium(launchChromium(url));
+  watchChromium(await launchChromium(url));
   state.browser = 'running';
-  log('browser started');
+  log('browser started, drawing on the', (await gpuGroup()) === null ? 'CPU' : 'GPU');
 }
 
 /** Closing the last window ends Chromium; that stops the screen as well. */
@@ -284,10 +313,30 @@ function stop(reason = '') {
     screen = null;
     wm = null;
     chromium = null;
+    minimized = [];
     state.browser = 'stopped';
     log('browser stopped', reason);
   })().finally(() => { stopping = null; });
   return stopping;
+}
+
+let minimized = [];
+
+/** Minimizes the browser while nobody watches and puts it back for the next
+ * viewer. wmctrl only manages windows; it can't click or type in a page. */
+async function parkWindows() {
+  if (state.browser !== 'running') return;
+  const setHidden = (ids, how) => Promise.all(
+    ids.map((id) => runArena('wmctrl', ['-i', '-r', id, '-b', `${how},hidden`])));
+  if (viewers.size > 0) {
+    const ids = minimized;
+    minimized = [];
+    await setHidden(ids, 'remove');
+  } else if (minimized.length === 0 && Date.now() - lastUsed > HIDE_AFTER_MS) {
+    const list = await runArena('wmctrl', ['-l']);
+    minimized = parseWindows(list.stdout.toString('utf8'));
+    await setHidden(minimized, 'add');
+  }
 }
 
 /** The dashboard's end of the stream. The first viewer starts the browser. */
@@ -340,7 +389,7 @@ async function handleCommand() {
   const url = Object.hasOwn(PAGES, command.page) ? PAGES[command.page] : null;
   if (command.do !== 'open' || !url) return;
   // A second launch on the same profile opens a tab in the running browser.
-  if (!(await ensureRunning(url))) launchChromium(url);
+  if (!(await ensureRunning(url))) await launchChromium(url);
 }
 
 const seen = new Map();
@@ -434,6 +483,7 @@ async function main() {
   server.on('error', (e) => log('stream socket:', e.message));
   server.listen(socketPath, () => void fs.chmod(socketPath, 0o666));
   every(500, handleCommand);
+  every(500, parkWindows);
   every(1500, async () => {
     if (state.browser === 'running') await collectDownloads();
   });

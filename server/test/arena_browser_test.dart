@@ -9,6 +9,8 @@ import 'package:luma_sync_server/ai_model_catalog.dart';
 import 'package:luma_sync_server/ai_usage_store.dart';
 import 'package:luma_sync_server/api.dart';
 import 'package:luma_sync_server/arena_browser.dart';
+import 'package:luma_sync_server/arena_usage.dart';
+import 'package:luma_sync_server/benchmark_github.dart';
 import 'package:luma_sync_server/benchmark_prompts.dart';
 import 'package:luma_sync_server/chat_store.dart';
 import 'package:luma_sync_server/family_store.dart';
@@ -87,6 +89,7 @@ void main() {
         'src/main.tsx': 'render()',
       }));
       expect(source.problem, contains('needs building'));
+      expect(source.needsBuild, isTrue);
       final split = arenaContentOf(_zip({
         'index.html':
             '<html><script type="module" src="a.js"></script></html>',
@@ -137,6 +140,10 @@ void main() {
     late ServerSocket screen;
     late List<Socket> viewers;
     late String cookie;
+    late AiUsageStore usage;
+    late Api api;
+    const owner = 'owner';
+    late _FakeGithub github;
     final client = HttpClient();
     const adminKey = 'test-admin-key-that-is-long-enough-123';
 
@@ -217,17 +224,22 @@ void main() {
         adminTotpRequired: true,
         arenaBrowserDir: shared.path,
       );
-      final api = Api(
-        await Store.open(dir.path),
+      github = _FakeGithub();
+      usage = await AiUsageStore.open(dir.path);
+      final accounts = await Store.open(dir.path);
+      accounts.userIdByEmail['aydenjue@outlook.com'] = owner;
+      api = Api(
+        accounts,
         config,
         Mailer(MailConfig.fromEnvironment(const {})),
         await FamilyStore.open(dir.path),
         await ChatStore.open(dir.path),
-        await AiUsageStore.open(dir.path),
+        usage,
         await SubwayStore.open(dir.path),
         await RecipeStore.open(dir.path),
         await AiModelCatalogStore.open(dir.path),
         await AiBenchmarkStore.open(dir.path),
+        benchmarkGithub: github,
       );
       server =
           await shelf_io.serve(api.handler, InternetAddress.loopbackIPv4, 0);
@@ -345,6 +357,43 @@ void main() {
       expect(utf8.decode((await store.readScene('pagoda_winner_2_high'))!.bytes),
           contains('right'));
       expect((await state())['files'], isEmpty);
+
+      final calls = usage.usageCalls(owner);
+      expect(calls.map((c) => c['id']),
+          {'arena:pagoda_loser_1_high', 'arena:pagoda_winner_2_high'});
+      expect(calls.first['feature'], kArenaUsageFeature);
+      expect(calls.first['outputTokens'], greaterThan(0));
+      expect(calls.first['costUsd'], isNull);
+    });
+
+    test('an older entry counts once it is marked, on its own day', () async {
+      Future<void> save(String description, List<int>? bytes) async {
+        final request = await client.postUrl(Uri.parse(origin()).replace(
+            path: '/admin/benchmarks/upload',
+            queryParameters: {
+              'kind': 'pagoda',
+              'id': 'pagoda_old',
+              'model': 'Old (Low)',
+              'description': description,
+            }));
+        request.headers
+          ..set('cookie', cookie)
+          ..set('origin', origin());
+        if (bytes != null) request.add(bytes);
+        final response = await request.close();
+        final body = await utf8.decodeStream(response);
+        expect(response.statusCode, 200, reason: body);
+        await api.logArenaUsage();
+      }
+
+      await save('Built by hand.',
+          utf8.encode('<!DOCTYPE html><html><canvas></canvas>old</html>'));
+      expect(usage.usageCalls(owner), isEmpty);
+      final made = (await (await AiBenchmarkStore.open(dir.path))
+          .sceneTimes())['pagoda_old'];
+      await save('API · arena.ai, random 1v1.', null);
+      await api.logArenaUsage();
+      expect(usage.usageCalls(owner).single['atMs'], made);
     });
 
     test('nothing is saved when one ticked side is bad', () async {
@@ -379,6 +428,49 @@ void main() {
       expect(entry!.description, contains('voted better than Two'));
     });
 
+    test('a project to build has its whole zip committed, once', () async {
+      final zip = _zip({
+        'index.html':
+            '<html><script type="module" src="/src/main.tsx"></script></html>',
+        'src/main.tsx': 'render()',
+      });
+      const id = 'abcdefgh12';
+      final files = Directory('${shared.path}/files')..createSync();
+      File('${files.path}/$id.bin').writeAsBytesSync(zip);
+      File('${files.path}/$id.json').writeAsStringSync(jsonEncode(
+          {'name': '../my robots.zip', 'size': zip.length, 'atMs': 1}));
+      await copy('just some prose');
+
+      Future<Map<String, dynamic>> broken(String state_) async {
+        for (var i = 0; i < 100; i++) {
+          final file = ((await state())['files'] as List)
+              .cast<Map<String, dynamic>>()
+              .singleWhere((f) => f['id'] == id);
+          final found = file['broken'] as Map<String, dynamic>;
+          if (found['state'] == state_) return found;
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+        fail('The zip never became $state_.');
+      }
+
+      github.error = 'GitHub answered 500.';
+      expect((await broken('failed'))['error'], contains('500'));
+      await state();
+      expect(github.sent, hasLength(1), reason: 'a failure waits for a click');
+
+      github.error = null;
+      final again =
+          await send('POST', '/admin/arena/files/$id/broken', json: {});
+      expect(again.$1, 200);
+      expect((await broken('committed'))['url'], _FakeGithub.url);
+      await state();
+      expect(github.sent, hasLength(2));
+      expect(github.sent.last.name, 'my-robots-$id.zip');
+      expect(github.sent.last.bytes, zip);
+      expect((await ArenaBrowserFolder(shared.path).read(id))!.commitUrl,
+          _FakeGithub.url);
+    });
+
     test('files are removed by id, and only by id', () async {
       final id = await copy('<html>x</html>');
       await send('POST', '/admin/arena/files/..%2F..%2Fstatus/delete', json: {});
@@ -387,6 +479,27 @@ void main() {
       expect((await state())['files'], isEmpty);
     });
   });
+}
+
+class _FakeGithub extends BenchmarkGithubPublisher {
+  _FakeGithub()
+      : super(
+          environment: const {'LUMA_BENCHMARK_GITHUB_TOKEN': 'tok'},
+          transport: (method, url, headers, body) async =>
+              (status: 500, body: '{}'),
+        );
+
+  static const url = 'https://github.com/x/y/commit/c1';
+  final sent = <({String name, List<int> bytes})>[];
+  String? error;
+
+  @override
+  Future<String> publishBroken(
+      {required String name, required List<int> bytes}) async {
+    sent.add((name: name, bytes: bytes));
+    if (error case final message?) throw GithubPublishException(message);
+    return url;
+  }
 }
 
 /// A zip of [files], stored without compression.

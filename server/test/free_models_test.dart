@@ -97,6 +97,30 @@ void main() {
     expect(g('gemma-4-31b-it'), isTrue);
   });
 
+  test('Google: reads the page with its prices in HTML tables', () {
+    String row(String name, String free, String paid) =>
+        '<tr>\n<th>\n\n$name\n\n</th>\n<td>\n\n$free\n\n</td>\n'
+        '<td>\n\n$paid\n\n</td>\n</tr>\n';
+    String section(String id, String free) =>
+        '## Some Model {#$id}\n\n*[`$id`](/docs/models/$id)*\n\nStandard\n\n'
+        '<table>\n<thead>\n${row('Feature', 'Free Tier', 'Paid Tier')}</thead>\n'
+        '<tbody>\n${row('Input price', free, r'$1.50')}'
+        '${row('Output price (including\nthinking tokens)', free, r'$7.50')}'
+        '</tbody>\n</table>\n\nBatch\n\n'
+        '<table>\n${row('Input price', 'Not available', r'$0.75')}</table>\n';
+    final offer = parseFreeModelPage(AiUpstream.google, [
+      '# Pricing\n',
+      section('gemini-helium', 'Free of charge'),
+      section('gemini-3.8-flash', 'Free of charge'),
+      section('gemini-4-hydrogen', 'Free of charge'),
+      section('gemini-4-carbon', 'Not available'),
+      section('gemini-4-neon', 'Not available'),
+    ].join('\n'))!;
+    expect(offer.free,
+        {'gemini-helium', 'gemini-3.8-flash', 'gemini-4-hydrogen'});
+    expect(offer.paid, {'gemini-4-carbon', 'gemini-4-neon'});
+  });
+
   test('Z.ai: free needs both prices free, and drives the added models', () {
     final offer = parseFreeModelPage(AiUpstream.zai, _zaiPage)!;
     expect(offer.free, {'glm-4.7-flash', 'glm-5.5-flash'});

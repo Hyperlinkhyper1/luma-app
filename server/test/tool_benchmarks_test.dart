@@ -354,6 +354,67 @@ void main() {
     });
   });
 
+  group('A conversation too long for the model', () {
+    const limit = 60000;
+    ToolBenchmarkRun long(List<int> sizes, {int max = limit}) {
+      var n = 0;
+      return ToolBenchmarkRun(
+        kind: kTransitLaunch,
+        prompt: 'Make it.',
+        workspace: desk,
+        stopped: () => false,
+        wait: (_) async {},
+        ask: (messages, tools, acc) async {
+          final size = toolConversationChars(messages);
+          sizes.add(size);
+          feed(acc, {'reasoning_content': 'Hmm. ' * 100});
+          if (size > max) throw const ToolContextFull('HTTP 400');
+          for (final (i, m) in messages.indexed) {
+            for (final (k, c) in (m['tool_calls'] as List? ?? const []).indexed) {
+              expect(jsonDecode((c as Map)['function']['arguments'] as String), isA<Map<String, dynamic>>());
+              expect(messages[i + 1 + k]['tool_call_id'], c['id']);
+            }
+          }
+          final job = [
+            _wholeJob[6],
+            for (var i = 0; i < 30; i++)
+              _call('write_file', {'file': 'map.svg', 'content': '<svg>$i${'x' * 5000}</svg>'}),
+            ..._wholeJob.sublist(0, 6),
+            ..._wholeJob.sublist(8),
+          ];
+          final c = job[n++];
+          feed(acc, {'tool_calls': [{'index': 0, 'id': 'c$n', 'function': {'name': c['name'], 'arguments': jsonEncode(c['args'])}}]});
+          end(acc);
+        },
+      );
+    }
+
+    test('is shortened and goes on, with the files as they were', () async {
+      final sizes = <int>[];
+      final run = long(sizes);
+      await run.run();
+      expect(desk.summary, 'Done.');
+      expect(sizes.where((s) => s > limit), isNotEmpty);
+      expect(desk.files['map.svg']!.content, contains('29${'x' * 5000}'));
+      expect(run.messages[1]['content'], 'Make it.');
+      expect(run.failedCalls, 0);
+    });
+
+    test('ends as a refusal when there is nothing left to shorten', () async {
+      await expectLater(long([], max: 10).run(), throwsA(isA<ToolModelRefused>()));
+    });
+
+    test('is recognised by the reason, or by its length when none is given', () {
+      expect(toolContextFull(400, "This model's maximum context length is 262144 tokens.", chars: 10), isTrue);
+      expect(toolContextFull(400, '', chars: 560000), isTrue);
+      expect(toolContextFull(400, 'Bad Request', chars: 560000), isTrue);
+      expect(toolContextFull(400, '{"status":400}', chars: 560000), isTrue);
+      expect(toolContextFull(400, '', chars: 5000), isFalse);
+      expect(toolContextFull(400, 'Unknown field reasoning_effort', chars: 560000), isFalse);
+      expect(toolContextFull(401, '', chars: 560000), isFalse);
+    });
+  });
+
   group('Picking up a run', () {
     ToolWorkspace fresh() => ToolWorkspace(
           documents: documents,

@@ -752,6 +752,8 @@ async function runJob(job) {
       if (restored.code !== 0) log('could not restore the Freebuff CLI model preference');
     }
     await runAs(h, 'rm', ['-rf', dir], { timeoutMs: 60000 }).catch(() => {});
+    // /tmp is memory: what a CLI leaves there would stay in RAM for good.
+    await runAs(h, 'find', ['/tmp', '-xdev', '-mindepth', '1', '-user', String(h.uid), '-delete'], { timeoutMs: 60000 }).catch(() => {});
     running.delete(h.id);
     scan().catch(() => {});
   }

@@ -14,6 +14,7 @@ part 'tool_benchmarks/recorder.dart';
 part 'tool_benchmarks/replay_page.dart';
 part 'tool_benchmarks/responses.dart';
 part 'tool_benchmarks/review.dart';
+part 'tool_benchmarks/room.dart';
 part 'tool_benchmarks/run.dart';
 part 'tool_benchmarks/tools.dart';
 

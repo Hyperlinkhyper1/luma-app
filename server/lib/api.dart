@@ -63,6 +63,7 @@ import 'admin_projects.dart';
 import 'admin_totp.dart';
 import 'arena_bot_guard.dart';
 import 'arena_browser.dart';
+import 'arena_usage.dart';
 import 'asset_models.dart';
 import 'admin_fish_library.dart';
 import 'fish_library.dart';
@@ -669,6 +670,10 @@ class Api {
       ? null
       : ArenaBrowserFolder(config.arenaBrowserDir!);
   bool _arenaImporting = false;
+
+  /// Unbuilt zips on their way to the repository's `broken` folder, by file
+  /// id: empty while committing, else why it failed.
+  final _arenaBroken = <String, String>{};
 
   /// [oauthClient] is only passed by tests, which substitute one that
   /// resolves an identity without a round trip to Google or GitHub.
@@ -1436,6 +1441,10 @@ class Api {
           '/admin/arena/files/<id>/delete',
           (Request r, String id) => _requireAdmin(
               _sameOriginOnly((r) => _adminArenaDelete(r, id)))(r))
+      ..post(
+          '/admin/arena/files/<id>/broken',
+          (Request r, String id) => _requireAdmin(
+              _sameOriginOnly((r) => _adminArenaBroken(r, id)))(r))
       ..get('/admin/models', _requireAdmin(_adminAssetModels))
       ..post('/admin/models/generate',
           _requireAdmin(_sameOriginOnly(_adminAssetModelsStart)))
@@ -6845,6 +6854,7 @@ class Api {
         description: q['description'] ?? '',
         bytes: data,
       );
+      unawaited(logArenaUsage());
     } on ArgumentError catch (e) {
       return errorResponse(400, 'bad_upload', '${e.message}');
     } on DocumentRunnerUnavailable catch (e) {

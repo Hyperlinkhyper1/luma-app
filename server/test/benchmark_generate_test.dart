@@ -799,6 +799,15 @@ void main() {
             reason: '${e.key} is stale: run '
                 '`dart run tool/export_benchmark_prompts.dart`');
       }
+      for (final kind in kBenchmarkPrompts.keys) {
+        final copy = File('../info/Prompts/$kind.txt');
+        expect(copy.existsSync(), isTrue,
+            reason: 'run `dart run tool/export_benchmark_prompts.dart`');
+        expect(copy.readAsStringSync().replaceAll('\r\n', '\n'),
+            files['$kind.md'],
+            reason: 'info/Prompts/$kind.txt is stale: run '
+                '`dart run tool/export_benchmark_prompts.dart`');
+      }
     });
 
     test('SVG scene tests may not use a canvas',

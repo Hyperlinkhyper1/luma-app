@@ -415,7 +415,7 @@ extension ToolBenchmarkApi on Api {
             .transform(utf8.decoder)
             .join()
             .timeout(const Duration(seconds: 30), onTimeout: () => '');
-        _toolModelRefused(job, res, text);
+        _toolModelRefused(job, res, text, messages);
       }
       await for (final line in res
           .transform(utf8.decoder)
@@ -430,6 +430,9 @@ extension ToolBenchmarkApi on Api {
       if (job.stopRequested) return;
       final ended = turn.turn.finishReason;
       if (turn.error != null && (ended == null || ended == 'error')) {
+        if (toolContextFull(HttpStatus.badRequest, turn.error!, chars: 0)) {
+          throw ToolContextFull(turn.error!);
+        }
         throw ToolTurnRetry(turn.error!);
       }
       if (ended == null && !turn.done) {
@@ -450,7 +453,10 @@ extension ToolBenchmarkApi on Api {
   /// Turns a refusal into another try where one can help: without the output
   /// cap, at an effort the deployment takes, or after a wait.
   Never _toolModelRefused(
-      BenchmarkGenJob job, HttpClientResponse res, String text) {
+      BenchmarkGenJob job,
+      HttpClientResponse res,
+      String text,
+      List<Map<String, dynamic>> messages) {
     final status = res.statusCode;
     const soon = Duration(seconds: 1);
     if (benchmarkRequestRefused(status)) {
@@ -487,6 +493,11 @@ extension ToolBenchmarkApi on Api {
       }
     }
     final message = _benchmarkUpstreamError(job, status, text);
+    stderr.writeln('[luma] benchmark ${job.sceneId}: $message');
+    if (toolContextFull(status, providerErrorMessage(text) ?? text,
+        chars: toolConversationChars(messages))) {
+      throw ToolContextFull(message);
+    }
     if (benchmarkFailureIsTransient(
         httpStatus: status, error: providerErrorMessage(text) ?? text)) {
       throw ToolTurnRetry(message, wait: _toolRetryWait(res, text));

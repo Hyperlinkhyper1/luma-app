@@ -432,6 +432,7 @@ void main() {
       final calls = <String>[];
       Map<String, dynamic>? commitBody;
       Map<String, dynamic>? treeBody;
+      Object? lastBlob;
       var refAttempts = 0;
       final publisher = BenchmarkGithubPublisher(
         environment: const {'LUMA_BENCHMARK_GITHUB_TOKEN': 'tok'},
@@ -444,6 +445,7 @@ void main() {
           final json = body == null ? null : jsonDecode(body);
           switch ('$method $path') {
             case 'POST /git/blobs':
+              lastBlob = json;
               return (
                 status: 201,
                 body: jsonEncode({'sha': 'blob${calls.length}'})
@@ -496,6 +498,13 @@ void main() {
         'manifest.json',
       ]);
       expect(refAttempts, 2);
+
+      final zip = [0x50, 0x4b, 0, 255];
+      await publisher.publishBroken(name: 'robots-1.zip', bytes: zip);
+      expect([for (final t in treeBody!['tree'] as List) (t as Map)['path']],
+          ['broken/robots-1.zip']);
+      expect(commitBody!['message'], contains('[skip ci]'));
+      expect(lastBlob, {'content': base64Encode(zip), 'encoding': 'base64'});
     });
   });
 }
