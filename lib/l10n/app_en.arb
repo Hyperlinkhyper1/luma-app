@@ -24984,6 +24984,139 @@
   "mcToolEnchantmentGeneratorBlurb": "Write custom data-driven enchantments.",
   "mcToolAdvancementGenerator": "Advancement Generator",
   "mcToolAdvancementGeneratorBlurb": "Build advancements with criteria, display and rewards.",
+  "mcToolPixelArtEditor": "Pixel Art Editor",
+  "mcToolPixelArtEditorBlurb": "Draw with real blocks or turn a picture into them, then build it upright or flat.",
+  "mcToolVillagerTradeGenerator": "Villager Trade Generator",
+  "mcToolVillagerTradeGeneratorBlurb": "Summon a villager with your own trades, name and profession.",
+  "mcPixBrush": "Brush",
+  "mcPixMove": "Move the view",
+  "mcPixTabDraw": "Draw",
+  "mcPixFit": "Fit to view",
+  "mcPixFlip": "Mirror",
+  "mcPixGrid": "Grid",
+  "mcPixRulers": "Rulers",
+  "mcPixOriginal": "Show original",
+  "mcPixEmpty": "Nothing drawn yet",
+  "mcPixEmptyBody": "Draw something or choose an image to see it in 3D.",
+  "mcPixHelp": "Scroll to zoom, drag with the right mouse button to pan. Shift-click draws a line from the last point, Ctrl-click picks a block, [ and ] change the brush size.",
+  "mcPixSearch": "Search blocks",
+  "mcPixCanvas": "Canvas",
+  "mcPixKeepShape": "Keep the image’s shape",
+  "mcPixConvert": "Turn into blocks",
+  "mcPixResize": "Resize canvas",
+  "mcPixSizeNote": "One pixel is one block, up to {max} a side. Resizing keeps the top left corner.",
+  "@mcPixSizeNote": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "mcPixPictureBlocks": "Blocks for images",
+  "mcPixAllBlocks": "All",
+  "mcPixSurvival": "Survival",
+  "mcPixCustom": "My choice",
+  "mcPixFalling": "Blocks that fall",
+  "mcPixSeeThrough": "See-through blocks",
+  "mcPixGlowing": "Blocks that glow",
+  "mcPixPictureBlocksNote": "Used when an image is turned into blocks. You can draw with every block.",
+  "mcPixNoBlocks": "Choose at least one block.",
+  "mcPixNone": "None",
+  "mcPixDone": "Done",
+  "mcPixReplace": "Replace a block",
+  "mcPixReplaceWith": "Replace with {block}",
+  "@mcPixReplaceWith": {
+    "placeholders": {
+      "block": {
+        "type": "String"
+      }
+    }
+  },
+  "mcPixUpright": "Upright",
+  "mcPixLying": "Flat on the ground",
+  "mcPixSeenFrom": "Seen from the",
+  "mcPixNorth": "North",
+  "mcPixEast": "East",
+  "mcPixSouth": "South",
+  "mcPixWest": "West",
+  "mcPixTooTall": "Taller than the world, which is {max} blocks high. The rest is cut off.",
+  "@mcPixTooTall": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "mcPixCommands": "Commands",
+  "mcPixCopyCommands": "Copy commands",
+  "mcPixCopyRemove": "Copy remove commands",
+  "mcPixUprightNote": "The commands build it three blocks in front of you, with the bottom at your feet. Run the remove commands from the same spot.",
+  "mcPixLyingNote": "The commands build it to your south-east, level with your feet. Run the remove commands from the same spot.",
+  "mcPixManyCommands": "This takes {count} commands. Raise the max_command_sequence_length game rule first, or the game stops halfway.",
+  "@mcPixManyCommands": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcPixOpenBuild": "Open schematic",
+  "mcPixTooBig": "That build is larger than {max} blocks a side.",
+  "@mcPixTooBig": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "mcPixSubstituted": "{count} blocks are not in the editor, so the closest colour took their place.",
+  "@mcPixSubstituted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcTradeVillager": "Villager",
+  "mcTradeProfession": "Profession",
+  "mcTradeUnemployed": "Unemployed",
+  "mcTradeBiome": "Biome outfit",
+  "mcTradeNoLevel": "No level (fixed trades)",
+  "mcTradeLevelNote": "When this villager levels up, it adds trades of its own.",
+  "mcTradeLockedNote": "This villager only ever offers the trades below.",
+  "mcTradeFacing": "Facing",
+  "mcTradeAnyway": "Any direction",
+  "mcTradeEffects": "Effects",
+  "mcTradeAddEffect": "Add effect",
+  "mcTradeEffectsOld": "Effects are only written for 1.20.5 and newer.",
+  "mcTradeAdd": "Add trade",
+  "mcTradeUp": "Move up",
+  "mcTradeDuplicate": "Duplicate",
+  "mcTradeWants": "Wants",
+  "mcTradeAlso": "Also wants (optional)",
+  "mcTradeGives": "Gives",
+  "mcTradeLoreHint": "One line per row",
+  "mcTradeUnlimited": "Never runs out",
+  "mcTradeMaxUses": "Uses",
+  "mcTradeReward": "Player gets XP",
+  "mcTradeXp": "Villager XP",
+  "mcTradeSpecial": "Price change",
+  "mcTradeDemand": "Demand",
+  "mcTradeMultiplier": "Price sensitivity",
+  "mcTradePriceNote": "A negative price change is a discount on the first item. Price sensitivity is how strongly demand and reputation move the price.",
+  "mcTradeVersion": "Minecraft version (Java)",
+  "mcTradeIncomplete": "Give every trade an item it wants and an item it gives.",
+  "mcTradeTooLong": "This command is {length} characters and a command block holds {max}. Remove some trades.",
+  "@mcTradeTooLong": {
+    "placeholders": {
+      "length": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "mcCopiedToClipboard": "Copied to clipboard",
   "mcCouldNotSave": "Could not save: {error}",
   "@mcCouldNotSave": {
@@ -26374,6 +26507,10 @@
   "mcCmdAddLore": "Add lore line",
   "mcCmdUnbreakable": "Unbreakable",
   "mcCmdGlint": "Always glint",
+  "mcCmdAttributes": "Attribute modifiers",
+  "mcCmdAddAttribute": "Add attribute modifier",
+  "mcCmdSlot": "Slot",
+  "mcCmdAttributeNote": "These replace the item's own stats, such as a sword's attack damage. Add those back here if you want to keep them.",
   "mcCmdEntity": "Entity",
   "mcCmdPosition": "Position",
   "mcCmdName": "Name",
@@ -29729,5 +29866,55 @@
   "assistantActivitySearchLuma": "Look through luma",
   "assistantActivitySearchMail": "Read mail",
   "assistantToolSearchedLuma": "looked through luma",
-  "assistantToolSearchedMail": "read mail"
+  "assistantToolSearchedMail": "read mail",
+  "pluginNameAlerts112": "112 Notifications",
+  "alerts112Ambulance": "Ambulance",
+  "alerts112Fire": "Fire brigade",
+  "alerts112Police": "Police",
+  "alerts112Helicopter": "Trauma helicopter",
+  "alerts112Water": "Water rescue",
+  "alerts112Live": "Live",
+  "alerts112Connecting": "Connecting…",
+  "alerts112Offline": "Can't reach the feed, trying again",
+  "alerts112Count": "{count, plural, =1{1 alert} other{{count} alerts}}",
+  "@alerts112Count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alerts112Urgent": "Urgent",
+  "alerts112Soon": "Soon",
+  "alerts112Low": "Low priority",
+  "alerts112FollowNew": "Follow new alerts",
+  "alerts112ShowCountry": "Show the whole country",
+  "alerts112JustNow": "Just now",
+  "alerts112MinutesAgo": "{count} min ago",
+  "@alerts112MinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alerts112HoursAgo": "{count} h ago",
+  "@alerts112HoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alerts112Message": "Pager message",
+  "alerts112OpenSource": "Open on alarmeringen.nl",
+  "alerts112TownOnly": "Only the town is known, so the dot is approximate.",
+  "alerts112NoPlace": "Not on the map: the location is unknown.",
+  "alerts112EmptyTitle": "No alerts to show",
+  "alerts112EmptyBody": "New alerts appear here on their own.",
+  "alerts112AllHidden": "Turn a service back on above to see its alerts.",
+  "alerts112Footer": "Source: alarmeringen.nl, locations by PDOK. In an emergency, call 112.",
+  "alerts112MapFailed": "The map couldn't load. Check your internet connection.",
+  "aiTestRobotBattlesTitle": "Robot Battles",
+  "aiTestRobotBattlesBlurb": "Design a 3D combat robot, write its sandboxed AI, and prove your blueprint claims in deterministic arena matches."
 }

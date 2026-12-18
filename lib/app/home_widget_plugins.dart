@@ -7,6 +7,7 @@ const kHomeWidgetPlugins = <({String id, String icon})>[
   (id: 'ai-detector', icon: 'fact_check'),
   (id: 'ai-usage', icon: 'query_stats'),
   (id: 'airline-tycoon', icon: 'flight'),
+  (id: 'alerts-112', icon: 'emergency_share'),
   (id: 'assistant', icon: 'smart_toy'),
   (id: 'bulletin-board', icon: 'dashboard'),
   (id: 'calculator', icon: 'functions'),

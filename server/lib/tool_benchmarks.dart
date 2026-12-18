@@ -50,12 +50,6 @@ const toolBenchmarks = <String, ({String label, bool scaleDown})>{
 const kToolcallFast = 'scaledown/toolcall-fast:free';
 const kToolcall = 'scaledown/toolcall:free';
 
-/// What one run is expected to use, for the dashboard's cost estimate: about
-/// 40 turns that each read the conversation so far, and five files' worth of
-/// calls. An estimate from the size of the brief and the tools; no real run
-/// has been measured yet.
-const kToolBenchmarkTokens = (input: 1600000, output: 55000);
-
 /// What a generated page must start its data with to count as a replay.
 const _replayMarker = 'id="luma-replay"';
 

@@ -247,3 +247,44 @@ test('a stopped Longitude run can be resumed from its card or from the list', as
   assert.doesNotMatch(await render([job]), /data-act="resume"/);
   assert.match(await render([{ ...job, status: 'done', resultStatus: 'INCOMPLETE' }]), /badge warn">INCOMPLETE/);
 });
+
+// The dialog's estimate of one run.
+function estimateOf(model, t, { effort = '', cap = '', scale } = {}) {
+  const part = script.slice(script.indexOf('  const EFFORT_COLS'), script.indexOf('  function currentTest()'))
+    + script.slice(script.indexOf('  const MODEL_KEY_NOISE'), script.indexOf('  // The estimate for what Start would queue'));
+  const costModel = {
+    promptCharsPerToken: 4, efforts: { low: 1, medium: 1.15, xhigh: 1.4 }, plainScale: 0.33,
+    known: [0.45, 2.1], unknown: [0.3, 2.7], models: { 'wordy 2': 2 },
+  };
+  return runInNewContext(part + '\nestimate(m, eff, t, scale);', {
+    m: model, eff: effort, t, scale, state: { costModel }, allModels: [], multi: false, kind: 'other',
+    prompt: { value: '' }, maxTokens: { value: cap }, BATCH: ':batch', isBatch: (id) => id.endsWith(':batch'),
+  });
+}
+const scene = { kind: 'pagoda', prompt: 'x'.repeat(4000), typicalOutput: 20000 };
+
+test('a run is priced from the test, the level and how much the model writes', () => {
+  const m = { id: 'a/new', input: 1, output: 10 };
+  const low = estimateOf(m, scene, { effort: 'low' });
+  assert.equal(low.input, 1000);
+  assert.equal(low.out, 20000);
+  assert.ok(Math.abs(low.cost - 0.201) < 1e-9);
+  assert.ok(low.low < low.cost && low.cost < low.high && !low.known);
+  assert.equal(estimateOf(m, scene, { effort: 'xhigh' }).out, 28000);
+  assert.equal(estimateOf({ ...m, id: 'a/wordy-2:free' }, scene, { effort: 'low' }).out, 40000);
+  assert.equal(estimateOf({ ...m, efforts: [] }, scene, { effort: 'xhigh' }).out, 6600);
+  assert.equal(estimateOf({ id: 'a/new' }, scene).cost, null);
+});
+
+test('only a batch stops at the output cap', () => {
+  const at = (id) => estimateOf({ id, input: 1, output: 10 }, scene, { effort: 'low', cap: '8000' });
+  assert.deepEqual([at('a/new').out, at('a/new').continued], [20000, true]);
+  assert.deepEqual([at('a/new:batch').out, at('a/new:batch').capped], [8000, true]);
+});
+
+test('what a tool run reads again is billed at the cache price', () => {
+  const loop = { ...scene, loopInput: { fresh: 200000, cached: 3000000 } };
+  const m = { id: 'a/new', input: 1, output: 10, cacheRead: 0.1 };
+  assert.ok(Math.abs(estimateOf(m, loop, { effort: 'low' }).cost - 0.7) < 1e-9);
+  assert.ok(Math.abs(estimateOf({ ...m, cacheRead: null }, loop, { effort: 'low' }).cost - 3.4) < 1e-9);
+});

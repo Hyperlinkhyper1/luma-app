@@ -79,6 +79,10 @@ server/                      Standalone Dart HTTP server; deploy via docker-comp
   blender_runner/            Isolated, network-less headless Blender: runs the model's bpy script and
                              returns the .glb, for "Add models" and the Cathedral benchmark;
                              lib/asset_models.dart is luma-sync's side
+  arena_browser/             Isolated container with one ordinary Chromium, streamed over VNC to
+                             /admin/arena and used there by hand for arena.ai matches;
+                             lib/arena_browser.dart unpacks what was downloaded. arena.ai's terms
+                             allow one account and no automation: never drive or read the page
 plugins/
   registry.json              Catalog of available plugins (fetched at runtime)
   <id>/manifest.json         Per-plugin metadata

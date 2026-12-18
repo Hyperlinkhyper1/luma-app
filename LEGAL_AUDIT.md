@@ -166,7 +166,9 @@ The "request deletion" flow (`_requestAccountDeletion`) has two problems:
 | Minecraft Launcher | CurseForge, Adoptium, Fabric/Quilt/Forge/NeoForge metadata | Version lookups |
 | Transport Tracker | aisstream.io | User's API key, map area |
 | Transport Tracker | gtfs.ovapi.nl | Transit data requests |
-| Transport Tracker, Subway Builder | OpenFreeMap tiles | IP address, map position |
+| Transport Tracker, Subway Builder, 112 Notifications | OpenFreeMap tiles | IP address, map position |
+| 112 Notifications | alarmeringen.nl (public RSS) | Feed requests |
+| 112 Notifications | PDOK Locatieserver | Street and town of each alert |
 | Gallery | Hugging Face | One-time model download |
 | Media Downloader | GitHub (yt-dlp), gyan.dev (ffmpeg), YouTube | Video URLs |
 | Price Tracker | Any URL the user pastes | Request sent as if from Chrome |

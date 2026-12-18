@@ -15,6 +15,7 @@ import 'tools/admins/loot_table_tool.dart';
 import 'tools/admins/motd_tool.dart';
 import 'tools/admins/tellraw_tool.dart';
 import 'tools/admins/title_tool.dart';
+import 'tools/admins/villager_trade_tool.dart';
 import 'tools/developers/advancement_tool.dart';
 import 'tools/developers/asset_library_tool.dart';
 import 'tools/developers/enchantment_tool.dart';
@@ -27,6 +28,7 @@ import 'tools/players/enchant_optimizer_tool.dart';
 import 'tools/players/firework_tool.dart';
 import 'tools/players/map_art_tool.dart';
 import 'tools/players/ore_guide_tool.dart';
+import 'tools/players/pixel_art_tool.dart';
 import 'tools/players/potion_guide_tool.dart';
 import 'tools/players/roof_tool.dart';
 import 'tools/players/schematic_organizer_tool.dart';
@@ -123,6 +125,7 @@ Widget buildMcTool(McToolHost host) => switch (host.tool) {
   McTool.bannerMaker => BannerTool(host: host),
   McTool.buildPlanner => BuildPlannerTool(host: host),
   McTool.mapArtGenerator => MapArtTool(host: host),
+  McTool.pixelArtEditor => PixelArtTool(host: host),
   McTool.roofGenerator => RoofTool(host: host),
   McTool.armorDesigner => ArmorDesignerTool(host: host),
   McTool.flatPreset => FlatPresetTool(host: host),
@@ -133,6 +136,7 @@ Widget buildMcTool(McToolHost host) => switch (host.tool) {
   McTool.motdGenerator => MotdTool(host: host),
   McTool.lootTables => LootTableTool(host: host),
   McTool.customPotions => CustomPotionsTool(host: host),
+  McTool.villagerTradeGenerator => VillagerTradeTool(host: host),
   McTool.commandGenerator => CommandGeneratorTool(host: host),
   McTool.assetLibrary => AssetLibraryTool(host: host),
   McTool.recipeGenerator => RecipeTool(host: host),

@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as c;
 
 import 'team_board.dart';
 import 'util.dart';
+import 'zip_reader.dart';
 
 /// The Team Clipboard's assets library: the mods a team lead picked from
 /// Modrinth, unpacked so the whole team can browse their textures, models,
@@ -414,11 +414,8 @@ class TeamLibraryScan {
 
 /// Walks a jar (a zip) and hands each asset the library keeps to [onAsset].
 ///
-/// Only the central directory is trusted for where entries are; each
-/// entry is inflated with a cap, so a zip that lies about its sizes stops
-/// at [kTeamBoardMaxFileBytes] rather than filling memory. Stored and
-/// deflated entries are read; encrypted ones, zip64 archives and other
-/// compression methods are not. Throws a [TeamLibraryException] when the
+/// Entries are read through [readZip], each with a cap of
+/// [kTeamBoardMaxFileBytes]. Throws a [TeamLibraryException] when the
 /// file isn't a zip or holds more than one mod's worth of assets.
 TeamLibraryScan scanTeamLibraryJar(
   Uint8List jar,
@@ -426,72 +423,25 @@ TeamLibraryScan scanTeamLibraryJar(
   int maxFiles = kTeamLibraryMaxModFiles,
   int maxBytes = kTeamLibraryMaxModBytes,
 }) {
-  final data = ByteData.sublistView(jar);
-  final notZip = TeamLibraryException('The download is not a jar.');
-  var eocd = -1;
-  for (var i = jar.length - 22; i >= math.max(0, jar.length - 65557); i--) {
-    if (data.getUint32(i, Endian.little) == 0x06054b50) {
-      eocd = i;
-      break;
-    }
-  }
-  if (eocd < 0) throw notZip;
-  final count = data.getUint16(eocd + 10, Endian.little);
-  final cdOffset = data.getUint32(eocd + 16, Endian.little);
-  if (cdOffset == 0xFFFFFFFF || count == 0xFFFF) {
+  final List<ZipEntry> entries;
+  try {
+    entries = readZip(jar);
+  } on ZipTooBig {
     throw TeamLibraryException('The jar is too big to unpack.');
+  } on FormatException {
+    throw TeamLibraryException('The download is not a jar.');
   }
   final scan = TeamLibraryScan();
   final seen = <String>{};
-  var at = cdOffset;
-  for (var n = 0; n < count; n++) {
-    if (at + 46 > jar.length || data.getUint32(at, Endian.little) != 0x02014b50) {
-      throw notZip;
-    }
-    final flags = data.getUint16(at + 8, Endian.little);
-    final method = data.getUint16(at + 10, Endian.little);
-    final packed = data.getUint32(at + 20, Endian.little);
-    final size = data.getUint32(at + 24, Endian.little);
-    final nameLength = data.getUint16(at + 28, Endian.little);
-    final extraLength = data.getUint16(at + 30, Endian.little);
-    final commentLength = data.getUint16(at + 32, Endian.little);
-    final local = data.getUint32(at + 42, Endian.little);
-    if (at + 46 + nameLength > jar.length) throw notZip;
-    final rawName = jar.sublist(at + 46, at + 46 + nameLength);
-    at += 46 + nameLength + extraLength + commentLength;
-
-    String name;
-    try {
-      name = utf8.decode(rawName);
-    } on FormatException {
-      continue;
-    }
+  for (final entry in entries) {
+    final name = entry.name;
     if (!isTeamLibraryAssetPath(name) || !seen.add(name)) continue;
     if (scan.kept >= maxFiles) {
       throw TeamLibraryException(
           'The jar holds more than $maxFiles assets; the library takes '
           'at most that many from one mod.');
     }
-    if ((flags & 1) != 0 ||
-        (method != 0 && method != 8) ||
-        size > kTeamBoardMaxFileBytes ||
-        local + 30 > jar.length ||
-        data.getUint32(local, Endian.little) != 0x04034b50) {
-      scan.skipped++;
-      continue;
-    }
-    final start = local +
-        30 +
-        data.getUint16(local + 26, Endian.little) +
-        data.getUint16(local + 28, Endian.little);
-    if (start + packed > jar.length) {
-      scan.skipped++;
-      continue;
-    }
-    final body = Uint8List.sublistView(jar, start, start + packed);
-    final bytes = method == 0
-        ? (packed <= kTeamBoardMaxFileBytes ? Uint8List.fromList(body) : null)
-        : _inflate(body, kTeamBoardMaxFileBytes);
+    final bytes = entry.read(kTeamBoardMaxFileBytes);
     final slash = name.lastIndexOf('/');
     if (bytes == null ||
         teamBoardFileProblem(name.substring(slash + 1), bytes) != null) {
@@ -518,39 +468,6 @@ bool isTeamLibraryAssetPath(String path) {
     if (part.isEmpty || part == '.' || part == '..') return false;
   }
   return true;
-}
-
-class _TooBig implements Exception {}
-
-class _CappedSink implements Sink<List<int>> {
-  _CappedSink(this.max);
-  final int max;
-  final BytesBuilder out = BytesBuilder(copy: false);
-
-  @override
-  void add(List<int> chunk) {
-    if (out.length + chunk.length > max) throw _TooBig();
-    out.add(chunk);
-  }
-
-  @override
-  void close() {}
-}
-
-/// Inflates a raw deflate stream, giving up past [max] bytes.
-Uint8List? _inflate(Uint8List packed, int max) {
-  final sink = _CappedSink(max);
-  try {
-    final input = ZLibDecoder(raw: true).startChunkedConversion(sink);
-    for (var i = 0; i < packed.length; i += 16384) {
-      input.add(Uint8List.sublistView(
-          packed, i, math.min(i + 16384, packed.length)));
-    }
-    input.close();
-  } catch (_) {
-    return null;
-  }
-  return sink.out.takeBytes();
 }
 
 /// The library on disk, under `team_board/library/`: `library.json` with

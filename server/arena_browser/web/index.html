@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>arena.ai browser · luma admin</title>
+<link rel="stylesheet" href="/admin/arena/web/arena.css">
+<script type="module" src="/admin/arena/web/arena.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="/admin#tests">Back to Tests</a>
+  <h1>arena.ai browser</h1>
+  <span id="state" class="state" role="status">Connecting…</span>
+  <div class="top-actions">
+    <button id="full" type="button" class="btn">Full screen</button>
+    <button id="stop" type="button" class="btn">Stop browser</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stage" aria-label="Browser screen">
+    <div id="screen" class="screen"></div>
+    <div id="cover" class="cover">
+      <p id="coverText">Connecting to the browser…</p>
+      <button id="start" type="button" class="btn primary" hidden>Start browser</button>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="step" aria-labelledby="hMatch">
+      <h2 id="hMatch">Match</h2>
+      <label class="field">Benchmark
+        <select id="kind"></select>
+      </label>
+      <fieldset class="field">
+        <legend>Models</legend>
+        <div class="seg">
+          <label><input type="radio" name="mode" value="random" checked><span>Random 1v1</span></label>
+          <label><input type="radio" name="mode" value="choose"><span>Pick two</span></label>
+          <label><input type="radio" name="mode" value="agent"><span>Agent</span></label>
+        </div>
+      </fieldset>
+      <p id="modeHint" class="hint"></p>
+      <div class="row">
+        <button id="open" type="button" class="btn primary">Open on arena.ai</button>
+        <button id="prompt" type="button" class="btn" disabled>Copy prompt to browser</button>
+      </div>
+      <p id="promptNote" class="note" role="status"></p>
+      <details>
+        <summary>Send other text to the browser</summary>
+        <label class="field">Text
+          <textarea id="text" rows="3" autocomplete="off" spellcheck="false"></textarea>
+        </label>
+        <button id="send" type="button" class="btn" disabled>Copy to browser</button>
+      </details>
+    </section>
+
+    <section class="step" aria-labelledby="hFiles">
+      <h2 id="hFiles">Files</h2>
+      <p id="noFiles" class="hint">Files you download in the browser show up here, already unpacked. If Arena has no download button for a result, press its copy button instead.</p>
+      <div id="copied" class="copied" hidden>
+        <span id="copiedText"></span>
+        <button id="keepCopied" type="button" class="btn">Use copied code</button>
+      </div>
+      <ul id="files" class="files"></ul>
+    </section>
+
+    <section class="step" aria-labelledby="hResult">
+      <h2 id="hResult">Result</h2>
+      <form id="result" novalidate>
+        <div id="sides" class="sides"></div>
+        <fieldset id="voteField" class="field">
+          <legend>Your vote</legend>
+          <div class="seg">
+            <label><input type="radio" name="vote" value="a"><span>A won</span></label>
+            <label><input type="radio" name="vote" value="tie"><span>Tie</span></label>
+            <label><input type="radio" name="vote" value="b"><span>B won</span></label>
+            <label><input type="radio" name="vote" value="" checked><span>No vote</span></label>
+          </div>
+        </fieldset>
+        <button id="save" type="submit" class="btn primary wide">Add to benchmarks</button>
+        <p id="saveNote" class="note" role="status"></p>
+      </form>
+    </section>
+  </aside>
+</main>
+
+<template id="side">
+  <fieldset class="model">
+    <legend></legend>
+    <label class="check"><input type="checkbox" data-f="keep" checked> Add this one</label>
+    <label class="field">File <select data-f="file"></select></label>
+    <label class="field">Model name <input data-f="name" type="text" maxlength="70" autocomplete="off" placeholder="As Arena shows it after the vote"></label>
+    <div class="pair">
+      <label class="field">Reasoning <select data-f="effort"></select></label>
+      <label class="field">Company <select data-f="vendor"></select></label>
+    </div>
+  </fieldset>
+</template>
+</body>
+</html>

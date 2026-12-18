@@ -95,7 +95,7 @@ Future<void> mcSaveSchematic(
       extensions: [format.extension],
     );
     if (!context.mounted || !result.saved) return;
-    mcToast(context, result.summary);
+    mcToast(context, [result.summary, ...export.notes].join('\n'));
   } on Object catch (e) {
     if (context.mounted) mcToast(context, L.of(context).mcCouldNotSave('$e'));
   }

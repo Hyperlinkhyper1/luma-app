@@ -552,6 +552,12 @@ deploy() {
   step "Rebuilding the document runner"
   docker compose up -d --build document-runner ||
     echo "document-runner did not build; luma-sync is deployed anyway."
+
+  # The arena.ai browser, likewise. A rebuild restarts it, so an open match is
+  # cut off; the sign-in is on a volume and stays.
+  step "Rebuilding the arena.ai browser"
+  docker compose up -d --build arena-browser ||
+    echo "arena-browser did not build; luma-sync is deployed anyway."
 }
 
 # deploy, plus the closing lines deploy.log has always ended with.

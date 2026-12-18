@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../../../../l10n/app_localizations.dart';
 import '../../../../../../../theme/luma_theme.dart';
@@ -32,6 +33,26 @@ const _intRules = {
   'random_tick_speed', 'respawn_radius',
 };
 
+const _modifierSlots = [
+  'any', 'mainhand', 'offhand', 'hand', 'head', 'chest', 'legs', 'feet',
+  'armor', 'body', 'saddle',
+];
+
+class _AttributeModifier {
+  _AttributeModifier(this.attribute);
+  String attribute;
+  String amount = '1';
+  String operation = 'add_value';
+  String slot = 'mainhand';
+
+  /// The amount as Minecraft reads it, or null while it is not a number.
+  String? get number {
+    final value = double.tryParse(amount.replaceAll(',', '.'));
+    if (value == null) return null;
+    return value == value.roundToDouble() ? '${value.round()}' : '$value';
+  }
+}
+
 /// MCStacker-style command builder: pick a command, fill in the form, copy
 /// the result. Written for Java Edition 26.x component syntax.
 class CommandGeneratorTool extends StatefulWidget {
@@ -54,6 +75,7 @@ class _CommandGeneratorToolState extends State<CommandGeneratorTool> {
   final List<McTextSpan> _name = [McTextSpan(text: 'Excalibur', color: 'gold', bold: true)];
   final List<String> _lore = [];
   final Map<String, int> _enchants = {'sharpness': 5};
+  final List<_AttributeModifier> _modifiers = [];
   bool _unbreakable = false;
   bool _glint = false;
 
@@ -119,11 +141,17 @@ class _CommandGeneratorToolState extends State<CommandGeneratorTool> {
   };
 
   String _give() {
+    final modifiers = [
+      for (final (i, m) in _modifiers.indexed)
+        if (m.number case final amount?)
+          '{type:"${m.attribute}",id:"luma:${m.slot}_${i + 1}",amount:$amount,operation:"${m.operation}",slot:"${m.slot}"}',
+    ];
     final components = <String>[
       if (_named && _name.any((s) => s.text.isNotEmpty)) 'custom_name=${mcComponentJson(_name, explicitItalic: true)}',
       if (_lore.any((l) => l.isNotEmpty))
         'lore=[${_lore.where((l) => l.isNotEmpty).map((l) => mcComponentJson([McTextSpan(text: l, color: 'gray')], explicitItalic: true)).join(',')}]',
       if (_enchants.isNotEmpty) 'enchantments={${_enchants.entries.map((e) => '${e.key}:${e.value}').join(',')}}',
+      if (modifiers.isNotEmpty) 'attribute_modifiers=[${modifiers.join(',')}]',
       if (_unbreakable) 'unbreakable={}',
       if (_glint) 'enchantment_glint_override=true',
     ];
@@ -162,6 +190,84 @@ class _CommandGeneratorToolState extends State<CommandGeneratorTool> {
     hint: hint,
     onChanged: (v) => setState(() => set(v.trim())),
   );
+
+  Widget _attributeModifiers() {
+    final luma = context.luma;
+    final t = L.of(context);
+    return McField(
+      label: t.mcCmdAttributes,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final m in _modifiers)
+            Container(
+              key: ObjectKey(m),
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: luma.surfaceHover, borderRadius: BorderRadius.circular(10)),
+              child: McFormColumn(
+                gap: 8,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: McDropdown<String>(
+                          values: kMcAttributes,
+                          value: m.attribute,
+                          label: mcPretty,
+                          onChanged: (v) => setState(() => m.attribute = v),
+                        ),
+                      ),
+                      McIconButton(icon: Icons.close_rounded, tooltip: t.mcRemove, onTap: () => setState(() => _modifiers.remove(m))),
+                    ],
+                  ),
+                  _row(
+                    t.mcCmdAmount,
+                    McTextField(
+                      initialValue: m.amount,
+                      monospace: true,
+                      hint: t.mcCmdNumber,
+                      keyboardType: const TextInputType.numberWithOptions(signed: true, decimal: true),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'^-?\d*[.,]?\d*')),
+                        LengthLimitingTextInputFormatter(12),
+                      ],
+                      onChanged: (v) => setState(() => m.amount = v),
+                    ),
+                  ),
+                  McChoice<String>(
+                    values: const ['add_value', 'add_multiplied_base', 'add_multiplied_total'],
+                    selected: m.operation,
+                    label: (v) => switch (v) {
+                      'add_value' => t.mcEnchGenOpAdd,
+                      'add_multiplied_base' => t.mcEnchGenOpBase,
+                      _ => t.mcEnchGenOpTotal,
+                    },
+                    onSelect: (v) => setState(() => m.operation = v),
+                  ),
+                  _row(
+                    t.mcCmdSlot,
+                    McDropdown<String>(
+                      values: _modifierSlots,
+                      value: m.slot,
+                      label: mcPretty,
+                      onChanged: (v) => setState(() => m.slot = v),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          TextButton.icon(
+            onPressed: () => setState(() => _modifiers.add(_AttributeModifier('attack_damage'))),
+            icon: const Icon(Icons.add_rounded, size: 16),
+            label: Text(t.mcCmdAddAttribute),
+          ),
+          if (_modifiers.isNotEmpty)
+            Text(t.mcCmdAttributeNote, style: TextStyle(color: luma.textMuted, fontSize: 12)),
+        ],
+      ),
+    );
+  }
 
   Widget _form() {
     final t = L.of(context);
@@ -214,6 +320,7 @@ class _CommandGeneratorToolState extends State<CommandGeneratorTool> {
                 ],
               ),
             ),
+            _attributeModifiers(),
             McField(
               label: t.mcCmdLore,
               child: Column(

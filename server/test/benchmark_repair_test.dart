@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:luma_sync_server/benchmark_run_log.dart';
 import 'package:luma_sync_server/ai_benchmark_store.dart';
 import 'package:luma_sync_server/ai_model_catalog.dart';
 import 'package:luma_sync_server/ai_price_guard.dart';
@@ -1677,6 +1678,7 @@ const s = "y";
             'finish_reason': 'stop',
           },
         ],
+        'usage': {'prompt_tokens': 3000, 'completion_tokens': 45000},
       });
       final upstream = _BenchmarkPromptRequest(
         respond: (_) => _BenchmarkPromptResponse(
@@ -1713,6 +1715,19 @@ const s = "y";
         final dismissed = await request('POST', '$path/${run['id']}/dismiss');
         expect(dismissed['httpStatus'], 200, reason: '$dismissed');
         expect(job['resultStatus'], 'PASS', reason: '$job');
+        // What it was billed feeds the next estimate.
+        expect(await BenchmarkRunLog('${dir.path}/benchmark_run_log.json').runs(), [
+          (
+            kind: 'pagoda',
+            model: benchmarkModelKey('mistralai/mistral-nemo'),
+            effort: '',
+            output: 45000,
+          ),
+        ]);
+        double factor(Map state) => (((state['costModel'] as Map)['models']
+            as Map)[benchmarkModelKey('mistralai/mistral-nemo')] as num)
+            .toDouble();
+        expect(factor(await request('GET', path)), greaterThan(factor(state)));
 
         final body =
             await upstream.body.future.timeout(const Duration(seconds: 5));

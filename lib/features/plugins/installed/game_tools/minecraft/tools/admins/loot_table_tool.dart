@@ -263,13 +263,13 @@ class _PoolEditor extends StatelessWidget {
           children: [
             Text(t.mcLootRolls, style: TextStyle(color: luma.textSecondary, fontSize: 12.5)),
             const Spacer(),
-            McStepper(value: pool.rollsMin, min: 0, max: 64, onChanged: (v) {
+            McStepper(value: pool.rollsMin, min: 0, max: 64, live: false, onChanged: (v) {
               pool.rollsMin = v;
               if (pool.rollsMax < v) pool.rollsMax = v;
               onChanged();
             }),
             Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: Text(t.mcLootTo)),
-            McStepper(value: pool.rollsMax, min: 0, max: 64, onChanged: (v) {
+            McStepper(value: pool.rollsMax, min: 0, max: 64, live: false, onChanged: (v) {
               pool.rollsMax = v;
               if (pool.rollsMin > v) pool.rollsMin = v;
               onChanged();
@@ -368,11 +368,11 @@ class _EntryEditor extends StatelessWidget {
               McStepper(value: e.weight, min: 1, max: 1000, onChanged: (v) => set(() => e.weight = v)),
               if (!e.empty) ...[
                 Text(t.mcLootCount, style: TextStyle(color: luma.textSecondary, fontSize: 12)),
-                McStepper(value: e.min, min: 1, max: 64, onChanged: (v) => set(() {
+                McStepper(value: e.min, min: 1, max: 64, live: false, onChanged: (v) => set(() {
                   e.min = v;
                   if (e.max < v) e.max = v;
                 })),
-                McStepper(value: e.max, min: 1, max: 64, onChanged: (v) => set(() {
+                McStepper(value: e.max, min: 1, max: 64, live: false, onChanged: (v) => set(() {
                   e.max = v;
                   if (e.min > v) e.min = v;
                 })),

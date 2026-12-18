@@ -7,6 +7,7 @@ import 'asset_models.dart';
 import 'benchmark_generate.dart';
 import 'benchmark_tasks.dart';
 import 'document_benchmarks.dart';
+import 'robot_battles.dart';
 import 'tool_benchmarks.dart';
 import 'util.dart';
 import 'weapon_skin_scene.dart';
@@ -182,6 +183,7 @@ class AiBenchmarkStore {
     kScaleDownTransit,
     kAssetThreejs,
     kAssetBlender,
+    kRobotBattlesKind,
   ];
 
   static final RegExp vendorPattern = RegExp(r'^[a-z0-9-]{0,40}$');
@@ -230,6 +232,9 @@ class AiBenchmarkStore {
     if (benchmarkTasks.containsKey(kind)) {
       final page = utf8.decode(bytes, allowMalformed: true);
       return utf8.encode(renderBenchmarkTask(kind, parseBenchmarkTaskAnswer(page)));
+    }
+    if (kind == kRobotBattlesKind) {
+      return prepareRobotBattlesScene(bytes);
     }
     final gun = kWeaponSkinGuns[kind];
     if (gun == null) return bytes;
@@ -571,6 +576,8 @@ class AiBenchmarkStore {
     kScaleDownTransit: 'Launch package for a mondial-to-local transit company '
         '(plan, model, pitch, PNG route maps, 3D ship models, showcase and '
         'film), with ScaleDown making the tool calls',
+    kRobotBattlesKind: '3D combat robot design, AI controller, animations and '
+        'honest capability blueprint evaluated in the 3D arena',
   };
 
   static const _efforts = {
@@ -657,6 +664,7 @@ class AiBenchmarkStore {
     'space_battle_film',
     'website_3d_showcase',
     kAssetThreejs,
+    kRobotBattlesKind,
   };
 
   static final RegExp _drawsOnCanvas = RegExp(

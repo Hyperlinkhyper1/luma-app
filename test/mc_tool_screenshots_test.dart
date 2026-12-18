@@ -27,12 +27,14 @@ import 'package:luma/features/converter/schematic/schematic_model.dart';
 import 'package:luma/features/converter/schematic/schematic_service.dart';
 import 'package:luma/features/converter/schematic/textures/block_atlas.dart';
 import 'package:luma/features/converter/schematic/textures/texture_pack_source_io.dart';
+import 'package:luma/features/plugins/installed/game_tools/minecraft/data/pixel_art.dart';
 import 'package:luma/features/plugins/installed/game_tools/minecraft/mc_shots.dart';
 import 'package:luma/features/plugins/installed/game_tools/minecraft/mc_tool_catalog.dart';
 import 'package:luma/features/plugins/installed/game_tools/minecraft/mc_tool_host.dart';
 import 'package:luma/features/plugins/installed/game_tools/minecraft/minecraft_tools_page.dart';
 import 'package:luma/features/plugins/installed/game_tools/minecraft/tools/players/build_planner_tool.dart';
 import 'package:luma/features/plugins/installed/game_tools/minecraft/tools/players/map_art_tool.dart';
+import 'package:luma/features/plugins/installed/game_tools/minecraft/tools/players/pixel_art_tool.dart';
 import 'package:luma/l10n/app_localizations.dart';
 import 'package:luma/theme/luma_theme.dart';
 import 'package:luma/theme/theme_style.dart';
@@ -176,6 +178,24 @@ Uint8List? _panorama() {
   return null;
 }
 
+/// [picture] drawn in blocks, for the pixel art banner.
+McPixelArt? _pixelArt(Uint8List? picture) {
+  final decoded = picture == null ? null : img.decodeImage(picture);
+  if (decoded == null) return null;
+  final small = img.copyResize(
+    decoded.convert(numChannels: 4, format: img.Format.uint8),
+    width: 48,
+    height: 48 * decoded.height ~/ decoded.width,
+    interpolation: img.Interpolation.average,
+  );
+  return mcPixelsToBlocks(
+    small.getBytes(order: img.ChannelOrder.rgba),
+    small.width,
+    small.height,
+    const McPixelPalette().indices,
+  );
+}
+
 void main() {
   if (!_enabled) {
     test('screenshots are off without --dart-define=MC_SHOTS=true', () {});
@@ -300,6 +320,10 @@ void main() {
             host: host,
             initialImage: panorama,
             initialName: 'panorama',
+          ),
+          McTool.pixelArtEditor => PixelArtTool(
+            host: host,
+            initialArt: _pixelArt(panorama),
           ),
           _ => MinecraftToolsPage(initialTool: tool),
         };

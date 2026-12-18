@@ -38673,6 +38673,264 @@ class LZh extends L {
   String get mcToolAdvancementGeneratorBlurb => '构建带条件、显示与奖励的进度。';
 
   @override
+  String get mcToolPixelArtEditor => '像素画编辑器';
+
+  @override
+  String get mcToolPixelArtEditorBlurb => '用真实方块绘画或转换图片，然后竖立或平铺建造。';
+
+  @override
+  String get mcToolVillagerTradeGenerator => '村民交易生成器';
+
+  @override
+  String get mcToolVillagerTradeGeneratorBlurb => '召唤拥有自定义交易、名称和职业的村民。';
+
+  @override
+  String get mcPixBrush => '画刷';
+
+  @override
+  String get mcPixMove => '移动视图';
+
+  @override
+  String get mcPixTabDraw => '绘制';
+
+  @override
+  String get mcPixFit => '适应视图';
+
+  @override
+  String get mcPixFlip => '镜像';
+
+  @override
+  String get mcPixGrid => '网格';
+
+  @override
+  String get mcPixRulers => '标尺';
+
+  @override
+  String get mcPixOriginal => '显示原图';
+
+  @override
+  String get mcPixEmpty => '还没有绘制内容';
+
+  @override
+  String get mcPixEmptyBody => '绘制内容或选择图片即可查看 3D 效果。';
+
+  @override
+  String get mcPixHelp =>
+      '滚轮缩放，按住右键拖动平移。Shift+点击从上一点画直线，Ctrl+点击拾取方块，[ 和 ] 调整画刷大小。';
+
+  @override
+  String get mcPixSearch => '搜索方块';
+
+  @override
+  String get mcPixCanvas => '画布';
+
+  @override
+  String get mcPixKeepShape => '保持图片比例';
+
+  @override
+  String get mcPixConvert => '转换为方块';
+
+  @override
+  String get mcPixResize => '调整画布';
+
+  @override
+  String mcPixSizeNote(int max) {
+    return '一个像素对应一个方块，每边最多 $max。调整大小时保留左上角。';
+  }
+
+  @override
+  String get mcPixPictureBlocks => '图片可用方块';
+
+  @override
+  String get mcPixAllBlocks => '全部';
+
+  @override
+  String get mcPixSurvival => '生存';
+
+  @override
+  String get mcPixCustom => '自选';
+
+  @override
+  String get mcPixFalling => '会下落的方块';
+
+  @override
+  String get mcPixSeeThrough => '透明方块';
+
+  @override
+  String get mcPixGlowing => '发光方块';
+
+  @override
+  String get mcPixPictureBlocksNote => '仅在转换图片时生效。绘画时可使用所有方块。';
+
+  @override
+  String get mcPixNoBlocks => '请至少选择一个方块。';
+
+  @override
+  String get mcPixNone => '无';
+
+  @override
+  String get mcPixDone => '完成';
+
+  @override
+  String get mcPixReplace => '替换方块';
+
+  @override
+  String mcPixReplaceWith(String block) {
+    return '替换为 $block';
+  }
+
+  @override
+  String get mcPixUpright => '竖立';
+
+  @override
+  String get mcPixLying => '平铺地面';
+
+  @override
+  String get mcPixSeenFrom => '观看方向';
+
+  @override
+  String get mcPixNorth => '北';
+
+  @override
+  String get mcPixEast => '东';
+
+  @override
+  String get mcPixSouth => '南';
+
+  @override
+  String get mcPixWest => '西';
+
+  @override
+  String mcPixTooTall(int max) {
+    return '超过世界高度（$max 格），多余部分会被截断。';
+  }
+
+  @override
+  String get mcPixCommands => '命令';
+
+  @override
+  String get mcPixCopyCommands => '复制命令';
+
+  @override
+  String get mcPixCopyRemove => '复制删除命令';
+
+  @override
+  String get mcPixUprightNote => '命令会在你前方三格处建造，底部与脚下齐平。请在同一位置运行删除命令。';
+
+  @override
+  String get mcPixLyingNote => '命令会在你的东南方、与脚同高处建造。请在同一位置运行删除命令。';
+
+  @override
+  String mcPixManyCommands(int count) {
+    return '共需 $count 条命令。请先调高游戏规则 max_command_sequence_length，否则会中途停止。';
+  }
+
+  @override
+  String get mcPixOpenBuild => '打开 schematic';
+
+  @override
+  String mcPixTooBig(int max) {
+    return '该建筑单边超过 $max 格。';
+  }
+
+  @override
+  String mcPixSubstituted(int count) {
+    return '编辑器中没有的 $count 个方块已替换为最接近的颜色。';
+  }
+
+  @override
+  String get mcTradeVillager => '村民';
+
+  @override
+  String get mcTradeProfession => '职业';
+
+  @override
+  String get mcTradeUnemployed => '无业';
+
+  @override
+  String get mcTradeBiome => '群系服装';
+
+  @override
+  String get mcTradeNoLevel => '无等级（固定交易）';
+
+  @override
+  String get mcTradeLevelNote => '该村民升级时会自行增加交易。';
+
+  @override
+  String get mcTradeLockedNote => '该村民只提供下方的交易。';
+
+  @override
+  String get mcTradeFacing => '朝向';
+
+  @override
+  String get mcTradeAnyway => '任意';
+
+  @override
+  String get mcTradeEffects => '效果';
+
+  @override
+  String get mcTradeAddEffect => '添加效果';
+
+  @override
+  String get mcTradeEffectsOld => '仅 1.20.5 及更高版本支持写入效果。';
+
+  @override
+  String get mcTradeAdd => '添加交易';
+
+  @override
+  String get mcTradeUp => '上移';
+
+  @override
+  String get mcTradeDuplicate => '复制';
+
+  @override
+  String get mcTradeWants => '需要';
+
+  @override
+  String get mcTradeAlso => '还需要（可选）';
+
+  @override
+  String get mcTradeGives => '给予';
+
+  @override
+  String get mcTradeLoreHint => '每行一条';
+
+  @override
+  String get mcTradeUnlimited => '永不耗尽';
+
+  @override
+  String get mcTradeMaxUses => '使用次数';
+
+  @override
+  String get mcTradeReward => '玩家获得经验';
+
+  @override
+  String get mcTradeXp => '村民经验';
+
+  @override
+  String get mcTradeSpecial => '价格调整';
+
+  @override
+  String get mcTradeDemand => '需求';
+
+  @override
+  String get mcTradeMultiplier => '价格敏感度';
+
+  @override
+  String get mcTradePriceNote => '负的价格调整表示第一件物品打折。价格敏感度决定需求和声望对价格的影响程度。';
+
+  @override
+  String get mcTradeVersion => 'Minecraft 版本（Java）';
+
+  @override
+  String get mcTradeIncomplete => '每笔交易都需要填写所需物品和给予物品。';
+
+  @override
+  String mcTradeTooLong(int length, int max) {
+    return '该命令有 $length 个字符，而命令方块最多容纳 $max 个。请删除一些交易。';
+  }
+
+  @override
   String get mcCopiedToClipboard => '已复制到剪贴板';
 
   @override
@@ -41072,6 +41330,18 @@ class LZh extends L {
 
   @override
   String get mcCmdGlint => '始终附魔光效';
+
+  @override
+  String get mcCmdAttributes => '属性修饰符';
+
+  @override
+  String get mcCmdAddAttribute => '添加属性修饰符';
+
+  @override
+  String get mcCmdSlot => '栏位';
+
+  @override
+  String get mcCmdAttributeNote => '这些会取代物品自带的属性，例如剑的攻击伤害。如需保留，请在此重新添加。';
 
   @override
   String get mcCmdEntity => '实体';
@@ -47659,4 +47929,104 @@ class LZh extends L {
 
   @override
   String get assistantToolSearchedMail => '阅读了邮件';
+
+  @override
+  String get pluginNameAlerts112 => '112 警情通知';
+
+  @override
+  String get alerts112Ambulance => '救护车';
+
+  @override
+  String get alerts112Fire => '消防';
+
+  @override
+  String get alerts112Police => '警察';
+
+  @override
+  String get alerts112Helicopter => '急救直升机';
+
+  @override
+  String get alerts112Water => '水上救援';
+
+  @override
+  String get alerts112Live => '实时';
+
+  @override
+  String get alerts112Connecting => '正在连接…';
+
+  @override
+  String get alerts112Offline => '无法连接数据源，正在重试';
+
+  @override
+  String alerts112Count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 条警情',
+      one: '1 条警情',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get alerts112Urgent => '紧急';
+
+  @override
+  String get alerts112Soon => '尽快';
+
+  @override
+  String get alerts112Low => '低优先级';
+
+  @override
+  String get alerts112FollowNew => '跟随新警情';
+
+  @override
+  String get alerts112ShowCountry => '显示全国';
+
+  @override
+  String get alerts112JustNow => '刚刚';
+
+  @override
+  String alerts112MinutesAgo(int count) {
+    return '$count 分钟前';
+  }
+
+  @override
+  String alerts112HoursAgo(int count) {
+    return '$count 小时前';
+  }
+
+  @override
+  String get alerts112Message => '寻呼消息';
+
+  @override
+  String get alerts112OpenSource => '在 alarmeringen.nl 打开';
+
+  @override
+  String get alerts112TownOnly => '仅知道所在城镇，标记位置为大致位置。';
+
+  @override
+  String get alerts112NoPlace => '未显示在地图上：位置未知。';
+
+  @override
+  String get alerts112EmptyTitle => '没有可显示的警情';
+
+  @override
+  String get alerts112EmptyBody => '新警情会自动显示在这里。';
+
+  @override
+  String get alerts112AllHidden => '在上方重新开启某项服务即可查看其警情。';
+
+  @override
+  String get alerts112Footer => '来源：alarmeringen.nl，位置由 PDOK 提供。遇到紧急情况请拨打 112。';
+
+  @override
+  String get alerts112MapFailed => '地图无法加载。请检查网络连接。';
+
+  @override
+  String get aiTestRobotBattlesTitle => 'Robot Battles';
+
+  @override
+  String get aiTestRobotBattlesBlurb =>
+      'Design a 3D combat robot, write its sandboxed AI, and prove your blueprint claims in deterministic arena matches.';
 }

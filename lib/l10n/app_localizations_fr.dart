@@ -41204,6 +41204,276 @@ class LFr extends L {
       'Créez des progrès avec critères, affichage et récompenses.';
 
   @override
+  String get mcToolPixelArtEditor => 'Éditeur de pixel art';
+
+  @override
+  String get mcToolPixelArtEditorBlurb =>
+      'Dessinez avec de vrais blocs ou convertissez une image, puis construisez à la verticale ou à plat.';
+
+  @override
+  String get mcToolVillagerTradeGenerator =>
+      'Générateur d\'échanges de villageois';
+
+  @override
+  String get mcToolVillagerTradeGeneratorBlurb =>
+      'Invoquez un villageois avec vos propres échanges, nom et métier.';
+
+  @override
+  String get mcPixBrush => 'Pinceau';
+
+  @override
+  String get mcPixMove => 'Déplacer la vue';
+
+  @override
+  String get mcPixTabDraw => 'Dessin';
+
+  @override
+  String get mcPixFit => 'Ajuster à la vue';
+
+  @override
+  String get mcPixFlip => 'Miroir';
+
+  @override
+  String get mcPixGrid => 'Grille';
+
+  @override
+  String get mcPixRulers => 'Règles';
+
+  @override
+  String get mcPixOriginal => 'Afficher l\'original';
+
+  @override
+  String get mcPixEmpty => 'Rien de dessiné';
+
+  @override
+  String get mcPixEmptyBody =>
+      'Dessinez quelque chose ou choisissez une image pour la voir en 3D.';
+
+  @override
+  String get mcPixHelp =>
+      'Molette pour zoomer, clic droit glissé pour déplacer. Maj-clic trace une ligne depuis le dernier point, Ctrl-clic prélève un bloc, [ et ] changent la taille du pinceau.';
+
+  @override
+  String get mcPixSearch => 'Rechercher des blocs';
+
+  @override
+  String get mcPixCanvas => 'Toile';
+
+  @override
+  String get mcPixKeepShape => 'Garder les proportions de l\'image';
+
+  @override
+  String get mcPixConvert => 'Convertir en blocs';
+
+  @override
+  String get mcPixResize => 'Redimensionner';
+
+  @override
+  String mcPixSizeNote(int max) {
+    return 'Un pixel vaut un bloc, $max au plus par côté. Le coin supérieur gauche reste en place.';
+  }
+
+  @override
+  String get mcPixPictureBlocks => 'Blocs pour les images';
+
+  @override
+  String get mcPixAllBlocks => 'Tous';
+
+  @override
+  String get mcPixSurvival => 'Survie';
+
+  @override
+  String get mcPixCustom => 'Mon choix';
+
+  @override
+  String get mcPixFalling => 'Blocs qui tombent';
+
+  @override
+  String get mcPixSeeThrough => 'Blocs transparents';
+
+  @override
+  String get mcPixGlowing => 'Blocs lumineux';
+
+  @override
+  String get mcPixPictureBlocksNote =>
+      'Sert à la conversion d\'une image. Vous pouvez dessiner avec tous les blocs.';
+
+  @override
+  String get mcPixNoBlocks => 'Choisissez au moins un bloc.';
+
+  @override
+  String get mcPixNone => 'Aucun';
+
+  @override
+  String get mcPixDone => 'Terminé';
+
+  @override
+  String get mcPixReplace => 'Remplacer un bloc';
+
+  @override
+  String mcPixReplaceWith(String block) {
+    return 'Remplacer par $block';
+  }
+
+  @override
+  String get mcPixUpright => 'Vertical';
+
+  @override
+  String get mcPixLying => 'À plat au sol';
+
+  @override
+  String get mcPixSeenFrom => 'Vu depuis';
+
+  @override
+  String get mcPixNorth => 'Nord';
+
+  @override
+  String get mcPixEast => 'Est';
+
+  @override
+  String get mcPixSouth => 'Sud';
+
+  @override
+  String get mcPixWest => 'Ouest';
+
+  @override
+  String mcPixTooTall(int max) {
+    return 'Plus haut que le monde, qui fait $max blocs. Le reste sera coupé.';
+  }
+
+  @override
+  String get mcPixCommands => 'Commandes';
+
+  @override
+  String get mcPixCopyCommands => 'Copier les commandes';
+
+  @override
+  String get mcPixCopyRemove => 'Copier les commandes de suppression';
+
+  @override
+  String get mcPixUprightNote =>
+      'Les commandes le construisent trois blocs devant vous, la base à vos pieds. Lancez la suppression depuis le même endroit.';
+
+  @override
+  String get mcPixLyingNote =>
+      'Les commandes le construisent au sud-est, au niveau de vos pieds. Lancez la suppression depuis le même endroit.';
+
+  @override
+  String mcPixManyCommands(int count) {
+    return 'Il faut $count commandes. Augmentez d’abord la règle max_command_sequence_length, sinon le jeu s’arrête en route.';
+  }
+
+  @override
+  String get mcPixOpenBuild => 'Ouvrir un schematic';
+
+  @override
+  String mcPixTooBig(int max) {
+    return 'Cette construction dépasse $max blocs de côté.';
+  }
+
+  @override
+  String mcPixSubstituted(int count) {
+    return '$count blocs absents de l\'éditeur ont été remplacés par la couleur la plus proche.';
+  }
+
+  @override
+  String get mcTradeVillager => 'Villageois';
+
+  @override
+  String get mcTradeProfession => 'Métier';
+
+  @override
+  String get mcTradeUnemployed => 'Sans emploi';
+
+  @override
+  String get mcTradeBiome => 'Tenue de biome';
+
+  @override
+  String get mcTradeNoLevel => 'Aucun niveau (échanges fixes)';
+
+  @override
+  String get mcTradeLevelNote =>
+      'En montant de niveau, ce villageois ajoute ses propres échanges.';
+
+  @override
+  String get mcTradeLockedNote =>
+      'Ce villageois ne propose que les échanges ci-dessous.';
+
+  @override
+  String get mcTradeFacing => 'Orientation';
+
+  @override
+  String get mcTradeAnyway => 'Peu importe';
+
+  @override
+  String get mcTradeEffects => 'Effets';
+
+  @override
+  String get mcTradeAddEffect => 'Ajouter un effet';
+
+  @override
+  String get mcTradeEffectsOld =>
+      'Les effets ne sont ajoutés que pour la 1.20.5 et au-delà.';
+
+  @override
+  String get mcTradeAdd => 'Ajouter un échange';
+
+  @override
+  String get mcTradeUp => 'Monter';
+
+  @override
+  String get mcTradeDuplicate => 'Dupliquer';
+
+  @override
+  String get mcTradeWants => 'Demande';
+
+  @override
+  String get mcTradeAlso => 'Demande aussi (facultatif)';
+
+  @override
+  String get mcTradeGives => 'Donne';
+
+  @override
+  String get mcTradeLoreHint => 'Une ligne par rangée';
+
+  @override
+  String get mcTradeUnlimited => 'Ne s\'épuise jamais';
+
+  @override
+  String get mcTradeMaxUses => 'Utilisations';
+
+  @override
+  String get mcTradeReward => 'Le joueur gagne de l\'XP';
+
+  @override
+  String get mcTradeXp => 'XP du villageois';
+
+  @override
+  String get mcTradeSpecial => 'Ajustement du prix';
+
+  @override
+  String get mcTradeDemand => 'Demande du marché';
+
+  @override
+  String get mcTradeMultiplier => 'Sensibilité du prix';
+
+  @override
+  String get mcTradePriceNote =>
+      'Un ajustement négatif est une remise sur le premier objet. La sensibilité règle l’effet de la demande et de la réputation sur le prix.';
+
+  @override
+  String get mcTradeVersion => 'Version de Minecraft (Java)';
+
+  @override
+  String get mcTradeIncomplete =>
+      'Chaque échange doit avoir un objet demandé et un objet donné.';
+
+  @override
+  String mcTradeTooLong(int length, int max) {
+    return 'Cette commande fait $length caractères et un bloc de commande en accepte $max. Retirez des échanges.';
+  }
+
+  @override
   String get mcCopiedToClipboard => 'Copié dans le presse-papiers';
 
   @override
@@ -43683,6 +43953,19 @@ class LFr extends L {
 
   @override
   String get mcCmdGlint => 'Toujours scintillant';
+
+  @override
+  String get mcCmdAttributes => 'Modificateurs d\'attribut';
+
+  @override
+  String get mcCmdAddAttribute => 'Ajouter un modificateur d\'attribut';
+
+  @override
+  String get mcCmdSlot => 'Emplacement';
+
+  @override
+  String get mcCmdAttributeNote =>
+      'Ils remplacent les statistiques propres à l\'objet, comme les dégâts d\'une épée. Rajoutez-les ici si vous voulez les garder.';
 
   @override
   String get mcCmdEntity => 'Entité';
@@ -50641,4 +50924,109 @@ class LFr extends L {
 
   @override
   String get assistantToolSearchedMail => 'a lu des e-mails';
+
+  @override
+  String get pluginNameAlerts112 => 'Alertes 112';
+
+  @override
+  String get alerts112Ambulance => 'Ambulance';
+
+  @override
+  String get alerts112Fire => 'Pompiers';
+
+  @override
+  String get alerts112Police => 'Police';
+
+  @override
+  String get alerts112Helicopter => 'Hélicoptère médical';
+
+  @override
+  String get alerts112Water => 'Secours en eau';
+
+  @override
+  String get alerts112Live => 'En direct';
+
+  @override
+  String get alerts112Connecting => 'Connexion…';
+
+  @override
+  String get alerts112Offline => 'Flux injoignable, nouvel essai en cours';
+
+  @override
+  String alerts112Count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count alertes',
+      one: '1 alerte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get alerts112Urgent => 'Urgent';
+
+  @override
+  String get alerts112Soon => 'Rapide';
+
+  @override
+  String get alerts112Low => 'Priorité basse';
+
+  @override
+  String get alerts112FollowNew => 'Suivre les nouvelles alertes';
+
+  @override
+  String get alerts112ShowCountry => 'Afficher tout le pays';
+
+  @override
+  String get alerts112JustNow => 'À l\'instant';
+
+  @override
+  String alerts112MinutesAgo(int count) {
+    return 'il y a $count min';
+  }
+
+  @override
+  String alerts112HoursAgo(int count) {
+    return 'il y a $count h';
+  }
+
+  @override
+  String get alerts112Message => 'Message du pager';
+
+  @override
+  String get alerts112OpenSource => 'Ouvrir sur alarmeringen.nl';
+
+  @override
+  String get alerts112TownOnly =>
+      'Seule la ville est connue : le point est approximatif.';
+
+  @override
+  String get alerts112NoPlace => 'Absente de la carte : lieu inconnu.';
+
+  @override
+  String get alerts112EmptyTitle => 'Aucune alerte à afficher';
+
+  @override
+  String get alerts112EmptyBody =>
+      'Les nouvelles alertes s\'affichent ici automatiquement.';
+
+  @override
+  String get alerts112AllHidden =>
+      'Réactivez un service ci-dessus pour voir ses alertes.';
+
+  @override
+  String get alerts112Footer =>
+      'Source : alarmeringen.nl, positions par PDOK. En cas d\'urgence, appelez le 112.';
+
+  @override
+  String get alerts112MapFailed =>
+      'La carte n\'a pas pu se charger. Vérifiez votre connexion Internet.';
+
+  @override
+  String get aiTestRobotBattlesTitle => 'Robot Battles';
+
+  @override
+  String get aiTestRobotBattlesBlurb =>
+      'Design a 3D combat robot, write its sandboxed AI, and prove your blueprint claims in deterministic arena matches.';
 }

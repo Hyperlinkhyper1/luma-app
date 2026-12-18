@@ -192,6 +192,17 @@
                 android:resource="@xml/plugin_widget_airline_tycoon" />
         </receiver>
         <receiver
+            android:name=".Alerts112PluginWidget"
+            android:label="@string/plugin_widget_name_alerts_112"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_alerts_112" />
+        </receiver>
+        <receiver
             android:name=".AssistantPluginWidget"
             android:label="@string/plugin_widget_name_assistant"
             android:exported="false">

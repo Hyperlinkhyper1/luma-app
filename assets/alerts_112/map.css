@@ -1,0 +1,43 @@
+:root { --background: #17141f; --card: #211d2c; --ink: #eceaf4; --muted: #a8a2b8; --edge: #3a3549; }
+body.light { --background: #f7f5fc; --card: #ffffff; --ink: #221e2e; --muted: #655f76; --edge: #e5dff2; }
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--background); }
+#map { position: absolute; inset: 0; }
+#map .maplibregl-ctrl-attrib { font-size: 10px; opacity: .75; }
+
+/* A new alert: the dot drops in, rings spread from where it lands, and a
+   label says what it is before it fades away. */
+.arrival { width: 0; height: 0; pointer-events: none; z-index: 3; }
+.arrival .ring, .arrival .dot {
+  position: absolute; left: 0; top: 0; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%;
+}
+.arrival .ring { border: 3px solid var(--service); opacity: 0; animation: ring 2s cubic-bezier(.16, .7, .3, 1) 3 both; }
+.arrival .ring:nth-child(1) { animation-delay: .45s; }
+.arrival .ring:nth-child(2) { animation-delay: .85s; }
+.arrival .glow { border: 0; background: var(--service); animation-name: glow; animation-delay: .45s; }
+.arrival .dot { animation: drop .6s cubic-bezier(.3, 1.5, .5, 1) both; }
+.arrival .dot canvas { display: block; width: 38px; height: 38px; }
+.arrival .label {
+  position: absolute; left: 0; bottom: 30px; transform: translateX(-50%); width: max-content; max-width: 230px;
+  padding: 8px 12px; border-radius: 10px; background: var(--card); color: var(--ink);
+  border: 1px solid var(--edge); box-shadow: 0 6px 18px rgb(0 0 0 / .28);
+  font: 600 12.5px/1.35 "Segoe UI", Roboto, system-ui, sans-serif; text-align: center;
+  animation: label 6.5s .5s both;
+}
+.arrival .label span { display: block; font-weight: 400; color: var(--muted); }
+.arrival.leaving { opacity: 0; transition: opacity .4s; }
+
+@keyframes ring { 0% { transform: scale(.6); opacity: .95; } 100% { transform: scale(4.6); opacity: 0; } }
+@keyframes glow { 0% { transform: scale(.6); opacity: .5; } 100% { transform: scale(3); opacity: 0; } }
+@keyframes drop { 0% { transform: translateY(-70px) scale(1.5); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes label {
+  0% { opacity: 0; margin-bottom: -8px; }
+  6%, 92% { opacity: 1; margin-bottom: 0; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrival .ring { animation: none; opacity: .8; transform: scale(1.5); }
+  .arrival .glow { display: none; }
+  .arrival .dot, .arrival .label { animation: none; }
+}

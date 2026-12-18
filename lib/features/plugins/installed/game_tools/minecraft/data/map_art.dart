@@ -194,7 +194,7 @@ double _linear(int c) {
 double _labF(double t) => t > 0.008856 ? math.pow(t, 1 / 3).toDouble() : 7.787 * t + 16 / 116;
 
 /// sRGB to CIELAB (D65).
-(double, double, double) _lab(int r, int g, int b) {
+(double, double, double) mcLab(int r, int g, int b) {
   final lr = _linear(r), lg = _linear(g), lb = _linear(b);
   final x = (lr * 0.4124 + lg * 0.3576 + lb * 0.1805) / 0.95047;
   final y = lr * 0.2126 + lg * 0.7152 + lb * 0.0722;
@@ -236,14 +236,14 @@ McMapArtResult mcConvertMapArt(McMapArtJob job) {
   final best = job.match == McColorMatch.best;
   final labs = [
     if (best)
-      for (final c in candidates) _lab((c.$3 >> 16) & 0xFF, (c.$3 >> 8) & 0xFF, c.$3 & 0xFF),
+      for (final c in candidates) mcLab((c.$3 >> 16) & 0xFF, (c.$3 >> 8) & 0xFF, c.$3 & 0xFF),
   ];
   // The same colour turns up again and again, dithered or not.
   final cache = <int, int>{};
   int nearest(int r, int g, int b) => cache.putIfAbsent((r << 16) | (g << 8) | b, () {
     var found = 0;
     var foundD = double.infinity;
-    final lab = best ? _lab(r, g, b) : null;
+    final lab = best ? mcLab(r, g, b) : null;
     for (var k = 0; k < candidates.length; k++) {
       final double d;
       if (lab != null) {

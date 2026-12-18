@@ -64,6 +64,15 @@
       "port": 8091
     },
     {
+      "name": "alerts-112",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const h=require('http'),f=require('fs'),p=require('path');const d=p.resolve('assets');const T={'.html':'text/html','.js':'text/javascript','.css':'text/css'};h.createServer((q,s)=>{const u=decodeURIComponent(q.url.split('?')[0]);const fp=p.join(d,u==='/'?'alerts_112/index.html':u);if(!fp.startsWith(d)){s.writeHead(403);return s.end()}f.readFile(fp,(e,b)=>{if(e){s.writeHead(404);return s.end('not found')}s.writeHead(200,{'Cache-Control':'no-store','Content-Type':T[p.extname(fp)]||'application/octet-stream'});s.end(b)})}).listen(8132,()=>console.log('112 map on 8132/alerts_112/index.html'))"
+      ],
+      "port": 8132
+    },
+    {
       "name": "transport-tracker",
       "runtimeExecutable": "node",
       "runtimeArgs": [

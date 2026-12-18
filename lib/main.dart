@@ -28,6 +28,8 @@ import 'features/chat/data/chat_repository.dart';
 import 'features/chat/chat_scope.dart';
 import 'features/chat/memory/assistant_memory_repository.dart';
 import 'features/chat/memory/assistant_memory_scope.dart';
+import 'features/plugins/installed/alerts_112/alerts_112_repository.dart';
+import 'features/plugins/installed/alerts_112/alerts_112_scope.dart';
 import 'features/plugins/installed/audio_tools/audio_tools_repository.dart';
 import 'features/plugins/installed/audio_tools/audio_tools_scope.dart';
 import 'features/plugins/installed/auto_clicker/auto_clicker_repository.dart';
@@ -388,6 +390,7 @@ class _LumaAppState extends State<LumaApp> {
   // its own, only a rebuildable cache next to the thumbnails. The scan starts
   // when the page is first opened, not here.
   late final GalleryRepository _galleryRepository = GalleryRepository();
+  late final Alerts112Repository _alerts112Repository = Alerts112Repository();
   late final PlantCareDatabase _plantCareDb = PlantCareDatabase();
   late final PlantCareRepository _plantCareRepository = PlantCareRepository(
     _plantCareDb,
@@ -1062,6 +1065,7 @@ class _LumaAppState extends State<LumaApp> {
     _pluginDb.close();
     _qrCodeDb.close();
     _cardWalletDb.close();
+    _alerts112Repository.dispose();
     _plantCareDb.close();
     _errandsDb.close();
     _chatDb.close();
@@ -1134,7 +1138,10 @@ class _LumaAppState extends State<LumaApp> {
   Widget build(BuildContext context) {
     final app = PlantCareScope(
       repository: _plantCareRepository,
-      child: _buildApp(),
+      child: Alerts112Scope(
+        repository: _alerts112Repository,
+        child: _buildApp(),
+      ),
     );
     return MusicPlayerScope(
       repository: _musicPlayerRepository,

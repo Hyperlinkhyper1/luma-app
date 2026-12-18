@@ -54,6 +54,8 @@ COPY --from=build /app/benchmarks/ /seed/benchmarks/
 COPY ai_model_history.json /seed/ai_model_history.json
 # What the AI Lab tab hands to a Colab notebook: the trainer and the notebook.
 COPY ai_lab/ /seed/ai_lab/
+# The admin dashboard's arena.ai screen.
+COPY arena_browser/web/ /seed/arena/
 
 ENV LUMA_DATA_DIR=/data
 ENV LUMA_PORT=8080

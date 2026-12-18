@@ -35,6 +35,7 @@ so a reply to it can be uploaded to the same test.
 | Medieval Battle Short Film | `medieval_battle_film` | [medieval_battle_film.md](medieval_battle_film.md) |
 | Space Battle Short Film | `space_battle_film` | [space_battle_film.md](space_battle_film.md) |
 | Cyberpunk SVG | `cyberpunk_svg` | [cyberpunk_svg.md](cyberpunk_svg.md) |
+| Robot Battles (3D Arena) | `robot_battles` | [robot_battles.md](robot_battles.md) |
 | Excel Workbook | `excel_workbook` | [excel_workbook.md](excel_workbook.md) |
 | PowerPoint Deck | `powerpoint_deck` | [powerpoint_deck.md](powerpoint_deck.md) |
 | Word Document | `word_document` | [word_document.md](word_document.md) |

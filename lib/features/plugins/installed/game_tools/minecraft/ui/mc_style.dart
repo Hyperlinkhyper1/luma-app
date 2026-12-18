@@ -997,7 +997,7 @@ InputDecoration mcInputDecoration(
 }
 
 /// An integer with − / + buttons and a typed value.
-class McStepper extends StatelessWidget {
+class McStepper extends StatefulWidget {
   const McStepper({
     super.key,
     required this.value,
@@ -1006,6 +1006,7 @@ class McStepper extends StatelessWidget {
     this.max = 9999,
     this.step = 1,
     this.suffix,
+    this.live = true,
   });
 
   final int value;
@@ -1015,9 +1016,88 @@ class McStepper extends StatelessWidget {
   final int step;
   final String? suffix;
 
+  /// Whether every keystroke reports a value. Turn it off where a half-typed
+  /// number would change another field; the value then follows on Enter or when
+  /// the field loses focus.
+  final bool live;
+
+  @override
+  State<McStepper> createState() => _McStepperState();
+}
+
+class _McStepperState extends State<McStepper> {
+  late final _text = TextEditingController(text: '${widget.value}');
+  final _focus = FocusNode();
+
+  int? get _typed =>
+      int.tryParse(_text.text)?.clamp(widget.min, widget.max).toInt();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_onFocus);
+  }
+
+  @override
+  void didUpdateWidget(McStepper old) {
+    super.didUpdateWidget(old);
+    if (widget.value != old.value && _typed != widget.value) _showValue();
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _showValue() {
+    final text = '${widget.value}';
+    if (_text.text == text) return;
+    _text.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+
+  void _onFocus() {
+    if (_focus.hasFocus) {
+      _text.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _text.text.length,
+      );
+    } else {
+      _commit();
+    }
+    setState(() {});
+  }
+
+  void _commit() {
+    final value = _typed ?? widget.value;
+    _text.text = '$value';
+    _report(value);
+  }
+
+  void _report(int? value) {
+    if (value != null && value != widget.value) widget.onChanged(value);
+  }
+
+  void _stepBy(int delta) {
+    final from = _typed ?? widget.value;
+    final value = (from + delta).clamp(widget.min, widget.max);
+    _text.text = '$value';
+    _report(value);
+  }
+
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
+    final digits = math.max('${widget.min}'.length, '${widget.max}'.length);
+    final style = TextStyle(
+      color: luma.textPrimary,
+      fontWeight: FontWeight.w700,
+      fontSize: 13.5,
+    );
     Widget button(IconData icon, int delta) => SizedBox(
       width: 32,
       height: 32,
@@ -1025,7 +1105,7 @@ class McStepper extends StatelessWidget {
         padding: EdgeInsets.zero,
         iconSize: 16,
         color: luma.textSecondary,
-        onPressed: () => onChanged((value + delta).clamp(min, max)),
+        onPressed: () => _stepBy(delta),
         icon: Icon(icon),
       ),
     );
@@ -1034,25 +1114,41 @@ class McStepper extends StatelessWidget {
       decoration: BoxDecoration(
         color: luma.surface,
         borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: luma.border),
+        border: Border.all(color: _focus.hasFocus ? luma.accent : luma.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          button(Icons.remove_rounded, -step),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 44),
-            child: Text(
-              suffix == null ? '$value' : '$value $suffix',
+          button(Icons.remove_rounded, -widget.step),
+          SizedBox(
+            width: math.max(44, digits * 8 + 12),
+            child: TextField(
+              controller: _text,
+              focusNode: _focus,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: luma.textPrimary,
-                fontWeight: FontWeight.w700,
-                fontSize: 13.5,
+              style: style,
+              keyboardType: TextInputType.numberWithOptions(
+                signed: widget.min < 0,
               ),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(
+                  RegExp(widget.min < 0 ? r'^-?\d*' : r'\d'),
+                ),
+                LengthLimitingTextInputFormatter(digits),
+              ],
+              decoration: const InputDecoration(
+                isCollapsed: true,
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+              ),
+              onChanged: widget.live ? (_) => _report(_typed) : null,
+              onTapOutside: (_) => _focus.unfocus(),
             ),
           ),
-          button(Icons.add_rounded, step),
+          if (widget.suffix != null) Text(widget.suffix!, style: style),
+          button(Icons.add_rounded, widget.step),
         ],
       ),
     );

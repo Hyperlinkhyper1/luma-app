@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Robot Battles — 3D Arena</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="stage"></div>
+
+  <header class="hud-top">
+    <div class="brand">
+      <h1>Robot Battles</h1>
+      <span id="matchTimer" class="timer">0.0s / 90.0s</span>
+      <span id="matchStateBadge" class="badge">Ready</span>
+    </div>
+    <div class="controls">
+      <label class="ctrl">
+        <span>Hazard</span>
+        <select id="hazardSelect">
+          <option value="none">None (Flat)</option>
+          <option value="ramp">Central Ramp</option>
+          <option value="pit">Central Pit</option>
+        </select>
+      </label>
+      <label class="ctrl">
+        <span>Robots</span>
+        <select id="robotCountSelect">
+          <option value="2" selected>2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+        </select>
+      </label>
+      <label class="ctrl">
+        <span>Seed</span>
+        <input id="seedInput" type="number" value="42" step="1">
+      </label>
+      <button id="cameraToggle" type="button" class="btn">Camera: Fixed</button>
+      <button id="playPauseBtn" type="button" class="btn primary">Pause</button>
+      <button id="stepBtn" type="button" class="btn">Step</button>
+      <button id="speedBtn" type="button" class="btn">1x</button>
+      <button id="restartBtn" type="button" class="btn">Restart</button>
+    </div>
+  </header>
+
+  <aside id="rosterPanel" class="roster"></aside>
+
+  <div id="resultBanner" class="result-banner" hidden>
+    <div id="resultTitle" class="result-title"></div>
+    <div id="resultSub" class="result-sub"></div>
+    <button id="resultRestartBtn" type="button" class="btn primary">Replay</button>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

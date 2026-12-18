@@ -9,6 +9,7 @@ String pluginDisplayName(L t, String id, String fallback) => switch (id) {
   'ai-detector' => t.pluginNameAiDetector,
   'ai-usage' => t.pluginNameAiUsage,
   'airline-tycoon' => t.pluginNameAirlineTycoon,
+  'alerts-112' => t.pluginNameAlerts112,
   'audio-tools' => t.pluginNameAudioTools,
   'auto-clicker' => t.pluginNameAutoClicker,
   'bulletin-board' => t.pluginNameBulletinBoard,

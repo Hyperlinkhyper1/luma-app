@@ -23,10 +23,10 @@ McBook _book(String id, int level) => McBook(kMcEnchants[id]!, level);
 
 void main() {
   group('catalogue', () {
-    test('splits the 29 tools across the three sub-tabs', () {
-      expect(McTool.values, hasLength(29));
-      expect(McAudience.players.tools, hasLength(16));
-      expect(McAudience.admins.tools, hasLength(9));
+    test('splits the 31 tools across the three sub-tabs', () {
+      expect(McTool.values, hasLength(31));
+      expect(McAudience.players.tools, hasLength(17));
+      expect(McAudience.admins.tools, hasLength(10));
       expect(McAudience.developers.tools, hasLength(4));
       for (final group in McToolGroup.values) {
         expect(group.tools, isNotEmpty, reason: '${group.name} has no tools');

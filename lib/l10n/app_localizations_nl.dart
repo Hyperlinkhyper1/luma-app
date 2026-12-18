@@ -40981,6 +40981,275 @@ class LNl extends L {
       'Bouw vooruitgangen met criteria, weergave en beloningen.';
 
   @override
+  String get mcToolPixelArtEditor => 'Pixelart-editor';
+
+  @override
+  String get mcToolPixelArtEditorBlurb =>
+      'Teken met echte blokken of zet een afbeelding erin om, en bouw het rechtop of plat.';
+
+  @override
+  String get mcToolVillagerTradeGenerator => 'Dorpelingenruil-generator';
+
+  @override
+  String get mcToolVillagerTradeGeneratorBlurb =>
+      'Roep een dorpeling op met je eigen ruilen, naam en beroep.';
+
+  @override
+  String get mcPixBrush => 'Kwast';
+
+  @override
+  String get mcPixMove => 'Beeld verplaatsen';
+
+  @override
+  String get mcPixTabDraw => 'Tekenen';
+
+  @override
+  String get mcPixFit => 'Passend maken';
+
+  @override
+  String get mcPixFlip => 'Spiegelen';
+
+  @override
+  String get mcPixGrid => 'Raster';
+
+  @override
+  String get mcPixRulers => 'Linialen';
+
+  @override
+  String get mcPixOriginal => 'Origineel tonen';
+
+  @override
+  String get mcPixEmpty => 'Nog niets getekend';
+
+  @override
+  String get mcPixEmptyBody =>
+      'Teken iets of kies een afbeelding om het in 3D te zien.';
+
+  @override
+  String get mcPixHelp =>
+      'Scrol om te zoomen, sleep met de rechtermuisknop om te verschuiven. Shift-klik trekt een lijn vanaf het laatste punt, Ctrl-klik pakt een blok, [ en ] veranderen de kwastgrootte.';
+
+  @override
+  String get mcPixSearch => 'Blokken zoeken';
+
+  @override
+  String get mcPixCanvas => 'Canvas';
+
+  @override
+  String get mcPixKeepShape => 'Verhouding van de afbeelding houden';
+
+  @override
+  String get mcPixConvert => 'Omzetten in blokken';
+
+  @override
+  String get mcPixResize => 'Canvas aanpassen';
+
+  @override
+  String mcPixSizeNote(int max) {
+    return 'Eén pixel is één blok, tot $max per zijde. Bij aanpassen blijft de hoek linksboven staan.';
+  }
+
+  @override
+  String get mcPixPictureBlocks => 'Blokken voor afbeeldingen';
+
+  @override
+  String get mcPixAllBlocks => 'Alle';
+
+  @override
+  String get mcPixSurvival => 'Survival';
+
+  @override
+  String get mcPixCustom => 'Eigen keuze';
+
+  @override
+  String get mcPixFalling => 'Blokken die vallen';
+
+  @override
+  String get mcPixSeeThrough => 'Doorzichtige blokken';
+
+  @override
+  String get mcPixGlowing => 'Blokken die licht geven';
+
+  @override
+  String get mcPixPictureBlocksNote =>
+      'Geldt bij het omzetten van een afbeelding. Tekenen kan met elk blok.';
+
+  @override
+  String get mcPixNoBlocks => 'Kies minstens één blok.';
+
+  @override
+  String get mcPixNone => 'Geen';
+
+  @override
+  String get mcPixDone => 'Klaar';
+
+  @override
+  String get mcPixReplace => 'Blok vervangen';
+
+  @override
+  String mcPixReplaceWith(String block) {
+    return 'Vervangen door $block';
+  }
+
+  @override
+  String get mcPixUpright => 'Rechtop';
+
+  @override
+  String get mcPixLying => 'Plat op de grond';
+
+  @override
+  String get mcPixSeenFrom => 'Gezien vanuit het';
+
+  @override
+  String get mcPixNorth => 'Noorden';
+
+  @override
+  String get mcPixEast => 'Oosten';
+
+  @override
+  String get mcPixSouth => 'Zuiden';
+
+  @override
+  String get mcPixWest => 'Westen';
+
+  @override
+  String mcPixTooTall(int max) {
+    return 'Hoger dan de wereld, die $max blokken hoog is. De rest valt weg.';
+  }
+
+  @override
+  String get mcPixCommands => 'Commando\'s';
+
+  @override
+  String get mcPixCopyCommands => 'Commando\'s kopiëren';
+
+  @override
+  String get mcPixCopyRemove => 'Verwijdercommando\'s kopiëren';
+
+  @override
+  String get mcPixUprightNote =>
+      'De commando\'s bouwen het drie blokken voor je, met de onderkant bij je voeten. Voer de verwijdercommando\'s uit vanaf dezelfde plek.';
+
+  @override
+  String get mcPixLyingNote =>
+      'De commando\'s bouwen het ten zuidoosten van je, op voethoogte. Voer de verwijdercommando\'s uit vanaf dezelfde plek.';
+
+  @override
+  String mcPixManyCommands(int count) {
+    return 'Dit zijn $count commando\'s. Verhoog eerst de gamerule max_command_sequence_length, anders stopt de game halverwege.';
+  }
+
+  @override
+  String get mcPixOpenBuild => 'Schematic openen';
+
+  @override
+  String mcPixTooBig(int max) {
+    return 'Dat bouwwerk is groter dan $max blokken per zijde.';
+  }
+
+  @override
+  String mcPixSubstituted(int count) {
+    return '$count blokken zitten niet in de editor en zijn vervangen door de dichtstbijzijnde kleur.';
+  }
+
+  @override
+  String get mcTradeVillager => 'Dorpeling';
+
+  @override
+  String get mcTradeProfession => 'Beroep';
+
+  @override
+  String get mcTradeUnemployed => 'Werkloos';
+
+  @override
+  String get mcTradeBiome => 'Bioomkleding';
+
+  @override
+  String get mcTradeNoLevel => 'Geen level (vaste ruilen)';
+
+  @override
+  String get mcTradeLevelNote =>
+      'Als deze dorpeling een level stijgt, voegt hij zelf ruilen toe.';
+
+  @override
+  String get mcTradeLockedNote =>
+      'Deze dorpeling biedt alleen de ruilen hieronder aan.';
+
+  @override
+  String get mcTradeFacing => 'Kijkrichting';
+
+  @override
+  String get mcTradeAnyway => 'Maakt niet uit';
+
+  @override
+  String get mcTradeEffects => 'Effecten';
+
+  @override
+  String get mcTradeAddEffect => 'Effect toevoegen';
+
+  @override
+  String get mcTradeEffectsOld =>
+      'Effecten worden alleen toegevoegd voor 1.20.5 en nieuwer.';
+
+  @override
+  String get mcTradeAdd => 'Ruil toevoegen';
+
+  @override
+  String get mcTradeUp => 'Omhoog';
+
+  @override
+  String get mcTradeDuplicate => 'Dupliceren';
+
+  @override
+  String get mcTradeWants => 'Vraagt';
+
+  @override
+  String get mcTradeAlso => 'Vraagt ook (optioneel)';
+
+  @override
+  String get mcTradeGives => 'Geeft';
+
+  @override
+  String get mcTradeLoreHint => 'Eén regel per rij';
+
+  @override
+  String get mcTradeUnlimited => 'Raakt nooit op';
+
+  @override
+  String get mcTradeMaxUses => 'Aantal keer';
+
+  @override
+  String get mcTradeReward => 'Speler krijgt XP';
+
+  @override
+  String get mcTradeXp => 'XP dorpeling';
+
+  @override
+  String get mcTradeSpecial => 'Prijsaanpassing';
+
+  @override
+  String get mcTradeDemand => 'Vraag';
+
+  @override
+  String get mcTradeMultiplier => 'Prijsgevoeligheid';
+
+  @override
+  String get mcTradePriceNote =>
+      'Een negatieve prijsaanpassing is korting op het eerste item. Prijsgevoeligheid bepaalt hoe sterk vraag en reputatie de prijs veranderen.';
+
+  @override
+  String get mcTradeVersion => 'Minecraft-versie (Java)';
+
+  @override
+  String get mcTradeIncomplete =>
+      'Geef elke ruil een item dat hij vraagt en een item dat hij geeft.';
+
+  @override
+  String mcTradeTooLong(int length, int max) {
+    return 'Dit commando is $length tekens en in een commandoblok passen er $max. Haal wat ruilen weg.';
+  }
+
+  @override
   String get mcCopiedToClipboard => 'Gekopieerd naar klembord';
 
   @override
@@ -43452,6 +43721,19 @@ class LNl extends L {
 
   @override
   String get mcCmdGlint => 'Altijd glinsteren';
+
+  @override
+  String get mcCmdAttributes => 'Attribuutmodificaties';
+
+  @override
+  String get mcCmdAddAttribute => 'Attribuutmodificatie toevoegen';
+
+  @override
+  String get mcCmdSlot => 'Vak';
+
+  @override
+  String get mcCmdAttributeNote =>
+      'Deze vervangen de eigen waarden van het voorwerp, zoals de aanvalsschade van een zwaard. Voeg die hier weer toe als je ze wilt houden.';
 
   @override
   String get mcCmdEntity => 'Entiteit';
@@ -50387,4 +50669,108 @@ class LNl extends L {
 
   @override
   String get assistantToolSearchedMail => 'las mail';
+
+  @override
+  String get pluginNameAlerts112 => '112-meldingen';
+
+  @override
+  String get alerts112Ambulance => 'Ambulance';
+
+  @override
+  String get alerts112Fire => 'Brandweer';
+
+  @override
+  String get alerts112Police => 'Politie';
+
+  @override
+  String get alerts112Helicopter => 'Traumahelikopter';
+
+  @override
+  String get alerts112Water => 'Waterhulp';
+
+  @override
+  String get alerts112Live => 'Live';
+
+  @override
+  String get alerts112Connecting => 'Verbinden…';
+
+  @override
+  String get alerts112Offline => 'Feed niet bereikbaar, nieuwe poging volgt';
+
+  @override
+  String alerts112Count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count meldingen',
+      one: '1 melding',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get alerts112Urgent => 'Spoed';
+
+  @override
+  String get alerts112Soon => 'Gepaste spoed';
+
+  @override
+  String get alerts112Low => 'Lage prioriteit';
+
+  @override
+  String get alerts112FollowNew => 'Nieuwe meldingen volgen';
+
+  @override
+  String get alerts112ShowCountry => 'Heel Nederland tonen';
+
+  @override
+  String get alerts112JustNow => 'Zojuist';
+
+  @override
+  String alerts112MinutesAgo(int count) {
+    return '$count min geleden';
+  }
+
+  @override
+  String alerts112HoursAgo(int count) {
+    return '$count uur geleden';
+  }
+
+  @override
+  String get alerts112Message => 'Pagerbericht';
+
+  @override
+  String get alerts112OpenSource => 'Openen op alarmeringen.nl';
+
+  @override
+  String get alerts112TownOnly =>
+      'Alleen de plaats is bekend, dus de stip staat er ongeveer.';
+
+  @override
+  String get alerts112NoPlace => 'Niet op de kaart: de locatie is onbekend.';
+
+  @override
+  String get alerts112EmptyTitle => 'Geen meldingen om te tonen';
+
+  @override
+  String get alerts112EmptyBody => 'Nieuwe meldingen verschijnen hier vanzelf.';
+
+  @override
+  String get alerts112AllHidden =>
+      'Zet hierboven een dienst weer aan om de meldingen te zien.';
+
+  @override
+  String get alerts112Footer =>
+      'Bron: alarmeringen.nl, locaties van PDOK. Bel bij nood 112.';
+
+  @override
+  String get alerts112MapFailed =>
+      'De kaart kon niet laden. Controleer je internetverbinding.';
+
+  @override
+  String get aiTestRobotBattlesTitle => 'Robot Battles';
+
+  @override
+  String get aiTestRobotBattlesBlurb =>
+      'Design a 3D combat robot, write its sandboxed AI, and prove your blueprint claims in deterministic arena matches.';
 }

@@ -29,6 +29,7 @@ const PLUGINS = [
   'ai-detector',
   'ai-usage',
   'airline-tycoon',
+  'alerts-112',
   'assistant',
   'bulletin-board',
   'calculator',

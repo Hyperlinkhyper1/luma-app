@@ -24,6 +24,9 @@ services:
       LUMA_DOCUMENT_JOBS_DIR: /document-jobs
       # The same for "Add models" Blender scripts and blender-runner.
       LUMA_BLENDER_JOBS_DIR: /blender-jobs
+      # The arena.ai browser's folder: its screen, its buttons and the files
+      # downloaded in it.
+      LUMA_ARENA_BROWSER_DIR: /arena-browser
     volumes:
       - /opt/luma-sync-data:/data
       # Job files for agent-runner (prompts in, pages out). Nothing else of
@@ -32,6 +35,7 @@ services:
       # The same for document-runner (scripts in, Office files out).
       - /opt/luma-document-jobs:/document-jobs
       - /opt/luma-blender-jobs:/blender-jobs
+      - /opt/luma-arena-browser:/arena-browser
       # The wiki checkout, for the /admin/website editor. Read-only apart
       # from the two folders the editor writes. The rest of that folder is
       # the wiki stack itself (its compose file, Dockerfile, build script,
@@ -260,6 +264,53 @@ services:
     mem_limit: ${LUMA_DOCUMENT_MEMORY:-3g}
     cpus: ${LUMA_DOCUMENT_CPUS:-2}
 
+  # One ordinary Chromium on a virtual screen, shown on /admin/arena and used
+  # there by hand for arena.ai matches. See arena_browser/README.md.
+  #
+  # It runs a whole web browser on pages from outside, so it gets what
+  # agent-runner gets: no /data, no .env, no network shared with another luma
+  # container, and a firewall that rejects private ranges before the browser
+  # may start. Its screen reaches luma-sync over a socket in
+  # /opt/luma-arena-browser; no port is open. Nothing runs until someone opens
+  # the screen, and it stops by itself after standing unused.
+  arena-browser:
+    build:
+      context: ./arena_browser
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=1g,mode=1777
+      - /run:rw,nosuid,nodev,noexec,size=16m,mode=0755
+      - /downloads:rw,nosuid,nodev,noexec,size=512m,mode=0755
+    volumes:
+      - /opt/luma-arena-browser:/control
+      # The browser profile, which holds the arena.ai sign-in.
+      - arena_profile:/profile
+    # Root inside with only these: SETUID/SETGID to become the arena user,
+    # CHOWN to hand it its folders, NET_ADMIN for the firewall at start. The
+    # browser runs as that user, with none.
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - CHOWN
+      - NET_ADMIN
+    # The renderer's profiles: they let Chromium start its own sandbox.
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./renderer-seccomp.json
+      - apparmor=${LUMA_RENDERER_APPARMOR_PROFILE:-docker-default}
+    shm_size: 1g
+    pids_limit: 1024
+    mem_limit: ${LUMA_ARENA_MEMORY:-4g}
+    cpus: ${LUMA_ARENA_CPUS:-3}
+    environment:
+      LUMA_ARENA_IDLE_MINUTES: ${LUMA_ARENA_IDLE_MINUTES:-60}
+    networks:
+      - arena
+
   # Optional US exit for benchmark runs, for models whose providers refuse
   # requests from the EU. A Proton VPN WireGuard tunnel with an HTTP proxy
   # on gluetun:8888; luma-sync sends only Add benchmark and Repair requests
@@ -348,6 +399,7 @@ volumes:
   caddy_data:
   caddy_config:
   agent_homes:
+  arena_profile:
 
 networks:
   internal:
@@ -360,3 +412,5 @@ networks:
   # Not internal: the agents need the internet. agent-runner is its only
   # member, and its firewall shuts off private ranges (the LAN, this host).
   agents:
+  # The same for the arena.ai browser, its only member.
+  arena:

@@ -125,6 +125,12 @@ List<SceneTest> sceneTestsOf(L t) => [
     icon: Icons.location_city_rounded,
   ),
   SceneTest(
+    kind: 'robot_battles',
+    title: t.aiTestRobotBattlesTitle,
+    blurb: t.aiTestRobotBattlesBlurb,
+    icon: Icons.smart_toy_rounded,
+  ),
+  SceneTest(
     kind: 'space_battle_film',
     title: t.aiTestSpaceBattleFilmTitle,
     blurb: t.aiTestSpaceBattleFilmBlurb,

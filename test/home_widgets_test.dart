@@ -40,8 +40,8 @@ void main() {
     final ids = [for (final p in kHomeWidgetPlugins) p.id];
     String res(String id) => id.replaceAll('-', '_');
 
-    test('49 plugins, the Assistant and the picker make 51 launcher widgets', () {
-      expect(ids.toSet(), hasLength(50));
+    test('50 plugins, the Assistant and the picker make 52 launcher widgets', () {
+      expect(ids.toSet(), hasLength(51));
       expect(ids, contains('assistant'));
       expect(ids, contains('plant-care'));
       expect(ids, contains('emergency-info-card'));
@@ -56,7 +56,7 @@ void main() {
           .where((name) =>
               name.endsWith('PluginWidget') || name == 'PluginWidgetProvider')
           .toSet();
-      expect(receivers, hasLength(51));
+      expect(receivers, hasLength(52));
       expect(receivers, contains('PluginWidgetProvider'));
     });
 

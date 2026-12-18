@@ -10,6 +10,8 @@ import 'package:crypto/crypto.dart' as c;
 import 'package:cs2_dataset/cs2_dataset.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
+import 'package:shelf_web_socket/shelf_web_socket.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
 
 import 'account_database.dart';
 import 'agent_jobs.dart';
@@ -32,6 +34,7 @@ import 'ai_usage_store.dart';
 import 'azure_continuation.dart';
 import 'azure_foundry_models.dart';
 import 'benchmark_cost.dart';
+import 'benchmark_run_log.dart';
 import 'benchmark_reports.dart';
 import 'benchmark_votes.dart';
 import 'benchmark_generate.dart';
@@ -52,12 +55,14 @@ import 'tts_test.dart';
 import 'wiki_search_test.dart';
 import 'deploy_console.dart';
 import 'document_benchmarks.dart';
+import 'robot_battles.dart';
 import 'power_console.dart';
 import 'admin_ai_lab.dart';
 import 'admin_databases.dart';
 import 'admin_projects.dart';
 import 'admin_totp.dart';
 import 'arena_bot_guard.dart';
+import 'arena_browser.dart';
 import 'asset_models.dart';
 import 'admin_fish_library.dart';
 import 'fish_library.dart';
@@ -94,6 +99,7 @@ import 'wiki_flags.dart';
 
 part 'api_ai_chat_stream.dart';
 part 'api_ai_lab.dart';
+part 'api_arena_browser.dart';
 part 'api_asset_models.dart';
 part 'api_assistant_routines.dart';
 part 'api_benchmark_generate.dart';
@@ -186,6 +192,7 @@ class ServerConfig {
     this.commandCodeApiKey,
     this.agentJobsDir,
     this.blenderJobsDir,
+    this.arenaBrowserDir,
     this.azureFoundryApiKey,
     this.azureFoundryEndpoint,
     this.azureFoundryDeployments = const [],
@@ -341,6 +348,10 @@ class ServerConfig {
   /// LUMA_BLENDER_JOBS_DIR: the folder shared with the blender-runner
   /// container, which builds "Add models" Blender models. Null without it.
   final String? blenderJobsDir;
+
+  /// LUMA_ARENA_BROWSER_DIR: the folder shared with the arena-browser
+  /// container, the arena.ai browser the Tests tab links to. Null without it.
+  final String? arenaBrowserDir;
 
   /// LUMA_AZURE_FOUNDRY_API_KEY and LUMA_AZURE_FOUNDRY_ENDPOINT: an Azure AI
   /// Foundry resource, the third benchmark-only key. The endpoint is kept as
@@ -598,6 +609,9 @@ class ServerConfig {
       blenderJobsDir: (env['LUMA_BLENDER_JOBS_DIR'] ?? '').trim().isEmpty
           ? null
           : env['LUMA_BLENDER_JOBS_DIR']!.trim(),
+      arenaBrowserDir: (env['LUMA_ARENA_BROWSER_DIR'] ?? '').trim().isEmpty
+          ? null
+          : env['LUMA_ARENA_BROWSER_DIR']!.trim(),
       azureFoundryApiKey: env['LUMA_AZURE_FOUNDRY_API_KEY']?.trim(),
       azureFoundryEndpoint:
           azureFoundryBaseUrl(env['LUMA_AZURE_FOUNDRY_ENDPOINT']),
@@ -650,6 +664,12 @@ const int kSupportMessagesPerDay = 15;
 const Duration kPasswordResetCodeTtl = Duration(minutes: 15);
 
 class Api {
+  /// The arena.ai browser's folder, or null when it isn't set up.
+  late ArenaBrowserFolder? arenaBrowser = config.arenaBrowserDir == null
+      ? null
+      : ArenaBrowserFolder(config.arenaBrowserDir!);
+  bool _arenaImporting = false;
+
   /// [oauthClient] is only passed by tests, which substitute one that
   /// resolves an identity without a round trip to Google or GitHub.
   Api(
@@ -1392,6 +1412,30 @@ class Api {
           _requireAdmin(_sameOriginOnly(_adminBenchmarkEditDecide)))
       ..post('/admin/benchmarks/edit/<id>/dismiss',
           _requireAdmin(_sameOriginOnly(_adminBenchmarkEditDismiss)))
+      ..get('/admin/arena', _requireAdmin(_adminArenaPage))
+      ..get('/admin/arena/state', _requireAdmin(_adminArenaState))
+      ..get('/admin/arena/setup', _requireAdmin(_adminArenaSetup))
+      ..get('/admin/arena/socket', _requireAdmin(_adminArenaSocket))
+      ..get(
+          '/admin/arena/prompt/<kind>',
+          (Request r, String kind) =>
+              _requireAdmin((r) => _adminArenaPrompt(r, kind))(r))
+      ..get(
+          '/admin/arena/web/<name>',
+          (Request r, String name) =>
+              _requireAdmin((r) => _adminArenaAsset(r, name))(r))
+      ..post('/admin/arena/open',
+          _requireAdmin(_sameOriginOnly(_adminArenaOpen)))
+      ..post('/admin/arena/stop',
+          _requireAdmin(_sameOriginOnly(_adminArenaStop)))
+      ..post('/admin/arena/copied',
+          _requireAdmin(_sameOriginOnly(_adminArenaCopied)))
+      ..post('/admin/arena/import',
+          _requireAdmin(_sameOriginOnly(_adminArenaImport)))
+      ..post(
+          '/admin/arena/files/<id>/delete',
+          (Request r, String id) => _requireAdmin(
+              _sameOriginOnly((r) => _adminArenaDelete(r, id)))(r))
       ..get('/admin/models', _requireAdmin(_adminAssetModels))
       ..post('/admin/models/generate',
           _requireAdmin(_sameOriginOnly(_adminAssetModelsStart)))
@@ -13397,6 +13441,8 @@ syncToolbar();
         '${_ico('plus')}Add benchmark…</button>'
         '<button id="amOpenBtn" type="button" class="btn btn-primary">'
         '${_ico('cube')}Add models…</button>'
+        '${config.arenaBrowserDir == null ? '' : '<a class="btn btn-ghost" '
+            'href="/admin/arena">arena.ai browser</a>'}'
         '<button id="bmUploadBtn" type="button" class="btn btn-ghost">'
         'Upload test…</button>'
         '<button id="bmEditBtn" type="button" class="btn btn-ghost">'
@@ -13557,6 +13603,7 @@ syncToolbar();
             'defaultEffort': model!.defaultEffort,
           if (!pricing) 'refInput': model?.inputPricePerM,
           if (!pricing) 'refOutput': model?.outputPricePerM,
+          if (!pricing) 'refCacheRead': model?.cacheReadPerM,
         };
     final catalogById = {for (final model in aiCatalog.models) model.id: model};
     final catalogByKey = <String, AiModel>{};
@@ -14926,7 +14973,7 @@ button.hbar{cursor:pointer}
 .utip-row.total{border-bottom:1px solid #2a2342;padding-bottom:4px;margin-bottom:4px}
 .utip-row.total>span:nth-child(2){color:#ece8f7}
 .utip-foot{color:#8d86a8;margin-top:4px;white-space:nowrap}
-.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:9px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;border:1px solid transparent;transition:background .15s,border-color .15s,color .15s}
+.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:9px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;font-family:inherit;border:1px solid transparent;transition:background .15s,border-color .15s,color .15s}
 .btn-primary{background:#8a7ee0;color:#14111f}
 .btn-primary:hover{background:#9c91ec}
 .btn-primary:disabled{opacity:.5;cursor:not-allowed}
@@ -16525,6 +16572,7 @@ window.lumaAskReason = function (form, message) {
     'document_understanding': 'Document Understanding (.html)',
     'planning_optimization': 'Planning and Optimization (.html)',
     'security_review': 'Security Review (.html)',
+    'robot_battles': 'Robot Battles (3D arena, .html)',
     'cathedral': 'Cathedral (3D model, .glb)',
   };
 
@@ -16581,6 +16629,7 @@ window.lumaAskReason = function (form, message) {
     'document_understanding': 'Document Understanding',
     'planning_optimization': 'Planning and Optimization',
     'security_review': 'Security Review',
+    'robot_battles': 'Robot Battles',
     'cathedral': 'Cathedral',
   };
 

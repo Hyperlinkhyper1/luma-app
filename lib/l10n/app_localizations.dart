@@ -66018,6 +66018,492 @@ abstract class L {
   /// **'Build advancements with criteria, display and rewards.'**
   String get mcToolAdvancementGeneratorBlurb;
 
+  /// No description provided for @mcToolPixelArtEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Pixel Art Editor'**
+  String get mcToolPixelArtEditor;
+
+  /// No description provided for @mcToolPixelArtEditorBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw with real blocks or turn a picture into them, then build it upright or flat.'**
+  String get mcToolPixelArtEditorBlurb;
+
+  /// No description provided for @mcToolVillagerTradeGenerator.
+  ///
+  /// In en, this message translates to:
+  /// **'Villager Trade Generator'**
+  String get mcToolVillagerTradeGenerator;
+
+  /// No description provided for @mcToolVillagerTradeGeneratorBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Summon a villager with your own trades, name and profession.'**
+  String get mcToolVillagerTradeGeneratorBlurb;
+
+  /// No description provided for @mcPixBrush.
+  ///
+  /// In en, this message translates to:
+  /// **'Brush'**
+  String get mcPixBrush;
+
+  /// No description provided for @mcPixMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the view'**
+  String get mcPixMove;
+
+  /// No description provided for @mcPixTabDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get mcPixTabDraw;
+
+  /// No description provided for @mcPixFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit to view'**
+  String get mcPixFit;
+
+  /// No description provided for @mcPixFlip.
+  ///
+  /// In en, this message translates to:
+  /// **'Mirror'**
+  String get mcPixFlip;
+
+  /// No description provided for @mcPixGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid'**
+  String get mcPixGrid;
+
+  /// No description provided for @mcPixRulers.
+  ///
+  /// In en, this message translates to:
+  /// **'Rulers'**
+  String get mcPixRulers;
+
+  /// No description provided for @mcPixOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Show original'**
+  String get mcPixOriginal;
+
+  /// No description provided for @mcPixEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing drawn yet'**
+  String get mcPixEmpty;
+
+  /// No description provided for @mcPixEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw something or choose an image to see it in 3D.'**
+  String get mcPixEmptyBody;
+
+  /// No description provided for @mcPixHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll to zoom, drag with the right mouse button to pan. Shift-click draws a line from the last point, Ctrl-click picks a block, [ and ] change the brush size.'**
+  String get mcPixHelp;
+
+  /// No description provided for @mcPixSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search blocks'**
+  String get mcPixSearch;
+
+  /// No description provided for @mcPixCanvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Canvas'**
+  String get mcPixCanvas;
+
+  /// No description provided for @mcPixKeepShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the image’s shape'**
+  String get mcPixKeepShape;
+
+  /// No description provided for @mcPixConvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn into blocks'**
+  String get mcPixConvert;
+
+  /// No description provided for @mcPixResize.
+  ///
+  /// In en, this message translates to:
+  /// **'Resize canvas'**
+  String get mcPixResize;
+
+  /// No description provided for @mcPixSizeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'One pixel is one block, up to {max} a side. Resizing keeps the top left corner.'**
+  String mcPixSizeNote(int max);
+
+  /// No description provided for @mcPixPictureBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks for images'**
+  String get mcPixPictureBlocks;
+
+  /// No description provided for @mcPixAllBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get mcPixAllBlocks;
+
+  /// No description provided for @mcPixSurvival.
+  ///
+  /// In en, this message translates to:
+  /// **'Survival'**
+  String get mcPixSurvival;
+
+  /// No description provided for @mcPixCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'My choice'**
+  String get mcPixCustom;
+
+  /// No description provided for @mcPixFalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks that fall'**
+  String get mcPixFalling;
+
+  /// No description provided for @mcPixSeeThrough.
+  ///
+  /// In en, this message translates to:
+  /// **'See-through blocks'**
+  String get mcPixSeeThrough;
+
+  /// No description provided for @mcPixGlowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks that glow'**
+  String get mcPixGlowing;
+
+  /// No description provided for @mcPixPictureBlocksNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Used when an image is turned into blocks. You can draw with every block.'**
+  String get mcPixPictureBlocksNote;
+
+  /// No description provided for @mcPixNoBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one block.'**
+  String get mcPixNoBlocks;
+
+  /// No description provided for @mcPixNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get mcPixNone;
+
+  /// No description provided for @mcPixDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get mcPixDone;
+
+  /// No description provided for @mcPixReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace a block'**
+  String get mcPixReplace;
+
+  /// No description provided for @mcPixReplaceWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace with {block}'**
+  String mcPixReplaceWith(String block);
+
+  /// No description provided for @mcPixUpright.
+  ///
+  /// In en, this message translates to:
+  /// **'Upright'**
+  String get mcPixUpright;
+
+  /// No description provided for @mcPixLying.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat on the ground'**
+  String get mcPixLying;
+
+  /// No description provided for @mcPixSeenFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen from the'**
+  String get mcPixSeenFrom;
+
+  /// No description provided for @mcPixNorth.
+  ///
+  /// In en, this message translates to:
+  /// **'North'**
+  String get mcPixNorth;
+
+  /// No description provided for @mcPixEast.
+  ///
+  /// In en, this message translates to:
+  /// **'East'**
+  String get mcPixEast;
+
+  /// No description provided for @mcPixSouth.
+  ///
+  /// In en, this message translates to:
+  /// **'South'**
+  String get mcPixSouth;
+
+  /// No description provided for @mcPixWest.
+  ///
+  /// In en, this message translates to:
+  /// **'West'**
+  String get mcPixWest;
+
+  /// No description provided for @mcPixTooTall.
+  ///
+  /// In en, this message translates to:
+  /// **'Taller than the world, which is {max} blocks high. The rest is cut off.'**
+  String mcPixTooTall(int max);
+
+  /// No description provided for @mcPixCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'Commands'**
+  String get mcPixCommands;
+
+  /// No description provided for @mcPixCopyCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy commands'**
+  String get mcPixCopyCommands;
+
+  /// No description provided for @mcPixCopyRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy remove commands'**
+  String get mcPixCopyRemove;
+
+  /// No description provided for @mcPixUprightNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The commands build it three blocks in front of you, with the bottom at your feet. Run the remove commands from the same spot.'**
+  String get mcPixUprightNote;
+
+  /// No description provided for @mcPixLyingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The commands build it to your south-east, level with your feet. Run the remove commands from the same spot.'**
+  String get mcPixLyingNote;
+
+  /// No description provided for @mcPixManyCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'This takes {count} commands. Raise the max_command_sequence_length game rule first, or the game stops halfway.'**
+  String mcPixManyCommands(int count);
+
+  /// No description provided for @mcPixOpenBuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Open schematic'**
+  String get mcPixOpenBuild;
+
+  /// No description provided for @mcPixTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'That build is larger than {max} blocks a side.'**
+  String mcPixTooBig(int max);
+
+  /// No description provided for @mcPixSubstituted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} blocks are not in the editor, so the closest colour took their place.'**
+  String mcPixSubstituted(int count);
+
+  /// No description provided for @mcTradeVillager.
+  ///
+  /// In en, this message translates to:
+  /// **'Villager'**
+  String get mcTradeVillager;
+
+  /// No description provided for @mcTradeProfession.
+  ///
+  /// In en, this message translates to:
+  /// **'Profession'**
+  String get mcTradeProfession;
+
+  /// No description provided for @mcTradeUnemployed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unemployed'**
+  String get mcTradeUnemployed;
+
+  /// No description provided for @mcTradeBiome.
+  ///
+  /// In en, this message translates to:
+  /// **'Biome outfit'**
+  String get mcTradeBiome;
+
+  /// No description provided for @mcTradeNoLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'No level (fixed trades)'**
+  String get mcTradeNoLevel;
+
+  /// No description provided for @mcTradeLevelNote.
+  ///
+  /// In en, this message translates to:
+  /// **'When this villager levels up, it adds trades of its own.'**
+  String get mcTradeLevelNote;
+
+  /// No description provided for @mcTradeLockedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This villager only ever offers the trades below.'**
+  String get mcTradeLockedNote;
+
+  /// No description provided for @mcTradeFacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Facing'**
+  String get mcTradeFacing;
+
+  /// No description provided for @mcTradeAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Any direction'**
+  String get mcTradeAnyway;
+
+  /// No description provided for @mcTradeEffects.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects'**
+  String get mcTradeEffects;
+
+  /// No description provided for @mcTradeAddEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Add effect'**
+  String get mcTradeAddEffect;
+
+  /// No description provided for @mcTradeEffectsOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects are only written for 1.20.5 and newer.'**
+  String get mcTradeEffectsOld;
+
+  /// No description provided for @mcTradeAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add trade'**
+  String get mcTradeAdd;
+
+  /// No description provided for @mcTradeUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get mcTradeUp;
+
+  /// No description provided for @mcTradeDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get mcTradeDuplicate;
+
+  /// No description provided for @mcTradeWants.
+  ///
+  /// In en, this message translates to:
+  /// **'Wants'**
+  String get mcTradeWants;
+
+  /// No description provided for @mcTradeAlso.
+  ///
+  /// In en, this message translates to:
+  /// **'Also wants (optional)'**
+  String get mcTradeAlso;
+
+  /// No description provided for @mcTradeGives.
+  ///
+  /// In en, this message translates to:
+  /// **'Gives'**
+  String get mcTradeGives;
+
+  /// No description provided for @mcTradeLoreHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One line per row'**
+  String get mcTradeLoreHint;
+
+  /// No description provided for @mcTradeUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Never runs out'**
+  String get mcTradeUnlimited;
+
+  /// No description provided for @mcTradeMaxUses.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses'**
+  String get mcTradeMaxUses;
+
+  /// No description provided for @mcTradeReward.
+  ///
+  /// In en, this message translates to:
+  /// **'Player gets XP'**
+  String get mcTradeReward;
+
+  /// No description provided for @mcTradeXp.
+  ///
+  /// In en, this message translates to:
+  /// **'Villager XP'**
+  String get mcTradeXp;
+
+  /// No description provided for @mcTradeSpecial.
+  ///
+  /// In en, this message translates to:
+  /// **'Price change'**
+  String get mcTradeSpecial;
+
+  /// No description provided for @mcTradeDemand.
+  ///
+  /// In en, this message translates to:
+  /// **'Demand'**
+  String get mcTradeDemand;
+
+  /// No description provided for @mcTradeMultiplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Price sensitivity'**
+  String get mcTradeMultiplier;
+
+  /// No description provided for @mcTradePriceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A negative price change is a discount on the first item. Price sensitivity is how strongly demand and reputation move the price.'**
+  String get mcTradePriceNote;
+
+  /// No description provided for @mcTradeVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Minecraft version (Java)'**
+  String get mcTradeVersion;
+
+  /// No description provided for @mcTradeIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Give every trade an item it wants and an item it gives.'**
+  String get mcTradeIncomplete;
+
+  /// No description provided for @mcTradeTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'This command is {length} characters and a command block holds {max}. Remove some trades.'**
+  String mcTradeTooLong(int length, int max);
+
   /// No description provided for @mcCopiedToClipboard.
   ///
   /// In en, this message translates to:
@@ -70438,6 +70924,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Always glint'**
   String get mcCmdGlint;
+
+  /// No description provided for @mcCmdAttributes.
+  ///
+  /// In en, this message translates to:
+  /// **'Attribute modifiers'**
+  String get mcCmdAttributes;
+
+  /// No description provided for @mcCmdAddAttribute.
+  ///
+  /// In en, this message translates to:
+  /// **'Add attribute modifier'**
+  String get mcCmdAddAttribute;
+
+  /// No description provided for @mcCmdSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot'**
+  String get mcCmdSlot;
+
+  /// No description provided for @mcCmdAttributeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'These replace the item\'s own stats, such as a sword\'s attack damage. Add those back here if you want to keep them.'**
+  String get mcCmdAttributeNote;
 
   /// No description provided for @mcCmdEntity.
   ///
@@ -82278,6 +82788,180 @@ abstract class L {
   /// In en, this message translates to:
   /// **'read mail'**
   String get assistantToolSearchedMail;
+
+  /// No description provided for @pluginNameAlerts112.
+  ///
+  /// In en, this message translates to:
+  /// **'112 Notifications'**
+  String get pluginNameAlerts112;
+
+  /// No description provided for @alerts112Ambulance.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambulance'**
+  String get alerts112Ambulance;
+
+  /// No description provided for @alerts112Fire.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire brigade'**
+  String get alerts112Fire;
+
+  /// No description provided for @alerts112Police.
+  ///
+  /// In en, this message translates to:
+  /// **'Police'**
+  String get alerts112Police;
+
+  /// No description provided for @alerts112Helicopter.
+  ///
+  /// In en, this message translates to:
+  /// **'Trauma helicopter'**
+  String get alerts112Helicopter;
+
+  /// No description provided for @alerts112Water.
+  ///
+  /// In en, this message translates to:
+  /// **'Water rescue'**
+  String get alerts112Water;
+
+  /// No description provided for @alerts112Live.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get alerts112Live;
+
+  /// No description provided for @alerts112Connecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get alerts112Connecting;
+
+  /// No description provided for @alerts112Offline.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the feed, trying again'**
+  String get alerts112Offline;
+
+  /// No description provided for @alerts112Count.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 alert} other{{count} alerts}}'**
+  String alerts112Count(int count);
+
+  /// No description provided for @alerts112Urgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Urgent'**
+  String get alerts112Urgent;
+
+  /// No description provided for @alerts112Soon.
+  ///
+  /// In en, this message translates to:
+  /// **'Soon'**
+  String get alerts112Soon;
+
+  /// No description provided for @alerts112Low.
+  ///
+  /// In en, this message translates to:
+  /// **'Low priority'**
+  String get alerts112Low;
+
+  /// No description provided for @alerts112FollowNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow new alerts'**
+  String get alerts112FollowNew;
+
+  /// No description provided for @alerts112ShowCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the whole country'**
+  String get alerts112ShowCountry;
+
+  /// No description provided for @alerts112JustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Just now'**
+  String get alerts112JustNow;
+
+  /// No description provided for @alerts112MinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min ago'**
+  String alerts112MinutesAgo(int count);
+
+  /// No description provided for @alerts112HoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} h ago'**
+  String alerts112HoursAgo(int count);
+
+  /// No description provided for @alerts112Message.
+  ///
+  /// In en, this message translates to:
+  /// **'Pager message'**
+  String get alerts112Message;
+
+  /// No description provided for @alerts112OpenSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Open on alarmeringen.nl'**
+  String get alerts112OpenSource;
+
+  /// No description provided for @alerts112TownOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the town is known, so the dot is approximate.'**
+  String get alerts112TownOnly;
+
+  /// No description provided for @alerts112NoPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on the map: the location is unknown.'**
+  String get alerts112NoPlace;
+
+  /// No description provided for @alerts112EmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No alerts to show'**
+  String get alerts112EmptyTitle;
+
+  /// No description provided for @alerts112EmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'New alerts appear here on their own.'**
+  String get alerts112EmptyBody;
+
+  /// No description provided for @alerts112AllHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn a service back on above to see its alerts.'**
+  String get alerts112AllHidden;
+
+  /// No description provided for @alerts112Footer.
+  ///
+  /// In en, this message translates to:
+  /// **'Source: alarmeringen.nl, locations by PDOK. In an emergency, call 112.'**
+  String get alerts112Footer;
+
+  /// No description provided for @alerts112MapFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The map couldn\'t load. Check your internet connection.'**
+  String get alerts112MapFailed;
+
+  /// No description provided for @aiTestRobotBattlesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Robot Battles'**
+  String get aiTestRobotBattlesTitle;
+
+  /// No description provided for @aiTestRobotBattlesBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Design a 3D combat robot, write its sandboxed AI, and prove your blueprint claims in deterministic arena matches.'**
+  String get aiTestRobotBattlesBlurb;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -1,0 +1,37 @@
+{
+  "id": "alerts-112",
+  "name": "112 Notifications",
+  "description": "See ambulance, fire and police alerts from across the Netherlands appear live on a map.",
+  "icon": "emergency_share",
+  "category": "Utility",
+  "tags": [
+    "Utility",
+    "Data"
+  ],
+  "free": true,
+  "version": "1.0.0",
+  "details": "Follow the Dutch emergency services as they are called out. Every alert becomes a dot on the map of the Netherlands, with its own colour and symbol for an ambulance, the fire brigade, the police, a trauma helicopter or a water rescue. Urgent alerts are larger, and older ones fade.\n\nWhen a new alert comes in, its dot drops onto the map with spreading rings and a short label, and it lights up at the top of the list. Let the map fly to new alerts, hide the services you do not want to see, or select an alert to read the original pager message.\n\nAlerts come from the public feeds of alarmeringen.nl, usually within a minute or two, and PDOK finds the street or town. No account is needed. This is for information only: in an emergency, call 112.",
+  "screenshots": [],
+  "i18n": {
+    "nl": {
+      "name": "112-meldingen",
+      "description": "Zie ambulance-, brandweer- en politiemeldingen uit heel Nederland live op een kaart verschijnen.",
+      "details": "Volg de Nederlandse hulpdiensten terwijl ze worden opgeroepen. Elke melding wordt een stip op de kaart van Nederland, met een eigen kleur en symbool voor ambulance, brandweer, politie, traumahelikopter of waterhulp. Spoedmeldingen zijn groter en oudere meldingen vervagen.\n\nKomt er een nieuwe melding binnen, dan valt de stip op de kaart met uitdijende ringen en een kort label, en licht de melding bovenaan de lijst op. Laat de kaart naar nieuwe meldingen vliegen, verberg diensten die je niet wilt zien of kies een melding om het originele pagerbericht te lezen.\n\nDe meldingen komen uit de openbare feeds van alarmeringen.nl, meestal binnen een minuut of twee, en PDOK zoekt de straat of plaats erbij. Je hebt geen account nodig. Alleen ter informatie: bel bij nood 112."
+    },
+    "fr": {
+      "name": "Alertes 112",
+      "description": "Voyez les alertes ambulance, pompiers et police de tous les Pays-Bas apparaître en direct sur une carte.",
+      "details": "Suivez les services d'urgence néerlandais au fil de leurs interventions. Chaque alerte devient un point sur la carte des Pays-Bas, avec une couleur et un symbole propres à l'ambulance, aux pompiers, à la police, à l'hélicoptère médical ou au secours en eau. Les alertes urgentes sont plus grandes et les anciennes s'estompent.\n\nQuand une nouvelle alerte arrive, son point tombe sur la carte avec des cercles qui s'étendent et une courte étiquette, et elle s'illumine en haut de la liste. Laissez la carte se déplacer vers les nouvelles alertes, masquez les services qui ne vous intéressent pas ou choisissez une alerte pour lire le message d'origine.\n\nLes alertes proviennent des flux publics d'alarmeringen.nl, en général en une ou deux minutes, et PDOK trouve la rue ou la ville. Aucun compte n'est nécessaire. À titre d'information uniquement : en cas d'urgence, appelez le 112."
+    },
+    "es": {
+      "name": "Avisos 112",
+      "description": "Mira cómo aparecen en directo en un mapa los avisos de ambulancia, bomberos y policía de todos los Países Bajos.",
+      "details": "Sigue a los servicios de emergencia neerlandeses cuando reciben un aviso. Cada aviso se convierte en un punto en el mapa de los Países Bajos, con un color y un símbolo propios para ambulancia, bomberos, policía, helicóptero médico o rescate acuático. Los avisos urgentes son más grandes y los antiguos se atenúan.\n\nCuando llega un aviso nuevo, su punto cae en el mapa con anillos que se expanden y una etiqueta breve, y se ilumina al principio de la lista. Deja que el mapa vuele hasta los avisos nuevos, oculta los servicios que no quieras ver o elige un aviso para leer el mensaje original.\n\nLos avisos proceden de los canales públicos de alarmeringen.nl, normalmente en uno o dos minutos, y PDOK localiza la calle o la localidad. No necesitas una cuenta. Solo a título informativo: en una emergencia, llama al 112."
+    },
+    "zh": {
+      "name": "112 警情通知",
+      "description": "在地图上实时查看荷兰各地的救护车、消防和警察出警通知。",
+      "details": "实时关注荷兰应急服务的出警情况。每条警情都会成为荷兰地图上的一个标记，救护车、消防、警察、急救直升机和水上救援各有自己的颜色和符号。紧急警情的标记更大，较早的警情会逐渐变淡。\n\n有新警情时，标记会落到地图上，并伴随扩散的圆环和简短标签，同时在列表顶部亮起。你可以让地图自动飞往新警情、隐藏不想看的服务，或选择一条警情查看原始寻呼消息。\n\n警情来自 alarmeringen.nl 的公开数据源，通常在一两分钟内显示，街道或城镇位置由 PDOK 提供。无需账号。内容仅供参考：遇到紧急情况请拨打 112。"
+    }
+  }
+}

@@ -377,6 +377,9 @@ int benchmarkCompactAttemptLimit(AiUpstream upstream) =>
         : kBenchmarkMaxCompactAttempts;
 
 final _benchmarkGenJobs = <BenchmarkGenJob>[];
+
+/// The run log of each data directory.
+final _benchmarkRunLogs = <String, BenchmarkRunLog>{};
 Future<void> _benchmarkStateWrite = Future.value();
 var _nextBenchmarkRunNumber = 0;
 
@@ -581,6 +584,29 @@ extension BenchmarkGenerateApi on Api {
 
   String get _genOutputDir => '${config.dataDir}/benchmark_runs';
   File get _batchStateFile => File('$_genOutputDir/batches.json');
+  BenchmarkRunLog get _benchmarkRunLog {
+    final path = '${config.dataDir}/benchmark_run_log.json';
+    return _benchmarkRunLogs.putIfAbsent(path, () => BenchmarkRunLog(path));
+  }
+
+  /// Keeps what a finished [job] used, retries included, for the estimates.
+  /// An agent's CLI works for as long as it likes, and a resumed run only
+  /// counted its second half; neither says what a normal run uses.
+  Future<void> _logBenchmarkRun(BenchmarkGenJob job) async {
+    if (job.status != 'done' ||
+        job.outputTokens <= 0 ||
+        job.resumeRun != null ||
+        job.route.upstream == AiUpstream.agent ||
+        !kBenchmarkPrompts.containsKey(job.kind)) {
+      return;
+    }
+    await _benchmarkRunLog.add((
+      kind: job.kind,
+      model: benchmarkModelKey(job.route.model),
+      effort: job.route.reasoningEffort ?? '',
+      output: job.outputTokens,
+    ));
+  }
 
   /// Picks back up the batches that were still out when the server last
   /// stopped. A batch keeps running at OpenRouter either way; without this
@@ -666,19 +692,11 @@ extension BenchmarkGenerateApi on Api {
   /// server's keys, the efforts, and every recent run.
   Future<Response> _adminBenchmarkGenState(Request request) async {
     final configured = config.benchmarkAiUpstreams;
-    final pageSizes = <String, List<int>>{};
-    final tested = <String>{};
-    for (final entry in await aiBenchmarks.authoredScenes()) {
-      tested.add(benchmarkTestedKey(entry.kind, entry.model));
-      // What is stored is mostly pictures or a built model, not what the
-      // model wrote.
-      if (documentBenchmarks.containsKey(entry.kind) ||
-          toolBenchmarks.containsKey(entry.kind) ||
-          isBlenderKind(entry.kind)) {
-        continue;
-      }
-      (pageSizes[entry.kind] ??= []).add(entry.bytes);
-    }
+    final tested = <String>{
+      for (final entry in await aiBenchmarks.authoredScenes())
+        benchmarkTestedKey(entry.kind, entry.model),
+    };
+    final runs = await _benchmarkRunLog.runs();
     final agentDir = config.agentJobsDir;
     final agentStatus =
         agentDir == null ? null : await AgentJobFolder(agentDir).status();
@@ -707,19 +725,17 @@ extension BenchmarkGenerateApi on Api {
             'prompt': benchmarkPromptFor(e.key),
             'scored': benchmarkTasks.containsKey(e.key),
             'lot': benchmarkDealsLot(e.key),
-            'pageTokens': toolBenchmarks.containsKey(e.key)
-                ? kToolBenchmarkTokens.output
-                : benchmarkMedianPageTokens(pageSizes[e.key] ?? const []),
+            'typicalOutput': benchmarkTypicalOutput(e.key, runs),
+            'extraInput': kBenchmarkExtraInput[e.key] ?? 0,
             // A tool test is dozens of requests, each with the whole
             // conversation so far.
-            if (toolBenchmarks.containsKey(e.key)) ...{
-              'loopInput': kToolBenchmarkTokens.input,
-              // Calls luma's tools while running: no batch.
-              'tools': true,
-            },
+            if (kBenchmarkLoopInput[e.key] case final loop?)
+              'loopInput': {'fresh': loop.fresh, 'cached': loop.cached},
+            // Calls luma's tools while running: no batch.
+            if (toolBenchmarks.containsKey(e.key)) 'tools': true,
           },
       ],
-      'costModel': benchmarkCostModelJson(),
+      'costModel': benchmarkCostModelJson(runs),
       'keys': [
         for (final u in AiUpstream.values)
           if (u != AiUpstream.mistral) {
@@ -1532,6 +1548,7 @@ extension BenchmarkGenerateApi on Api {
       } catch (error) {
         stderr.writeln('[luma] benchmark usage recording failed: $error');
       }
+      await _logBenchmarkRun(job);
       await _saveBenchmarkGenResult(job, acc);
       if (job.batch) await _saveBenchmarkBatches();
       job.active = false;
@@ -2607,6 +2624,11 @@ extension BenchmarkGenerateApi on Api {
         if (glb == null) return;
         bytes = glb;
         job.phase = 'saving';
+        if (job.kind == kRobotBattlesKind) {
+          final summary = robotBattlesValidationSummary(
+              utf8.decode(bytes, allowMalformed: true));
+          if (summary != null) job.validation = summary;
+        }
       } else {
         final document = documentBenchmarks.containsKey(job.kind);
         if (document) job.phase = 'document';
@@ -2620,6 +2642,11 @@ extension BenchmarkGenerateApi on Api {
           rethrow;
         }
         job.phase = 'saving';
+        if (job.kind == kRobotBattlesKind) {
+          final summary = robotBattlesValidationSummary(
+              utf8.decode(bytes, allowMalformed: true));
+          if (summary != null) job.validation = summary;
+        }
       }
       entry = await aiBenchmarks.saveUpload(
         kind: job.kind,
@@ -3342,9 +3369,9 @@ const _bgScript = r'''
   function price(p) { return p == null ? null : '$' + (p < 1 ? +p.toFixed(3) : p.toFixed(2)); }
   function usd(c) { return c == null ? null : '$' + (c >= 1 ? c.toFixed(2) : c > 0 ? String(+c.toPrecision(3)) : '0'); }
 
-  // What one run is likely to cost: the test's prompt in, the median page
-  // on its roster plus the thinking the effort buys out. The calibration
-  // lives in benchmark_cost.dart. A :batch card thinks like its base model.
+  // What one run is likely to cost: the test's prompt in, and out what runs
+  // of that test were billed, times how much this model writes. The figures
+  // live in benchmark_cost.dart. A :batch card thinks like its base model.
   const EFFORT_COLS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'];
   function baseOf(m) {
     if (!m || !m.id.endsWith(BATCH)) return m;
@@ -3356,42 +3383,41 @@ const _bgScript = r'''
     const o = m.output != null ? m.output : m.refOutput;
     if (o == null) return null;
     const i = m.input != null ? m.input : m.refInput;
-    return { input: i || 0, output: o, ref: m.output == null };
+    // Without a cache price, what is read again is billed like the rest.
+    const c = m.output != null ? m.cacheRead : m.refCacheRead;
+    return { input: i || 0, output: o, cached: c != null ? c : i || 0, ref: m.output == null };
   }
   function resolvedEffort(m, eff) {
     if (!thinks(m)) return '';
     const b = baseOf(m);
     return eff || (b && b.defaultEffort) || 'medium';
   }
-  function estimate(m, eff, t) {
-    const cm = state.costModel;
-    if (t.loopInput) return estimateLoop(m, eff, t);
-    const chars = !multi && t.kind === kind ? prompt.value.length : t.prompt.length;
-    const input = Math.round(chars / cm.promptCharsPerToken);
-    const r = resolvedEffort(m, eff);
-    let out = !r ? t.pageTokens * cm.plainPageScale
-      : t.pageTokens * (1 + (cm.thinking[r] != null ? cm.thinking[r] : cm.thinking.medium));
+  // [scale] lifts the typical run to the average one, for a sum of runs.
+  function estimate(m, eff, t, scale = 1) {
+    const cm = state.costModel, p = priceOf(m);
+    const r = resolvedEffort(m, eff), b = baseOf(m);
+    const known = b ? cm.models[modelKey(b.id)] : undefined;
+    let out = t.typicalOutput * scale
+      * (r ? (cm.efforts[r] != null ? cm.efforts[r] : cm.efforts.medium) : 1)
+      * (known != null ? known : r ? 1 : cm.plainScale);
     out = Math.round(out / 100) * 100;
+    const chars = !multi && t.kind === kind ? prompt.value.length : t.prompt.length;
+    const loop = t.loopInput;
+    const fresh = loop ? loop.fresh : Math.round(chars / cm.promptCharsPerToken) + (t.extraInput || 0);
+    const cached = loop ? loop.cached : 0;
     const cap = Number(maxTokens.value) || 0;
-    const over = cap > 0 && out > cap;
+    const over = !loop && cap > 0 && out > cap;
     // A streamed run carries on past its cap in follow-up requests, each
     // resending the brief; only a batch really stops at the cap.
     const capped = over && isBatch(m.id);
     if (capped) out = cap;
-    const continued = over && !capped;
-    const p = priceOf(m);
-    return { input, out, capped, continued, ref: !!(p && p.ref),
-      cost: p ? (input * p.input + out * p.output) / 1e6 : null };
-  }
-  // A test made in dozens of turns: mostly the conversation, read again on
-  // every turn, and thinking that is spread thin over them. Rough, and before
-  // any discount for a provider's cache.
-  function estimateLoop(m, eff, t) {
-    const cm = state.costModel, r = resolvedEffort(m, eff), p = priceOf(m);
-    const think = !r ? 0 : 0.4 * (cm.thinking[r] != null ? cm.thinking[r] : cm.thinking.medium);
-    const out = Math.round(t.pageTokens * (1 + think) / 100) * 100, input = t.loopInput;
-    return { input, out, capped: false, continued: false, ref: !!(p && p.ref),
-      cost: p ? (input * p.input + out * p.output) / 1e6 : null };
+    const inCost = p ? (fresh * p.input + cached * p.cached) / 1e6 : null;
+    const outCost = p ? out * p.output / 1e6 : null;
+    const spread = known != null ? cm.known : cm.unknown;
+    return { input: fresh + cached, out, capped, continued: over && !capped, ref: !!(p && p.ref),
+      known: known != null, cost: p ? inCost + outCost : null,
+      low: p ? inCost + outCost * spread[0] : null,
+      high: p ? inCost + (capped ? outCost : outCost * spread[1]) : null };
   }
   function currentTest() { return state && state.costModel ? state.tests.find((x) => x.kind === kind) : null; }
   // The Longitude tests call luma's tools while they run, so a batch
@@ -3564,7 +3590,7 @@ const _bgScript = r'''
     if (!pairs.length) return null;
     const sum = { input: 0, out: 0, cost: 0, capped: false, continued: false, ref: false };
     pairs.forEach((p) => {
-      const e = estimate(m, p.eff, p.t);
+      const e = estimate(m, p.eff, p.t, pairs.length > 1 ? state.costModel.meanOverTypical : 1);
       sum.input += e.input;
       sum.out += e.out;
       sum.cost = sum.cost == null || e.cost == null ? null : sum.cost + e.cost;
@@ -3584,7 +3610,7 @@ const _bgScript = r'''
   // [m] priced like [p]: the provider's own rates instead of the catalog's.
   function withProvider(m, p) {
     if (!p) return m;
-    return Object.assign({}, m || { id: modelId.value.trim(), upstream: key }, { input: p.input, output: p.output });
+    return Object.assign({}, m || { id: modelId.value.trim(), upstream: key }, { input: p.input, output: p.output, cacheRead: p.cacheRead });
   }
   function loadProviders() {
     const id = modelId.value.trim();
@@ -3695,7 +3721,9 @@ const _bgScript = r'''
     const parts = [e.cost == null
       ? '<span>Estimated cost: no price listed for this model</span>'
       : multi ? '<span>Estimated total <b>≈ ' + usd(e.cost) + '</b> for ' + n + ' run' + (n === 1 ? '' : 's') + '</span>'
-      : '<span>Estimated cost <b>≈ ' + usd(e.cost) + '</b> per run</span>'];
+      : '<span>Estimated cost <b>≈ ' + usd(e.cost) + '</b> per run</span>'
+        + '<span class="muted">8 in 10 runs: ' + usd(e.low) + ' to ' + usd(e.high)
+        + (e.known ? '' : ' (no runs of this model yet)') + '</span>'];
     parts.push('<span>' + kfmt(e.input) + ' in · ' + kfmt(e.out) + ' out' + (multi ? ' in all' : '') + '</span>');
     if (!maxTokens.value.trim()) parts.push('<span class="muted">Automatic: compact retries may add cost</span>');
     if (!thinks(model)) parts.push('<span class="muted">Lists no reasoning, so effort changes nothing</span>');
@@ -3724,8 +3752,8 @@ const _bgScript = r'''
           + esc(r.cost == null ? '–' : usd(r.cost)) + '</td>';
       }).join('') + '</tr>').join('')
       + '</tbody></table>'
-      + '<div class="bg-cost-note">Per run: the test\'s prompt in; out, the median page already on that test\'s roster '
-      + 'plus the thinking each effort usually adds. Expect real runs within about half to double this.</div>';
+      + '<div class="bg-cost-note">Per run, from what earlier runs were billed: the usual output of each test, '
+      + 'times how much this model writes. Most runs land within half to double this.</div>';
   }
   function elapsed(ms) {
     const s = Math.max(0, Math.round(ms / 1000));

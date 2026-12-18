@@ -7,6 +7,7 @@ class AccountOverviewPluginWidget : PluginWidgetProvider("account-overview")
 class AiDetectorPluginWidget : PluginWidgetProvider("ai-detector")
 class AiUsagePluginWidget : PluginWidgetProvider("ai-usage")
 class AirlineTycoonPluginWidget : PluginWidgetProvider("airline-tycoon")
+class Alerts112PluginWidget : PluginWidgetProvider("alerts-112")
 class AssistantPluginWidget : PluginWidgetProvider("assistant")
 class BulletinBoardPluginWidget : PluginWidgetProvider("bulletin-board")
 class CalculatorPluginWidget : PluginWidgetProvider("calculator")
@@ -61,6 +62,7 @@ internal object DedicatedPluginWidgets {
         "ai-detector" to AiDetectorPluginWidget::class.java,
         "ai-usage" to AiUsagePluginWidget::class.java,
         "airline-tycoon" to AirlineTycoonPluginWidget::class.java,
+        "alerts-112" to Alerts112PluginWidget::class.java,
         "assistant" to AssistantPluginWidget::class.java,
         "bulletin-board" to BulletinBoardPluginWidget::class.java,
         "calculator" to CalculatorPluginWidget::class.java,
@@ -114,6 +116,7 @@ internal object DedicatedPluginWidgets {
         "ai-detector" to R.drawable.plugin_widget_preview_ai_detector,
         "ai-usage" to R.drawable.plugin_widget_preview_ai_usage,
         "airline-tycoon" to R.drawable.plugin_widget_preview_airline_tycoon,
+        "alerts-112" to R.drawable.plugin_widget_preview_alerts_112,
         "assistant" to R.drawable.plugin_widget_preview_assistant,
         "bulletin-board" to R.drawable.plugin_widget_preview_bulletin_board,
         "calculator" to R.drawable.plugin_widget_preview_calculator,
@@ -167,6 +170,7 @@ internal object DedicatedPluginWidgets {
         "ai-detector" to R.string.plugin_widget_name_ai_detector,
         "ai-usage" to R.string.plugin_widget_name_ai_usage,
         "airline-tycoon" to R.string.plugin_widget_name_airline_tycoon,
+        "alerts-112" to R.string.plugin_widget_name_alerts_112,
         "assistant" to R.string.plugin_widget_name_assistant,
         "bulletin-board" to R.string.plugin_widget_name_bulletin_board,
         "calculator" to R.string.plugin_widget_name_calculator,

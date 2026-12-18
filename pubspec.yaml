@@ -184,6 +184,7 @@ flutter:
     - assets/city_planner/
     - assets/subway_builder/
     - assets/subway_builder/vendor/
+    - assets/alerts_112/
     - assets/transport_tracker/
     - assets/transport_tracker/vendor/
     - assets/security/
@@ -197,6 +198,9 @@ flutter:
     # The Text Library's Minecraft hall. It loads three.js from the airline
     # scene's vendor folder above rather than shipping a second copy.
     - assets/text_library/scene/
+    - assets/robot_battles/
+    - assets/robot_battles/engine/
+    - assets/robot_battles/viewer/
     - assets/asset_studio/
     - assets/asset_studio/models/
     - assets/asset_studio/thumbs/

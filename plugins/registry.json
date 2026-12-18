@@ -384,7 +384,7 @@
     {
       "id": "game-tools",
       "name": "Game Tools",
-      "description": "Helpers for the games you play, organised by game in a sidebar where each game folds out into its own tools. Steam: Price Tracker charts the real price history of every game you own over 1D to 5Y, sourced from IsThereAnyDeal, plus the all-time low. CS2: CS2 Market prices and charts skins, with a sell calculator for what a sale nets you; Overlays puts transparent windows on top of the game — a chat translator that turns foreign-language chat into color-coded translations, and a bomb timer that counts the C4 down from the plant — reading only what CS2 itself writes out, so they never touch the game and are VAC-safe. Roblox: Mafia Role Counting shows exactly which roles are in play for your lobby size, sourced from the official wiki, and lets you tick off each claim during the round. Minecraft: 29 tools in three tabs — Players (enchant optimizer, shape, map art and roof generators, skin editor, schematic organizer and build planner, villager, ore, potion, sulfur cube and beacon guides, banner, shield, firework and armor designers), Admins (flat and custom world presets, colour codes, title, tellraw and MOTD generators, loot tables, custom potions and a command generator) and Developers (an asset library read from your own game, and recipe, enchantment and advancement generators). Your Steam key stays encrypted on this device and goes only to Steam.",
+      "description": "Helpers for the games you play, organised by game in a sidebar where each game folds out into its own tools. Steam: Price Tracker charts the real price history of every game you own over 1D to 5Y, sourced from IsThereAnyDeal, plus the all-time low. CS2: CS2 Market prices and charts skins, with a sell calculator for what a sale nets you; Overlays puts transparent windows on top of the game — a chat translator that turns foreign-language chat into color-coded translations, and a bomb timer that counts the C4 down from the plant — reading only what CS2 itself writes out, so they never touch the game and are VAC-safe. Roblox: Mafia Role Counting shows exactly which roles are in play for your lobby size, sourced from the official wiki, and lets you tick off each claim during the round. Minecraft: 31 tools in three tabs — Players (enchant optimizer, shape, map art and roof generators, pixel art editor, skin editor, schematic organizer and build planner, villager, ore, potion, sulfur cube and beacon guides, banner, shield, firework and armor designers), Admins (flat and custom world presets, colour codes, title, tellraw and MOTD generators, loot tables, custom potions, villager trade and command generators) and Developers (an asset library read from your own game, and recipe, enchantment and advancement generators). Your Steam key stays encrypted on this device and goes only to Steam.",
       "icon": "sports_esports",
       "category": "Games",
       "tags": ["Games", "Utility", "Shopping"],
@@ -393,19 +393,19 @@
       "i18n": {
         "nl": {
           "name": "Gamehulpmiddelen",
-          "description": "Hulpmiddelen voor de games die je speelt, geordend per game in een zijbalk waarin elke game uitklapt naar de eigen tools. Steam: Prijsvolger toont de echte prijsgeschiedenis van elke game die je bezit over 1D tot 5Y, afkomstig van IsThereAnyDeal, plus het all-time dieptepunt. CS2: CS2 Market geeft prijzen en grafieken van skins, met een verkoopcalculator voor wat een verkoop je oplevert; Overlays zet transparante vensters boven de game — een chatvertaler die chat in andere talen gekleurd vertaalt, en een bomtimer die de C4 vanaf de plant aftelt — en leest alleen wat CS2 zelf wegschrijft, dus de game wordt nooit aangeraakt en het is VAC-veilig. Roblox: Mafia-rollen tellen toont precies welke rollen er bij jouw lobbygrootte spelen, afkomstig van de officiële wiki, en laat je elke claim afvinken tijdens de ronde. Minecraft: 29 tools in drie tabbladen — Spelers, Beheerders en Ontwikkelaars — van betoveringsoptimalisatie en kaartkunst tot commando's en datapacks. Je Steam-sleutel blijft versleuteld op dit apparaat en gaat alleen naar Steam."
+          "description": "Hulpmiddelen voor de games die je speelt, geordend per game in een zijbalk waarin elke game uitklapt naar de eigen tools. Steam: Prijsvolger toont de echte prijsgeschiedenis van elke game die je bezit over 1D tot 5Y, afkomstig van IsThereAnyDeal, plus het all-time dieptepunt. CS2: CS2 Market geeft prijzen en grafieken van skins, met een verkoopcalculator voor wat een verkoop je oplevert; Overlays zet transparante vensters boven de game — een chatvertaler die chat in andere talen gekleurd vertaalt, en een bomtimer die de C4 vanaf de plant aftelt — en leest alleen wat CS2 zelf wegschrijft, dus de game wordt nooit aangeraakt en het is VAC-veilig. Roblox: Mafia-rollen tellen toont precies welke rollen er bij jouw lobbygrootte spelen, afkomstig van de officiële wiki, en laat je elke claim afvinken tijdens de ronde. Minecraft: 31 tools in drie tabbladen — Spelers, Beheerders en Ontwikkelaars — van betoveringsoptimalisatie en kaartkunst tot commando's en datapacks. Je Steam-sleutel blijft versleuteld op dit apparaat en gaat alleen naar Steam."
         },
         "fr": {
           "name": "Outils de jeux",
-          "description": "Des outils pour les jeux que vous pratiquez, organisés par jeu dans une barre latérale où chaque jeu se déploie vers ses propres outils. Steam : Suivi des prix affiche l'historique réel des prix de chaque jeu que vous possédez, de 1 jour à 5 ans, provenant d'IsThereAnyDeal, ainsi que le prix le plus bas de tous les temps. CS2 : CS2 Market affiche les prix et les graphiques des skins, avec un calculateur de vente pour le gain net d'une vente ; Surimpressions place des fenêtres transparentes au-dessus du jeu — un traducteur de chat qui traduit en couleur le chat en langue étrangère, et un minuteur de bombe qui décompte la C4 dès sa pose — en lisant seulement ce que CS2 écrit lui-même : rien ne touche au jeu et tout reste sans risque pour VAC. Roblox : Comptage des rôles Mafia indique exactement les rôles en jeu selon la taille de votre salon, d'après le wiki officiel, et vous permet de cocher chaque affirmation pendant la partie. Minecraft : 29 outils répartis en trois onglets — Joueurs, Admins et Développeurs — de l'optimiseur d'enchantements au map art, des commandes aux datapacks. Votre clé Steam reste chiffrée sur cet appareil et n'est transmise qu'à Steam."
+          "description": "Des outils pour les jeux que vous pratiquez, organisés par jeu dans une barre latérale où chaque jeu se déploie vers ses propres outils. Steam : Suivi des prix affiche l'historique réel des prix de chaque jeu que vous possédez, de 1 jour à 5 ans, provenant d'IsThereAnyDeal, ainsi que le prix le plus bas de tous les temps. CS2 : CS2 Market affiche les prix et les graphiques des skins, avec un calculateur de vente pour le gain net d'une vente ; Surimpressions place des fenêtres transparentes au-dessus du jeu — un traducteur de chat qui traduit en couleur le chat en langue étrangère, et un minuteur de bombe qui décompte la C4 dès sa pose — en lisant seulement ce que CS2 écrit lui-même : rien ne touche au jeu et tout reste sans risque pour VAC. Roblox : Comptage des rôles Mafia indique exactement les rôles en jeu selon la taille de votre salon, d'après le wiki officiel, et vous permet de cocher chaque affirmation pendant la partie. Minecraft : 31 outils répartis en trois onglets — Joueurs, Admins et Développeurs — de l'optimiseur d'enchantements au map art, des commandes aux datapacks. Votre clé Steam reste chiffrée sur cet appareil et n'est transmise qu'à Steam."
         },
         "es": {
           "name": "Herramientas de juegos",
-          "description": "Utilidades para los juegos que juegas, organizadas por juego en una barra lateral donde cada juego se despliega en sus propias herramientas. Steam: Rastreador de precios muestra el historial real de precios de cada juego que tienes, de 1D a 5Y, obtenido de IsThereAnyDeal, además del mínimo histórico. CS2: CS2 Market muestra precios y gráficos de skins, con una calculadora de venta para lo que te queda neto; Superposiciones pone ventanas transparentes sobre el juego —un traductor de chat que traduce con colores el chat en otros idiomas y un temporizador de bomba que cuenta atrás la C4 desde que se planta—, leyendo solo lo que CS2 escribe por sí mismo, así que nunca tocan el juego y son seguras frente a VAC. Roblox: Conteo de roles de la Mafia muestra exactamente qué roles hay en juego según el tamaño de tu lobby, con datos de la wiki oficial, y te deja marcar cada afirmación durante la partida. Minecraft: 29 herramientas en tres pestañas — Jugadores, Admins y Desarrolladores — del optimizador de encantamientos al map art, de los comandos a los datapacks. Tu clave de Steam se guarda cifrada en este dispositivo y solo se envía a Steam."
+          "description": "Utilidades para los juegos que juegas, organizadas por juego en una barra lateral donde cada juego se despliega en sus propias herramientas. Steam: Rastreador de precios muestra el historial real de precios de cada juego que tienes, de 1D a 5Y, obtenido de IsThereAnyDeal, además del mínimo histórico. CS2: CS2 Market muestra precios y gráficos de skins, con una calculadora de venta para lo que te queda neto; Superposiciones pone ventanas transparentes sobre el juego —un traductor de chat que traduce con colores el chat en otros idiomas y un temporizador de bomba que cuenta atrás la C4 desde que se planta—, leyendo solo lo que CS2 escribe por sí mismo, así que nunca tocan el juego y son seguras frente a VAC. Roblox: Conteo de roles de la Mafia muestra exactamente qué roles hay en juego según el tamaño de tu lobby, con datos de la wiki oficial, y te deja marcar cada afirmación durante la partida. Minecraft: 31 herramientas en tres pestañas — Jugadores, Admins y Desarrolladores — del optimizador de encantamientos al map art, de los comandos a los datapacks. Tu clave de Steam se guarda cifrada en este dispositivo y solo se envía a Steam."
         },
         "zh": {
           "name": "游戏工具",
-          "description": "为你玩的游戏提供辅助工具，在侧边栏中按游戏分类，每个游戏展开后对应其专属工具。Steam：价格追踪器可查看你拥有的每款游戏在 1 天到 5 年范围内的真实历史价格，数据来源于 IsThereAnyDeal，并显示历史最低价。CS2：CS2 市场可查看皮肤价格并生成图表，并附带出售计算器估算到手金额；覆盖层会在游戏上方显示透明窗口——聊天翻译把外语聊天按颜色翻译显示，炸弹计时器从安放 C4 起倒计时——只读取 CS2 自己输出的内容，从不触碰游戏，因此不会触发 VAC。Roblox：狼人杀角色统计会根据你的房间人数，准确显示本局会出现哪些角色，数据来自官方维基，并允许你在对局中逐一勾选每个说法。Minecraft：29 款工具分为玩家、管理员和开发者三个标签页，从附魔优化、地图画到命令与数据包。你的 Steam 密钥会加密保存在本设备上，且只会发送给 Steam。"
+          "description": "为你玩的游戏提供辅助工具，在侧边栏中按游戏分类，每个游戏展开后对应其专属工具。Steam：价格追踪器可查看你拥有的每款游戏在 1 天到 5 年范围内的真实历史价格，数据来源于 IsThereAnyDeal，并显示历史最低价。CS2：CS2 市场可查看皮肤价格并生成图表，并附带出售计算器估算到手金额；覆盖层会在游戏上方显示透明窗口——聊天翻译把外语聊天按颜色翻译显示，炸弹计时器从安放 C4 起倒计时——只读取 CS2 自己输出的内容，从不触碰游戏，因此不会触发 VAC。Roblox：狼人杀角色统计会根据你的房间人数，准确显示本局会出现哪些角色，数据来自官方维基，并允许你在对局中逐一勾选每个说法。Minecraft：31 款工具分为玩家、管理员和开发者三个标签页，从附魔优化、地图画到命令与数据包。你的 Steam 密钥会加密保存在本设备上，且只会发送给 Steam。"
         }
       }
     },
@@ -1517,6 +1517,37 @@
         "zh": {
           "name": "植物养护",
           "description": "通过园艺中心的标签识别植物并估算浇水时间。"
+        }
+      }
+    },
+    {
+      "id": "alerts-112",
+      "name": "112 Notifications",
+      "description": "See ambulance, fire and police alerts from across the Netherlands appear live on a map.",
+      "icon": "emergency_share",
+      "category": "Utility",
+      "tags": [
+        "Utility",
+        "Data"
+      ],
+      "free": true,
+      "version": "1.0.0",
+      "i18n": {
+        "nl": {
+          "name": "112-meldingen",
+          "description": "Zie ambulance-, brandweer- en politiemeldingen uit heel Nederland live op een kaart verschijnen."
+        },
+        "fr": {
+          "name": "Alertes 112",
+          "description": "Voyez les alertes ambulance, pompiers et police de tous les Pays-Bas apparaître en direct sur une carte."
+        },
+        "es": {
+          "name": "Avisos 112",
+          "description": "Mira cómo aparecen en directo en un mapa los avisos de ambulancia, bomberos y policía de todos los Países Bajos."
+        },
+        "zh": {
+          "name": "112 警情通知",
+          "description": "在地图上实时查看荷兰各地的救护车、消防和警察出警通知。"
         }
       }
     }

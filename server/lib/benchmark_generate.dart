@@ -11,6 +11,7 @@ import 'benchmark_tasks.dart';
 import 'asset_models.dart';
 import 'document_benchmarks.dart';
 import 'free_models.dart';
+import 'robot_battles.dart';
 import 'weapon_skin_scene.dart';
 
 /// How many compact retries an automatically sized run makes.
@@ -691,6 +692,14 @@ BenchmarkGenerationResult benchmarkGenerationResult({
         validation: validation
       );
     }
+  }
+  if (kind == kRobotBattlesKind &&
+      !isRobotBattlesSubmission(utf8.encode(page))) {
+    return (
+      status: 'INVALID_OUTPUT',
+      reason: 'The reply has no <script id="robot-battles-bundle"> JSON bundle',
+      validation: 'Missing robot-battles-bundle'
+    );
   }
   if (kWeaponSkinGuns[kind] case final gun?) {
     try {

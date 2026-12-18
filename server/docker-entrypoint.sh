@@ -54,11 +54,13 @@ for dir in /agent-jobs /document-jobs; do
   chown "$uid:0" "$dir" || true
 done
 
-# The same for the folder shared with blender-runner.
-if [ -d /blender-jobs ]; then
-  chmod 0770 /blender-jobs 2>/dev/null || true
-  chown "$uid:0" /blender-jobs || true
-fi
+# The same for the folders shared with blender-runner and arena-browser. The
+# second holds a socket to a signed-in browser.
+for dir in /blender-jobs /arena-browser; do
+  [ -d "$dir" ] || continue
+  chmod 0770 "$dir" 2>/dev/null || true
+  chown "$uid:0" "$dir" || true
+done
 
 export HOME=/tmp
 exec setpriv --reuid="$uid" --regid="$gid" --clear-groups \
