@@ -599,6 +599,95 @@ final List<BenchmarkTool> benchmarkTools = [
 List<Map<String, Object>> benchmarkToolDefinitions({bool scaleDown = false}) =>
     [for (final t in benchmarkTools) t.definition(scaleDown: scaleDown)];
 
+/// What Toolcall is told when it makes the calls of several steps at once.
+String scaleDownBatchInstruction() => [
+      'Turn every step into exactly one tool call, and send them all together '
+          'with one make_calls: one entry per step, in the same order, with '
+          'the step\'s number. Copy file names, sheet names, titles and '
+          'numbers exactly as written in that same step. Leave out optional '
+          'values the step does not mention. The tools, with the values each '
+          'one takes:',
+      for (final t in benchmarkTools)
+        '- ${t.name}: ${t.description.split(RegExp(r'(?<=\.)\s')).first} '
+            '${t.small.isEmpty ? 'It takes no values.' : 'Values: ${t.small.keys.map((k) => t.required.contains(k) || k == 'seconds' ? '$k (required)' : k).join(', ')}.'}',
+    ].join('\n');
+
+/// Toolcall always answers with one call, so several steps need a tool that
+/// holds several: every small value of every tool, side by side.
+List<Map<String, Object>> scaleDownBatchTools() {
+  final fields = <String, Map<String, Object>>{};
+  for (final t in benchmarkTools) {
+    for (final e in t.small.entries) {
+      final known = fields[e.key];
+      if (known == null) {
+        fields[e.key] = e.value;
+        continue;
+      }
+      fields[e.key] = {
+        ...known,
+        'description': '${known['description']}'.contains('${e.value['description']}')
+            ? known['description']!
+            : '${known['description']} For ${t.name}: ${e.value['description']}',
+        if (known['enum'] is List && e.value['enum'] is List)
+          'enum': {...known['enum'] as List, ...e.value['enum'] as List}.toList(),
+      };
+    }
+  }
+  return [
+    {
+      'type': 'function',
+      'function': {
+        'name': 'make_calls',
+        'description': 'Makes the tool calls of all steps, in order.',
+        'parameters': _object({
+          'calls': _list(
+              _object({
+                'step': _whole('The number of the step.'),
+                'tool': _oneOf([for (final t in benchmarkTools) t.name], 'The tool the step uses.'),
+                ...fields,
+              }, required: [
+                'step',
+                'tool'
+              ]),
+              'One call per step.'),
+        }, required: [
+          'calls'
+        ]),
+      },
+    },
+  ];
+}
+
+/// The calls in a make_calls [answer], by the step's place in the reply.
+/// Steps it left out, and values their tool doesn't take, aren't in there.
+Map<int, ToolcallAnswer> scaleDownBatch(ToolcallAnswer answer) {
+  var sent = answer.args['calls'];
+  if (sent is String) {
+    try {
+      sent = looseJson(sent);
+    } on FormatException {
+      return const {};
+    }
+  }
+  if (sent is! List) return const {};
+  final calls = <int, ToolcallAnswer>{};
+  for (final c in sent) {
+    if (c is! Map) continue;
+    final step = ToolWorkspace._int(c['step']);
+    if (step == null || step < 1) continue;
+    final name = '${c['tool'] ?? ''}'.trim();
+    final tool = benchmarkTools.where((t) => t.name == name).firstOrNull;
+    calls.putIfAbsent(
+        step - 1,
+        () => ToolcallAnswer(name, {
+              for (final e in c.entries)
+                if (tool != null && tool.small.containsKey(e.key) && e.value != null && e.value != '')
+                  '${e.key}': e.value,
+            }));
+  }
+  return calls;
+}
+
 /// What the model is told about the tools when it doesn't get them itself:
 /// the same descriptions and schemas, as text.
 String _toolsAsText() {
@@ -651,7 +740,7 @@ ${toolSystemPrompt(scaleDown: true).trimRight()}
 
 AGENT HARNESS BRIDGE (SCALEDOWN)
 You are running inside a coding-agent harness. Instead of replying in chat with your steps, send them through the `luma-tool` command on your PATH:
-- Write 1 to 4 `### Step` sections to a temporary file (for example `step.md`) and run:
+- Write every `### Step` section that doesn't need a result you haven't seen yet, up to 12, to a temporary file (for example `step.md`) and run:
   `luma-tool step --file step.md`
   (or pipe via stdin: `luma-tool step <<'EOF' ... EOF`).
 - Read the printed tool answers after each command and continue from there.
@@ -980,6 +1069,18 @@ String? scaleDownMismatch(BenchmarkTool tool, Map<String, dynamic> call,
     }
   }
   return null;
+}
+
+/// Whether [call] is plainly what the step's [sentences] ask for: they name
+/// its tool, file and index, and nothing it needs is missing. When such a call
+/// fails, the step was wrong and not the one who read it.
+bool scaleDownAsWritten(BenchmarkTool tool, Map<String, dynamic> call, String sentences) {
+  final said = sentences.toLowerCase();
+  if (!said.contains(tool.name)) return false;
+  if (tool.required.any((r) => !tool.block.contains(r) && call[r] == null)) return false;
+  if (tool.stepParameters.containsKey('seconds') && call['action'] != 'delete' && call['seconds'] == null) return false;
+  if (call['file'] != null && !said.contains('${call['file']}'.trim().toLowerCase())) return false;
+  return call['at'] == null || RegExp('\\bindex ${RegExp.escape('${call['at']}')}\\b').hasMatch(said);
 }
 
 /// A call that could not be carried out. The message goes to the model.

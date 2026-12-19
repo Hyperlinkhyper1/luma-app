@@ -863,7 +863,9 @@ const s = "y";
     }
 
     Future<Api> createApi(
-        {bool directProviders = false, String? blenderJobsDir}) async {
+        {bool directProviders = false,
+        String? blenderJobsDir,
+        String? scaleDownApiKey}) async {
       return Api(
           accounts,
           ServerConfig(
@@ -879,6 +881,7 @@ const s = "y";
             approvalMode: ApprovalMode.open,
             adminKey: 'test-admin-key',
             blenderJobsDir: blenderJobsDir,
+            scaleDownApiKey: scaleDownApiKey,
             mistralApiKey: null,
             googleApiKey: null,
             openRouterApiKey: 'fake-test-key',
@@ -1990,7 +1993,9 @@ const s = "y";
         expect(entry['description'], contains('script fixed after an error'));
       });
 
-      test('a tool test asks the model for steps and ScaleDown for the calls',
+      for (final ownKey in [false, true]) {
+      test('a tool test asks the model for steps and ScaleDown for the calls'
+          '${ownKey ? ', on its own API with a ScaleDown key' : ''}',
           () async {
         scenes =
             await AiBenchmarkStore.open(dir.path, documents: _PickyRunner());
@@ -1999,8 +2004,11 @@ const s = "y";
         final blenderDir = await Directory('${dir.path}/blender_tools').create();
         await File('${blenderDir.path}/status.json').writeAsString(jsonEncode(
             {'updatedAtMs': DateTime.now().millisecondsSinceEpoch}));
-        api = await createApi(blenderJobsDir: blenderDir.path);
+        api = await createApi(
+            blenderJobsDir: blenderDir.path,
+            scaleDownApiKey: ownKey ? 'test-scaledown-key' : null);
         const path = '/admin/benchmarks/generate';
+        final requests = <_BenchmarkPromptRequest>[];
         final sent = <Map<String, dynamic>>[];
         var turns = 0, busy = true;
         HttpClientResponse respond(Map<String, dynamic> body) {
@@ -2035,11 +2043,22 @@ const s = "y";
                 HttpStatus.ok, '{"choices":[{"message":{}}]}');
           }
           final step = '${((body['messages'] as List).last as Map)['content']}';
-          final (name, args) = step.startsWith('Create')
-              ? ('create_file', {'file': 'map.svg', 'title': 'Map'})
-              : step.startsWith('Write')
-                  ? ('write_file', {'file': 'map.svg'})
-                  : ('finish', {'summary': 'Done.'});
+          final (name, args) = step.startsWith('STEP 1')
+              ? (
+                  'make_calls',
+                  {
+                    'calls': [
+                      {
+                        'step': 1,
+                        'tool': 'create_file',
+                        'file': 'map.svg',
+                        'title': 'Map',
+                      },
+                      {'step': 2, 'tool': 'write_file', 'file': 'map.svg'},
+                    ],
+                  }
+                )
+              : ('finish', {'summary': 'Done.'});
           return _BenchmarkPromptResponse(
               HttpStatus.ok,
               jsonEncode({
@@ -2087,8 +2106,11 @@ const s = "y";
           await request('POST', '$path/${run['id']}/dismiss');
           return result;
         },
-            createHttpClient: (_) => _BenchmarkPromptClient(
-                _BenchmarkPromptRequest(respond: respond)));
+            createHttpClient: (_) {
+              final request = _BenchmarkPromptRequest(respond: respond);
+              requests.add(request);
+              return _BenchmarkPromptClient(request);
+            });
         expect(result['resultStatus'], 'INCOMPLETE', reason: '$result');
         expect(result['upstreamRetries'], 1);
         final main = sent.where((b) => b['stream'] == true).toList();
@@ -2097,7 +2119,18 @@ const s = "y";
             benchmarkPromptFor('scaledown_transit'));
         expect(result['tokens'], 120 * main.length);
         final helper = sent.where((b) => b['stream'] != true).toList();
-        expect(helper.first['model'], 'scaledown/toolcall-fast:free');
+        expect(helper.first['model'],
+            ownKey ? 'toolcall-fast' : 'scaledown/toolcall-fast:free');
+        for (final r in requests.where((r) => r.postedTo != null)) {
+          final toScaleDown =
+              ownKey && (await r.body.future)['stream'] != true;
+          expect(r.postedTo!.host,
+              toScaleDown ? 'api.scaledown.ai' : 'openrouter.ai');
+          expect(r.headers.value('x-api-key'),
+              toScaleDown ? 'test-scaledown-key' : null);
+          expect(r.headers.value('authorization'),
+              toScaleDown ? null : 'Bearer fake-test-key');
+        }
         expect(helper.first['tool_choice'], 'required');
         expect('${helper.first['messages']}', isNot(contains('#0B1D3A')));
         final entry = (await scenes.editableEntries())
@@ -2107,6 +2140,7 @@ const s = "y";
             (await scenes.readScene(entry['id'] as String))!.bytes);
         expect(page, contains('id="luma-replay"'));
       }, timeout: const Timeout(Duration(minutes: 2)));
+      }
 
       group('the cathedral', () {
         String blender(String code) => '<!DOCTYPE html><html><body>'

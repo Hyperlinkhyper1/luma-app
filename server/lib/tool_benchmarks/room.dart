@@ -3,8 +3,11 @@ part of '../tool_benchmarks.dart';
 /// The conversation no longer fits the model. Sending it again can't work, but
 /// a shorter one can.
 class ToolContextFull implements Exception {
-  const ToolContextFull(this.message);
+  const ToolContextFull(this.message, {this.shortenTo});
   final String message;
+
+  /// How many characters of messages do fit, when that is known.
+  final int? shortenTo;
   @override
   String toString() => message;
 }
@@ -34,7 +37,9 @@ int toolConversationChars(List<Map<String, dynamic>> messages) =>
     messages.fold(0, (sum, m) => sum + jsonEncode(m).length);
 
 extension ToolRoom on ToolBenchmarkRun {
-  /// The last messages always stay whole: the model is working on those.
+  /// The last messages stay whole: the model is working on those. Only a known
+  /// limit that still isn't met cuts into them, the newest one excepted, and
+  /// leaves out the oldest calls altogether, each with its answer.
   static const _recent = 8;
   static const _longText = 600;
 
@@ -42,21 +47,31 @@ extension ToolRoom on ToolBenchmarkRun {
   /// first the thinking and what went into files, which the files still hold,
   /// then the answers. The job itself and every call with its answer stay, so
   /// the conversation remains valid. False when there was too little to gain.
-  bool _makeRoom() {
+  bool _makeRoom({int? shortenTo}) {
     final before = toolConversationChars(messages);
-    final target = before * 6 ~/ 10;
+    final note = 'The conversation became too long for you, so its older parts were shortened${shortenTo == null ? '' : ' or left out'}. '
+        'Nothing in the files changed. Use your tools to read a source or look at a file again when you need it.\n$standing';
+    // A limit counts the opening too, and the note that is added below.
+    final target = shortenTo == null ? before * 6 ~/ 10 : shortenTo - jsonEncode(note).length - 50;
     var size = before;
-    for (final shorten in [_withoutWork, _withoutText]) {
-      for (var i = 2; i < messages.length - _recent && size > target; i++) {
-        final old = messages[i];
-        final short = shorten(old);
-        size += jsonEncode(short).length - jsonEncode(old).length;
-        messages[i] = short;
+    for (final recent in [_recent, if (shortenTo != null) ...[4, 2, 1]]) {
+      for (final shorten in [_withoutWork, _withoutText]) {
+        for (var i = 2; i < messages.length - recent && size > target; i++) {
+          final old = messages[i];
+          final short = shorten(old);
+          size += jsonEncode(short).length - jsonEncode(old).length;
+          messages[i] = short;
+        }
+      }
+      while (shortenTo != null && size > target) {
+        final from = messages.indexWhere((m) => m['role'] == 'assistant');
+        final to = from < 0 ? -1 : messages.indexWhere((m) => m['role'] == 'assistant', from + 1);
+        if (to < 0 || messages.length - to < recent) break;
+        size -= toolConversationChars(messages.sublist(from, to));
+        messages.removeRange(from, to);
       }
     }
-    if (size > before * 95 ~/ 100) return false;
-    final note = 'The conversation became too long for you, so its older parts were shortened. '
-        'Nothing in the files changed. Use your tools to read a source or look at a file again when you need it.\n$standing';
+    if (shortenTo == null ? size > before * 95 ~/ 100 : size >= before) return false;
     if (messages.last['role'] == 'user') {
       messages.last = {...messages.last, 'content': '${messages.last['content']}\n\n$note'};
     } else {

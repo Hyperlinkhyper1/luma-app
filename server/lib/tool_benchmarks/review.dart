@@ -33,18 +33,21 @@ const _reviewOnlyFor = <String, Set<String>>{
 };
 
 const reviewInstruction =
-    'You review one file of a launch package before it goes out. Compare the '
-    'file with the brief and the sources. Call send_back with the parts that '
-    'clearly fall short, at most five, the worst first. Call approve when '
-    'nothing clearly does. Copy quote and evidence character for character: '
+    'You review the files of a launch package before they go out. Compare '
+    'every file with the brief and the sources, one after the other. Call '
+    'send_back with the parts that clearly fall short, at most five in each '
+    'file, the worst first. Call approve when nothing clearly does in any of '
+    'them. Copy quote and evidence character for character: '
     'a problem whose quote or evidence can\'t be found is thrown away.';
 
-List<Map<String, Object>> reviewTools(ToolFile file) => [
+bool _canHave(String problem, ToolFile file) => _reviewOnlyFor[problem]?.contains(file.ext) ?? true;
+
+List<Map<String, Object>> reviewTools(List<ToolFile> files) => [
   {
     'type': 'function',
     'function': {
       'name': 'approve',
-      'description': 'The file does everything the brief asks, and well.',
+      'description': 'Every file does everything the brief asks, and well.',
       'parameters': {'type': 'object', 'properties': <String, Object>{}},
     },
   },
@@ -52,17 +55,18 @@ List<Map<String, Object>> reviewTools(ToolFile file) => [
     'type': 'function',
     'function': {
       'name': 'send_back',
-      'description': 'Parts of the file have to be better.',
+      'description': 'Parts of the files have to be better.',
       'parameters': _object({
         'problems': _list(
             _object({
-              'part': _whole('Index of the part, as in the outline.'),
+              'file': _oneOf([for (final f in files) f.name], 'The file it is in.'),
+              'part': _whole('Index of the part, as in the outline of that file.'),
               'problem': _oneOf([
                 for (final e in _reviewProblems.keys)
-                  if (_reviewOnlyFor[e]?.contains(file.ext) ?? true) e,
+                  if (files.any((f) => _canHave(e, f))) e,
               ], [
                 for (final e in _reviewProblems.entries)
-                  if (_reviewOnlyFor[e.key]?.contains(file.ext) ?? true)
+                  if (files.any((f) => _canHave(e.key, f)))
                     '${e.key}: ${e.value}.',
               ].join(' ')),
               'quote': _text('The words in the file that are wrong, copied '
@@ -72,10 +76,11 @@ List<Map<String, Object>> reviewTools(ToolFile file) => [
                   'for missing_content, from the open layout warnings for '
                   'layout_warning.'),
             }, required: [
+              'file',
               'part',
               'problem'
             ]),
-            'One to five, the worst first.'),
+            'One to five for each file that falls short, the worst first.'),
       }, required: [
         'problems'
       ]),
@@ -130,24 +135,31 @@ String _currentContent(ToolFile file) {
 List<String> _openWarnings(ToolFile file) =>
     (file.report['openWarnings'] as List? ?? const []).cast<String>();
 
-/// What the reviewer reads: the brief, the sources, and the file as it is
-/// now. It can't see pictures, but every colour, size and position is there.
-/// [before] is what it sent back the last time.
-String reviewText(ToolWorkspace desk, ToolFile file, String prompt, {List<String> before = const []}) {
-  final content = _currentContent(file);
-  const most = 400000;
+/// What the reviewer reads: the brief, the sources, and the [files] as they
+/// are now, with what it sent back in them the last time. It can't see
+/// pictures, but every colour, size and position is there.
+String reviewText(ToolWorkspace desk, List<ToolFile> files, String prompt) {
+  // Together they have to fit in Toolcall's million tokens.
+  final most = math.min(400000, 2000000 ~/ math.max(1, files.length));
+  String content(ToolFile file) {
+    final text = _currentContent(file);
+    return text.length > most ? text.substring(0, most) : text;
+  }
+
   return [
     'THE BRIEF\n${prompt.trim()}',
     for (final e in toolBenchmarkSources.entries)
       'SOURCE ${e.key}\n${e.value.text.trim()}',
-    'THE FILE TO REVIEW\n${desk._describe(file)}',
-    if ((file.report['errors'] as List? ?? const []).isNotEmpty)
-      'FORMULA ERRORS\n${(file.report['errors'] as List).join('\n')}',
-    if (_openWarnings(file).isNotEmpty)
-      'OPEN LAYOUT WARNINGS\n${_openWarnings(file).join('\n')}',
-    if (before.isNotEmpty)
-      'SENT BACK LAST TIME, AND CHANGED SINCE. CHECK WHETHER THESE ARE SOLVED\n${before.join('\n')}',
-    'WHAT IS IN IT NOW\n${content.length > most ? content.substring(0, most) : content}',
+    for (final file in files) ...[
+      'THE FILE TO REVIEW\n${desk._describe(file)}',
+      if ((file.report['errors'] as List? ?? const []).isNotEmpty)
+        'FORMULA ERRORS\n${(file.report['errors'] as List).join('\n')}',
+      if (_openWarnings(file).isNotEmpty)
+        'OPEN LAYOUT WARNINGS\n${_openWarnings(file).join('\n')}',
+      if (file.sentBack.isNotEmpty)
+        'SENT BACK LAST TIME, AND CHANGED SINCE. CHECK WHETHER THESE ARE SOLVED\n${file.sentBack.join('\n')}',
+      'WHAT IS IN IT NOW\n${content(file)}',
+    ],
   ].join('\n\n');
 }
 
@@ -190,8 +202,9 @@ Iterable<String> _colorsOf(ToolFile file) => file.office
 /// The lines [answer] gives the model about [file]. Toolcall only picks and
 /// copies, so whatever can be looked up is: a part that doesn't exist, words
 /// that aren't in the file, or evidence that isn't in the sources is dropped
-/// rather than letting the model break something that was right.
-List<String> reviewNotes(ToolFile file, ToolcallAnswer answer, String prompt) {
+/// rather than letting the model break something that was right. With [only]
+/// this was the one file reviewed, so a problem needn't say which it is in.
+List<String> reviewNotes(ToolFile file, ToolcallAnswer answer, String prompt, {bool only = true}) {
   final problems = answer.args['problems'];
   if (answer.name != 'send_back' || problems is! List) return const [];
   final parts = (file.page || file.image || file.model)
@@ -205,13 +218,14 @@ List<String> reviewNotes(ToolFile file, ToolcallAnswer answer, String prompt) {
           ? file.content
           : file.scenes.map((s) => s['code']).join('\n'));
   final lines = <String>{};
-  for (final p in problems.take(5)) {
-    if (p is! Map) continue;
+  final own = problems.whereType<Map<dynamic, dynamic>>().where((p) =>
+      p['file'] == null ? only : '${p['file']}'.trim().toLowerCase() == file.name.toLowerCase());
+  for (final p in own.take(5)) {
     final at = ToolWorkspace._int(p['part']) ?? 0;
     final name = '${p['problem']}';
     final why = _reviewProblems[name];
     if (why == null || at < 0 || at >= parts) continue;
-    if (!(_reviewOnlyFor[name]?.contains(file.ext) ?? true)) continue;
+    if (!_canHave(name, file)) continue;
     final quote = '${p['quote'] ?? ''}'.trim(), evidence = '${p['evidence'] ?? ''}'.trim();
     final said = _findable(quote), shown = _findable(evidence);
     if (said.isNotEmpty && !text.contains(said)) continue;

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -39,7 +40,8 @@ const toolBenchmarks = <String, ({String label, bool scaleDown})>{
   ),
 };
 
-/// ScaleDown's free models on OpenRouter. Both only return a tool call, never
+/// ScaleDown's models, by their free OpenRouter ids. Both only return a tool
+/// call, never
 /// text. The fast one (100k tokens of context) turns each step into its call.
 /// The other (1M) sees the whole desk: it has a second go at a call that went
 /// to the wrong place, and reviews every file before the job may end.
@@ -50,6 +52,15 @@ const toolBenchmarks = <String, ({String label, bool scaleDown})>{
 /// the file checks before and after the review.
 const kToolcallFast = 'scaledown/toolcall-fast:free';
 const kToolcall = 'scaledown/toolcall:free';
+
+/// ScaleDown's own API, used instead of OpenRouter when the server has a
+/// ScaleDown key. It takes and answers the same chat completions.
+const kScaleDownEndpoint = 'https://api.scaledown.ai/v1/chat/completions';
+
+/// What ScaleDown's own API calls [openRouterId]: `toolcall-fast` for
+/// `scaledown/toolcall-fast:free`.
+String scaleDownModelId(String openRouterId) =>
+    openRouterId.split('/').last.split(':').first;
 
 /// What a generated page must start its data with to count as a replay.
 const _replayMarker = 'id="luma-replay"';

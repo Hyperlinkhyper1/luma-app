@@ -141,6 +141,11 @@ const within = (promise, ms, message) => {
     .finally(() => clearTimeout(timer));
 };
 
+// A page stuck in a model's loop can keep its context from closing. The caller
+// throws that browser away, so waiting longer would only hold its slot.
+export const closeContext = (context, ms = 10000) =>
+  within(context.close(), ms, 'the page did not close').catch(() => {});
+
 const reason = (e) => String(e?.message ?? e).split('\n')[0].replace(/^(Evaluation failed: )?(Error: )?/, '').slice(0, 400);
 
 // [browser] is a puppeteer browser. Resolves to `{stills, errors}` when the
@@ -214,7 +219,7 @@ export async function renderFilm(film, { browser, ffmpeg = process.env.LUMA_FFMP
   } finally {
     signal?.removeEventListener('abort', stop);
     encoder?.kill('SIGKILL');
-    await context.close().catch(() => {});
+    await closeContext(context);
     await fs.rm(scratch, { recursive: true, force: true });
   }
 }
@@ -307,6 +312,6 @@ export async function renderImage(image, { browser, signal } = {}) {
     return { error: reason(e) };
   } finally {
     signal?.removeEventListener('abort', stop);
-    await context.close().catch(() => {});
+    await closeContext(context);
   }
 }

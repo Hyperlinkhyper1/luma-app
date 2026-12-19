@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import http from 'node:http';
 import { createRequire } from 'node:module';
 import test from 'node:test';
+import { closeContext } from '../tool/film_render.mjs';
 import { browserNetworkArgs, isolatePage, sceneUrl, vendorBody, vendorResource } from '../tool/renderer_network.mjs';
 import { closeRenderBrowsers, createBrowserPool, createRendererServer, launchWarmBrowser, createSlots, defaultRenderSlots, renderWithProcess, runLuauWithProcess, validateScene } from '../tool/renderer_service.mjs';
 
@@ -131,6 +132,24 @@ test('a cancelled render leaves the queue without taking a slot', async () => {
   assert.equal(slots.waiting, 0);
   slots.release();
   await slots.acquire();
+});
+
+test('a drawing a model waits for goes ahead of queued scenes', async () => {
+  const slots = createSlots(1);
+  await slots.acquire();
+  const order = [];
+  const queue = [
+    slots.acquire().then(() => order.push('scene')),
+    slots.acquire(undefined, { first: true }).then(() => order.push('image 1')),
+    slots.acquire(undefined, { first: true }).then(() => order.push('image 2')),
+  ];
+  for (const _ of queue) { slots.release(); }
+  await Promise.all(queue);
+  assert.deepEqual(order, ['image 1', 'image 2', 'scene']);
+});
+
+test('a page that never closes does not hold its slot', async () => {
+  await closeContext({ close: () => new Promise(() => {}) }, 20);
 });
 
 test('render slots default to half the cores, at most two, unless set', () => {

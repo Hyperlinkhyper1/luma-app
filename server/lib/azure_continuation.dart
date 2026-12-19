@@ -74,6 +74,47 @@ const kAzureQuotaReserve = 500;
 /// characters a token that [azureRateCappedMaxTokens] uses.
 int azurePromptTokens(int chars) => (chars / 3).ceil();
 
+/// The least output a tool-calling turn on a small quota gets. With less room
+/// than this the conversation is shortened until [kAzureToolTurnRoom] fits.
+/// The tools alone are some 38,000 characters, so there is not much to share.
+const kAzureMinToolTurnTokens = 3000;
+const kAzureToolTurnRoom = 5000;
+
+/// Characters a token in a tool-calling conversation until the model's own
+/// count says better: tool definitions and English run close to four.
+const kAzureToolCharsPerToken = 3.5;
+
+/// The ratio a turn of [chars] characters really had, a little on the safe
+/// side, or [before] when the model didn't count.
+double azureToolCharsPerToken(int chars, int tokens, double before) =>
+    tokens <= 0 ? before : (chars / tokens * 0.97).clamp(2.5, 4.5);
+
+/// What one tool-calling turn may ask of a deployment with [tokensPerMinute]:
+/// its output [cap] (at most [most]) and the [tokens] it counts for. The whole
+/// conversation goes along every turn, so the cap shrinks as that grows. Once
+/// too little is left, [shortenTo] is how many characters of messages fit.
+({int cap, int tokens, int? shortenTo}) azureToolTurn(int tokensPerMinute,
+    {required int most,
+    required int messageChars,
+    required int toolChars,
+    double charsPerToken = kAzureToolCharsPerToken}) {
+  final prompt = ((messageChars + toolChars) / charsPerToken).ceil();
+  final room = tokensPerMinute - kAzureQuotaReserve - prompt;
+  final cap = min(most, room);
+  return (
+    cap: cap,
+    tokens: prompt + cap,
+    shortenTo: room >= min(most, kAzureMinToolTurnTokens)
+        ? null
+        : max(
+            0,
+            ((tokensPerMinute - kAzureQuotaReserve - kAzureToolTurnRoom) *
+                        charsPerToken)
+                    .floor() -
+                toolChars),
+  );
+}
+
 /// The `reasoning_effort` values an Azure deployment family is known to
 /// accept, by a prefix of the deployment name in lower case. Kimi-K2.6 is
 /// served by sglang behind Azure, which lists exactly these.

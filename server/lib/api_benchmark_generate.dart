@@ -237,6 +237,9 @@ class BenchmarkGenJob {
   late bool responsesApi = route.upstream == AiUpstream.openai;
   bool encryptedReasoning = true;
 
+  /// Characters a token in this run's conversation, for a small quota.
+  double toolCharsPerToken = kAzureToolCharsPerToken;
+
   BenchmarkRateLimit? rateLimit;
   String? error;
 
@@ -1504,7 +1507,9 @@ extension BenchmarkGenerateApi on Api {
         final timeout = benchmarkTimeoutResult(
           total: e.message == kBenchmarkTotalTimeout,
           idle: _idleTimeout,
-          limit: _totalTimeout,
+          limit: toolBenchmarks.containsKey(job.kind)
+              ? ToolBenchmarkApi._limit
+              : _totalTimeout,
           failures: job.retryReasons,
         );
         job.error = timeout.reason;
@@ -2245,6 +2250,13 @@ extension BenchmarkGenerateApi on Api {
         ((body['messages'] as List).first as Map)['content'] as String;
     final tokens = azurePromptTokens(content.length) +
         (job.continuation?.maxTokens ?? job.maxTokens);
+    return _awaitAzureRoom(job, window, tokens, canGo);
+  }
+
+  /// Waits until [tokens] fit in [window], then charges them. Null when
+  /// [canGo] ended the wait.
+  Future<AzureQuotaCharge?> _awaitAzureRoom(BenchmarkGenJob job,
+      AzureTokenWindow window, int tokens, bool Function() canGo) async {
     var wait = window.waitFor(tokens, DateTime.now());
     if (wait > Duration.zero) {
       job.phase = 'pacing';
@@ -4477,7 +4489,7 @@ const _bgScript = r'''
       if (j.buildFixes) bits.push('Script fixes: ' + j.buildFixes + ' / ' + (j.buildFixLimit || 2));
       if (j.filterRetries) bits.push('Content filter retries: ' + j.filterRetries + ' / ' + (j.filterRetryLimit || 2));
       if (j.thoughtSummaries) bits.push('Thinking summarized: ' + j.thoughtSummaries + '×');
-      if (j.upstreamRetries) bits.push('Upstream retries: ' + j.upstreamRetries + ' / ' + (j.upstreamRetryLimit || 2));
+      if (j.upstreamRetries) bits.push('Upstream retries: ' + j.upstreamRetries + (j.tools ? '' : ' / ' + (j.upstreamRetryLimit || 2)));
       if (running && j.retryAtMs) bits.push((j.phase === 'pacing' ? 'Next request in ' : 'Retry in ') + elapsed(Math.max(0, j.retryAtMs - Date.now())));
       if (!j.agent) bits.push('Output cap: ' + (j.outputCapSent === false ? (j.autoCompact ? 'none (model maximum)' : 'provider default (requested ' + kfmt(j.maxTokens) + ')') : kfmt(j.maxTokens))
         + (j.continuations ? ' (continuations: ' + kfmt(j.continuationCap || 0) + ')' : ''));

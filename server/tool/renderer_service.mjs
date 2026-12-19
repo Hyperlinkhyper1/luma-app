@@ -359,11 +359,14 @@ export function createSlots(size) {
   const waiting = [];
   return {
     get waiting() { return waiting.length; },
-    async acquire(signal) {
+    // `first` is for short jobs a model's run is waiting on: they go ahead of
+    // the scenes and films in the queue, in their own order.
+    async acquire(signal, { first = false } = {}) {
       if (free > 0) { free--; return; }
       await new Promise((resolve, reject) => {
-        const entry = { resolve, reject };
-        waiting.push(entry);
+        const entry = { resolve, reject, first };
+        const behind = first ? waiting.findIndex((w) => !w.first) : -1;
+        waiting.splice(behind < 0 ? waiting.length : behind, 0, entry);
         signal?.addEventListener('abort', () => {
           const i = waiting.indexOf(entry);
           if (i >= 0) { waiting.splice(i, 1); reject(new Error('Render cancelled.')); }
@@ -422,7 +425,7 @@ export function createRendererServer({ render = renderWithProcess, runLuau = run
         let asked;
         try { asked = validateFilm(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
         catch { response.writeHead(400).end('Invalid film request.'); return; }
-        await slots.acquire(controller.signal);
+        await slots.acquire(controller.signal, { first: asked.stills !== null });
         let result;
         try { result = await film(asked, controller.signal); } finally { slots.release(); }
         response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result));
@@ -432,7 +435,7 @@ export function createRendererServer({ render = renderWithProcess, runLuau = run
         let asked;
         try { asked = validateImage(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
         catch { response.writeHead(400).end('Invalid image request.'); return; }
-        await slots.acquire(controller.signal);
+        await slots.acquire(controller.signal, { first: true });
         let result;
         try { result = await image(asked, controller.signal); } finally { slots.release(); }
         response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result));

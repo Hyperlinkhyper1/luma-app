@@ -191,6 +191,7 @@ class ServerConfig {
     this.huggingfaceApiKey,
     this.nvidiaApiKey,
     this.commandCodeApiKey,
+    this.scaleDownApiKey,
     this.agentJobsDir,
     this.blenderJobsDir,
     this.arenaBrowserDir,
@@ -340,6 +341,13 @@ class ServerConfig {
   final String? huggingfaceApiKey;
   final String? nvidiaApiKey;
   final String? commandCodeApiKey;
+
+  /// LUMA_SCALEDOWN_API_KEY: ScaleDown's own API. With it, the ScaleDown
+  /// benchmark's tool calls go there instead of through OpenRouter. It can't
+  /// run a model under test, so it is no [AiUpstream].
+  final String? scaleDownApiKey;
+
+  bool get scaleDownKeyConfigured => scaleDownApiKey?.isNotEmpty ?? false;
 
   /// LUMA_AGENT_JOBS_DIR: the folder shared with the agent-runner container,
   /// where Add benchmark's agent-harness runs are handed over. Null when the
@@ -604,6 +612,7 @@ class ServerConfig {
       huggingfaceApiKey: env['LUMA_HUGGINGFACE_API_KEY']?.trim(),
       nvidiaApiKey: env['LUMA_NVIDIA_API_KEY']?.trim(),
       commandCodeApiKey: env['LUMA_COMMAND_CODE_API_KEY']?.trim(),
+      scaleDownApiKey: env['LUMA_SCALEDOWN_API_KEY']?.trim(),
       agentJobsDir: (env['LUMA_AGENT_JOBS_DIR'] ?? '').trim().isEmpty
           ? null
           : env['LUMA_AGENT_JOBS_DIR']!.trim(),

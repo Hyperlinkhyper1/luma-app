@@ -547,8 +547,14 @@ the content of the call
 
 For example: "Use edit_slides on pitch.pptx to replace the slide at index 4."
 
-- One step is one call. Put 1 to 4 steps in a reply, then stop: you get the
-  results, and go on from there.
+- One step is one call. All steps of a reply are turned into calls together
+  and carried out in order, and how often that can be done is limited. So put
+  every step in a reply that doesn't need a result you haven't seen yet, up to
+  12 of them, then stop: you get all the results at once. Read all the sources
+  in one reply, for example, and work on several files in one reply.
+- Count an index as it will be after the steps above it in the same reply.
+- A reply that is cut off loses its last step, so spread very large blocks
+  over more replies.
 - Toolcall only sees the sentences. Name the file and every other small value
   there (file, action, at, count, sheet, name, title). The block goes to the
   tool as you wrote it, so it holds only the large part listed for the tool

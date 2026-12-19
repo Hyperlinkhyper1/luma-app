@@ -209,8 +209,11 @@ Assistant. Each call really builds its file: Office files in document-runner
 (`document_runner/luma_tools.py`, which replays every call made on a file), the
 film in the renderer (`tool/film_render.mjs`). The replay's clock only counts
 time a model was working. In `scaledown_transit` the model writes steps;
-ScaleDown's two free models make the calls and review the files. Both are
-checked: `scaleDownMismatch` refuses a call that says something its step
+ScaleDown's two models make the calls and review the files, on ScaleDown's own
+API with `LUMA_SCALEDOWN_API_KEY` set and for free on OpenRouter without. They are
+limited by requests a day, not tokens, so one request turns all steps of a
+reply into calls (`make_calls`), one correction covers the steps that are left,
+and one review reads every changed file: keep it that way. Both are checked: `scaleDownMismatch` refuses a call that says something its step
 doesn't, and `reviewNotes` drops a finding whose quote or evidence isn't
 really there. The replay shows the file checks before and after the review;
 never feed `checks.dart` to the model or the reviewer, it is the grader. A tool's

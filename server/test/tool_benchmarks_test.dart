@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:luma_sync_server/ai_benchmark_store.dart';
 import 'package:luma_sync_server/ai_usage_store.dart';
+import 'package:luma_sync_server/azure_continuation.dart';
 import 'package:luma_sync_server/benchmark_prompts.dart';
 import 'package:luma_sync_server/document_benchmarks.dart';
 import 'package:luma_sync_server/tool_benchmarks.dart';
@@ -354,9 +355,25 @@ void main() {
     });
   });
 
+  test('a renderer that is busy for a moment is asked again', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    var asked = 0;
+    server.listen((request) async {
+      await request.drain<void>();
+      request.response.statusCode = asked++ == 0 ? 503 : 200;
+      request.response.write(jsonEncode({'png': 'YQ==', 'width': 800, 'height': 600}));
+      await request.response.close();
+    });
+    final drawn = await ImageRenderer(Uri.parse('http://127.0.0.1:${server.port}/image'))
+        .render(theme: const {}, width: 800, height: 600, code: 'x');
+    expect(drawn.png, 'YQ==');
+    expect(asked, 2);
+  });
+
   group('A conversation too long for the model', () {
     const limit = 60000;
-    ToolBenchmarkRun long(List<int> sizes, {int max = limit}) {
+    ToolBenchmarkRun long(List<int> sizes, {int max = limit, int? shortenTo}) {
       var n = 0;
       return ToolBenchmarkRun(
         kind: kTransitLaunch,
@@ -368,7 +385,7 @@ void main() {
           final size = toolConversationChars(messages);
           sizes.add(size);
           feed(acc, {'reasoning_content': 'Hmm. ' * 100});
-          if (size > max) throw const ToolContextFull('HTTP 400');
+          if (size > max) throw ToolContextFull('HTTP 400', shortenTo: shortenTo);
           for (final (i, m) in messages.indexed) {
             for (final (k, c) in (m['tool_calls'] as List? ?? const []).indexed) {
               expect(jsonDecode((c as Map)['function']['arguments'] as String), isA<Map<String, dynamic>>());
@@ -398,6 +415,37 @@ void main() {
       expect(desk.files['map.svg']!.content, contains('29${'x' * 5000}'));
       expect(run.messages[1]['content'], 'Make it.');
       expect(run.failedCalls, 0);
+    });
+
+    test('a known limit is met, even when the newest messages fill it', () async {
+      final sizes = <int>[];
+      await long(sizes, max: 16000, shortenTo: 12000).run();
+      expect(desk.summary, 'Done.');
+      for (final (i, size) in sizes.indexed) {
+        if (size > 16000) expect(sizes[i + 1], lessThanOrEqualTo(16000));
+      }
+      expect(sizes.where((s) => s > 16000), isNotEmpty);
+    });
+
+    test('time spent waiting for a quota is not on the clock', () {
+      final recorder = ReplayRecorder(milliseconds: () => now)..start();
+      now += 100;
+      recorder.pause();
+      now += 60000;
+      recorder.resume();
+      now += 50;
+      expect(recorder.now, 150);
+    });
+
+    test('the opening of every tool test fits a 20000 token minute', () {
+      for (final scaleDown in [false, true]) {
+        final turn = azureToolTurn(20000,
+            most: 17700,
+            messageChars: toolSystemPrompt(scaleDown: scaleDown).length +
+                kBenchmarkPrompts[scaleDown ? kScaleDownTransit : kTransitLaunch]!.prompt.length,
+            toolChars: scaleDown ? 0 : jsonEncode(benchmarkToolDefinitions()).length);
+        expect(turn.shortenTo, isNull);
+      }
     });
 
     test('ends as a refusal when there is nothing left to shorten', () async {
@@ -778,7 +826,7 @@ void main() {
       expect(notes({'problem': 'layout_warning', 'evidence': 'the text is taller than its box'}), hasLength(1));
       expect(notes({'problem': 'no_motion'}), isEmpty);
       expect(notes({'problem': 'off_brand_colour'}), isEmpty);
-      expect(jsonEncode(reviewTools(file)), allOf(contains('missing_chart'), isNot(contains('no_motion'))));
+      expect(jsonEncode(reviewTools([file])), allOf(contains('missing_chart'), isNot(contains('no_motion'))));
     });
 
     test('the reviewer reads what is there now, not what was replaced', () async {
@@ -791,7 +839,7 @@ void main() {
       for (final (action, at) in [('update', 'A1'), ('replace', 'B7')]) {
         await desk.run('edit_sheet', {'file': 'model.xlsx', 'sheet': 'Fleet', 'action': action, 'cells': [{'at': at, 'rows': <Object>[]}]});
       }
-      String now(String name) => reviewText(desk, desk.files[name]!, '').split('WHAT IS IN IT NOW').last;
+      String now(String name) => reviewText(desk, [desk.files[name]!], '').split('WHAT IS IN IT NOW').last;
       expect(now('pitch.pptx').trim(), 'PART 0\n{"title":"NewOne"}\nPART 1\n{"title":"Last"}');
       expect(now('model.xlsx'), allOf(contains('B7'), isNot(contains('A1'))));
     });
@@ -844,23 +892,37 @@ void main() {
           if (instruction == reviewInstruction) {
             if (text.contains('THE FILE TO REVIEW\npitch.pptx') && !sentBack) {
               sentBack = true;
-              return const ToolcallAnswer('send_back', {'problems': [{'part': 0, 'problem': 'motif_missing'}, {'part': 7, 'problem': 'too_empty'}, {'part': 0, 'problem': 'invented'}]}, usage);
+              return const ToolcallAnswer('send_back', {'problems': [
+                {'file': 'pitch.pptx', 'part': 0, 'problem': 'motif_missing'},
+                {'file': 'pitch.pptx', 'part': 7, 'problem': 'too_empty'},
+                {'file': 'pitch.pptx', 'part': 0, 'problem': 'invented'},
+                {'part': 0, 'problem': 'motif_missing'},
+              ]}, usage);
             }
             return const ToolcallAnswer('approve', {}, usage);
           }
-          if (model == kToolcallFast && queue.first['name'] == 'edit_slides' && !misrouted) {
-            misrouted = true;
-            return const ToolcallAnswer('edit_slides', {'file': 'wrong.pptx', 'action': 'append'}, usage);
-          }
           if (model == kToolcall) expect(text, contains('pitch.pptx is still empty'));
-          final c = queue.removeAt(0);
-          return ToolcallAnswer(c['name'] as String, c['args'] as Map<String, dynamic>, usage);
+          final numbers = [for (final m in RegExp(r'^STEP (\d+)$', multiLine: true).allMatches(text)) int.parse(m[1]!)];
+          if (numbers.isEmpty) return ToolcallAnswer('finish', queue.last['args'] as Map<String, dynamic>, usage);
+          final calls = <Map<String, dynamic>>[];
+          for (final n in numbers) {
+            final c = queue[n - 1];
+            if (model == kToolcallFast && c['name'] == 'edit_slides' && !misrouted) {
+              misrouted = true;
+              calls.add({'step': n, 'tool': 'edit_slides', 'file': 'wrong.pptx', 'action': 'append'});
+            } else {
+              calls.add({'made_up': 1, 'seconds': '', ...c['args'] as Map<String, dynamic>, 'step': n, 'tool': c['name']});
+            }
+          }
+          return ToolcallAnswer('make_calls', {'calls': calls}, usage);
         },
       );
       await run.run();
       expect(desk.summary, 'Done.');
       expect(misrouted && sentBack, isTrue);
-      expect(asked.toSet(), {kToolcallFast, kToolcall});
+      // The whole job, one correction for the rest of it, the review of every
+      // file, the second finish and the review of nothing new.
+      expect(asked, [kToolcallFast, kToolcall, kToolcall, kToolcallFast]);
       expect(run.reviews, 2);
       expect(run.sentBack, 1);
       expect(run.messages.any((m) => '${m['content']}'.contains('pitch.pptx, part 0: the Meridian line does not run through it')), isTrue);
@@ -872,6 +934,46 @@ void main() {
       expect((data['calls'] as List).where((c) => c['review'] == true), hasLength(11));
       expect(data['review'], containsPair('broken', isEmpty));
       expect(data['review']['before'], data['review']['after']);
+    });
+
+    test('several steps go in one request, and only what is left is asked again', () async {
+      final asked = <(String, String)>[];
+      const reply = '### Step\nUse list_sources.\n### Step\nUse read_source to read late-changes.\n### Step\nUse read_source to read company.\n';
+      final run = scripted([reply], (model, instruction, text, tools) async {
+        asked.add((model, text));
+        if (!text.contains('STEP 1')) return const ToolcallAnswer('made_up', {});
+        expect(jsonEncode(tools), contains('make_calls'));
+        return const ToolcallAnswer('make_calls', {'calls': [
+          {'step': 1, 'tool': 'list_sources', 'file': ''},
+          {'step': 2, 'tool': 'read_source', 'name': 'late-changes'},
+        ]});
+      });
+      await run.run();
+      expect([for (final a in asked) a.$1], [kToolcallFast, kToolcall]);
+      expect(asked.last.$2, allOf(contains('read company'), isNot(contains('late-changes'))));
+      expect([for (final c in run.recorder.calls) c['ok']], [true, true, false, false]);
+    });
+
+    test('a step that is wrong itself costs no second request', () async {
+      await desk.run('create_file', {'file': 'film.mp4', 'title': 'F', 'theme': _theme});
+      var asked = 0;
+      final run = scripted(['### Step\nUse edit_film on film.mp4 to delete the scene at index 9.\n'], (model, instruction, text, tools) async {
+        asked++;
+        return const ToolcallAnswer('edit_film', {'file': 'film.mp4', 'action': 'delete', 'at': 9});
+      });
+      await run.run();
+      expect(asked, 1);
+      expect(run.failedCalls, 1);
+    });
+
+    test('values that tools share by name are of one type', () {
+      final types = <String, Object?>{};
+      for (final t in benchmarkTools) {
+        for (final e in t.small.entries) {
+          expect(types.putIfAbsent(e.key, () => e.value['type']), e.value['type'], reason: '${t.name}.${e.key}');
+          expect(e.key, isNot(anyOf('step', 'tool')));
+        }
+      }
     });
 
     test('an answer without a call is no answer', () {

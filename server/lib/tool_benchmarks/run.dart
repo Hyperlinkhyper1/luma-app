@@ -292,36 +292,21 @@ class FilmRenderer {
       {required Map<String, Object?> theme,
       required List<Map<String, dynamic>> scenes,
       List<int>? only}) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
-    try {
-      final req = await client.postUrl(endpoint);
-      req.headers.contentType = ContentType.json;
-      req.add(utf8.encode(jsonEncode({'theme': theme, 'scenes': scenes, if (only != null) 'stills': only})));
-      final res = await req.close().timeout(const Duration(minutes: 15));
-      final text = await utf8.decoder.bind(res).join();
-      if (res.statusCode != HttpStatus.ok) {
-        throw DocumentRunnerUnavailable('The renderer could not make the film (HTTP ${res.statusCode}).');
-      }
-      final j = jsonDecode(text) as Map<String, dynamic>;
-      bool base64Only(Object? s) => s is String && RegExp(r'^[A-Za-z0-9+/]+={0,2}$').hasMatch(s);
-      return FilmRender(
-        stills: [
-          for (final s in j['stills'] as List? ?? const [])
-            if (base64Only(s)) s as String,
-        ],
-        errors: [
-          for (final e in j['errors'] as List? ?? const [])
-            if (e is Map) (scene: (e['scene'] as num?)?.toInt() ?? 0, message: '${e['message']}'),
-        ],
-        mp4: base64Only(j['mp4']) ? j['mp4'] as String : null,
-        seconds: (j['seconds'] as num?)?.toDouble() ?? 0,
-        stillSeconds: (j['stillSeconds'] as num?)?.toInt() ?? 0,
-      );
-    } on IOException catch (e) {
-      throw DocumentRunnerUnavailable('The renderer did not answer: $e');
-    } finally {
-      client.close(force: true);
-    }
+    final j = await _askRenderer(endpoint, {'theme': theme, 'scenes': scenes, if (only != null) 'stills': only}, 'make the film');
+    bool base64Only(Object? s) => s is String && RegExp(r'^[A-Za-z0-9+/]+={0,2}$').hasMatch(s);
+    return FilmRender(
+      stills: [
+        for (final s in j['stills'] as List? ?? const [])
+          if (base64Only(s)) s as String,
+      ],
+      errors: [
+        for (final e in j['errors'] as List? ?? const [])
+          if (e is Map) (scene: (e['scene'] as num?)?.toInt() ?? 0, message: '${e['message']}'),
+      ],
+      mp4: base64Only(j['mp4']) ? j['mp4'] as String : null,
+      seconds: (j['seconds'] as num?)?.toDouble() ?? 0,
+      stillSeconds: (j['stillSeconds'] as num?)?.toInt() ?? 0,
+    );
   }
 }
 
@@ -352,30 +337,15 @@ class ImageRenderer {
     required int height,
     required String code,
   }) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
-    try {
-      final req = await client.postUrl(endpoint);
-      req.headers.contentType = ContentType.json;
-      req.add(utf8.encode(jsonEncode({'theme': theme, 'width': width, 'height': height, 'code': code})));
-      final res = await req.close().timeout(const Duration(minutes: 2));
-      final text = await utf8.decoder.bind(res).join();
-      if (res.statusCode != HttpStatus.ok) {
-        throw DocumentRunnerUnavailable('The renderer could not draw the image (HTTP ${res.statusCode}).');
-      }
-      final j = jsonDecode(text) as Map<String, dynamic>;
-      bool base64Only(Object? s) => s is String && RegExp(r'^[A-Za-z0-9+/]+={0,2}$').hasMatch(s);
-      return ImageRender(
-        png: base64Only(j['png']) ? j['png'] as String : null,
-        jpeg: base64Only(j['jpeg']) ? j['jpeg'] as String : null,
-        width: (j['width'] as num?)?.toInt() ?? width,
-        height: (j['height'] as num?)?.toInt() ?? height,
-        error: j['error'] as String?,
-      );
-    } on IOException catch (e) {
-      throw DocumentRunnerUnavailable('The renderer did not answer: $e');
-    } finally {
-      client.close(force: true);
-    }
+    final j = await _askRenderer(endpoint, {'theme': theme, 'width': width, 'height': height, 'code': code}, 'draw the image');
+    bool base64Only(Object? s) => s is String && RegExp(r'^[A-Za-z0-9+/]+={0,2}$').hasMatch(s);
+    return ImageRender(
+      png: base64Only(j['png']) ? j['png'] as String : null,
+      jpeg: base64Only(j['jpeg']) ? j['jpeg'] as String : null,
+      width: (j['width'] as num?)?.toInt() ?? width,
+      height: (j['height'] as num?)?.toInt() ?? height,
+      error: j['error'] as String?,
+    );
   }
 }
 
@@ -1123,6 +1093,16 @@ ToolcallAnswer? parseToolcallAnswer(String body) {
   }
 }
 
+/// The calls one request made of a reply's steps, by the step's place in it.
+class _Routed {
+  _Routed(this.id, this.by, this.calls);
+
+  /// The request's own recorded call, until a step takes it.
+  int? id;
+  final String by;
+  final Map<int, ToolcallAnswer> calls;
+}
+
 /// Asks ScaleDown's [model] for the one call that fits [text].
 typedef AskToolcall = Future<ToolcallAnswer> Function(String model, String instruction, String text, List<Map<String, Object>> tools);
 
@@ -1373,7 +1353,7 @@ class ToolBenchmarkRun {
       } on ToolContextFull catch (e) {
         recorder.rollback();
         if (stopped()) return (const ToolTurn(), const <int>[]);
-        if (tries >= maxRetries || !_makeRoom()) throw ToolModelRefused(e.message);
+        if (tries >= maxRetries || !_makeRoom(shortenTo: e.shortenTo)) throw ToolModelRefused(e.message);
         onProgress?.call('retrying', '${e.message} (too long for the model, so its older parts were shortened)');
       } catch (_) {
         // Half a reply is nothing to go on from later.
@@ -1439,8 +1419,10 @@ class ToolBenchmarkRun {
   }
 
   /// One request to a ScaleDown model, tried again while it is busy. Returns
-  /// its recorded call too, or null when the run was stopped.
-  Future<(int, ToolcallAnswer)?> _askScaleDown(String wanted, String instruction, String text, List<Map<String, Object>> tools, {bool review = false}) async {
+  /// its recorded call too, or null when the run was stopped. The free models
+  /// are limited by requests a day and a failed one counts too, so it tries
+  /// few times, far apart.
+  Future<(int, ToolcallAnswer)?> _askScaleDown(String wanted, String instruction, String text, List<Map<String, Object>> tools, {bool review = false, int retries = 5}) async {
     for (var tries = 0;; tries++) {
       // The two run on servers of their own: either can stand in for the
       // other, except that only the larger one can read a whole review.
@@ -1461,9 +1443,11 @@ class ToolBenchmarkRun {
       } on ToolTurnRetry catch (e) {
         recorder.rollback();
         if (stopped()) return null;
-        if (tries >= (review ? 4 : maxRetries)) rethrow;
+        if (tries >= retries) rethrow;
         onProgress?.call('retrying', e.message);
-        await _wait(e.wait ?? Duration(seconds: math.min(60, 4 << tries)));
+        final planned = Duration(seconds: math.min(300, 20 << tries));
+        final asked = e.wait;
+        await _wait(asked == null || tries > 1 && asked < planned ? planned : asked);
       } on ToolModelRefused {
         recorder.rollback();
         rethrow;
@@ -1473,23 +1457,57 @@ class ToolBenchmarkRun {
 
   static const _route = 'Turn the step into exactly one tool call. Copy file names, sheet names, titles and numbers exactly as written. Leave out optional values the step does not mention.';
 
+  /// Has [model] turn the [steps] of a reply, from number [from] on, into
+  /// their calls: all of them in one request, however many there are.
+  Future<_Routed?> _routeSteps(String model, List<ScaleDownStep> steps, int from, {String wrong = '', int retries = 5}) async {
+    final left = steps.skip(from).toList();
+    final files = workspace.files.keys.join(', ');
+    String asked(ScaleDownStep step) => [
+          step.sentences,
+          if (step.blocks.isNotEmpty) '(The content of the call is attached: ${step.blocks.fold(0, (n, b) => n + b.length)} characters.)',
+        ].join('\n\n');
+    final single = left.length == 1;
+    final text = [
+      if (wrong.isNotEmpty) 'The files and their parts now:\n${workspace.overview}',
+      if (single)
+        '${wrong.isEmpty ? '' : 'The step:\n'}${asked(left.single)}'
+      else
+        for (final (i, step) in left.indexed) 'STEP ${from + i + 1}\n${asked(step)}',
+      if (files.isNotEmpty) '(The files there are${single ? '' : ' before these steps'}: $files.)',
+      if (wrong.isNotEmpty) wrong,
+    ].join('\n\n');
+    final made = await _askScaleDown(model, single ? _route : scaleDownBatchInstruction(), text,
+        single ? benchmarkToolDefinitions(scaleDown: true) : scaleDownBatchTools(), retries: retries);
+    if (made == null) return null;
+    final (id, answer) = made;
+    return _Routed(id, '${recorder.calls[id]['by']}', single ? {from: answer} : scaleDownBatch(answer));
+  }
+
+  /// The recorded call of step [i] in [routed]. Every call of a request came
+  /// at the same moment; the first is recorded as the request itself.
+  (int, ToolcallAnswer) _take(_Routed routed, int i) {
+    var id = routed.id;
+    routed.id = null;
+    if (id == null) {
+      id = recorder.call(by: routed.by);
+      recorder.arguments(id, 0);
+    }
+    return (id, routed.calls[i] ?? const ToolcallAnswer('', {}));
+  }
+
   Future<bool> _steps(ToolTurn turn) async {
     messages.add({'role': 'assistant', 'content': turn.content.isEmpty ? '(no reply)' : turn.content});
     final steps = parseScaleDownSteps(turn.content);
     if (steps.isEmpty) return false;
     final answers = <String>[];
-    final tools = benchmarkToolDefinitions(scaleDown: true);
+    onProgress?.call('tool', 'ScaleDown');
+    var routed = await _routeSteps(kToolcallFast, steps, 0);
+    if (routed == null) return true;
+    // One correction a reply, which covers every step that is left.
+    var corrected = false, larger = false;
     for (final (i, step) in steps.indexed) {
       if (stopped()) return true;
-      onProgress?.call('tool', 'ScaleDown');
-      final files = workspace.files.keys.join(', ');
-      final asked = [
-        step.sentences,
-        if (step.blocks.isNotEmpty) '(The content of the call is attached: ${step.blocks.fold(0, (n, b) => n + b.length)} characters.)',
-        if (files.isNotEmpty) '(The files there are: $files.)',
-      ].join('\n\n');
-      var made = await _askScaleDown(kToolcallFast, _route, asked, tools);
-      if (made == null) return true;
+      var made = _take(routed!, i);
       final finishing = made.$2.name == 'finish' && step.blocks.isEmpty && made.$2.args['summary'] != null && RegExp(r'\bfinish', caseSensitive: false).hasMatch(step.sentences);
       if (finishing && workspace.missing.isEmpty && reviews < 2) {
         // The review's rows replace this one: the job isn't over yet.
@@ -1502,25 +1520,37 @@ class ToolBenchmarkRun {
           break;
         }
       }
-      var (answer, wrong) = await _apply(made, step, last: false);
-      if (wrong != null) {
-        // It went to the wrong place. The larger model gets the same step with
-        // the whole desk in view before the model under test is bothered.
+      var (answer, wrong) = await _apply(made, step, last: larger);
+      if (wrong != null && !corrected) {
+        // It went to the wrong place. The larger model gets this step and the
+        // ones after it, with the whole desk in view, before the model under
+        // test is bothered.
+        corrected = true;
         try {
-          final again = await _askScaleDown(kToolcall, _route, 'The files and their parts now:\n${workspace.overview}\n\nThe step:\n$asked\n\nThe call "${made.$2.name}(${jsonEncode(made.$2.args)})" was wrong: $wrong', tools);
+          final again = await _routeSteps(kToolcall, steps, i,
+              wrong: made.$2.name.isEmpty
+                  ? 'Step ${i + 1} got no call the last time.'
+                  : 'For step ${i + 1} the call "${made.$2.name}(${jsonEncode(made.$2.args)})" was wrong: $wrong',
+              retries: 1);
           if (again == null) return true;
-          made = again;
+          routed = again;
+          larger = true;
+          made = _take(again, i);
           (answer, _) = await _apply(made, step, last: true);
         } on ToolTurnRetry {
           // It is down: the model under test hears what went wrong instead.
+        } on ToolModelRefused {
+          // The same.
         }
       }
-      final call = made!.$2;
+      final call = made.$2;
       final small = {
         for (final e in call.args.entries)
           if (e.value is! Map && e.value is! List) e.key: e.value,
       };
-      answers.add('Step ${i + 1} became ${call.name}(${small.entries.map((e) => '${e.key}: ${e.value}').join(', ')}).\n$answer');
+      answers.add(call.name.isEmpty
+          ? 'Step ${i + 1} did nothing.\n$answer'
+          : 'Step ${i + 1} became ${call.name}(${small.entries.map((e) => '${e.key}: ${e.value}').join(', ')}).\n$answer');
       if (workspace.summary != null) break;
     }
     messages.add({'role': 'user', 'content': answers.join('\n\n')});
@@ -1528,53 +1558,69 @@ class ToolBenchmarkRun {
   }
 
   /// Carries out a step's call. `wrong` says why when it was misrouted and
-  /// [last] is false: somebody else may still get it right.
+  /// [last] is false: somebody else may still get it right. A call that is
+  /// exactly what the step says is the step's own mistake, so nobody is asked
+  /// again for that.
   Future<(String, String?)> _apply((int, ToolcallAnswer) made, ScaleDownStep step, {required bool last}) async {
     final (id, call) = made;
     recorder.calls[id]['step'] = step.sentences;
     String? wrong;
+    var asWritten = false;
     final answer = await _carryOut(id, () {
       final tool = benchmarkTools.where((t) => t.name == call.name).firstOrNull;
       recorder.calls[id]['name'] = call.name;
+      if (call.name.isEmpty) {
+        throw const ToolCallError('ScaleDown made no call for this step. Say in its sentences which tool to use, and on which file.', misrouted: true);
+      }
       if (tool == null) {
         throw ToolCallError('Toolcall answered with a tool that doesn\'t exist: "${call.name}".', misrouted: true);
       }
+      asWritten = scaleDownAsWritten(tool, call.args, step.sentences);
       final args = mergeScaleDownBlock(tool, call.args, step);
       if (scaleDownMismatch(tool, args, step.sentences, workspace.files.keys, strict: !last) case final why?) {
+        asWritten = false;
         throw ToolCallError('ScaleDown\'s call didn\'t match the step: $why. Say it in the step\'s sentences, with exact names and numbers.', misrouted: true);
       }
       return (call.name, args);
-    }, onError: (e) => wrong = e.misrouted ? e.message : null);
+    }, onError: (e) => wrong = e.misrouted && !asWritten ? e.message : null);
     return (answer, last ? null : wrong);
   }
 
-  /// Toolcall reads every finished file against the brief and sends weak
-  /// parts back. Returns what the model is told, one line each. A file that
-  /// hasn't changed since its last review isn't read again: it was approved,
-  /// or the model chose to leave it as it is.
+  /// Toolcall reads every finished file against the brief, all in one
+  /// request, and sends weak parts back. Returns what the model is told, one
+  /// line each. A file that hasn't changed since its last review isn't read
+  /// again: it was approved, or the model chose to leave it as it is.
   Future<List<String>> _review() async {
     reviews++;
+    int version(ToolFile file) => recorder.versions[file.name]?.length ?? 0;
+    final files = [
+      for (final f in workspace.files.values)
+        if (!f.empty && f.reviewedAt != version(f)) f,
+    ];
+    if (files.isEmpty || stopped()) return const [];
+    onProgress?.call('tool', 'review');
+    final (int, ToolcallAnswer)? made;
+    try {
+      made = await _askScaleDown(kToolcall, reviewInstruction, reviewText(workspace, files, prompt), reviewTools(files), review: true, retries: 3);
+    } on ToolTurnRetry {
+      // Without a reviewer the files go out as they are: hours of work
+      // don't depend on a free model being up.
+      return const [];
+    } on ToolModelRefused {
+      return const [];
+    }
+    if (made == null) return const [];
+    final (first, call) = made;
     final notes = <String>[];
-    for (final file in workspace.files.values) {
-      if (file.empty || stopped()) continue;
-      final version = recorder.versions[file.name]?.length ?? 0;
-      if (file.reviewedAt == version) continue;
-      onProgress?.call('tool', 'review');
-      final (int, ToolcallAnswer)? made;
-      try {
-        made = await _askScaleDown(kToolcall, reviewInstruction, reviewText(workspace, file, prompt, before: file.sentBack), reviewTools(file), review: true);
-      } on ToolTurnRetry {
-        // Without a reviewer the files go out as they are: hours of work
-        // don't depend on a free model being up.
-        break;
-      } on ToolModelRefused {
-        break;
+    for (final (i, file) in files.indexed) {
+      var id = first;
+      if (i > 0) {
+        id = recorder.call(by: '${recorder.calls[first]['by']}', review: true);
+        recorder.arguments(id, 0);
       }
-      if (made == null) return notes;
-      final (id, call) = made;
-      final found = reviewNotes(file, call, prompt);
+      final found = reviewNotes(file, call, prompt, only: files.length == 1);
       file
-        ..reviewedAt = version
+        ..reviewedAt = version(file)
         ..sentBack = found;
       notes.addAll(found);
       sentBack += found.length;
@@ -1652,4 +1698,34 @@ class ToolBenchmarkRun {
         for (final m in messages.skip(2))
           '[${m['role']}]\n${m['content'] ?? ''}${m['tool_calls'] == null ? '' : '\n${const JsonEncoder.withIndent('  ').convert(m['tool_calls'])}'}',
       ].join('\n\n');
+}
+
+/// Posts [body] to the isolated renderer and returns its JSON. It bounds its
+/// own work, but a job first waits behind every scene and film already there,
+/// so [patience] covers the queue. A busy or restarting renderer is asked
+/// again; a timeout never leaves here, where it would pass for the model's.
+Future<Map<String, dynamic>> _askRenderer(Uri endpoint, Map<String, Object?> body, String what) async {
+  const patience = Duration(minutes: 15);
+  for (var tries = 0;; tries++) {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    String problem;
+    try {
+      final req = await client.postUrl(endpoint);
+      req.headers.contentType = ContentType.json;
+      req.add(utf8.encode(jsonEncode(body)));
+      final res = await req.close().timeout(patience);
+      final text = await utf8.decoder.bind(res).join().timeout(patience);
+      if (res.statusCode == HttpStatus.ok) return jsonDecode(text) as Map<String, dynamic>;
+      problem = 'The renderer could not $what (HTTP ${res.statusCode}).';
+      if (res.statusCode < 500) throw DocumentRunnerUnavailable(problem);
+    } on IOException catch (e) {
+      problem = 'The renderer did not answer: $e';
+    } on TimeoutException {
+      throw DocumentRunnerUnavailable('The renderer did not $what within ${patience.inMinutes} minutes.');
+    } finally {
+      client.close(force: true);
+    }
+    if (tries >= 3) throw DocumentRunnerUnavailable(problem);
+    await Future<void>.delayed(Duration(seconds: 2 << tries));
+  }
 }

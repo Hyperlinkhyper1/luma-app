@@ -32,9 +32,10 @@ extension ToolBenchmarkApi on Api {
     }
     if (await _blenderProblem() case final refusal?) return refusal;
     if (kinds.any((k) => toolBenchmarks[k]?.scaleDown ?? false) &&
+        !config.scaleDownKeyConfigured &&
         !config.benchmarkAiUpstreams.contains(AiUpstream.openrouter)) {
-      return 'ScaleDown\'s models run on OpenRouter, and the server has no '
-          'OpenRouter key.';
+      return 'ScaleDown\'s models need a ScaleDown key '
+          '(LUMA_SCALEDOWN_API_KEY) or an OpenRouter key on the server.';
     }
     return null;
   }
@@ -92,6 +93,7 @@ extension ToolBenchmarkApi on Api {
       onProgress: (phase, detail) {
         job.phase = switch (phase) { 'tool' => 'tools', _ => phase };
         if (phase == 'retrying') {
+          if (detail.contains('HTTP 429')) job.phase = 'rate_limited';
           job
             ..upstreamRetries += 1
             ..retryReason = detail
@@ -386,6 +388,13 @@ extension ToolBenchmarkApi on Api {
           route.model.startsWith('anthropic/'))
         'cache_control': {'type': 'ephemeral'},
     };
+    final window = route.upstream == AiUpstream.azure
+        ? azureTokenWindow(route.model)
+        : null;
+    final charge = window == null
+        ? null
+        : await _awaitToolTurn(job, window, chat, turn.recorder, deadline);
+    if (job.stopRequested) return;
     final body = responses
         ? responsesRequestBody(chat, encryptedReasoning: job.encryptedReasoning)
         : chat;
@@ -445,9 +454,59 @@ extension ToolBenchmarkApi on Api {
       if (e.message == kBenchmarkTotalTimeout) rethrow;
       throw const ToolTurnRetry('The model sent nothing for ten minutes');
     } finally {
+      if (charge != null && turn.usage.inputTokens > 0) {
+        final cap = (chat['max_tokens'] ?? chat['max_completion_tokens']) as int;
+        charge.tokens = math.max(charge.tokens, turn.usage.inputTokens + cap);
+        job.toolCharsPerToken = azureToolCharsPerToken(
+            toolConversationChars(messages) +
+                (tools == null ? 0 : jsonEncode(tools).length),
+            turn.usage.inputTokens,
+            job.toolCharsPerToken);
+      }
       client.close(force: true);
       if (identical(job.client, client)) job.client = null;
     }
+  }
+
+  /// Fits [chat] into a small-quota deployment's minute: lowers its output cap
+  /// to what the conversation leaves, then waits for room. Azure refuses a
+  /// request bigger than the whole quota however long it waits, so a
+  /// conversation that leaves too little is shortened first. The wait is the
+  /// quota's and not the model's, so the replay's clock stands still.
+  Future<AzureQuotaCharge?> _awaitToolTurn(
+      BenchmarkGenJob job,
+      AzureTokenWindow window,
+      Map<String, dynamic> chat,
+      ReplayRecorder recorder,
+      DateTime deadline) async {
+    final key = chat.containsKey('max_completion_tokens')
+        ? 'max_completion_tokens'
+        : 'max_tokens';
+    final tools = chat['tools'];
+    final fit = azureToolTurn(
+      window.tokensPerMinute,
+      most: chat[key] as int,
+      messageChars: toolConversationChars(
+          (chat['messages'] as List).cast<Map<String, dynamic>>()),
+      toolChars: tools == null ? 0 : jsonEncode(tools).length,
+      charsPerToken: job.toolCharsPerToken,
+    );
+    if (fit.shortenTo case final most?) {
+      throw ToolContextFull(
+          'The conversation outgrew the ${window.tokensPerMinute} tokens a '
+          'minute ${job.route.model} gets',
+          shortenTo: most);
+    }
+    chat[key] = fit.cap;
+    recorder.pause();
+    final charge = await _awaitAzureRoom(job, window, fit.tokens,
+        () => !job.stopRequested && DateTime.now().isBefore(deadline));
+    if (charge == null && !job.stopRequested) {
+      throw TimeoutException(kBenchmarkTotalTimeout, _limit);
+    }
+    job.phase = 'thinking';
+    recorder.resume();
+    return charge;
   }
 
   /// Turns a refusal into another try where one can help: without the output
@@ -515,23 +574,29 @@ extension ToolBenchmarkApi on Api {
               rateLimit: BenchmarkRateLimit.fromResponse(text, res.headers),
             );
 
-  /// One call from a ScaleDown model on OpenRouter. It answers with exactly
-  /// one tool call and no text, so there is nothing to stream.
+  /// One call from a ScaleDown model: on ScaleDown's own API when the server
+  /// has a key for it, else on OpenRouter. It answers with exactly one tool
+  /// call and no text, so there is nothing to stream.
   Future<ToolcallAnswer> _askToolcall(BenchmarkGenJob job, String model,
       String instruction, String text, List<Map<String, Object>> tools) async {
     final client = config.benchmarkHttpClient()
       ..connectionTimeout = const Duration(seconds: 30);
     job.client = client;
+    final direct = config.scaleDownKeyConfigured;
     try {
-      final req = await client
-          .postUrl(Uri.parse(config.aiUpstreamEndpoint(AiUpstream.openrouter)));
-      final auth = config.aiUpstreamAuthHeader(AiUpstream.openrouter);
-      req.headers
-        ..set(auth.key, auth.value)
-        ..contentType = ContentType.json;
-      openRouterAttributionHeaders().forEach(req.headers.set);
+      final req = await client.postUrl(Uri.parse(direct
+          ? kScaleDownEndpoint
+          : config.aiUpstreamEndpoint(AiUpstream.openrouter)));
+      req.headers.contentType = ContentType.json;
+      if (direct) {
+        req.headers.set('x-api-key', config.scaleDownApiKey!);
+      } else {
+        final auth = config.aiUpstreamAuthHeader(AiUpstream.openrouter);
+        req.headers.set(auth.key, auth.value);
+        openRouterAttributionHeaders().forEach(req.headers.set);
+      }
       req.add(utf8.encode(jsonEncode({
-        'model': model,
+        'model': direct ? scaleDownModelId(model) : model,
         'messages': [
           {'role': 'system', 'content': instruction},
           {'role': 'user', 'content': text},
@@ -539,12 +604,21 @@ extension ToolBenchmarkApi on Api {
         'tools': tools,
         'tool_choice': 'required',
       })));
-      const patience = Duration(minutes: 4);
+      const patience = Duration(minutes: 8);
       final res = await req.close().timeout(patience);
       final answer = await res.transform(utf8.decoder).join().timeout(patience);
       if (res.statusCode != HttpStatus.ok) {
         final message = 'ScaleDown: HTTP ${res.statusCode} '
             '${providerErrorMessage(answer) ?? ''}'.trim();
+        // A refused request counts toward the day's limit as well, so there
+        // is no use in asking again before it starts over.
+        if (res.statusCode == HttpStatus.tooManyRequests &&
+            (BenchmarkRateLimit.fromResponse(answer, res.headers)
+                    .dailyQuotaExhausted ||
+                answer.contains('free-models-per-day'))) {
+          throw ToolModelRefused('$message (the free requests for today are '
+              'used up; go on with this run once they are back)');
+        }
         if (benchmarkFailureIsTransient(
             httpStatus: res.statusCode,
             error: providerErrorMessage(answer) ?? answer)) {
@@ -554,7 +628,8 @@ extension ToolBenchmarkApi on Api {
       }
       final parsed = parseToolcallAnswer(answer);
       if (parsed == null) {
-        throw const ToolTurnRetry('ScaleDown answered without a tool call');
+        throw const ToolTurnRetry('ScaleDown answered without a tool call',
+            wait: Duration(seconds: 4));
       }
       return parsed;
     } on IOException catch (e) {

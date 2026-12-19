@@ -41,6 +41,9 @@ class ReplayRecorder {
     _since = null;
   }
 
+  /// Goes on after a [pause] within the same attempt.
+  void resume() => _since ??= _time();
+
   /// Forgets everything since [start]: that attempt failed and is made again.
   void rollback() {
     _first = null;

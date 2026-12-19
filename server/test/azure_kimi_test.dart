@@ -838,6 +838,35 @@ void main() {
     });
   });
 
+  group('a tool-calling turn on a small quota', () {
+    test('asks for less output as the conversation grows', () {
+      final first = azureToolTurn(20000,
+          most: 17700, messageChars: 5400, toolChars: 0);
+      expect(first.cap, 17700);
+      final later = azureToolTurn(20000,
+          most: 17700, messageChars: 35000, toolChars: 0);
+      expect(later.cap, 9500);
+      expect(later.tokens, lessThan(20000));
+      expect(later.shortenTo, isNull);
+    });
+
+    test('has the conversation shortened once too little is left', () {
+      final full = azureToolTurn(20000,
+          most: 17700, messageChars: 60000, toolChars: 3000);
+      expect(full.shortenTo, 47750);
+      final after = azureToolTurn(20000,
+          most: 17700, messageChars: full.shortenTo!, toolChars: 3000);
+      expect(after.shortenTo, isNull);
+      expect(after.cap, kAzureToolTurnRoom);
+    });
+
+    test('learns from the model how long its tokens are', () {
+      expect(azureToolCharsPerToken(40000, 10000, 3.5), closeTo(3.88, 0.001));
+      expect(azureToolCharsPerToken(40000, 0, 3.5), 3.5);
+      expect(azureToolCharsPerToken(40000, 100, 3.5), 4.5);
+    });
+  });
+
   group('the per-minute window', () {
     final t0 = DateTime(2026, 12, 5, 12);
 
