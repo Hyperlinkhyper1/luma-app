@@ -8,7 +8,9 @@ dashboard: **Tests → arena.ai browser** (`/admin/arena`).
 
 1. Sign in to arena.ai in the streamed browser, once. The sign-in is kept.
 2. Pick the benchmark, then **Random 1v1** or **Pick two**, and press **Open
-   on arena.ai**. **Agent** runs a single model in Arena's Agent Mode.
+   on arena.ai**. **Agent** runs a single model in Arena's Agent Mode: fill in
+   the model and reasoning level to see which benchmarks it still needs, and
+   click one to pick it. Any entry counts as done, however it was made.
 3. Press **Copy prompt to browser**, click Arena's text box and press Ctrl+V.
 4. Compare the results and vote on their page. Arena shows the names after it.
 5. Download each result there, or press its copy button and then **Use copied

@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
+import 'document_benchmarks.dart' show DocumentRunnerUnavailable;
 
 const kRobotBattlesKind = 'robot_battles';
 const kRobotBattlesSchemaVersion = 1;
@@ -62,7 +65,16 @@ String _resolveEvalScriptPath() {
 /// Runs the deterministic Node.js Robot Battles evaluator (contract check,
 /// honesty check, 3-seed round-robin battles vs reference robots, build/anim/AI
 /// checks) and returns the evaluated JSON payload.
-Future<Map<String, dynamic>> evaluateRobotBattles(List<int> bytes) async {
+///
+/// The battles run the submission's own code, so a server with a renderer
+/// ([rendererUrl], by default `LUMA_RENDERER_URL`) has them fought there.
+/// Only a development machine without one runs them itself.
+Future<Map<String, dynamic>> evaluateRobotBattles(List<int> bytes,
+    {String? rendererUrl}) async {
+  final url = (rendererUrl ?? Platform.environment['LUMA_RENDERER_URL'] ?? '')
+      .trim()
+      .replaceAll(RegExp(r'/+$'), '');
+  if (url.isNotEmpty) return _evaluateInRenderer(url, bytes);
   final script = _resolveEvalScriptPath();
   final process = await Process.start('node', [script]);
   process.stdin.add(bytes);
@@ -85,9 +97,44 @@ Future<Map<String, dynamic>> evaluateRobotBattles(List<int> bytes) async {
   return decoded;
 }
 
+Future<Map<String, dynamic>> _evaluateInRenderer(
+    String url, List<int> bytes) async {
+  // It may wait behind a scene or film that is being drawn.
+  const patience = Duration(minutes: 15);
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+  try {
+    final request = await client.postUrl(Uri.parse('$url/robot-battles'));
+    request.headers.contentType = ContentType.json;
+    request.add(utf8.encode(jsonEncode(
+        {'submission': utf8.decode(bytes, allowMalformed: true)})));
+    final response = await request.close().timeout(patience);
+    final body =
+        await utf8.decoder.bind(response).join().timeout(patience);
+    if (response.statusCode != HttpStatus.ok) {
+      throw DocumentRunnerUnavailable(
+          'The renderer could not run the battles (HTTP ${response.statusCode}).');
+    }
+    final answer = jsonDecode(body);
+    if (answer is Map) {
+      if (answer['error'] case final String error) throw ArgumentError(error);
+      if (answer['result'] case final Map<String, dynamic> result) return result;
+    }
+    throw const DocumentRunnerUnavailable(
+        'The renderer sent no Robot Battles result.');
+  } on IOException catch (e) {
+    throw DocumentRunnerUnavailable('The renderer did not answer: $e');
+  } on TimeoutException {
+    throw const DocumentRunnerUnavailable(
+        'The renderer did not finish the battles in time.');
+  } finally {
+    client.close(force: true);
+  }
+}
+
 /// Prepares uploaded Robot Battles bytes into a self-contained interactive 3D
 /// arena & score-breakdown HTML page.
-Future<List<int>> prepareRobotBattlesScene(List<int> bytes) async {
+Future<List<int>> prepareRobotBattlesScene(List<int> bytes,
+    {String? rendererUrl}) async {
   final text = utf8.decode(bytes, allowMalformed: true);
   if (isRobotBattlesReport(text)) {
     return bytes;
@@ -98,7 +145,7 @@ Future<List<int>> prepareRobotBattlesScene(List<int> bytes) async {
       'animations.json, ai.js, and blueprint.json inside <script id="robot-battles-bundle">.',
     );
   }
-  final result = await evaluateRobotBattles(bytes);
+  final result = await evaluateRobotBattles(bytes, rendererUrl: rendererUrl);
   return utf8.encode(renderRobotBattlesReportPage(result));
 }
 

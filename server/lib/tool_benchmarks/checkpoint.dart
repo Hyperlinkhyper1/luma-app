@@ -244,12 +244,13 @@ extension ToolCheckpoint on ToolBenchmarkRun {
         });
       }
     }
+    final finishes = scaleDown && workspace.nothingMade && _dropFinishes();
     final idled = _dropIdleEnd();
     final looped = _repeats(messages);
     _forget(looped);
     final stopped = workspace.summary != null;
     workspace.summary = null;
-    if (stopped || idled || looped.isNotEmpty || messages.last['role'] == 'assistant') {
+    if (stopped || finishes || idled || looped.isNotEmpty || messages.last['role'] == 'assistant') {
       final note = stopped && workspace.missing.isEmpty
           ? 'The job isn\'t finished yet — not every requirement from the brief has been met. '
               'Review the brief, the sources, and your files, fix or complete anything that is missing or wrong, '

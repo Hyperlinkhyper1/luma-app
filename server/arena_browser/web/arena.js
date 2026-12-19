@@ -15,7 +15,7 @@ const AWAY_MS = 20000;
 const HINTS = {
   random: 'Arena draws two hidden models. Choose Battle under Model on their page if it isn’t on already.',
   choose: 'Pick both models under Model on their page, and switch the modality to Code.',
-  agent: 'One model works in its own folder. Download its workspace when it is done.',
+  agent: 'One model works in its own folder. Pick it on Arena’s page and fill it in here. Download its workspace when it is done.',
 };
 
 async function api(path, body) {
@@ -147,8 +147,93 @@ function drawMode() {
   $('modeHint').textContent = HINTS[mode()];
   const solo = mode() === 'agent';
   $('voteField').hidden = solo;
+  $('solo').hidden = !solo;
   sides.b.root.hidden = solo;
 }
+
+// ---- what the chosen model still needs (Agent)
+
+let setup = { models: [], efforts: [] };
+let todoTimer = 0;
+let todoAsked = 0;
+
+const levelName = (value) => setup.efforts.find((e) => e.value === value)?.label || value;
+
+function todoItem(test) {
+  const item = document.createElement('li');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.kind = test.value;
+  button.append(test.label);
+  if (!test.done && test.levels.length) {
+    const other = document.createElement('small');
+    other.textContent = `done: ${test.levels.map((l) => (l ? levelName(l) : 'level not shown')).join(', ')}`;
+    button.append(other);
+  }
+  button.addEventListener('click', () => {
+    $('kind').value = test.value;
+    $('kind').dispatchEvent(new Event('change'));
+  });
+  item.append(button);
+  return item;
+}
+
+function markKind() {
+  for (const button of document.querySelectorAll('.todo button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.kind === $('kind').value));
+  }
+}
+
+function drawTodo(tests, note) {
+  const open = tests.filter((t) => !t.done);
+  const done = tests.filter((t) => t.done);
+  $('todoNote').textContent = note;
+  $('todo').replaceChildren(...open.map(todoItem));
+  $('todo').hidden = open.length === 0;
+  $('done').replaceChildren(...done.map(todoItem));
+  $('doneCount').textContent = `Already done (${done.length})`;
+  $('doneBox').hidden = done.length === 0;
+  markKind();
+}
+
+async function loadTodo() {
+  clearTimeout(todoTimer);
+  const asked = ++todoAsked;
+  const model = $('model').value.trim();
+  if (!model) {
+    drawTodo([], 'Fill in the model to see which benchmarks it still needs.');
+    return;
+  }
+  try {
+    const { tests } = await api(`todo?${new URLSearchParams({ model, effort: $('effort').value })}`);
+    if (asked !== todoAsked) return;
+    const left = tests.filter((t) => !t.done).length;
+    drawTodo(tests, left
+      ? `${left} of ${tests.length} benchmarks still to run. Click one to pick it.`
+      : `All ${tests.length} benchmarks are done at this level.`);
+  } catch (e) {
+    if (asked === todoAsked) drawTodo([], e.message);
+  }
+}
+
+/** The result below is about the same model. */
+function fillSolo() {
+  const name = $('model').value.trim();
+  sides.a.name.value = name;
+  sides.a.effort.value = $('effort').value;
+  const known = setup.models.find((m) => m.name.toLowerCase() === name.toLowerCase());
+  sides.a.vendor.value = known ? known.vendor : '';
+}
+
+$('model').addEventListener('input', () => {
+  fillSolo();
+  clearTimeout(todoTimer);
+  todoTimer = setTimeout(loadTodo, 250);
+});
+$('effort').addEventListener('change', () => {
+  fillSolo();
+  loadTodo();
+});
 
 $('open').addEventListener('click', async () => {
   wanted = true;
@@ -355,6 +440,8 @@ $('result').addEventListener('submit', async (event) => {
       side.vendor.value = '';
       side.file.value = '';
     }
+    if (mode() === 'agent') fillSolo();
+    loadTodo();
     document.querySelector('input[name=vote][value=""]').checked = true;
   } catch (e) {
     note.className = 'note bad';
@@ -383,16 +470,25 @@ async function loop() {
   setTimeout(loop, POLL_MS);
 }
 
-for (const input of document.querySelectorAll('input[name=mode]')) input.addEventListener('change', drawMode);
+for (const input of document.querySelectorAll('input[name=mode]')) {
+  input.addEventListener('change', () => {
+    drawMode();
+    if (mode() === 'agent' && $('model').value.trim()) fillSolo();
+  });
+}
 $('kind').addEventListener('change', () => {
   $('promptNote').textContent = '';
+  markKind();
   drawState();
 });
 drawMode();
 drawState();
 
-const setup = await api('setup');
+setup = await api('setup');
 options($('kind'), setup.tests);
+options($('effort'), setup.efforts);
+$('models').replaceChildren(...setup.models.map((m) => new Option('', m.name)));
+loadTodo();
 for (const side of Object.values(sides)) {
   options(side.effort, setup.efforts);
   options(side.vendor, setup.vendors);

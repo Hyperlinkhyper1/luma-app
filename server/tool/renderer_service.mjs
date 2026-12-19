@@ -344,6 +344,48 @@ export async function runLuauWithProcess(source, signal, { lute = process.env.LU
   }
 }
 
+// Scores one Robot Battles submission. Its ai.js is a model's code, and
+// node:vm is no security boundary, so it runs in here like the Luau does.
+// `error` is what is wrong with the submission.
+export async function runRobotBattles(submission, signal, { timeoutMs = 3 * 60 * 1000 } = {}) {
+  const scratch = await fs.mkdtemp(path.join(os.tmpdir(), 'luma_robots_'));
+  let child;
+  let timedOut = false;
+  const kill = () => { try { child?.kill('SIGKILL'); } catch { /* Already exited. */ } };
+  const timeout = setTimeout(() => { timedOut = true; kill(); }, timeoutMs);
+  try {
+    child = spawn(process.execPath, ['--max-old-space-size=512', path.join(toolDir, 'robot_battles_eval.mjs')], {
+      cwd: scratch, env: isolatedEnv(scratch), stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    const out = [];
+    let outLength = 0;
+    let err = '';
+    child.stdout.on('data', (chunk) => {
+      outLength += chunk.length;
+      if (outLength > maxBody) kill(); else out.push(chunk);
+    });
+    child.stderr.on('data', (chunk) => { err = (err + chunk.toString('utf8')).slice(-32000); });
+    child.stdin.on('error', () => { /* It ended before reading everything. */ });
+    const closed = new Promise((resolve, reject) => {
+      child.once('error', reject);
+      child.once('close', resolve);
+    });
+    signal.addEventListener('abort', kill, { once: true });
+    if (signal.aborted) kill();
+    child.stdin.end(submission);
+    const code = await closed;
+    if (signal.aborted) throw new Error('Run cancelled.');
+    if (timedOut) return { error: 'The battles did not finish in time.' };
+    if (code !== 0) return { error: err.trim().slice(0, 1000) || 'Robot Battles evaluation failed.' };
+    return { result: JSON.parse(Buffer.concat(out).toString('utf8')) };
+  } finally {
+    clearTimeout(timeout);
+    signal.removeEventListener('abort', kill);
+    kill();
+    await fs.rm(scratch, { recursive: true, force: true });
+  }
+}
+
 // Every render is a Chromium of its own, and on SwiftShader each one takes
 // most of a core for a minute or more; the server's workers and banner
 // repairs together can ask for many at once. Renders past `renderSlots` wait
@@ -380,7 +422,7 @@ export function createSlots(size) {
   };
 }
 
-export function createRendererServer({ render = renderWithProcess, runLuau = runLuauWithProcess, film = renderFilmWithBrowser, image = renderImageWithBrowser, maxJobs = 12,
+export function createRendererServer({ render = renderWithProcess, runLuau = runLuauWithProcess, film = renderFilmWithBrowser, image = renderImageWithBrowser, robots = runRobotBattles, maxJobs = 12,
   renderSlots = defaultRenderSlots() } = {}) {
   let active = 0;
   const slots = createSlots(renderSlots);
@@ -390,7 +432,7 @@ export function createRendererServer({ render = renderWithProcess, runLuau = run
       return;
     }
     const luau = request.url === '/luau';
-    if (request.method !== 'POST' || !['/render', '/film', '/image', '/luau'].includes(request.url)) {
+    if (request.method !== 'POST' || !['/render', '/film', '/image', '/luau', '/robot-battles'].includes(request.url)) {
       response.writeHead(404).end();
       return;
     }
@@ -418,6 +460,20 @@ export function createRendererServer({ render = renderWithProcess, runLuau = run
           return;
         }
         const result = await runLuau(source, controller.signal);
+        response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result));
+        return;
+      }
+      if (request.url === '/robot-battles') {
+        let submission;
+        try { submission = JSON.parse(Buffer.concat(chunks).toString('utf8')).submission; } catch { /* Checked below. */ }
+        if (typeof submission !== 'string' || !submission.trim()) {
+          response.writeHead(400).end('Invalid Robot Battles request.');
+          return;
+        }
+        // The AI gets 5 ms a tick, so it shouldn't fight renders for a core.
+        await slots.acquire(controller.signal, { first: true });
+        let result;
+        try { result = await robots(submission, controller.signal); } finally { slots.release(); }
         response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result));
         return;
       }

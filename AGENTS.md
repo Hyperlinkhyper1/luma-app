@@ -235,6 +235,11 @@ before that are rebuilt from their replay and transcript. A stored replay is
 served in today's player (`currentToolReplay`), so a change to the page reaches
 old runs, and must keep reading their data.
 
+**Robot Battles** (`server/lib/robot_battles.dart`) runs a model's `ai.js`, so the
+battles are fought in the isolated renderer (`POST /robot-battles`), never in
+luma-sync. Its image can't reach `assets/`, so `server/tool/robot_battles_engine/`
+is a copy of `assets/robot_battles/engine/`: change both.
+
 **AI Lab** (`server/lib/ai_lab.dart`, the admin dashboard's AI Lab tab) trains
 the operator's own language models, up to 8B parameters, on Google Colab. The
 server only keeps datasets, runs and reported progress in `/data/ai_lab`. The

@@ -1,4 +1,5 @@
 import 'ai_usage_store.dart';
+import 'arena_older_entries.dart';
 import 'benchmark_cost.dart';
 import 'benchmark_generate.dart';
 import 'benchmark_prompts.dart';
@@ -19,12 +20,19 @@ const kArenaAgentInput = (fresh: 88000, cached: 1250000);
 bool isArenaEntry(String description) =>
     RegExp(r'\barena\.ai\b', caseSensitive: false).hasMatch(description);
 
+/// The model id and time of each of [kArenaOlderEntries], by scene id.
+final Map<String, ({String model, int atMs})> arenaOlderEntries = {
+  for (final MapEntry(key: model, value: scenes) in kArenaOlderEntries.entries)
+    for (final MapEntry(key: id, value: at) in scenes.entries)
+      id: (model: model, atMs: DateTime.parse(at).millisecondsSinceEpoch),
+};
+
 String arenaUsageId(String sceneId) => 'arena:$sceneId';
 
 final _effortSuffix = RegExp(r'\s*\(([^()]*)\)\s*$');
 
 /// An entry's name without its reasoning level, and that level (or empty).
-(String, String) _nameAndEffort(String model) {
+(String, String) arenaNameAndEffort(String model) {
   final m = _effortSuffix.firstMatch(model);
   final effort = m?.group(1)!.trim().toLowerCase() ?? '';
   return kBenchmarkEffortFactor.containsKey(effort)
@@ -34,7 +42,7 @@ final _effortSuffix = RegExp(r'\s*\(([^()]*)\)\s*$');
 
 /// [benchmarkModelKey] with its words sorted: "GPT Astra 6.3" and
 /// `openai/gpt-6.3-astra` are one model.
-String _looseKey(String name) =>
+String arenaLooseKey(String name) =>
     (benchmarkModelKey(name).split(' ')..sort()).join(' ');
 
 /// The model id AI Usage prices and groups [name] by: the one among
@@ -44,9 +52,9 @@ String arenaModelId(String name, Iterable<String> catalogIds) {
     for (final id in catalogIds)
       if (id.contains('/') && !id.contains(':')) id,
   ];
-  final key = _looseKey(name);
+  final key = arenaLooseKey(name);
   for (final id in ids) {
-    if (_looseKey(id) == key) return id;
+    if (arenaLooseKey(id) == key) return id;
   }
   final words = benchmarkModelKey(name).split(' ');
   // OpenAI puts the version before the variant: gpt-6.3-astra.
@@ -65,20 +73,24 @@ String arenaModelId(String name, Iterable<String> catalogIds) {
 
 /// The estimated usage of one entry, or null for a test without a prompt.
 /// [runs] are the server's own billed runs, which tell how much a model
-/// writes.
+/// writes. [modelId] is the model's id when it is known for sure.
 AiCallUsage? arenaUsageEstimate({
   required String kind,
   required String model,
   required bool agent,
   required List<BenchmarkRunUsage> runs,
   required Iterable<String> catalogIds,
+  String? modelId,
 }) {
   if (!kBenchmarkPrompts.containsKey(kind)) return null;
-  final (name, effort) = _nameAndEffort(model);
-  final key = _looseKey(name);
+  final (name, level) = arenaNameAndEffort(model);
+  // "Qwen 3.7 (Max)" is the model Qwen3.7 Max, not a reasoning level.
+  final effort =
+      level == 'max' && (modelId ?? '').contains('-max') ? '' : level;
+  final key = arenaLooseKey(modelId ?? name);
   double? factor;
   for (final e in benchmarkModelFactors(runs).entries) {
-    if (_looseKey(e.key) == key) factor = e.value;
+    if (arenaLooseKey(e.key) == key) factor = e.value;
   }
   final prompt =
       (benchmarkPromptFor(kind).length / kBenchmarkPromptCharsPerToken).round();
@@ -91,6 +103,6 @@ AiCallUsage? arenaUsageEstimate({
         typical: benchmarkTypicalOutput(kind, runs),
         effort: effort,
         factor: factor),
-    model: arenaModelId(name, catalogIds),
+    model: modelId ?? arenaModelId(name, catalogIds),
   );
 }

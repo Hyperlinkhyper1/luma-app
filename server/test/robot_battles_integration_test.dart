@@ -6,6 +6,7 @@ import 'package:luma_sync_server/benchmark_generate.dart';
 import 'package:luma_sync_server/benchmark_github.dart';
 import 'package:luma_sync_server/benchmark_prompts.dart';
 import 'package:luma_sync_server/benchmark_repo_sync.dart';
+import 'package:luma_sync_server/document_benchmarks.dart';
 import 'package:luma_sync_server/robot_battles.dart';
 import 'package:test/test.dart';
 
@@ -152,6 +153,37 @@ export function update(sensors) {
     );
     final entries = await store.list();
     expect(entries.single.kind, kRobotBattlesKind);
+  });
+
+  test('a server with a renderer has the battles fought there', () async {
+    final renderer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => renderer.close(force: true));
+    final url = 'http://127.0.0.1:${renderer.port}';
+    var status = 200;
+    Object answer = {
+      'result': {
+        'evaluation': {'id': 'x', 'name': 'From the renderer', 'scores': {}},
+        'robot': {'id': 'x'},
+      },
+    };
+    final asked = <String>[];
+    renderer.listen((request) async {
+      final body = jsonDecode(await utf8.decoder.bind(request).join()) as Map;
+      asked.add('${request.uri.path} ${body['submission']}');
+      request.response
+        ..statusCode = status
+        ..write(jsonEncode(answer));
+      await request.response.close();
+    });
+    final submission = jsonEncode({'robot.json': {}, 'ai.js': ''});
+    Future<List<int>> prepare() =>
+        prepareRobotBattlesScene(utf8.encode(submission), rendererUrl: '$url/');
+    expect(utf8.decode(await prepare()), contains('From the renderer'));
+    expect(asked, ['/robot-battles $submission']);
+    answer = {'error': 'Invalid JSON in robot.json'};
+    await expectLater(prepare(), throwsArgumentError);
+    status = 503;
+    await expectLater(prepare(), throwsA(isA<DocumentRunnerUnavailable>()));
   });
 
   test('BenchmarkRepoSync pulls listed robot_battles scene from Luma-App-Benchmarks', () async {

@@ -30,9 +30,6 @@
   <aside class="side">
     <section class="step" aria-labelledby="hMatch">
       <h2 id="hMatch">Match</h2>
-      <label class="field">Benchmark
-        <select id="kind"></select>
-      </label>
       <fieldset class="field">
         <legend>Models</legend>
         <div class="seg">
@@ -42,6 +39,22 @@
         </div>
       </fieldset>
       <p id="modeHint" class="hint"></p>
+      <div id="solo" hidden>
+        <div class="pair">
+          <label class="field">Model <input id="model" type="text" maxlength="70" list="models" autocomplete="off" placeholder="As on Arena"></label>
+          <label class="field">Reasoning <select id="effort"></select></label>
+        </div>
+        <datalist id="models"></datalist>
+        <p id="todoNote" class="hint" role="status"></p>
+        <ul id="todo" class="todo" aria-label="Benchmarks still to run" hidden></ul>
+        <details id="doneBox" hidden>
+          <summary id="doneCount"></summary>
+          <ul id="done" class="todo" aria-label="Benchmarks already done"></ul>
+        </details>
+      </div>
+      <label class="field">Benchmark
+        <select id="kind"></select>
+      </label>
       <div class="row">
         <button id="open" type="button" class="btn primary">Open on arena.ai</button>
         <button id="prompt" type="button" class="btn" disabled>Copy prompt to browser</button>

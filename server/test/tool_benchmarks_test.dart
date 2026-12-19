@@ -448,6 +448,69 @@ void main() {
       }
     });
 
+    test('a reply that reads every source at once still fits a 20000 token minute', () async {
+      var turn = 0;
+      final sizes = <int>[];
+      final names = toolBenchmarkSources.keys.toList();
+      final run = ToolBenchmarkRun(
+        kind: kScaleDownTransit,
+        prompt: transitLaunchPrompt,
+        workspace: desk,
+        stopped: () => turn > 8,
+        wait: (_) async {},
+        ask: (messages, tools, acc) async {
+          final size = toolConversationChars(messages);
+          sizes.add(size);
+          final fit = azureToolTurn(20000, most: 17700, messageChars: size, toolChars: 0);
+          if (fit.shortenTo case final most?) throw ToolContextFull('Too long', shortenTo: most, atMost: fit.atMost);
+          if (turn > 0) {
+            final newest = '${messages.last['content']}';
+            for (var i = 1; i <= names.length; i++) {
+              expect(newest, contains('Step $i became read_source'), reason: 'every answer keeps its start');
+            }
+            expect(newest, contains('left out'));
+            expect('The job so far:'.allMatches(newest), hasLength(1));
+          }
+          turn++;
+          feed(acc, {'content': [for (final n in names) '### Step\nUse read_source to read the source $n.\n'].join('\n')});
+          end(acc);
+        },
+        toolcall: (model, instruction, text, tools) async => ToolcallAnswer('make_calls', {
+          'calls': [for (final (i, n) in names.indexed) {'step': i + 1, 'tool': 'read_source', 'name': n}],
+        }),
+      );
+      await run.run();
+      expect(turn, 9);
+      expect(run.messages[1]['content'], transitLaunchPrompt);
+      printOnFailure('$sizes');
+    });
+
+    test('a source read on its own arrives whole in a 20000 token minute', () async {
+      final names = toolBenchmarkSources.keys.toList();
+      var turn = 0;
+      final run = ToolBenchmarkRun(
+        kind: kScaleDownTransit,
+        prompt: transitLaunchPrompt,
+        workspace: desk,
+        stopped: () => turn > names.length,
+        wait: (_) async {},
+        ask: (messages, tools, acc) async {
+          final fit = azureToolTurn(20000, most: 17700, messageChars: toolConversationChars(messages), toolChars: 0);
+          if (fit.shortenTo case final most?) throw ToolContextFull('Too long', shortenTo: most, atMost: fit.atMost);
+          if (turn > 0) {
+            expect('${messages.last['content']}', contains(toolBenchmarkSources[names[turn - 1]]!.text.trim()), reason: names[turn - 1]);
+          }
+          if (turn++ < names.length) {
+            feed(acc, {'content': '### Step\nUse read_source to read the source ${names[turn - 1]}.\n'});
+          }
+          end(acc);
+        },
+        toolcall: (model, instruction, text, tools) async => ToolcallAnswer('read_source', {'name': names[turn - 1]}),
+      );
+      await run.run();
+      expect(turn, names.length + 1);
+    });
+
     test('ends as a refusal when there is nothing left to shorten', () async {
       await expectLater(long([], max: 10).run(), throwsA(isA<ToolModelRefused>()));
     });
@@ -773,6 +836,54 @@ void main() {
         toolcall: toolcall,
       );
     }
+
+    const finish = '### Step\nUse finish. Everything is done.\n';
+    Future<ToolcallAnswer> finisher(String model, String instruction, String text, List<Map<String, Object>> tools) async =>
+        const ToolcallAnswer('finish', {'summary': 'Done.'});
+
+    test('a job without a file is never finished, and says why it ended', () async {
+      final run = scripted([for (var i = 0; i < 20; i++) finish], finisher);
+      await run.run();
+      expect(desk.summary, isNull);
+      expect(run.stalled, 'It asked to finish 6 times without making anything.');
+      expect(run.messages, hasLength(4), reason: 'its earlier finishes are not read back');
+      expect('${run.messages.last['content']}', contains('No file has been made'));
+
+      final again = scripted([finish], finisher)..restore(jsonDecode(jsonEncode(run.save())) as Map<String, dynamic>);
+      expect(again.messages.where((m) => m['role'] == 'assistant'), isEmpty);
+      expect('${again.messages.last['content']}', allOf(contains(transitLaunchPrompt), contains('Still missing')));
+    });
+
+    test('a job whose files were all refused says what was wrong with them', () async {
+      const reply = '### Step\nUse create_file to create plan.xyz.\n\n$finish';
+      final run = scripted([for (var i = 0; i < 20; i++) reply], (model, instruction, text, tools) async {
+        final steps = [for (final m in RegExp(r'^STEP (\d+)$', multiLine: true).allMatches(text)) int.parse(m[1]!)];
+        final calls = [
+          {'step': 1, 'tool': 'create_file', 'file': 'plan.xyz', 'title': 'Plan'},
+          {'step': 2, 'tool': 'finish', 'summary': 'Done.'},
+        ];
+        if (steps.isEmpty) return const ToolcallAnswer('finish', {'summary': 'Done.'});
+        return ToolcallAnswer('make_calls', {'calls': [for (final c in calls) if (steps.contains(c['step'])) c]});
+      });
+      await run.run();
+      expect(desk.summary, isNull);
+      expect(run.stalled, allOf(contains('without making anything'), contains('(create_file): ')));
+    });
+
+    test('getting further earns new tries to finish, standing still does not', () async {
+      Future<void> refused() => expectLater(desk.run('finish', {'summary': 'x'}), throwsA(isA<ToolCallError>()));
+      await desk.run('create_file', {'file': 'pitch.pptx', 'title': 'P', 'theme': _theme});
+      await desk.run('edit_slides', {'file': 'pitch.pptx', 'action': 'append', 'slides': [{'title': 'A'}]});
+      for (var i = 0; i < 3; i++) {
+        await refused();
+      }
+      await desk.run('read_source', {'name': 'company'});
+      for (var i = 0; i < 3; i++) {
+        await refused();
+      }
+      await desk.run('finish', {'summary': 'x'});
+      expect(desk.summary, 'x');
+    });
 
     test('a wrong call never damages a file, whatever ScaleDown answers', () async {
       await desk.run('create_file', {'file': 'pitch.pptx', 'title': 'P', 'theme': _theme});

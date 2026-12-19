@@ -366,6 +366,54 @@ void main() {
       expect(calls.first['costUsd'], isNull);
     });
 
+    test('the list says what the chosen model still needs', () async {
+      final file =
+          await copy('<!DOCTYPE html><html><canvas></canvas>hi</html>');
+      final (status, body, _) =
+          await send('POST', '/admin/arena/import', json: {
+        'kind': 'pagoda',
+        'mode': 'agent',
+        'result': '',
+        'a': {
+          'name': 'GPT Astra 6.3',
+          'file': file,
+          'keep': true,
+          'effort': 'high',
+          'vendor': 'openai',
+        },
+      });
+      expect(status, 200, reason: body);
+
+      Future<Map> pagoda(String query) async {
+        final (status, body, _) = await send('GET', '/admin/arena/todo?$query');
+        expect(status, 200, reason: body);
+        final tests =
+            ((jsonDecode(body) as Map)['tests'] as List).cast<Map>().toList();
+        expect(tests.map((t) => t['value']),
+            allOf(contains('engine'), isNot(contains('cathedral'))));
+        expect(tests.where((t) => t['value'] != 'pagoda').map((t) => t['done']),
+            everyElement(isFalse));
+        return tests.firstWhere((t) => t['value'] == 'pagoda');
+      }
+
+      for (final query in [
+        'model=gpt-6.3-astra&effort=high',
+        'model=GPT+6.3+Astra+(High)',
+      ]) {
+        expect((await pagoda(query))['done'], isTrue, reason: query);
+      }
+      final low = await pagoda('model=GPT+6.3+Astra&effort=low');
+      expect(low['done'], isFalse);
+      expect(low['levels'], ['high']);
+      expect((await pagoda('model=GPT+6.3+Luna&effort=high'))['levels'],
+          isEmpty);
+      expect((await send('GET', '/admin/arena/todo')).$1, 400);
+
+      final setup = jsonDecode((await send('GET', '/admin/arena/setup')).$2);
+      expect((setup as Map)['models'],
+          contains(equals({'name': 'GPT Astra 6.3', 'vendor': 'openai'})));
+    });
+
     test('an older entry counts once it is marked, on its own day', () async {
       Future<void> save(String description, List<int>? bytes) async {
         final request = await client.postUrl(Uri.parse(origin()).replace(

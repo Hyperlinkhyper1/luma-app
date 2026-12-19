@@ -108,7 +108,15 @@ extension ArenaBrowserApi on Api {
   }
 
   /// What the form needs once: the tests, companies and reasoning levels.
-  Response _adminArenaSetup(Request request) => jsonResponse(200, {
+  Future<Response> _adminArenaSetup(Request request) async =>
+      jsonResponse(200, {
+        'models': [
+          for (final m in arenaKnownModels([
+            for (final e in await aiBenchmarks.editableEntries())
+              (model: e['model'] as String, vendor: e['vendor'] as String),
+          ]))
+            {'name': m.name, 'vendor': m.vendor},
+        ],
         'tests': [
           for (final e in kBenchmarkPrompts.entries)
             if (arenaTakesKind(e.key)) {'value': e.key, 'label': e.value.label},
@@ -123,6 +131,33 @@ extension ArenaBrowserApi on Api {
               {'value': e.key, 'label': e.key.isEmpty ? 'Not shown' : e.value},
         ],
       });
+
+  /// Which tests the model in `?model=` still needs at `?effort=`.
+  Future<Response> _adminArenaTodo(Request request) async {
+    final query = request.url.queryParameters;
+    final model = (query['model'] ?? '').trim();
+    if (model.isEmpty) {
+      return errorResponse(400, 'bad_request', 'Fill in the model first.');
+    }
+    final tests = arenaTodo(
+        model: model,
+        effort: query['effort'] ?? '',
+        entries: [
+          for (final s in await aiBenchmarks.authoredScenes())
+            (kind: s.kind, model: s.model),
+        ]);
+    return jsonResponse(200, {
+      'tests': [
+        for (final t in tests)
+          {
+            'value': t.kind,
+            'label': t.label,
+            'done': t.done,
+            'levels': [...t.levels],
+          },
+      ],
+    });
+  }
 
   Response _adminArenaPrompt(Request request, String kind) =>
       arenaTakesKind(kind)
@@ -363,19 +398,23 @@ extension ArenaBrowserApi on Api {
       if (owner == null) return;
       final entries = [
         for (final e in await aiBenchmarks.editableEntries())
-          if (isArenaEntry(e['description'] as String)) e,
+          if (isArenaEntry(e['description'] as String) ||
+              arenaOlderEntries.containsKey(e['id']))
+            e,
       ];
       if (entries.isEmpty) return;
       final times = await aiBenchmarks.sceneTimes();
       final runs = await _benchmarkRunLog.runs();
       final catalogIds = [for (final m in aiCatalog.models) m.id];
       for (final e in entries) {
+        final older = arenaOlderEntries[e['id']];
         final usage = arenaUsageEstimate(
             kind: e['kind'] as String,
             model: e['model'] as String,
             agent: e['harness'] == 'agent',
             runs: runs,
-            catalogIds: catalogIds);
+            catalogIds: catalogIds,
+            modelId: older?.model);
         if (usage == null) continue;
         await aiUsage.recordCall(owner,
             feature: kArenaUsageFeature,
@@ -383,7 +422,9 @@ extension ArenaBrowserApi on Api {
             model: usage.model!,
             usage: usage,
             includeInUsage: true,
-            atMs: times[e['id']] ?? DateTime.now().millisecondsSinceEpoch,
+            atMs: older?.atMs ??
+                times[e['id']] ??
+                DateTime.now().millisecondsSinceEpoch,
             id: arenaUsageId(e['id'] as String));
       }
     } catch (e) {

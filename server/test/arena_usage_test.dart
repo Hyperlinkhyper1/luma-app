@@ -42,6 +42,25 @@ void main() {
         isNull);
   });
 
+  test('the older entries have a maker, a test and a past date', () {
+    expect(arenaOlderEntries, hasLength(67));
+    expect(arenaOlderEntries, isNot(contains('pagoda_gpt_62_astra_low')));
+    for (final e in arenaOlderEntries.values) {
+      expect(e.model, contains('/'));
+      expect(e.atMs, lessThan(DateTime.utc(2026, 12, 19).millisecondsSinceEpoch));
+    }
+    AiCallUsage max(String modelId) => arenaUsageEstimate(
+        kind: 'pagoda',
+        model: 'Any (Max)',
+        agent: false,
+        runs: const [],
+        catalogIds: const [],
+        modelId: modelId)!;
+    expect(max('qwen/qwen3.7-max').model, 'qwen/qwen3.7-max');
+    expect(max('qwen/qwen3.7-max').outputTokens,
+        lessThan(max('x-ai/grok-4.7').outputTokens));
+  });
+
   test('a row with an id is kept once, in order, past the row limit', () async {
     final dir = await Directory.systemTemp.createTemp('arena_usage');
     addTearDown(() => dir.delete(recursive: true));

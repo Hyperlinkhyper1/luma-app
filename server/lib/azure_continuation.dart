@@ -92,8 +92,9 @@ double azureToolCharsPerToken(int chars, int tokens, double before) =>
 /// What one tool-calling turn may ask of a deployment with [tokensPerMinute]:
 /// its output [cap] (at most [most]) and the [tokens] it counts for. The whole
 /// conversation goes along every turn, so the cap shrinks as that grows. Once
-/// too little is left, [shortenTo] is how many characters of messages fit.
-({int cap, int tokens, int? shortenTo}) azureToolTurn(int tokensPerMinute,
+/// too little is left, [shortenTo] is how many characters of messages fit with
+/// comfortable room for a reply, and [atMost] how many fit at all.
+({int cap, int tokens, int? shortenTo, int atMost}) azureToolTurn(int tokensPerMinute,
     {required int most,
     required int messageChars,
     required int toolChars,
@@ -101,17 +102,17 @@ double azureToolCharsPerToken(int chars, int tokens, double before) =>
   final prompt = ((messageChars + toolChars) / charsPerToken).ceil();
   final room = tokensPerMinute - kAzureQuotaReserve - prompt;
   final cap = min(most, room);
+  final least = min(most, kAzureMinToolTurnTokens);
+  int charsBeside(int reply) => max(
+      0,
+      ((tokensPerMinute - kAzureQuotaReserve - reply) * charsPerToken)
+              .floor() -
+          toolChars);
   return (
     cap: cap,
     tokens: prompt + cap,
-    shortenTo: room >= min(most, kAzureMinToolTurnTokens)
-        ? null
-        : max(
-            0,
-            ((tokensPerMinute - kAzureQuotaReserve - kAzureToolTurnRoom) *
-                        charsPerToken)
-                    .floor() -
-                toolChars),
+    shortenTo: room >= least ? null : charsBeside(kAzureToolTurnRoom),
+    atMost: charsBeside(least),
   );
 }
 

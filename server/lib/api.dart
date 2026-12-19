@@ -63,6 +63,7 @@ import 'admin_projects.dart';
 import 'admin_totp.dart';
 import 'arena_bot_guard.dart';
 import 'arena_browser.dart';
+import 'arena_todo.dart';
 import 'arena_usage.dart';
 import 'asset_models.dart';
 import 'admin_fish_library.dart';
@@ -1430,6 +1431,7 @@ class Api {
       ..get('/admin/arena', _requireAdmin(_adminArenaPage))
       ..get('/admin/arena/state', _requireAdmin(_adminArenaState))
       ..get('/admin/arena/setup', _requireAdmin(_adminArenaSetup))
+      ..get('/admin/arena/todo', _requireAdmin(_adminArenaTodo))
       ..get('/admin/arena/socket', _requireAdmin(_adminArenaSocket))
       ..get(
           '/admin/arena/prompt/<kind>',

@@ -496,7 +496,8 @@ extension ToolBenchmarkApi on Api {
       throw ToolContextFull(
           'The conversation outgrew the ${window.tokensPerMinute} tokens a '
           'minute ${job.route.model} gets',
-          shortenTo: most);
+          shortenTo: most,
+          atMost: fit.atMost);
     }
     chat[key] = fit.cap;
     recorder.pause();

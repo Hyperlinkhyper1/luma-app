@@ -24,7 +24,9 @@ WORKDIR /app/tool
 COPY tool/package.json tool/package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 COPY tool/render_previews.mjs tool/render_browser.mjs tool/renderer_network.mjs tool/renderer_service.mjs \
-    tool/renderer_smoke.mjs tool/film_render.mjs tool/shot_control.mjs tool/benchmark_scene_file.mjs ./
+    tool/renderer_smoke.mjs tool/film_render.mjs tool/shot_control.mjs tool/benchmark_scene_file.mjs \
+    tool/robot_battles_eval.mjs ./
+COPY tool/robot_battles_engine/ ./robot_battles_engine/
 ENV LUMA_CHROMIUM_BIN=/usr/bin/chromium
 # Only safe where the service is init's sole child: compose's `init: true`.
 ENV LUMA_RENDERER_REAP_ORPHANS=1

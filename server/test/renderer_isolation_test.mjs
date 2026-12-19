@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { closeContext } from '../tool/film_render.mjs';
 import { browserNetworkArgs, isolatePage, sceneUrl, vendorBody, vendorResource } from '../tool/renderer_network.mjs';
-import { closeRenderBrowsers, createBrowserPool, createRendererServer, launchWarmBrowser, createSlots, defaultRenderSlots, renderWithProcess, runLuauWithProcess, validateScene } from '../tool/renderer_service.mjs';
+import { closeRenderBrowsers, createBrowserPool, createRendererServer, launchWarmBrowser, createSlots, defaultRenderSlots, renderWithProcess, runLuauWithProcess, runRobotBattles, validateScene } from '../tool/renderer_service.mjs';
 
 test('container syscall profile keeps default denial and supports glibc thread fallback', async () => {
   const profile = JSON.parse(await fs.readFile(new URL('../renderer-seccomp.json', import.meta.url), 'utf8'));
@@ -278,6 +278,47 @@ test('luau runs report output, failures and reject malformed requests', async (t
   assert.equal((await post({ source: '' })).status, 400);
   assert.equal((await post({ nope: 1 })).status, 400);
   assert.equal(runs.length, 2);
+});
+
+const robotSubmission = JSON.stringify({
+  'robot.json': {
+    id: 'bot', name: 'Bot', mass: 20, driveSpeed: 3,
+    bodies: [{ id: 'chassis', mass: 20, pos: [0, 0.3, 0] }],
+    parts: [{ id: 'hull', bodyId: 'chassis', role: 'chassis', shape: 'box', offset: [0, 0, 0], size: [0.6, 0.3, 0.8], mass: 20, hp: 80, triangles: 12 }],
+    weapon: { type: 'melee', partId: 'hull', range: 1.5, damage: 15, cooldown: 0.8 },
+  },
+  'ai.js': 'export function update(s) { const n = s.nearestRobot(); return { drive: 1, turn: 0, weapon: n.distance < 1.5, guard: false }; }',
+  'blueprint.json': { mass: 20 },
+});
+
+test('robot battles are fought in a process of their own', { timeout: 120000 }, async (t) => {
+  const server = createRendererServer();
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => new Promise((r) => { server.closeAllConnections(); server.close(r); }));
+  const post = (body) => fetch(`http://127.0.0.1:${server.address().port}/robot-battles`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const { result } = await (await post({ submission: robotSubmission })).json();
+  assert.equal(result.robot.id, 'bot');
+  assert.equal(result.evaluation.scores.battle.matches, 6);
+  assert.match((await (await post({ submission: '<html>no bundle</html>' })).json()).error, /robot-battles-bundle/);
+  assert.equal((await post({ nope: 1 })).status, 400);
+  const late = await runRobotBattles(robotSubmission, new AbortController().signal, { timeoutMs: 1 });
+  assert.match(late.error, /in time/);
+});
+
+test('the renderer image has the Robot Battles evaluator, with the app\'s own engine', async () => {
+  const docker = await fs.readFile(new URL('../Renderer.Dockerfile', import.meta.url), 'utf8');
+  assert.match(docker, /tool\/robot_battles_eval\.mjs/);
+  assert.match(docker, /COPY tool\/robot_battles_engine\//);
+  const app = new URL('../../assets/robot_battles/engine/', import.meta.url);
+  const copy = new URL('../tool/robot_battles_engine/', import.meta.url);
+  const names = (await fs.readdir(app)).sort();
+  assert.deepEqual((await fs.readdir(copy)).sort(), names);
+  const read = async (dir, name) => (await fs.readFile(new URL(name, dir), 'utf8')).replaceAll('\r\n', '\n');
+  for (const name of names) {
+    assert.equal(await read(copy, name), await read(app, name), `${name}: copy assets/robot_battles/engine to server/tool/robot_battles_engine`);
+  }
 });
 
 test('luau runs execute under lute with a timeout',

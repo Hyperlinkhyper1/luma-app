@@ -1,14 +1,6 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const here = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(here, '../..');
-const scoringUrl = new URL(
-  'file:///' + path.join(repoRoot, 'assets/robot_battles/engine/scoring.js').replace(/\\/g, '/'),
-);
-
-const { evaluateContestant, normalizeContestantSubmission } = await import(scoringUrl.href);
+// The engine is a copy of assets/robot_battles/engine, which the renderer's
+// image can't reach. renderer_isolation_test.mjs checks that they are the same.
+import { evaluateContestant, normalizeContestantSubmission } from './robot_battles_engine/scoring.js';
 
 async function readStdin() {
   const chunks = [];

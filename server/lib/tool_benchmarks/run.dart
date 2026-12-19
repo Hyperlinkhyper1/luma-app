@@ -457,6 +457,7 @@ class ToolWorkspace {
   Set<String>? readBeforeFirstFile;
   String? summary;
   int _refusedFinishes = 0;
+  String? _refusedAt;
 
   static const maxFiles = 24;
   static final _fileName = RegExp(r'^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,60}\.(docx|xlsx|pptx|svg|html|png|glb|mp4)$');
@@ -944,6 +945,9 @@ class ToolWorkspace {
           f.page ? '${f.name}: ${f.content.length} characters' : _describe(f),
       ].join('\n\n');
 
+  /// Whether there isn't a single file with something in it.
+  bool get nothingMade => files.values.every((f) => f.empty);
+
   /// What the job still lacks, or empty.
   List<String> get missing {
     bool has(Set<String> ext) => files.values.any((f) => ext.contains(f.ext) && !f.empty);
@@ -962,9 +966,14 @@ class ToolWorkspace {
 
   ({String text, String? file, int? version, String label}) _finish(Map<String, dynamic> args) {
     final left = missing;
-    if (left.isNotEmpty && _refusedFinishes < 3) {
+    // A model that got further since the last refusal is still working.
+    final stand = '${read.length} ${left.join()}';
+    if (stand != _refusedAt) _refusedFinishes = 0;
+    _refusedAt = stand;
+    if (left.isNotEmpty && (nothingMade || _refusedFinishes < 3)) {
       _refusedFinishes++;
-      throw ToolCallError('Not finished yet. Still missing: ${left.join(', ')}.');
+      throw ToolCallError('Not finished yet. ${nothingMade ? 'No file has been made, so there is nothing to finish: read the sources, then create the first file and fill it. ' : ''}'
+          'Still missing: ${left.join(', ')}.');
     }
     summary = '${args['summary']}'.trim();
     return (text: 'The job is done.', file: null, version: null, label: 'Finished');
@@ -1181,6 +1190,7 @@ class ToolBenchmarkRun {
       if (scaleDown) {
         if (recorded.isNotEmpty) recorder.forgetCalls(recorded.reduce(math.min));
         acted = await _steps(turn);
+        if (workspace.nothingMade) _dropFinishes(keep: 1);
       } else {
         acted = turn.calls.isNotEmpty;
         messages.add({
@@ -1201,7 +1211,14 @@ class ToolBenchmarkRun {
           });
           messages.add({'role': 'tool', 'tool_call_id': call['id'], 'content': answer});
         }
-        if (acted && workspace.summary == null && !_movesOn()) break;
+        if (acted && workspace.summary == null && !_movesOn()) {
+          stalled = 'It kept sending the same call, however often it was told to go on.';
+          break;
+        }
+      }
+      if (workspace.summary == null && workspace.nothingMade && workspace._refusedFinishes >= maxIdle) {
+        stalled = 'It asked to finish ${workspace._refusedFinishes} times without making anything.$_lastFailure';
+        break;
       }
       if (acted) {
         idle = 0;
@@ -1220,6 +1237,7 @@ class ToolBenchmarkRun {
       }
       await onTurn?.call();
     }
+    if (workspace.summary == null && !stopped()) stalled ??= 'It used all $maxTurns turns.';
   }
 
   /// What a model hears after a reply that did nothing. One that has to write
@@ -1245,6 +1263,34 @@ class ToolBenchmarkRun {
     final at = messages.length - 3;
     if (at < 2 || messages[at]['role'] != 'assistant' || messages[at + 1]['role'] != 'user') return;
     messages.removeRange(at, at + 2);
+  }
+
+  /// What went wrong with the newest call that failed, other than asking to
+  /// finish: a model whose files are all refused did try.
+  String get _lastFailure {
+    final call = recorder.calls.where((c) => c['ok'] == false && c['name'] != 'finish' && c['answer'] != null).lastOrNull;
+    if (call == null) return '';
+    final why = '${call['answer']}'.replaceFirst(_failed, '').replaceAll(RegExp(r'\s+'), ' ').trim();
+    final name = '${call['name'] ?? ''}';
+    return ' The last call that failed${name.isEmpty ? '' : ' ($name)'}: ${why.length > 300 ? '${why.substring(0, 300)}…' : why}';
+  }
+
+  /// Takes the replies at the end that did nothing but ask to finish out of
+  /// the conversation, except the newest [keep]. A model that reads several of
+  /// those back mostly asks again.
+  bool _dropFinishes({int keep = 0}) {
+    bool finish(int at) =>
+        at >= 2 &&
+        messages[at]['role'] == 'assistant' &&
+        RegExp(r'^Step 1 became finish\((?![\s\S]*\n\nStep 2)').hasMatch('${messages[at + 1]['content']}');
+    final end = messages.length - 2 * keep;
+    var from = end;
+    while (finish(from - 2)) {
+      from -= 2;
+    }
+    if (from >= end) return false;
+    messages.removeRange(from, end);
+    return true;
   }
 
   String _stalled(ToolTurn turn) {
@@ -1396,7 +1442,7 @@ class ToolBenchmarkRun {
       } on ToolContextFull catch (e) {
         recorder.rollback();
         if (stopped()) return (const ToolTurn(), const <int>[]);
-        if (tries >= maxRetries || !_makeRoom(shortenTo: e.shortenTo)) throw ToolModelRefused(e.message);
+        if (tries >= maxRetries || !_makeRoom(shortenTo: e.shortenTo, atMost: e.atMost)) throw ToolModelRefused(e.message);
         onProgress?.call('retrying', '${e.message} (too long for the model, so its older parts were shortened)');
       } catch (_) {
         // Half a reply is nothing to go on from later.
