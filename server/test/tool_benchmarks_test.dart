@@ -954,6 +954,90 @@ void main() {
       expect([for (final c in run.recorder.calls) c['ok']], [true, true, false, false]);
     });
 
+    test('a step written a little differently is still one', () {
+      for (final head in ['# Step', '**Step 1**', '**Step 1:**', '### 1. Step', 'Step 1:', ' ### Step 1', '###### Step']) {
+        expect([for (final s in parseScaleDownSteps('Sure.\n$head\nUse list_sources.\n')) s.sentences], ['Use list_sources.'], reason: head);
+      }
+      for (final head in ['### Step 1: Use list_sources.', '**Step 1:** Use list_sources.', 'Step 1: Use list_sources.', '### Step - Use list_sources.']) {
+        expect(parseScaleDownSteps(head).single.sentences, 'Use list_sources.', reason: head);
+      }
+      final fenced = parseScaleDownSteps('```markdown\n### Step\nUse list_sources.\n```').single;
+      expect((fenced.sentences, fenced.blocks.length, fenced.cut), ('Use list_sources.', 0, false));
+      final inner = parseScaleDownSteps('```\n### Step\nWrite a.svg.\n```\n<svg/>\n```\n### Step\nUse finish.\n```\n');
+      expect([for (final s in inner) (s.sentences, s.blocks.join())], [('Write a.svg.', '<svg/>'), ('Use finish.', '')]);
+      expect(parseScaleDownSteps('My first step is reading the sources.\nStep by step, I will start.'), isEmpty);
+      expect(parseScaleDownSteps('### Step\nUse finish.\nStep 2: nothing.'), hasLength(1));
+    });
+
+    test('a step made from a call carries all of it', () {
+      for (final c in _wholeJob) {
+        final tool = benchmarkTools.firstWhere((t) => t.name == c['name']);
+        final args = c['args'] as Map<String, dynamic>;
+        final step = parseScaleDownSteps(scaleDownStepFor(tool.name, args)).single;
+        final small = {for (final e in args.entries) if (!tool.block.contains(e.key)) e.key: e.value};
+        expect(mergeScaleDownBlock(tool, small, step), args, reason: tool.name);
+        expect(scaleDownMismatch(tool, args, step.sentences, ['${args['file']}']), isNull, reason: tool.name);
+      }
+    });
+
+    for (final native in [true, false]) {
+      test('a model that calls the tools itself gets steps of it (${native ? 'real' : 'written'} calls)', () async {
+        var turn = 0;
+        final run = ToolBenchmarkRun(
+          kind: kScaleDownTransit,
+          prompt: 'Make it.',
+          workspace: desk,
+          stopped: () => false,
+          wait: (_) async {},
+          ask: (messages, tools, acc) async {
+            if (turn++ == 0) {
+              feed(acc, native
+                  ? {'tool_calls': [{'index': 0, 'id': 'a', 'function': {'name': 'read_source', 'arguments': '{"name":"company"}'}}]}
+                  : {'content': 'First this.\n<tool_call>\n{"name": "read_source", "arguments": {"name": "company"}}\n</tool_call>'});
+            }
+            end(acc);
+          },
+          toolcall: (model, instruction, text, tools) async {
+            expect(text, contains('Use read_source with name: company.'));
+            return const ToolcallAnswer('read_source', {'name': 'company'});
+          },
+        );
+        await run.run();
+        expect(desk.read, {'company'});
+        expect([for (final c in run.recorder.calls) (c['by'], c['ok'])], [('Toolcall Fast', true)]);
+        expect('${run.messages[2]['content']}', contains('### Step\nUse read_source'));
+      });
+    }
+
+    test('a model that writes no steps is shown how, and starts clean when resumed', () async {
+      final seen = <String>[];
+      var replies = 0;
+      ToolBenchmarkRun silent() => ToolBenchmarkRun(
+            kind: kScaleDownTransit,
+            prompt: 'Make it.',
+            workspace: desk,
+            stopped: () => false,
+            wait: (_) async {},
+            ask: (messages, tools, acc) async {
+              seen.add('${messages.last['content']}');
+              expect(messages.length, lessThan(6), reason: 'its empty replies do not pile up');
+              feed(acc, {'content': 'I will start with the sources ${replies++}.'});
+              end(acc);
+            },
+            toolcall: (model, instruction, text, tools) async => fail('nothing to call'),
+          );
+      final run = silent();
+      await run.run();
+      expect(seen, hasLength(ToolBenchmarkRun.maxIdle));
+      expect(seen.skip(1), everyElement(contains('### Step\nUse list_sources')));
+      expect(run.stalled, allOf(contains('had no step'), contains('sources 5')));
+      expect(run.transcript, contains('sources 5'));
+
+      final next = silent()..restore(jsonDecode(jsonEncode(run.save())) as Map<String, dynamic>);
+      expect(next.messages.where((m) => m['role'] == 'assistant'), isEmpty);
+      expect('${next.messages.last['content']}', allOf(startsWith('Make it.'), contains('### Step')));
+    });
+
     test('a step that is wrong itself costs no second request', () async {
       await desk.run('create_file', {'file': 'film.mp4', 'title': 'F', 'theme': _theme});
       var asked = 0;

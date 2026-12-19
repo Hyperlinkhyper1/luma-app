@@ -331,7 +331,7 @@ void main() {
       expect(after['unfinished'], isEmpty);
       expect(toolReplayUnfinished((await scenes.storedScene('${job['sceneId']}'))!.bytes), isFalse);
       await dismissAll();
-    }, createHttpClient: _model([_job.sublist(0, split + 2), none, none, none, none, _job.sublist(split + 2)], requests));
+    }, createHttpClient: _model([_job.sublist(0, split + 2), for (var i = 0; i < ToolBenchmarkRun.maxIdle; i++) none, _job.sublist(split + 2)], requests));
   });
 
   test('a finished run that missed a requirement stays resumable, and passes once fixed', () async {
@@ -420,7 +420,7 @@ void main() {
       expect(done['validation'], contains('${_job.length} of ${_job.length} calls worked'));
       expect(after['unfinished'], isEmpty);
       await dismissAll();
-    }, createHttpClient: _model([_job.sublist(0, split + 2), none, none, none, none, _job.sublist(split + 2)], requests));
+    }, createHttpClient: _model([_job.sublist(0, split + 2), for (var i = 0; i < ToolBenchmarkRun.maxIdle; i++) none, _job.sublist(split + 2)], requests));
   });
 
   test('discarding forgets a run, and needs the admin', () async {

@@ -294,7 +294,8 @@ extension ToolBenchmarkApi on Api {
         ..status = 'failed'
         ..resultStatus =
             agentResult?.timedOut == true ? 'TIMEOUT' : 'INVALID_OUTPUT'
-        ..error = agentResult?.error ?? 'The model made no files.';
+        ..error = agentResult?.error ??
+            'The model made no files. ${run.stalled ?? ''}'.trim();
       if (!agent) await _keepStoppedRun(job, run, 'Made no files');
       return;
     }

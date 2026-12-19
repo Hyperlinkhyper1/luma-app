@@ -787,16 +787,33 @@ class ScaleDownStep {
   final bool cut;
 }
 
-final _stepHead = RegExp(r'^#{2,4}[ \t]*step\b[^\n]*(?:\n|$)',
-    caseSensitive: false, multiLine: true);
+final _stepHead = RegExp(r'^ {0,3}#{2,4}[ \t]*step\b(.*)$', caseSensitive: false);
+
+/// A step's heading as models also write it: `# Step`, `**Step 1**`,
+/// `### 1. Step` or a bare `Step 1:`. Only looked for in a reply without a
+/// single proper one, where such a line can't be part of a step's sentences.
+final _looseStepHead = RegExp(
+    r'^ {0,3}(?:#{1,6}[ \t]*(?:[*_]{1,2})?(?:\d+[.):]?[ \t]*)?step\b(.*)'
+    r'|[*_]{1,2}(?:\d+[.):]?[ \t]*)?step\b(.*)'
+    r'|step(?:[ \t]*\d+)?[ \t]*(:.*)?)$',
+    caseSensitive: false);
 final _fenceOpen = RegExp(r'^[ \t]*(`{3,}|~{3,})[^\n`]*$');
 
 /// The steps in a reply. A heading inside a block doesn't count: an .html
 /// file can hold anything.
 List<ScaleDownStep> parseScaleDownSteps(String reply) {
+  final steps = _stepsIn(reply, _stepHead);
+  return steps.isEmpty ? _stepsIn(reply, _looseStepHead) : steps;
+}
+
+List<ScaleDownStep> _stepsIn(String reply, RegExp head) {
   final steps = <(StringBuffer, List<StringBuffer>)>[];
+  final titles = <String>[];
   String? closing;
-  for (final line in reply.replaceAll('\r\n', '\n').split('\n')) {
+  // Some put the whole reply in one fence: its end opens no block.
+  String? around;
+  final lines = reply.replaceAll('\r\n', '\n').trimRight().split('\n');
+  for (final (n, line) in lines.indexed) {
     if (closing != null) {
       if (line.trim() == closing) {
         closing = null;
@@ -805,12 +822,21 @@ List<ScaleDownStep> parseScaleDownSteps(String reply) {
       }
       continue;
     }
-    if (_stepHead.hasMatch(line)) {
+    if (head.firstMatch(line) case final found?) {
       steps.add((StringBuffer(), []));
+      titles.add([for (var g = 1; g <= found.groupCount; g++) found[g] ?? '']
+          .join()
+          .replaceFirst(RegExp(r'^[ \t]*\d*[ \t]*[*_]*[ \t]*[-–—:.)]*[ \t]*[*_]*'), '')
+          .replaceFirst(RegExp(r'[*_#\s]+$'), '')
+          .trim());
       continue;
     }
-    if (steps.isEmpty) continue;
     final fence = _fenceOpen.firstMatch(line);
+    if (steps.isEmpty) {
+      if (fence != null) around = around == null ? fence.group(1) : null;
+      continue;
+    }
+    if (around != null && n == lines.length - 1 && line.trim() == around) break;
     if (fence != null) {
       closing = fence.group(1);
       steps.last.$2.add(StringBuffer());
@@ -820,10 +846,57 @@ List<ScaleDownStep> parseScaleDownSteps(String reply) {
   }
   return [
     for (final (i, (said, blocks)) in steps.indexed)
-      ScaleDownStep(said.toString().trim(),
+      ScaleDownStep(
+          said.toString().trim().isEmpty ? titles[i] : said.toString().trim(),
           [for (final b in blocks) b.toString().trimRight()],
           cut: closing != null && i == steps.length - 1),
   ];
+}
+
+final _writtenCall = RegExp(r'<tool_call>\s*(\{.*?\})\s*</tool_call>', dotAll: true);
+
+/// Tool calls a model wrote as text, the way it was trained to when nothing
+/// turns them into real ones.
+List<(String, String)> writtenToolCalls(String reply) {
+  final out = <(String, String)>[];
+  for (final m in _writtenCall.allMatches(reply)) {
+    try {
+      final call = looseJson(m[1]!);
+      if (call is! Map || call['name'] is! String) continue;
+      final args = call['arguments'] ?? call['parameters'] ?? const {};
+      out.add(('${call['name']}', args is String ? args : jsonEncode(args)));
+    } on FormatException {
+      continue;
+    }
+  }
+  return out;
+}
+
+/// The `### Step` for a call the model under test made itself, where it had to
+/// write one: the same small values in its sentence and the same content in
+/// its block. ScaleDown still makes the call.
+String scaleDownStepFor(String name, Map<String, dynamic> raw) {
+  final tool = benchmarkTools.where((t) => t.name == name).firstOrNull;
+  final args = tool == null ? raw : tidyToolArguments(tool, raw);
+  final block = {
+    for (final b in tool?.block ?? const <String>[])
+      if (args[b] != null) b: args[b],
+  };
+  final said = [
+    for (final e in args.entries)
+      if (!block.containsKey(e.key) && e.value != null && e.value is! Map && e.value is! List)
+        e.key == 'at' ? 'at index ${e.value}' : '${e.key}: ${e.value}',
+  ];
+  final out = StringBuffer('### Step\nUse $name${said.isEmpty ? '' : ' with ${said.join(', ')}'}.\n');
+  if (block.isEmpty) return '$out';
+  final plain = const {'write_file', 'draw_image', 'build_model'}.contains(name);
+  final text = plain ? '${block.values.single}' : jsonEncode(block);
+  var fence = '```';
+  while (text.contains(fence)) {
+    fence += '`';
+  }
+  out.write('$fence\n$text\n$fence\n');
+  return '$out';
 }
 
 /// [text] as JSON. A model writing it by hand, instead of through an API that

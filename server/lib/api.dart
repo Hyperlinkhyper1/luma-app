@@ -69,6 +69,7 @@ import 'admin_fish_library.dart';
 import 'fish_library.dart';
 import 'fishing_waters.dart';
 import 'free_models.dart';
+import 'google_model_list.dart';
 import 'update_check.dart';
 import 'family_store.dart';
 import 'finance_import.dart';
@@ -4366,59 +4367,13 @@ class Api {
     return aiModeRoutes.resolve('smarter', configured);
   }
 
-  List<String>? _googleModelIdsCache;
-  int _googleModelIdsFetchedAtMs = 0;
-  static const _aiModelSuggestionsTtl = Duration(minutes: 15);
+  /// Every chat model the operator's own Google key can see, not just the
+  /// "-latest" aliases this server defaults new modes to. Those still show up
+  /// via [kDefaultAiModeModels] while this is empty.
+  late final GoogleModelList googleModelList =
+      GoogleModelList(config.dataDir, config.googleApiKey);
 
-  /// The model ids the Assistant tab suggests for Google — everything the
-  /// operator's own key can see in AI Studio's model picker, restricted to
-  /// ones that actually answer chat (`generateContent`), not just the three
-  /// "-latest" aliases this server defaults new modes to. Cached for
-  /// [_aiModelSuggestionsTtl] so opening the dashboard doesn't hit Google every
-  /// time; a failed or slow fetch falls back to the last good list, or an
-  /// empty one on the very first attempt (the "-latest" aliases still show
-  /// up via [kDefaultAiModeModels]).
-  Future<List<String>> _googleModelIdsForSuggestions() async {
-    if (!config.googleKeyConfigured) return const [];
-    final now = DateTime.now().millisecondsSinceEpoch;
-    if (_googleModelIdsCache != null &&
-        now - _googleModelIdsFetchedAtMs < _aiModelSuggestionsTtl.inMilliseconds) {
-      return _googleModelIdsCache!;
-    }
-    final httpClient = HttpClient();
-    try {
-      final uri = Uri.parse(
-          'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000');
-      final request = await httpClient.getUrl(uri);
-      request.headers.set('x-goog-api-key', config.googleApiKey!);
-      final response =
-          await request.close().timeout(const Duration(seconds: 6));
-      final body = await response.transform(utf8.decoder).join();
-      if (response.statusCode != 200) return _googleModelIdsCache ?? const [];
-      final decoded = jsonDecode(body);
-      if (decoded is! Map || decoded['models'] is! List) {
-        return _googleModelIdsCache ?? const [];
-      }
-      final ids = <String>[];
-      for (final m in decoded['models'] as List) {
-        if (m is! Map) continue;
-        final methods = m['supportedGenerationMethods'];
-        if (methods is! List || !methods.contains('generateContent')) {
-          continue;
-        }
-        final name = m['name'];
-        if (name is String) ids.add(name.replaceFirst('models/', ''));
-      }
-      ids.sort();
-      _googleModelIdsCache = ids;
-      _googleModelIdsFetchedAtMs = now;
-      return ids;
-    } catch (_) {
-      return _googleModelIdsCache ?? const [];
-    } finally {
-      httpClient.close();
-    }
-  }
+  Future<List<String>> _googleModelIdsForSuggestions() => googleModelList.ids();
 
   /// The only client fields an AI proxy forwards upstream. Everything is
   /// billed to the operator's key, so anything else — OpenRouter's `models`

@@ -1148,6 +1148,13 @@ class ToolBenchmarkRun {
   /// the run ends. Going on would only buy the same calls again.
   static const maxLoops = 6;
   int _loops = 0;
+
+  /// How many replies in a row may do nothing before the run ends.
+  static const maxIdle = 6;
+
+  /// Why the run ended without [ToolWorkspace.summary], when the model stopped
+  /// doing anything.
+  String? stalled;
   final _tried = <String>{};
 
   final List<Map<String, dynamic>> messages = [];
@@ -1165,12 +1172,14 @@ class ToolBenchmarkRun {
 
   Future<void> run() async {
     if (messages.isEmpty) _open();
+    stalled = null;
     var idle = 0;
     for (var n = 0; n < maxTurns && workspace.summary == null; n++) {
       final (turn, recorded) = await _turn();
       if (stopped()) return;
       final bool acted;
       if (scaleDown) {
+        if (recorded.isNotEmpty) recorder.forgetCalls(recorded.reduce(math.min));
         acted = await _steps(turn);
       } else {
         acted = turn.calls.isNotEmpty;
@@ -1197,18 +1206,52 @@ class ToolBenchmarkRun {
       if (acted) {
         idle = 0;
       } else if (workspace.summary == null) {
-        if (++idle >= 4) break;
+        if (++idle > 1) _dropIdleReply();
+        if (idle >= maxIdle) {
+          stalled = _stalled(turn);
+          break;
+        }
         messages.add({
           'role': 'user',
           'content': turn.finishReason == 'length'
               ? 'Your reply was cut off before it did anything. Think less and make one smaller step now.'
-              : workspace.missing.isEmpty
-                  ? 'If everything is done, ${scaleDown ? 'write a step that calls' : 'call'} finish. Otherwise go on.'
-                  : _goOn,
+              : _nudge,
         });
       }
       await onTurn?.call();
     }
+  }
+
+  /// What a model hears after a reply that did nothing. One that has to write
+  /// steps sees once more what they look like: most that stall here tried to
+  /// call a tool, or only said what they were going to do.
+  String get _nudge => [
+        if (scaleDown)
+          'That reply had no step in it, so nothing happened. You can\'t call a '
+              'tool here. Write the steps in the text of your reply, like this:\n\n'
+              '### Step\nUse list_sources to see which sources there are.\n\n'
+              '### Step\nUse read_source to read the source company.\n'
+        else
+          'That reply called no tool, so nothing happened.',
+        workspace.missing.isEmpty
+            ? 'If everything is done, ${scaleDown ? 'write a step that calls' : 'call'} finish. Otherwise go on.'
+            : _goOn,
+      ].join('\n');
+
+  /// Takes the idle reply before the newest one out of the conversation, with
+  /// the nudge it got: a model with its own empty replies in front of it
+  /// mostly writes another.
+  void _dropIdleReply() {
+    final at = messages.length - 3;
+    if (at < 2 || messages[at]['role'] != 'assistant' || messages[at + 1]['role'] != 'user') return;
+    messages.removeRange(at, at + 2);
+  }
+
+  String _stalled(ToolTurn turn) {
+    final text = turn.content.trim().replaceAll(RegExp(r'\s+'), ' ');
+    return '$maxIdle replies in a row ${scaleDown ? 'had no step in them' : 'called no tool'}. '
+        '${text.isEmpty ? 'The last one was empty' : 'The last one said: “${text.length > 160 ? '${text.substring(0, 160)}…' : text}”'}'
+        '${turn.finishReason == null ? '' : ' (finish reason: ${turn.finishReason})'}.';
   }
 
   void _open() => messages
@@ -1495,9 +1538,35 @@ class ToolBenchmarkRun {
     return (id, routed.calls[i] ?? const ToolcallAnswer('', {}));
   }
 
+  static String _asStep(String name, String raw) {
+    try {
+      return scaleDownStepFor(name, _arguments(raw));
+    } on ToolCallError {
+      return scaleDownStepFor(name, const {});
+    }
+  }
+
   Future<bool> _steps(ToolTurn turn) async {
-    messages.add({'role': 'assistant', 'content': turn.content.isEmpty ? '(no reply)' : turn.content});
-    final steps = parseScaleDownSteps(turn.content);
+    var content = turn.content;
+    var steps = parseScaleDownSteps(content);
+    if (steps.isEmpty) {
+      // It called the tools itself. The same thing as steps is what it should
+      // have written, and what it sees it wrote from now on.
+      final calls = [
+        for (final c in turn.calls)
+          if (c['function'] case {'name': final String name, 'arguments': final String raw} when name.isNotEmpty) (name, raw),
+      ];
+      final written = [
+        for (final (name, raw) in calls.isEmpty ? writtenToolCalls(content) : calls) _asStep(name, raw),
+      ].join('\n');
+      if (written.isNotEmpty) {
+        final said = content.split('<tool_call>').first.trim();
+        content = said.isEmpty ? written : '$said\n\n$written';
+        steps = parseScaleDownSteps(content);
+        recorder.wrote('\n\n$written');
+      }
+    }
+    messages.add({'role': 'assistant', 'content': content.isEmpty ? '(no reply)' : content});
     if (steps.isEmpty) return false;
     final answers = <String>[];
     onProgress?.call('tool', 'ScaleDown');

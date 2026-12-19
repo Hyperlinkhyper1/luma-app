@@ -124,6 +124,13 @@ class ReplayRecorder {
     return calls.length - 1;
   }
 
+  /// Takes the calls from number [from] on out again: they were never carried
+  /// out as such.
+  void forgetCalls(int from) {
+    calls.length = from;
+    events.removeWhere((e) => (e[0] == 'c' || e[0] == 'a') && (e[2] as int) >= from);
+  }
+
   void arguments(int call, int characters) {
     final at = now;
     final last = events.lastOrNull;

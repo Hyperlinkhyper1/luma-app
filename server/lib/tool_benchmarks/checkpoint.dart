@@ -208,6 +208,24 @@ extension ToolCheckpoint on ToolBenchmarkRun {
     }
   }
 
+  /// Leaves out the replies at the end that did nothing, with the nudges they
+  /// got. Those are why the run stopped, and a model that reads them back goes
+  /// on the same way.
+  bool _dropIdleEnd() {
+    var dropped = false;
+    while (true) {
+      final at = messages.lastIndexWhere((m) => m['role'] == 'assistant');
+      if (at < 2 || messages[at]['tool_calls'] is List) return dropped;
+      final answer = messages.elementAtOrNull(at + 1);
+      final idle = answer == null
+          ? !scaleDown || parseScaleDownSteps('${messages[at]['content']}').isEmpty
+          : !'${answer['content']}'.startsWith('Step ');
+      if (!idle) return dropped;
+      messages.removeRange(at, messages.length);
+      dropped = true;
+    }
+  }
+
   /// Makes the conversation one that can go on: every call has an answer,
   /// nothing in it repeats itself, and the model knows where it is.
   void _resume() {
@@ -226,16 +244,19 @@ extension ToolCheckpoint on ToolBenchmarkRun {
         });
       }
     }
+    final idled = _dropIdleEnd();
     final looped = _repeats(messages);
     _forget(looped);
     final stopped = workspace.summary != null;
     workspace.summary = null;
-    if (stopped || looped.isNotEmpty || messages.last['role'] == 'assistant') {
+    if (stopped || idled || looped.isNotEmpty || messages.last['role'] == 'assistant') {
       final note = stopped && workspace.missing.isEmpty
           ? 'The job isn\'t finished yet — not every requirement from the brief has been met. '
               'Review the brief, the sources, and your files, fix or complete anything that is missing or wrong, '
               'and ${scaleDown ? 'write a step that calls' : 'call'} finish when everything is ready.\n$standing'
-          : 'The job isn\'t finished yet, so go on with it from here. $standing';
+          : idled
+              ? _nudge
+              : 'The job isn\'t finished yet, so go on with it from here. $standing';
       if (messages.isNotEmpty && messages.last['role'] == 'user') {
         messages.last = {...messages.last, 'content': '${messages.last['content']}\n\n$note'};
       } else {

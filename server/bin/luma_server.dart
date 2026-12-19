@@ -70,6 +70,7 @@ Future<void> main() async {
 
   api.startAiPriceWatch();
   api.freeModels.start();
+  unawaited(api.googleModelList.ids());
   await api.startAssistantRoutines();
   api.teamDiscord.start();
   api.teamLibrary.start();
