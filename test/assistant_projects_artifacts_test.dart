@@ -34,11 +34,14 @@ class _Keys implements AiKeyStore {
 }
 
 class _ServerSync extends ChangeNotifier implements SyncService {
+  bool statusReadable = true;
   @override
-  Future<AiServerStatus?> aiStatus() async => AiServerStatus.fromJson({
-    'imageInputModes': {'normal': true},
-    'picture': {'imageInput': true, 'proImageInput': false},
-  });
+  Future<AiServerStatus?> aiStatus() async => !statusReadable
+      ? null
+      : AiServerStatus.fromJson({
+          'imageInputModes': {'normal': true},
+          'picture': {'imageInput': true, 'proImageInput': false},
+        });
   @override
   bool get serverReady => true;
   @override
@@ -707,6 +710,14 @@ void main() {
           ),
           isFalse,
         );
+        sync.statusReadable = false;
+        expect(
+          await imageController.supportsImageInput(
+            mode: AssistantComposeMode.picture,
+          ),
+          isTrue,
+        );
+        sync.statusReadable = true;
         await imageController.sendMessage(
           chat,
           'Make this blue',

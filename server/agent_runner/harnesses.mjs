@@ -312,7 +312,8 @@ export function parseVibeCatalog(text) {
 /** Token and cost totals out of a CLI's machine-readable output, whatever
  * shape it uses: every JSON line (or the whole text as one document) is
  * walked for `tokens`/`usage`/`stats` objects. Counts are summed per event
- * for streams; a single summary document is read once. */
+ * for streams; a single summary document is read once. `input` includes
+ * `cached`, which some CLIs (OpenCode, Claude's shape) report beside it. */
 export function parseUsage(text) {
   const docs = [];
   const whole = tryJson(String(text).trim());
@@ -325,6 +326,7 @@ export function parseUsage(text) {
   }
   let input = 0;
   let output = 0;
+  let cached = 0;
   let total = 0;
   let cost = 0;
   const seen = new Set();
@@ -339,9 +341,14 @@ export function parseUsage(text) {
       const r = num(t.reasoning) ?? num(t.thoughts) ?? 0;
       const all = num(t.total) ?? num(t.total_tokens) ?? num(t.totalTokenCount);
       if (i != null || o != null || all != null) {
-        input += i ?? 0;
+        const beside = (num(t.cache?.read) ?? num(t.cache_read_input_tokens) ?? 0)
+          + (num(t.cache?.write) ?? num(t.cache_creation_input_tokens) ?? 0);
+        const within = num(t.cached) ?? num(t.cached_input_tokens) ?? num(t.cachedContentTokenCount)
+          ?? num(t.prompt_tokens_details?.cached_tokens) ?? num(t.input_tokens_details?.cached_tokens);
+        input += (i ?? 0) + beside;
+        cached += num(t.cache?.read) ?? num(t.cache_read_input_tokens) ?? within ?? 0;
         output += (o ?? 0) + r;
-        total += all ?? (i ?? 0) + (o ?? 0) + r;
+        total += all ?? (i ?? 0) + beside + (o ?? 0) + r;
         if (num(node.cost) != null) cost += num(node.cost);
         return;
       }
@@ -350,7 +357,7 @@ export function parseUsage(text) {
     for (const v of Array.isArray(node) ? node : Object.values(node)) visit(v, depth + 1);
   };
   for (const d of docs) visit(d, 0);
-  return { input, output, total, cost: Math.round(cost * 1e6) / 1e6 };
+  return { input, output, cached, total, cost: Math.round(cost * 1e6) / 1e6 };
 }
 
 function tryJson(s) {

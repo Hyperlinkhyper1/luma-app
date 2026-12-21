@@ -145,7 +145,7 @@ class _Client implements HttpClient {
                     'finish_reason': 'stop',
                   }
                 ],
-                'usage': {'prompt_tokens': 100, 'completion_tokens': 10, 'total_tokens': 110},
+                'usage': {'prompt_tokens': 100, 'completion_tokens': 10, 'total_tokens': 110, 'prompt_tokens_details': {'cached_tokens': 30}},
               },
             ].map((e) => 'data: ${jsonEncode(e)}\n\n').join() +
                 'data: [DONE]\n\n');
@@ -330,6 +330,13 @@ void main() {
       expect(done['resultStatus'], 'PASS', reason: '$done');
       expect(after['unfinished'], isEmpty);
       expect(toolReplayUnfinished((await scenes.storedScene('${job['sceneId']}'))!.bytes), isFalse);
+      final used = {'input': 70 * requests.length, 'output': 10 * requests.length, 'cached': 30 * requests.length};
+      expect((await scenes.tokenUses())['${job['sceneId']}']!.toJson(), used, reason: 'both halves count');
+      final catalog = await request('GET', '/admin/benchmarks/edit/catalog');
+      expect((catalog['entries'] as List).cast<Map>().firstWhere((e) => e['id'] == job['sceneId'])['tokenUse'], used);
+      File('${dir.path}/ai_benchmarks/token_use.json').deleteSync();
+      await api.findBenchmarkTokenUse();
+      expect((await scenes.tokenUses())['${job['sceneId']}']!.toJson(), used, reason: 'read back from the replay');
       await dismissAll();
     }, createHttpClient: _model([_job.sublist(0, split + 2), for (var i = 0; i < ToolBenchmarkRun.maxIdle; i++) none, _job.sublist(split + 2)], requests));
   });

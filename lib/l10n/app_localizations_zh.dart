@@ -14624,6 +14624,35 @@ class LZh extends L {
   String get aiTestOpenFile => '打开文件';
 
   @override
+  String get aiTestTokensInput => '输入';
+
+  @override
+  String get aiTestTokensOutput => '输出';
+
+  @override
+  String get aiTestTokensCache => '缓存';
+
+  @override
+  String get aiTestTokensEstimated => '估算';
+
+  @override
+  String get aiTestTokensNotRecorded => '未记录 token 用量';
+
+  @override
+  String aiTestTokenCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString 个 token',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String aiTestOpenInApp(String app) {
     return '在 $app 中打开';
   }

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'ai_mode_routing.dart';
+import 'ai_model_catalog.dart';
 import 'util.dart';
 
 /// The two picture models the operator assigns on the Assistant tab: a
@@ -86,6 +87,22 @@ AiImageInput _parseAiImageInput(Object? raw) {
 
 bool aiImageUsesGemini(AiModeRoute route) =>
     route.upstream == AiUpstream.google && route.model.startsWith('gemini-');
+
+/// What [route]'s model takes as input: from OpenRouter's picture model list,
+/// or from the general catalogue for a model that list doesn't carry.
+List<String>? aiImageInputModalities(
+    AiModelCatalogStore catalog, AiModeRoute route) {
+  final ids = [route.model, '${route.upstream.name}/${route.model}'];
+  for (final id in ids) {
+    final inputs = catalog.imageInputsOf(id);
+    if (inputs != null) return inputs;
+  }
+  for (final id in ids) {
+    final model = catalog.routingModelById(id);
+    if (model != null) return model.inputModalities;
+  }
+  return null;
+}
 
 bool aiImageSupportsInput(AiModeRoute? route, {List<String>? inputModalities}) {
   if (route == null) return false;

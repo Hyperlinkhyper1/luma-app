@@ -9348,6 +9348,20 @@
   "aiTestToolsOwnHint": "The model calls every tool itself.",
   "aiTestToolsScaleDownHint": "ScaleDown's free models make the calls and review the files; the model does the rest.",
   "aiTestOpenFile": "Open a file",
+  "aiTestTokensInput": "Input",
+  "aiTestTokensOutput": "Output",
+  "aiTestTokensCache": "Cache",
+  "aiTestTokensEstimated": "estimated",
+  "aiTestTokensNotRecorded": "Token use not recorded",
+  "aiTestTokenCount": "{count, plural, =1{1 token} other{{count} tokens}}",
+  "@aiTestTokenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "aiTestOpenInApp": "Open in {app}",
   "@aiTestOpenInApp": {
     "placeholders": {

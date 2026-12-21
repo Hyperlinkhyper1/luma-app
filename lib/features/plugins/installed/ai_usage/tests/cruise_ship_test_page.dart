@@ -15,6 +15,7 @@ import 'ai_benchmark.dart';
 import 'ai_benchmark_repository.dart';
 import 'ai_benchmark_scope.dart';
 import 'arena/arena_page.dart';
+import 'benchmark_token_bar.dart';
 import 'benchmark_webview.dart';
 import 'model_banner.dart';
 import 'model_search_field.dart';
@@ -180,6 +181,9 @@ class _CruiseShipTestPageState extends State<CruiseShipTestPage> {
                     icon: const Icon(Icons.arrow_back_rounded),
                     onPressed: () => setState(() => _selectedId = null),
                   ),
+            bottom: selected == null
+                ? null
+                : BenchmarkTokenBar(selected.tokenUse),
             actions: [
               if (selected == null)
                 ArenaVoteAction(

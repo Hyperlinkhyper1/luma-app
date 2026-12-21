@@ -32,7 +32,7 @@ const job = {
   id: 'run1', name: 'Gemini', kindLabel: 'Pagoda', sceneId: 'pagoda_demo',
   upstreamLabel: 'Google AI Studio', model: 'gemini-demo', status: 'failed',
   startedAtMs: 1, finishedAtMs: 1001, chars: 12200, outputTokens: 6900,
-  tokens: 8000, maxTokens: 7000, outputCapSent: true,
+  tokens: 8000, inputTokens: 1100, cachedTokens: 500, maxTokens: 7000, outputCapSent: true,
 };
 
 test('truncated run exposes reason, usage, validation, finish reason and raw result', async () => {
@@ -44,8 +44,8 @@ test('truncated run exposes reason, usage, validation, finish reason and raw res
   assert.match(html, /badge warn">TRUNCATED/);
   assert.match(html, /is-truncated/);
   assert.match(html, /Reason: Output limit reached/);
-  assert.match(html, /Generated: 6.9k output tokens \/ 12.2k chars/);
-  assert.match(html, /8k total tokens/);
+  assert.match(html, /Generated: 12.2k chars/);
+  assert.match(html, /Tokens: 600 input \/ 6.9k output \/ 500 cache/);
   assert.match(html, /Output cap: 7k/);
   assert.match(html, /Validation: Missing closing &lt;\/html&gt;/);
   assert.match(html, /Finish reason: length · Provider finish reason: MAX_TOKENS/);
@@ -88,9 +88,10 @@ test('a rate limited run shows the cooldown and the provider detail', async () =
 
 // Drives the run list like a page would: listeners are kept, fetch answers
 // from a mutable job list, and polls only run when the test calls them.
-function livePage(initialJobs, dismissReply = { ok: true }) {
+function livePage(initialJobs, dismissReply = { ok: true }, confirmReply = () => true) {
   let jobs = initialJobs;
   const posts = [];
+  const confirms = [];
   const timers = [];
   const listeners = new Map();
   const on = (owner) => (type, fn) => listeners.set(owner + ':' + type, fn);
@@ -108,6 +109,7 @@ function livePage(initialJobs, dismissReply = { ok: true }) {
     Date: { now: () => 5000 },
     document: { getElementById: element, addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; } },
     window: { addEventListener: on('window') },
+    confirm(msg) { confirms.push(msg); return confirmReply(msg); },
     setTimeout(fn) { timers.push(fn); return timers.length; }, clearTimeout() {},
     fetch: async (url, init) => {
       if (init && init.method === 'POST') {
@@ -128,11 +130,12 @@ function livePage(initialJobs, dismissReply = { ok: true }) {
     html: () => element('bgRuns').innerHTML,
     setJobs(next) { jobs = next; },
     posts,
+    confirms,
     async flush() { await new Promise(setImmediate); },
     async runTimers() { const due = timers.splice(0); due.forEach((fn) => fn()); await new Promise(setImmediate); },
     press(id, act) { fire('bgRuns:pointerdown', { target: button(id, act) }); },
     release() { fire('window:pointerup', {}); },
-    click(id, act) { fire('bgRuns:click', { target: button(id, act) }); },
+    click(id, act, extra = {}) { fire('bgRuns:click', { target: button(id, act), ...extra }); },
   };
 }
 
@@ -287,4 +290,17 @@ test('what a tool run reads again is billed at the cache price', () => {
   const m = { id: 'a/new', input: 1, output: 10, cacheRead: 0.1 };
   assert.ok(Math.abs(estimateOf(m, loop, { effort: 'low' }).cost - 0.7) < 1e-9);
   assert.ok(Math.abs(estimateOf({ ...m, cacheRead: null }, loop, { effort: 'low' }).cost - 3.4) < 1e-9);
+});
+
+test('shift+click stops a run without asking for confirmation', async () => {
+  const running = { ...job, id: 'run2', status: 'running', phase: 'rate_limited' };
+  const page = livePage([running], { ok: true }, () => false);
+  await page.flush();
+  assert.match(page.html(), /title="Shift\+click to stop without confirmation"/);
+  page.click('run2', 'stop');
+  assert.equal(page.confirms.length, 1);
+  assert.deepEqual(page.posts, []);
+  page.click('run2', 'stop', { shiftKey: true });
+  assert.equal(page.confirms.length, 1);
+  assert.deepEqual(page.posts, ['/admin/benchmarks/generate/run2/stop']);
 });

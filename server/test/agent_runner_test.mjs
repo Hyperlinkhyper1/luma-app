@@ -316,14 +316,17 @@ test('sums token usage from JSON event streams and summaries', () => {
     'not json',
     '{"type":"step_finish","part":{"tokens":{"input":1500,"output":300,"reasoning":0},"cost":0.01}}',
   ].join('\n');
-  assert.deepEqual(parseUsage(stream), { input: 2500, output: 550, total: 3050, cost: 0.01 });
+  assert.deepEqual(parseUsage(stream), { input: 2500, output: 550, cached: 0, total: 3050, cost: 0.01 });
 
   const gemini = JSON.stringify({
     response: 'done',
     stats: { models: { 'gemini-x': { tokens: { prompt: 4000, candidates: 900, total: 5100, thoughts: 200 } } } },
   });
-  assert.deepEqual(parseUsage(gemini), { input: 4000, output: 1100, total: 5100, cost: 0 });
-  assert.deepEqual(parseUsage('plain text only'), { input: 0, output: 0, total: 0, cost: 0 });
+  assert.deepEqual(parseUsage(gemini), { input: 4000, output: 1100, cached: 0, total: 5100, cost: 0 });
+  assert.deepEqual(parseUsage('plain text only'), { input: 0, output: 0, cached: 0, total: 0, cost: 0 });
+  assert.deepEqual(
+    parseUsage('{"tokens":{"input":100,"output":40,"reasoning":10,"cache":{"read":900,"write":50}}}'),
+    { input: 1050, output: 50, cached: 900, total: 1100, cost: 0 });
 });
 
 test('picks index.html, else the biggest page', () => {
@@ -401,7 +404,7 @@ test('Mistral Vibe runs on an account sign-in, never an API key', () => {
   assert.deepEqual(vibe.args('m', 'go', 'none').slice(-4), ['--model', 'm', '--thinking', 'off']);
   assert.ok(!vibe.args('', 'go', '').includes('--model'));
   assert.deepEqual(parseUsage('{"outcome":"finished","usage":{"input_tokens":10,"output_tokens":4,"cached_input_tokens":3,"total_tokens":14}}'),
-    { input: 10, output: 4, total: 14, cost: 0 });
+    { input: 10, output: 4, cached: 3, total: 14, cost: 0 });
 });
 
 test('Mistral Vibe lists only the models the plan includes', () => {

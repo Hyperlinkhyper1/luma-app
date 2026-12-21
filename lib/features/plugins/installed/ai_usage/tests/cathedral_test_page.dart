@@ -10,6 +10,7 @@ import 'ai_benchmark.dart';
 import 'ai_benchmark_repository.dart';
 import 'ai_benchmark_scope.dart';
 import 'arena/arena_page.dart';
+import 'benchmark_token_bar.dart';
 import 'benchmark_webview.dart';
 import 'model_banner.dart';
 import 'model_search_field.dart';
@@ -235,6 +236,7 @@ class _CathedralTestPageState extends State<CathedralTestPage> {
           elevation: 0,
           title: Text(t.aiCathedralTitle),
           leading: back,
+          bottom: BenchmarkTokenBar(benchmark.tokenUse),
         ),
         body: Padding(
           padding: const EdgeInsets.all(24),
@@ -254,6 +256,7 @@ class _CathedralTestPageState extends State<CathedralTestPage> {
         elevation: 0,
         title: Text(t.aiCathedralTitle),
         leading: back,
+        bottom: BenchmarkTokenBar(benchmark.tokenUse),
       ),
       body: FutureBuilder<File>(
         future: _viewerFile(repo, benchmark),

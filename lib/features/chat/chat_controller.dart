@@ -257,9 +257,12 @@ class ChatController extends ChangeNotifier {
   }) async {
     if (mode == AssistantComposeMode.picture) {
       final status = await _syncService?.aiStatus();
+      // An unread status says nothing about the model, so the server gets to
+      // decide when the picture is sent.
+      if (status == null) return _syncService != null;
       return (pictureTier ?? _settings.pictureTier) == 'pro'
-          ? status?.pictureProImageInput ?? false
-          : status?.pictureImageInput ?? false;
+          ? status.pictureProImageInput
+          : status.pictureImageInput;
     }
     final provider = _settings.aiProviderId;
     if (provider == 'openai' || provider == 'anthropic') return true;

@@ -27,6 +27,7 @@ class BenchmarkGenJob {
     this.priorInputTokens = 0,
     this.priorOutputTokens = 0,
     this.priorTotalTokens = 0,
+    this.priorCachedTokens = 0,
   });
 
   /// Rebuilds a batch run saved by [toState] after a restart.
@@ -57,6 +58,7 @@ class BenchmarkGenJob {
       priorInputTokens: (j['priorInputTokens'] as num?)?.toInt() ?? 0,
       priorOutputTokens: (j['priorOutputTokens'] as num?)?.toInt() ?? 0,
       priorTotalTokens: (j['priorTotalTokens'] as num?)?.toInt() ?? 0,
+      priorCachedTokens: (j['priorCachedTokens'] as num?)?.toInt() ?? 0,
       maxTokens: (j['maxTokens'] as num?)?.toInt() ?? 0,
       startedAtMs: (j['startedAtMs'] as num).toInt(),
       batchId: batchId is String ? batchId : null,
@@ -86,6 +88,8 @@ class BenchmarkGenJob {
       ..chars = (j['chars'] as num?)?.toInt() ?? 0
       ..tokens = (j['tokens'] as num?)?.toInt() ?? 0
       ..outputTokens = (j['outputTokens'] as num?)?.toInt() ?? 0
+      ..inputTokens = (j['inputTokens'] as num?)?.toInt() ?? 0
+      ..cachedTokens = (j['cachedTokens'] as num?)?.toInt() ?? 0
       ..outputCapSent = j['outputCapSent'] as bool? ?? true
       ..hasOutput = j['hasOutput'] == true
       ..finishedAtMs = (j['finishedAtMs'] as num?)?.toInt()
@@ -150,6 +154,7 @@ class BenchmarkGenJob {
   int priorInputTokens;
   int priorOutputTokens;
   int priorTotalTokens;
+  int priorCachedTokens;
 
   /// True when this run writes a new page for an existing entry (same id,
   /// name and company) instead of adding one. The old page is backed up.
@@ -195,6 +200,31 @@ class BenchmarkGenJob {
   String? validation;
   int? httpStatus;
   int outputTokens = 0;
+
+  /// Every prompt token, of which [cachedTokens] came out of a cache.
+  int inputTokens = 0;
+  int cachedTokens = 0;
+
+  /// Sets the run's counts to every earlier request plus [current].
+  void count(AiCallUsage current) {
+    tokens = priorTotalTokens + current.totalTokens;
+    outputTokens = priorOutputTokens + current.outputTokens;
+    inputTokens = priorInputTokens + current.inputTokens;
+    cachedTokens = priorCachedTokens + current.cacheReadTokens;
+  }
+
+  BenchmarkTokenUse? get tokenUse => BenchmarkTokenUse.counted(
+      input: inputTokens, output: outputTokens, cached: cachedTokens);
+
+  /// Adds a finished request's [usage], before the next one starts.
+  void carry(AiCallUsage usage) {
+    priorInputTokens += usage.inputTokens;
+    priorOutputTokens += usage.outputTokens;
+    priorTotalTokens += usage.totalTokens;
+    priorCachedTokens += usage.cacheReadTokens;
+    count(const AiCallUsage());
+  }
+
   bool outputCapSent = true;
   bool hasResult = false;
 
@@ -285,6 +315,8 @@ class BenchmarkGenJob {
         'validation': validation,
         'httpStatus': httpStatus,
         'outputTokens': outputTokens,
+        'inputTokens': inputTokens,
+        'cachedTokens': cachedTokens,
         'outputCapSent': outputCapSent,
         'hasResult': hasResult,
         'upstreamRetries': upstreamRetries,
@@ -345,6 +377,7 @@ class BenchmarkGenJob {
         'priorInputTokens': priorInputTokens,
         'priorOutputTokens': priorOutputTokens,
         'priorTotalTokens': priorTotalTokens,
+        'priorCachedTokens': priorCachedTokens,
         'startedAtMs': startedAtMs,
         'batchId': batchId,
         'batchStatus': batchStatus,
@@ -359,6 +392,8 @@ class BenchmarkGenJob {
         'chars': chars,
         'tokens': tokens,
         'outputTokens': outputTokens,
+        'inputTokens': inputTokens,
+        'cachedTokens': cachedTokens,
         'outputCapSent': outputCapSent,
         'hasOutput': hasOutput,
         'error': error,
@@ -609,6 +644,48 @@ extension BenchmarkGenerateApi on Api {
       effort: job.route.reasoningEffort ?? '',
       output: job.outputTokens,
     ));
+  }
+
+  /// Looks up what entries from before token counts were kept used: a
+  /// tool-calling run's replay says it, and AI Usage has the other runs.
+  Future<void> findBenchmarkTokenUse() async {
+    try {
+      final known = await aiBenchmarks.tokenUses();
+      final times = await aiBenchmarks.sceneTimes();
+      final found = <String, BenchmarkTokenUse>{};
+      final runs = <SavedBenchmarkRun>[];
+      for (final e in await aiBenchmarks.editableEntries()) {
+        final id = e['id'] as String;
+        if (toolBenchmarks.containsKey(e['kind'])) {
+          if (known.containsKey(id)) continue;
+          final page = await aiBenchmarks.storedScene(id);
+          final replay = page == null ? null : toolReplayData(page.bytes);
+          int sum(String name) => [
+                for (final side in ['mainTokens', 'helperTokens'])
+                  if (replay?[side] case final Map used)
+                    (used[name] as num?)?.toInt() ?? 0,
+              ].fold(0, (a, b) => a + b);
+          final use = BenchmarkTokenUse.counted(
+              input: sum('input'),
+              output: sum('output'),
+              cached: sum('cached'));
+          if (use != null) found[id] = use;
+        } else if (times[id] case final at?) {
+          runs.add((
+            id: id,
+            description: e['description'] as String,
+            savedAtMs: at,
+          ));
+        }
+      }
+      final owner = store.userIdByEmail[benchmarkRepairOwner];
+      if (owner != null) {
+        found.addAll(matchBenchmarkTokenUse(runs, aiUsage.usageCalls(owner)));
+      }
+      await aiBenchmarks.addTokenUses(found);
+    } catch (e) {
+      stderr.writeln('[luma] could not look up benchmark token use: $e');
+    }
   }
 
   /// Picks back up the batches that were still out when the server last
@@ -1458,6 +1535,7 @@ extension BenchmarkGenerateApi on Api {
       outputTokens: result.outputTokens,
       totalTokens: result.totalTokens > 0 ? result.totalTokens : null,
       costUsd: result.costUsd > 0 ? result.costUsd : null,
+      cacheReadTokens: result.cachedTokens,
     );
     await _saveBenchmarkGenOutput(job, result.report(job.route.model));
     if (result.state == 'stopped' || job.stopRequested) {
@@ -1525,10 +1603,9 @@ extension BenchmarkGenerateApi on Api {
       job.finishedAtMs = DateTime.now().millisecondsSinceEpoch;
       job.chars = acc.contentChars;
       job.reasoningChars = acc.reasoningChars;
-      job.tokens = job.priorTotalTokens + acc.tokens;
+      job.count(acc.usage);
       job.finishReason = acc.finishReason;
       job.nativeFinishReason = acc.nativeFinishReason;
-      job.outputTokens = job.priorOutputTokens + acc.usage.outputTokens;
       final result = benchmarkGenerationResult(
         reply: acc.content,
         finishReason: acc.finishReason,
@@ -1627,11 +1704,7 @@ extension BenchmarkGenerateApi on Api {
     } catch (error) {
       stderr.writeln('[luma] benchmark usage recording failed: $error');
     }
-    job.priorInputTokens += acc.usage.inputTokens;
-    job.priorOutputTokens += acc.usage.outputTokens;
-    job.priorTotalTokens += acc.usage.totalTokens;
-    job.tokens = job.priorTotalTokens;
-    job.outputTokens = job.priorOutputTokens;
+    job.carry(acc.usage);
     job.chars = 0;
     job.reasoningChars = 0;
     acc.restartChain();
@@ -1781,13 +1854,9 @@ extension BenchmarkGenerateApi on Api {
             } catch (error) {
               stderr.writeln('[luma] benchmark usage recording failed: $error');
             }
-            job.priorInputTokens += acc.usage.inputTokens;
-            job.priorOutputTokens += acc.usage.outputTokens;
-            job.priorTotalTokens += acc.usage.totalTokens;
+            job.carry(acc.usage);
             job.chars = acc.carriedChars;
             job.reasoningChars = 0;
-            job.tokens = job.priorTotalTokens;
-            job.outputTokens = job.priorOutputTokens;
             job.httpStatus = null;
           },
         );
@@ -1875,9 +1944,7 @@ extension BenchmarkGenerateApi on Api {
           } catch (error) {
             stderr.writeln('[luma] benchmark usage recording failed: $error');
           }
-          job.priorInputTokens += acc.usage.inputTokens;
-          job.priorOutputTokens += acc.usage.outputTokens;
-          job.priorTotalTokens += acc.usage.totalTokens;
+          job.carry(acc.usage);
           job.continuation = plan;
           if (plan.handoff) job.planningHandedBack = true;
           job.continuations = number;
@@ -1885,8 +1952,6 @@ extension BenchmarkGenerateApi on Api {
               quota != null || job.outputCapSent ? plan.maxTokens : null;
           job.chars = plan.carried.length;
           job.reasoningChars = 0;
-          job.tokens = job.priorTotalTokens;
-          job.outputTokens = job.priorOutputTokens;
           job.httpStatus = null;
           stderr.writeln('[luma] benchmark ${job.sceneId}: output limit '
               '${plan.handoff ? 'before any page; planning handed back${job.sendsPrefill ? ' with the reply started as the page' : ''}' : 'with the page open'}'
@@ -2003,9 +2068,7 @@ extension BenchmarkGenerateApi on Api {
     } catch (error) {
       stderr.writeln('[luma] benchmark usage recording failed: $error');
     }
-    job.priorInputTokens += acc.usage.inputTokens;
-    job.priorOutputTokens += acc.usage.outputTokens;
-    job.priorTotalTokens += acc.usage.totalTokens;
+    job.carry(acc.usage);
     job.compactAttempt++;
     // A model that reasons through its whole output budget does the same on
     // a shorter brief; only thinking less leaves room for the page.
@@ -2026,8 +2089,6 @@ extension BenchmarkGenerateApi on Api {
     job.resumeFrom = written;
     job.chars = written?.length ?? 0;
     job.reasoningChars = 0;
-    job.tokens = job.priorTotalTokens;
-    job.outputTokens = job.priorOutputTokens;
     job.httpStatus = null;
     acc.reset();
     return true;
@@ -2156,11 +2217,7 @@ extension BenchmarkGenerateApi on Api {
     } catch (error) {
       stderr.writeln('[luma] benchmark usage recording failed: $error');
     }
-    job.priorInputTokens += reply.usage.inputTokens;
-    job.priorOutputTokens += reply.usage.outputTokens;
-    job.priorTotalTokens += reply.usage.totalTokens;
-    job.tokens = job.priorTotalTokens;
-    job.outputTokens = job.priorOutputTokens;
+    job.carry(reply.usage);
     return cleanBenchmarkThoughtSummary(reply.content);
   }
 
@@ -2362,8 +2419,7 @@ extension BenchmarkGenerateApi on Api {
               (acc.contentChars == 0 ? acc.error : null);
           job.chars = acc.contentChars;
           job.reasoningChars = acc.reasoningChars;
-          job.tokens = job.priorTotalTokens + acc.tokens;
-          job.outputTokens = job.priorOutputTokens + acc.usage.outputTokens;
+          job.count(acc.usage);
           await _saveBenchmarkGenOutput(job, acc.content);
           final completedBatchId = job.batchId;
           // A batch can accept submission and only report the provider's
@@ -2383,9 +2439,7 @@ extension BenchmarkGenerateApi on Api {
             } catch (error) {
               stderr.writeln('[luma] benchmark usage recording failed: $error');
             }
-            job.priorInputTokens += acc.usage.inputTokens;
-            job.priorOutputTokens += acc.usage.outputTokens;
-            job.priorTotalTokens += acc.usage.totalTokens;
+            job.carry(acc.usage);
             acc.reset();
             job.batchId = null;
             job.batchStatus = null;
@@ -2530,8 +2584,7 @@ extension BenchmarkGenerateApi on Api {
       acc.addLine(line);
       job.chars = acc.contentChars;
       job.reasoningChars = acc.reasoningChars;
-      job.tokens = job.priorTotalTokens + acc.tokens;
-      job.outputTokens = job.priorOutputTokens + acc.usage.outputTokens;
+      job.count(acc.usage);
       if (acc.contentChars > 0) job.phase = 'writing';
       if (acc.done || job.stopRequested) break;
       if (DateTime.now().isAfter(deadline)) {
@@ -2628,6 +2681,7 @@ extension BenchmarkGenerateApi on Api {
         '${job.continuations == 0 ? '' : ' · written in ${job.continuations + 1} requests to fit Azure\'s per-minute quota'}'
         '${job.providerName == null ? '' : ' · via ${job.providerName}'}'
         '${job.batch ? ' · batch' : ''}.';
+    job.count(acc.usage);
     final List<int> bytes;
     final Map<String, dynamic> entry;
     try {
@@ -2669,6 +2723,7 @@ extension BenchmarkGenerateApi on Api {
         bytes: bytes,
         harness: agent ? 'agent' : 'api',
         generationOrder: int.parse(job.id, radix: 36),
+        tokenUse: job.tokenUse,
       );
     } on BenchmarkGenerationSuperseded {
       job.status = 'done';
@@ -4475,9 +4530,9 @@ const _bgScript = r'''
         : '<span class="badge ' + (j.resultStatus === 'TRUNCATED' ? 'warn' : 'err') + '">'
           + esc(j.resultStatus || 'MODEL_ERROR') + '</span>';
       const bits = [];
-      if (j.chars) bits.push('Generated: ' + (j.outputTokens ? kfmt(j.outputTokens) + ' output tokens / ' : '') + kfmt(j.chars) + ' chars');
+      if (j.chars) bits.push('Generated: ' + kfmt(j.chars) + ' chars');
       else if (j.reasoningChars) bits.push(kfmt(j.reasoningChars) + ' characters of reasoning');
-      if (j.tokens) bits.push(kfmt(j.tokens) + ' total tokens');
+      if (j.tokens) bits.push('Tokens: ' + kfmt(Math.max(0, (j.inputTokens || 0) - (j.cachedTokens || 0))) + ' input / ' + kfmt(j.outputTokens || 0) + ' output / ' + kfmt(j.cachedTokens || 0) + ' cache');
       const jp = j.providerOutput != null ? { input: j.providerInput || 0, output: j.providerOutput }
         : priceOf(allModels.find((m) => m.upstream === j.upstream && m.id === j.model));
       if (j.tokens && jp) {
@@ -4507,7 +4562,7 @@ const _bgScript = r'''
       }
       const actions = [];
       const off = busy.has(j.id) ? ' disabled' : '';
-      if (running) actions.push('<button type="button" class="btn btn-ghost btn-sm" data-act="stop"' + (j.batchId ? ' data-batch="1"' : '') + off + '>Stop</button>');
+      if (running) actions.push('<button type="button" class="btn btn-ghost btn-sm" data-act="stop" title="Shift+click to stop without confirmation"' + (j.batchId ? ' data-batch="1"' : '') + off + '>Stop</button>');
       if (j.commitUrl) actions.push('<a class="btn btn-ghost btn-sm" href="' + esc(j.commitUrl) + '" target="_blank" rel="noopener">Commit</a>');
       if (j.hasOutput) actions.push('<a class="btn btn-ghost btn-sm" href="/admin/benchmarks/generate/' + encodeURIComponent(j.id) + '/output" target="_blank" rel="noopener">Reply</a>');
       if (j.hasResult) actions.push('<a class="btn btn-ghost btn-sm" href="/admin/benchmarks/generate/' + encodeURIComponent(j.id) + '/result" target="_blank" rel="noopener">Raw result</a>');
@@ -4575,7 +4630,7 @@ const _bgScript = r'''
       post(url).then((r) => { if (r && r.ok) poll(); else undo(); }, undo);
       return;
     }
-    if (act === 'stop' && !confirm(b.dataset.batch
+    if (act === 'stop' && !e.shiftKey && !confirm(b.dataset.batch
       ? 'Stop waiting for this batch? OpenRouter can\'t cancel a submitted batch, so it still runs and is billed; luma just won\'t add its scene.'
       : 'Stop this run? What the model wrote so far is kept as its reply, but no entry is added.'
         + (lastJobs.some((j) => j.id === id && j.tools && !j.agent) ? ' It can be resumed later.' : ''))) return;

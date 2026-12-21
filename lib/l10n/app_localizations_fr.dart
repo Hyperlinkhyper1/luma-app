@@ -15672,6 +15672,36 @@ class LFr extends L {
   String get aiTestOpenFile => 'Ouvrir un fichier';
 
   @override
+  String get aiTestTokensInput => 'Entrée';
+
+  @override
+  String get aiTestTokensOutput => 'Sortie';
+
+  @override
+  String get aiTestTokensCache => 'Cache';
+
+  @override
+  String get aiTestTokensEstimated => 'estimation';
+
+  @override
+  String get aiTestTokensNotRecorded => 'Utilisation de tokens non enregistrée';
+
+  @override
+  String aiTestTokenCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString tokens',
+      one: '1 token',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String aiTestOpenInApp(String app) {
     return 'Ouvrir dans $app';
   }

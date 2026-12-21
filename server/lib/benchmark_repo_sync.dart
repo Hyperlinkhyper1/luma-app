@@ -295,6 +295,7 @@ class BenchmarkRepoSync {
             description:
                 current?.description ?? _description(stanza['description']),
             bytes: bytes,
+            keepTokenUse: true,
           );
           pulled.add(id);
         } on ArgumentError catch (e) {

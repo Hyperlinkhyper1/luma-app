@@ -42,6 +42,7 @@ import 'benchmark_github.dart';
 import 'benchmark_repo_sync.dart';
 import 'benchmark_prompts.dart';
 import 'benchmark_tasks.dart';
+import 'benchmark_token_use.dart';
 import 'benchmark_proxy.dart';
 import 'benchmark_repair.dart';
 import 'chat_store.dart';
@@ -3806,9 +3807,8 @@ class Api {
   bool _pictureRouteSupportsImages(AiModeRoute? route) {
     if (route == null) return false;
     route = canonicalAiImageRoute(route, config.configuredAiUpstreams);
-    final catalog = aiCatalog.routingModelById(route.model) ??
-        aiCatalog.routingModelById('${route.upstream.name}/${route.model}');
-    return aiImageSupportsInput(route, inputModalities: catalog?.inputModalities);
+    return aiImageSupportsInput(route,
+        inputModalities: aiImageInputModalities(aiCatalog, route));
   }
 
   bool _selectorSupportsImages(String selector, AiModeRoute? main,
@@ -3987,6 +3987,8 @@ class Api {
       if (fetched.result.ok && fetched.routingModels.isNotEmpty) {
         await aiCatalog.updatePrices(fetched.routingModels);
       }
+      await aiCatalog
+          .updateImageInputs(await fetcher.fetchOpenRouterImageInputs());
     } finally {
       fetcher.close();
     }
@@ -13512,7 +13514,7 @@ syncToolbar();
         '<script>$_adminAssistantScript</script>'
         '<script>$_adminBannersScript</script>'
         '<script>$_adminBenchmarkUploadScript</script>'
-        '<script>$_benchmarkEditScript</script>'
+        '<script>$_benchmarkTokensScript</script><script>$_benchmarkEditScript</script>'
         '<script>$_adminBenchmarkPullScript</script>'
         '<script>$_adminBenchmarkReportsScript</script>'
         '<script>$_adminBenchmarkCoverageScript</script>'
@@ -18461,6 +18463,7 @@ window.lumaAskReason = function (form, message) {
         + thumb(s) + '<span class="bn-tile-job">' + jobBadge(s.id) + '</span></label>'
         + '<div class="bn-tile-meta"><div class="bn-tile-name" title="' + esc(s.model) + '">'
         + esc(s.model) + '</div><div class="bn-tile-id">' + esc(s.id) + '</div>'
+        + '<div class="bn-tokens">' + benchmarkTokens(s.tokenUse) + '</div>'
         + '<div class="bn-tile-tags">' + tags + '</div>' + err + '</div>'
         + '<div class="bn-tile-actions">' + frame + '</div></div>';
     }

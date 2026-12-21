@@ -923,7 +923,8 @@ extension BenchmarkRepairApi on Api {
           model: entry['model'] as String,
           vendor: entry['vendor'] as String? ?? '',
           description: entry['description'] as String? ?? '',
-          bytes: bytes);
+          bytes: bytes,
+          keepTokenUse: true);
       final published = await _publishBenchmarkScene(entry,
           kind: entry['kind'] as String, id: job.id, bytes: bytes);
       job.finish(

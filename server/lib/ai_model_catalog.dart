@@ -530,6 +530,7 @@ class AiModelCatalogStore {
   final Map<String, AiModel> _models;
   Map<String, AiModel>? _routingModels;
   int routingRefreshedAtMs = 0;
+  Map<String, List<String>> _imageInputs = const {};
   List<AiNewsItem> _news;
   int _refreshedAtMs;
   String _etag = '';
@@ -547,6 +548,7 @@ class AiModelCatalogStore {
     var refreshedAtMs = 0;
     Map<String, AiModel>? routingModels;
     var routingRefreshedAtMs = 0;
+    var imageInputs = const <String, List<String>>{};
     if (await file.exists()) {
       try {
         final decoded = jsonDecode(await file.readAsString());
@@ -559,6 +561,13 @@ class AiModelCatalogStore {
               for (final raw in decoded['routingModels'] as List)
                 if (raw is Map<String, dynamic>)
                   raw['id'] as String: AiModel.fromJson(raw),
+            };
+          }
+          if (decoded['imageInputs'] is Map<String, dynamic>) {
+            imageInputs = {
+              for (final e
+                  in (decoded['imageInputs'] as Map<String, dynamic>).entries)
+                if (e.value is List) e.key: _stringList(e.value),
             };
           }
           for (final m in (decoded['models'] as List? ?? const [])) {
@@ -579,7 +588,8 @@ class AiModelCatalogStore {
     }
     final store = AiModelCatalogStore._(file, models, news, refreshedAtMs)
       .._routingModels = routingModels
-      ..routingRefreshedAtMs = routingRefreshedAtMs;
+      ..routingRefreshedAtMs = routingRefreshedAtMs
+      .._imageInputs = imageInputs;
     if (historicalCatalog != null) {
       await store._restoreHistoricalModels(historicalCatalog);
     }
@@ -644,6 +654,22 @@ class AiModelCatalogStore {
   List<AiModel> get routingModels =>
       (_routingModels ?? _models).values.toList();
   AiModel? routingModelById(String id) => (_routingModels ?? _models)[id];
+
+  /// What the picture model [id] takes as input, or null when OpenRouter's
+  /// picture list doesn't carry it. Kept apart from [routingModels] because
+  /// models that only draw must not show up in the chat model pickers.
+  List<String>? imageInputsOf(String id) => _imageInputs[id];
+
+  /// Saves a fresh picture model list. An empty one leaves the last good
+  /// list intact.
+  Future<void> updateImageInputs(Map<String, List<String>> inputs) =>
+      _lock.synchronized(() async {
+        if (inputs.isEmpty || jsonEncode(inputs) == jsonEncode(_imageInputs)) {
+          return;
+        }
+        _imageInputs = inputs;
+        await _persist();
+      });
 
   /// Folds [incoming] into the catalogue, returning the ids that weren't
   /// present before. Models that vanish upstream are kept — a provider
@@ -723,6 +749,7 @@ class AiModelCatalogStore {
         jsonEncode({
           ...toJson(),
           'routingRefreshedAtMs': routingRefreshedAtMs,
+          if (_imageInputs.isNotEmpty) 'imageInputs': _imageInputs,
           if (_routingModels != null)
             'routingModels': [
               for (final model in _routingModels!.values) model.toJson()

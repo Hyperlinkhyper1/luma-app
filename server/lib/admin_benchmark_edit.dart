@@ -36,6 +36,7 @@ final _benchmarkEditHtml = '''
             <iframe id="beCurrentFrame" title="Current benchmark"
                 sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer"></iframe>
           </figure>
+          <div id="beTokens" class="bn-tokens"></div>
           <details id="beReportDetails" class="be-report-details" hidden>
             <summary id="beReportSummary"></summary>
             <ul id="beReportNotes"></ul>
@@ -124,6 +125,8 @@ const _benchmarkEditCss = r'''
 .be-form,.be-current,.be-preview{display:grid;gap:10px;min-width:0}
 .be-preview{margin:0}
 .be-preview iframe{display:block;width:100%;aspect-ratio:16/10;border:1px solid #2d2645;border-radius:10px;background:#0e0c18;box-sizing:border-box}
+.bn-tokens{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:11.5px;color:#9b94b3;font-variant-numeric:tabular-nums}
+.bn-tokens b{color:#ece8f7;font-weight:600}
 .be-form textarea{resize:vertical;min-height:76px}
 #beBack{margin-right:auto}
 #beSubmitStatus:empty{display:none}
@@ -141,6 +144,17 @@ const _benchmarkEditCss = r'''
   #beReview .bn-dlg-foot{justify-content:flex-end}
   #beReviewStatus{flex-basis:100%}
 }
+''';
+
+/// What making a benchmark used, as the dashboard's scripts show it.
+const _benchmarkTokensScript = r'''
+window.benchmarkTokens = function (use) {
+  if (!use) return '<span>Token use not recorded</span>';
+  const item = (label, n) => '<span title="' + n.toLocaleString() + ' tokens">' + label + ' <b>'
+    + (n < 1000 ? n : n < 1e6 ? (n / 1000).toFixed(n < 1e4 ? 1 : 0) + 'k' : (n / 1e6).toFixed(1) + 'M') + '</b></span>';
+  return item('Input', use.input) + item('Output', use.output) + item('Cache', use.cached)
+    + (use.estimated ? '<span>estimated</span>' : '');
+};
 ''';
 
 const _benchmarkEditScript = r'''
@@ -210,7 +224,7 @@ const _benchmarkEditScript = r'''
     const row = (e) => '<li><button type="button" class="be-choice" data-scene="' + esc(e.id)
       + '"' + (e.editable ? '' : ' disabled') + '><span class="be-choice-text"><strong>'
       + esc(e.model) + '</strong><span>' + esc(testName(e.kind)) + ' · ' + esc(e.id)
-      + '</span></span><span class="be-choice-tags">'
+      + '</span><span class="bn-tokens">' + benchmarkTokens(e.tokenUse) + '</span></span><span class="be-choice-tags">'
       + (e.reports.length ? '<span class="badge warn">' + reportCount(e.reports.length) + '</span>' : '')
       + (e.editable ? '' : '<span class="badge">Manual edit only</span>')
       + '</span></button></li>';
@@ -269,6 +283,7 @@ const _benchmarkEditScript = r'''
       li.textContent = reportReason(report.reason) + (report.note ? ' · ' + report.note : '');
       return li;
     }));
+    $('beTokens').innerHTML = benchmarkTokens(entry.tokenUse);
     frame('beCurrentFrame', base + '/current/' + encodeURIComponent(entry.id));
     key.replaceChildren(...catalog.keys.map((item) => option(item.upstream, item.label)));
     key.disabled = !catalog.keys.length;

@@ -15618,6 +15618,36 @@ class LNl extends L {
   String get aiTestOpenFile => 'Bestand openen';
 
   @override
+  String get aiTestTokensInput => 'Invoer';
+
+  @override
+  String get aiTestTokensOutput => 'Uitvoer';
+
+  @override
+  String get aiTestTokensCache => 'Cache';
+
+  @override
+  String get aiTestTokensEstimated => 'geschat';
+
+  @override
+  String get aiTestTokensNotRecorded => 'Tokenverbruik niet vastgelegd';
+
+  @override
+  String aiTestTokenCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString tokens',
+      one: '1 token',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String aiTestOpenInApp(String app) {
     return 'Openen in $app';
   }

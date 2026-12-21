@@ -13,6 +13,11 @@ import 'openrouter_attribution.dart';
 /// with no keys configured at all.
 const String kOpenRouterModelsUrl = 'https://openrouter.ai/api/v1/models';
 
+/// Every model OpenRouter's images endpoint can draw with. [kOpenRouterModelsUrl]
+/// leaves out most models that only make pictures.
+const String kOpenRouterImageModelsUrl =
+    'https://openrouter.ai/api/v1/images/models';
+
 /// Artificial Analysis' data API. Optional — set LUMA_AA_API_KEY to fill in
 /// the reasoning column, the per-effort measurements and the speed figures
 /// that OpenRouter doesn't carry. The free tier is 100 requests per 24 hours
@@ -209,6 +214,19 @@ class AiCatalogFetcher {
           error: '$e',
         ),
       );
+    }
+  }
+
+  /// What each OpenRouter picture model takes as input (`text`, `image`), by
+  /// model id. Empty when the list can't be read.
+  Future<Map<String, List<String>>> fetchOpenRouterImageInputs() async {
+    try {
+      final decoded = await _getJson(Uri.parse(kOpenRouterImageModelsUrl),
+          headers: openRouterAttributionHeaders());
+      return parseOpenRouterImageInputs(decoded);
+    } catch (e) {
+      stderr.writeln('[luma] could not read the picture model list: $e');
+      return const {};
     }
   }
 
@@ -453,6 +471,20 @@ class AiCatalogFetcher {
 }
 
 // ---- Parsing helpers -------------------------------------------------------
+
+/// Reads the input modalities out of OpenRouter's `/images/models` payload.
+Map<String, List<String>> parseOpenRouterImageInputs(Object? decoded) {
+  final raw = decoded is Map<String, dynamic> ? decoded['data'] : null;
+  if (raw is! List) return const {};
+  final inputs = <String, List<String>>{};
+  for (final entry in raw.whereType<Map<String, dynamic>>()) {
+    final id = entry['id'];
+    final modalities = _map(entry['architecture'])['input_modalities'];
+    if (id is! String || modalities is! List || modalities.isEmpty) continue;
+    inputs[id] = _stringList(modalities);
+  }
+  return inputs;
+}
 
 /// Turns one entry of OpenRouter's `/models` payload into an [AiModel], or
 /// null if it isn't a model the leaderboard should carry a row for.

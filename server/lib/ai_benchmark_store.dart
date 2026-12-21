@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'asset_models.dart';
 import 'benchmark_generate.dart';
 import 'benchmark_tasks.dart';
+import 'benchmark_token_use.dart';
 import 'document_benchmarks.dart';
 import 'robot_battles.dart';
 import 'tool_benchmarks.dart';
@@ -47,7 +48,11 @@ class AiBenchmarkEntry {
     this.vendor = '',
     this.harness = '',
     this.score,
+    this.tokenUse,
   });
+
+  /// What making the scene used, or null when that was never recorded.
+  final BenchmarkTokenUse? tokenUse;
 
   /// For a scored text test, how many of the report's checks the model got
   /// right against the current `benchmarkTaskSet`. Null for every other test
@@ -105,6 +110,7 @@ class AiBenchmarkEntry {
         if (vendor.isNotEmpty) 'vendor': vendor,
         if (harness.isNotEmpty) 'harness': harness,
         if (score case final s?) 'score': {'passed': s.passed, 'total': s.total},
+        if (tokenUse case final t?) 'tokenUse': t.toJson(),
       };
 }
 
@@ -286,6 +292,7 @@ class AiBenchmarkStore {
   }) async {
     final roster = await _readRoster();
     final byId = {for (final item in roster.benchmarks) item.id: item};
+    final tokens = await tokenUses();
     return [
       for (final c in coverage ?? await previewCoverage())
         {
@@ -296,6 +303,7 @@ class AiBenchmarkStore {
           'description': byId[c.id]?.description ?? '',
           'harness': byId[c.id]?.harness ?? '',
           'named': byId.containsKey(c.id),
+          if (tokens[c.id] case final t?) 'tokenUse': t.toJson(),
         },
     ];
   }
@@ -308,6 +316,9 @@ class AiBenchmarkStore {
   /// changes, and the scene already served for [id] stays.
   /// A [generationOrder] allows only the latest successful run to write
   /// the scene, including when an older batch is rechecked after a restart.
+  ///
+  /// [tokenUse] is what making the scene used. New [bytes] without one drop
+  /// the old figures, unless [keepTokenUse] says it is the same run's scene.
   Future<Map<String, dynamic>> saveUpload({
     required String kind,
     required String id,
@@ -317,6 +328,8 @@ class AiBenchmarkStore {
     required List<int>? bytes,
     String? harness,
     int? generationOrder,
+    BenchmarkTokenUse? tokenUse,
+    bool keepTokenUse = false,
   }) async {
     final scene = bytes != null && extForKind(kind) == 'html'
         ? trimToPage(bytes)
@@ -387,6 +400,10 @@ class AiBenchmarkStore {
         await rosterTmp.writeAsString(jsonEncode(uploads));
         await renameReplacing(rosterTmp, _uploadsRoster.path);
       });
+      if (tokenUse != null || (scene != null && !keepTokenUse)) {
+        await _writeTokenUses((all) =>
+            tokenUse == null ? all.remove(id) : all[id] = tokenUse);
+      }
       _revision++;
       return entry;
     });
@@ -412,8 +429,53 @@ class AiBenchmarkStore {
         uploads.removeWhere((e) => e['id'] == id);
         await atomicWriteString(_uploadsRoster.path, jsonEncode(uploads));
       });
+      await _writeTokenUses((all) => all.remove(id));
       _revision++;
       return true;
+    });
+  }
+
+  /// Token counts sit beside the roster, so neither a deploy's newer manifest
+  /// nor an entry without an upload loses them.
+  File get _tokenUseFile => File('$_dir/token_use.json');
+
+  /// What making each scene used, by scene id, where that is known.
+  Future<Map<String, BenchmarkTokenUse>> tokenUses() async {
+    try {
+      final decoded = jsonDecode(await _tokenUseFile.readAsString()) as Map;
+      return {
+        for (final e in decoded.entries)
+          if (BenchmarkTokenUse.parse(e.value) case final use?)
+            e.key as String: use,
+      };
+    } on PathNotFoundException {
+      return {};
+    } on FormatException catch (e) {
+      stderr.writeln('[luma] could not read benchmark token use: $e');
+      return {};
+    }
+  }
+
+  Future<void> _writeTokenUses(
+          void Function(Map<String, BenchmarkTokenUse>) change) =>
+      _serialized(_tokenUseFile.path, () async {
+        final all = await tokenUses();
+        final before = jsonEncode(all);
+        change(all);
+        final after = jsonEncode(all);
+        if (after == before) return;
+        await _tokenUseFile.parent.create(recursive: true);
+        await atomicWriteString(_tokenUseFile.path, after);
+        _revision++;
+      });
+
+  /// Adds [found] for entries that have no token counts yet.
+  Future<void> addTokenUses(Map<String, BenchmarkTokenUse> found) async {
+    if (found.isEmpty) return;
+    await _writeTokenUses((all) {
+      for (final e in found.entries) {
+        all.putIfAbsent(e.key, () => e.value);
+      }
     });
   }
 
@@ -706,13 +768,14 @@ class AiBenchmarkStore {
     final roster = await _readRoster();
     final sceneFiles = await _indexSceneFiles();
     final previewFiles = await _indexPreviews();
+    final tokens = await tokenUses();
     final entries = <AiBenchmarkEntry>[];
     final seen = <String>{};
     for (final item in roster.benchmarks) {
       final scene = sceneFiles[item.id];
       if (scene == null) continue;
       entries.add(await _describe(item, scene,
-          preview: previewFiles['${item.id}.png']));
+          preview: previewFiles['${item.id}.png'], tokenUse: tokens[item.id]));
       seen.add(item.id);
     }
     final extraIds = sceneFiles.keys
@@ -730,6 +793,7 @@ class AiBenchmarkStore {
         ),
         scene,
         preview: previewFiles['$id.png'],
+        tokenUse: tokens[id],
       ));
     }
     return entries;
@@ -885,6 +949,7 @@ class AiBenchmarkStore {
     final roster = await _readRoster();
     final byId = {for (final item in roster.benchmarks) item.id: item};
     final previewFiles = await _indexPreviews();
+    final tokens = await tokenUses();
     final out = <Map<String, dynamic>>[];
     for (final c in await previewCoverage()) {
       final item = byId[c.id];
@@ -899,6 +964,7 @@ class AiBenchmarkStore {
             : (await preview.stat()).modified.millisecondsSinceEpoch,
         'hasFraming': await _framingFile(c.id) != null,
         'framable': _extOf(c.id) == 'html',
+        if (tokens[c.id] case final t?) 'tokenUse': t.toJson(),
       });
     }
     return out;
@@ -1370,7 +1436,7 @@ class AiBenchmarkStore {
   }
 
   Future<AiBenchmarkEntry> _describe(_RosterItem item, File scene,
-      {File? preview}) async {
+      {File? preview, BenchmarkTokenUse? tokenUse}) async {
     final stat = await scene.stat();
     final facts = await _factsOf(item, scene, stat);
     final resolvedPreview = preview ?? await _previewFile('${item.id}.png');
@@ -1388,6 +1454,7 @@ class AiBenchmarkStore {
       vendor: item.vendor,
       harness: item.harness,
       score: facts.score,
+      tokenUse: tokenUse,
     );
   }
 

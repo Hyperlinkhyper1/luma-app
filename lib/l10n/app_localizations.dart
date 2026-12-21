@@ -25260,6 +25260,42 @@ abstract class L {
   /// **'Open a file'**
   String get aiTestOpenFile;
 
+  /// No description provided for @aiTestTokensInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Input'**
+  String get aiTestTokensInput;
+
+  /// No description provided for @aiTestTokensOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'Output'**
+  String get aiTestTokensOutput;
+
+  /// No description provided for @aiTestTokensCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache'**
+  String get aiTestTokensCache;
+
+  /// No description provided for @aiTestTokensEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'estimated'**
+  String get aiTestTokensEstimated;
+
+  /// No description provided for @aiTestTokensNotRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Token use not recorded'**
+  String get aiTestTokensNotRecorded;
+
+  /// No description provided for @aiTestTokenCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 token} other{{count} tokens}}'**
+  String aiTestTokenCount(int count);
+
   /// No description provided for @aiTestOpenInApp.
   ///
   /// In en, this message translates to:

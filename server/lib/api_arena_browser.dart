@@ -406,6 +406,7 @@ extension ArenaBrowserApi on Api {
       final times = await aiBenchmarks.sceneTimes();
       final runs = await _benchmarkRunLog.runs();
       final catalogIds = [for (final m in aiCatalog.models) m.id];
+      final found = <String, BenchmarkTokenUse>{};
       for (final e in entries) {
         final older = arenaOlderEntries[e['id']];
         final usage = arenaUsageEstimate(
@@ -416,6 +417,9 @@ extension ArenaBrowserApi on Api {
             catalogIds: catalogIds,
             modelId: older?.model);
         if (usage == null) continue;
+        if (BenchmarkTokenUse.of(usage, estimated: true) case final use?) {
+          found[e['id'] as String] = use;
+        }
         await aiUsage.recordCall(owner,
             feature: kArenaUsageFeature,
             upstream: kArenaUsageUpstream,
@@ -427,6 +431,7 @@ extension ArenaBrowserApi on Api {
                 DateTime.now().millisecondsSinceEpoch,
             id: arenaUsageId(e['id'] as String));
       }
+      await aiBenchmarks.addTokenUses(found);
     } catch (e) {
       stderr.writeln('[luma] could not log arena.ai usage: $e');
     }

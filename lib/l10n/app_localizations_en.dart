@@ -15509,6 +15509,36 @@ class LEn extends L {
   String get aiTestOpenFile => 'Open a file';
 
   @override
+  String get aiTestTokensInput => 'Input';
+
+  @override
+  String get aiTestTokensOutput => 'Output';
+
+  @override
+  String get aiTestTokensCache => 'Cache';
+
+  @override
+  String get aiTestTokensEstimated => 'estimated';
+
+  @override
+  String get aiTestTokensNotRecorded => 'Token use not recorded';
+
+  @override
+  String aiTestTokenCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString tokens',
+      one: '1 token',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String aiTestOpenInApp(String app) {
     return 'Open in $app';
   }

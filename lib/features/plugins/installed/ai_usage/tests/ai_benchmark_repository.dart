@@ -924,6 +924,7 @@ class AiBenchmarkRepository extends ChangeNotifier {
                   'updatedAtMs': b.updatedAt?.millisecondsSinceEpoch,
                   'hasPreview': b.hasPreview,
                   'previewSha256': b.previewSha256,
+                  'tokenUse': ?b.tokenUse?.toJson(),
                 },
             ],
           },

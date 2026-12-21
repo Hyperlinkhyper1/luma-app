@@ -78,8 +78,7 @@ extension ToolBenchmarkApi on Api {
           servingProvider: usage.servingProvider ?? before.servingProvider,
         );
         job
-          ..tokens = acc.usage.totalTokens
-          ..outputTokens = acc.usage.outputTokens;
+          .count(acc.usage);
       },
       onTurn: agent
           ? null
@@ -237,12 +236,12 @@ extension ToolBenchmarkApi on Api {
         outputTokens: result.outputTokens,
         totalTokens: result.totalTokens > 0 ? result.totalTokens : null,
         costUsd: result.costUsd > 0 ? result.costUsd : null,
+        cacheReadTokens: result.cachedTokens,
       );
       run.main.add(usage);
       acc.usage = usage;
       job
-        ..tokens = usage.totalTokens
-        ..outputTokens = usage.outputTokens;
+        .count(usage);
     }
     return result;
   }
@@ -333,6 +332,11 @@ extension ToolBenchmarkApi on Api {
         bytes: bytes,
         harness: agent ? 'agent' : 'api',
         generationOrder: int.parse(job.id, radix: 36),
+        // A resumed run's own counts start over; these go back to its start.
+        tokenUse: BenchmarkTokenUse.counted(
+            input: run.main.input + run.helper.input,
+            output: run.main.output + run.helper.output,
+            cached: run.main.cached + run.helper.cached),
       );
     } on BenchmarkGenerationSuperseded {
       job

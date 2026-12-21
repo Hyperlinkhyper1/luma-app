@@ -1,5 +1,42 @@
 import 'package:flutter/foundation.dart';
 
+/// What making one benchmark used, retries included. [input] leaves out
+/// [cached], the prompt tokens the provider read from its cache.
+@immutable
+class AiBenchmarkTokenUse {
+  const AiBenchmarkTokenUse({
+    required this.input,
+    required this.output,
+    required this.cached,
+    this.estimated = false,
+  });
+
+  final int input;
+  final int output;
+  final int cached;
+
+  /// Whether the server worked the figures out because nobody reported them.
+  final bool estimated;
+
+  Map<String, Object> toJson() => {
+    'input': input,
+    'output': output,
+    'cached': cached,
+    'estimated': estimated,
+  };
+
+  static AiBenchmarkTokenUse? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    int count(String key) => (raw[key] as num?)?.toInt() ?? 0;
+    return AiBenchmarkTokenUse(
+      input: count('input'),
+      output: count('output'),
+      cached: count('cached'),
+      estimated: raw['estimated'] == true,
+    );
+  }
+}
+
 /// One interactive benchmark scene, as the luma server publishes it.
 ///
 /// Mirrors `server/lib/ai_benchmark_store.dart` — the server decides what a
@@ -24,6 +61,7 @@ class AiBenchmark {
     this.harness = 'api',
     this.scorePassed = 0,
     this.scoreTotal = 0,
+    this.tokenUse,
   });
 
   /// File stem of the scene, e.g. `pagoda_haiku45`. Also the cache key the
@@ -62,6 +100,10 @@ class AiBenchmark {
   final int durationSec;
 
   bool get hasRunStats => tokens > 0 && durationSec > 0;
+
+  /// Input, output and cache tokens of the run, or null when the server has
+  /// no record of them.
+  final AiBenchmarkTokenUse? tokenUse;
 
   /// How the scene was written: `api` (one model call) or `agent` (a
   /// coding-agent CLI that could test and revise its page). Scenes from
@@ -116,6 +158,7 @@ class AiBenchmark {
       harness: j['harness'] == 'agent' ? 'agent' : 'api',
       scorePassed: passed,
       scoreTotal: total,
+      tokenUse: AiBenchmarkTokenUse.fromJson(j['tokenUse']),
     );
   }
 }

@@ -15624,6 +15624,36 @@ class LEs extends L {
   String get aiTestOpenFile => 'Abrir un archivo';
 
   @override
+  String get aiTestTokensInput => 'Entrada';
+
+  @override
+  String get aiTestTokensOutput => 'Salida';
+
+  @override
+  String get aiTestTokensCache => 'Caché';
+
+  @override
+  String get aiTestTokensEstimated => 'estimado';
+
+  @override
+  String get aiTestTokensNotRecorded => 'Uso de tokens no registrado';
+
+  @override
+  String aiTestTokenCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString tokens',
+      one: '1 token',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String aiTestOpenInApp(String app) {
     return 'Abrir en $app';
   }

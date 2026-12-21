@@ -381,6 +381,7 @@ class AgentRunResult {
     this.timedOut = false,
     this.durationSec = 0,
     this.inputTokens = 0,
+    this.cachedTokens = 0,
     this.outputTokens = 0,
     this.totalTokens = 0,
     this.costUsd = 0,
@@ -397,6 +398,9 @@ class AgentRunResult {
   final bool timedOut;
   final int durationSec;
   final int inputTokens;
+
+  /// The part of [inputTokens] read from the provider's cache.
+  final int cachedTokens;
   final int outputTokens;
   final int totalTokens;
   final double costUsd;
@@ -417,6 +421,7 @@ class AgentRunResult {
       timedOut: j['timedOut'] == true,
       durationSec: count(j['durationSec']),
       inputTokens: count(tokens['input']),
+      cachedTokens: count(tokens['cached']),
       outputTokens: count(tokens['output']),
       totalTokens: count(tokens['total']),
       costUsd: tokens['cost'] is num ? (tokens['cost'] as num).toDouble() : 0,

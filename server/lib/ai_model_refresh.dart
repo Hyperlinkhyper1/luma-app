@@ -47,6 +47,7 @@ Future<AiRefreshStatus> refreshAiCatalog(
     if (openRouter.result.ok && openRouter.routingModels.isNotEmpty) {
       await store.updatePrices(openRouter.routingModels);
     }
+    await store.updateImageInputs(await client.fetchOpenRouterImageInputs());
     if (openRouter.models.isNotEmpty) {
       added.addAll(await store.upsertModels(openRouter.models));
     }

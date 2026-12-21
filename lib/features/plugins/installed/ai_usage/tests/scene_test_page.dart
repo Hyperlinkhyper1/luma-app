@@ -11,6 +11,7 @@ import 'ai_benchmark.dart';
 import 'ai_benchmark_scope.dart';
 import 'arena/arena_page.dart';
 import 'benchmark_score_chart.dart';
+import 'benchmark_token_bar.dart';
 import 'benchmark_webview.dart';
 import 'document_file.dart';
 import 'model_banner.dart';
@@ -576,6 +577,7 @@ class _SceneTestPageState extends State<SceneTestPage> {
           elevation: 0,
           title: Text(_test.title),
           leading: back,
+          bottom: BenchmarkTokenBar(benchmark.tokenUse),
           actions: actions,
         ),
         body: Padding(
@@ -596,6 +598,7 @@ class _SceneTestPageState extends State<SceneTestPage> {
         elevation: 0,
         title: Text(_test.title),
         leading: back,
+        bottom: BenchmarkTokenBar(benchmark.tokenUse),
         actions: actions,
       ),
       body: FutureBuilder<File>(

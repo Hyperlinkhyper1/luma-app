@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:luma_sync_server/ai_image.dart';
+import 'package:luma_sync_server/ai_mode_routing.dart';
 import 'package:luma_sync_server/ai_model_catalog.dart';
 import 'package:luma_sync_server/ai_model_refresh.dart';
 import 'package:luma_sync_server/ai_model_sources.dart';
@@ -47,6 +49,51 @@ void main() {
       'typesafe/jev-router',
     ]);
     expect(result.routingModels[1].inputPricePerM, closeTo(0.021, 1e-9));
+  });
+
+  test('a picture-only model takes reference images without joining the roster',
+      () async {
+    final dir = await Directory.systemTemp.createTemp('luma_image_inputs');
+    addTearDown(() => dir.delete(recursive: true));
+    const muse = AiModeRoute(AiUpstream.openrouter, 'meta/muse-image-2');
+    const recraft = AiModeRoute(AiUpstream.openrouter, 'recraft/recraft-v2');
+    bool takesImages(AiModelCatalogStore store, AiModeRoute route) =>
+        aiImageSupportsInput(route,
+            inputModalities: aiImageInputModalities(store, route));
+
+    final store = await AiModelCatalogStore.open(dir.path);
+    expect(takesImages(store, muse), isFalse);
+
+    final fetcher = AiCatalogFetcher(
+        client: _Client(jsonEncode({
+      'data': [
+        {
+          'id': muse.model,
+          'architecture': {
+            'input_modalities': ['text', 'image'],
+            'output_modalities': ['image'],
+          },
+        },
+        {
+          'id': recraft.model,
+          'architecture': {
+            'input_modalities': ['text'],
+            'output_modalities': ['image'],
+          },
+        },
+      ],
+    })));
+    addTearDown(fetcher.close);
+    await store.updateImageInputs(await fetcher.fetchOpenRouterImageInputs());
+    await store.updateImageInputs(const {});
+
+    final reopened = await AiModelCatalogStore.open(dir.path);
+    for (final s in [store, reopened]) {
+      expect(takesImages(s, muse), isTrue);
+      expect(takesImages(s, recraft), isFalse);
+      expect(s.routingModels, isEmpty);
+      expect(s.toJson(), isNot(contains('imageInputs')));
+    }
   });
 
   test('refresh keeps previous leaderboard models and their last scores',

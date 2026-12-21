@@ -9,6 +9,7 @@ import 'pagoda_test_page.dart' show ModelButton;
 import 'ai_benchmark_scope.dart';
 import 'arena/arena_page.dart';
 import 'ai_benchmark.dart';
+import 'benchmark_token_bar.dart';
 import 'benchmark_webview.dart';
 import 'model_banner.dart';
 import 'model_search_field.dart';
@@ -86,6 +87,7 @@ class _ServerRackTestPageState extends State<ServerRackTestPage> {
   _BundledRackTest? _selected;
   String? _uploadedModel;
   Future<File>? _uploadedScene;
+  AiBenchmarkTokenUse? _uploadedTokens;
   bool _started = false;
 
   @override
@@ -133,6 +135,7 @@ class _ServerRackTestPageState extends State<ServerRackTestPage> {
         if (uploads.any((upload) => identical(upload, entry))) {
           _uploadedModel = entry.model;
           _uploadedScene = repo.sceneFile(entry.id);
+          _uploadedTokens = entry.tokenUse;
         } else {
           _selected = picked;
         }
@@ -147,6 +150,7 @@ class _ServerRackTestPageState extends State<ServerRackTestPage> {
         _selected = null;
         _uploadedModel = null;
         _uploadedScene = null;
+        _uploadedTokens = null;
       }),
     );
     if (selected != null || _uploadedScene != null) {
@@ -157,6 +161,7 @@ class _ServerRackTestPageState extends State<ServerRackTestPage> {
           elevation: 0,
           title: Text(selected?.model ?? _uploadedModel!),
           leading: back,
+          bottom: BenchmarkTokenBar(_uploadedTokens),
         ),
         body: BenchmarkWebview.supported
             ? selected != null
