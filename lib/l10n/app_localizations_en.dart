@@ -13578,14 +13578,14 @@ class LEn extends L {
 
   @override
   String get aiUsageTotalTokensTooltip =>
-      'All tokens processed: input + output + cache reads + cache writes.';
+      'All tokens processed: input + output + cache writes. Cache reads are not included.';
 
   @override
   String get aiUsageCacheReads => 'Cache reads';
 
   @override
   String get aiUsageCacheReadsTooltip =>
-      'Cached context re-read across all turns in range: billed at a steep discount and included in \"Total tokens\".';
+      'Cached context re-read across all turns in range: billed at a steep discount and not included in \"Total tokens\".';
 
   @override
   String get aiUsageEstCost => 'Est. cost';
@@ -15434,35 +15434,35 @@ class LEn extends L {
 
   @override
   String get aiTestBugFixingBlurb =>
-      'Find the bugs in six functions and predict what the fixed code returns.';
+      'Find the bugs in 13 functions, predict what the fixed code returns and trace six nasty programs.';
 
   @override
   String get aiTestDataAnalysisTitle => 'Data Analysis';
 
   @override
   String get aiTestDataAnalysisBlurb =>
-      'Clean a messy two-currency export and answer 18 exact questions.';
+      'Clean a messy two-currency export, then rebuild an 83-row stock ledger: 43 exact answers.';
 
   @override
   String get aiTestDocumentUnderstandingTitle => 'Document Understanding';
 
   @override
   String get aiTestDocumentUnderstandingBlurb =>
-      'Apply an interlocking lending policy to 11 tricky cases.';
+      'Apply a lending policy and an amended freight contract to 28 tricky cases.';
 
   @override
   String get aiTestPlanningOptimizationTitle => 'Planning and Optimization';
 
   @override
   String get aiTestPlanningOptimizationBlurb =>
-      'Solve five routing, scheduling and selection problems to optimality.';
+      'Solve eleven routing, scheduling and selection problems to optimality.';
 
   @override
   String get aiTestSecurityReviewTitle => 'Security Review';
 
   @override
   String get aiTestSecurityReviewBlurb =>
-      'Sort real flaws from harmless look-alikes in 33 code excerpts.';
+      'Sort real flaws from harmless look-alikes in 57 code excerpts and find every input that beats 14 checks.';
 
   @override
   String get aiTestExcelTitle => 'Excel Workbook';
@@ -15576,6 +15576,13 @@ class LEn extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get aiTestScorePartOneTitle => 'Original tasks only';
+
+  @override
+  String get aiTestScorePartOneSubtitle =>
+      'These models ran before the test got its much harder second part. Their scores still count for the first part, but aren\'t ranked with the ones above.';
 
   @override
   String aiTestScorePercent(int value) {
@@ -46269,6 +46276,25 @@ class LEn extends L {
   String get mcLauncherHome => 'Home';
 
   @override
+  String get mcLauncherVersions => 'Versions';
+
+  @override
+  String get mcLauncherWardrobe => 'Wardrobe';
+
+  @override
+  String get mcLauncherAllVersions => 'All versions';
+
+  @override
+  String get mcKeyArtTitle => 'Minecraft artwork';
+
+  @override
+  String get mcKeyArtHint =>
+      'Home shows the art Mojang made for each version. It is downloaded once from minecraft.net (10 to 60 MB per version) and kept on this device.';
+
+  @override
+  String get mcKeyArtUse => 'Show Mojang\'s artwork on Home';
+
+  @override
   String mcLauncherHoursMinutes(int hours, int minutes) {
     return '${hours}h ${minutes}m';
   }
@@ -49766,6 +49792,17 @@ class LEn extends L {
       'Couldn’t renew your Microsoft sign-in. Single player works; for servers, sign in again under Accounts.';
 
   @override
+  String get mcSessionEndedTitle => 'Sign in to Microsoft again';
+
+  @override
+  String mcSessionEndedBody(String name) {
+    return 'Microsoft no longer accepts the saved sign-in for $name. Until you sign in again, servers, Realms and mods like Essential will refuse your account. Single player still works.';
+  }
+
+  @override
+  String get mcSessionEndedPlayAnyway => 'Play anyway';
+
+  @override
   String get mcSettingsAfterLaunch => 'While you play';
 
   @override
@@ -49805,8 +49842,9 @@ class LEn extends L {
   String get mcClientOtherLoader => 'Only for Fabric and vanilla instances.';
 
   @override
-  String get mcClientOldLoader =>
-      'Needs Fabric 0.20 or newer. Change it under version and loader.';
+  String mcClientOldLoader(String version) {
+    return 'Needs Fabric $version or newer. Change it under version and loader.';
+  }
 
   @override
   String get mcClientOffEverywhere => 'Turned off in the launcher\'s settings.';

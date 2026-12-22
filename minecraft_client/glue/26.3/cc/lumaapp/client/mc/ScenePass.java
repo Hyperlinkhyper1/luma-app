@@ -1,0 +1,75 @@
+package cc.lumaapp.client.mc;
+
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.SubmitNodeStorage;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+import net.minecraft.client.renderer.state.gui.BlitRenderState;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import org.joml.Matrix3x2f;
+
+/** The draw calls behind the menu's 3D backdrop. */
+public final class ScenePass {
+	private ScenePass() {
+	}
+
+	/** Draws the village, and whatever was submitted, into a colour and a depth texture. */
+	public static void draw(
+		GpuTextureView color, GpuTextureView depth, RenderPipeline pipeline, GpuBufferSlice transforms,
+		GpuBuffer mesh, int indexCount, FeatureRenderDispatcher features, SubmitNodeStorage submits
+	) {
+		RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
+		GpuBuffer indexBuffer = indices.getBuffer(indexCount);
+		try (
+			FeatureRenderDispatcher.PreparedFrame frame = features.prepareFrame(submits);
+			RenderPass pass = RenderSystem.getDevice().createCommandEncoder()
+				.createRenderPass(() -> "luma scene", color, Optional.empty(), depth, OptionalDouble.empty())
+		) {
+			pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
+			RenderSystem.bindDefaultUniforms(pass);
+			pass.setUniform("DynamicTransforms", transforms);
+			pass.setUniform("Sampler0",
+				Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(),
+				RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST, true));
+			pass.setVertexBuffer(0, mesh.slice());
+			pass.setIndexBuffer(indexBuffer, indices.type());
+			pass.drawIndexed(indexCount, 1, 0, 0, 0);
+			RenderSystem.bindDefaultUniforms(pass);
+			FeatureRenderDispatcher.renderAllFeatures(pass, frame);
+		}
+	}
+
+	/** Puts a finished picture under the rest of the menu. */
+	public static void behindMenu(GuiRenderState gui, GpuTextureView color, int width, int height) {
+		gui.addBlitToCurrentLayer(new BlitRenderState(
+			RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA,
+			TextureSetup.singleTexture(color, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)),
+			new Matrix3x2f(), 0, 0, width, height, 0, 1, 1, 0, -1, null));
+	}
+
+	public static void turn(PoseStack pose, float degrees) {
+		pose.rotateDegrees(Axis.YP, degrees);
+	}
+
+	public static void submitPlayer(SubmitNodeStorage submits, PlayerModel model, AvatarRenderState player, PoseStack pose) {
+		submits.submitModel(
+			model, player, pose, player.skin.body().texturePath(), player.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+	}
+}

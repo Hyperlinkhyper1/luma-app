@@ -2,6 +2,7 @@ package cc.lumaapp.client.test;
 
 import cc.lumaapp.client.hud.HudModule;
 import cc.lumaapp.client.menu.ClientSettingsScreen;
+import cc.lumaapp.client.menu.GameMenu;
 import cc.lumaapp.client.menu.LumaTitleScreen;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -27,6 +28,7 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 			context.waitTicks(30);
 			picture(context, "menu-" + tabs[i]);
 		}
+		gameMenuAndBack(context);
 		context.runOnClient(client -> client.gui.setScreen(new ClientSettingsScreen(client.gui.screen())));
 		context.waitTicks(20);
 		picture(context, "settings-menu");
@@ -57,12 +59,31 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 		playFromMenu(context);
 	}
 
-	/** Presses Play with the mouse, which has to open the world made before. */
-	private static void playFromMenu(ClientGameTestContext context) {
-		float[] play = context.computeOnClient(client -> ((LumaTitleScreen) client.gui.screen()).middleOf("play"));
-		context.getInput().setCursorPos(play[0], play[1]);
+	/** Minecraft's own menu opens from luma's, survives a visit to the options, and leads back. */
+	private static void gameMenuAndBack(ClientGameTestContext context) {
+		context.runOnClient(client -> ((LumaTitleScreen) client.gui.screen()).showTab(0));
+		context.waitTicks(4);
+		click(context, context.computeOnClient(client -> ((LumaTitleScreen) client.gui.screen()).middleOf("game menu")));
+		context.waitForScreen(GameMenu.class);
+		context.waitTicks(20);
+		picture(context, "game-menu");
+		context.clickScreenButton("menu.options");
+		context.waitTicks(5);
+		context.runOnClient(client -> client.gui.screen().onClose());
+		context.waitForScreen(GameMenu.class);
+		context.clickScreenButton("luma_client.game_menu.back");
+		context.waitForScreen(LumaTitleScreen.class);
+	}
+
+	private static void click(ClientGameTestContext context, float[] at) {
+		context.getInput().setCursorPos(at[0], at[1]);
 		context.waitTicks(2);
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+	}
+
+	/** Presses Play with the mouse, which has to open the world made before. */
+	private static void playFromMenu(ClientGameTestContext context) {
+		click(context, context.computeOnClient(client -> ((LumaTitleScreen) client.gui.screen()).middleOf("play")));
 		context.waitFor(client -> client.level != null && client.player != null && client.gui.screen() == null, 600);
 		context.waitTicks(20);
 		picture(context, "played-from-menu");

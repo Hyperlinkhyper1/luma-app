@@ -2,6 +2,7 @@ package cc.lumaapp.client.mixin;
 
 import cc.lumaapp.client.hud.Clicks;
 import cc.lumaapp.client.hud.Zoom;
+import cc.lumaapp.client.mc.Game;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.input.MouseButtonInfo;
@@ -21,8 +22,8 @@ abstract class MouseHandlerMixin {
 
 	@Inject(method = "onButton", at = @At("HEAD"))
 	private void luma$countClick(long handle, MouseButtonInfo button, int action, CallbackInfo info) {
-		if (action == 1 && minecraft.gui.screen() == null && (button.isLeftMouse() || button.isRightMouse())) {
-			Clicks.add(button.isLeftMouse());
+		if (action == 1 && minecraft.gui.screen() == null && (Game.isLeft(button.button()) || Game.isRight(button.button()))) {
+			Clicks.add(Game.isLeft(button.button()));
 		}
 	}
 

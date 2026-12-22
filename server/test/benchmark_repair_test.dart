@@ -12,6 +12,7 @@ import 'package:luma_sync_server/asset_models.dart';
 import 'package:luma_sync_server/benchmark_generate.dart';
 import 'package:luma_sync_server/benchmark_prompts.dart';
 import 'package:luma_sync_server/benchmark_repair.dart';
+import 'package:luma_sync_server/benchmark_tasks.dart';
 import 'package:luma_sync_server/chat_store.dart';
 import 'package:luma_sync_server/document_benchmarks.dart';
 import 'package:luma_sync_server/family_store.dart';
@@ -23,6 +24,8 @@ import 'package:luma_sync_server/subway_store.dart';
 import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
 
+import 'benchmark_task_answers.dart';
+import 'benchmark_task_hard_answers.dart';
 import 'preview_render_test.dart' show FakeRenderProcess;
 
 class RepairRenderer extends PreviewRenderService {
@@ -2447,6 +2450,88 @@ const s = "y";
             await request('POST', '$path/${job['id']}/dismiss');
           }
         }
+      },
+          createHttpClient: (_) => _BenchmarkPromptClient(
+              _BenchmarkPromptRequest(respond: respond)));
+    });
+    test('a scored test already done in part one is only asked part two',
+        () async {
+      const kind = 'security_review';
+      Future<void> partOneReport(String id, String model) =>
+          scenes.saveUpload(
+              kind: kind,
+              id: id,
+              model: model,
+              vendor: '',
+              description: 'API · Generated from the admin dashboard: '
+                  'OpenRouter · mistralai/mistral-nemo.',
+              bytes: utf8.encode(renderBenchmarkTask(
+                      kind, benchmarkTaskPartOneAnswers[kind]!)
+                  .replaceFirst('&quot;set&quot;:$benchmarkTaskSet,',
+                      '&quot;set&quot;:$benchmarkTaskPartOneSet,')));
+      await partOneReport('security_review_nemo', 'Nemo');
+      await partOneReport('security_review_other', 'Other');
+      final prompts = <String>[];
+      HttpClientResponse respond(Map<String, dynamic> body) {
+        final prompt =
+            ((body['messages'] as List).last as Map)['content'] as String;
+        prompts.add(prompt);
+        final completion = jsonEncode({
+          'choices': [
+            {
+              'delta': {
+                'content': benchmarkTaskAnswerPage(
+                    benchmarkTaskHardReferenceAnswers[kind]!)
+              },
+              'finish_reason': 'stop'
+            },
+          ],
+        });
+        return _BenchmarkPromptResponse(
+            HttpStatus.ok, 'data: $completion\n\ndata: [DONE]\n\n');
+      }
+
+      const path = '/admin/benchmarks/generate';
+      Future<Map> run(String model, String name) async {
+        final started = await request('POST', path, body: {
+          'upstream': 'openrouter',
+          'model': model,
+          'name': name,
+          'multi': true,
+          'efforts': [''],
+          'kinds': [kind],
+          'skipTested': false,
+        });
+        expect(started['httpStatus'], 200, reason: '$started');
+        final id = ((started['jobs'] as List).single as Map)['id'];
+        for (var n = 0;; n++) {
+          final job = ((await request('GET', path))['jobs'] as List)
+              .cast<Map>()
+              .singleWhere((j) => j['id'] == id);
+          if (job['status'] != 'running' || n == 400) {
+            await request('POST', '$path/$id/dismiss');
+            return job;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      }
+
+      await HttpOverrides.runZoned(() async {
+        final same = await run('mistralai/mistral-nemo', 'Nemo');
+        expect(same['resultStatus'], 'PASS', reason: '$same');
+        expect(same['partTwoOnly'], isTrue);
+        expect(same['sceneId'], 'security_review_nemo');
+        expect(same['validation'], '71 of 71 scored checks passed');
+        expect(prompts.single, benchmarkTaskPartTwoPrompt(kind));
+        final page = await scenes.readScene('security_review_nemo');
+        expect(benchmarkTaskScore(utf8.decode(page!.bytes)),
+            (passed: 71, total: 71));
+
+        // Another model behind the same name has to do the whole test.
+        final other = await run('mistralai/mistral-large', 'Other');
+        expect(other['partTwoOnly'], isFalse);
+        expect(prompts.last, benchmarkPromptFor(kind));
+        expect(other['validation'], '38 of 71 scored checks passed');
       },
           createHttpClient: (_) => _BenchmarkPromptClient(
               _BenchmarkPromptRequest(respond: respond)));

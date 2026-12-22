@@ -22137,7 +22137,7 @@ abstract class L {
   /// No description provided for @aiUsageTotalTokensTooltip.
   ///
   /// In en, this message translates to:
-  /// **'All tokens processed: input + output + cache reads + cache writes.'**
+  /// **'All tokens processed: input + output + cache writes. Cache reads are not included.'**
   String get aiUsageTotalTokensTooltip;
 
   /// No description provided for @aiUsageCacheReads.
@@ -22149,7 +22149,7 @@ abstract class L {
   /// No description provided for @aiUsageCacheReadsTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Cached context re-read across all turns in range: billed at a steep discount and included in \"Total tokens\".'**
+  /// **'Cached context re-read across all turns in range: billed at a steep discount and not included in \"Total tokens\".'**
   String get aiUsageCacheReadsTooltip;
 
   /// No description provided for @aiUsageEstCost.
@@ -25131,7 +25131,7 @@ abstract class L {
   /// No description provided for @aiTestBugFixingBlurb.
   ///
   /// In en, this message translates to:
-  /// **'Find the bugs in six functions and predict what the fixed code returns.'**
+  /// **'Find the bugs in 13 functions, predict what the fixed code returns and trace six nasty programs.'**
   String get aiTestBugFixingBlurb;
 
   /// No description provided for @aiTestDataAnalysisTitle.
@@ -25143,7 +25143,7 @@ abstract class L {
   /// No description provided for @aiTestDataAnalysisBlurb.
   ///
   /// In en, this message translates to:
-  /// **'Clean a messy two-currency export and answer 18 exact questions.'**
+  /// **'Clean a messy two-currency export, then rebuild an 83-row stock ledger: 43 exact answers.'**
   String get aiTestDataAnalysisBlurb;
 
   /// No description provided for @aiTestDocumentUnderstandingTitle.
@@ -25155,7 +25155,7 @@ abstract class L {
   /// No description provided for @aiTestDocumentUnderstandingBlurb.
   ///
   /// In en, this message translates to:
-  /// **'Apply an interlocking lending policy to 11 tricky cases.'**
+  /// **'Apply a lending policy and an amended freight contract to 28 tricky cases.'**
   String get aiTestDocumentUnderstandingBlurb;
 
   /// No description provided for @aiTestPlanningOptimizationTitle.
@@ -25167,7 +25167,7 @@ abstract class L {
   /// No description provided for @aiTestPlanningOptimizationBlurb.
   ///
   /// In en, this message translates to:
-  /// **'Solve five routing, scheduling and selection problems to optimality.'**
+  /// **'Solve eleven routing, scheduling and selection problems to optimality.'**
   String get aiTestPlanningOptimizationBlurb;
 
   /// No description provided for @aiTestSecurityReviewTitle.
@@ -25179,7 +25179,7 @@ abstract class L {
   /// No description provided for @aiTestSecurityReviewBlurb.
   ///
   /// In en, this message translates to:
-  /// **'Sort real flaws from harmless look-alikes in 33 code excerpts.'**
+  /// **'Sort real flaws from harmless look-alikes in 57 code excerpts and find every input that beats 14 checks.'**
   String get aiTestSecurityReviewBlurb;
 
   /// No description provided for @aiTestExcelTitle.
@@ -25337,6 +25337,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 older result answered an earlier, much easier task set and isn\'t charted.} other{{count} older results answered an earlier, much easier task set and aren\'t charted.}}'**
   String aiTestScoreOlderSet(int count);
+
+  /// No description provided for @aiTestScorePartOneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Original tasks only'**
+  String get aiTestScorePartOneTitle;
+
+  /// No description provided for @aiTestScorePartOneSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'These models ran before the test got its much harder second part. Their scores still count for the first part, but aren\'t ranked with the ones above.'**
+  String get aiTestScorePartOneSubtitle;
 
   /// No description provided for @aiTestScorePercent.
   ///
@@ -75827,6 +75839,42 @@ abstract class L {
   /// **'Home'**
   String get mcLauncherHome;
 
+  /// No description provided for @mcLauncherVersions.
+  ///
+  /// In en, this message translates to:
+  /// **'Versions'**
+  String get mcLauncherVersions;
+
+  /// No description provided for @mcLauncherWardrobe.
+  ///
+  /// In en, this message translates to:
+  /// **'Wardrobe'**
+  String get mcLauncherWardrobe;
+
+  /// No description provided for @mcLauncherAllVersions.
+  ///
+  /// In en, this message translates to:
+  /// **'All versions'**
+  String get mcLauncherAllVersions;
+
+  /// No description provided for @mcKeyArtTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Minecraft artwork'**
+  String get mcKeyArtTitle;
+
+  /// No description provided for @mcKeyArtHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Home shows the art Mojang made for each version. It is downloaded once from minecraft.net (10 to 60 MB per version) and kept on this device.'**
+  String get mcKeyArtHint;
+
+  /// No description provided for @mcKeyArtUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Mojang\'s artwork on Home'**
+  String get mcKeyArtUse;
+
   /// No description provided for @mcLauncherHoursMinutes.
   ///
   /// In en, this message translates to:
@@ -81913,6 +81961,24 @@ abstract class L {
   /// **'Couldn’t renew your Microsoft sign-in. Single player works; for servers, sign in again under Accounts.'**
   String get mcLauncherRenewFailed;
 
+  /// No description provided for @mcSessionEndedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Microsoft again'**
+  String get mcSessionEndedTitle;
+
+  /// No description provided for @mcSessionEndedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft no longer accepts the saved sign-in for {name}. Until you sign in again, servers, Realms and mods like Essential will refuse your account. Single player still works.'**
+  String mcSessionEndedBody(String name);
+
+  /// No description provided for @mcSessionEndedPlayAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Play anyway'**
+  String get mcSessionEndedPlayAnyway;
+
   /// No description provided for @mcSettingsAfterLaunch.
   ///
   /// In en, this message translates to:
@@ -81982,8 +82048,8 @@ abstract class L {
   /// No description provided for @mcClientOldLoader.
   ///
   /// In en, this message translates to:
-  /// **'Needs Fabric 0.20 or newer. Change it under version and loader.'**
-  String get mcClientOldLoader;
+  /// **'Needs Fabric {version} or newer. Change it under version and loader.'**
+  String mcClientOldLoader(String version);
 
   /// No description provided for @mcClientOffEverywhere.
   ///

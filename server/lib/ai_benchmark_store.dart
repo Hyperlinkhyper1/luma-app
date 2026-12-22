@@ -48,6 +48,7 @@ class AiBenchmarkEntry {
     this.vendor = '',
     this.harness = '',
     this.score,
+    this.partOneScore,
     this.tokenUse,
   });
 
@@ -58,6 +59,9 @@ class AiBenchmarkEntry {
   /// right against the current `benchmarkTaskSet`. Null for every other test
   /// and for reports scored against an older, easier task set.
   final ({int passed, int total})? score;
+
+  /// The score of a report from before the test had a second part.
+  final ({int passed, int total})? partOneScore;
 
   /// How the scene was made: `api` (one model call, the default) or `agent`
   /// (a coding-agent CLI that could test and revise its page). '' for an
@@ -110,6 +114,8 @@ class AiBenchmarkEntry {
         if (vendor.isNotEmpty) 'vendor': vendor,
         if (harness.isNotEmpty) 'harness': harness,
         if (score case final s?) 'score': {'passed': s.passed, 'total': s.total},
+        if (partOneScore case final s?)
+          'partOneScore': {'passed': s.passed, 'total': s.total},
         if (tokenUse case final t?) 'tokenUse': t.toJson(),
       };
 }
@@ -1454,6 +1460,7 @@ class AiBenchmarkStore {
       vendor: item.vendor,
       harness: item.harness,
       score: facts.score,
+      partOneScore: facts.partOneScore,
       tokenUse: tokenUse,
     );
   }
@@ -1469,12 +1476,14 @@ class AiBenchmarkStore {
     if (known != null && _unchanged(known.stat, stat)) return known.facts;
     final facts = () async {
       final bytes = await _readSceneBytes(item.id, scene);
+      final report = benchmarkTasks.containsKey(item.kind)
+          ? utf8.decode(bytes, allowMalformed: true)
+          : null;
       return (
         size: bytes.length,
         sha256: sha256.convert(bytes).toString(),
-        score: benchmarkTasks.containsKey(item.kind)
-            ? benchmarkTaskScore(utf8.decode(bytes, allowMalformed: true))
-            : null,
+        score: report == null ? null : benchmarkTaskScore(report),
+        partOneScore: report == null ? null : benchmarkTaskPartOneScore(report),
       );
     }();
     final mine = (stat: stat, facts: facts);
@@ -1616,6 +1625,7 @@ typedef _SceneFacts = ({
   int size,
   String sha256,
   ({int passed, int total})? score,
+  ({int passed, int total})? partOneScore,
 });
 
 class _RosterItem {

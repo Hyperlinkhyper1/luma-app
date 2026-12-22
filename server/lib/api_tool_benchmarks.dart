@@ -410,6 +410,7 @@ extension ToolBenchmarkApi on Api {
         : null;
     // The tools alone could take most of a small quota.
     if (tools != null &&
+        toolBenchmarks.containsKey(job.kind) &&
         window != null &&
         jsonEncode(tools).length / job.toolCharsPerToken >
             window.tokensPerMinute * .4) {

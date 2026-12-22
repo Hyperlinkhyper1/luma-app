@@ -1,0 +1,140 @@
+
+/// Total distance of the fleet's routes, or null when they break a rule.
+int? planningFleetDistance(Object? routes) {
+  if (routes is! List || routes.length != planningFleetVans) return null;
+  final visited = <String>{};
+  var total = 0;
+  for (final route in routes) {
+    if (route is! List) return null;
+    var x = 0, y = 0, time = 0, load = 0;
+    for (final id in route) {
+      final stop = id is String ? planningFleetStops[id] : null;
+      if (stop == null || !visited.add(id as String)) return null;
+      final leg = (stop.x - x).abs() + (stop.y - y).abs();
+      total += leg;
+      time += leg;
+      if (time < stop.open) time = stop.open;
+      if (time > stop.close) return null;
+      time += stop.service;
+      load += stop.demand;
+      x = stop.x;
+      y = stop.y;
+    }
+    final home = x.abs() + y.abs();
+    total += home;
+    if (load > planningFleetCapacity || time + home > planningFleetReturnBy) {
+      return null;
+    }
+  }
+  return visited.length == planningFleetStops.length ? total : null;
+}
+
+/// Lateness cost of a printing order, or null when it isn't one.
+int? planningPressCost(Object? order) {
+  if (order is! List || order.length != planningPressJobs.length) return null;
+  if (order.toSet().length != order.length) return null;
+  var time = 0, cost = 0;
+  var colour = 'clean';
+  for (final id in order) {
+    final job = planningPressJobs[id];
+    if (job == null) return null;
+    time += planningPressSetup[colour]![job.colour]! + job.duration;
+    if (time > job.due) cost += (time - job.due) * job.weight;
+    colour = job.colour;
+  }
+  return cost;
+}
+
+/// Value of a choice of items, or null when it breaks a rule.
+int? planningItemsValue(Object? selected) {
+  if (selected is! List) return null;
+  final chosen = selected.toSet();
+  if (chosen.length != selected.length) return null;
+  var cost = 0, staff = 0, value = 0;
+  for (final id in chosen) {
+    final item = planningItems[id];
+    if (item == null) return null;
+    cost += item.cost;
+    staff += item.staff;
+    value += item.value;
+  }
+  if (cost > planningItemBudget || staff > planningItemStaff) return null;
+  for (final (a, b) in planningItemExcludes) {
+    if (chosen.contains(a) && chosen.contains(b)) return null;
+  }
+  for (final (a, b, effect) in planningItemPairs) {
+    if (chosen.contains(a) && chosen.contains(b)) value += effect;
+  }
+  return value;
+}
+
+/// Cost of a crew assignment, or null when it breaks a rule.
+int? planningCrewCost(Object? assignment) {
+  if (assignment is! Map || assignment.length != planningCrewTasks.length) {
+    return null;
+  }
+  final crews = planningCrewHours.keys.toList();
+  final hours = {for (final c in crews) c: 0};
+  var cost = 0;
+  for (final task in planningCrewTasks.entries) {
+    final crew = assignment[task.key];
+    final index = crew is String ? crews.indexOf(crew) : -1;
+    if (index < 0) return null;
+    cost += task.value[index].$1;
+    hours[crews[index]] = hours[crews[index]]! + task.value[index].$2;
+  }
+  if (crews.any((c) => hours[c]! > planningCrewHours[c]!)) return null;
+  for (final (a, b) in planningCrewApart) {
+    if (assignment[a] == assignment[b]) return null;
+  }
+  for (final (a, b) in planningCrewTogether) {
+    if (assignment[a] != assignment[b]) return null;
+  }
+  return cost;
+}
+
+/// Traffic cost of a floor plan, or null when it isn't one.
+int? planningFloorCost(Object? sites) {
+  if (sites is! Map || sites.length != planningSites.length) return null;
+  final at = <String, (int, int)>{};
+  final taken = <int>{};
+  for (var i = 1; i <= planningSites.length; i++) {
+    final site = _wholeNumber(sites['D$i']);
+    if (site == null || site < 1 || site > planningSites.length) return null;
+    if (!taken.add(site)) return null;
+    at['D$i'] = planningSites[site - 1];
+  }
+  var cost = 0;
+  for (final (a, b, trips) in planningTrips) {
+    final (ax, ay) = at[a]!;
+    final (bx, by) = at[b]!;
+    cost += trips * ((ax - bx).abs() + (ay - by).abs());
+  }
+  return cost;
+}
+
+Map<String, bool> _scorePlanningOptimizationHard(Map<String, dynamic> answer) {
+  final checks = <String, bool>{};
+  void problem(String key, String plan, String objective,
+      int? Function(Object?) measure) {
+    final given = answer[key];
+    final part = given is Map ? given : const {};
+    final achieved = measure(part[plan]);
+    final best = planningHardOptima[key]!;
+    final gap = achieved == null || !_sameJson(part[objective], achieved)
+        ? double.infinity
+        : (achieved - best).abs() / best;
+    checks['$key within 10%'] = gap <= 0.10;
+    checks['$key within 3%'] = gap <= 0.03;
+    checks['$key optimal'] = gap == 0;
+  }
+
+  problem('P6', 'routes', 'distance', planningFleetDistance);
+  problem('P7', 'starts', 'makespan',
+      (starts) => planningMakespan(starts, jobs: planningFloorJobs));
+  problem('P8', 'order', 'cost', planningPressCost);
+  problem('P9', 'selected', 'value', planningItemsValue);
+  problem('P10', 'assignment', 'cost', planningCrewCost);
+  problem('P11', 'sites', 'cost', planningFloorCost);
+  return checks;
+}

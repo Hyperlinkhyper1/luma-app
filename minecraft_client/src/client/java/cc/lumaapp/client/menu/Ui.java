@@ -1,5 +1,6 @@
 package cc.lumaapp.client.menu;
 
+import cc.lumaapp.client.mc.Game;
 import cc.lumaapp.client.ui.Canvas;
 import cc.lumaapp.client.ui.Face;
 import cc.lumaapp.client.ui.Icon;
@@ -12,8 +13,6 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
 
@@ -155,7 +154,7 @@ public final class Ui {
 	}
 
 	private void press(Area area) {
-		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+		Game.clickSound();
 		area.action.run();
 	}
 

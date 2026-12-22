@@ -86,7 +86,7 @@ Future<void> _finishTransition(WidgetTester tester) async {
 
 void main() {
   testWidgets(
-    'instance details keep the app rail and top bar visible from Library and search',
+    'instance details keep the app rail and top bar visible from Home and search',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 850);
       tester.view.devicePixelRatio = 1;
@@ -156,26 +156,22 @@ void main() {
       final details = find.byType(InstanceDetailPage);
       final rail = find.byType(NavRail);
       final topBar = find.byType(WindowTitleBar);
-      final launcherRail = find.byKey(
-        const ValueKey('minecraft-launcher-rail'),
-      );
+      final viewInstance = find.byTooltip('View instance');
       final launcherBar = find.byKey(
         const ValueKey('minecraft-launcher-top-bar'),
       );
 
       // The page opens inside the launcher, which itself sits inside luma's
-      // shell: app rail, launcher rail, page; title bar, launcher bar, page.
+      // shell: app rail, page; title bar, launcher bar, page.
       void expectDetailsInShell() {
         expect(details, findsOneWidget);
         expect(rail, findsOneWidget);
         expect(topBar, findsOneWidget);
-        expect(launcherRail, findsOneWidget);
         expect(launcherBar, findsOneWidget);
-        expect(tester.getRect(launcherRail).left, tester.getRect(rail).right);
         expect(tester.getRect(launcherBar).top, tester.getRect(topBar).bottom);
         expect(
           tester.getTopLeft(details).dx,
-          tester.getRect(launcherRail).right,
+          tester.getRect(rail).right,
         );
         expect(
           tester.getTopLeft(details).dy,
@@ -185,7 +181,8 @@ void main() {
 
       await tester.tap(launcher);
       await _finishTransition(tester);
-      await tester.tap(instanceName);
+      expect(instanceName, findsNWidgets(2), reason: 'title and card');
+      await tester.tap(viewInstance);
       await _finishTransition(tester);
       expectDetailsInShell();
 
@@ -203,7 +200,7 @@ void main() {
       await tester.tap(find.byTooltip('Back'));
       await _finishTransition(tester);
       expect(details, findsNothing);
-      expect(instanceName, findsOneWidget);
+      expect(instanceName, findsNWidgets(2));
 
       await tester.tap(find.byTooltip('Search'));
       await _finishTransition(tester);

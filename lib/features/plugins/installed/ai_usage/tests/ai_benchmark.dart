@@ -61,6 +61,8 @@ class AiBenchmark {
     this.harness = 'api',
     this.scorePassed = 0,
     this.scoreTotal = 0,
+    this.partOnePassed = 0,
+    this.partOneTotal = 0,
     this.tokenUse,
   });
 
@@ -120,6 +122,13 @@ class AiBenchmark {
 
   bool get hasScore => scoreTotal > 0;
 
+  /// The same for a report from before the test got its harder second part:
+  /// a fair score on part one, but not one to rank next to [scorePassed].
+  final int partOnePassed;
+  final int partOneTotal;
+
+  bool get hasPartOneScore => partOneTotal > 0;
+
   /// [scorePassed] as a share of [scoreTotal], 0 to 1.
   double get scoreFraction => hasScore ? scorePassed / scoreTotal : 0;
 
@@ -131,15 +140,17 @@ class AiBenchmark {
   bool get isEngine => kind == 'engine';
   bool get isPc => kind == 'pc';
 
+  static (int, int) _score(Object? raw) => switch (raw) {
+    {'passed': final int passed, 'total': final int total}
+        when total > 0 && passed >= 0 && passed <= total =>
+      (passed, total),
+    _ => (0, 0),
+  };
+
   factory AiBenchmark.fromJson(Map<String, dynamic> j) {
     final updatedAtMs = (j['updatedAtMs'] as num?)?.toInt();
-    final score = j['score'];
-    var passed = 0, total = 0;
-    if (score is Map && score['passed'] is int && score['total'] is int) {
-      passed = score['passed'] as int;
-      total = score['total'] as int;
-      if (total <= 0 || passed < 0 || passed > total) passed = total = 0;
-    }
+    final (passed, total) = _score(j['score']);
+    final (partOnePassed, partOneTotal) = _score(j['partOneScore']);
     return AiBenchmark(
       id: j['id'] as String? ?? '',
       kind: j['kind'] as String? ?? 'pagoda',
@@ -158,6 +169,8 @@ class AiBenchmark {
       harness: j['harness'] == 'agent' ? 'agent' : 'api',
       scorePassed: passed,
       scoreTotal: total,
+      partOnePassed: partOnePassed,
+      partOneTotal: partOneTotal,
       tokenUse: AiBenchmarkTokenUse.fromJson(j['tokenUse']),
     );
   }

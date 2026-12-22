@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 import { renderFilm, renderImage, validateFilm, validateImage } from './film_render.mjs';
 import { NoWebGlError, launchRenderBrowser } from './render_browser.mjs';
+import { lookAtScene, validateSteps } from './scene_look.mjs';
 
 const toolDir = path.dirname(fileURLToPath(import.meta.url));
 const maxBody = 128 * 1024 * 1024;
@@ -300,6 +301,22 @@ export async function renderImageWithBrowser(image, signal, { pool = renderBrows
   }
 }
 
+// One look of the benchmark judge at a scene. Its page is a model's own code,
+// so a browser that lost one is closed rather than reused.
+export async function lookWithBrowser(scene, steps, signal, { pool = renderBrowserPool() } = {}) {
+  const warm = pool ? await pool.take() : await launchWarmBrowser();
+  let clean = false;
+  try {
+    const result = await lookAtScene(scene, steps, { browser: warm.browser, signal });
+    clean = !signal.aborted;
+    return result;
+  } catch (e) {
+    throw new SceneRenderError(String(e?.message ?? e).split('\n')[0]);
+  } finally {
+    if (pool) pool.give(warm, clean); else await warm.close();
+  }
+}
+
 const safeHeader = (text) => String(text ?? '').replace(/[^\x20-\x7e]/g, ' ').slice(0, 1000);
 
 // Runs one Luau bundle under lute: the Fishing Waters fish editor's model
@@ -422,7 +439,7 @@ export function createSlots(size) {
   };
 }
 
-export function createRendererServer({ render = renderWithProcess, runLuau = runLuauWithProcess, film = renderFilmWithBrowser, image = renderImageWithBrowser, robots = runRobotBattles, maxJobs = 12,
+export function createRendererServer({ render = renderWithProcess, runLuau = runLuauWithProcess, film = renderFilmWithBrowser, image = renderImageWithBrowser, robots = runRobotBattles, look = lookWithBrowser, maxJobs = 12,
   renderSlots = defaultRenderSlots() } = {}) {
   let active = 0;
   const slots = createSlots(renderSlots);
@@ -432,7 +449,7 @@ export function createRendererServer({ render = renderWithProcess, runLuau = run
       return;
     }
     const luau = request.url === '/luau';
-    if (request.method !== 'POST' || !['/render', '/film', '/image', '/luau', '/robot-battles'].includes(request.url)) {
+    if (request.method !== 'POST' || !['/render', '/film', '/image', '/look', '/luau', '/robot-battles'].includes(request.url)) {
       response.writeHead(404).end();
       return;
     }
@@ -494,6 +511,18 @@ export function createRendererServer({ render = renderWithProcess, runLuau = run
         await slots.acquire(controller.signal, { first: true });
         let result;
         try { result = await image(asked, controller.signal); } finally { slots.release(); }
+        response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result));
+        return;
+      }
+      if (request.url === '/look') {
+        let asked;
+        try {
+          const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+          asked = { scene: validateScene(body), steps: validateSteps(body.steps) };
+        } catch { response.writeHead(400).end('Invalid look request.'); return; }
+        await slots.acquire(controller.signal);
+        let result;
+        try { result = await look(asked.scene, asked.steps, controller.signal); } finally { slots.release(); }
         response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result));
         return;
       }

@@ -14,8 +14,8 @@
   "accessWidener": "luma_client.accesswidener",
   "mixins": ["luma_client.mixins.json"],
   "depends": {
-    "fabricloader": ">=0.20.0",
-    "minecraft": "~26.4",
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
     "java": ">=25"
   }
 }

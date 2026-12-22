@@ -40,8 +40,21 @@ Iterable<Map<String, dynamic>> _responsesInput(Map<String, dynamic> message, boo
     }
     return;
   }
-  if (message['content'] case final String text when text.isNotEmpty) {
-    yield {'role': message['role'], 'content': text};
+  switch (message['content']) {
+    case final String text when text.isNotEmpty:
+      yield {'role': message['role'], 'content': text};
+    // A message with pictures, as the benchmark judge sends them.
+    case final List parts:
+      yield {
+        'role': message['role'],
+        'content': [
+          for (final p in parts.cast<Map>())
+            if (p['type'] == 'image_url')
+              {'type': 'input_image', 'image_url': (p['image_url'] as Map)['url']}
+            else
+              {'type': 'input_text', 'text': p['text']},
+        ],
+      };
   }
   for (final call in message['tool_calls'] as List? ?? const []) {
     final function = (call as Map)['function'] as Map;

@@ -185,9 +185,14 @@ const _bugFixingKey = <String, ({Set<String> lines, List<Object?> outputs})>{
   ),
 };
 
-Map<String, bool> _scoreBugFixing(Map<String, dynamic> answer) {
+Map<String, bool> _scoreBugFixing(Map<String, dynamic> answer) =>
+    _scoreFunctions(_bugFixingKey, answer);
+
+Map<String, bool> _scoreFunctions(
+    Map<String, ({Set<String> lines, List<Object?> outputs})> key,
+    Map<String, dynamic> answer) {
   final checks = <String, bool>{};
-  for (final e in _bugFixingKey.entries) {
+  for (final e in key.entries) {
     final given = answer[e.key];
     final fn = given is Map ? given : const {};
     final lines = fn['buggyLines'];

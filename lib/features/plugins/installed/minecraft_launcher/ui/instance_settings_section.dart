@@ -119,7 +119,11 @@ class _InstanceSettingsSectionState extends State<InstanceSettingsSection> {
             LumaClient.versions,
           ),
           LumaClientFit.otherLoader => t.mcClientOtherLoader,
-          LumaClientFit.oldLoader => t.mcClientOldLoader,
+          LumaClientFit.oldLoader => t.mcClientOldLoader(
+            LumaClient.oldestLoaders[LumaClient.releaseOf(
+              widget.instance.versionId,
+            )]!,
+          ),
           LumaClientFit.ready when !prefs.lumaClient => t.mcClientOffEverywhere,
           LumaClientFit.ready => null,
         };

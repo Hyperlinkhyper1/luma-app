@@ -170,6 +170,35 @@ class BenchmarkVoteStore {
     return true;
   }
 
+  /// Removes the vote [userId] cast on [left] against [right] at [atMs].
+  Future<bool> remove(String kind,
+      {required String userId,
+      required String left,
+      required String right,
+      required int atMs}) async {
+    final list = _byKind[kind];
+    final at = list?.indexWhere((v) =>
+            v.userId == userId &&
+            v.left == left &&
+            v.right == right &&
+            v.atMs == atMs) ??
+        -1;
+    if (at < 0) return false;
+    list!.removeAt(at);
+    await _save();
+    return true;
+  }
+
+  /// How often each contestant of [kind] was judged, across all accounts.
+  Map<String, int> appearances(String kind) {
+    final out = <String, int>{};
+    for (final v in _byKind[kind] ?? const <BenchmarkVote>[]) {
+      out.update(v.left, (n) => n + 1, ifAbsent: () => 1);
+      out.update(v.right, (n) => n + 1, ifAbsent: () => 1);
+    }
+    return out;
+  }
+
   /// Removes every vote [userId] cast in [kind]; other accounts' stay.
   Future<int> resetUser(String userId, String kind) async {
     final list = _byKind[kind];

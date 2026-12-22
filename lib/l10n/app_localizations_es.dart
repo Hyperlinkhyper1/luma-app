@@ -13672,14 +13672,14 @@ class LEs extends L {
 
   @override
   String get aiUsageTotalTokensTooltip =>
-      'Todos los tokens procesados: entrada + salida + lecturas de caché + escrituras de caché.';
+      'Todos los tokens procesados: entrada + salida + escrituras de caché. Las lecturas de caché no se incluyen.';
 
   @override
   String get aiUsageCacheReads => 'Lecturas de caché';
 
   @override
   String get aiUsageCacheReadsTooltip =>
-      'Contexto en caché releído en todos los turnos del rango: se factura con un gran descuento y se incluye en \"Tokens totales\".';
+      'Contexto en caché releído en todos los turnos del rango: se factura con un gran descuento y no se incluye en \"Tokens totales\".';
 
   @override
   String get aiUsageEstCost => 'Coste est.';
@@ -15548,35 +15548,35 @@ class LEs extends L {
 
   @override
   String get aiTestBugFixingBlurb =>
-      'Encuentra los errores de seis funciones y predice qué devuelve el código corregido.';
+      'Encontrar los errores de 13 funciones, predecir qué devuelve el código corregido y seguir seis programas retorcidos.';
 
   @override
   String get aiTestDataAnalysisTitle => 'Análisis de datos';
 
   @override
   String get aiTestDataAnalysisBlurb =>
-      'Limpia una exportación desordenada en dos monedas y responde 18 preguntas exactas.';
+      'Limpiar una exportación desordenada en dos monedas y reconstruir un libro de existencias de 83 filas: 43 respuestas exactas.';
 
   @override
   String get aiTestDocumentUnderstandingTitle => 'Comprensión de documentos';
 
   @override
   String get aiTestDocumentUnderstandingBlurb =>
-      'Aplica un reglamento de préstamos entrelazado a 11 casos difíciles.';
+      'Aplicar un reglamento de préstamo y un contrato de transporte modificado a 28 casos difíciles.';
 
   @override
   String get aiTestPlanningOptimizationTitle => 'Planificación y optimización';
 
   @override
   String get aiTestPlanningOptimizationBlurb =>
-      'Resuelve de forma óptima cinco problemas de rutas, planificación y selección.';
+      'Resolver once problemas de rutas, planificación y selección hasta el óptimo.';
 
   @override
   String get aiTestSecurityReviewTitle => 'Revisión de seguridad';
 
   @override
   String get aiTestSecurityReviewBlurb =>
-      'Distingue fallos reales de imitaciones inofensivas en 33 fragmentos de código.';
+      'Separar fallos reales de imitaciones inofensivas en 57 fragmentos de código y hallar cada entrada que burla 14 controles.';
 
   @override
   String get aiTestExcelTitle => 'Libro de Excel';
@@ -15691,6 +15691,13 @@ class LEs extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get aiTestScorePartOneTitle => 'Solo las tareas originales';
+
+  @override
+  String get aiTestScorePartOneSubtitle =>
+      'Estos modelos hicieron la prueba antes de que tuviera una segunda parte mucho más difícil. Sus puntuaciones siguen valiendo para la primera parte, pero no se clasifican con las de arriba.';
 
   @override
   String aiTestScorePercent(int value) {
@@ -46745,6 +46752,25 @@ class LEs extends L {
   String get mcLauncherHome => 'Inicio';
 
   @override
+  String get mcLauncherVersions => 'Versiones';
+
+  @override
+  String get mcLauncherWardrobe => 'Vestuario';
+
+  @override
+  String get mcLauncherAllVersions => 'Todas las versiones';
+
+  @override
+  String get mcKeyArtTitle => 'Ilustraciones de Minecraft';
+
+  @override
+  String get mcKeyArtHint =>
+      'Inicio muestra la ilustración que Mojang hizo para cada versión. Se descarga una sola vez de minecraft.net (de 10 a 60 MB por versión) y se guarda en este dispositivo.';
+
+  @override
+  String get mcKeyArtUse => 'Mostrar las ilustraciones de Mojang en Inicio';
+
+  @override
   String mcLauncherHoursMinutes(int hours, int minutes) {
     return '$hours h $minutes min';
   }
@@ -50271,6 +50297,17 @@ class LEs extends L {
       'No se pudo renovar tu sesión de Microsoft. Un jugador funciona; para los servidores, vuelve a iniciar sesión en Cuentas.';
 
   @override
+  String get mcSessionEndedTitle => 'Vuelve a iniciar sesión en Microsoft';
+
+  @override
+  String mcSessionEndedBody(String name) {
+    return 'Microsoft ya no acepta la sesión guardada de $name. Hasta que vuelvas a iniciar sesión, los servidores, Realms y mods como Essential rechazarán tu cuenta. Un jugador sigue funcionando.';
+  }
+
+  @override
+  String get mcSessionEndedPlayAnyway => 'Jugar de todos modos';
+
+  @override
   String get mcSettingsAfterLaunch => 'Mientras juegas';
 
   @override
@@ -50310,8 +50347,9 @@ class LEs extends L {
   String get mcClientOtherLoader => 'Solo para instancias de Fabric y vanilla.';
 
   @override
-  String get mcClientOldLoader =>
-      'Necesita Fabric 0.20 o posterior. Cámbialo en versión y cargador.';
+  String mcClientOldLoader(String version) {
+    return 'Necesita Fabric $version o posterior. Cámbialo en versión y cargador.';
+  }
 
   @override
   String get mcClientOffEverywhere =>

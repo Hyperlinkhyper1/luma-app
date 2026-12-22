@@ -46,6 +46,23 @@ void main() {
     expect([for (final b in ranked) b.model], ['Gamma', 'Alpha', 'beta']);
   });
 
+  test('part one results are ranked apart from full ones', () {
+    final entries = [
+      AiBenchmark.fromJson(_entry('new', 'New', {'passed': 20, 'total': 71})),
+      for (final (model, passed) in [('Weak', 9), ('Strong', 33)])
+        AiBenchmark.fromJson({
+          ..._entry(model.toLowerCase(), model),
+          'partOneScore': {'passed': passed, 'total': 33},
+        }),
+      AiBenchmark.fromJson(_entry('older', 'Older')),
+    ];
+    expect([for (final b in rankByScore(entries)) b.model], ['New']);
+    expect(
+      [for (final b in rankByPartOne(entries)) b.model],
+      ['Strong', 'Weak'],
+    );
+  });
+
   testWidgets('a scored test charts each model and counts older results', (
     tester,
   ) async {
@@ -62,6 +79,10 @@ void main() {
           _entry('weak', 'Tiny 3B', {'passed': 8, 'total': 33}),
           _entry('strong', 'Frontier', {'passed': 30, 'total': 33}),
           _entry('old', 'Easy-set model'),
+          {
+            ..._entry('part_one', 'Earlier model'),
+            'partOneScore': {'passed': 33, 'total': 33},
+          },
         ],
       }),
     );
@@ -89,10 +110,17 @@ void main() {
     expect(find.text('91%'), findsOneWidget);
     expect(find.text('24%'), findsOneWidget);
     expect(find.text(t.aiTestScoreOlderSet(1)), findsOneWidget);
+    expect(find.text(t.aiTestScorePartOneTitle), findsOneWidget);
     final chart = find.byType(BenchmarkScoreChart);
     final strong = find.descendant(of: chart, matching: find.text('Frontier'));
     final weak = find.descendant(of: chart, matching: find.text('Tiny 3B'));
     expect(tester.getTopLeft(strong).dy, lessThan(tester.getTopLeft(weak).dy));
+    // A perfect part one still comes after the full results.
+    final earlier = find.descendant(
+      of: chart,
+      matching: find.text('Earlier model'),
+    );
+    expect(tester.getTopLeft(weak).dy, lessThan(tester.getTopLeft(earlier).dy));
     expect(
       find.descendant(of: chart, matching: find.text('Easy-set model')),
       findsNothing,

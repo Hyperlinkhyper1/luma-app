@@ -320,6 +320,10 @@ Compose runs previews in the separate `renderer` service. The server sends
 only the selected scene bytes and camera framing to `/render` and receives a
 PNG. `LUMA_RENDERER_URL=http://renderer:8081` selects this path; a service
 failure is recorded on the dashboard without falling back to local rendering.
+The AI judge (Tests tab) uses the same service: `/look` opens a scene, carries
+out steps such as orbiting, zooming and clicking, and returns one sheet of
+pictures. Rebuild the renderer together with the server, or the judge says it is
+too old.
 
 The renderer runs as a non-root user with Chromium's sandbox enabled, a
 read-only filesystem, a temporary workspace, and a dedicated internal network

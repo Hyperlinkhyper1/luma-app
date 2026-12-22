@@ -28,6 +28,7 @@ class BenchmarkGenJob {
     this.priorOutputTokens = 0,
     this.priorTotalTokens = 0,
     this.priorCachedTokens = 0,
+    this.partOneAnswer,
   });
 
   /// Rebuilds a batch run saved by [toState] after a restart.
@@ -68,6 +69,7 @@ class BenchmarkGenJob {
       providerName: j['providerName'] as String?,
       providerInput: (j['providerInput'] as num?)?.toDouble(),
       providerOutput: (j['providerOutput'] as num?)?.toDouble(),
+      partOneAnswer: j['partOneAnswer'] as Map<String, dynamic>?,
     )
       ..retryEffort = j['retryEffort'] as String?
       ..overthought = j['overthought'] == true
@@ -103,6 +105,10 @@ class BenchmarkGenJob {
   final String vendor;
   final AiModeRoute route;
   final String prompt;
+
+  /// For a scored text test the same model already did part one of: that
+  /// answer. This run then only asks part two and joins the two.
+  final Map<String, dynamic>? partOneAnswer;
   final int maxTokens;
   int startedAtMs;
   final bool autoCompact;
@@ -354,6 +360,7 @@ class BenchmarkGenJob {
         'batchStatus': batchStatus,
         'batchId': batchId,
         'replaces': replaces,
+        'partTwoOnly': partOneAnswer != null,
         'resumed': resumeRun != null,
         if (toolBenchmarks.containsKey(kind)) 'tools': true,
         'resumable': resumable,
@@ -411,6 +418,7 @@ class BenchmarkGenJob {
         'error': error,
         'finishedAtMs': finishedAtMs,
         'replaces': replaces,
+        if (partOneAnswer != null) 'partOneAnswer': partOneAnswer,
         if (resumeRun != null) 'resumeRun': resumeRun,
         'provider': provider,
         'providerName': providerName,
@@ -447,6 +455,12 @@ bool _matchesSavedBenchmarkEffort(String description, String effort) {
   return (_generatedBenchmarkEffort.firstMatch(description)?[1] ?? '') ==
       effort;
 }
+
+/// Whether a saved entry's [description] says [model] made it at [effort].
+bool benchmarkMadeBy(String description, String model, String effort) =>
+    _generatedBenchmarkDescription.hasMatch(description) &&
+    _matchesSavedBenchmarkEffort(description, effort) &&
+    RegExp(' · ${RegExp.escape(model)}(?= · | \\(|\\.\$)').hasMatch(description);
 
 /// OpenRouter's provider list per model, kept a few minutes so opening the
 /// list and then starting the run read the same prices.
@@ -641,11 +655,13 @@ extension BenchmarkGenerateApi on Api {
 
   /// Keeps what a finished [job] used, retries included, for the estimates.
   /// An agent's CLI works for as long as it likes, and a resumed run only
-  /// counted its second half; neither says what a normal run uses.
+  /// counted its second half, like one that only did a test's part two; none
+  /// of them says what a normal run uses.
   Future<void> _logBenchmarkRun(BenchmarkGenJob job) async {
     if (job.status != 'done' ||
         job.outputTokens <= 0 ||
         job.resumeRun != null ||
+        job.partOneAnswer != null ||
         job.route.upstream == AiUpstream.agent ||
         !kBenchmarkPrompts.containsKey(job.kind)) {
       return;
@@ -1203,13 +1219,14 @@ extension BenchmarkGenerateApi on Api {
           continue;
         }
         String? matchedId;
+        var saved = replacing;
         if (replaceMatches) {
           final matches = _benchmarkGenJobs.reversed.where((j) =>
               (j.route.reasoningEffort ?? '') == effort &&
               benchmarkTestedKey(j.kind, j.name) == key);
           final pending =
               matches.where((j) => j.status == 'running' || j.active).firstOrNull;
-          final saved = matchingEntries[key]
+          saved = matchingEntries[key]
               ?.where((e) => _matchesSavedBenchmarkEffort(
                   e['description'] as String, effort))
               .firstOrNull;
@@ -1222,7 +1239,19 @@ extension BenchmarkGenerateApi on Api {
         final sceneId = (replacing != null ? replaceId : matchedId) ??
             benchmarkSceneId(k, entryName, effort, taken);
         taken.add(sceneId);
-        final runPrompt = multi ? benchmarkPromptFor(k) : prompt;
+        final partOne = benchmarkTasks.containsKey(k) &&
+                existingBatch.isEmpty &&
+                saved?['id'] == sceneId &&
+                benchmarkMadeBy(saved!['description'] as String, model, effort)
+            ? benchmarkTaskPartOneAnswer(utf8.decode(
+                (await aiBenchmarks.storedScene(sceneId))?.bytes ?? const [],
+                allowMalformed: true))
+            : null;
+        final runPrompt = partOne != null
+            ? benchmarkTaskPartTwoPrompt(k)
+            : multi
+                ? benchmarkPromptFor(k)
+                : prompt;
         final fullPrompt = benchmarkPromptWithLot(k, runPrompt, sceneId);
         // A small-quota Azure deployment always gets a cap that fits its
         // per-minute allowance, whatever the dialog asked for.
@@ -1253,6 +1282,7 @@ extension BenchmarkGenerateApi on Api {
           providerName: provider?['name'] as String?,
           providerInput: provider?['input'] as double?,
           providerOutput: provider?['output'] as double?,
+          partOneAnswer: partOne,
         )..outputCapSent = !jobAuto);
       }
     }
@@ -2700,7 +2730,7 @@ extension BenchmarkGenerateApi on Api {
   Future<void> _finishBenchmarkGen(
       BenchmarkGenJob job, ChatStreamAccumulator acc) async {
     job.phase = 'saving';
-    final page = extractBenchmarkHtml(acc.content);
+    var page = extractBenchmarkHtml(acc.content);
     final result = benchmarkGenerationResult(
       reply: acc.content,
       kind: job.kind,
@@ -2717,6 +2747,10 @@ extension BenchmarkGenerateApi on Api {
       return;
     }
     if (benchmarkTasks.containsKey(job.kind)) {
+      if (job.partOneAnswer case final partOne?) {
+        page = benchmarkTaskAnswerPage(
+            joinBenchmarkTaskAnswers(partOne, parseBenchmarkTaskAnswer(page!)));
+      }
       final checks =
           scoreBenchmarkTask(job.kind, parseBenchmarkTaskAnswer(page!));
       final passed = checks.values.where((value) => value).length;
@@ -2741,8 +2775,15 @@ extension BenchmarkGenerateApi on Api {
         '${job.buildFixes == 0 ? '' : ' · script fixed after ${job.buildFixes == 1 ? 'an error' : '${job.buildFixes} errors'}'}'
         '${job.continuations == 0 ? '' : ' · written in ${job.continuations + 1} requests to fit Azure\'s per-minute quota'}'
         '${job.providerName == null ? '' : ' · via ${job.providerName}'}'
+        '${job.partOneAnswer == null ? '' : ' · part one kept from an earlier run'}'
         '${job.batch ? ' · batch' : ''}.';
     job.count(acc.usage);
+    var tokenUse = job.tokenUse;
+    if (job.partOneAnswer != null) {
+      final before = (await aiBenchmarks.tokenUses())[job.sceneId];
+      // Half a count would read as the whole test's.
+      tokenUse = tokenUse == null || before == null ? null : before + tokenUse;
+    }
     final List<int> bytes;
     final Map<String, dynamic> entry;
     try {
@@ -2784,7 +2825,7 @@ extension BenchmarkGenerateApi on Api {
         bytes: bytes,
         harness: agent ? 'agent' : 'api',
         generationOrder: int.parse(job.id, radix: 36),
-        tokenUse: job.tokenUse,
+        tokenUse: tokenUse,
       );
     } on BenchmarkGenerationSuperseded {
       job.status = 'done';
@@ -4639,7 +4680,7 @@ const _bgScript = r'''
       return '<div class="bg-run is-' + esc(j.resultStatus === 'TRUNCATED' ? 'truncated' : j.status) + '" data-id="' + esc(j.id) + '">'
         + '<div><div class="bg-run-name">' + esc(j.name) + ' <span class="badge">' + esc(j.kindLabel) + '</span>'
         + (j.batch ? '<span class="badge">Batch</span>' : '')
-        + (j.resumed ? '<span class="badge">Resumed</span>' : j.replaces ? '<span class="badge">Regenerate</span>' : '') + badge + '</div>'
+        + (j.resumed ? '<span class="badge">Resumed</span>' : j.partTwoOnly ? '<span class="badge" title="Part one is kept from the earlier result">Part two only</span>' : j.replaces ? '<span class="badge">Regenerate</span>' : '') + badge + '</div>'
         + '<div class="bg-run-meta">' + esc(j.upstreamLabel) + ' · <code>' + esc(j.model) + '</code>'
         + (j.effort ? ' · ' + esc(EFFORT_LABEL[j.effort] || j.effort) + ' reasoning' : '')
         + (j.retryEffort ? ' (retried at ' + esc(EFFORT_LABEL[j.retryEffort] || j.retryEffort) + ': it thought its whole budget away)' : '')

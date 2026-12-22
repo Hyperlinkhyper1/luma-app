@@ -1,12 +1,11 @@
 package cc.lumaapp.client.menu;
 
 import cc.lumaapp.client.LumaClient;
+import cc.lumaapp.client.mc.Texture;
 import cc.lumaapp.client.media.Track;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import java.io.IOException;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.ExternalTextureProvider;
-import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
@@ -14,7 +13,7 @@ import org.jspecify.annotations.Nullable;
 final class Artwork {
 	private static final Identifier ID = LumaClient.id("now_playing");
 	private byte @Nullable [] shown;
-	private @Nullable TextureResources texture;
+	private @Nullable Texture texture;
 	private int color = 0xFFB49DF5;
 
 	/** The texture to draw, or null while there is no cover. */
@@ -34,11 +33,11 @@ final class Artwork {
 	}
 
 	private void load(byte[] bytes) {
-		try (NativeImage cover = NativeImage.read(bytes)) {
+		try {
+			NativeImage cover = NativeImage.read(bytes);
 			color = strongest(cover);
-			TextureResources made = TextureResources.from2dImage(() -> "luma cover", cover);
-			texture = made;
-			Minecraft.getInstance().getTextureManager().registerProvider(ID, new ExternalTextureProvider(made));
+			texture = new Texture("cover", cover, FilterMode.LINEAR);
+			texture.showAs(ID);
 		} catch (IOException | RuntimeException e) {
 			LumaClient.LOGGER.debug("Could not read a cover", e);
 		}
@@ -72,7 +71,6 @@ final class Artwork {
 
 	void close() {
 		if (texture != null) {
-			Minecraft.getInstance().getTextureManager().release(ID);
 			texture.close();
 			texture = null;
 		}

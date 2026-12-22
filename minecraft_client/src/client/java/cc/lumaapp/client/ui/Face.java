@@ -1,5 +1,6 @@
 package cc.lumaapp.client.ui;
 
+import cc.lumaapp.client.mc.Texture;
 import cc.lumaapp.client.LumaClient;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.renderpearl.api.textures.FilterMode;
@@ -11,7 +12,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.IntStream;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.texture.TextureResources;
 import org.lwjgl.stb.STBTTFontinfo;
 import org.lwjgl.stb.STBTruetype;
 import org.lwjgl.system.MemoryStack;
@@ -40,7 +40,7 @@ public enum Face {
 	}
 
 	record Sheet(
-		TextureResources texture, TextureSetup setup, Map<Integer, Glyph> glyphs, int size, float ascent, float height
+		Texture texture, TextureSetup setup, Map<Integer, Glyph> glyphs, int size, float ascent, float height
 	) implements Textures.Painted {
 	}
 
@@ -133,8 +133,7 @@ public enum Face {
 			}
 			MemoryUtil.memFree(bitmap);
 		});
-		TextureResources texture = Textures.upload(name() + " " + pixels, image, FilterMode.NEAREST);
-		return new Sheet(
-			texture, TextureSetup.singleTexture(texture.textureView(), texture.sampler()), glyphs, sheetWidth, ascent, height);
+		Texture texture = new Texture(name() + " " + pixels, image, FilterMode.NEAREST);
+		return new Sheet(texture, texture.setup(), glyphs, sheetWidth, ascent, height);
 	}
 }

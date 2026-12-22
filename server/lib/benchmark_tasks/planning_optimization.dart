@@ -215,11 +215,12 @@ int? planningRouteDistance(Object? routes) {
 }
 
 /// Makespan of a schedule of start times per job, or null when infeasible.
-int? planningMakespan(Object? starts) {
-  if (starts is! Map || starts.length != planningJobs.length) return null;
+int? planningMakespan(Object? starts,
+    {Map<String, List<(int, int)>> jobs = planningJobs}) {
+  if (starts is! Map || starts.length != jobs.length) return null;
   final busy = <int, List<(int, int)>>{};
   var makespan = 0;
-  for (final job in planningJobs.entries) {
+  for (final job in jobs.entries) {
     final times = starts[job.key];
     if (times is! List || times.length != job.value.length) return null;
     var ready = 0;

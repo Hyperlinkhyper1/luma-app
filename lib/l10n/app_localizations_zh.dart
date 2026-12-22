@@ -12832,14 +12832,14 @@ class LZh extends L {
   String get aiUsageTotalTokens => '总 token 数';
 
   @override
-  String get aiUsageTotalTokensTooltip => '所有已处理的 token：输入 + 输出 + 缓存读取 + 缓存写入。';
+  String get aiUsageTotalTokensTooltip => '所有已处理的 token：输入 + 输出 + 缓存写入。不含缓存读取。';
 
   @override
   String get aiUsageCacheReads => '缓存读取';
 
   @override
   String get aiUsageCacheReadsTooltip =>
-      '时间范围内所有轮次重复读取的缓存上下文：按大幅折扣计费，并已计入“总 token 数”。';
+      '时间范围内所有轮次重复读取的缓存上下文：按大幅折扣计费，且不计入“总 token 数”。';
 
   @override
   String get aiUsageEstCost => '估算费用';
@@ -14557,31 +14557,34 @@ class LZh extends L {
   String get aiTestBugFixingTitle => '缺陷修复';
 
   @override
-  String get aiTestBugFixingBlurb => '找出六个函数中的缺陷，并预测修正后代码的返回值。';
+  String get aiTestBugFixingBlurb => '找出 13 个函数中的错误，预测修复后代码的返回值，并逐步推演六个刁钻的程序。';
 
   @override
   String get aiTestDataAnalysisTitle => '数据分析';
 
   @override
-  String get aiTestDataAnalysisBlurb => '清理一份混乱的双币种导出数据，并回答 18 个精确问题。';
+  String get aiTestDataAnalysisBlurb =>
+      '清理一份混乱的双币种导出数据，再还原一份 83 行的库存台账：共 43 个精确答案。';
 
   @override
   String get aiTestDocumentUnderstandingTitle => '文档理解';
 
   @override
-  String get aiTestDocumentUnderstandingBlurb => '将环环相扣的借用规则应用于 11 个棘手案例。';
+  String get aiTestDocumentUnderstandingBlurb =>
+      '将一份借用规则和一份经修订的货运合同应用于 28 个棘手案例。';
 
   @override
   String get aiTestPlanningOptimizationTitle => '规划与优化';
 
   @override
-  String get aiTestPlanningOptimizationBlurb => '求出五个路线、排程与选择问题的最优解。';
+  String get aiTestPlanningOptimizationBlurb => '求出十一个路线、排程与选择问题的最优解。';
 
   @override
   String get aiTestSecurityReviewTitle => '安全审查';
 
   @override
-  String get aiTestSecurityReviewBlurb => '在 33 段代码中区分真正的漏洞与无害的相似写法。';
+  String get aiTestSecurityReviewBlurb =>
+      '在 57 段代码中区分真正的漏洞与无害的相似写法，并找出能绕过 14 项检查的所有输入。';
 
   @override
   String get aiTestExcelTitle => 'Excel 工作簿';
@@ -14685,6 +14688,13 @@ class LZh extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get aiTestScorePartOneTitle => '仅原有任务';
+
+  @override
+  String get aiTestScorePartOneSubtitle =>
+      '这些模型在测试加入难度大得多的第二部分之前就已运行。它们的得分对第一部分仍然有效，但不与上方的得分一起排名。';
 
   @override
   String aiTestScorePercent(int value) {
@@ -44063,6 +44073,25 @@ class LZh extends L {
   String get mcLauncherHome => '主页';
 
   @override
+  String get mcLauncherVersions => '版本';
+
+  @override
+  String get mcLauncherWardrobe => '衣橱';
+
+  @override
+  String get mcLauncherAllVersions => '所有版本';
+
+  @override
+  String get mcKeyArtTitle => 'Minecraft 插画';
+
+  @override
+  String get mcKeyArtHint =>
+      '主页会显示 Mojang 为每个版本绘制的插画。插画只会从 minecraft.net 下载一次（每个版本 10 到 60 MB），并保存在此设备上。';
+
+  @override
+  String get mcKeyArtUse => '在主页显示 Mojang 的插画';
+
+  @override
   String mcLauncherHoursMinutes(int hours, int minutes) {
     return '$hours 小时 $minutes 分钟';
   }
@@ -47431,6 +47460,17 @@ class LZh extends L {
       '无法更新 Microsoft 登录。单人游戏可正常使用；如需进入服务器，请在“账户”中重新登录。';
 
   @override
+  String get mcSessionEndedTitle => '请重新登录 Microsoft';
+
+  @override
+  String mcSessionEndedBody(String name) {
+    return 'Microsoft 不再接受 $name 已保存的登录。重新登录之前，服务器、Realms 以及 Essential 等模组会拒绝你的账户。单人游戏仍可正常使用。';
+  }
+
+  @override
+  String get mcSessionEndedPlayAnyway => '仍然开始游戏';
+
+  @override
   String get mcSettingsAfterLaunch => '游戏时';
 
   @override
@@ -47468,7 +47508,9 @@ class LZh extends L {
   String get mcClientOtherLoader => '仅适用于 Fabric 和原版实例。';
 
   @override
-  String get mcClientOldLoader => '需要 Fabric 0.20 或更高版本，请在版本和加载器中更改。';
+  String mcClientOldLoader(String version) {
+    return '需要 Fabric $version 或更高版本，请在版本和加载器中更改。';
+  }
 
   @override
   String get mcClientOffEverywhere => '已在启动器设置中关闭。';

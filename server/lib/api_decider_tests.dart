@@ -657,13 +657,15 @@ extension DeciderTestsApi on Api {
 const _deciderCss = r'''
 .bg-dialog.is-decider{width:min(1080px,calc(100vw - 32px))}
 .bg-dialog.is-decider form{flex:none}
+.bg-dialog.is-decider>.bn-dlg-foot{flex:none}
 .bg-dialog.is-decider form .bg-body,.bg-dialog.is-decider form .bn-dlg-foot{display:none}
 .bg-mode{display:inline-flex;gap:2px;margin-top:12px;padding:3px;border-radius:10px;background:#12101e;border:1px solid #241e36}
 .bg-mode button{font:inherit;font-size:12.5px;font-weight:600;color:#9b94b3;background:none;border:0;border-radius:7px;padding:6px 12px;cursor:pointer}
 .bg-mode button:hover{color:#ece8f7}
 .bg-mode button[aria-selected=true]{background:#8a7ee0;color:#14111f}
 .bg-mode button:focus-visible{outline:2px solid #8a7ee0;outline-offset:2px}
-.dt-view{overflow:auto;padding:4px 22px 18px;display:flex;flex-direction:column;gap:22px;min-height:0;flex:1}
+.dt-view{overflow-y:auto;padding:4px 22px 18px;min-height:0;flex:1 1 auto}
+.dt-view>*+*{margin-top:22px}
 .dt-view[hidden],.bn-dlg-foot[hidden]{display:none}
 .dt-desc{font-size:12.5px;color:#9b94b3;line-height:1.5;margin-bottom:10px}
 .dt-table{overflow-x:auto}

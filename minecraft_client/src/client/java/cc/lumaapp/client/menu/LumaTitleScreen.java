@@ -5,6 +5,8 @@ import cc.lumaapp.client.data.ClientConfig;
 import cc.lumaapp.client.data.LauncherInfo;
 import cc.lumaapp.client.data.PlayTarget;
 import cc.lumaapp.client.data.WorldStats;
+import cc.lumaapp.client.mc.Game;
+import cc.lumaapp.client.mc.OwnTitleScreen;
 import cc.lumaapp.client.media.NowPlaying;
 import cc.lumaapp.client.media.Track;
 import cc.lumaapp.client.scene.SceneRenderer;
@@ -13,7 +15,6 @@ import cc.lumaapp.client.ui.Canvas;
 import cc.lumaapp.client.ui.Face;
 import cc.lumaapp.client.ui.Icon;
 import cc.lumaapp.client.ui.Palette;
-import com.mojang.blaze3d.Blaze3D;
 import com.mojang.realmsclient.RealmsMainScreen;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -25,13 +26,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.CreditsAndAttributionScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.gui.screens.friends.FriendsOverlayScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
 import net.minecraft.client.gui.screens.options.AccessibilityOptionsScreen;
 import net.minecraft.client.gui.screens.options.LanguageSelectScreen;
 import net.minecraft.client.gui.screens.options.OnlineOptionsScreen;
-import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
@@ -53,7 +52,7 @@ import org.jspecify.annotations.Nullable;
  * luma's main menu. It is a TitleScreen as far as the game and other mods can
  * tell, but draws nothing of the original.
  */
-public final class LumaTitleScreen extends TitleScreen {
+public final class LumaTitleScreen extends OwnTitleScreen {
 	private enum Tab {
 		PLAY("play", Icon.PLAY),
 		WARDROBE("wardrobe", Icon.WARDROBE),
@@ -135,7 +134,7 @@ public final class LumaTitleScreen extends TitleScreen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics) {
+	protected void draw(GuiGraphicsExtractor graphics) {
 		Canvas c = new Canvas(graphics);
 		ui.begin(c);
 		float lookX = Math.clamp(c.mouseX() / c.width * 2 - 1, -1, 1);
@@ -270,7 +269,7 @@ public final class LumaTitleScreen extends TitleScreen {
 		}
 		x -= 40;
 		ui.iconButton("options", Icon.SETTINGS, I18n.get("menu.options").replace("...", ""), x, middle,
-			() -> open(new OptionsScreen(this, minecraft.options)));
+			() -> open(Game.options(this)));
 		x -= 46;
 		ui.iconButton("client", Icon.TUNE, t("settings.title"), x, middle, () -> open(new ClientSettingsScreen(this)));
 		x -= 46;
@@ -280,9 +279,11 @@ public final class LumaTitleScreen extends TitleScreen {
 			ui.iconButton("realms", Icon.CLOUD, I18n.get("menu.online"), x, middle, () -> open(new RealmsMainScreen(this)));
 			x -= 46;
 		}
+		ui.iconButton("game menu", Icon.HOME, t("game_menu"), x, middle, () -> open(new GameMenu()));
+		x -= 46;
 		if (minecraft.friendsEnabled()) {
 			ui.iconButton("friends", Icon.FRIENDS, t("friends"), x, middle, () -> OnlineOptionsScreen.confirmFriendsListEnabled(
-				minecraft, () -> open(new FriendsOverlayScreen(minecraft, this)), this));
+				minecraft, () -> open(Game.friends(this)), this));
 		}
 	}
 
@@ -325,7 +326,7 @@ public final class LumaTitleScreen extends TitleScreen {
 		ui.iconButton("screenshots", Icon.PHOTOS, t("screenshots"), x + step * 2.5F, y + 31, 44, 23, false, () -> {
 			java.nio.file.Path folder = FabricLoader.getInstance().getGameDir().resolve("screenshots");
 			if (folder.toFile().isDirectory() || folder.toFile().mkdirs()) {
-				Blaze3D.openPath(folder);
+				Game.openFolder(folder);
 			}
 		});
 		var music = minecraft.options.getSoundSourceOptionInstance(SoundSource.MUSIC);
@@ -337,10 +338,24 @@ public final class LumaTitleScreen extends TitleScreen {
 
 		y -= 12 + 62;
 		instance(c, y);
+		if (GameMenu.hasEssential()) {
+			y -= 12 + 62;
+			essential(c, y);
+		}
 		Track track = NowPlaying.track();
 		if (track != null) {
 			nowPlaying(c, track, y - 12 - 146);
 		}
+	}
+
+	private void essential(Canvas c, float y) {
+		float hover = ui.area("essential", "Essential", EDGE, y, LEFT_WIDTH, 62, () -> open(new GameMenu()));
+		c.panel(EDGE, y, LEFT_WIDTH, 62, 16);
+		c.rounded(EDGE, y, LEFT_WIDTH, 62, 16, Palette.fade(0x18FFFFFF, hover));
+		c.icon(Icon.FRIENDS, EDGE + 32, y + 31, 24, Palette.ACCENT);
+		c.text(Face.MEDIUM, 17, "Essential", EDGE + 62, y + 22, Palette.TEXT);
+		c.text(Face.REGULAR, 14, c.fit(Face.REGULAR, 14, t("game_menu.essential"), LEFT_WIDTH - 110), EDGE + 62, y + 42, Palette.TEXT_SECONDARY);
+		c.icon(Icon.CHEVRON, EDGE + LEFT_WIDTH - 28, y + 31, 22, Palette.mix(Palette.TEXT_MUTED, Palette.TEXT, hover));
 	}
 
 	private void instance(Canvas c, float y) {
@@ -598,7 +613,7 @@ public final class LumaTitleScreen extends TitleScreen {
 		ui.button("mods folder", t("mods.folder"), x, y, half, 46, false, () -> {
 			java.nio.file.Path folder = FabricLoader.getInstance().getGameDir().resolve("mods");
 			if (folder.toFile().isDirectory() || folder.toFile().mkdirs()) {
-				Blaze3D.openPath(folder);
+				Game.openFolder(folder);
 			}
 		});
 		if (menu) {
@@ -675,7 +690,7 @@ public final class LumaTitleScreen extends TitleScreen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (!event.isLeftMouse() || ui.c == null) {
+		if (!Game.isLeft(event.button()) || ui.c == null) {
 			return false;
 		}
 		if (ui.click(ui.c.toDesign(event.x()), ui.c.toDesign(event.y()))) {

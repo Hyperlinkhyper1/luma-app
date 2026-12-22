@@ -70,7 +70,7 @@ windows/luma_apo/            Audio Tools' system-wide mic EQ: an APO DLL audiodg
                              luma_apo_setup.exe that installs it. test/apo_test.cpp drives it
                              like the audio engine does; the eq.bin layout mirrors system_eq.dart
 minecraft_client/            The Luma Client: a Fabric mod (Java, Gradle) with luma's own Minecraft main
-                             menu, HUD and zoom. Its built jar is the asset in assets/minecraft_client/
+                             menu, HUD and zoom. Its built jars, one per release, are in assets/minecraft_client/
 server/                      Standalone Dart HTTP server; deploy via docker-compose
   agent_runner/              Isolated container of coding-agent CLIs (OpenCode, Kilo, Gemini CLI, …)
                              for free Add benchmark runs; talks to luma-sync only through a job
@@ -146,17 +146,34 @@ earlier questions' text to avoid repeats; never a chat history. Keep it that
 way. An account sets its country once; only the Users tab's Actions menu can
 reset it.
 
+**The Minecraft launcher's Home** shows Mojang's key art for the instance's
+version (`minecraft_launcher/logic/key_art.dart`). The same rule holds: the
+device downloads the official wallpaper from minecraft.net once and keeps it in
+`<app support>/minecraft/key_art/`; no picture goes into the repo, a build or a
+marketplace screenshot. For a new update, add a `KeyArt` at the top of
+`kKeyArt` with its archive from minecraft.net/collectibles. Until then its
+instances use the hero image of Mojang's own launcher feed. The setting
+`LauncherPrefs.keyArt` turns it off, and nothing is fetched before that
+setting has loaded.
+
 **The Luma Client** (`minecraft_client/`) is the in-game half of the Minecraft
-launcher. The app bundles the built jar, so after any change run
-`./gradlew installAsset` there and commit `assets/minecraft_client/luma-client.jar`
-with it. `LumaClient` (`minecraft_launcher/logic/luma_client.dart`) unpacks it and
-passes it with `-Dfabric.addMods`: never copy it into an instance's mods folder.
-A vanilla instance borrows Fabric for the launch and stays vanilla. The Minecraft
-versions are in both `LumaClient.versions` (and `fit`) and `depends` in
-`fabric.mod.json`: change both. Only the Fabric API modules nested in the jar may
-be used, and the menu's village is drawn with the player's own block textures, so
-no Mojang files go in. `./gradlew runClientGameTest` opens a real game, clicks
-through it and leaves pictures in `build/run/clientGameTest/screenshots`.
+launcher, with one jar per Minecraft release (26.2, 26.3, 26.4). The app bundles
+the built jars, so after any change run `./gradlew installAsset` there and commit
+`assets/minecraft_client/luma-client-<release>.jar` with it. `LumaClient`
+(`minecraft_launcher/logic/luma_client.dart`) unpacks the right one and passes it
+with `-Dfabric.addMods`: never copy it into an instance's mods folder. A vanilla
+instance borrows Fabric for the launch and stays vanilla.
+
+All releases share `src/`. What Minecraft changed between them is in `glue/`
+(package `cc.lumaapp.client.mc`), and `versions/<release>/gradle.properties` says
+which glue a release uses and which classes have another name there. A new release
+needs a folder in `versions/`, a line in `settings.gradle` and one in
+`LumaClient.oldestLoaders`. Only the Fabric API modules nested in the jar may be
+used, and the menu's village is drawn with the player's own block textures, so no
+Mojang files go in. Other mods add their buttons to Minecraft's own title screen, so
+`GameMenu` keeps that one click away. `./gradlew :mc26.2:runClientGameTest` opens a
+real game, clicks through it and leaves pictures in
+`versions/26.2/build/run/clientGameTest/screenshots`; run it for every release.
 
 **The Wiki plugin is an offline copy of wiki.luma-app.cc.** The built site
 lives in `assets/wiki_site/site.zip`, and `features/plugins/installed/wiki/`
@@ -258,6 +275,28 @@ anything new a run remembers belongs in `save` and `restore`. Saved runs from
 before that are rebuilt from their replay and transcript. A stored replay is
 served in today's player (`currentToolReplay`), so a change to the page reaches
 old runs, and must keep reading their data.
+
+**AI judge** (`server/lib/benchmark_judge.dart`, the Tests tab's AI judge card)
+lets a model vote in the arena, blind. One conversation holds up to
+`kJudgeMaxVotesPerCall` (25) votes: `look` and `submit_votes` both take lists, so
+never turn a vote into a call of its own. When a model's context, picture limit or
+payload limit is too small, `judgeFewerVotes` lowers the number and the matches go
+back in the queue. Looks run in the isolated renderer (`POST /look`,
+`server/tool/scene_look.mjs`) and are stateless: each one opens the scene again and
+carries out its steps. Entries' names must never reach the model. Votes and their
+reasons are in `<data>/benchmark_judge/judge.sqlite`; the vote itself goes into
+`BenchmarkVoteStore` as user `ai:<model>`, and deleting a run takes both out.
+
+**Scored text tests** (`server/lib/benchmark_tasks.dart`: bug fixing, data
+analysis, document understanding, planning, security review). Each has a part one
+and a much harder part two (`*_hard.dart`). Part one must stay word for word: a
+report from task set 2, which was part one alone, keeps its score in the app's
+chart under "Original tasks only", and running the same model at the same effort
+over it only asks part two and joins the answers (`partOneAnswer`). Part two is
+generated by `server/tool/benchmark_tasks_hard/generate.mjs`, which gets every key
+by running the task, and `benchmark_tasks_hard_test.dart` works the optima, the
+ledger and the freight terms out again. A changed prompt or key needs a new
+`benchmarkTaskSet`.
 
 **Decider test (Support emails)** (`DeciderTest.support` in
 `server/lib/decider_test.dart`) shares the moderation test's runner, dashboard

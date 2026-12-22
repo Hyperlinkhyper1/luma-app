@@ -13714,14 +13714,14 @@ class LFr extends L {
 
   @override
   String get aiUsageTotalTokensTooltip =>
-      'Tous les jetons traités : entrée + sortie + lectures du cache + écritures du cache.';
+      'Tous les jetons traités : entrée + sortie + écritures du cache. Les lectures du cache ne sont pas incluses.';
 
   @override
   String get aiUsageCacheReads => 'Lectures du cache';
 
   @override
   String get aiUsageCacheReadsTooltip =>
-      'Contexte en cache relu sur tous les tours de la période : facturé à tarif fortement réduit et inclus dans « Total de jetons ».';
+      'Contexte en cache relu sur tous les tours de la période : facturé à tarif fortement réduit et non inclus dans « Total de jetons ».';
 
   @override
   String get aiUsageEstCost => 'Coût est.';
@@ -15597,35 +15597,35 @@ class LFr extends L {
 
   @override
   String get aiTestBugFixingBlurb =>
-      'Trouver les bugs de six fonctions et prédire ce que renvoie le code corrigé.';
+      'Trouver les bugs de 13 fonctions, prédire ce que renvoie le code corrigé et suivre six programmes retors.';
 
   @override
   String get aiTestDataAnalysisTitle => 'Analyse de données';
 
   @override
   String get aiTestDataAnalysisBlurb =>
-      'Nettoyer un export désordonné en deux devises et répondre à 18 questions précises.';
+      'Nettoyer un export désordonné en deux devises, puis reconstituer un registre de stock de 83 lignes : 43 réponses exactes.';
 
   @override
   String get aiTestDocumentUnderstandingTitle => 'Compréhension de documents';
 
   @override
   String get aiTestDocumentUnderstandingBlurb =>
-      'Appliquer un règlement de prêt imbriqué à 11 cas délicats.';
+      'Appliquer un règlement de prêt et un contrat de fret modifié à 28 cas délicats.';
 
   @override
   String get aiTestPlanningOptimizationTitle => 'Planification et optimisation';
 
   @override
   String get aiTestPlanningOptimizationBlurb =>
-      'Résoudre de façon optimale cinq problèmes de tournées, de planification et de sélection.';
+      'Résoudre onze problèmes de tournées, d’ordonnancement et de sélection à l’optimum.';
 
   @override
   String get aiTestSecurityReviewTitle => 'Audit de sécurité';
 
   @override
   String get aiTestSecurityReviewBlurb =>
-      'Distinguer les vraies failles des faux-semblants dans 33 extraits de code.';
+      'Distinguer les vraies failles des sosies inoffensifs dans 57 extraits de code et trouver chaque entrée qui déjoue 14 contrôles.';
 
   @override
   String get aiTestExcelTitle => 'Classeur Excel';
@@ -15739,6 +15739,13 @@ class LFr extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get aiTestScorePartOneTitle => 'Tâches d’origine uniquement';
+
+  @override
+  String get aiTestScorePartOneSubtitle =>
+      'Ces modèles ont passé le test avant l’ajout de sa deuxième partie, bien plus difficile. Leurs scores restent valables pour la première partie, mais ne sont pas classés avec ceux du dessus.';
 
   @override
   String aiTestScorePercent(int value) {
@@ -46840,6 +46847,26 @@ class LFr extends L {
   String get mcLauncherHome => 'Accueil';
 
   @override
+  String get mcLauncherVersions => 'Versions';
+
+  @override
+  String get mcLauncherWardrobe => 'Garde-robe';
+
+  @override
+  String get mcLauncherAllVersions => 'Toutes les versions';
+
+  @override
+  String get mcKeyArtTitle => 'Illustrations Minecraft';
+
+  @override
+  String get mcKeyArtHint =>
+      'L\'accueil affiche l\'illustration créée par Mojang pour chaque version. Elle est téléchargée une seule fois depuis minecraft.net (10 à 60 Mo par version) et conservée sur cet appareil.';
+
+  @override
+  String get mcKeyArtUse =>
+      'Afficher les illustrations de Mojang sur l\'accueil';
+
+  @override
   String mcLauncherHoursMinutes(int hours, int minutes) {
     return '$hours h $minutes min';
   }
@@ -50384,6 +50411,17 @@ class LFr extends L {
       'Impossible de renouveler votre connexion Microsoft. Le mode solo fonctionne ; pour les serveurs, reconnectez-vous dans Comptes.';
 
   @override
+  String get mcSessionEndedTitle => 'Reconnectez-vous à Microsoft';
+
+  @override
+  String mcSessionEndedBody(String name) {
+    return 'Microsoft n’accepte plus la connexion enregistrée de $name. Tant que vous ne vous reconnectez pas, les serveurs, Realms et les mods comme Essential refuseront votre compte. Le mode solo fonctionne toujours.';
+  }
+
+  @override
+  String get mcSessionEndedPlayAnyway => 'Jouer quand même';
+
+  @override
   String get mcSettingsAfterLaunch => 'Pendant que vous jouez';
 
   @override
@@ -50424,8 +50462,9 @@ class LFr extends L {
       'Uniquement pour les instances Fabric et vanilla.';
 
   @override
-  String get mcClientOldLoader =>
-      'Nécessite Fabric 0.20 ou plus récent. Modifie-le sous version et chargeur.';
+  String mcClientOldLoader(String version) {
+    return 'Nécessite Fabric $version ou plus récent. Modifie-le sous version et chargeur.';
+  }
 
   @override
   String get mcClientOffEverywhere => 'Désactivé dans les réglages du lanceur.';

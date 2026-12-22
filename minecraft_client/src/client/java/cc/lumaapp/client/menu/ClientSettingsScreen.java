@@ -3,6 +3,8 @@ package cc.lumaapp.client.menu;
 import cc.lumaapp.client.data.ClientConfig;
 import cc.lumaapp.client.hud.HudModule;
 import cc.lumaapp.client.hud.HudOverlay;
+import cc.lumaapp.client.mc.Game;
+import cc.lumaapp.client.mc.OwnScreen;
 import cc.lumaapp.client.ui.Canvas;
 import cc.lumaapp.client.ui.Face;
 import cc.lumaapp.client.ui.Icon;
@@ -18,7 +20,7 @@ import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 /** Switches the client's parts on and off, and lets the HUD be dragged into place. */
-public final class ClientSettingsScreen extends Screen {
+public final class ClientSettingsScreen extends OwnScreen {
 	private static final float WIDTH = 440;
 	private static final float SNAP = 10;
 
@@ -44,11 +46,7 @@ public final class ClientSettingsScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics) {
-	}
-
-	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics) {
+	protected void draw(GuiGraphicsExtractor graphics) {
 		Canvas c = new Canvas(graphics);
 		ui.begin(c);
 		if (minecraft.level == null) {
@@ -137,7 +135,7 @@ public final class ClientSettingsScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (!event.isLeftMouse() || ui.c == null) {
+		if (!Game.isLeft(event.button()) || ui.c == null) {
 			return false;
 		}
 		float x = ui.c.toDesign(event.x());

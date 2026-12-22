@@ -1,86 +1,116 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
 }
 
-version = project.mod_version
-group = project.maven_group
+subprojects {
+	apply plugin: 'net.fabricmc.fabric-loom'
 
-// The launcher ships this one jar and hands it to Fabric with -Dfabric.addMods,
-// so its name must stay the same from version to version.
-base.archivesName = 'luma-client'
+	version = rootProject.mod_version
+	group = rootProject.maven_group
 
-loom {
-	splitEnvironmentSourceSets()
-	accessWidenerPath = file('src/client/resources/luma_client.accesswidener')
+	def shared = rootProject.file('src')
+	def glue = property('glue').split(',')
+	def moves = property('moves').split(',').findAll { it }.collect { it.split('>') as List }
 
-	mods {
-		"luma_client" {
-			sourceSet sourceSets.main
-			sourceSet sourceSets.client
+	// The launcher picks a jar by the name of its version: see LumaClient.
+	base.archivesName = "luma-client-${project.projectDir.name}"
+
+	// What differs between Minecraft versions sits in glue/. The rest is written
+	// for the newest one, with the classes that moved renamed on the way.
+	def sources = tasks.register('versionSources', Sync) {
+		from "${shared}/client/java"
+		glue.each { from rootProject.file("glue/${it}") }
+		into layout.buildDirectory.dir('generated/version-sources')
+		inputs.property 'moves', moves.toString()
+		filteringCharset = 'UTF-8'
+		filter { line -> moves.inject(line) { text, move -> text.replace(move[0], move[1]) } }
+	}
+
+	loom {
+		splitEnvironmentSourceSets()
+		accessWidenerPath = new File(shared, 'client/resources/luma_client.accesswidener')
+
+		mods {
+			"luma_client" {
+				sourceSet sourceSets.main
+				sourceSet sourceSets.client
+			}
 		}
 	}
-}
 
-dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-
-	// Only what the client uses, nested in the jar, so it runs in an instance
-	// that has no Fabric API. Where there is one, Fabric takes the newest.
-	['fabric-api-base', 'fabric-resource-loader-v1', 'fabric-key-mapping-api-v1', 'fabric-screen-api-v1'].each {
-		def module = fabricApi.module(it, project.fabric_api_version)
-		implementation module
-		include module
+	sourceSets.client {
+		java.srcDirs = [sources]
+		resources.srcDirs = [new File(shared, 'client/resources')]
 	}
-}
 
-fabricApi {
-	configureTests {
-		createSourceSet = true
-		modId = "luma_client-test"
-		enableClientGameTests = true
-		enableGameTests = false
-		eula = true
+	dependencies {
+		minecraft "com.mojang:minecraft:${project.minecraft_version}"
+		implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+		// Only what the client uses, nested in the jar, so it runs in an instance
+		// that has no Fabric API. Where there is one, Fabric takes the newest.
+		['fabric-api-base', 'fabric-resource-loader-v1', 'fabric-key-mapping-api-v1', 'fabric-screen-api-v1'].each {
+			def module = fabricApi.module(it, project.fabric_api_version)
+			implementation module
+			include module
+		}
 	}
-}
 
-// ./gradlew runClientGameTest takes pictures of every screen at full size;
-// -Ponly=menu leaves out the ones that need a world.
-loom.runs.named('clientGameTest') {
-	programArgs '--width', findProperty('windowWidth') ?: '1920', '--height', findProperty('windowHeight') ?: '1080'
-	property 'luma.test.only', findProperty('only') ?: 'all'
-	property 'luma.client.info', file('src/gametest/launcher-info.json').path
-}
-
-dependencies {
-	gametestImplementation fabricApi.module('fabric-client-gametest-api-v1', project.fabric_api_version)
-}
-
-processResources {
-	inputs.property 'version', project.version
-}
-
-tasks.named('processClientResources') {
-	inputs.property 'version', project.version
-	filesMatching('fabric.mod.json') {
-		expand 'version': project.version
+	fabricApi {
+		configureTests {
+			createSourceSet = true
+			modId = "luma_client-test"
+			enableClientGameTests = true
+			enableGameTests = false
+			eula = true
+		}
 	}
-}
 
-tasks.withType(JavaCompile).configureEach {
-	options.release = 25
-	options.encoding = 'UTF-8'
-}
-
-java {
-	toolchain {
-		languageVersion = JavaLanguageVersion.of(25)
+	sourceSets.gametest {
+		java.srcDirs = [new File(shared, 'gametest/java')]
+		resources.srcDirs = [new File(shared, 'gametest/resources')]
 	}
-}
 
-// Puts the built jar where the launcher bundles it from.
-tasks.register('installAsset', Copy) {
-	from tasks.named('jar')
-	into file('../assets/minecraft_client')
-	rename { 'luma-client.jar' }
+	// ./gradlew :mc26.2:runClientGameTest takes pictures of every screen at full
+	// size; -Ponly=menu leaves out the ones that need a world.
+	loom.runs.named('clientGameTest') {
+		programArgs '--width', findProperty('windowWidth') ?: '1920', '--height', findProperty('windowHeight') ?: '1080'
+		property 'luma.test.only', findProperty('only') ?: 'all'
+		property 'luma.client.info', new File(shared, 'gametest/launcher-info.json').path
+	}
+
+	dependencies {
+		gametestImplementation fabricApi.module('fabric-client-gametest-api-v1', project.fabric_api_version)
+	}
+
+	tasks.named('processClientResources') {
+		def values = [version: project.version, minecraft: project.projectDir.name, loader: project.oldest_loader]
+		inputs.properties values
+		filesMatching('fabric.mod.json') {
+			expand values
+		}
+		if (project.projectDir.name == '26.2') {
+			filesMatching('**/shaders/**') {
+				filter { it.replace('#include <', '#moj_import <') }
+			}
+		}
+	}
+
+	tasks.withType(JavaCompile).configureEach {
+		options.release = 25
+		options.encoding = 'UTF-8'
+	}
+
+	java {
+		toolchain {
+			languageVersion = JavaLanguageVersion.of(25)
+		}
+	}
+
+	// ./gradlew installAsset puts every built jar where luma bundles it from.
+	tasks.register('installAsset', Copy) {
+		from tasks.named('jar')
+		into rootProject.file('../assets/minecraft_client')
+		rename { "luma-client-${project.projectDir.name}.jar" }
+	}
 }

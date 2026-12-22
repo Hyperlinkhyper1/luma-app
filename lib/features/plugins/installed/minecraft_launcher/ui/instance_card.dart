@@ -13,6 +13,106 @@ import '../minecraft_launcher_repository.dart';
 import 'instance_actions.dart';
 import 'launcher_kit.dart';
 
+/// The right-click menu of an instance, on its library tile and on Home.
+Future<void> showInstanceMenu(
+  BuildContext context,
+  MinecraftLauncherRepository repository,
+  McInstance instance,
+  Offset position,
+) async {
+  final t = L.of(context);
+  final luma = context.luma;
+  final running = ActiveLaunchRegistry.instance.isRunning(instance.id);
+  final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+  final choice = await showMenu<String>(
+    context: context,
+    color: luma.surface,
+    position: RelativeRect.fromRect(
+      overlay.globalToLocal(position) & const Size(1, 1),
+      Offset.zero & overlay.size,
+    ),
+    items: [
+      PopupMenuItem(
+        value: 'play',
+        child: LauncherMenuRow(
+          icon: running ? Icons.stop_rounded : Icons.play_arrow_rounded,
+          label: running ? t.commonStop : t.mcLauncherPlay,
+          color: running ? luma.danger : launcherBrand(luma).fill,
+        ),
+      ),
+      PopupMenuItem(
+        value: 'open',
+        child: LauncherMenuRow(
+          icon: Icons.open_in_new_rounded,
+          label: t.mcLauncherViewInstance,
+        ),
+      ),
+      PopupMenuItem(
+        value: 'folder',
+        child: LauncherMenuRow(
+          icon: Icons.folder_open_rounded,
+          label: t.mcLauncherOpenFolder,
+        ),
+      ),
+      const PopupMenuDivider(),
+      PopupMenuItem(
+        value: 'pin',
+        child: LauncherMenuRow(
+          icon: instance.pinned
+              ? Icons.push_pin_rounded
+              : Icons.push_pin_outlined,
+          label: instance.pinned ? t.mcLauncherUnpin : t.mcLauncherPin,
+        ),
+      ),
+      PopupMenuItem(
+        value: 'edit',
+        child: LauncherMenuRow(
+          icon: Icons.edit_outlined,
+          label: t.mcLauncherEditInstance,
+        ),
+      ),
+      PopupMenuItem(
+        value: 'duplicate',
+        child: LauncherMenuRow(
+          icon: Icons.copy_all_rounded,
+          label: t.mcLauncherDuplicate,
+        ),
+      ),
+      const PopupMenuDivider(),
+      PopupMenuItem(
+        value: 'delete',
+        child: LauncherMenuRow(
+          icon: Icons.delete_outline_rounded,
+          label: t.mcLauncherDeleteInstance,
+          color: luma.danger,
+        ),
+      ),
+    ],
+  );
+  if (!context.mounted || choice == null) return;
+  switch (choice) {
+    case 'play':
+      if (running) {
+        stopInstance(instance.id);
+      } else {
+        unawaited(playInstance(context, repository, instance));
+      }
+    case 'open':
+      unawaited(openInstancePage(context, instance));
+    case 'folder':
+      final dir = await McPaths.instanceDir(instance.id);
+      await Process.run('explorer', [dir.path]);
+    case 'pin':
+      await repository.setPinned(instance.id, !instance.pinned);
+    case 'edit':
+      await editInstanceDetails(context, repository, instance);
+    case 'duplicate':
+      await duplicateInstance(context, repository, instance);
+    case 'delete':
+      await confirmDeleteInstance(context, repository, instance);
+  }
+}
+
 /// A library tile in the Modrinth style: the instance's icon as a big
 /// square, its name and loader + version under it. Hovering shows a play
 /// button on the icon; a running instance keeps a stop button there. A
@@ -34,109 +134,6 @@ class LibraryInstanceCard extends StatefulWidget {
 class _LibraryInstanceCardState extends State<LibraryInstanceCard> {
   bool _hovering = false;
 
-  Future<void> _showMenu(Offset position) async {
-    final t = L.of(context);
-    final luma = context.luma;
-    final running = ActiveLaunchRegistry.instance.isRunning(widget.instance.id);
-    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
-    final choice = await showMenu<String>(
-      context: context,
-      color: luma.surface,
-      position: RelativeRect.fromRect(
-        position & const Size(1, 1),
-        Offset.zero & overlay.size,
-      ),
-      items: [
-        PopupMenuItem(
-          value: 'play',
-          child: LauncherMenuRow(
-            icon: running ? Icons.stop_rounded : Icons.play_arrow_rounded,
-            label: running ? t.commonStop : t.mcLauncherPlay,
-            color: running ? luma.danger : launcherBrand(luma).fill,
-          ),
-        ),
-        PopupMenuItem(
-          value: 'open',
-          child: LauncherMenuRow(
-            icon: Icons.open_in_new_rounded,
-            label: t.mcLauncherViewInstance,
-          ),
-        ),
-        PopupMenuItem(
-          value: 'folder',
-          child: LauncherMenuRow(
-            icon: Icons.folder_open_rounded,
-            label: t.mcLauncherOpenFolder,
-          ),
-        ),
-        const PopupMenuDivider(),
-        PopupMenuItem(
-          value: 'pin',
-          child: LauncherMenuRow(
-            icon: widget.instance.pinned
-                ? Icons.push_pin_rounded
-                : Icons.push_pin_outlined,
-            label: widget.instance.pinned
-                ? t.mcLauncherUnpin
-                : t.mcLauncherPin,
-          ),
-        ),
-        PopupMenuItem(
-          value: 'edit',
-          child: LauncherMenuRow(
-            icon: Icons.edit_outlined,
-            label: t.mcLauncherEditInstance,
-          ),
-        ),
-        PopupMenuItem(
-          value: 'duplicate',
-          child: LauncherMenuRow(
-            icon: Icons.copy_all_rounded,
-            label: t.mcLauncherDuplicate,
-          ),
-        ),
-        const PopupMenuDivider(),
-        PopupMenuItem(
-          value: 'delete',
-          child: LauncherMenuRow(
-            icon: Icons.delete_outline_rounded,
-            label: t.mcLauncherDeleteInstance,
-            color: luma.danger,
-          ),
-        ),
-      ],
-    );
-    if (!mounted || choice == null) return;
-    switch (choice) {
-      case 'play':
-        if (running) {
-          stopInstance(widget.instance.id);
-        } else {
-          unawaited(playInstance(context, widget.repository, widget.instance));
-        }
-      case 'open':
-        unawaited(openInstancePage(context, widget.instance));
-      case 'folder':
-        final dir = await McPaths.instanceDir(widget.instance.id);
-        await Process.run('explorer', [dir.path]);
-      case 'pin':
-        await widget.repository.setPinned(
-          widget.instance.id,
-          !widget.instance.pinned,
-        );
-      case 'edit':
-        await editInstanceDetails(context, widget.repository, widget.instance);
-      case 'duplicate':
-        await duplicateInstance(context, widget.repository, widget.instance);
-      case 'delete':
-        await confirmDeleteInstance(
-          context,
-          widget.repository,
-          widget.instance,
-        );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
@@ -147,7 +144,12 @@ class _LibraryInstanceCardState extends State<LibraryInstanceCard> {
       onExit: (_) => setState(() => _hovering = false),
       child: GestureDetector(
         onTap: () => openInstancePage(context, instance),
-        onSecondaryTapUp: (details) => _showMenu(details.globalPosition),
+        onSecondaryTapUp: (details) => showInstanceMenu(
+          context,
+          widget.repository,
+          instance,
+          details.globalPosition,
+        ),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 140),
           padding: const EdgeInsets.all(10),

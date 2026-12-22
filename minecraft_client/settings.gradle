@@ -10,3 +10,9 @@ pluginManagement {
 }
 
 rootProject.name = 'luma-client'
+
+// One project per Minecraft version, all built from the same src/.
+['26.2', '26.3', '26.4'].each {
+	include "mc${it}"
+	project(":mc${it}").projectDir = file("versions/${it}")
+}

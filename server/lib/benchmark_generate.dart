@@ -317,12 +317,13 @@ Future<void> recordBenchmarkGenerationUsage(
   AiUsageStore store,
   Map<String, String> userIdsByEmail,
   AiModeRoute route,
-  AiCallUsage usage,
-) async {
+  AiCallUsage usage, {
+  String feature = 'Add benchmark',
+}) async {
   final ownerId = userIdsByEmail['aydenjue@outlook.com'];
   if (ownerId == null || usage.totalTokens <= 0) return;
   await store.recordCall(ownerId,
-      feature: 'Add benchmark',
+      feature: feature,
       upstream: route.upstream.label,
       model: route.model,
       usage: usage,

@@ -26,6 +26,7 @@ class LauncherPrefs {
     this.group = LibraryGroup.none,
     this.lumaClient = true,
     this.lumaClientOff = const {},
+    this.keyArt = true,
   });
 
   factory LauncherPrefs.fromJson(Map<String, dynamic> json) {
@@ -70,6 +71,7 @@ class LauncherPrefs {
         final List<dynamic> ids => ids.whereType<String>().toSet(),
         _ => const {},
       },
+      keyArt: json['keyArt'] != false,
     );
   }
 
@@ -93,6 +95,9 @@ class LauncherPrefs {
   /// Ids of the instances that start without it all the same.
   final Set<String> lumaClientOff;
 
+  /// Show Mojang's update art on Home, fetched from minecraft.net.
+  final bool keyArt;
+
   bool usesLumaClient(String instanceId) =>
       lumaClient && !lumaClientOff.contains(instanceId);
 
@@ -109,6 +114,7 @@ class LauncherPrefs {
     LibraryGroup? group,
     bool? lumaClient,
     Set<String>? lumaClientOff,
+    bool? keyArt,
   }) => LauncherPrefs(
     minMemoryMb: minMemoryMb ?? this.minMemoryMb,
     maxMemoryMb: maxMemoryMb ?? this.maxMemoryMb,
@@ -122,6 +128,7 @@ class LauncherPrefs {
     group: group ?? this.group,
     lumaClient: lumaClient ?? this.lumaClient,
     lumaClientOff: lumaClientOff ?? this.lumaClientOff,
+    keyArt: keyArt ?? this.keyArt,
   );
 
   Map<String, dynamic> toJson() => {
@@ -137,6 +144,7 @@ class LauncherPrefs {
     'group': group.name,
     'lumaClient': lumaClient,
     'lumaClientOff': lumaClientOff.toList(),
+    'keyArt': keyArt,
   };
 }
 
@@ -152,11 +160,12 @@ class LauncherPrefsStore extends ChangeNotifier {
 
   LauncherPrefs get value => _value;
 
+  /// Whether [value] is the saved one yet, rather than the defaults.
+  bool get loaded => _loaded;
+
   static Future<File> _file() async {
     final root = await McPaths.root();
-    return File(
-      '${root.path}${Platform.pathSeparator}launcher_settings.json',
-    );
+    return File('${root.path}${Platform.pathSeparator}launcher_settings.json');
   }
 
   Future<LauncherPrefs> load() async {

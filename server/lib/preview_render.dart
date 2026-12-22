@@ -633,6 +633,11 @@ class PreviewRenderService {
     }
   }
 
+  /// [id]'s page as the isolated renderer has to get it, for a look at it
+  /// outside a banner render (the benchmark judge).
+  Future<List<int>> sceneForRenderer(String id, List<int> bytes) =>
+      _bannerScene(id, bytes);
+
   /// The local renderer reads scenes off disk, where a Weapon Skin page
   /// holds the viewer from upload time and no Workshop mesh. Writes the
   /// current viewer, as the store serves it, plus the mesh, to a directory

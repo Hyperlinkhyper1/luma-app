@@ -35,6 +35,8 @@ import 'azure_continuation.dart';
 import 'azure_foundry_models.dart';
 import 'benchmark_cost.dart';
 import 'benchmark_run_log.dart';
+import 'benchmark_judge.dart';
+import 'benchmark_judge_store.dart';
 import 'benchmark_reports.dart';
 import 'benchmark_votes.dart';
 import 'benchmark_generate.dart';
@@ -109,6 +111,7 @@ part 'api_assistant_routines.dart';
 part 'api_benchmark_generate.dart';
 part 'api_benchmark_edit.dart';
 part 'api_benchmark_edit_model.dart';
+part 'api_benchmark_judge.dart';
 part 'api_benchmark_votes.dart';
 part 'api_promo_models.dart';
 part 'api_public_benchmarks.dart';
@@ -1474,6 +1477,12 @@ class Api {
           _requireAdmin(_sameOriginOnly(_adminAssetModelsStart)))
       ..post('/admin/models/<id>/delete',
           _requireAdmin(_sameOriginOnly(_adminAssetModelsDelete)))
+      ..get('/admin/benchmarks/judge', _requireAdmin(_adminJudgeState))
+      ..get('/admin/benchmarks/judge/votes', _requireAdmin(_adminJudgeVotes))
+      ..post('/admin/benchmarks/judge/run', _requireAdmin(_adminJudgeStart))
+      ..post('/admin/benchmarks/judge/stop', _requireAdmin(_adminJudgeStop))
+      ..post('/admin/benchmarks/judge/runs/<id>/delete',
+          _requireAdmin(_adminJudgeDelete))
       ..get('/admin/benchmarks/generate',
           _requireAdmin(_adminBenchmarkGenState))
       ..post('/admin/benchmarks/generate',
@@ -4346,6 +4355,13 @@ class Api {
   late final TeamBoardStore teamBoard = TeamBoardStore(config.dataDir);
   late final BenchmarkVoteStore benchmarkVotes =
       BenchmarkVoteStore(config.dataDir);
+
+  /// The Tests tab's AI judge: its memory, and the run that is going (see
+  /// `api_benchmark_judge.dart`).
+  late final BenchmarkJudgeStore benchmarkJudge =
+      BenchmarkJudgeStore(config.dataDir);
+  ({JudgeRun run, BenchmarkGenJob job})? _judging;
+  final Set<HttpClient> _judgeLookClients = {};
 
   /// Scenes reported from the arena, and the ones hidden because of it (see
   /// `benchmark_reports.dart`); worked through on the dashboard's Inbox.
@@ -13191,7 +13207,7 @@ syncToolbar();
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '$_adminFavicon'
         '<title>luma admin</title>'
-        '<style>$_adminCss$_bannersCss$_bmCss$_adminPolishCss$_bgCss$_benchmarkEditCss${PowerConsole.css}${AdminProjects.css}${AdminFishLibrary.css}${AdminDatabases.css}${AdminAiLab.css}</style>'
+        '<style>$_adminCss$_bannersCss$_bmCss$_adminPolishCss$_bgCss$_jdCss$_benchmarkEditCss${PowerConsole.css}${AdminProjects.css}${AdminFishLibrary.css}${AdminDatabases.css}${AdminAiLab.css}</style>'
         '</head><body class="no-js"><div class="wrap admin-wrap">'
         '<header class="top">${AdminProjects.switcherHtml}'
         '<div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">'
@@ -13571,6 +13587,7 @@ syncToolbar();
         '$_bnDialogsHtml'
         '$_bnRepairDialogHtml'
         '</div>'
+        '${_jdCardHtml()}'
         '</div>'
         '${_sectionLabel('School test')}'
         '${_adminSchoolTestsCard()}'
@@ -13594,6 +13611,7 @@ syncToolbar();
         '<script>$_adminBenchmarkCoverageScript</script>'
         '<script>$_bgScript</script>'
         '<script>$_amScript</script>'
+        '<script>$_jdScript</script>'
         '<script>$_adminSchoolTestsScript</script>'
         '<script>$_adminTtsScript</script>'
         '<script>$_adminDeciderScript</script>'
@@ -13651,6 +13669,9 @@ syncToolbar();
           // thinks, and the OpenRouter price of the same model when its own
           // upstream (Google, Mistral) has none here.
           if (model != null) 'efforts': model.supportedEfforts,
+          // The benchmark judge only lists models that can see.
+          if (model != null && model.inputModalities.isNotEmpty)
+            'vision': model.inputModalities.contains('image'),
           if (model?.defaultEffort != null)
             'defaultEffort': model!.defaultEffort,
           if (!pricing) 'refInput': model?.inputPricePerM,

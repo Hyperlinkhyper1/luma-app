@@ -34,20 +34,28 @@ void main() {
     test('every task set is many checks, and the reference answer gets all',
         () {
       const sizes = {
-        'bug_fixing': 24,
-        'data_analysis': 18,
-        'document_understanding': 27,
-        'planning_optimization': 15,
-        'security_review': 33,
+        'bug_fixing': (24, 41),
+        'data_analysis': (18, 25),
+        'document_understanding': (27, 41),
+        'planning_optimization': (15, 18),
+        'security_review': (33, 38),
       };
       expect(benchmarkTaskReferenceAnswers.keys,
           unorderedEquals(benchmarkTasks.keys));
       for (final kind in benchmarkTasks.keys) {
         final checks =
             scoreBenchmarkTask(kind, benchmarkTaskReferenceAnswers[kind]!);
-        expect(checks, hasLength(sizes[kind]), reason: kind);
+        final (partOne, partTwo) = sizes[kind]!;
+        expect(checks, hasLength(partOne + partTwo), reason: kind);
         expect(checks.entries.where((e) => !e.value).map((e) => e.key), isEmpty,
             reason: kind);
+        // Part one alone is worth less than half.
+        expect(
+            _passed(
+                scoreBenchmarkTask(kind, benchmarkTaskPartOneAnswers[kind]!)),
+            partOne,
+            reason: kind);
+        expect(partTwo, greaterThan(partOne), reason: kind);
       }
     });
 
@@ -76,14 +84,14 @@ void main() {
     test('a reviewer who flags everything, or nothing, is far from passing',
         () {
       final nothing = {
-        for (var i = 1; i <= 33; i++)
+        for (var i = 1; i <= 57; i++)
           'R${i.toString().padLeft(2, '0')}': 'no finding',
       };
       final everything = {
         for (final k in nothing.keys) k: 'broken access control',
       };
-      expect(_passed(scoreBenchmarkTask('security_review', nothing)), 15);
-      expect(_passed(scoreBenchmarkTask('security_review', everything)), 2);
+      expect(_passed(scoreBenchmarkTask('security_review', nothing)), 23);
+      expect(_passed(scoreBenchmarkTask('security_review', everything)), 4);
     });
 
     test('a buggy-line list must be exact and outputs must match deeply', () {
@@ -355,7 +363,7 @@ void main() {
       final top =
           byCustomer.entries.reduce((a, b) => b.value > a.value ? b : a);
       final growth = (net[3]! - net[2]!) / net[2]! * 10000;
-      expect(benchmarkTaskReferenceAnswers['data_analysis'], {
+      expect(benchmarkTaskPartOneAnswers['data_analysis'], {
         'jan': net[1],
         'feb': net[2],
         'mar': net[3],
@@ -383,8 +391,8 @@ void main() {
       };
       final report = renderBenchmarkTask('security_review', half);
       final passed = _passed(scoreBenchmarkTask('security_review', half));
-      expect(benchmarkTaskScore(report), (passed: passed, total: 33));
-      expect(report, contains('$passed of 33 scored checks passed'));
+      expect(benchmarkTaskScore(report), (passed: passed, total: 71));
+      expect(report, contains('$passed of 71 scored checks passed'));
       expect(
           benchmarkTaskScore(report.replaceFirst(
               '&quot;set&quot;:$benchmarkTaskSet', '&quot;set&quot;:1')),
@@ -430,7 +438,7 @@ void main() {
           e['id']: e,
       };
       expect(entries['planning_optimization_new']!['score'],
-          {'passed': 15, 'total': 15});
+          {'passed': 33, 'total': 33});
       expect(
           entries['planning_optimization_old']!.containsKey('score'), isFalse);
     });

@@ -1,33 +1,55 @@
 import 'dart:convert';
 
 part 'benchmark_tasks/bug_fixing.dart';
+part 'benchmark_tasks/bug_fixing_hard.dart';
 part 'benchmark_tasks/data_analysis.dart';
+part 'benchmark_tasks/data_analysis_hard.dart';
 part 'benchmark_tasks/document_understanding.dart';
+part 'benchmark_tasks/document_understanding_hard.dart';
 part 'benchmark_tasks/planning_optimization.dart';
+part 'benchmark_tasks/planning_optimization_hard.dart';
 part 'benchmark_tasks/security_review.dart';
+part 'benchmark_tasks/security_review_hard.dart';
 
 /// The text-answer tests a program scores. Each prompt is a set of many
 /// small, hard tasks; every task is checked on its own, so a result reads as
 /// "how many of these did the model get right" rather than pass or fail.
+///
+/// Every test has two parts. Part one is task set 2 word for word, so results
+/// from before part two existed still count for it; part two is much harder.
 const benchmarkTasks = <String, ({String label, String prompt})>{
-  'bug_fixing': (label: 'Bug Fixing', prompt: _bugFixingPrompt),
-  'data_analysis': (label: 'Data Analysis', prompt: _dataAnalysisPrompt),
+  'bug_fixing': (
+    label: 'Bug Fixing',
+    prompt: '$_bugFixingPrompt\n$_bugFixingHardPrompt'
+  ),
+  'data_analysis': (
+    label: 'Data Analysis',
+    prompt: '$_dataAnalysisPrompt\n$_dataAnalysisHardPrompt'
+  ),
   'document_understanding': (
     label: 'Document Understanding',
-    prompt: _documentUnderstandingPrompt
+    prompt: '$_documentUnderstandingPrompt\n$_documentUnderstandingHardPrompt'
   ),
   'planning_optimization': (
     label: 'Planning and Optimization',
-    prompt: _planningOptimizationPrompt
+    prompt: '$_planningOptimizationPrompt\n$_planningOptimizationHardPrompt'
   ),
-  'security_review': (label: 'Security Review', prompt: _securityReviewPrompt),
+  'security_review': (
+    label: 'Security Review',
+    prompt: '$_securityReviewPrompt\n$_securityReviewHardPrompt'
+  ),
 };
 
 /// Which edition of the task sets a stored report was scored against.
-/// Reports from an older edition answered other, much easier questions, so
-/// [benchmarkTaskScore] ignores them instead of charting them side by side.
+/// Reports from an older edition answered fewer or easier questions, so
+/// [benchmarkTaskScore] ignores them instead of ranking them side by side.
 /// Bump this whenever a prompt or answer key changes.
-const benchmarkTaskSet = 2;
+const benchmarkTaskSet = 3;
+
+/// The edition that was part one alone. Its reports keep their score under
+/// [benchmarkTaskPartOneScore], and a new run of the same model only has to
+/// answer part two. That holds for as long as part one stays as it is.
+const benchmarkTaskPartOneSet = 2;
 
 const benchmarkTaskOutputContract = '''
 
@@ -45,8 +67,8 @@ final _answerEnvelope = RegExp(
 );
 
 Map<String, dynamic> parseBenchmarkTaskAnswer(String page) {
-  // Room for a justified note on every one of the 33 security excerpts.
-  if (page.length > 64000) throw ArgumentError('Benchmark answer is too long.');
+  // Room for both parts with a justified note on every security excerpt.
+  if (page.length > 96000) throw ArgumentError('Benchmark answer is too long.');
   final payload = _answerEnvelope.firstMatch(page.trim())?.group(1);
   try {
     final answer = payload == null ? null : jsonDecode(payload);
@@ -58,20 +80,67 @@ Map<String, dynamic> parseBenchmarkTaskAnswer(String page) {
       'Expected one JSON object in the benchmark answer envelope.');
 }
 
+/// [answer] as the page a model would have returned.
+String benchmarkTaskAnswerPage(Map<String, dynamic> answer) =>
+    '<!DOCTYPE html><html><body>'
+    '<script type="application/json" id="benchmark-answer">'
+    '${jsonEncode(answer).replaceAll('<', r'\u003c')}'
+    '</script></body></html>';
+
+/// The prompt for a model whose answer to part one is already stored.
+String benchmarkTaskPartTwoPrompt(String kind) {
+  final hard = switch (kind) {
+    'bug_fixing' => _bugFixingHardPrompt,
+    'data_analysis' => _dataAnalysisHardPrompt,
+    'document_understanding' => _documentUnderstandingHardPrompt,
+    'planning_optimization' => _planningOptimizationHardPrompt,
+    // Part two leans on the categories and facts that open part one.
+    'security_review' =>
+      '${_securityReviewPrompt.substring(0, _securityReviewPrompt.indexOf('\nR01\n')).replaceFirst('Review 33 code excerpts', 'Review code excerpts')}'
+          '\n$_securityReviewHardPrompt',
+    _ => throw ArgumentError.value(kind, 'kind'),
+  };
+  return 'You answered part one of this test earlier. Only part two is left: '
+      'answer that, and nothing from part one.\n\n'
+      '${hard.trim()}\n$benchmarkTaskOutputContract';
+}
+
+/// One answer out of a stored [partOne] and a new [partTwo]. Part one stays
+/// what it was, even when the new answer touches one of its keys.
+Map<String, dynamic> joinBenchmarkTaskAnswers(
+        Map<String, dynamic> partOne, Map<String, dynamic> partTwo) =>
+    {
+      ...partTwo,
+      ...partOne,
+      if (partTwo['notes'] case final notes?) 'notesPartTwo': notes,
+    };
+
 /// One entry per scored check, keyed "<task> <check>" (or just "<task>"),
 /// true when the answer got it right.
 Map<String, bool> scoreBenchmarkTask(String kind, Map<String, dynamic> answer) {
   switch (kind) {
     case 'bug_fixing':
-      return _scoreBugFixing(answer);
+      return {..._scoreBugFixing(answer), ..._scoreBugFixingHard(answer)};
     case 'data_analysis':
-      return _scoreDataAnalysis(answer);
+      return {
+        ..._scoreDataAnalysis(answer),
+        ..._scoreDataAnalysisHard(answer),
+      };
     case 'document_understanding':
-      return _scoreDocumentUnderstanding(answer);
+      return {
+        ..._scoreDocumentUnderstanding(answer),
+        ..._scoreDocumentUnderstandingHard(answer),
+      };
     case 'planning_optimization':
-      return _scorePlanningOptimization(answer);
+      return {
+        ..._scorePlanningOptimization(answer),
+        ..._scorePlanningOptimizationHard(answer),
+      };
     case 'security_review':
-      return _scoreSecurityReview(answer);
+      return {
+        ..._scoreSecurityReview(answer),
+        ..._scoreSecurityReviewHard(answer),
+      };
   }
   throw ArgumentError.value(kind, 'kind');
 }
@@ -79,6 +148,12 @@ Map<String, bool> scoreBenchmarkTask(String kind, Map<String, dynamic> answer) {
 /// A trimmed, lower-cased string answer, or '' for anything else.
 String _label(Object? value) =>
     value is String ? value.trim().toLowerCase() : '';
+
+/// Whether [value] lists exactly [wanted], in any order.
+bool _sameLabels(Object? value, List<String> wanted) =>
+    value is List &&
+    value.length == wanted.length &&
+    value.map(_label).toSet().containsAll(wanted.map(_label));
 
 int? _wholeNumber(Object? value) {
   if (value is int) return value;
@@ -112,17 +187,47 @@ const _scoreMetaName = 'luma-benchmark-score';
 
 /// The score a stored report carries, or null for a report scored against
 /// another [benchmarkTaskSet] (or a page that is not a report at all).
-({int passed, int total})? benchmarkTaskScore(String page) {
+({int passed, int total})? benchmarkTaskScore(String page) =>
+    _storedScore(page, benchmarkTaskSet);
+
+/// The score of a report that only answered part one, or null for any other.
+({int passed, int total})? benchmarkTaskPartOneScore(String page) =>
+    _storedScore(page, benchmarkTaskPartOneSet);
+
+({int passed, int total})? _storedScore(String page, int set) {
   final match = RegExp('<meta name="$_scoreMetaName" content="([^"]*)">')
       .firstMatch(page);
   if (match == null) return null;
   try {
     final data = jsonDecode(match[1]!.replaceAll('&quot;', '"'));
-    if (data is! Map || data['set'] != benchmarkTaskSet) return null;
+    if (data is! Map || data['set'] != set) return null;
     final passed = data['passed'], total = data['total'];
     if (passed is! int || total is! int || total <= 0) return null;
     if (passed < 0 || passed > total) return null;
     return (passed: passed, total: total);
+  } on FormatException {
+    return null;
+  }
+}
+
+final _storedAnswer =
+    RegExp(r'<h2>Model answer</h2>\s*<pre>([^<]*)</pre>', multiLine: true);
+
+/// The answer inside a report that only did part one, or null for any other.
+Map<String, dynamic>? benchmarkTaskPartOneAnswer(String page) {
+  if (benchmarkTaskPartOneScore(page) == null) return null;
+  final escaped = _storedAnswer.firstMatch(page)?[1];
+  if (escaped == null) return null;
+  final text = escaped
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#39;', "'")
+      .replaceAll('&#47;', '/')
+      .replaceAll('&amp;', '&');
+  try {
+    final answer = jsonDecode(text);
+    return answer is Map<String, dynamic> ? answer : null;
   } on FormatException {
     return null;
   }

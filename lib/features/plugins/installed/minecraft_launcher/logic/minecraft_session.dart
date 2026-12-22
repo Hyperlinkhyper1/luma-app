@@ -21,6 +21,13 @@ class MinecraftSession {
         expires.isBefore((now ?? DateTime.now()).add(margin));
   }
 
+  /// Whether [failure] to renew means the saved sign-in is dead: Microsoft
+  /// answered and refused it, and the game token has run out as well. Without
+  /// internet there is no answer, and signing in again would not help.
+  static bool hasEnded(McAccount account, Object failure, {DateTime? now}) =>
+      failure is MicrosoftAuthException &&
+      !(account.accessTokenExpiresAt?.isAfter(now ?? DateTime.now()) ?? false);
+
   /// [account] with a token that is still good, fetching and saving a new
   /// one first when it is about to run out. Throws when the renewal fails;
   /// the old account is still usable offline then.

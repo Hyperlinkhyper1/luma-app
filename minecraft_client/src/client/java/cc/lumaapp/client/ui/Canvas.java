@@ -1,15 +1,14 @@
 package cc.lumaapp.client.ui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import cc.lumaapp.client.mc.Quads;
+import cc.lumaapp.client.mc.Texture;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import java.util.Arrays;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
@@ -93,7 +92,7 @@ public final class Canvas {
 		colors[count++] = alpha >= 1.0F ? color : Palette.fade(color, alpha);
 	}
 
-	private void flush(GuiPipeline pipeline, TextureSetup setup) {
+	private void flush(TextureSetup setup) {
 		if (count == 0) {
 			return;
 		}
@@ -116,8 +115,8 @@ public final class Canvas {
 			bounds = scissor.intersection(bounds);
 		}
 		if (bounds != null) {
-			graphics.guiRenderState.addGuiElement(new QuadState(
-				pipeline, setup, Arrays.copyOf(vertices, count * 4), Arrays.copyOf(colors, count), scissor, bounds));
+			graphics.guiRenderState.addGuiElement(new Quads(
+				setup, Arrays.copyOf(vertices, count * 4), Arrays.copyOf(colors, count), scissor, bounds));
 		}
 		count = 0;
 	}
@@ -128,7 +127,7 @@ public final class Canvas {
 
 	public void gradient(float x, float y, float w, float h, int top, int bottom) {
 		quad(px(x), px(y), px(x + w), px(y + h), 0, 0, 0, 0, top, bottom);
-		flush(GuiPipeline.DEFAULT, TextureSetup.noTexture());
+		flush(TextureSetup.noTexture());
 	}
 
 	public void rounded(float x, float y, float w, float h, float radius, int color) {
@@ -174,12 +173,12 @@ public final class Canvas {
 				}
 			}
 		}
-		flush(GuiPipeline.TEXTURED, Textures.corner(r, stroke).setup());
+		flush(Textures.corner(r, stroke).setup());
 	}
 
 	public void glow(float centerX, float centerY, float radius, int color) {
 		quad(px(centerX - radius), px(centerY - radius), px(centerX + radius), px(centerY + radius), 0, 0, 1, 1, color, color);
-		flush(GuiPipeline.TEXTURED, Textures.glow().setup());
+		flush(Textures.glow().setup());
 	}
 
 	/** Many small squares at once. Four floats each: x, y, side, opacity. */
@@ -191,7 +190,7 @@ public final class Canvas {
 			int shade = Palette.fade(color, data[i + 3]);
 			quad(x, y, x + side, y + side, 0, 0, 0, 0, shade, shade);
 		}
-		flush(GuiPipeline.DEFAULT, TextureSetup.noTexture());
+		flush(TextureSetup.noTexture());
 	}
 
 	public void crescent(float centerX, float centerY, float radius, int color) {
@@ -199,7 +198,7 @@ public final class Canvas {
 		int x = px(centerX) - r;
 		int y = px(centerY) - r;
 		quad(x, y, x + r * 2, y + r * 2, 0, 0, 1, 1, color, color);
-		flush(GuiPipeline.TEXTURED, Textures.crescent(r).setup());
+		flush(Textures.crescent(r).setup());
 	}
 
 	public void icon(Icon icon, float centerX, float centerY, float size, int color) {
@@ -209,12 +208,12 @@ public final class Canvas {
 		float x = Math.round(centerX * unit - glyph.width() / 2.0F);
 		float y = Math.round(centerY * unit - glyph.height() / 2.0F);
 		glyph(sheet, glyph, x, y, color);
-		flush(GuiPipeline.TEXTURED, sheet.setup());
+		flush(sheet.setup());
 	}
 
 	private void glyph(Face.Sheet sheet, Face.Glyph glyph, float x, float y, int color) {
 		float sheetWidth = sheet.size();
-		float sheetHeight = sheet.texture().texture().getHeight(0);
+		float sheetHeight = sheet.texture().height();
 		quad(x, y, x + glyph.width(), y + glyph.height(),
 			glyph.u() / sheetWidth, glyph.v() / sheetHeight,
 			(glyph.u() + glyph.width()) / sheetWidth, (glyph.v() + glyph.height()) / sheetHeight, color, color);
@@ -254,7 +253,7 @@ public final class Canvas {
 			}
 			pen += glyph.advance();
 		}
-		flush(GuiPipeline.TEXTURED, sheet.setup());
+		flush(sheet.setup());
 	}
 
 	private float gameFontScale(int pixels) {
@@ -298,10 +297,8 @@ public final class Canvas {
 	public void image(
 		Identifier texture, float x, float y, float w, float h, float u0, float v0, float u1, float v1, boolean smooth
 	) {
-		TextureHandle handle = Minecraft.getInstance().getTextureManager().getTexture(texture);
-		var sampler = RenderSystem.getSamplerCache().getClampToEdge(smooth ? FilterMode.LINEAR : FilterMode.NEAREST);
 		quad(px(x), px(y), px(x + w), px(y + h), u0, v0, u1, v1, -1, -1);
-		flush(GuiPipeline.TEXTURED, TextureSetup.singleTexture(handle.textureView(), sampler));
+		flush(Texture.setup(texture, smooth ? FilterMode.LINEAR : FilterMode.NEAREST));
 	}
 
 	public void face(Identifier skin, float x, float y, float size) {

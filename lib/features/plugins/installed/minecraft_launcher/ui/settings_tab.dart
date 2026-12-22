@@ -41,18 +41,16 @@ class _SettingsTabState extends State<SettingsTab> {
     _prefs.load().then((_) {
       if (mounted) setState(() => _prefsLoaded = true);
     });
-    CurseForgeApiClient.instance
-        .hasKey()
-        .then((hasKey) {
-          if (mounted) setState(() => _hasCurseForgeKey = hasKey);
-        })
-        .ignore();
+    CurseForgeApiClient.instance.hasKey().then((hasKey) {
+      if (mounted) setState(() => _hasCurseForgeKey = hasKey);
+    }).ignore();
     _measure();
   }
 
   Future<Set<String>> _instanceIds() async => {
-    for (final instance
-        in await MinecraftLauncherScope.read(context).watchInstances().first)
+    for (final instance in await MinecraftLauncherScope.read(
+      context,
+    ).watchInstances().first)
       instance.id,
   };
 
@@ -134,6 +132,11 @@ class _SettingsTabState extends State<SettingsTab> {
             const SizedBox(height: 12),
             ListenableBuilder(
               listenable: _prefs,
+              builder: (context, _) => _keyArtCard(t),
+            ),
+            const SizedBox(height: 12),
+            ListenableBuilder(
+              listenable: _prefs,
               builder: (context, _) => _windowCard(t),
             ),
             const SizedBox(height: 12),
@@ -186,6 +189,23 @@ class _SettingsTabState extends State<SettingsTab> {
     );
   }
 
+  Widget _keyArtCard(L t) {
+    final prefs = _prefs.value;
+    return _Card(
+      title: t.mcKeyArtTitle,
+      subtitle: t.mcKeyArtHint,
+      child: Material(
+        type: MaterialType.transparency,
+        child: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(t.mcKeyArtUse),
+          value: prefs.keyArt,
+          onChanged: (v) => _prefs.save(prefs.copyWith(keyArt: v)),
+        ),
+      ),
+    );
+  }
+
   Widget _windowCard(L t) {
     final prefs = _prefs.value;
     return _Card(
@@ -206,8 +226,7 @@ class _SettingsTabState extends State<SettingsTab> {
                 McChip(
                   label: label,
                   selected: prefs.afterLaunch == choice,
-                  onTap: () =>
-                      _prefs.save(prefs.copyWith(afterLaunch: choice)),
+                  onTap: () => _prefs.save(prefs.copyWith(afterLaunch: choice)),
                 ),
             ],
           ),
@@ -230,54 +249,50 @@ class _SettingsTabState extends State<SettingsTab> {
   Widget _storageCard(LumaPalette luma, L t) {
     final storage = _storage;
     final leftover = storage?.leftovers.values.fold<int>(0, (a, b) => a + b);
-    Widget row(
-      String label,
-      String hint,
-      int bytes, {
-      VoidCallback? onClear,
-    }) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: luma.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  hint,
-                  style: TextStyle(color: luma.textMuted, fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            formatBytes(bytes),
-            style: TextStyle(color: luma.textSecondary, fontSize: 13),
-          ),
-          SizedBox(
-            width: 48,
-            child: onClear == null || bytes == 0
-                ? null
-                : IconButton(
-                    tooltip: t.commonDelete,
-                    icon: Icon(
-                      Icons.delete_outline_rounded,
-                      color: luma.textMuted,
+    Widget row(String label, String hint, int bytes, {VoidCallback? onClear}) =>
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: luma.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                    onPressed: _cleaning ? null : onClear,
-                  ),
+                    Text(
+                      hint,
+                      style: TextStyle(color: luma.textMuted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                formatBytes(bytes),
+                style: TextStyle(color: luma.textSecondary, fontSize: 13),
+              ),
+              SizedBox(
+                width: 48,
+                child: onClear == null || bytes == 0
+                    ? null
+                    : IconButton(
+                        tooltip: t.commonDelete,
+                        icon: Icon(
+                          Icons.delete_outline_rounded,
+                          color: luma.textMuted,
+                        ),
+                        onPressed: _cleaning ? null : onClear,
+                      ),
+              ),
+            ],
           ),
-        ],
-      ),
-    );
+        );
     return _Card(
       title: t.mcSettingsStorage,
       subtitle: storage == null
@@ -344,9 +359,7 @@ class _SettingsTabState extends State<SettingsTab> {
   Widget _runtimesCard(LumaPalette luma, L t) {
     final runtimes = _storage?.runtimes ?? const <String, int>{};
     final versions = runtimes.keys.toList()
-      ..sort(
-        (a, b) => (int.tryParse(b) ?? 0).compareTo(int.tryParse(a) ?? 0),
-      );
+      ..sort((a, b) => (int.tryParse(b) ?? 0).compareTo(int.tryParse(a) ?? 0));
     return _Card(
       title: t.mcLauncherJavaRuntimes,
       subtitle: t.mcLauncherRuntimesHint,

@@ -13668,14 +13668,14 @@ class LNl extends L {
 
   @override
   String get aiUsageTotalTokensTooltip =>
-      'Alle verwerkte tokens: invoer + uitvoer + cache-lezingen + cache-schrijfacties.';
+      'Alle verwerkte tokens: invoer + uitvoer + cache-schrijfacties. Cache-lezingen zijn niet meegeteld.';
 
   @override
   String get aiUsageCacheReads => 'Cache-lezingen';
 
   @override
   String get aiUsageCacheReadsTooltip =>
-      'Opnieuw gelezen gecachte context over alle beurten in het bereik: wordt tegen een flinke korting gefactureerd en is meegeteld in \"Totaal tokens\".';
+      'Opnieuw gelezen gecachte context over alle beurten in het bereik: wordt tegen een flinke korting gefactureerd en is niet meegeteld in \"Totaal tokens\".';
 
   @override
   String get aiUsageEstCost => 'Geschatte kosten';
@@ -15543,35 +15543,35 @@ class LNl extends L {
 
   @override
   String get aiTestBugFixingBlurb =>
-      'Vind de bugs in zes functies en voorspel wat de verbeterde code teruggeeft.';
+      'Vind de bugs in 13 functies, voorspel wat de verbeterde code teruggeeft en volg zes gemene programma\'s.';
 
   @override
   String get aiTestDataAnalysisTitle => 'Gegevensanalyse';
 
   @override
   String get aiTestDataAnalysisBlurb =>
-      'Schoon een rommelige export in twee valuta op en beantwoord 18 exacte vragen.';
+      'Schoon een rommelige export in twee valuta\'s op en reken een voorraadboek van 83 regels na: 43 exacte antwoorden.';
 
   @override
   String get aiTestDocumentUnderstandingTitle => 'Documentbegrip';
 
   @override
   String get aiTestDocumentUnderstandingBlurb =>
-      'Pas een ingewikkeld uitleenreglement toe op 11 lastige gevallen.';
+      'Pas een uitleenreglement en een gewijzigd vrachtcontract toe op 28 lastige gevallen.';
 
   @override
   String get aiTestPlanningOptimizationTitle => 'Planning en optimalisatie';
 
   @override
   String get aiTestPlanningOptimizationBlurb =>
-      'Los vijf route-, plannings- en selectieproblemen optimaal op.';
+      'Los elf route-, plannings- en keuzeproblemen optimaal op.';
 
   @override
   String get aiTestSecurityReviewTitle => 'Beveiligingscontrole';
 
   @override
   String get aiTestSecurityReviewBlurb =>
-      'Scheid echte lekken van onschuldige lookalikes in 33 codefragmenten.';
+      'Scheid echte lekken van onschuldige dubbelgangers in 57 codefragmenten en vind elke invoer die 14 controles omzeilt.';
 
   @override
   String get aiTestExcelTitle => 'Excel-werkmap';
@@ -15685,6 +15685,13 @@ class LNl extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get aiTestScorePartOneTitle => 'Alleen de oorspronkelijke taken';
+
+  @override
+  String get aiTestScorePartOneSubtitle =>
+      'Deze modellen draaiden voordat de test een veel moeilijker tweede deel kreeg. Hun scores tellen nog voor het eerste deel, maar staan niet in de ranglijst hierboven.';
 
   @override
   String aiTestScorePercent(int value) {
@@ -46595,6 +46602,25 @@ class LNl extends L {
   String get mcLauncherHome => 'Start';
 
   @override
+  String get mcLauncherVersions => 'Versies';
+
+  @override
+  String get mcLauncherWardrobe => 'Garderobe';
+
+  @override
+  String get mcLauncherAllVersions => 'Alle versies';
+
+  @override
+  String get mcKeyArtTitle => 'Minecraft-artwork';
+
+  @override
+  String get mcKeyArtHint =>
+      'Start toont het artwork dat Mojang voor elke versie maakte. Het wordt één keer gedownload van minecraft.net (10 tot 60 MB per versie) en op dit apparaat bewaard.';
+
+  @override
+  String get mcKeyArtUse => 'Mojangs artwork op Start tonen';
+
+  @override
   String mcLauncherHoursMinutes(int hours, int minutes) {
     return '${hours}u ${minutes}m';
   }
@@ -50132,6 +50158,17 @@ class LNl extends L {
       'Je Microsoft-aanmelding kon niet worden vernieuwd. Singleplayer werkt; log voor servers opnieuw in bij Accounts.';
 
   @override
+  String get mcSessionEndedTitle => 'Meld je opnieuw aan bij Microsoft';
+
+  @override
+  String mcSessionEndedBody(String name) {
+    return 'Microsoft accepteert de opgeslagen aanmelding van $name niet meer. Tot je je opnieuw aanmeldt, weigeren servers, Realms en mods zoals Essential je account. Singleplayer werkt wel.';
+  }
+
+  @override
+  String get mcSessionEndedPlayAnyway => 'Toch spelen';
+
+  @override
   String get mcSettingsAfterLaunch => 'Terwijl je speelt';
 
   @override
@@ -50172,8 +50209,9 @@ class LNl extends L {
       'Alleen voor Fabric- en vanilla-instanties.';
 
   @override
-  String get mcClientOldLoader =>
-      'Heeft Fabric 0.20 of nieuwer nodig. Wijzig dat bij versie en loader.';
+  String mcClientOldLoader(String version) {
+    return 'Heeft Fabric $version of nieuwer nodig. Wijzig dat bij versie en loader.';
+  }
 
   @override
   String get mcClientOffEverywhere =>

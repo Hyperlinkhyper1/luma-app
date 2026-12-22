@@ -42,25 +42,43 @@ class LumaClientLaunch {
 class LumaClient {
   const LumaClient._();
 
-  static const asset = 'assets/minecraft_client/luma-client.jar';
+  /// The Minecraft releases with a jar of their own, and the oldest Fabric
+  /// loader each runs on. Matches `minecraft_client/versions/`.
+  static const oldestLoaders = {
+    '26.2': '0.19.0',
+    '26.3': '0.20.0',
+    '26.4': '0.20.0',
+  };
 
-  /// Shown to the user; has to match `depends` in the mod's fabric.mod.json.
-  static const versions = '26.4';
-  static const _oldestLoader = [0, 20, 0];
+  /// Shown to the user.
+  static final versions =
+      '${oldestLoaders.keys.first}–${oldestLoaders.keys.last}';
+
   static const _addMods = '-Dfabric.addMods=';
+
+  static String asset(String release) =>
+      'assets/minecraft_client/luma-client-$release.jar';
+
+  /// `26.4` for 26.4 and its hotfixes such as 26.4.1; null when the client
+  /// has no jar for [versionId], snapshots included.
+  static String? releaseOf(String versionId) {
+    final release = RegExp(
+      r'^(\d+\.\d+)(\.\d+)?$',
+    ).firstMatch(versionId)?.group(1);
+    return oldestLoaders.containsKey(release) ? release : null;
+  }
 
   static LumaClientFit fit({
     required String versionId,
     required String loader,
     String? loaderVersion,
   }) {
-    if (!RegExp(r'^26\.4(\.\d+)?$').hasMatch(versionId)) {
-      return LumaClientFit.otherVersion;
-    }
+    final release = releaseOf(versionId);
+    if (release == null) return LumaClientFit.otherVersion;
     return switch (loader) {
       'vanilla' => LumaClientFit.ready,
       'fabric' =>
-        _isNewEnough(loaderVersion ?? '')
+        _isNewEnough(loaderVersion ?? '', oldestLoaders[release]!)
             ? LumaClientFit.ready
             : LumaClientFit.oldLoader,
       _ => LumaClientFit.otherLoader,
@@ -73,9 +91,9 @@ class LumaClient {
     loaderVersion: instance.loaderVersion,
   );
 
-  static bool _isNewEnough(String loaderVersion) {
+  static bool _isNewEnough(String loaderVersion, String oldest) {
     final parts = loaderVersion.split(RegExp('[.+-]')).map(int.tryParse);
-    for (final (i, needed) in _oldestLoader.indexed) {
+    for (final (i, needed) in oldest.split('.').map(int.parse).indexed) {
       final part = parts.elementAtOrNull(i) ?? 0;
       if (part != needed) return part > needed;
     }
@@ -90,21 +108,22 @@ class LumaClient {
   }) async {
     final prefs = await LauncherPrefsStore.instance.load();
     if (!prefs.usesLumaClient(instance.id)) return null;
-    if (fitOf(instance) != LumaClientFit.ready) return null;
+    final release = releaseOf(instance.versionId);
+    if (release == null || fitOf(instance) != LumaClientFit.ready) return null;
 
     var loaderVersion = instance.loaderVersion;
     if (instance.loader == 'vanilla') {
       // Mods left from an earlier loader would suddenly load again.
       final mods = await McPaths.instanceSubDir(instance.id, 'mods');
       if (await mods.list().any((f) => f.path.endsWith('.jar'))) return null;
-      loaderVersion = await _newestLoader(instance.versionId);
+      loaderVersion = await _newestLoader(instance.versionId, release);
     }
     if (loaderVersion == null) return null;
 
     final File jar;
     final File info;
     try {
-      jar = await unpack();
+      jar = await unpack(release);
       final instanceDir = await McPaths.instanceDir(instance.id);
       info = File(
         '${instanceDir.path}${Platform.pathSeparator}.luma-client.json',
@@ -142,11 +161,12 @@ class LumaClient {
     return '$_addMods${[?own, jarPath].join(separator)}';
   }
 
-  static Future<String?> _newestLoader(String versionId) async {
+  static Future<String?> _newestLoader(String versionId, String release) async {
     try {
       final builds = await FabricInstaller.fetchLoaderVersions(versionId);
       final build = builds.where((b) => b.stable).firstOrNull;
-      return build != null && _isNewEnough(build.version)
+      return build != null &&
+              _isNewEnough(build.version, oldestLoaders[release]!)
           ? build.version
           : null;
     } catch (_) {
@@ -157,8 +177,12 @@ class LumaClient {
 
   /// Puts the bundled jar in `minecraft/client/`. Its name carries its hash:
   /// a running game keeps its jar locked, so a new one cannot replace it.
-  static Future<File> unpack({AssetBundle? bundle, Directory? into}) async {
-    final data = await (bundle ?? rootBundle).load(asset);
+  static Future<File> unpack(
+    String release, {
+    AssetBundle? bundle,
+    Directory? into,
+  }) async {
+    final data = await (bundle ?? rootBundle).load(asset(release));
     final bytes = data.buffer.asUint8List(
       data.offsetInBytes,
       data.lengthInBytes,
@@ -167,7 +191,12 @@ class LumaClient {
     final folder = into ?? await McPaths.client();
     final jar = File(
       '${folder.path}${Platform.pathSeparator}'
-      'luma-client-${hash.substring(0, 12)}.jar',
+      'luma-client-$release-${hash.substring(0, 12)}.jar',
+    );
+    // Until there were jars for more than one version, theirs had no release
+    // in the name.
+    final replaced = RegExp(
+      '^luma-client-(${RegExp.escape(release)}-)?[0-9a-f]{12}\\.jar\$',
     );
     final intact =
         await jar.exists() &&
@@ -176,7 +205,7 @@ class LumaClient {
     await for (final old in folder.list()) {
       final name = old.uri.pathSegments.last;
       if (old is! File || old.path == jar.path) continue;
-      if (!name.startsWith('luma-client-') || !name.endsWith('.jar')) continue;
+      if (!replaced.hasMatch(name)) continue;
       try {
         await old.delete();
       } on FileSystemException {

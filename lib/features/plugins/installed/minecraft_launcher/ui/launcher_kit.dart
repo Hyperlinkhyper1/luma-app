@@ -20,21 +20,37 @@ import 'crash_dialog.dart';
 import 'download_progress_sheet.dart';
 import 'instance_detail_page.dart';
 
-/// The launcher's own top-level pages, one per rail button.
-enum LauncherSection { home, discover, skins, accounts, servers, settings }
+/// The launcher's own top-level pages: the four tabs in the middle of the top
+/// bar, then the ones behind its icons.
+enum LauncherSection {
+  home,
+  versions,
+  discover,
+  skins,
+  servers,
+  accounts,
+  settings;
 
-/// What the launcher shell offers the pages inside it: switching rail
-/// section and starting a new instance, from anywhere below the rail.
+  static const tabs = [home, versions, discover, skins];
+}
+
+/// What the launcher shell offers the pages inside it: switching section,
+/// starting a new instance, and which instance Home puts forward.
 class LauncherNav extends InheritedWidget {
   const LauncherNav({
     super.key,
     required this.openSection,
     required this.newInstance,
+    required this.featuredId,
     required super.child,
   });
 
   final void Function(LauncherSection section) openSection;
   final VoidCallback newInstance;
+
+  /// The instance picked on Home, null until one is. The shell draws its art
+  /// behind the top bar, so the choice lives above the page.
+  final ValueNotifier<String?> featuredId;
 
   /// Safe from event handlers too: nothing here changes over the shell's
   /// life, so no dependency is registered.
@@ -45,8 +61,7 @@ class LauncherNav extends InheritedWidget {
   bool updateShouldNotify(LauncherNav oldWidget) => false;
 }
 
-/// Attached to a route's settings so the top bar can name the page and the
-/// rail can light up the instance being viewed.
+/// Attached to a route's settings so the top bar can name the page.
 class LauncherRouteInfo {
   const LauncherRouteInfo({required this.title, this.instanceId});
   final String title;
@@ -137,10 +152,7 @@ class McSquareImage extends StatelessWidget {
       alignment: Alignment.center,
       child: fallbackIcon != null
           ? Icon(fallbackIcon, color: tint, size: size * 0.5)
-          : CustomPaint(
-              size: Size.square(size * 0.52),
-              painter: _BlockGlyphPainter(tint),
-            ),
+          : McBlockGlyph(tint: tint, size: size * 0.52),
     );
     final Widget child;
     if (file != null) {
@@ -170,6 +182,17 @@ class McSquareImage extends StatelessWidget {
       child: SizedBox(width: size, height: size, child: child),
     );
   }
+}
+
+/// The painted block that stands in for an instance without an icon.
+class McBlockGlyph extends StatelessWidget {
+  const McBlockGlyph({super.key, required this.tint, this.size = 48});
+  final Color tint;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: _BlockGlyphPainter(tint));
 }
 
 /// An isometric block in three shades of [tint]: top lit, left in half
@@ -429,8 +452,8 @@ class LauncherMenuRow extends StatelessWidget {
   }
 }
 
-/// The route to an instance's page, named so the top bar and rail know
-/// which instance is open.
+/// The route to an instance's page, named so the top bar knows which
+/// instance is open.
 Route<void> instancePageRoute(
   McInstance instance, {
   InstanceTab tab = InstanceTab.content,
@@ -442,7 +465,7 @@ Route<void> instancePageRoute(
   builder: (_) => InstanceDetailPage(instanceId: instance.id, initialTab: tab),
 );
 
-/// Opens an instance's page inside the launcher, under its rail.
+/// Opens an instance's page inside the launcher, under its top bar.
 Future<void> openInstancePage(BuildContext context, McInstance instance) =>
     Navigator.of(context).push(instancePageRoute(instance));
 

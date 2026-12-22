@@ -1,5 +1,13 @@
+import 'benchmark_task_hard_answers.dart';
+
 /// A full-marks answer to every scored benchmark task, shared by the tests.
-const benchmarkTaskReferenceAnswers = <String, Map<String, Object>>{
+final benchmarkTaskReferenceAnswers = <String, Map<String, Object>>{
+  for (final e in benchmarkTaskPartOneAnswers.entries)
+    e.key: {...e.value, ...benchmarkTaskHardReferenceAnswers[e.key]!},
+};
+
+/// The same for part one alone, as task set 2 asked it.
+const benchmarkTaskPartOneAnswers = <String, Map<String, Object>>{
   'bug_fixing': {
     'F1': {
       'buggyLines': ['L1', 'L5', 'L6'],

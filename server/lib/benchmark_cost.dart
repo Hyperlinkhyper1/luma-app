@@ -33,7 +33,8 @@ const int kBenchmarkDefaultOutputTokens = 17000;
 
 /// Median output tokens of one run, thinking included, over every model and
 /// level that was run. The document tests and Cathedral count the fix rounds most
-/// of their runs need.
+/// of their runs need. The five scored text tests are assumed: they were
+/// measured at 9400 to 32700 before part two made them much longer.
 const Map<String, int> kBenchmarkTypicalOutput = {
   'pagoda': 22500,
   'engine': 18900,
@@ -66,11 +67,11 @@ const Map<String, int> kBenchmarkTypicalOutput = {
   'word_document': 31000,
   'transit_launch': 47600,
   'scaledown_transit': 72500,
-  'bug_fixing': 11000,
-  'data_analysis': 11300,
-  'document_understanding': 9400,
-  'planning_optimization': 32700,
-  'security_review': 12300,
+  'bug_fixing': 45000,
+  'data_analysis': 45000,
+  'document_understanding': 40000,
+  'planning_optimization': 90000,
+  'security_review': 35000,
   'website_landing_page': 20100,
   'website_3d_showcase': 20800,
   'website_luma': 15700,

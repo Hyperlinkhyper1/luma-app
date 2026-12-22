@@ -36,7 +36,7 @@ class PlayingAsPanel extends StatelessWidget {
         children: [
           _PanelLabel(t.mcLauncherPlayingAs),
           const SizedBox(height: 8),
-          _AccountSwitcher(repository: repository),
+          AccountSwitcher(repository: repository),
           ListenableBuilder(
             listenable: ActiveLaunchRegistry.instance,
             builder: (context, _) {
@@ -122,22 +122,51 @@ class _AccountAvatar extends StatelessWidget {
   }
 }
 
-class _AccountSwitcher extends StatelessWidget {
-  const _AccountSwitcher({required this.repository});
+/// Which account the game starts with, and a menu to change it: a card in
+/// the side panel, or just the face in the top bar when [compactColor] is
+/// set, which colours the stand-in shown while there is no account.
+class AccountSwitcher extends StatefulWidget {
+  const AccountSwitcher({
+    super.key,
+    required this.repository,
+    this.compactColor,
+  });
   final MinecraftLauncherRepository repository;
+  final Color? compactColor;
+
+  @override
+  State<AccountSwitcher> createState() => _AccountSwitcherState();
+}
+
+class _AccountSwitcherState extends State<AccountSwitcher> {
+  late final Stream<List<McAccount>> _accounts = widget.repository
+      .watchAccounts();
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
     final nav = LauncherNav.maybeOf(context);
+    final repository = widget.repository;
+    final compactColor = widget.compactColor;
     return StreamBuilder<List<McAccount>>(
-      stream: repository.watchAccounts(),
+      stream: _accounts,
       builder: (context, snapshot) {
         final accounts = snapshot.data ?? const <McAccount>[];
         McAccount? active;
         for (final account in accounts) {
           if (account.isActive) active = account;
+        }
+        if (active == null && compactColor != null) {
+          return IconButton(
+            tooltip: t.minecraftLauncherTabAccounts,
+            onPressed: () => nav?.openSection(LauncherSection.accounts),
+            color: compactColor,
+            iconSize: 21,
+            constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+            padding: EdgeInsets.zero,
+            icon: const Icon(Icons.person_outline_rounded),
+          );
         }
         if (active == null) {
           return Container(
@@ -213,45 +242,59 @@ class _AccountSwitcher extends StatelessWidget {
               ),
             ),
           ],
-          child: Container(
-            padding: const EdgeInsets.all(10),
-            decoration: _panelCard(luma),
-            child: Row(
-              children: [
-                _AccountAvatar(account: current),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          child: compactColor != null
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Badge(
+                    isLabelVisible: needsSignIn,
+                    backgroundColor: luma.warning,
+                    child: _AccountAvatar(account: current, size: 28),
+                  ),
+                )
+              : Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: _panelCard(luma),
+                  child: Row(
                     children: [
-                      Text(
-                        current.username,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: luma.textPrimary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                      _AccountAvatar(account: current),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              current.username,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: luma.textPrimary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              needsSignIn
+                                  ? t.minecraftLauncherSignInAgain
+                                  : current.type == 'microsoft'
+                                  ? t.minecraftLauncherMicrosoftAccount
+                                  : t.minecraftLauncherOfflineAccount,
+                              style: TextStyle(
+                                color: needsSignIn
+                                    ? luma.warning
+                                    : luma.textMuted,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      Text(
-                        needsSignIn
-                            ? t.minecraftLauncherSignInAgain
-                            : current.type == 'microsoft'
-                            ? t.minecraftLauncherMicrosoftAccount
-                            : t.minecraftLauncherOfflineAccount,
-                        style: TextStyle(
-                          color: needsSignIn ? luma.warning : luma.textMuted,
-                          fontSize: 12,
-                        ),
+                      Icon(
+                        Icons.expand_more_rounded,
+                        color: luma.textSecondary,
                       ),
                     ],
                   ),
                 ),
-                Icon(Icons.expand_more_rounded, color: luma.textSecondary),
-              ],
-            ),
-          ),
         );
       },
     );

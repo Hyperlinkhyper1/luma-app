@@ -58,6 +58,7 @@ Widget _wrap(
     body: LauncherNav(
       openSection: onOpenSection ?? (_) {},
       newInstance: () {},
+      featuredId: ValueNotifier(null),
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: child,

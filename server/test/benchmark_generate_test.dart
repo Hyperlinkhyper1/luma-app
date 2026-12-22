@@ -887,7 +887,7 @@ void main() {
       final dir = await Directory.systemTemp.createTemp('benchmark-tasks-');
       addTearDown(() => dir.delete(recursive: true));
       final store = await AiBenchmarkStore.open(dir.path);
-      const answers = benchmarkTaskReferenceAnswers;
+      final answers = benchmarkTaskReferenceAnswers;
       expect(answers.keys, unorderedEquals(benchmarkTasks.keys));
       for (final entry in answers.entries) {
         final kind = entry.key;

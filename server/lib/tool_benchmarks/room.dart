@@ -38,7 +38,14 @@ bool toolContextFull(int status, String reason, {required int chars}) =>
 
 /// How long [messages] are together, in characters.
 int toolConversationChars(List<Map<String, dynamic>> messages) =>
-    messages.fold(0, (sum, m) => sum + jsonEncode(m).length);
+    messages.fold(0, (sum, m) => sum + _messageChars(m));
+
+/// A picture takes a model a thousand tokens or two, however long its data is.
+int _messageChars(Map<String, dynamic> message) {
+  final parts = message['content'];
+  if (parts is! List) return jsonEncode(message).length;
+  return parts.fold(0, (sum, p) => sum + (p is Map && p['type'] == 'image_url' ? 6000 : jsonEncode(p).length));
+}
 
 extension ToolRoom on ToolBenchmarkRun {
   /// The last messages stay whole: the model is working on those. Only a known

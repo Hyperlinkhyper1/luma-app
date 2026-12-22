@@ -9,16 +9,23 @@ import 'pagoda_test_page.dart' show pagodaVendorKey, pagodaVendorName;
 
 /// [entries] with a score on the current task set, best first; ties go to
 /// the model name so the order never jumps between refreshes.
-List<AiBenchmark> rankByScore(Iterable<AiBenchmark> entries) =>
-    [
-      for (final b in entries)
-        if (b.hasScore) b,
-    ]..sort((a, b) {
-      final byScore = b.scoreFraction.compareTo(a.scoreFraction);
-      return byScore != 0
-          ? byScore
-          : a.model.toLowerCase().compareTo(b.model.toLowerCase());
-    });
+List<AiBenchmark> rankByScore(Iterable<AiBenchmark> entries) => [
+  for (final b in entries)
+    if (b.hasScore) b,
+]..sort((a, b) => _byScore(a, b, (e) => e.scoreFraction));
+
+/// The entries that only did part one, before part two existed, best first.
+List<AiBenchmark> rankByPartOne(Iterable<AiBenchmark> entries) => [
+  for (final b in entries)
+    if (!b.hasScore && b.hasPartOneScore) b,
+]..sort((a, b) => _byScore(a, b, (e) => e.partOnePassed / e.partOneTotal));
+
+int _byScore(AiBenchmark a, AiBenchmark b, double Function(AiBenchmark) score) {
+  final byScore = score(b).compareTo(score(a));
+  return byScore != 0
+      ? byScore
+      : a.model.toLowerCase().compareTo(b.model.toLowerCase());
+}
 
 /// A scored text test's results as one ranked bar per model: the share of
 /// the task set's checks it got right, on a fixed 0–100% scale so a short
@@ -30,8 +37,8 @@ class BenchmarkScoreChart extends StatelessWidget {
     required this.onPick,
   });
 
-  /// Every entry of the test; those without a current score are counted in
-  /// a note under the bars instead of being charted.
+  /// Every entry of the test. Those that only did part one get their own bars
+  /// below the ranking; those without any score are counted in a note.
   final List<AiBenchmark> entries;
   final ValueChanged<AiBenchmark> onPick;
 
@@ -40,7 +47,8 @@ class BenchmarkScoreChart extends StatelessWidget {
     final luma = context.luma;
     final t = L.of(context);
     final ranked = rankByScore(entries);
-    final older = entries.length - ranked.length;
+    final partOne = rankByPartOne(entries);
+    final older = entries.length - ranked.length - partOne.length;
     return LumaCard(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
       child: Column(
@@ -63,28 +71,25 @@ class BenchmarkScoreChart extends StatelessWidget {
           ),
           if (ranked.isNotEmpty) ...[
             const SizedBox(height: 14),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                // Below this width the name gets its own line above the bar.
-                final compact = constraints.maxWidth < 460;
-                final nameWidth = compact
-                    ? 0.0
-                    : (constraints.maxWidth * 0.34).clamp(120.0, 260.0);
-                return Column(
-                  children: [
-                    for (final (i, b) in ranked.indexed)
-                      _ScoreRow(
-                        rank: i + 1,
-                        entry: b,
-                        nameWidth: nameWidth,
-                        compact: compact,
-                        onTap: () => onPick(b),
-                      ),
-                    _ScaleRow(nameWidth: nameWidth, compact: compact),
-                  ],
-                );
-              },
+            _ScoreRows(entries: ranked, onPick: onPick),
+          ],
+          if (partOne.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Text(
+              t.aiTestScorePartOneTitle,
+              style: TextStyle(
+                color: luma.textPrimary,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
+            const SizedBox(height: 4),
+            Text(
+              t.aiTestScorePartOneSubtitle,
+              style: TextStyle(color: luma.textSecondary, fontSize: 12.5),
+            ),
+            const SizedBox(height: 10),
+            _ScoreRows(entries: partOne, partOne: true, onPick: onPick),
           ],
           if (older > 0) ...[
             const SizedBox(height: 10),
@@ -99,6 +104,45 @@ class BenchmarkScoreChart extends StatelessWidget {
   }
 }
 
+/// Ranked bars over one 0–100% scale. With [partOne] they show the score on
+/// part one alone, in a quieter colour.
+class _ScoreRows extends StatelessWidget {
+  const _ScoreRows({
+    required this.entries,
+    required this.onPick,
+    this.partOne = false,
+  });
+
+  final List<AiBenchmark> entries;
+  final ValueChanged<AiBenchmark> onPick;
+  final bool partOne;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      // Below this width the name gets its own line above the bar.
+      final compact = constraints.maxWidth < 460;
+      final nameWidth = compact
+          ? 0.0
+          : (constraints.maxWidth * 0.34).clamp(120.0, 260.0);
+      return Column(
+        children: [
+          for (final (i, b) in entries.indexed)
+            _ScoreRow(
+              rank: i + 1,
+              entry: b,
+              partOne: partOne,
+              nameWidth: nameWidth,
+              compact: compact,
+              onTap: () => onPick(b),
+            ),
+          _ScaleRow(nameWidth: nameWidth, compact: compact),
+        ],
+      );
+    },
+  );
+}
+
 const _rowPadding = 6.0;
 const _rankWidth = 26.0;
 const _logoSize = 20.0;
@@ -110,6 +154,7 @@ class _ScoreRow extends StatefulWidget {
   const _ScoreRow({
     required this.rank,
     required this.entry,
+    required this.partOne,
     required this.nameWidth,
     required this.compact,
     required this.onTap,
@@ -117,6 +162,7 @@ class _ScoreRow extends StatefulWidget {
 
   final int rank;
   final AiBenchmark entry;
+  final bool partOne;
   final double nameWidth;
   final bool compact;
   final VoidCallback onTap;
@@ -133,8 +179,11 @@ class _ScoreRowState extends State<_ScoreRow> {
     final luma = context.luma;
     final t = L.of(context);
     final b = widget.entry;
-    final percent = (b.scoreFraction * 100).round();
-    final checks = t.aiTestScoreChecks(b.scorePassed, b.scoreTotal);
+    final (passed, total) = widget.partOne
+        ? (b.partOnePassed, b.partOneTotal)
+        : (b.scorePassed, b.scoreTotal);
+    final percent = (passed / total * 100).round();
+    final checks = t.aiTestScoreChecks(passed, total);
     const figures = [FontFeature.tabularFigures()];
     final rank = SizedBox(
       width: _rankWidth,
@@ -176,7 +225,10 @@ class _ScoreRowState extends State<_ScoreRow> {
         ),
       ),
     );
-    final bar = _Bar(fraction: b.scoreFraction);
+    final bar = _Bar(
+      fraction: passed / total,
+      color: widget.partOne ? luma.textMuted : luma.accent,
+    );
     return Tooltip(
       message: '${b.model}\n$checks',
       waitDuration: const Duration(milliseconds: 300),
@@ -241,9 +293,10 @@ class _ScoreRowState extends State<_ScoreRow> {
 
 /// One thin bar on a faint 0–100% track, rounded only at its data end.
 class _Bar extends StatelessWidget {
-  const _Bar({required this.fraction});
+  const _Bar({required this.fraction, required this.color});
 
   final double fraction;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -265,7 +318,7 @@ class _Bar extends StatelessWidget {
             heightFactor: 1,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: luma.accent,
+                color: color,
                 borderRadius: const BorderRadius.horizontal(
                   right: Radius.circular(4),
                 ),

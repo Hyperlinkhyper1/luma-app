@@ -1,7 +1,9 @@
 package cc.lumaapp.client.menu;
 
 import cc.lumaapp.client.LumaClient;
+import cc.lumaapp.client.mc.Texture;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,10 +12,7 @@ import java.util.Comparator;
 import java.util.List;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.texture.ExternalTextureProvider;
-import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
@@ -26,7 +25,7 @@ final class ModList {
 		final String version;
 		final String description;
 		private final ModContainer mod;
-		private @Nullable TextureResources texture;
+		private @Nullable Texture texture;
 		private @Nullable Identifier icon;
 		private boolean tried;
 
@@ -53,11 +52,10 @@ final class ModList {
 				try (InputStream in = Files.newInputStream(path); NativeImage full = NativeImage.read(in)) {
 					NativeImage small = new NativeImage(96, 96, false);
 					full.resizeSubRectTo(0, 0, full.getWidth(), full.getHeight(), small);
-					texture = TextureResources.from2dImage(() -> "luma mod icon", small);
-					small.close();
+					texture = new Texture("mod icon", small, FilterMode.LINEAR);
 				}
 				icon = LumaClient.id("mod_icon/" + mod.getMetadata().getId());
-				Minecraft.getInstance().getTextureManager().registerProvider(icon, new ExternalTextureProvider(texture));
+				texture.showAs(icon);
 			} catch (java.io.IOException | RuntimeException e) {
 				LumaClient.LOGGER.debug("Could not read the icon of {}", name, e);
 			}
@@ -96,7 +94,6 @@ final class ModList {
 	void close() {
 		for (Entry entry : entries) {
 			if (entry.texture != null) {
-				Minecraft.getInstance().getTextureManager().release(entry.icon);
 				entry.texture.close();
 				entry.texture = null;
 				entry.icon = null;

@@ -87,21 +87,28 @@ void main() {
     expect(fit('26.4.1', 'fabric', '0.19.9'), LumaClientFit.oldLoader);
     expect(fit('26.4.1', 'fabric'), LumaClientFit.oldLoader);
     expect(fit('26.4.1', 'neoforge', '26.4.1'), LumaClientFit.otherLoader);
-    expect(fit('26.2', 'fabric', '0.20.1'), LumaClientFit.otherVersion);
+    expect(fit('26.2', 'fabric', '0.19.3'), LumaClientFit.ready);
+    expect(fit('26.2', 'fabric', '0.18.9'), LumaClientFit.oldLoader);
+    expect(fit('26.3.2', 'vanilla'), LumaClientFit.ready);
+    expect(fit('26.1', 'fabric', '0.20.1'), LumaClientFit.otherVersion);
+    expect(fit('1.21.4', 'fabric', '0.20.1'), LumaClientFit.otherVersion);
     expect(fit('26.41', 'fabric', '0.20.1'), LumaClientFit.otherVersion);
     expect(fit('26.4-pre1', 'vanilla'), LumaClientFit.otherVersion);
   });
 
-  test('the bundled jar is the mod the launcher thinks it is', () {
-    final jar = ZipDecoder().decodeBytes(
-      File(LumaClient.asset).readAsBytesSync(),
-    );
-    final json = jsonDecode(
-      utf8.decode(jar.findFile('fabric.mod.json')!.content as List<int>),
-    );
-    expect(json['id'], 'luma_client');
-    expect(json['depends']['minecraft'], '~${LumaClient.versions}');
-    expect(json['depends']['fabricloader'], '>=0.20.0');
+  test('every bundled jar is the mod the launcher thinks it is', () {
+    for (final MapEntry(key: release, value: loader)
+        in LumaClient.oldestLoaders.entries) {
+      final jar = ZipDecoder().decodeBytes(
+        File(LumaClient.asset(release)).readAsBytesSync(),
+      );
+      final json = jsonDecode(
+        utf8.decode(jar.findFile('fabric.mod.json')!.content as List<int>),
+      );
+      expect(json['id'], 'luma_client');
+      expect(json['depends']['minecraft'], '~$release');
+      expect(json['depends']['fabricloader'], '>=$loader');
+    }
   });
 
   test("keeps the user's own added mods", () {
@@ -118,22 +125,40 @@ void main() {
   test('unpacks once and clears out older versions', () async {
     final folder = Directory('${support.path}${sep}out')..createSync();
     final other = File('${folder.path}${sep}notes.txt')..writeAsStringSync('x');
-    final first = await LumaClient.unpack(bundle: _Bundle('1'), into: folder);
+    final first = await LumaClient.unpack(
+      '26.4',
+      bundle: _Bundle('1'),
+      into: folder,
+    );
     expect(await first.readAsString(), '1');
 
     final written = first.lastModifiedSync();
-    final again = await LumaClient.unpack(bundle: _Bundle('1'), into: folder);
+    final again = await LumaClient.unpack(
+      '26.4',
+      bundle: _Bundle('1'),
+      into: folder,
+    );
     expect(again.path, first.path);
     expect(again.lastModifiedSync(), written);
 
     first.writeAsStringSync('damaged');
-    await LumaClient.unpack(bundle: _Bundle('1'), into: folder);
+    await LumaClient.unpack('26.4', bundle: _Bundle('1'), into: folder);
     expect(await first.readAsString(), '1');
 
-    final second = await LumaClient.unpack(bundle: _Bundle('2'), into: folder);
+    final second = await LumaClient.unpack(
+      '26.4',
+      bundle: _Bundle('2'),
+      into: folder,
+    );
     expect(first.existsSync(), isFalse);
     expect(second.existsSync(), isTrue);
     expect(other.existsSync(), isTrue);
+
+    final unversioned = File('${folder.path}${sep}luma-client-0123456789ab.jar')
+      ..writeAsStringSync('x');
+    await LumaClient.unpack('26.2', bundle: _Bundle('3'), into: folder);
+    expect(unversioned.existsSync(), isFalse);
+    expect(second.existsSync(), isTrue);
   });
 
   test('a launch gets the client unless it is switched off', () async {
@@ -153,7 +178,7 @@ void main() {
     });
 
     expect(
-      await LumaClient.prepare(_instance(version: '26.2'), launches: 0),
+      await LumaClient.prepare(_instance(version: '26.1'), launches: 0),
       isNull,
     );
     await store.save(const LauncherPrefs(lumaClientOff: {'a'}));
@@ -165,7 +190,14 @@ void main() {
   test('a vanilla instance with leftover mods stays vanilla', () async {
     await LauncherPrefsStore.instance.save(const LauncherPrefs());
     File(
-      [support.path, 'minecraft', 'instances', 'a', 'mods', 'old.jar'].join(sep),
+      [
+        support.path,
+        'minecraft',
+        'instances',
+        'a',
+        'mods',
+        'old.jar',
+      ].join(sep),
     ).createSync(recursive: true);
     final instance = _instance(loader: 'vanilla', loaderVersion: null);
     expect(await LumaClient.prepare(instance, launches: 0), isNull);
@@ -174,9 +206,7 @@ void main() {
   test('the settings survive being saved, and default to on', () {
     expect(LauncherPrefs.fromJson(const {}).usesLumaClient('a'), isTrue);
     final read = LauncherPrefs.fromJson(
-      jsonDecode(
-            jsonEncode(const LauncherPrefs(lumaClientOff: {'a'}).toJson()),
-          )
+      jsonDecode(jsonEncode(const LauncherPrefs(lumaClientOff: {'a'}).toJson()))
           as Map<String, dynamic>,
     );
     expect(read.usesLumaClient('a'), isFalse);
@@ -276,10 +306,10 @@ void main() {
     expect(store.value.usesLumaClient('a'), isFalse);
     expect(store.value.usesLumaClient('b'), isTrue);
 
-    final old = await show(_instance(version: '26.2'));
+    final old = await show(_instance(version: '26.1'));
     expect(old.value, isFalse);
     expect(old.onChanged, isNull);
-    expect(find.text('Only for Minecraft 26.4.'), findsOneWidget);
+    expect(find.text('Only for Minecraft 26.2–26.4.'), findsOneWidget);
     store.save(const LauncherPrefs()).ignore();
     await tester.pumpWidget(const SizedBox());
     await settle();

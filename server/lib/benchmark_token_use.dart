@@ -37,6 +37,13 @@ class BenchmarkTokenUse {
         estimated: estimated,
       );
 
+  BenchmarkTokenUse operator +(BenchmarkTokenUse other) => BenchmarkTokenUse(
+        input: input + other.input,
+        output: output + other.output,
+        cached: cached + other.cached,
+        estimated: estimated || other.estimated,
+      );
+
   final int input;
   final int output;
   final int cached;

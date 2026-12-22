@@ -672,7 +672,7 @@ More details:
     });
   });
 
-  testWidgets('the Skins and Settings pages open from the rail', (
+  testWidgets('the Wardrobe and Settings pages open from the top bar', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1400, 1000);
@@ -707,11 +707,11 @@ More details:
     }
 
     await settle();
-    await tester.tap(find.byIcon(Icons.checkroom_rounded).first);
+    await tester.tap(find.text('Wardrobe'));
     await settle();
     expect(tester.takeException(), isNull);
     expect(find.text('No saved skins yet'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.settings_outlined).first);
+    await tester.tap(find.byTooltip('Settings'));
     await settle();
     expect(tester.takeException(), isNull);
     expect(find.text('While you play'), findsOneWidget);

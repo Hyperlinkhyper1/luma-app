@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -6,21 +6,19 @@ import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
+import '../logic/active_launch_registry.dart';
+import '../logic/key_art.dart';
 import '../logic/launcher_prefs.dart';
 import '../logic/library_view.dart';
-import '../logic/mc_paths.dart';
 import '../minecraft_launcher_repository.dart';
 import '../minecraft_launcher_scope.dart';
-import 'home_discover_section.dart';
-import 'hover_sync_scroll.dart';
 import 'instance_card.dart';
-import 'jump_in_section.dart';
+import 'key_art_view.dart';
 import 'launcher_kit.dart';
-import 'playing_as_panel.dart';
 
-/// The launcher's Home, after the Modrinth app's: "Jump in" with what was
-/// played last, then the whole Library as a searchable, sortable,
-/// groupable grid, and on wide windows a "Playing as" column.
+/// The launcher's Home: one instance put forward over Mojang's art for its
+/// game version, which the shell draws behind this page and the top bar, and
+/// a row of cards to switch to another.
 class LauncherHomePage extends StatefulWidget {
   const LauncherHomePage({super.key});
 
@@ -29,450 +27,510 @@ class LauncherHomePage extends StatefulWidget {
 }
 
 class _LauncherHomePageState extends State<LauncherHomePage> {
-  final _search = TextEditingController();
   late final Stream<List<McInstance>> _instances = MinecraftLauncherScope.of(
     context,
   ).watchInstances();
-  final _prefs = LauncherPrefsStore.instance;
-  LibrarySort get _sort => _prefs.value.sort;
-  LibraryGroup get _group => _prefs.value.group;
-
-  static const _panelBreakpoint = 1100.0;
+  final _ownChoice = ValueNotifier<String?>(null);
 
   @override
   void initState() {
     super.initState();
-    _prefs.load();
+    LauncherPrefsStore.instance.load();
   }
 
   @override
   void dispose() {
-    _search.dispose();
+    _ownChoice.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final repository = MinecraftLauncherScope.of(context);
+    final featured = LauncherNav.maybeOf(context)?.featuredId ?? _ownChoice;
     return StreamData<List<McInstance>>(
       stream: _instances,
       builder: (context, instances) => ListenableBuilder(
-        listenable: _prefs,
+        listenable: Listenable.merge([
+          featured,
+          keyArtChanges,
+          ActiveLaunchRegistry.instance,
+        ]),
         builder: (context, _) => LayoutBuilder(
-          builder: (context, constraints) {
-            final showPanel = constraints.maxWidth >= _panelBreakpoint;
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: _scroll(context, repository, instances)),
-                if (showPanel)
-                  PlayingAsPanel(instances: instances, repository: repository),
-              ],
-            );
-          },
+          builder: (context, constraints) => _layout(
+            context,
+            constraints,
+            repository,
+            homeInstances(instances),
+            featuredInstance(instances, featured.value),
+            (instance) => featured.value = instance.id,
+          ),
         ),
       ),
     );
   }
 
-  Widget _scroll(
+  Widget _layout(
     BuildContext context,
+    BoxConstraints constraints,
     MinecraftLauncherRepository repository,
-    List<McInstance> instances,
+    List<McInstance> cards,
+    McInstance? instance,
+    ValueChanged<McInstance> onPick,
   ) {
-    final t = L.of(context);
-    final luma = context.luma;
-    final visible = sortAndFilterInstances(
-      instances,
-      query: _search.text,
-      sort: _sort,
-    );
-    final groups = groupInstances(visible, _group);
-    const gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
-      maxCrossAxisExtent: 190,
-      mainAxisSpacing: 14,
-      crossAxisSpacing: 14,
-      childAspectRatio: 0.74,
-    );
-
-    return HoverSyncScroll(
-      child: CustomScrollView(
-        slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-            sliver: SliverToBoxAdapter(
-              child: JumpInSection(
-                instances: instances,
+    final width = constraints.maxWidth;
+    final side = width < 700 ? 20.0 : 40.0;
+    final cardHeight = (constraints.maxHeight * 0.23).clamp(96.0, 205.0);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(side, 0, side, width < 700 ? 20 : 30),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: SizedBox(
+                  width: math.min(720, width - side * 2),
+                  child: instance == null
+                      ? const _EmptyHero()
+                      : _Hero(instance: instance, repository: repository),
+                ),
+              ),
+            ),
+          ),
+          if (cards.isNotEmpty)
+            SizedBox(
+              height: cardHeight,
+              child: _CardRow(
+                width: width - side * 2,
+                height: cardHeight,
+                cards: cards,
+                selected: instance,
                 repository: repository,
+                onPick: onPick,
               ),
             ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  McSectionTitle(t.minecraftLauncherTabLibrary),
-                  const SizedBox(height: 12),
-                  _toolbar(context, repository),
-                  const SizedBox(height: 10),
-                  _filters(context),
-                ],
-              ),
-            ),
-          ),
-          if (instances.isEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 40),
-                child: LumaEmptyState(
-                  icon: Icons.videogame_asset_outlined,
-                  title: t.mcLauncherNoInstances,
-                  subtitle: t.mcLauncherNoInstancesSubtitle,
-                ),
-              ),
-            )
-          else if (visible.isEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 40),
-                child: LumaEmptyState(
-                  icon: Icons.search_off_rounded,
-                  title: t.mcLauncherNoInstancesMatch,
-                ),
-              ),
-            )
-          else
-            for (final group in groups) ...[
-              if (_group != LibraryGroup.none)
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(24, 10, 24, 10),
-                  sliver: SliverToBoxAdapter(
-                    child: Row(
-                      children: [
-                        Text(
-                          group.label.isEmpty
-                              ? t.mcLauncherNoGroup
-                              : group.label,
-                          style: TextStyle(
-                            color: luma.textPrimary,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${group.instances.length}',
-                          style: TextStyle(color: luma.textMuted, fontSize: 13),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(child: Divider(color: luma.border, height: 1)),
-                      ],
-                    ),
-                  ),
-                ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 14),
-                sliver: SliverGrid(
-                  gridDelegate: gridDelegate,
-                  delegate: SliverChildBuilderDelegate(
-                    (context, i) => LibraryInstanceCard(
-                      key: ValueKey(group.instances[i].id),
-                      instance: group.instances[i],
-                      repository: repository,
-                    ),
-                    childCount: group.instances.length,
-                  ),
-                ),
-              ),
-            ],
-          if (_search.text.trim().isEmpty)
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
-              sliver: SliverToBoxAdapter(
-                child: HomeDiscoverSection(repository: repository),
-              ),
-            ),
-          const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ],
       ),
     );
   }
-
-  Widget _toolbar(
-    BuildContext context,
-    MinecraftLauncherRepository repository,
-  ) {
-    final t = L.of(context);
-    final luma = context.luma;
-    final nav = LauncherNav.maybeOf(context);
-    final radius = BorderRadius.circular(12);
-    final field = SizedBox(
-      height: 40,
-      child: TextField(
-        controller: _search,
-        onChanged: (_) => setState(() {}),
-        style: TextStyle(color: luma.textPrimary, fontSize: 14),
-        decoration: InputDecoration(
-          hintText: t.commonSearch,
-          prefixIcon: Icon(
-            Icons.search_rounded,
-            color: luma.textMuted,
-            size: 20,
-          ),
-          suffixIcon: _search.text.isEmpty
-              ? null
-              : IconButton(
-                  icon: Icon(
-                    Icons.close_rounded,
-                    size: 18,
-                    color: luma.textMuted,
-                  ),
-                  onPressed: () => setState(_search.clear),
-                ),
-          filled: true,
-          fillColor: luma.surface,
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(vertical: 10),
-          border: OutlineInputBorder(
-            borderRadius: radius,
-            borderSide: BorderSide.none,
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: radius,
-            borderSide: BorderSide(color: luma.border.withValues(alpha: 0.6)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: radius,
-            borderSide: BorderSide(color: launcherBrand(luma).fill),
-          ),
-        ),
-      ),
-    );
-    final buttons = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _ToolbarButton(
-          icon: Icons.upload_file_rounded,
-          label: t.mcLauncherImportModpack,
-          onTap: () => importModpackFile(context, repository),
-        ),
-        const SizedBox(width: 8),
-        McBrandButton(
-          label: t.mcLauncherNewInstance,
-          icon: Icons.add_rounded,
-          onTap: () => nav?.newInstance(),
-        ),
-      ],
-    );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth < 620) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              field,
-              const SizedBox(height: 10),
-              Align(alignment: Alignment.centerRight, child: buttons),
-            ],
-          );
-        }
-        return Row(
-          children: [
-            Expanded(child: field),
-            const SizedBox(width: 10),
-            buttons,
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _filters(BuildContext context) {
-    final t = L.of(context);
-    final luma = context.luma;
-    return Row(
-      children: [
-        _ChoiceChip<LibrarySort>(
-          icon: Icons.swap_vert_rounded,
-          value: _sort,
-          values: LibrarySort.values,
-          label: (value) => _sortLabel(t, value),
-          onChanged: (value) =>
-              _prefs.save(_prefs.value.copyWith(sort: value)),
-        ),
-        const SizedBox(width: 8),
-        _ChoiceChip<LibraryGroup>(
-          icon: Icons.grid_view_rounded,
-          value: _group,
-          values: LibraryGroup.values,
-          label: (value) => _groupLabel(t, value),
-          onChanged: (value) =>
-              _prefs.save(_prefs.value.copyWith(group: value)),
-        ),
-        const Spacer(),
-        IconButton(
-          tooltip: t.mcLauncherOpenFolder,
-          icon: Icon(
-            Icons.folder_open_rounded,
-            color: luma.textSecondary,
-            size: 20,
-          ),
-          onPressed: () async {
-            final dir = await McPaths.instancesRoot();
-            await Process.run('explorer', [dir.path]);
-          },
-        ),
-      ],
-    );
-  }
-
-  static String _sortLabel(L t, LibrarySort sort) => switch (sort) {
-    LibrarySort.name => t.mcLauncherSortName,
-    LibrarySort.lastPlayed => t.mcLauncherSortLastPlayed,
-    LibrarySort.playtime => t.mcLauncherPlaytime,
-    LibrarySort.dateCreated => t.mcLauncherSortDateCreated,
-    LibrarySort.gameVersion => t.mcLauncherSortGameVersion,
-  };
-
-  static String _groupLabel(L t, LibraryGroup group) => switch (group) {
-    LibraryGroup.none => t.mcLauncherGroupNone,
-    LibraryGroup.custom => t.mcLauncherGroupLabel,
-    LibraryGroup.loader => t.mcLauncherGroupLoader,
-    LibraryGroup.gameVersion => t.mcLauncherSortGameVersion,
-  };
 }
 
-class _ToolbarButton extends StatefulWidget {
-  const _ToolbarButton({
-    required this.icon,
+double _titleSize(BuildContext context) {
+  final width = MediaQuery.sizeOf(context).width;
+  return width >= 1300 ? 56 : (width >= 900 ? 46 : 36);
+}
+
+class _Hero extends StatelessWidget {
+  const _Hero({required this.instance, required this.repository});
+  final McInstance instance;
+  final MinecraftLauncherRepository repository;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = L.of(context);
+    final luma = context.luma;
+    final running = ActiveLaunchRegistry.instance.isRunning(instance.id);
+    final update = keyArtFor(instance.versionId).updateName;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          instance.name,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: kOnArt,
+            fontSize: _titleSize(context),
+            height: 1.1,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          [instanceSubtitle(instance), ?update].join(' · '),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: kOnArtMuted,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 18),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _HeroButton(
+              key: const ValueKey('minecraft-home-play'),
+              label: running ? t.commonStop : t.mcLauncherPlay,
+              fill: running ? luma.danger : luma.accent,
+              onFill: running ? Colors.white : luma.onAccent,
+              onTap: running
+                  ? () => stopInstance(instance.id)
+                  : () => playInstance(context, repository, instance),
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: t.mcLauncherViewInstance,
+              color: kOnArt,
+              iconSize: 22,
+              onPressed: () => openInstancePage(context, instance),
+              icon: const Icon(Icons.tune_rounded),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Before the first instance: the newest art, and the way to make one.
+class _EmptyHero extends StatelessWidget {
+  const _EmptyHero();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = L.of(context);
+    final luma = context.luma;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          t.mcLauncherNoInstances,
+          style: TextStyle(
+            color: kOnArt,
+            fontSize: _titleSize(context),
+            height: 1.1,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          t.mcLauncherNoInstancesSubtitle,
+          style: const TextStyle(
+            color: kOnArtMuted,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 18),
+        _HeroButton(
+          label: t.mcLauncherNewInstance,
+          fill: luma.accent,
+          onFill: luma.onAccent,
+          onTap: () => LauncherNav.maybeOf(context)?.newInstance(),
+        ),
+      ],
+    );
+  }
+}
+
+class _HeroButton extends StatelessWidget {
+  const _HeroButton({
+    super.key,
     required this.label,
+    required this.fill,
+    required this.onFill,
     required this.onTap,
   });
-  final IconData icon;
+
   final String label;
+  final Color fill;
+  final Color onFill;
   final VoidCallback onTap;
 
   @override
-  State<_ToolbarButton> createState() => _ToolbarButtonState();
+  Widget build(BuildContext context) => Material(
+    color: fill,
+    borderRadius: BorderRadius.circular(8),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      hoverColor: onFill.withValues(alpha: 0.12),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 108, minHeight: 42),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Text(
+              label,
+              style: TextStyle(
+                color: onFill,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
-class _ToolbarButtonState extends State<_ToolbarButton> {
+/// As many cards as fit, then a tile that opens the Versions tab with all of
+/// them. With room to spare, a card for a new instance comes in between.
+class _CardRow extends StatelessWidget {
+  const _CardRow({
+    required this.width,
+    required this.height,
+    required this.cards,
+    required this.selected,
+    required this.repository,
+    required this.onPick,
+  });
+
+  final double width;
+  final double height;
+  final List<McInstance> cards;
+  final McInstance? selected;
+  final MinecraftLauncherRepository repository;
+  final ValueChanged<McInstance> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = L.of(context);
+    final nav = LauncherNav.maybeOf(context);
+    final gap = width < 900 ? 12.0 : 20.0;
+    final allWidth = math.min(height * 0.7, 96.0);
+    final slots = ((width - allWidth) / (190 + gap)).floor().clamp(1, 5);
+    final cardWidth = (width - allWidth) / slots - gap;
+    final shown = cards.take(slots).toList();
+    return Row(
+      children: [
+        for (final instance in shown)
+          Padding(
+            padding: EdgeInsets.only(right: gap),
+            child: SizedBox(
+              width: cardWidth,
+              child: _VersionCard(
+                key: ValueKey('minecraft-home-card ${instance.id}'),
+                instance: instance,
+                height: height,
+                selected: instance.id == selected?.id,
+                onTap: () => onPick(instance),
+                onMenu: (position) =>
+                    showInstanceMenu(context, repository, instance, position),
+              ),
+            ),
+          ),
+        if (shown.length < slots)
+          Padding(
+            padding: EdgeInsets.only(right: gap),
+            child: SizedBox(
+              width: cardWidth,
+              child: _IconTile(
+                icon: Icons.add_rounded,
+                label: t.mcLauncherNewInstance,
+                onTap: () => nav?.newInstance(),
+              ),
+            ),
+          ),
+        SizedBox(
+          width: allWidth,
+          child: _IconTile(
+            icon: Icons.apps_rounded,
+            tooltip: t.mcLauncherAllVersions,
+            onTap: () => nav?.openSection(LauncherSection.versions),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+const _cardRadius = BorderRadius.all(Radius.circular(12));
+
+class _VersionCard extends StatefulWidget {
+  const _VersionCard({
+    super.key,
+    required this.instance,
+    required this.height,
+    required this.selected,
+    required this.onTap,
+    required this.onMenu,
+  });
+
+  final McInstance instance;
+  final double height;
+  final bool selected;
+  final VoidCallback onTap;
+  final ValueChanged<Offset> onMenu;
+
+  @override
+  State<_VersionCard> createState() => _VersionCardState();
+}
+
+class _VersionCardState extends State<_VersionCard> {
   bool _hovering = false;
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovering = true),
-      onExit: (_) => setState(() => _hovering = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: _hovering ? luma.surfaceHover : luma.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: luma.border.withValues(alpha: 0.6)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(widget.icon, size: 18, color: luma.textSecondary),
-              const SizedBox(width: 6),
-              Text(
-                widget.label,
-                style: TextStyle(
-                  color: luma.textPrimary,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
+    final instance = widget.instance;
+    final file = keyArtFile(instance);
+    final placeholder = KeyArtPlaceholder(
+      seed: instance.id,
+      glyph: instance.iconPath == null,
+    );
+    final inset = (widget.height * 0.11).clamp(10.0, 22.0);
+    final still = MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      child: ClipRRect(
+        borderRadius: _cardRadius,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            AnimatedScale(
+              scale: _hovering && !still ? 1.05 : 1,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOut,
+              child: file == null
+                  ? placeholder
+                  : Image(
+                      image: ResizeImage(FileImage(file), width: 720),
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                      errorBuilder: (_, _, _) => placeholder,
+                    ),
+            ),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  stops: [0, 0.65],
+                  colors: [Color(0xC4000000), Color(0x00000000)],
                 ),
               ),
-            ],
-          ),
+            ),
+            if (instance.iconPath != null)
+              Positioned(
+                left: inset,
+                top: inset,
+                child: McInstanceIcon(
+                  instance: instance,
+                  size: widget.height * 0.24,
+                  radius: 7,
+                ),
+              ),
+            if (ActiveLaunchRegistry.instance.isRunning(instance.id))
+              Positioned(
+                right: inset,
+                top: inset,
+                child: Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: luma.success,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.black54, width: 2),
+                  ),
+                ),
+              ),
+            Positioned(
+              left: inset,
+              right: inset,
+              bottom: inset * 0.75,
+              child: Text(
+                instance.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: kOnArt,
+                  fontSize: (widget.height * 0.145).clamp(15.0, 28.0),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: widget.onTap,
+                onSecondaryTapUp: (d) => widget.onMenu(d.globalPosition),
+                onHover: (hovering) => setState(() => _hovering = hovering),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: _cardRadius,
+                    border: Border.all(
+                      color: widget.selected
+                          ? luma.accent
+                          : Colors.white.withValues(
+                              alpha: _hovering ? 0.4 : 0.14,
+                            ),
+                      width: widget.selected ? 2 : 1,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// A dropdown drawn as a pill ("⇅ Last played ▾"), like Modrinth's library
-/// sort and group pickers.
-class _ChoiceChip<T> extends StatelessWidget {
-  const _ChoiceChip({
+class _IconTile extends StatelessWidget {
+  const _IconTile({
     required this.icon,
-    required this.value,
-    required this.values,
-    required this.label,
-    required this.onChanged,
+    required this.onTap,
+    this.label,
+    this.tooltip,
   });
 
   final IconData icon;
-  final T value;
-  final List<T> values;
-  final String Function(T) label;
-  final ValueChanged<T> onChanged;
+  final String? label;
+  final String? tooltip;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final luma = context.luma;
-    return PopupMenuButton<T>(
-      tooltip: '',
-      color: luma.surface,
-      position: PopupMenuPosition.under,
-      initialValue: value,
-      onSelected: onChanged,
-      itemBuilder: (context) => [
-        for (final option in values)
-          PopupMenuItem(
-            value: option,
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 24,
-                  child: option == value
-                      ? Icon(
-                          Icons.check_rounded,
-                          size: 18,
-                          color: launcherBrand(luma).fill,
-                        )
-                      : null,
+    final label = this.label;
+    final tile = Material(
+      color: const Color(0x9E1C1C22),
+      shape: const RoundedRectangleBorder(
+        borderRadius: _cardRadius,
+        side: BorderSide(color: Color(0x24FFFFFF)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        hoverColor: Colors.white.withValues(alpha: 0.08),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: kOnArt, size: label == null ? 36 : 30),
+              if (label != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: kOnArtMuted,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-                Text(label(option)),
               ],
-            ),
+            ],
           ),
-      ],
-      child: Container(
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: luma.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: luma.border.withValues(alpha: 0.6)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 17, color: luma.textSecondary),
-            const SizedBox(width: 8),
-            Text(
-              label(value),
-              style: TextStyle(
-                color: luma.textPrimary,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(width: 4),
-            Icon(Icons.expand_more_rounded, size: 18, color: luma.textMuted),
-          ],
         ),
       ),
     );
+    return tooltip == null ? tile : Tooltip(message: tooltip!, child: tile);
   }
 }

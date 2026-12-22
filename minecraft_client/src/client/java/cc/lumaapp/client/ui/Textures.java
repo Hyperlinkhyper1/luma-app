@@ -1,7 +1,7 @@
 package cc.lumaapp.client.ui;
 
+import cc.lumaapp.client.mc.Texture;
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.texture.TextureResources;
 
 /**
  * Textures the client paints for itself: glyph sheets and the corners of
@@ -25,13 +24,13 @@ final class Textures {
 	}
 
 	interface Painted {
-		TextureResources texture();
+		Texture texture();
 	}
 
-	private record Retired(TextureResources texture, long since) {
+	private record Retired(Texture texture, long since) {
 	}
 
-	record Plain(TextureResources texture, TextureSetup setup) implements Painted {
+	record Plain(Texture texture, TextureSetup setup) implements Painted {
 	}
 
 	/**
@@ -64,16 +63,9 @@ final class Textures {
 		return (T) found;
 	}
 
-	static TextureResources upload(String label, NativeImage image, FilterMode filter) {
-		try (image) {
-			return TextureResources.from2dImage(
-				() -> "luma " + label, image, RenderSystem.getSamplerCache().getClampToEdge(filter));
-		}
-	}
-
 	private static Plain plain(String label, NativeImage image, FilterMode filter) {
-		TextureResources texture = upload(label, image, filter);
-		return new Plain(texture, TextureSetup.singleTexture(texture.textureView(), texture.sampler()));
+		Texture texture = new Texture(label, image, filter);
+		return new Plain(texture, texture.setup());
 	}
 
 	private record CornerKey(int radius, int stroke) {
