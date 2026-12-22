@@ -12,6 +12,7 @@ import '../minecraft_launcher_scope.dart';
 import 'content_section.dart';
 import 'hover_sync_scroll.dart';
 import 'instance_actions.dart';
+import 'instance_share_dialogs.dart';
 import 'instance_settings_section.dart';
 import 'launcher_kit.dart';
 import 'log_section.dart';
@@ -205,6 +206,8 @@ class _InstanceHeader extends StatelessWidget {
                 await editInstanceDetails(context, repository, instance);
               case 'duplicate':
                 await duplicateInstance(context, repository, instance);
+              case 'share':
+                await shareInstance(context, repository, instance);
               case 'export':
                 await exportInstance(context, repository, instance);
               case 'delete':
@@ -239,6 +242,13 @@ class _InstanceHeader extends StatelessWidget {
               child: LauncherMenuRow(
                 icon: Icons.copy_all_rounded,
                 label: t.mcLauncherDuplicate,
+              ),
+            ),
+            PopupMenuItem(
+              value: 'share',
+              child: LauncherMenuRow(
+                icon: Icons.group_add_outlined,
+                label: t.mcShareInstance,
               ),
             ),
             PopupMenuItem(

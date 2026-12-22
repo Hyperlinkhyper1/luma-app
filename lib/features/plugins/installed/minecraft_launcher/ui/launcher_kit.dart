@@ -11,6 +11,7 @@ import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../logic/active_launch_registry.dart';
 import '../logic/game_process_manager.dart';
+import '../logic/instance_share.dart';
 import '../logic/jump_in.dart';
 import '../logic/launcher_window.dart';
 import '../logic/modpack_importer.dart';
@@ -19,6 +20,7 @@ import '../minecraft_launcher_repository.dart';
 import 'crash_dialog.dart';
 import 'download_progress_sheet.dart';
 import 'instance_detail_page.dart';
+import 'instance_share_dialogs.dart';
 
 /// The launcher's own top-level pages: the four tabs in the middle of the top
 /// bar, then the ones behind its icons.
@@ -631,18 +633,21 @@ class McInstancePlayButton extends StatelessWidget {
   }
 }
 
-/// Picks an `.mrpack` from disk and turns it into a new instance, with a
-/// progress dialog while its files download.
-Future<void> importModpackFile(
+/// Picks a Luma file or an `.mrpack` from disk and turns it into a new
+/// instance, with a progress dialog while its files download.
+Future<void> importInstanceFile(
   BuildContext context,
   MinecraftLauncherRepository repository,
 ) async {
   final result = await FilePicker.pickFiles(
     type: FileType.custom,
-    allowedExtensions: ['mrpack', 'zip'],
+    allowedExtensions: [SharedInstance.fileExtension, 'mrpack', 'zip'],
   );
   final path = result?.files.single.path;
   if (path == null || !context.mounted) return;
+  if (path.toLowerCase().endsWith('.${SharedInstance.fileExtension}')) {
+    return importSharedInstance(context, repository, File(path));
+  }
   await runModpackImport(
     context,
     (onStatus) => ModpackImporter.importMrpack(

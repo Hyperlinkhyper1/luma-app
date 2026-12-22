@@ -38,6 +38,7 @@ extension TeamDiscordApi on Api {
       'repliesOn': bot.repliesOn,
       'forumsOn': bot.forumsOn,
       'spamOn': bot.spamOn,
+      'honeypotOn': bot.honeypotOn,
       'announceOn': bot.announceOn,
       'scheduleOn': bot.scheduleOn,
       'status': bot.status,
@@ -58,6 +59,7 @@ extension TeamDiscordApi on Api {
       'replies': [for (final r in bot.replies) r.toJson()],
       'trackers': [for (final t in bot.trackers) t.toJson()],
       'spam': [for (final r in bot.spam) r.toJson()],
+      'honeypots': [for (final h in bot.honeypots) h.toJson()],
       'announcers': [for (final a in bot.announcers) a.toJson()],
       'schedules': [for (final s in bot.schedules) s.toJson()],
       'channels': [
@@ -85,10 +87,11 @@ extension TeamDiscordApi on Api {
   }
 
   /// Saves `enabled`, a plugin's on switch (`automodOn`, `repliesOn`,
-  /// `forumsOn`, `spamOn`, `announceOn`, `scheduleOn`) and/or its rules
-  /// (`automod`, `presets`, `replies`, `trackers`, `spam`, `announcers`,
-  /// `schedules`). A list replaces the whole list, and one bad rule refuses
-  /// the lot; a preset left out stays as it is.
+  /// `forumsOn`, `spamOn`, `honeypotOn`, `announceOn`, `scheduleOn`) and/or
+  /// its rules (`automod`, `presets`, `replies`, `trackers`, `spam`,
+  /// `honeypots`, `announcers`, `schedules`). A list replaces the whole
+  /// list, and one bad rule refuses the lot; a preset left out stays as it
+  /// is.
   Future<Response> _teamDiscordUpdate(Request request, StoredUser user) async {
     final refused = _teamDiscordSettingsOnly(user);
     if (refused != null) return refused;
@@ -101,6 +104,7 @@ extension TeamDiscordApi on Api {
     final repliesOn = body['repliesOn'];
     final forumsOn = body['forumsOn'];
     final spamOn = body['spamOn'];
+    final honeypotOn = body['honeypotOn'];
     final announceOn = body['announceOn'];
     final scheduleOn = body['scheduleOn'];
     if ([
@@ -109,6 +113,7 @@ extension TeamDiscordApi on Api {
       repliesOn,
       forumsOn,
       spamOn,
+      honeypotOn,
       announceOn,
       scheduleOn
     ].any((v) => v != null && v is! bool)) {
@@ -183,6 +188,17 @@ extension TeamDiscordApi on Api {
           'Each spam rule needs a check, a limit in its range and a warning '
               'of at most $kDiscordMaxWarnChars characters.');
     }
+    final honeypots = body.containsKey('honeypots')
+        ? rules('honeypots', DiscordHoneypot.fromJson,
+            max: kDiscordMaxHoneypots)
+        : null;
+    if (body.containsKey('honeypots') && honeypots == null) {
+      return errorResponse(
+          400,
+          'bad_rule',
+          'Each honeypot needs a channel and something to do with whoever '
+              'posts there, and there can be at most $kDiscordMaxHoneypots.');
+    }
     final announcers = body.containsKey('announcers')
         ? rules('announcers', DiscordAnnouncer.fromJson,
             max: kDiscordMaxAnnouncers)
@@ -208,6 +224,7 @@ extension TeamDiscordApi on Api {
         repliesOn: repliesOn as bool?,
         forumsOn: forumsOn as bool?,
         spamOn: spamOn as bool?,
+        honeypotOn: honeypotOn as bool?,
         announceOn: announceOn as bool?,
         scheduleOn: scheduleOn as bool?,
         automod: automod,
@@ -215,6 +232,7 @@ extension TeamDiscordApi on Api {
         replies: replies,
         trackers: trackers,
         spam: spam,
+        honeypots: honeypots,
         announcers: announcers,
         schedules: schedules);
     return jsonResponse(200, _teamDiscordJson(user));

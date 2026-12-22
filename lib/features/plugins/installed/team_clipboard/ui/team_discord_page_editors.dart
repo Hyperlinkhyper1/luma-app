@@ -1,12 +1,21 @@
 part of 'team_discord_page.dart';
 
-// ---- Spam filter, board updates and scheduled messages editors -------------
+// ---- Spam filter, honeypot, board updates and schedule editors -------------
 
 Future<TeamSpamRule?> _editSpam(BuildContext context, TeamSpamRule? existing) =>
     showDialog<TeamSpamRule>(
       context: context,
       builder: (context) => _SpamEditor(existing: existing),
     );
+
+Future<TeamHoneypot?> _editHoneypot(
+  BuildContext context,
+  TeamDiscordState state,
+  TeamHoneypot? existing,
+) => showDialog<TeamHoneypot>(
+  context: context,
+  builder: (context) => _HoneypotEditor(state: state, existing: existing),
+);
 
 Future<TeamAnnouncer?> _editAnnouncer(
   BuildContext context,
@@ -295,6 +304,155 @@ class _SpamEditorState extends State<_SpamEditor> {
           ],
           onChanged: (m) => setState(() => _timeout = m ?? 0),
         ),
+      ],
+    );
+  }
+}
+
+/// Picks the channel to trap and what happens to whoever posts there.
+class _HoneypotEditor extends StatefulWidget {
+  const _HoneypotEditor({required this.state, this.existing});
+
+  final TeamDiscordState state;
+  final TeamHoneypot? existing;
+
+  @override
+  State<_HoneypotEditor> createState() => _HoneypotEditorState();
+}
+
+class _HoneypotEditorState extends State<_HoneypotEditor> {
+  static const _clearChoices = [0, 1, 6, 24, 72, 168];
+
+  late String? _channelId = widget.existing?.channelId;
+  late TeamHoneypotAction _action =
+      widget.existing?.action ?? TeamHoneypotAction.kick;
+  late int _timeout = widget.existing?.timeoutMinutes ?? 1440;
+  late int _clear = widget.existing?.clearHours ?? 1;
+  bool _channelMissing = false;
+
+  void _save() {
+    final id = _channelId;
+    if (id == null) {
+      setState(() => _channelMissing = true);
+      return;
+    }
+    Navigator.of(context).pop(
+      TeamHoneypot(
+        id: widget.existing?.id,
+        channelId: id,
+        channelName: _channelName(
+          widget.state,
+          id,
+          widget.existing?.channelName ?? '',
+        ),
+        action: _action,
+        timeoutMinutes: _timeout,
+        clearHours: _clear,
+        enabled: widget.existing?.enabled ?? true,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = L.of(context);
+    final luma = context.luma;
+    final timeouts = {
+      for (final m in _timeoutChoices)
+        if (m > 0) m,
+      _timeout,
+    }.toList()..sort();
+    final clears = {..._clearChoices, _clear}.toList()..sort();
+    return _EditorShell(
+      title: widget.existing == null
+          ? t.teamDiscordNewHoneypot
+          : t.teamDiscordEditHoneypot,
+      spacious: true,
+      onSave: _save,
+      children: [
+        _ChannelField(
+          state: widget.state,
+          value: _channelId,
+          savedName: widget.existing?.channelName ?? '',
+          missing: _channelMissing,
+          onChanged: (id) => setState(() {
+            _channelId = id;
+            _channelMissing = false;
+          }),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.warning_amber_rounded, size: 18, color: luma.warning),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                t.teamDiscordHoneypotWarning,
+                style: TextStyle(color: luma.textSecondary, fontSize: 13),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        _FieldLabel(t.teamDiscordHoneypotActionLabel),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final a in TeamHoneypotAction.values)
+              ChoiceChip(
+                key: ValueKey('team-discord-honeypot-${a.name}'),
+                label: Text(_honeypotActionLabel(t, a)),
+                showCheckmark: false,
+                selected: _action == a,
+                onSelected: (_) => setState(() => _action = a),
+              ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        if (_action == TeamHoneypotAction.timeout)
+          DropdownButtonFormField<int>(
+            key: const ValueKey('team-discord-honeypot-duration'),
+            initialValue: _timeout,
+            isExpanded: true,
+            decoration: _roomyDecoration(context, t.teamDiscordTimeoutLabel),
+            items: [
+              for (final m in timeouts)
+                DropdownMenuItem(value: m, child: Text(_durationLabel(t, m))),
+            ],
+            onChanged: (m) => setState(() => _timeout = m ?? _timeout),
+          )
+        else ...[
+          DropdownButtonFormField<int>(
+            key: const ValueKey('team-discord-honeypot-clear'),
+            initialValue: _clear,
+            isExpanded: true,
+            decoration: _roomyDecoration(
+              context,
+              t.teamDiscordHoneypotClearLabel,
+            ),
+            items: [
+              for (final h in clears)
+                DropdownMenuItem(
+                  value: h,
+                  child: Text(
+                    h == 0
+                        ? t.teamDiscordHoneypotClearNone
+                        : t.teamDiscordHoneypotClearLast(
+                            _durationLabel(t, h * 60),
+                          ),
+                  ),
+                ),
+            ],
+            onChanged: (h) => setState(() => _clear = h ?? _clear),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            t.teamDiscordHoneypotPermission,
+            style: TextStyle(color: luma.textMuted, fontSize: 12.5),
+          ),
+        ],
       ],
     );
   }

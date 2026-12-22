@@ -255,8 +255,8 @@ class _LauncherLibraryPageState extends State<LauncherLibraryPage> {
       children: [
         _ToolbarButton(
           icon: Icons.upload_file_rounded,
-          label: t.mcLauncherImportModpack,
-          onTap: () => importModpackFile(context, repository),
+          label: t.commonImport,
+          onTap: () => importInstanceFile(context, repository),
         ),
         const SizedBox(width: 8),
         McBrandButton(

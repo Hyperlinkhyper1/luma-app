@@ -682,6 +682,59 @@
       }
     }
   },
+  "teamDiscordHoneypotTitle": "Honeypot",
+  "teamDiscordHoneypotHint": "Catches spam bots and hacked accounts: whoever posts in a trap channel is removed.",
+  "teamDiscordNoHoneypots": "No trap channels yet. Add one to start catching spam bots.",
+  "teamDiscordNewHoneypot": "New honeypot",
+  "teamDiscordEditHoneypot": "Edit honeypot",
+  "teamDiscordHoneypotWarning": "Everyone who posts in this channel is caught, except people who moderate the Discord server. Pick a channel nobody uses, let everyone see it and put a “Don’t post here” message in it.",
+  "teamDiscordHoneypotActionLabel": "Whoever posts there",
+  "teamDiscordHoneypotTimeout": "Gets a timeout",
+  "teamDiscordHoneypotKick": "Is kicked",
+  "teamDiscordHoneypotBan": "Is banned",
+  "teamDiscordHoneypotClearLabel": "Also delete their messages",
+  "teamDiscordHoneypotClearNone": "Only the one in the honeypot",
+  "teamDiscordHoneypotClearLast": "Last {duration}, in every channel",
+  "@teamDiscordHoneypotClearLast": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "teamDiscordHoneypotClears": "Clears the last {duration}",
+  "@teamDiscordHoneypotClears": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "teamDiscordHoneypotPermission": "The bot needs the Kick Members and Ban Members permissions, and a role above the people it should catch. If you added it before the honeypot existed, use “Add to server” in Bot settings again. Deleting older messages with a kick works by banning and unbanning someone right away.",
+  "teamDiscordLogHoneypotTimeout": "Timed out {user} for posting in the honeypot",
+  "@teamDiscordLogHoneypotTimeout": {
+    "placeholders": {
+      "user": {
+        "type": "String"
+      }
+    }
+  },
+  "teamDiscordLogHoneypotKick": "Kicked {user} for posting in the honeypot",
+  "@teamDiscordLogHoneypotKick": {
+    "placeholders": {
+      "user": {
+        "type": "String"
+      }
+    }
+  },
+  "teamDiscordLogHoneypotBan": "Banned {user} for posting in the honeypot",
+  "@teamDiscordLogHoneypotBan": {
+    "placeholders": {
+      "user": {
+        "type": "String"
+      }
+    }
+  },
   "teamDiscordEssentials": "Essentials",
   "teamDiscordBotSettings": "Bot settings",
   "teamDiscordEnable": "Enable",
@@ -14037,7 +14090,6 @@
   "mcLauncherJavaOverrideHint": "Leave blank to auto-manage",
   "mcLauncherJvmArgs": "Extra JVM arguments",
   "mcLauncherInstancesTitle": "Instances",
-  "mcLauncherImportModpack": "Import modpack",
   "mcLauncherNewInstance": "New instance",
   "mcLauncherImportStarting": "Starting…",
   "mcLauncherNoInstances": "No instances yet",
@@ -30084,5 +30136,84 @@
   "assistantMemoryLockedTitle": "Memory can’t be opened",
   "assistantMemoryLocked": "luma can’t read Memory right now, because this device’s secure storage or the file is out of reach. Nothing was changed or deleted.",
   "mcLauncherBrowseViewList": "List",
-  "mcLauncherBrowseViewTiles": "Tiles"
+  "mcLauncherBrowseViewTiles": "Tiles",
+  "mcShareInstance": "Share as Luma file",
+  "mcShareTitle": "Share {name}",
+  "@mcShareTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcShareExplain": "This saves a small file with the list below. Someone who imports it in luma gets the same versions, downloaded from Modrinth and CurseForge. Worlds, settings and config files are not in it.",
+  "mcSharePreparing": "Putting the list together…",
+  "mcShareSave": "Save Luma file",
+  "mcShareNothing": "Nothing here comes from Modrinth or CurseForge, so the file only holds the Minecraft version and the loader.",
+  "mcShareCurseForgeNote": "{count, plural, =1{1 file comes} other{{count} files come}} from CurseForge. The other person may need a free CurseForge API key to download {count, plural, =1{it} other{them}}.",
+  "@mcShareCurseForgeNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcShareTurnedOff": "Turned off",
+  "mcShareLeftOutTitle": "Not in the file",
+  "mcShareLeftOutExport": "These are not on Modrinth, and luma doesn’t know them from CurseForge. Send them separately.",
+  "mcShareLookupFailed": "Modrinth could not be reached, so luma couldn’t look these up. Try again later to include more of them.",
+  "mcShareImportTitle": "Import instance",
+  "mcShareChecking": "Looking up the files…",
+  "mcShareImportSize": "Import ({size})",
+  "@mcShareImportSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "mcShareNeedsKey": "{count, plural, =1{1 file is} other{{count} files are}} only on CurseForge. Add your own free API key to download {count, plural, =1{it} other{them}}.",
+  "@mcShareNeedsKey": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcShareAddKey": "Add key",
+  "mcShareUnavailableTitle": "Will be skipped",
+  "mcShareGone": "No longer available",
+  "mcShareNoKey": "Needs a CurseForge key",
+  "mcShareCurseForgeOnly": "Only on its CurseForge page",
+  "mcShareLeftOutImport": "The sender has these from somewhere else. Ask them for the files if you need them.",
+  "mcShareImporting": "Importing {name}",
+  "@mcShareImporting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcShareDownloading": "Downloading files ({done}/{total})…",
+  "@mcShareDownloading": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "mcShareFailedTitle": "Some files did not download",
+  "mcShareFailedBody": "{name} was created without these files:",
+  "@mcShareFailedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcShareNotValid": "This is not a Luma file with a Minecraft instance.",
+  "mcShareTooNew": "This file was made with a newer version of luma. Update luma to open it."
 }

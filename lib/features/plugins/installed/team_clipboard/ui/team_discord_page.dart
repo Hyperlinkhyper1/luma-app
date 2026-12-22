@@ -18,8 +18,8 @@ part 'team_discord_page_editors.dart';
 part 'team_discord_presets.dart';
 
 /// The Team Clipboard's Discord tab: link the team's bot, then manage its
-/// automod, spam filter, auto replies, tracked forums, board updates and
-/// scheduled messages. The bot runs on the luma server; this page
+/// automod, spam filter, honeypot, auto replies, tracked forums, board
+/// updates and scheduled messages. The bot runs on the luma server; this page
 /// only reads and saves its settings. Everyone on the team sees it, and only
 /// leads get the controls.
 class TeamDiscordPage extends StatefulWidget {
@@ -116,6 +116,9 @@ class _TeamDiscordPageState extends State<TeamDiscordPage> {
   Future<void> _saveSpam(List<TeamSpamRule> rules) =>
       _apply((api) => api.saveDiscord(spam: rules));
 
+  Future<void> _saveHoneypots(List<TeamHoneypot> rules) =>
+      _apply((api) => api.saveDiscord(honeypots: rules));
+
   Future<void> _saveAnnouncers(List<TeamAnnouncer> rules) =>
       _apply((api) => api.saveDiscord(announcers: rules));
 
@@ -127,6 +130,7 @@ class _TeamDiscordPageState extends State<TeamDiscordPage> {
       _Section.automod => api.saveDiscord(automodOn: on),
       _Section.forums => api.saveDiscord(forumsOn: on),
       _Section.spam => api.saveDiscord(spamOn: on),
+      _Section.honeypot => api.saveDiscord(honeypotOn: on),
       _Section.announce => api.saveDiscord(announceOn: on),
       _Section.schedule => api.saveDiscord(scheduleOn: on),
       _ => api.saveDiscord(repliesOn: on),
@@ -483,6 +487,43 @@ class _TeamDiscordPageState extends State<TeamDiscordPage> {
               ),
           ],
         );
+      case _Section.honeypot:
+        return _pluginPage(
+          context,
+          state,
+          section: _Section.honeypot,
+          empty: t.teamDiscordNoHoneypots,
+          onAdd: () async {
+            final rule = await _editHoneypot(context, state, null);
+            if (rule != null) {
+              await _saveHoneypots([...state.honeypots, rule]);
+            }
+          },
+          tiles: [
+            for (final (i, rule) in state.honeypots.indexed)
+              _RuleTile(
+                words: [
+                  '#${_channelName(state, rule.channelId, rule.channelName)}',
+                ],
+                summary: _honeypotSummary(t, rule),
+                enabled: rule.enabled,
+                lead: lead,
+                busy: _busy,
+                onEnabled: (on) => _saveHoneypots([
+                  for (final r in state.honeypots)
+                    r == rule ? r.copyWith(enabled: on) : r,
+                ]),
+                onEdit: () async {
+                  final edited = await _editHoneypot(context, state, rule);
+                  if (edited != null) {
+                    await _saveHoneypots([...state.honeypots]..[i] = edited);
+                  }
+                },
+                onDelete: () =>
+                    _saveHoneypots([...state.honeypots]..removeAt(i)),
+              ),
+          ],
+        );
       case _Section.announce:
         return _pluginPage(
           context,
@@ -598,6 +639,7 @@ enum _Section {
   plugins,
   automod,
   spam,
+  honeypot,
   replies,
   forums,
   announce,
@@ -611,6 +653,7 @@ enum _Section {
 const _essentials = [
   _Section.automod,
   _Section.spam,
+  _Section.honeypot,
   _Section.replies,
   _Section.forums,
 ];
@@ -622,6 +665,7 @@ String _sectionLabel(L t, _Section s) => switch (s) {
   _Section.plugins => t.teamDiscordPlugins,
   _Section.automod => t.teamDiscordAutomodTitle,
   _Section.spam => t.teamDiscordSpamTitle,
+  _Section.honeypot => t.teamDiscordHoneypotTitle,
   _Section.replies => t.teamDiscordRepliesTitle,
   _Section.forums => t.teamDiscordForumsTitle,
   _Section.announce => t.teamDiscordBoardUpdatesTitle,
@@ -634,6 +678,7 @@ String _sectionLabel(L t, _Section s) => switch (s) {
 String _sectionHint(L t, _Section s) => switch (s) {
   _Section.automod => t.teamDiscordAutomodHint,
   _Section.spam => t.teamDiscordSpamHint,
+  _Section.honeypot => t.teamDiscordHoneypotHint,
   _Section.replies => t.teamDiscordRepliesHint,
   _Section.forums => t.teamDiscordForumsHint,
   _Section.announce => t.teamDiscordBoardUpdatesHint,
@@ -645,6 +690,7 @@ IconData _sectionIcon(_Section s) => switch (s) {
   _Section.plugins => Icons.grid_view_rounded,
   _Section.automod => Icons.shield_rounded,
   _Section.spam => Icons.block_rounded,
+  _Section.honeypot => Icons.pest_control_rounded,
   _Section.replies => Icons.quickreply_rounded,
   _Section.forums => Icons.forum_rounded,
   _Section.announce => Icons.campaign_rounded,
@@ -658,6 +704,7 @@ bool _pluginOn(TeamDiscordState state, _Section s) => switch (s) {
   _Section.automod => state.automodOn,
   _Section.forums => state.forumsOn,
   _Section.spam => state.spamOn,
+  _Section.honeypot => state.honeypotOn,
   _Section.announce => state.announceOn,
   _Section.schedule => state.scheduleOn,
   _ => state.repliesOn,
@@ -667,6 +714,7 @@ int _ruleCount(TeamDiscordState state, _Section s) => switch (s) {
   _Section.automod =>
     state.automod.length + state.presets.where((p) => p.enabled).length,
   _Section.spam => state.spam.length,
+  _Section.honeypot => state.honeypots.length,
   _Section.replies => state.replies.length,
   _Section.forums => state.trackers.length,
   _Section.announce => state.announcers.length,
@@ -704,6 +752,22 @@ String _spamSummary(L t, TeamSpamRule rule) => [
   if (rule.warn.isNotEmpty) t.teamDiscordWarns,
   if (rule.timeoutMinutes > 0)
     t.teamDiscordTimeoutShort(_durationLabel(t, rule.timeoutMinutes)),
+].join(' · ');
+
+String _honeypotActionLabel(L t, TeamHoneypotAction action) => switch (action) {
+  TeamHoneypotAction.timeout => t.teamDiscordHoneypotTimeout,
+  TeamHoneypotAction.kick => t.teamDiscordHoneypotKick,
+  TeamHoneypotAction.ban => t.teamDiscordHoneypotBan,
+};
+
+String _honeypotSummary(L t, TeamHoneypot rule) => [
+  if (rule.action == TeamHoneypotAction.timeout)
+    t.teamDiscordTimeoutShort(_durationLabel(t, rule.timeoutMinutes))
+  else ...[
+    _honeypotActionLabel(t, rule.action),
+    if (rule.clearHours > 0)
+      t.teamDiscordHoneypotClears(_durationLabel(t, rule.clearHours * 60)),
+  ],
 ].join(' · ');
 
 String _boardEventLabel(L t, TeamBoardEvent e) => switch (e) {
@@ -1912,6 +1976,7 @@ class _ActivityCard extends StatelessWidget {
                         'automod' => Icons.shield_outlined,
                         'automod_kept' => Icons.check_circle_outline_rounded,
                         'spam' => Icons.block_rounded,
+                        'honeypot' => Icons.pest_control_rounded,
                         'reply' => Icons.quickreply_outlined,
                         'forum' => Icons.forum_outlined,
                         'forum_done' => Icons.task_alt_rounded,
@@ -1922,7 +1987,7 @@ class _ActivityCard extends StatelessWidget {
                       },
                       size: 16,
                       color: switch (e.kind) {
-                        'automod' || 'spam' => luma.warning,
+                        'automod' || 'spam' || 'honeypot' => luma.warning,
                         'reply' ||
                         'forum' ||
                         'board' ||
@@ -1949,6 +2014,13 @@ class _ActivityCard extends StatelessWidget {
                             'forum' => t.teamDiscordLogForum(e.user, e.detail),
                             'forum_done' => t.teamDiscordLogForumDone(e.detail),
                             'spam' => t.teamDiscordLogSpam(e.user, e.detail),
+                            'honeypot' => switch (e.detail) {
+                              'timeout' => t.teamDiscordLogHoneypotTimeout(
+                                e.user,
+                              ),
+                              'ban' => t.teamDiscordLogHoneypotBan(e.user),
+                              _ => t.teamDiscordLogHoneypotKick(e.user),
+                            },
                             'board' => t.teamDiscordLogBoard(e.detail),
                             'schedule' => t.teamDiscordLogSchedule(e.detail),
                             _ => e.detail,

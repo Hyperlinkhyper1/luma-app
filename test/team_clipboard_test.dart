@@ -658,7 +658,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('team-discord-nav-plugins')));
     await tester.pumpAndSettle();
-    expect(find.text('Enable'), findsNWidgets(6));
+    expect(find.text('Enable'), findsNWidgets(7));
     await tester.tap(find.byKey(const ValueKey('team-discord-card-automod')));
     await tester.pumpAndSettle();
     final enable = board.requests.lastWhere(
@@ -784,7 +784,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('team-clipboard-discord-tab')));
     await tester.pumpAndSettle();
     expect(find.text('Utilities'), findsWidgets);
-    for (final key in ['spam', 'announce', 'schedule']) {
+    for (final key in ['spam', 'honeypot', 'announce', 'schedule']) {
       expect(find.byKey(ValueKey('team-discord-card-$key')), findsOneWidget);
       expect(find.byKey(ValueKey('team-discord-nav-$key')), findsOneWidget);
     }
@@ -829,6 +829,78 @@ void main() {
     expect(rule['kinds'], ['bug']);
     expect(find.text('#changelog'), findsOneWidget);
     expect(find.text('is closed'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _unmount(tester);
+  });
+
+  testWidgets('a lead sets up a honeypot', (tester) async {
+    final board = _FakeBoard(lead: true)
+      ..discord.addAll({
+        ...onlineBot(),
+        'honeypotOn': true,
+        'log': [
+          {
+            'kind': 'honeypot',
+            'detail': 'ban',
+            'user': 'steve',
+            'channel': 'general',
+            'atMs': DateTime.now().millisecondsSinceEpoch,
+          },
+        ],
+      });
+    await _pump(tester, board);
+    await tester.tap(find.byKey(const ValueKey('team-clipboard-discord-tab')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('team-discord-nav-honeypot')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add rule'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pick a channel.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('team-discord-channel')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('#general · Mod Team').last);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('team-discord-honeypot-timeout')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('team-discord-honeypot-clear')),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const ValueKey('team-discord-honeypot-ban')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('team-discord-honeypot-clear')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('team-discord-honeypot-clear')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Last 1 d, in every channel').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect((await lastDiscordPut(board))['honeypots'], [
+      {
+        'channelId': '101',
+        'channelName': 'general',
+        'action': 'ban',
+        'timeoutMinutes': 1440,
+        'clearHours': 24,
+        'enabled': true,
+      },
+    ]);
+    expect(find.text('Is banned · Clears the last 1 d'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('team-discord-nav-activity')));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Banned steve for posting in the honeypot'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
     await _unmount(tester);
   });
@@ -894,8 +966,7 @@ void main() {
   testWidgets('a lead switches on a preset and picks a decision model', (
     tester,
   ) async {
-    final board = _FakeBoard(lead: true)
-      ..discord.addAll(presetBot(lead: true));
+    final board = _FakeBoard(lead: true)..discord.addAll(presetBot(lead: true));
     await _pump(tester, board);
     await tester.tap(find.byKey(const ValueKey('team-clipboard-discord-tab')));
     await tester.pumpAndSettle();
@@ -907,9 +978,7 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(
-      find.byKey(const ValueKey('team-discord-preset-swears')),
-    );
+    await tester.tap(find.byKey(const ValueKey('team-discord-preset-swears')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('team-discord-model')));
     await tester.pumpAndSettle();
@@ -944,15 +1013,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('team-discord-nav-automod')));
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey('team-discord-preset-swears')),
-    );
+    await tester.tap(find.byKey(const ValueKey('team-discord-preset-swears')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('team-discord-model')), findsNothing);
-    expect(
-      find.text('Only a team lead can change the model.'),
-      findsOneWidget,
-    );
+    expect(find.text('Only a team lead can change the model.'), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey('team-discord-preset-warn')),
       'Easy there.',
@@ -1055,7 +1119,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ModBot'), findsOneWidget);
     expect(find.text('Enable'), findsNothing);
-    expect(find.text('View'), findsNWidgets(6));
+    expect(find.text('View'), findsNWidgets(7));
     await tester.ensureVisible(
       find.byKey(const ValueKey('team-discord-card-replies')),
     );

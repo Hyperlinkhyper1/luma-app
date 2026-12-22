@@ -185,6 +185,15 @@ deleted. "Move into luma" (`logic/instance_mover.dart`) is all or nothing: a fai
 move puts every file back, and an original is only deleted once all copies are
 complete. `test/minecraft_linked_instance_test.dart` guards both.
 
+**Sharing a Minecraft instance.** "Share as Luma file" writes a `.luma` JSON file
+(`logic/instance_share.dart`) with the Minecraft version, the loader and the
+Modrinth/CurseForge project and version ids of everything installed. It holds no
+files, no download addresses and no settings such as JVM arguments, because the
+file comes from a stranger: `InstanceShareImporter` asks the catalogues for names,
+addresses and hashes. Keep it that way, and raise `_formatVersion` when an older
+luma could no longer read a new file. `test/minecraft_instance_share_test.dart`
+guards it.
+
 **The Wiki plugin is an offline copy of wiki.luma-app.cc.** The built site
 lives in `assets/wiki_site/site.zip`, and `features/plugins/installed/wiki/`
 serves it from a loopback server (`WikiSiteServer`) into a WebView. Its
@@ -262,6 +271,13 @@ undisguising live on the server only. A team lead (not just anyone with
 `botSettings`) can put an OpenRouter decision model behind the swear filter, so
 only swearing aimed at a person goes; when the model can't answer, the message
 stays.
+
+**Honeypot.** The Team Clipboard's Discord bot times out, kicks or bans whoever
+posts in a trap channel (`server/lib/team_discord_honeypot.dart`). It must never
+act on a guess: only messages someone wrote count (not Discord's join notices),
+and the server's owner and anyone whose role can moderate are left alone. When
+their roles can't be read, nothing happens. A kick that also clears messages is a
+ban that is lifted right away, because Discord only clears messages with a ban.
 
 **Tool-calling benchmarks** (`server/lib/tool_benchmarks.dart`, kinds
 `transit_launch` and `scaledown_transit`) give a model one brief and luma's

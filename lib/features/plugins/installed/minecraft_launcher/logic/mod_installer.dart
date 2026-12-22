@@ -25,6 +25,7 @@ String modrinthProjectTypeLabel(String kind) => switch (kind) {
       'resourcepack' => currentL.mcContentTypeResourcePacks,
       'shader' => currentL.mcContentTypeShaderPacks,
       'modpack' => currentL.mcContentTypeModpacks,
+      'datapack' => currentL.mcLauncherKindDatapacks,
       _ => currentL.mcContentTypeMods,
     };
 

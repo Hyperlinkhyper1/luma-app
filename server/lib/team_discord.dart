@@ -12,6 +12,7 @@ import 'util.dart';
 
 part 'team_discord_board_updates.dart';
 part 'team_discord_forums.dart';
+part 'team_discord_honeypot.dart';
 part 'team_discord_metrics.dart';
 part 'team_discord_presets.dart';
 part 'team_discord_schedules.dart';
@@ -25,6 +26,8 @@ part 'team_discord_spam.dart';
 ///    slurs and swearing (`team_discord_presets.dart`),
 ///  * removes spam: invite links, unwanted links, mass mentions, shouting,
 ///    floods and repeats (`team_discord_spam.dart`),
+///  * times out, kicks or bans whoever posts in a honeypot channel
+///    (`team_discord_honeypot.dart`),
 ///  * answers messages that mention a trigger word with a canned reply,
 ///  * puts every new post in the forums it tracks on the board (see
 ///    `team_discord_forums.dart`),
@@ -59,10 +62,18 @@ const kDiscordReplyMatches = ['contains', 'word', 'exact'];
 const kDiscordIntents = 1 | (1 << 9) | (1 << 15);
 
 /// View channels, send messages, manage messages, read message history,
-/// moderate members, send messages in threads and manage threads (to close
-/// a forum post): everything the rules can do, nothing more.
-const kDiscordInvitePermissions =
-    1024 + 2048 + 8192 + 65536 + 1099511627776 + 274877906944 + 17179869184;
+/// moderate members, send messages in threads, manage threads (to close a
+/// forum post), and kick and ban members (the honeypot): everything the
+/// rules can do, nothing more.
+const kDiscordInvitePermissions = 1024 +
+    2048 +
+    8192 +
+    65536 +
+    1099511627776 +
+    274877906944 +
+    17179869184 +
+    2 +
+    4;
 
 const _api = 'https://discord.com/api/v10';
 const _gateway = 'wss://gateway.discord.gg/?v=10&encoding=json';
@@ -295,8 +306,8 @@ class DiscordLogEntry {
       {this.guild = '', this.channel = '', this.user = ''})
       : atMs = DateTime.now().millisecondsSinceEpoch;
 
-  /// `automod`, `automod_kept`, `spam`, `reply`, `forum`, `forum_done`,
-  /// `board`, `schedule`, `error` or `info`.
+  /// `automod`, `automod_kept`, `spam`, `honeypot`, `reply`, `forum`,
+  /// `forum_done`, `board`, `schedule`, `error` or `info`.
   final String kind;
   final String detail;
   final String guild;
@@ -369,11 +380,16 @@ class TeamDiscordBot {
       repliesOn = raw['repliesOn'] == true;
       forumsOn = raw['forumsOn'] == true;
       spamOn = raw['spamOn'] == true;
+      honeypotOn = raw['honeypotOn'] == true;
       announceOn = raw['announceOn'] == true;
       scheduleOn = raw['scheduleOn'] == true;
       spam = (raw['spam'] as List? ?? const [])
           .map(DiscordSpamRule.fromJson)
           .whereType<DiscordSpamRule>()
+          .toList();
+      honeypots = (raw['honeypots'] as List? ?? const [])
+          .map(DiscordHoneypot.fromJson)
+          .whereType<DiscordHoneypot>()
           .toList();
       announcers = (raw['announcers'] as List? ?? const [])
           .map(DiscordAnnouncer.fromJson)
@@ -431,6 +447,7 @@ class TeamDiscordBot {
   bool repliesOn = false;
   bool forumsOn = false;
   bool spamOn = false;
+  bool honeypotOn = false;
   bool announceOn = false;
   bool scheduleOn = false;
   List<DiscordAutomodRule> automod = [];
@@ -438,6 +455,7 @@ class TeamDiscordBot {
   List<DiscordReplyRule> replies = [];
   List<DiscordForumTracker> trackers = [];
   List<DiscordSpamRule> spam = [];
+  List<DiscordHoneypot> honeypots = [];
   List<DiscordAnnouncer> announcers = [];
   List<DiscordSchedule> schedules = [];
 
@@ -486,6 +504,10 @@ class TeamDiscordBot {
   final Map<String, DateTime> _replyCooldown = {};
   final Map<String, DateTime> _spamCooldown = {};
   final DiscordSpamMemory _spamMemory = DiscordSpamMemory();
+  final Map<String, DiscordGuildStaff> _staff = {};
+
+  /// Who a honeypot just dealt with, and until when.
+  final Map<String, DateTime> _trapped = {};
 
   /// Forum posts are handled one at a time, so a reply that arrives while
   /// its post is still being put on the board waits for the entry.
@@ -545,6 +567,7 @@ class TeamDiscordBot {
       'repliesOn': repliesOn,
       'forumsOn': forumsOn,
       'spamOn': spamOn,
+      'honeypotOn': honeypotOn,
       'announceOn': announceOn,
       'scheduleOn': scheduleOn,
       'automod': [for (final r in automod) r.toJson()],
@@ -552,6 +575,7 @@ class TeamDiscordBot {
       'replies': [for (final r in replies) r.toJson()],
       'trackers': [for (final t in trackers) t.toJson()],
       'spam': [for (final r in spam) r.toJson()],
+      'honeypots': [for (final h in honeypots) h.toJson()],
       'announcers': [for (final a in announcers) a.toJson()],
       'schedules': [for (final s in schedules) s.toJson()],
       'scheduleSent': _scheduleSent,
@@ -600,6 +624,7 @@ class TeamDiscordBot {
     bool? repliesOn,
     bool? forumsOn,
     bool? spamOn,
+    bool? honeypotOn,
     bool? announceOn,
     bool? scheduleOn,
     List<DiscordAutomodRule>? automod,
@@ -607,6 +632,7 @@ class TeamDiscordBot {
     List<DiscordReplyRule>? replies,
     List<DiscordForumTracker>? trackers,
     List<DiscordSpamRule>? spam,
+    List<DiscordHoneypot>? honeypots,
     List<DiscordAnnouncer>? announcers,
     List<DiscordSchedule>? schedules,
   }) =>
@@ -626,6 +652,8 @@ class TeamDiscordBot {
           if (spamOn != null) this.spamOn = spamOn;
           if (announceOn != null) this.announceOn = announceOn;
           if (spam != null) this.spam = spam;
+          if (honeypotOn != null) this.honeypotOn = honeypotOn;
+          if (honeypots != null) this.honeypots = honeypots;
           if (announcers != null) this.announcers = announcers;
           final now = DateTime.now().millisecondsSinceEpoch;
           if (schedules != null) {
@@ -694,6 +722,9 @@ class TeamDiscordBot {
         for (final r in replies) r.toJson(),
         for (final t in trackers) t.toJson(),
         for (final r in spam) r.toJson(),
+        for (final h in honeypots) h.toJson(),
+        for (final s in _staff.values) [s.ownerId, s._roles],
+        _trapped,
         for (final a in announcers) a.toJson(),
         for (final s in schedules) s.toJson(),
       ]) +
@@ -748,6 +779,7 @@ class TeamDiscordBot {
     _channels.clear();
     _forums.clear();
     _textChannels.clear();
+    _staff.clear();
     _spamMemory.clear();
     if (!_shouldRun) {
       status = 'off';
@@ -923,6 +955,7 @@ class TeamDiscordBot {
         final id = d['id'];
         if (id is! String) return;
         _guilds[id] = d['name'] as String? ?? id;
+        _seeStaff(d, id);
         for (final c in d['channels'] as List? ?? const []) {
           if (c is Map && c['id'] is String) {
             _channels[c['id'] as String] = c['name'] as String? ?? '';
@@ -935,7 +968,14 @@ class TeamDiscordBot {
           _guilds.remove(d['id']);
           _forums.removeWhere((_, f) => f.guildId == d['id']);
           _textChannels.removeWhere((_, c) => c.guildId == d['id']);
+          _staff.remove(d['id']);
         }
+      case 'GUILD_UPDATE':
+        if (d['id'] is String) _seeStaff(d, d['id'] as String);
+      case 'GUILD_ROLE_CREATE' || 'GUILD_ROLE_UPDATE':
+        _staff[d['guild_id']]?.seeRole(d['role']);
+      case 'GUILD_ROLE_DELETE':
+        _staff[d['guild_id']]?.forgetRole(d['role_id']);
       case 'CHANNEL_CREATE' || 'CHANNEL_UPDATE':
         if (d['id'] is String && d['name'] is String) {
           _channels[d['id'] as String] = d['name'] as String;
@@ -967,6 +1007,7 @@ class TeamDiscordBot {
     final author = d['author'];
     if (guildId is! String || author is! Map) return;
     if (author['bot'] == true || d['webhook_id'] != null) return;
+    if (await _springHoneypot(d, token)) return;
     final channelId = d['channel_id'] as String? ?? '';
     final messageId = d['id'] as String? ?? '';
     final userId = author['id'] as String? ?? '';

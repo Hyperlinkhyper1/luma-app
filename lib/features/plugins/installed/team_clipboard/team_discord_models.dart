@@ -15,6 +15,7 @@ class TeamDiscordState {
     this.repliesOn = false,
     this.forumsOn = false,
     this.spamOn = false,
+    this.honeypotOn = false,
     this.announceOn = false,
     this.scheduleOn = false,
     required this.status,
@@ -28,6 +29,7 @@ class TeamDiscordState {
     this.replies = const [],
     this.trackers = const [],
     this.spam = const [],
+    this.honeypots = const [],
     this.announcers = const [],
     this.schedules = const [],
     this.channels = const [],
@@ -55,6 +57,7 @@ class TeamDiscordState {
   final bool repliesOn;
   final bool forumsOn;
   final bool spamOn;
+  final bool honeypotOn;
   final bool announceOn;
   final bool scheduleOn;
   final TeamDiscordStatus status;
@@ -75,6 +78,7 @@ class TeamDiscordState {
   final List<TeamReplyRule> replies;
   final List<TeamForumTracker> trackers;
   final List<TeamSpamRule> spam;
+  final List<TeamHoneypot> honeypots;
   final List<TeamAnnouncer> announcers;
   final List<TeamSchedule> schedules;
 
@@ -103,6 +107,7 @@ class TeamDiscordState {
         repliesOn: json['repliesOn'] == true,
         forumsOn: json['forumsOn'] == true,
         spamOn: json['spamOn'] == true,
+        honeypotOn: json['honeypotOn'] == true,
         announceOn: json['announceOn'] == true,
         scheduleOn: json['scheduleOn'] == true,
         status:
@@ -135,6 +140,10 @@ class TeamDiscordState {
         spam: [
           for (final r in json['spam'] as List? ?? const [])
             TeamSpamRule.fromJson(r as Map<String, dynamic>),
+        ],
+        honeypots: [
+          for (final r in json['honeypots'] as List? ?? const [])
+            TeamHoneypot.fromJson(r as Map<String, dynamic>),
         ],
         announcers: [
           for (final r in json['announcers'] as List? ?? const [])
@@ -638,6 +647,68 @@ class TeamSpamRule {
     allow: allow,
     warn: warn,
     timeoutMinutes: timeoutMinutes,
+    enabled: enabled ?? this.enabled,
+  );
+}
+
+/// What happens to someone who posts in a honeypot.
+enum TeamHoneypotAction { timeout, kick, ban }
+
+/// A channel nobody should post in: whoever does is caught, unless they
+/// moderate the Discord server.
+class TeamHoneypot {
+  const TeamHoneypot({
+    this.id,
+    required this.channelId,
+    this.channelName = '',
+    this.action = TeamHoneypotAction.kick,
+    this.timeoutMinutes = 1440,
+    this.clearHours = 1,
+    this.enabled = true,
+  });
+
+  final String? id;
+  final String channelId;
+  final String channelName;
+  final TeamHoneypotAction action;
+
+  /// Only used by [TeamHoneypotAction.timeout].
+  final int timeoutMinutes;
+
+  /// How many hours of their messages go from the whole server, 0 for none.
+  /// Not used by [TeamHoneypotAction.timeout].
+  final int clearHours;
+  final bool enabled;
+
+  factory TeamHoneypot.fromJson(Map<String, dynamic> json) => TeamHoneypot(
+    id: json['id'] as String?,
+    channelId: json['channelId'] as String? ?? '',
+    channelName: json['channelName'] as String? ?? '',
+    action:
+        TeamHoneypotAction.values.asNameMap()[json['action']] ??
+        TeamHoneypotAction.kick,
+    timeoutMinutes: json['timeoutMinutes'] as int? ?? 1440,
+    clearHours: json['clearHours'] as int? ?? 0,
+    enabled: json['enabled'] != false,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': ?id,
+    'channelId': channelId,
+    'channelName': channelName,
+    'action': action.name,
+    'timeoutMinutes': timeoutMinutes,
+    'clearHours': clearHours,
+    'enabled': enabled,
+  };
+
+  TeamHoneypot copyWith({bool? enabled}) => TeamHoneypot(
+    id: id,
+    channelId: channelId,
+    channelName: channelName,
+    action: action,
+    timeoutMinutes: timeoutMinutes,
+    clearHours: clearHours,
     enabled: enabled ?? this.enabled,
   );
 }

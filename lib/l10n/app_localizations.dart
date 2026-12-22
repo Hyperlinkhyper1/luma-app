@@ -1987,6 +1987,114 @@ abstract class L {
   /// **'Posted “{message}”'**
   String teamDiscordLogSchedule(String message);
 
+  /// No description provided for @teamDiscordHoneypotTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Honeypot'**
+  String get teamDiscordHoneypotTitle;
+
+  /// No description provided for @teamDiscordHoneypotHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Catches spam bots and hacked accounts: whoever posts in a trap channel is removed.'**
+  String get teamDiscordHoneypotHint;
+
+  /// No description provided for @teamDiscordNoHoneypots.
+  ///
+  /// In en, this message translates to:
+  /// **'No trap channels yet. Add one to start catching spam bots.'**
+  String get teamDiscordNoHoneypots;
+
+  /// No description provided for @teamDiscordNewHoneypot.
+  ///
+  /// In en, this message translates to:
+  /// **'New honeypot'**
+  String get teamDiscordNewHoneypot;
+
+  /// No description provided for @teamDiscordEditHoneypot.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit honeypot'**
+  String get teamDiscordEditHoneypot;
+
+  /// No description provided for @teamDiscordHoneypotWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone who posts in this channel is caught, except people who moderate the Discord server. Pick a channel nobody uses, let everyone see it and put a “Don’t post here” message in it.'**
+  String get teamDiscordHoneypotWarning;
+
+  /// No description provided for @teamDiscordHoneypotActionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Whoever posts there'**
+  String get teamDiscordHoneypotActionLabel;
+
+  /// No description provided for @teamDiscordHoneypotTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Gets a timeout'**
+  String get teamDiscordHoneypotTimeout;
+
+  /// No description provided for @teamDiscordHoneypotKick.
+  ///
+  /// In en, this message translates to:
+  /// **'Is kicked'**
+  String get teamDiscordHoneypotKick;
+
+  /// No description provided for @teamDiscordHoneypotBan.
+  ///
+  /// In en, this message translates to:
+  /// **'Is banned'**
+  String get teamDiscordHoneypotBan;
+
+  /// No description provided for @teamDiscordHoneypotClearLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Also delete their messages'**
+  String get teamDiscordHoneypotClearLabel;
+
+  /// No description provided for @teamDiscordHoneypotClearNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the one in the honeypot'**
+  String get teamDiscordHoneypotClearNone;
+
+  /// No description provided for @teamDiscordHoneypotClearLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {duration}, in every channel'**
+  String teamDiscordHoneypotClearLast(String duration);
+
+  /// No description provided for @teamDiscordHoneypotClears.
+  ///
+  /// In en, this message translates to:
+  /// **'Clears the last {duration}'**
+  String teamDiscordHoneypotClears(String duration);
+
+  /// No description provided for @teamDiscordHoneypotPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'The bot needs the Kick Members and Ban Members permissions, and a role above the people it should catch. If you added it before the honeypot existed, use “Add to server” in Bot settings again. Deleting older messages with a kick works by banning and unbanning someone right away.'**
+  String get teamDiscordHoneypotPermission;
+
+  /// No description provided for @teamDiscordLogHoneypotTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Timed out {user} for posting in the honeypot'**
+  String teamDiscordLogHoneypotTimeout(String user);
+
+  /// No description provided for @teamDiscordLogHoneypotKick.
+  ///
+  /// In en, this message translates to:
+  /// **'Kicked {user} for posting in the honeypot'**
+  String teamDiscordLogHoneypotKick(String user);
+
+  /// No description provided for @teamDiscordLogHoneypotBan.
+  ///
+  /// In en, this message translates to:
+  /// **'Banned {user} for posting in the honeypot'**
+  String teamDiscordLogHoneypotBan(String user);
+
   /// No description provided for @teamDiscordEssentials.
   ///
   /// In en, this message translates to:
@@ -36810,12 +36918,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Instances'**
   String get mcLauncherInstancesTitle;
-
-  /// No description provided for @mcLauncherImportModpack.
-  ///
-  /// In en, this message translates to:
-  /// **'Import modpack'**
-  String get mcLauncherImportModpack;
 
   /// No description provided for @mcLauncherNewInstance.
   ///
@@ -83496,6 +83598,168 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Tiles'**
   String get mcLauncherBrowseViewTiles;
+
+  /// No description provided for @mcShareInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Share as Luma file'**
+  String get mcShareInstance;
+
+  /// No description provided for @mcShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share {name}'**
+  String mcShareTitle(String name);
+
+  /// No description provided for @mcShareExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'This saves a small file with the list below. Someone who imports it in luma gets the same versions, downloaded from Modrinth and CurseForge. Worlds, settings and config files are not in it.'**
+  String get mcShareExplain;
+
+  /// No description provided for @mcSharePreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Putting the list together…'**
+  String get mcSharePreparing;
+
+  /// No description provided for @mcShareSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Luma file'**
+  String get mcShareSave;
+
+  /// No description provided for @mcShareNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here comes from Modrinth or CurseForge, so the file only holds the Minecraft version and the loader.'**
+  String get mcShareNothing;
+
+  /// No description provided for @mcShareCurseForgeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file comes} other{{count} files come}} from CurseForge. The other person may need a free CurseForge API key to download {count, plural, =1{it} other{them}}.'**
+  String mcShareCurseForgeNote(int count);
+
+  /// No description provided for @mcShareTurnedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned off'**
+  String get mcShareTurnedOff;
+
+  /// No description provided for @mcShareLeftOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in the file'**
+  String get mcShareLeftOutTitle;
+
+  /// No description provided for @mcShareLeftOutExport.
+  ///
+  /// In en, this message translates to:
+  /// **'These are not on Modrinth, and luma doesn’t know them from CurseForge. Send them separately.'**
+  String get mcShareLeftOutExport;
+
+  /// No description provided for @mcShareLookupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Modrinth could not be reached, so luma couldn’t look these up. Try again later to include more of them.'**
+  String get mcShareLookupFailed;
+
+  /// No description provided for @mcShareImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import instance'**
+  String get mcShareImportTitle;
+
+  /// No description provided for @mcShareChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking up the files…'**
+  String get mcShareChecking;
+
+  /// No description provided for @mcShareImportSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Import ({size})'**
+  String mcShareImportSize(String size);
+
+  /// No description provided for @mcShareNeedsKey.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file is} other{{count} files are}} only on CurseForge. Add your own free API key to download {count, plural, =1{it} other{them}}.'**
+  String mcShareNeedsKey(int count);
+
+  /// No description provided for @mcShareAddKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Add key'**
+  String get mcShareAddKey;
+
+  /// No description provided for @mcShareUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Will be skipped'**
+  String get mcShareUnavailableTitle;
+
+  /// No description provided for @mcShareGone.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer available'**
+  String get mcShareGone;
+
+  /// No description provided for @mcShareNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a CurseForge key'**
+  String get mcShareNoKey;
+
+  /// No description provided for @mcShareCurseForgeOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on its CurseForge page'**
+  String get mcShareCurseForgeOnly;
+
+  /// No description provided for @mcShareLeftOutImport.
+  ///
+  /// In en, this message translates to:
+  /// **'The sender has these from somewhere else. Ask them for the files if you need them.'**
+  String get mcShareLeftOutImport;
+
+  /// No description provided for @mcShareImporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing {name}'**
+  String mcShareImporting(String name);
+
+  /// No description provided for @mcShareDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading files ({done}/{total})…'**
+  String mcShareDownloading(String done, String total);
+
+  /// No description provided for @mcShareFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Some files did not download'**
+  String get mcShareFailedTitle;
+
+  /// No description provided for @mcShareFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was created without these files:'**
+  String mcShareFailedBody(String name);
+
+  /// No description provided for @mcShareNotValid.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a Luma file with a Minecraft instance.'**
+  String get mcShareNotValid;
+
+  /// No description provided for @mcShareTooNew.
+  ///
+  /// In en, this message translates to:
+  /// **'This file was made with a newer version of luma. Update luma to open it.'**
+  String get mcShareTooNew;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

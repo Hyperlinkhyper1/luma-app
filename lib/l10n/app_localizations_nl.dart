@@ -1187,6 +1187,75 @@ class LNl extends L {
   }
 
   @override
+  String get teamDiscordHoneypotTitle => 'Honeypot';
+
+  @override
+  String get teamDiscordHoneypotHint =>
+      'Vangt spambots en gehackte accounts: wie in een valkanaal iets plaatst, wordt aangepakt.';
+
+  @override
+  String get teamDiscordNoHoneypots =>
+      'Nog geen valkanalen. Voeg er een toe om spambots te vangen.';
+
+  @override
+  String get teamDiscordNewHoneypot => 'Nieuwe honeypot';
+
+  @override
+  String get teamDiscordEditHoneypot => 'Honeypot bewerken';
+
+  @override
+  String get teamDiscordHoneypotWarning =>
+      'Iedereen die in dit kanaal iets plaatst, wordt gepakt, behalve wie de Discord-server modereert. Kies een kanaal dat niemand gebruikt, zorg dat iedereen het ziet en zet er een bericht in als ‘Plaats hier niets’.';
+
+  @override
+  String get teamDiscordHoneypotActionLabel => 'Wie daar iets plaatst';
+
+  @override
+  String get teamDiscordHoneypotTimeout => 'Krijgt een time-out';
+
+  @override
+  String get teamDiscordHoneypotKick => 'Wordt gekickt';
+
+  @override
+  String get teamDiscordHoneypotBan => 'Wordt verbannen';
+
+  @override
+  String get teamDiscordHoneypotClearLabel => 'Verwijder ook hun berichten';
+
+  @override
+  String get teamDiscordHoneypotClearNone =>
+      'Alleen het bericht in de honeypot';
+
+  @override
+  String teamDiscordHoneypotClearLast(String duration) {
+    return 'Laatste $duration, in elk kanaal';
+  }
+
+  @override
+  String teamDiscordHoneypotClears(String duration) {
+    return 'Wist de laatste $duration';
+  }
+
+  @override
+  String get teamDiscordHoneypotPermission =>
+      'De bot heeft de rechten Leden kicken en Leden verbannen nodig, en een rol boven de mensen die hij moet pakken. Heb je de bot toegevoegd voordat de honeypot bestond, gebruik dan ‘Aan server toevoegen’ bij ‘Botinstellingen’ opnieuw. Oudere berichten verwijderen bij een kick werkt door iemand te verbannen en dat meteen weer op te heffen.';
+
+  @override
+  String teamDiscordLogHoneypotTimeout(String user) {
+    return '$user kreeg een time-out voor een bericht in de honeypot';
+  }
+
+  @override
+  String teamDiscordLogHoneypotKick(String user) {
+    return '$user is gekickt voor een bericht in de honeypot';
+  }
+
+  @override
+  String teamDiscordLogHoneypotBan(String user) {
+    return '$user is verbannen voor een bericht in de honeypot';
+  }
+
+  @override
   String get teamDiscordEssentials => 'Basis';
 
   @override
@@ -22790,9 +22859,6 @@ class LNl extends L {
 
   @override
   String get mcLauncherInstancesTitle => 'Instanties';
-
-  @override
-  String get mcLauncherImportModpack => 'Modpack importeren';
 
   @override
   String get mcLauncherNewInstance => 'Nieuwe instantie';
@@ -51109,4 +51175,130 @@ class LNl extends L {
 
   @override
   String get mcLauncherBrowseViewTiles => 'Tegels';
+
+  @override
+  String get mcShareInstance => 'Delen als Luma-bestand';
+
+  @override
+  String mcShareTitle(String name) {
+    return '$name delen';
+  }
+
+  @override
+  String get mcShareExplain =>
+      'Dit bewaart een klein bestand met de lijst hieronder. Wie het in luma importeert, krijgt dezelfde versies, gedownload van Modrinth en CurseForge. Werelden, instellingen en configuratiebestanden zitten er niet in.';
+
+  @override
+  String get mcSharePreparing => 'De lijst wordt gemaakt…';
+
+  @override
+  String get mcShareSave => 'Luma-bestand opslaan';
+
+  @override
+  String get mcShareNothing =>
+      'Niets hier komt van Modrinth of CurseForge, dus het bestand bevat alleen de Minecraft-versie en de loader.';
+
+  @override
+  String mcShareCurseForgeNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bestanden komen',
+      one: '1 bestand komt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ze',
+      one: 'het',
+    );
+    return '$_temp0 van CurseForge. De ander heeft misschien een gratis CurseForge-API-sleutel nodig om $_temp1 te downloaden.';
+  }
+
+  @override
+  String get mcShareTurnedOff => 'Uitgeschakeld';
+
+  @override
+  String get mcShareLeftOutTitle => 'Niet in het bestand';
+
+  @override
+  String get mcShareLeftOutExport =>
+      'Deze staan niet op Modrinth en luma kent ze niet van CurseForge. Stuur ze apart.';
+
+  @override
+  String get mcShareLookupFailed =>
+      'Modrinth was niet bereikbaar, dus luma kon deze niet opzoeken. Probeer het later opnieuw om er meer mee te nemen.';
+
+  @override
+  String get mcShareImportTitle => 'Instantie importeren';
+
+  @override
+  String get mcShareChecking => 'De bestanden worden opgezocht…';
+
+  @override
+  String mcShareImportSize(String size) {
+    return 'Importeren ($size)';
+  }
+
+  @override
+  String mcShareNeedsKey(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bestanden staan',
+      one: '1 bestand staat',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ze',
+      one: 'het',
+    );
+    return '$_temp0 alleen op CurseForge. Voeg je eigen gratis API-sleutel toe om $_temp1 te downloaden.';
+  }
+
+  @override
+  String get mcShareAddKey => 'Sleutel toevoegen';
+
+  @override
+  String get mcShareUnavailableTitle => 'Wordt overgeslagen';
+
+  @override
+  String get mcShareGone => 'Niet meer beschikbaar';
+
+  @override
+  String get mcShareNoKey => 'Vereist een CurseForge-sleutel';
+
+  @override
+  String get mcShareCurseForgeOnly => 'Alleen op de CurseForge-pagina';
+
+  @override
+  String get mcShareLeftOutImport =>
+      'De afzender heeft deze ergens anders vandaan. Vraag om de bestanden als je ze nodig hebt.';
+
+  @override
+  String mcShareImporting(String name) {
+    return '$name importeren';
+  }
+
+  @override
+  String mcShareDownloading(String done, String total) {
+    return 'Bestanden downloaden ($done/$total)…';
+  }
+
+  @override
+  String get mcShareFailedTitle => 'Sommige bestanden zijn niet gedownload';
+
+  @override
+  String mcShareFailedBody(String name) {
+    return '$name is gemaakt zonder deze bestanden:';
+  }
+
+  @override
+  String get mcShareNotValid =>
+      'Dit is geen Luma-bestand met een Minecraft-instantie.';
+
+  @override
+  String get mcShareTooNew =>
+      'Dit bestand is gemaakt met een nieuwere versie van luma. Werk luma bij om het te openen.';
 }

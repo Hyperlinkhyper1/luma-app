@@ -195,6 +195,28 @@ class CurseForgeApiClient {
     return versionFromJson(data.first as Map<String, dynamic>);
   }
 
+  /// Several files in one request. Ids CurseForge doesn't know are absent.
+  Future<List<ModrinthVersion>> getVersions(List<String> ids) async {
+    final fileIds = [for (final id in ids) ?int.tryParse(_rawId(id))];
+    if (fileIds.isEmpty) return const [];
+    final json = await _post(Uri.parse('$_base/mods/files'), {'fileIds': fileIds});
+    return [
+      for (final e in (json['data'] as List?) ?? const [])
+        versionFromJson(e as Map<String, dynamic>),
+    ];
+  }
+
+  /// Several projects in one request, without their long descriptions.
+  Future<List<ModrinthProject>> getProjects(List<String> ids) async {
+    final modIds = [for (final id in ids) ?int.tryParse(_rawId(id))];
+    if (modIds.isEmpty) return const [];
+    final json = await _post(Uri.parse('$_base/mods'), {'modIds': modIds});
+    return [
+      for (final e in (json['data'] as List?) ?? const [])
+        projectFromJson(e as Map<String, dynamic>),
+    ];
+  }
+
   // ── Mapping ───────────────────────────────────────────────────────────
 
   static String kindFromClassId(int? classId) => switch (classId) {

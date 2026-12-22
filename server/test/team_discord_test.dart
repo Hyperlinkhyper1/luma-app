@@ -383,6 +383,23 @@ void main() {
     });
   });
 
+  group('honeypot', () {
+    test('traps from the app are checked', () {
+      final trap = DiscordHoneypot.fromJson({'channelId': '7', 'action': 'ban'})!;
+      expect(trap.clearHours, 0, reason: 'nothing is wiped unasked');
+      for (final bad in [
+        {'action': 'ban'},
+        {'channelId': 'general', 'action': 'ban'},
+        {'channelId': '7'},
+        {'channelId': '7', 'action': 'shoot'},
+        {'channelId': '7', 'action': 'timeout', 'timeoutMinutes': 0},
+        {'channelId': '7', 'action': 'ban', 'clearHours': 169},
+      ]) {
+        expect(DiscordHoneypot.fromJson(bad), isNull, reason: '$bad');
+      }
+    });
+  });
+
   group('schedules', () {
     // Wednesday 2026-12-09.
     DiscordSchedule schedule({int offset = 0, List<int> days = const [3]}) =>
@@ -1089,6 +1106,127 @@ void main() {
       expect(metrics['settingsBytes'],
           File('${dir.path}/team_board/discord.json').lengthSync());
       expect(metrics['memoryBytes'], greaterThan(0));
+    });
+
+    test('a honeypot catches whoever posts there, except moderators', () async {
+      final lead = await register('lead@example.com', role: 'lead');
+      final calls = <(String, Object?)>[];
+      var answer = DiscordRestResult(200, {});
+      final bot = api.teamDiscord
+        ..rest = (token, method, path, {body, reason}) async {
+          calls.add(('$method $path', body));
+          return path.contains('/messages/')
+              ? DiscordRestResult(204, null)
+              : answer;
+        };
+      await call('PUT', '/api/v1/team-board/discord/token',
+          token: lead, json: {'token': _token});
+      await bot.handleGatewayEvent('GUILD_CREATE', {
+        'id': '1',
+        'name': 'Mod Team',
+        'owner_id': '9',
+        'channels': [
+          {'id': '101', 'type': 0, 'name': 'general'},
+          {'id': '104', 'type': 0, 'name': 'do-not-post'},
+        ],
+        'roles': [
+          {'id': '1', 'permissions': '8192'},
+          {'id': '20', 'permissions': '8192'},
+          {'id': '21', 'permissions': '2048'},
+        ],
+      });
+
+      Future<Map<String, dynamic>> trap(String action, {int clear = 0}) =>
+          call('PUT', '/api/v1/team-board/discord', token: lead, json: {
+            'honeypotOn': true,
+            'honeypots': [
+              {
+                'channelId': '104',
+                'action': action,
+                'timeoutMinutes': 60,
+                'clearHours': clear,
+              },
+            ],
+          });
+      Future<List<String>> say(String user,
+          {String channel = '104',
+          List<String>? roles = const ['21'],
+          int type = 0}) async {
+        calls.clear();
+        await bot.handleGatewayEvent('MESSAGE_CREATE', {
+          'id': '5',
+          'type': type,
+          'channel_id': channel,
+          'guild_id': '1',
+          'content': '',
+          'author': {'id': user, 'username': 'user$user'},
+          if (roles != null) 'member': {'roles': roles},
+        });
+        return [for (final c in calls) c.$1];
+      }
+
+      const removed = 'DELETE /channels/104/messages/5';
+      final saved = await trap('kick', clear: 2);
+      expect(saved['httpStatus'], 200, reason: '$saved');
+      expect(TeamDiscordBot(dir.path).honeypots.single.clearHours, 2);
+
+      expect(await say('40', channel: '101'), isEmpty);
+      expect(await say('40', type: 7), isEmpty,
+          reason: 'joining is not posting');
+      expect(await say('9'), isEmpty, reason: 'the owner');
+      expect(await say('41', roles: ['20']), isEmpty, reason: 'a moderator');
+      expect(await say('42', roles: null), isEmpty,
+          reason: 'nobody is kicked on a guess');
+
+      expect(await say('43'), [
+        removed,
+        'PUT /guilds/1/bans/43',
+        'DELETE /guilds/1/bans/43',
+      ]);
+      expect(calls[1].$2, {'delete_message_seconds': 7200});
+      expect(await say('43'), [removed], reason: 'already dealt with');
+
+      await trap('kick');
+      expect(await say('44'), [removed, 'DELETE /guilds/1/members/44']);
+      await trap('ban', clear: 24);
+      expect(await say('45'), [removed, 'PUT /guilds/1/bans/45']);
+      await trap('timeout');
+      expect(await say('46'), [removed, 'PATCH /guilds/1/members/46']);
+
+      answer = DiscordRestResult(403, {'code': 50013});
+      expect(await say('47'), hasLength(2));
+      expect(await say('47'), hasLength(2),
+          reason: 'a failure is tried again on the next message');
+
+      await bot.handleGatewayEvent('GUILD_ROLE_UPDATE', {
+        'guild_id': '1',
+        'role': {'id': '21', 'permissions': '8'},
+      });
+      expect(await say('48'), isEmpty, reason: 'the role moderates now');
+
+      final log =
+          (await call('GET', '/api/v1/team-board/discord', token: lead))['log']
+              as List;
+      expect([
+        for (final e in log)
+          if (e['kind'] == 'honeypot') e['detail']
+      ], [
+        'timeout',
+        'ban',
+        'kick',
+        'kick'
+      ]);
+      expect(
+          log.where((e) =>
+              e['kind'] == 'error' &&
+              '${e['detail']}'.contains('may not time out members')),
+          hasLength(2));
+
+      await call('PUT', '/api/v1/team-board/discord',
+          token: lead, json: {'honeypotOn': false});
+      expect(await say('49', roles: const []), isEmpty,
+          reason: 'the plugin is off');
+      expect((await trap('shoot'))['httpStatus'], 400);
     });
 
     test('board updates, scheduled messages and the spam filter', () async {

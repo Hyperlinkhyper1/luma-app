@@ -9,6 +9,7 @@ import '../logic/active_launch_registry.dart';
 import '../logic/library_view.dart';
 import '../minecraft_launcher_repository.dart';
 import 'instance_actions.dart';
+import 'instance_share_dialogs.dart';
 import 'launcher_kit.dart';
 
 /// The right-click menu of an instance, on its library tile and on Home.
@@ -76,6 +77,13 @@ Future<void> showInstanceMenu(
           label: t.mcLauncherDuplicate,
         ),
       ),
+      PopupMenuItem(
+        value: 'share',
+        child: LauncherMenuRow(
+          icon: Icons.group_add_outlined,
+          label: t.mcShareInstance,
+        ),
+      ),
       const PopupMenuDivider(),
       PopupMenuItem(
         value: 'delete',
@@ -105,6 +113,8 @@ Future<void> showInstanceMenu(
       await editInstanceDetails(context, repository, instance);
     case 'duplicate':
       await duplicateInstance(context, repository, instance);
+    case 'share':
+      await shareInstance(context, repository, instance);
     case 'delete':
       await confirmDeleteInstance(context, repository, instance);
   }

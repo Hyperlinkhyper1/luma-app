@@ -439,6 +439,14 @@ class ModrinthApiClient {
     return ModrinthVersion.fromJson(json);
   }
 
+  /// Several versions in one request. Ids Modrinth doesn't know are absent.
+  Future<List<ModrinthVersion>> getVersions(List<String> ids) async {
+    if (ids.isEmpty) return const [];
+    final uri = Uri.parse('$_base/versions').replace(queryParameters: {'ids': jsonEncode(ids)});
+    final list = await _getJsonList(uri);
+    return list.map((e) => ModrinthVersion.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
   /// Looks up which Modrinth version each file belongs to by its SHA-1, for
   /// files that arrived without catalogue ids (an instance imported from
   /// another launcher). Files Modrinth doesn't know are simply absent.

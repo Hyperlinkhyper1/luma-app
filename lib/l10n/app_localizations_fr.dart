@@ -1194,6 +1194,74 @@ class LFr extends L {
   }
 
   @override
+  String get teamDiscordHoneypotTitle => 'Piège à spam';
+
+  @override
+  String get teamDiscordHoneypotHint =>
+      'Attrape les bots de spam et les comptes piratés : quiconque écrit dans un salon piège est sanctionné.';
+
+  @override
+  String get teamDiscordNoHoneypots =>
+      'Aucun salon piège pour l’instant. Ajoutez-en un pour attraper les bots de spam.';
+
+  @override
+  String get teamDiscordNewHoneypot => 'Nouveau piège';
+
+  @override
+  String get teamDiscordEditHoneypot => 'Modifier le piège';
+
+  @override
+  String get teamDiscordHoneypotWarning =>
+      'Toute personne qui écrit dans ce salon est sanctionnée, sauf celles qui modèrent le serveur Discord. Choisissez un salon que personne n’utilise, rendez-le visible à tous et placez-y un message « N’écrivez pas ici ».';
+
+  @override
+  String get teamDiscordHoneypotActionLabel => 'Quiconque y écrit';
+
+  @override
+  String get teamDiscordHoneypotTimeout => 'Est exclu temporairement';
+
+  @override
+  String get teamDiscordHoneypotKick => 'Est expulsé';
+
+  @override
+  String get teamDiscordHoneypotBan => 'Est banni';
+
+  @override
+  String get teamDiscordHoneypotClearLabel => 'Supprimer aussi ses messages';
+
+  @override
+  String get teamDiscordHoneypotClearNone => 'Seulement celui du piège';
+
+  @override
+  String teamDiscordHoneypotClearLast(String duration) {
+    return 'Dernière période : $duration, dans tous les salons';
+  }
+
+  @override
+  String teamDiscordHoneypotClears(String duration) {
+    return 'Efface ses messages récents ($duration)';
+  }
+
+  @override
+  String get teamDiscordHoneypotPermission =>
+      'Le bot a besoin des permissions « Expulser des membres » et « Bannir des membres », et d’un rôle au-dessus des personnes à attraper. Si vous l’avez ajouté avant l’arrivée du piège, utilisez de nouveau « Ajouter à un serveur » dans « Réglages du bot ». Supprimer d’anciens messages lors d’une expulsion consiste à bannir la personne puis à lever le ban aussitôt.';
+
+  @override
+  String teamDiscordLogHoneypotTimeout(String user) {
+    return '$user exclu temporairement pour avoir écrit dans le piège';
+  }
+
+  @override
+  String teamDiscordLogHoneypotKick(String user) {
+    return '$user expulsé pour avoir écrit dans le piège';
+  }
+
+  @override
+  String teamDiscordLogHoneypotBan(String user) {
+    return '$user banni pour avoir écrit dans le piège';
+  }
+
+  @override
   String get teamDiscordEssentials => 'Essentiels';
 
   @override
@@ -22880,9 +22948,6 @@ class LFr extends L {
 
   @override
   String get mcLauncherInstancesTitle => 'Instances';
-
-  @override
-  String get mcLauncherImportModpack => 'Importer un modpack';
 
   @override
   String get mcLauncherNewInstance => 'Nouvelle instance';
@@ -51365,4 +51430,131 @@ class LFr extends L {
 
   @override
   String get mcLauncherBrowseViewTiles => 'Tuiles';
+
+  @override
+  String get mcShareInstance => 'Partager en fichier Luma';
+
+  @override
+  String mcShareTitle(String name) {
+    return 'Partager $name';
+  }
+
+  @override
+  String get mcShareExplain =>
+      'Un petit fichier contenant la liste ci-dessous est enregistré. La personne qui l’importe dans luma obtient les mêmes versions, téléchargées depuis Modrinth et CurseForge. Les mondes, les réglages et les fichiers de configuration n’y sont pas.';
+
+  @override
+  String get mcSharePreparing => 'Préparation de la liste…';
+
+  @override
+  String get mcShareSave => 'Enregistrer le fichier Luma';
+
+  @override
+  String get mcShareNothing =>
+      'Rien ici ne vient de Modrinth ou de CurseForge : le fichier ne contient que la version de Minecraft et le loader.';
+
+  @override
+  String mcShareCurseForgeNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fichiers viennent',
+      one: '1 fichier vient',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'les',
+      one: 'le',
+    );
+    return '$_temp0 de CurseForge. L’autre personne aura peut-être besoin d’une clé API CurseForge gratuite pour $_temp1 télécharger.';
+  }
+
+  @override
+  String get mcShareTurnedOff => 'Désactivé';
+
+  @override
+  String get mcShareLeftOutTitle => 'Absents du fichier';
+
+  @override
+  String get mcShareLeftOutExport =>
+      'Ils ne sont pas sur Modrinth et luma ne les connaît pas sur CurseForge. Envoyez-les à part.';
+
+  @override
+  String get mcShareLookupFailed =>
+      'Modrinth est injoignable, luma n’a donc pas pu les rechercher. Réessayez plus tard pour en inclure davantage.';
+
+  @override
+  String get mcShareImportTitle => 'Importer une instance';
+
+  @override
+  String get mcShareChecking => 'Recherche des fichiers…';
+
+  @override
+  String mcShareImportSize(String size) {
+    return 'Importer ($size)';
+  }
+
+  @override
+  String mcShareNeedsKey(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fichiers se trouvent',
+      one: '1 fichier se trouve',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'les',
+      one: 'le',
+    );
+    return '$_temp0 uniquement sur CurseForge. Ajoutez votre propre clé API gratuite pour $_temp1 télécharger.';
+  }
+
+  @override
+  String get mcShareAddKey => 'Ajouter une clé';
+
+  @override
+  String get mcShareUnavailableTitle => 'Seront ignorés';
+
+  @override
+  String get mcShareGone => 'Plus disponible';
+
+  @override
+  String get mcShareNoKey => 'Clé CurseForge requise';
+
+  @override
+  String get mcShareCurseForgeOnly => 'Seulement sur sa page CurseForge';
+
+  @override
+  String get mcShareLeftOutImport =>
+      'L’expéditeur les a obtenus ailleurs. Demandez-lui les fichiers si vous en avez besoin.';
+
+  @override
+  String mcShareImporting(String name) {
+    return 'Importation de $name';
+  }
+
+  @override
+  String mcShareDownloading(String done, String total) {
+    return 'Téléchargement des fichiers ($done/$total)…';
+  }
+
+  @override
+  String get mcShareFailedTitle =>
+      'Certains fichiers n’ont pas été téléchargés';
+
+  @override
+  String mcShareFailedBody(String name) {
+    return '$name a été créée sans ces fichiers :';
+  }
+
+  @override
+  String get mcShareNotValid =>
+      'Ce n’est pas un fichier Luma contenant une instance Minecraft.';
+
+  @override
+  String get mcShareTooNew =>
+      'Ce fichier a été créé avec une version plus récente de luma. Mettez luma à jour pour l’ouvrir.';
 }

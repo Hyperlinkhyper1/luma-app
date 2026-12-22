@@ -1182,6 +1182,74 @@ class LEn extends L {
   }
 
   @override
+  String get teamDiscordHoneypotTitle => 'Honeypot';
+
+  @override
+  String get teamDiscordHoneypotHint =>
+      'Catches spam bots and hacked accounts: whoever posts in a trap channel is removed.';
+
+  @override
+  String get teamDiscordNoHoneypots =>
+      'No trap channels yet. Add one to start catching spam bots.';
+
+  @override
+  String get teamDiscordNewHoneypot => 'New honeypot';
+
+  @override
+  String get teamDiscordEditHoneypot => 'Edit honeypot';
+
+  @override
+  String get teamDiscordHoneypotWarning =>
+      'Everyone who posts in this channel is caught, except people who moderate the Discord server. Pick a channel nobody uses, let everyone see it and put a “Don’t post here” message in it.';
+
+  @override
+  String get teamDiscordHoneypotActionLabel => 'Whoever posts there';
+
+  @override
+  String get teamDiscordHoneypotTimeout => 'Gets a timeout';
+
+  @override
+  String get teamDiscordHoneypotKick => 'Is kicked';
+
+  @override
+  String get teamDiscordHoneypotBan => 'Is banned';
+
+  @override
+  String get teamDiscordHoneypotClearLabel => 'Also delete their messages';
+
+  @override
+  String get teamDiscordHoneypotClearNone => 'Only the one in the honeypot';
+
+  @override
+  String teamDiscordHoneypotClearLast(String duration) {
+    return 'Last $duration, in every channel';
+  }
+
+  @override
+  String teamDiscordHoneypotClears(String duration) {
+    return 'Clears the last $duration';
+  }
+
+  @override
+  String get teamDiscordHoneypotPermission =>
+      'The bot needs the Kick Members and Ban Members permissions, and a role above the people it should catch. If you added it before the honeypot existed, use “Add to server” in Bot settings again. Deleting older messages with a kick works by banning and unbanning someone right away.';
+
+  @override
+  String teamDiscordLogHoneypotTimeout(String user) {
+    return 'Timed out $user for posting in the honeypot';
+  }
+
+  @override
+  String teamDiscordLogHoneypotKick(String user) {
+    return 'Kicked $user for posting in the honeypot';
+  }
+
+  @override
+  String teamDiscordLogHoneypotBan(String user) {
+    return 'Banned $user for posting in the honeypot';
+  }
+
+  @override
   String get teamDiscordEssentials => 'Essentials';
 
   @override
@@ -22628,9 +22696,6 @@ class LEn extends L {
 
   @override
   String get mcLauncherInstancesTitle => 'Instances';
-
-  @override
-  String get mcLauncherImportModpack => 'Import modpack';
 
   @override
   String get mcLauncherNewInstance => 'New instance';
@@ -50736,4 +50801,130 @@ class LEn extends L {
 
   @override
   String get mcLauncherBrowseViewTiles => 'Tiles';
+
+  @override
+  String get mcShareInstance => 'Share as Luma file';
+
+  @override
+  String mcShareTitle(String name) {
+    return 'Share $name';
+  }
+
+  @override
+  String get mcShareExplain =>
+      'This saves a small file with the list below. Someone who imports it in luma gets the same versions, downloaded from Modrinth and CurseForge. Worlds, settings and config files are not in it.';
+
+  @override
+  String get mcSharePreparing => 'Putting the list together…';
+
+  @override
+  String get mcShareSave => 'Save Luma file';
+
+  @override
+  String get mcShareNothing =>
+      'Nothing here comes from Modrinth or CurseForge, so the file only holds the Minecraft version and the loader.';
+
+  @override
+  String mcShareCurseForgeNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files come',
+      one: '1 file comes',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'them',
+      one: 'it',
+    );
+    return '$_temp0 from CurseForge. The other person may need a free CurseForge API key to download $_temp1.';
+  }
+
+  @override
+  String get mcShareTurnedOff => 'Turned off';
+
+  @override
+  String get mcShareLeftOutTitle => 'Not in the file';
+
+  @override
+  String get mcShareLeftOutExport =>
+      'These are not on Modrinth, and luma doesn’t know them from CurseForge. Send them separately.';
+
+  @override
+  String get mcShareLookupFailed =>
+      'Modrinth could not be reached, so luma couldn’t look these up. Try again later to include more of them.';
+
+  @override
+  String get mcShareImportTitle => 'Import instance';
+
+  @override
+  String get mcShareChecking => 'Looking up the files…';
+
+  @override
+  String mcShareImportSize(String size) {
+    return 'Import ($size)';
+  }
+
+  @override
+  String mcShareNeedsKey(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files are',
+      one: '1 file is',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'them',
+      one: 'it',
+    );
+    return '$_temp0 only on CurseForge. Add your own free API key to download $_temp1.';
+  }
+
+  @override
+  String get mcShareAddKey => 'Add key';
+
+  @override
+  String get mcShareUnavailableTitle => 'Will be skipped';
+
+  @override
+  String get mcShareGone => 'No longer available';
+
+  @override
+  String get mcShareNoKey => 'Needs a CurseForge key';
+
+  @override
+  String get mcShareCurseForgeOnly => 'Only on its CurseForge page';
+
+  @override
+  String get mcShareLeftOutImport =>
+      'The sender has these from somewhere else. Ask them for the files if you need them.';
+
+  @override
+  String mcShareImporting(String name) {
+    return 'Importing $name';
+  }
+
+  @override
+  String mcShareDownloading(String done, String total) {
+    return 'Downloading files ($done/$total)…';
+  }
+
+  @override
+  String get mcShareFailedTitle => 'Some files did not download';
+
+  @override
+  String mcShareFailedBody(String name) {
+    return '$name was created without these files:';
+  }
+
+  @override
+  String get mcShareNotValid =>
+      'This is not a Luma file with a Minecraft instance.';
+
+  @override
+  String get mcShareTooNew =>
+      'This file was made with a newer version of luma. Update luma to open it.';
 }

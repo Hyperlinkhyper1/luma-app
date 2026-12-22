@@ -1125,6 +1125,72 @@ class LZh extends L {
   }
 
   @override
+  String get teamDiscordHoneypotTitle => '蜜罐频道';
+
+  @override
+  String get teamDiscordHoneypotHint => '捕捉垃圾信息机器人和被盗账号：在陷阱频道发言的人会被处理。';
+
+  @override
+  String get teamDiscordNoHoneypots => '还没有陷阱频道。添加一个即可开始捕捉垃圾信息机器人。';
+
+  @override
+  String get teamDiscordNewHoneypot => '新建蜜罐频道';
+
+  @override
+  String get teamDiscordEditHoneypot => '编辑蜜罐频道';
+
+  @override
+  String get teamDiscordHoneypotWarning =>
+      '除 Discord 服务器的管理人员外，任何在此频道发言的人都会被处理。请选择没人使用的频道，让所有人都能看到它，并在里面放一条“请勿在此发言”的消息。';
+
+  @override
+  String get teamDiscordHoneypotActionLabel => '在此发言的人';
+
+  @override
+  String get teamDiscordHoneypotTimeout => '会被禁言';
+
+  @override
+  String get teamDiscordHoneypotKick => '会被踢出';
+
+  @override
+  String get teamDiscordHoneypotBan => '会被封禁';
+
+  @override
+  String get teamDiscordHoneypotClearLabel => '同时删除其消息';
+
+  @override
+  String get teamDiscordHoneypotClearNone => '仅蜜罐频道中的那条';
+
+  @override
+  String teamDiscordHoneypotClearLast(String duration) {
+    return '所有频道中最近 $duration 的消息';
+  }
+
+  @override
+  String teamDiscordHoneypotClears(String duration) {
+    return '清除最近 $duration 的消息';
+  }
+
+  @override
+  String get teamDiscordHoneypotPermission =>
+      '机器人需要“踢出成员”和“封禁成员”权限，并且其身份组要高于需要处理的人。如果你在蜜罐功能推出之前就添加了机器人，请在“机器人设置”中再次使用“添加到服务器”。踢出时删除较早的消息，是通过封禁后立即解除封禁来实现的。';
+
+  @override
+  String teamDiscordLogHoneypotTimeout(String user) {
+    return '$user 因在蜜罐频道发言被禁言';
+  }
+
+  @override
+  String teamDiscordLogHoneypotKick(String user) {
+    return '$user 因在蜜罐频道发言被踢出';
+  }
+
+  @override
+  String teamDiscordLogHoneypotBan(String user) {
+    return '$user 因在蜜罐频道发言被封禁';
+  }
+
+  @override
   String get teamDiscordEssentials => '基础功能';
 
   @override
@@ -21487,9 +21553,6 @@ class LZh extends L {
 
   @override
   String get mcLauncherInstancesTitle => '实例';
-
-  @override
-  String get mcLauncherImportModpack => '导入整合包';
 
   @override
   String get mcLauncherNewInstance => '新建实例';
@@ -48350,4 +48413,103 @@ class LZh extends L {
 
   @override
   String get mcLauncherBrowseViewTiles => '磁贴';
+
+  @override
+  String get mcShareInstance => '分享为 Luma 文件';
+
+  @override
+  String mcShareTitle(String name) {
+    return '分享 $name';
+  }
+
+  @override
+  String get mcShareExplain =>
+      '这会保存一个包含下方列表的小文件。在 luma 中导入它的人会从 Modrinth 和 CurseForge 下载相同的版本。世界、设置和配置文件不包含在内。';
+
+  @override
+  String get mcSharePreparing => '正在整理列表…';
+
+  @override
+  String get mcShareSave => '保存 Luma 文件';
+
+  @override
+  String get mcShareNothing =>
+      '这里没有来自 Modrinth 或 CurseForge 的内容，因此文件只包含 Minecraft 版本和加载器。';
+
+  @override
+  String mcShareCurseForgeNote(int count) {
+    return '有 $count 个文件来自 CurseForge。对方可能需要免费的 CurseForge API 密钥才能下载。';
+  }
+
+  @override
+  String get mcShareTurnedOff => '已关闭';
+
+  @override
+  String get mcShareLeftOutTitle => '不在文件中';
+
+  @override
+  String get mcShareLeftOutExport =>
+      '这些文件不在 Modrinth 上，luma 也无法在 CurseForge 上识别它们。请单独发送。';
+
+  @override
+  String get mcShareLookupFailed =>
+      '无法连接 Modrinth，因此 luma 无法查找这些文件。请稍后重试以包含更多文件。';
+
+  @override
+  String get mcShareImportTitle => '导入实例';
+
+  @override
+  String get mcShareChecking => '正在查找文件…';
+
+  @override
+  String mcShareImportSize(String size) {
+    return '导入（$size）';
+  }
+
+  @override
+  String mcShareNeedsKey(int count) {
+    return '有 $count 个文件只在 CurseForge 上。添加你自己的免费 API 密钥即可下载。';
+  }
+
+  @override
+  String get mcShareAddKey => '添加密钥';
+
+  @override
+  String get mcShareUnavailableTitle => '将被跳过';
+
+  @override
+  String get mcShareGone => '已不可用';
+
+  @override
+  String get mcShareNoKey => '需要 CurseForge 密钥';
+
+  @override
+  String get mcShareCurseForgeOnly => '仅在其 CurseForge 页面提供';
+
+  @override
+  String get mcShareLeftOutImport => '发送者是从其他地方获得这些文件的。如有需要，请向对方索取。';
+
+  @override
+  String mcShareImporting(String name) {
+    return '正在导入 $name';
+  }
+
+  @override
+  String mcShareDownloading(String done, String total) {
+    return '正在下载文件（$done/$total）…';
+  }
+
+  @override
+  String get mcShareFailedTitle => '部分文件未能下载';
+
+  @override
+  String mcShareFailedBody(String name) {
+    return '$name 已创建，但缺少以下文件：';
+  }
+
+  @override
+  String get mcShareNotValid => '这不是包含 Minecraft 实例的 Luma 文件。';
+
+  @override
+  String get mcShareTooNew => '此文件由较新版本的 luma 创建。请更新 luma 后再打开。';
 }
