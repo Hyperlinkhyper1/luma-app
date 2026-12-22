@@ -366,6 +366,7 @@ void main() {
       for (final path in [
         '/api/v1/ai-benchmarks',
         '/api/v1/ai-benchmarks/decider',
+        '/api/v1/ai-benchmarks/decider-support',
         '/api/v1/ai-benchmarks/tts',
         '/api/v1/ai-benchmarks/tts/audio/a/poem_male',
         '/api/v1/ai-benchmarks/scene/pagoda_demo',

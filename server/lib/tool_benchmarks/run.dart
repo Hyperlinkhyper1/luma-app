@@ -29,9 +29,12 @@ class ToolTurn {
 
 /// The upstream failed on its own end; the same turn is asked for again.
 class ToolTurnRetry implements Exception {
-  const ToolTurnRetry(this.message, {this.wait});
+  const ToolTurnRetry(this.message, {this.wait, this.garbled = false});
   final String message;
   final Duration? wait;
+
+  /// The model's own tool call came out broken, so it can be told.
+  final bool garbled;
   @override
   String toString() => message;
 }
@@ -387,7 +390,7 @@ class ToolFile {
 
   final String name;
   final String title;
-  final Map<String, dynamic> theme;
+  Map<String, dynamic> theme;
 
   String get ext => name.substring(name.lastIndexOf('.') + 1);
   bool get office => const {'docx', 'xlsx', 'pptx'}.contains(ext);
@@ -435,6 +438,7 @@ class ToolWorkspace {
     this.models,
     required this.recorder,
     this.startsFiles = true,
+    this.holdsToBrief = true,
     this.stopped,
   }) : images = images ?? ImageRenderer(film.endpoint.resolve('/image'));
 
@@ -450,6 +454,10 @@ class ToolWorkspace {
   /// call, and then everything they make for the last two is lost. Off with
   /// ScaleDown, where a name that isn't there is a call to put right.
   bool startsFiles;
+
+  /// Whether `finish` measures the files against the brief first
+  /// ([ToolHelp.shortfalls]).
+  final bool holdsToBrief;
   final files = <String, ToolFile>{};
   final read = <String>{};
 
@@ -469,8 +477,9 @@ class ToolWorkspace {
     if (tool == null) {
       throw ToolCallError('There is no tool "$name". The tools are: ${benchmarkTools.map((t) => t.name).join(', ')}.', misrouted: true);
     }
-    final args = tidyToolArguments(tool, raw);
+    final args = _filledIn(tool, raw);
     for (final r in tool.required) {
+      if (args[r] == null && r == 'theme') throw const ToolCallError('theme is missing. It looks like this: $_themeShape');
       if (args[r] == null) throw ToolCallError('$r is missing.', misrouted: !tool.block.contains(r));
     }
     switch (name) {
@@ -514,8 +523,29 @@ class ToolWorkspace {
     }
   }
 
+  /// [raw] with what `create_file` can work out for itself: a title from the
+  /// file's name, and the theme the other files have.
+  Map<String, dynamic> _filledIn(BenchmarkTool tool, Map<String, dynamic> raw) {
+    final args = tidyToolArguments(tool, raw);
+    if (tool.name != 'create_file') return args;
+    return {
+      ...args,
+      if ('${args['title'] ?? ''}'.trim().isEmpty) 'title': _titleOf('${args['file']}'.trim()),
+      if (args['theme'] == null && files.isNotEmpty) 'theme': files.values.last.theme,
+    };
+  }
+
+  static String _titleOf(String name) {
+    final dot = name.lastIndexOf('.');
+    final words = (dot < 0 ? name : name.substring(0, dot)).replaceAll(RegExp(r'[-_]+'), ' ').trim();
+    return words.isEmpty ? name : '${words[0].toUpperCase()}${words.substring(1)}';
+  }
+
   Future<({String text, String? file, int? version, String label})> _edit(ToolFile file, String name, Map<String, dynamic> args) async {
     switch (name) {
+      case 'set_theme':
+        if (args['theme'] is! Map<String, dynamic>) throw const ToolCallError('theme must be an object: $_themeShape');
+        return _retheme(file, args['theme'] as Map<String, dynamic>);
       case 'look_at_file':
         return (text: _describe(file), file: file.name, version: null, label: 'Looked at ${file.name}');
       case 'write_file' || 'replace_in_file':
@@ -535,7 +565,7 @@ class ToolWorkspace {
   /// anything: the replay already has it.
   Future<void> _again(String name, Map<String, dynamic> raw) async {
     final tool = benchmarkTools.firstWhere((t) => t.name == name);
-    final args = tidyToolArguments(tool, raw);
+    final args = _filledIn(tool, raw);
     switch (name) {
       case 'list_sources' || 'look_at_file' || 'finish':
         return;
@@ -552,6 +582,8 @@ class ToolWorkspace {
     final file = started ?? _file(args['file']);
     if (started != null) files[file.name] = file;
     switch (name) {
+      case 'set_theme':
+        file.theme = ToolHelp._newTheme(file, args['theme'] as Map<String, dynamic>);
       case 'write_file':
         file.content = '${args['content'] ?? ''}';
       case 'replace_in_file':
@@ -588,8 +620,7 @@ class ToolWorkspace {
     final name = '$named'.trim();
     if (!startsFiles || kinds == null || files.isEmpty || files.length >= maxFiles || !_fileName.hasMatch(name)) return null;
     if (!kinds.contains(name.substring(name.lastIndexOf('.') + 1)) || files.values.any((f) => kinds.contains(f.ext))) return null;
-    final words = name.substring(0, name.lastIndexOf('.')).replaceAll(RegExp(r'[-_]+'), ' ').trim();
-    return ToolFile(name, '${words[0].toUpperCase()}${words.substring(1)}', files.values.last.theme);
+    return ToolFile(name, _titleOf(name), files.values.last.theme);
   }
 
   ToolFile _file(Object? name) {
@@ -608,17 +639,18 @@ class ToolWorkspace {
       throw ToolCallError('"$name" is not a file name this tool takes: letters, digits, spaces, - and _, ending in .docx, .xlsx, .pptx, .svg, .html, .png, .glb or .mp4.');
     }
     if (files.keys.any((f) => f.toLowerCase() == name.toLowerCase())) {
-      throw ToolCallError('$name already exists. Change it with its own tool instead.');
+      throw ToolCallError('$name already exists. Change it with its own tool instead, or its theme with set_theme.');
     }
     if (files.length >= maxFiles) throw const ToolCallError('There are already $maxFiles files.');
-    if (args['theme'] is! Map<String, dynamic>) throw const ToolCallError('theme must be an object with colors, heading_font and body_font.');
+    if (args['theme'] is! Map<String, dynamic>) throw const ToolCallError('theme must be an object: $_themeShape');
     final file = ToolFile(name, '${args['title']}'.trim(), _theme(args['theme'] as Map<String, dynamic>));
     if (file.office) await _build(file, const []);
     readBeforeFirstFile ??= {...read};
     files[name] = file;
     final v = recorder.version(name, const []);
+    final gap = holdsToBrief && read.contains('brand') ? ToolHelp._themeGap(file) : '';
     return (
-      text: 'Created $name, still empty. Fill it with ${switch (file.ext) {
+      text: '${gap.isEmpty ? '' : 'Its theme is not the one in the brand source: $gap. Put that right with set_theme. '}Created $name, still empty. Fill it with ${switch (file.ext) {
         'docx' => 'edit_document',
         'xlsx' => 'edit_sheet',
         'pptx' => 'edit_slides',
@@ -850,6 +882,7 @@ class ToolWorkspace {
     }
     file
       ..scenes = scenes
+      ..film = null
       ..sceneStills = stills;
     final v = recorder.version(file.name, [
       for (final (i, s) in scenes.indexed)
@@ -964,16 +997,31 @@ class ToolWorkspace {
     ];
   }
 
-  ({String text, String? file, int? version, String label}) _finish(Map<String, dynamic> args) {
+  /// Refuses to end while files are missing, and hands the job back while they
+  /// fall short of the brief, for as long as that gets the model further.
+  Future<({String text, String? file, int? version, String label})> _finish(Map<String, dynamic> args) async {
     final left = missing;
+    if (left.isEmpty && holdsToBrief) await _measureFilm();
+    final short = left.isEmpty ? shortfalls : const <String>[];
     // A model that got further since the last refusal is still working.
-    final stand = '${read.length} ${left.join()}';
+    final stand = '${read.length} ${left.join()}${short.join()}';
     if (stand != _refusedAt) _refusedFinishes = 0;
     _refusedAt = stand;
     if (left.isNotEmpty && (nothingMade || _refusedFinishes < 3)) {
       _refusedFinishes++;
       throw ToolCallError('Not finished yet. ${nothingMade ? 'No file has been made, so there is nothing to finish: read the sources, then create the first file and fill it. ' : ''}'
           'Still missing: ${left.join(', ')}.');
+    }
+    if (short.isNotEmpty && _refusedFinishes < 3) {
+      _refusedFinishes++;
+      return (
+        text: 'Not finished yet: every file is there, but they were measured against the brief and this is left:\n'
+            '${short.map((s) => '- $s').join('\n')}\n'
+            'Put these right one at a time, then finish again.',
+        file: null,
+        version: null,
+        label: 'Asked to finish; ${short.length == 1 ? 'one thing is' : '${short.length} things are'} left',
+      );
     }
     summary = '${args['summary']}'.trim();
     return (text: 'The job is done.', file: null, version: null, label: 'Finished');
@@ -1002,7 +1050,7 @@ class ToolWorkspace {
         file
           ..glb = res.glb
           ..glbBytes = res.bytes;
-      } else if (file.ext == 'mp4') {
+      } else if (file.ext == 'mp4' && file.film == null) {
         final film = await this.film.render(theme: file.theme, scenes: file.scenes);
         if (film.mp4 == null) {
           throw DocumentRunnerUnavailable('The film could not be made: ${film.errors.map((e) => e.message).join(' · ')}');
@@ -1182,9 +1230,11 @@ class ToolBenchmarkRun {
   Future<void> run() async {
     if (messages.isEmpty) _open();
     stalled = null;
-    var idle = 0;
+    var idle = 0, barren = 0;
     for (var n = 0; n < maxTurns && workspace.summary == null; n++) {
       final (turn, recorded) = await _turn();
+      final from = scaleDown ? recorded.firstOrNull ?? recorder.calls.length : recorder.calls.length - recorded.length;
+      final known = workspace.read.length;
       if (stopped()) return;
       final bool acted;
       if (scaleDown) {
@@ -1217,11 +1267,14 @@ class ToolBenchmarkRun {
         }
       }
       if (workspace.summary == null && workspace.nothingMade && workspace._refusedFinishes >= maxIdle) {
-        stalled = 'It asked to finish ${workspace._refusedFinishes} times without making anything.$_lastFailure';
+        stalled = 'It asked to finish ${workspace._refusedFinishes} times without making anything.$lastFailure';
         break;
       }
       if (acted) {
         idle = 0;
+        final further = workspace.read.length > known || recorder.calls.skip(from).any((c) => c['ok'] == true && c['version'] != null);
+        barren = further ? 0 : barren + 1;
+        if (barren > 0 && barren % 3 == 0 && workspace.summary == null && workspace.missing.isNotEmpty) _coach();
       } else if (workspace.summary == null) {
         if (++idle > 1) _dropIdleReply();
         if (idle >= maxIdle) {
@@ -1267,7 +1320,7 @@ class ToolBenchmarkRun {
 
   /// What went wrong with the newest call that failed, other than asking to
   /// finish: a model whose files are all refused did try.
-  String get _lastFailure {
+  String get lastFailure {
     final call = recorder.calls.where((c) => c['ok'] == false && c['name'] != 'finish' && c['answer'] != null).lastOrNull;
     if (call == null) return '';
     final why = '${call['answer']}'.replaceFirst(_failed, '').replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -1436,13 +1489,22 @@ class ToolBenchmarkRun {
         recorder.rollback();
         if (stopped()) return (const ToolTurn(), const <int>[]);
         if (tries >= maxRetries) rethrow;
+        if (e.garbled && tries == 1) {
+          _tell('Your last tool call came out broken, so it never arrived. Send one call at a time, a smaller one, with arguments that are valid JSON.');
+        } else if (e.garbled && tries == 4) {
+          _startOver();
+        }
         final wait = e.wait ?? Duration(seconds: math.min(120, 5 << tries));
         onProgress?.call('retrying', e.message);
         await _wait(wait);
       } on ToolContextFull catch (e) {
         recorder.rollback();
         if (stopped()) return (const ToolTurn(), const <int>[]);
-        if (tries >= maxRetries || !_makeRoom(shortenTo: e.shortenTo, atMost: e.atMost)) throw ToolModelRefused(e.message);
+        // When shortening isn't enough, the files alone are enough to go on
+        // from.
+        if (tries >= maxRetries || !(tries < 4 && _makeRoom(shortenTo: e.shortenTo, atMost: e.atMost)) && !_startOver()) {
+          throw ToolModelRefused(e.message);
+        }
         onProgress?.call('retrying', '${e.message} (too long for the model, so its older parts were shortened)');
       } catch (_) {
         // Half a reply is nothing to go on from later.

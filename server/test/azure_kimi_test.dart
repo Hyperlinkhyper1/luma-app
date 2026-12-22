@@ -785,6 +785,58 @@ void main() {
       expect(plan.prompt, contains('- wedge body'));
     });
 
+    test('a follow-up thinks less even when the run was left at its default',
+        () {
+      const subq = ['max', 'xhigh', 'high', 'medium', 'low', 'minimal'];
+      String? next(String? effort, List<String> supported,
+              {bool thoughtAway = false}) =>
+          openRouterFollowUpEffort(effort, supported, thoughtAway: thoughtAway);
+      expect(next(null, subq), 'low');
+      expect(next('max', subq), 'low');
+      expect(next(null, subq, thoughtAway: true), 'minimal');
+      expect(next('max', subq, thoughtAway: true), 'minimal');
+      expect(next('high', ['high', 'medium']), 'medium');
+      expect(next('none', subq, thoughtAway: true), 'none');
+      expect(next(null, const []), isNull);
+      expect(next(null, const [], thoughtAway: true), 'low');
+      expect(next('high', const []), 'low');
+    });
+
+    test('a large context gets its whole planning back, not the end of it', () {
+      final room = benchmarkPlanningChars(4194304, 64000);
+      expect(room, kBenchmarkPlanningMaxChars);
+      expect(benchmarkPlanningChars(null, 64000), 0);
+      expect(benchmarkPlanningChars(65536, 64000), 0);
+      expect(benchmarkPlanningChars(131072, 64000), lessThan(131072));
+
+      final acc = ContinuedStreamAccumulator()..reasoningLimit = room;
+      final thought = 'FIRST DECISION\n${_lines('p', 6000)}\nLAST DECISION';
+      expect(thought.length, greaterThan(100000));
+      for (var i = 0; i < thought.length; i += 5000) {
+        acc.addLine('data: ${jsonEncode({
+              'choices': [
+                {
+                  'delta': {
+                    'reasoning': thought.substring(
+                        i, i + 5000 > thought.length ? thought.length : i + 5000)
+                  }
+                }
+              ]
+            })}');
+      }
+      var planning = appendBenchmarkPlanning('', acc.reasoning, room);
+      planning = appendBenchmarkPlanning(planning, 'SECOND ROUND', room);
+      final plan = planAzureReasoningHandoff(
+          prompt: 'Build a car.',
+          reasoning: planning,
+          maxTokens: 64000,
+          notesLimit: room)!;
+      expect(plan.prompt, contains('FIRST DECISION'));
+      expect(plan.prompt, contains('LAST DECISION'));
+      expect(plan.prompt, contains('SECOND ROUND'));
+      expect(appendBenchmarkPlanning('a' * 50, 'b' * 50, 60).trim(), 'b' * 50);
+    });
+
     test('a compact retry resumes from the kept page and finishes it',
         () async {
       final acc = ContinuedStreamAccumulator();

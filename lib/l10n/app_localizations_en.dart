@@ -44403,6 +44403,34 @@ class LEn extends L {
       'Decision models answer a hard moderation suite: made-up platform rulebooks where the right call turns on dates, sums, counts and which rule outranks which. Each dot is a model\'s latest run — left to right is what 1,000 cases cost, up is how many it got right.';
 
   @override
+  String get aiTestDeciderSupportTitle => 'Decider Test (Support emails)';
+
+  @override
+  String get aiDeciderSupportIntro =>
+      'Decision models sort hard support emails: made-up companies with a handbook that says which department an email goes to and how urgent it is. An angry email can be low and a polite one critical. A case only counts when both answers are right. Each dot is a model\'s latest run — left to right is what 1,000 cases cost, up is how many it got right.';
+
+  @override
+  String get aiDeciderDepartment => 'Right department';
+
+  @override
+  String get aiDeciderUrgency => 'Right urgency';
+
+  @override
+  String get aiDeciderAccuracy => 'Accuracy';
+
+  @override
+  String get aiDeciderPTrue => 'Probability on the right answer';
+
+  @override
+  String get aiDeciderCostPerThousand => 'Cost per 1,000 cases';
+
+  @override
+  String get aiDeciderRunCost => 'Cost of this run';
+
+  @override
+  String get aiDeciderBySkill => 'By skill';
+
+  @override
   String get aiDeciderChartTitle => 'Cost vs performance';
 
   @override
@@ -49752,6 +49780,36 @@ class LEn extends L {
 
   @override
   String get mcSettingsHide => 'Hide to the tray';
+
+  @override
+  String get mcClientTitle => 'Luma Client';
+
+  @override
+  String mcClientHint(String version) {
+    return 'luma\'s own main menu, HUD and zoom inside the game. For Fabric and vanilla instances on Minecraft $version.';
+  }
+
+  @override
+  String get mcClientUse => 'Start instances with the Luma Client';
+
+  @override
+  String get mcClientInstanceHint =>
+      'Start this instance with luma\'s own main menu, HUD and zoom.';
+
+  @override
+  String mcClientOtherVersion(String version) {
+    return 'Only for Minecraft $version.';
+  }
+
+  @override
+  String get mcClientOtherLoader => 'Only for Fabric and vanilla instances.';
+
+  @override
+  String get mcClientOldLoader =>
+      'Needs Fabric 0.20 or newer. Change it under version and loader.';
+
+  @override
+  String get mcClientOffEverywhere => 'Turned off in the launcher\'s settings.';
 
   @override
   String get mcSettingsReopen => 'Bring luma back when the game closes';

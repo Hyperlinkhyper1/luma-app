@@ -31,8 +31,14 @@ class MinecraftSession {
   }) async {
     final refreshToken = account.refreshToken;
     if (!needsRenewal(account) || refreshToken == null) return account;
-    final result = await (client ?? MicrosoftAuthClient())
-        .signInWithRefreshToken(refreshToken);
+    final auth = client ?? MicrosoftAuthClient();
+    // A build without a client ID cannot renew, but the token it has works
+    // until it really runs out.
+    if (!auth.isConfigured &&
+        (account.accessTokenExpiresAt?.isAfter(DateTime.now()) ?? false)) {
+      return account;
+    }
+    final result = await auth.signInWithRefreshToken(refreshToken);
     await repository.addOrUpdateMicrosoftAccount(
       username: result.username,
       uuid: result.uuid,

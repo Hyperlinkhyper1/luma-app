@@ -321,6 +321,196 @@ void main() {
     });
   });
 
+  group('medical triage suite', () {
+    final suite = DeciderSuite.parse(kStarterMedicalSuite);
+
+    test('parses with every policy used and balanced classes', () {
+      expect(DeciderTest.parse('medical'), DeciderTest.medical);
+      expect(DeciderTest.medical.starterSuite, kStarterMedicalSuite);
+      expect(suite.cases.length, 60);
+      expect(suite.cases.map((c) => c.policy.id).toSet(),
+          suite.policies.keys.toSet());
+      final counts = <String, int>{};
+      for (final c in suite.cases) {
+        expect(c.why, isNotEmpty, reason: c.id);
+        expect(c.questions.single.name, 'urgency');
+        expect(c.questions.single.type, 'choice');
+        final e = c.questions.single.expect as String;
+        counts[e] = (counts[e] ?? 0) + 1;
+      }
+      expect(counts.keys, unorderedEquals(['LOW', 'MEDIUM', 'URGENT']));
+      for (final e in counts.entries) {
+        expect(e.value / suite.cases.length, lessThan(0.4),
+            reason: 'class imbalance: $counts');
+      }
+      expect(suite.chancePercent, closeTo(100 / 3, 0.2));
+    });
+
+    test('fits Raven and Google limits and round-trips yes/no folding', () {
+      for (final c in suite.cases) {
+        for (final q in c.questions) {
+          expect(q.optionCount, 3);
+          expect(q.name, matches(RegExp(r'^[A-Za-z0-9_-]{1,64}$')));
+        }
+        final body = c.request('respan/span-01-lite:free');
+        final questions = body['questions'] as Map;
+        final answers = {
+          for (final e in questions.entries) e.key: {'noul': 0.1},
+        };
+        final q = c.questions.single;
+        answers['${q.name}__${q.expect}'] = {'noul': 0.9};
+        final folded = c.foldNoulAnswers(answers);
+        expect(scoreDeciderAnswer(q, folded[q.name]).right, isTrue,
+            reason: c.id);
+      }
+    });
+
+    test('a model that always answers right scores 100%', () async {
+      final run = DeciderRun(
+          id: 'med',
+          provider: DeciderProvider.openrouter,
+          model: 'perplexity/pplx-decider-flash-v1.2',
+          ownKey: false,
+          startedAtMs: 0,
+          total: suite.cases.length,
+          chance: suite.chancePercent,
+          suite: deciderSuiteHash(kStarterMedicalSuite));
+      await runDeciderSuite(run, suite, (body) async {
+        final c = suite.cases.firstWhere((c) => body['state'] == c.stateText);
+        final expectLabel = c.questions.single.expect as String;
+        return DeciderReply(inputTokens: 1000, answers: {
+          'urgency': {
+            'choice': expectLabel,
+            'probabilities': {expectLabel: 1.0},
+          },
+        });
+      }, pricePerMInput: 0.01);
+      expect(run.results.length, suite.cases.length);
+      expect(run.accuracy, 100);
+    });
+
+    test('store persists runs in its own file', () async {
+      final dir = await Directory.systemTemp.createTemp('decider_med');
+      addTearDown(() => dir.delete(recursive: true));
+      final store = DeciderTestStore(dir.path, DeciderTest.medical);
+      expect(store.suiteText, kStarterMedicalSuite);
+      final run = DeciderRun(
+          id: 'm1',
+          provider: DeciderProvider.openrouter,
+          model: 'perplexity/pplx-decider-flash-v1.2',
+          ownKey: false,
+          startedAtMs: 0,
+          total: suite.cases.length,
+          chance: suite.chancePercent,
+          suite: deciderSuiteHash(kStarterMedicalSuite));
+      await store.addAll([run]);
+      expect(File('${dir.path}/decider_medical_tests.json').existsSync(),
+          isTrue);
+      final again = DeciderTestStore(dir.path, DeciderTest.medical);
+      expect(again.runs.single.id, 'm1');
+    });
+  });
+
+  group('support email suite', () {
+    final suite = DeciderSuite.parse(kStarterSupportSuite);
+
+    test('every case asks for a department and an urgency', () {
+      expect(suite.cases.length, 60);
+      expect(suite.cases.map((c) => c.policy.id).toSet(),
+          suite.policies.keys.toSet());
+      for (final c in suite.cases) {
+        expect(c.why, isNotEmpty, reason: c.id);
+        expect(c.questions.map((q) => (q.name, q.type)),
+            [('department', 'choice'), ('urgency', 'score')]);
+        expect(c.questions.first.optionCount, lessThanOrEqualTo(16));
+      }
+    });
+
+    test('every department is an answer and none wins by itself', () {
+      for (final p in suite.policies.values) {
+        final picks = <String, int>{};
+        final cases = suite.cases.where((c) => c.policy == p);
+        for (final c in cases) {
+          final e = c.questions.first.expect as String;
+          picks[e] = (picks[e] ?? 0) + 1;
+        }
+        expect(picks.keys.toSet(), p.actions.keys.toSet());
+        expect(picks.values.reduce((a, b) => a > b ? a : b) / cases.length,
+            lessThan(0.3),
+            reason: '${p.id}: $picks');
+      }
+      final levels = <Object, int>{};
+      for (final c in suite.cases) {
+        final e = c.questions.last.expect;
+        levels[e] = (levels[e] ?? 0) + 1;
+      }
+      expect(levels.keys.toSet(), {0, 1, 2, 3});
+      expect(levels.values.every((n) => n / suite.cases.length < 0.4), isTrue,
+          reason: '$levels');
+      expect(suite.chancePercent, lessThan(5));
+    });
+
+    test('a model that only routes gets no case but shows its departments',
+        () async {
+      final run = DeciderRun(
+          id: 's',
+          provider: DeciderProvider.openrouter,
+          model: 'x/y',
+          ownKey: false,
+          startedAtMs: 0,
+          total: suite.cases.length,
+          chance: suite.chancePercent);
+      await runDeciderSuite(run, suite, (body) async {
+        final c = suite.cases.firstWhere((c) => body['state'] == c.stateText);
+        final q = c.questions.first;
+        return DeciderReply(answers: {
+          'department': {
+            'choice': q.expect,
+            'probabilities': {q.expect: 1.0},
+          },
+        });
+      });
+      expect(run.accuracy, 0);
+      expect(run.byQuestion, {'department': 100.0, 'urgency': 0.0});
+      final again = DeciderRun.fromJson(run.toJson())!;
+      expect(again.summaryJson()['byQuestion'], run.byQuestion);
+    });
+
+    test('suites that ask one thing have no figures per question', () {
+      final run = DeciderRun(
+          id: 'm',
+          provider: DeciderProvider.openrouter,
+          model: 'x/y',
+          ownKey: false,
+          startedAtMs: 0,
+          total: 1,
+          chance: 0,
+          results: [
+            const DeciderCaseResult(
+                id: 'c',
+                skill: 's',
+                policy: 'p',
+                right: true,
+                pTrue: 1,
+                expected: 'A',
+                got: 'A',
+                ms: 1),
+          ]);
+      expect(run.summaryJson().containsKey('byQuestion'), isFalse);
+    });
+
+    test('its runs are kept apart from the moderation runs', () async {
+      final dir = await Directory.systemTemp.createTemp('decider_support');
+      addTearDown(() => dir.delete(recursive: true));
+      final store = DeciderTestStore(dir.path, DeciderTest.support);
+      expect(store.suiteText, kStarterSupportSuite);
+      await store.persist();
+      expect(File('${dir.path}/decider_support_tests.json').existsSync(),
+          isTrue);
+      expect(File('${dir.path}/decider_tests.json').existsSync(), isFalse);
+    });
+  });
+
   test('only Prism is ruled out for its fixed questions', () {
     expect(deciderFixedQuestions('morph/prism'), isTrue);
     expect(deciderFixedQuestions('morph/prism:free'), isTrue);

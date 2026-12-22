@@ -23,6 +23,7 @@ class LaunchContext {
     required this.accountAccessToken,
     required this.accountIsMicrosoft,
     this.quickPlay,
+    this.extraJvmArgs = const [],
   });
 
   final String javaPath;
@@ -39,6 +40,9 @@ class LaunchContext {
 
   /// A world or server to open straight into, or null for the title screen.
   final QuickPlayTarget? quickPlay;
+
+  /// JVM arguments luma adds itself, after the user's own so they win.
+  final List<String> extraJvmArgs;
 }
 
 /// Builds the full `javaw.exe <jvm args> <mainClass> <game args>` argv for
@@ -158,6 +162,7 @@ List<String> buildLaunchCommand(
   return [
     ...memoryArgs,
     ...extraJvmArgs,
+    ...ctx.extraJvmArgs,
     ...jvmArgs,
     detail.mainClass,
     ...gameArgs,

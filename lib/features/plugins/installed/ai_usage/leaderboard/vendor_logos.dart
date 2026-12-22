@@ -57,6 +57,7 @@ class VendorLogo extends StatelessWidget {
     'recursive': 'assets/images/vendors/recursive.svg',
     'stepfun': 'assets/images/vendors/stepfun.svg',
     'scaledown': 'assets/images/vendors/scaledown.png',
+    'microsoft': 'assets/images/vendors/microsoft.svg',
   };
 
   @override

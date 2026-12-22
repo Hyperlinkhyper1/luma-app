@@ -11,6 +11,7 @@ import 'document_benchmarks.dart';
 part 'tool_benchmarks/brief.dart';
 part 'tool_benchmarks/checkpoint.dart';
 part 'tool_benchmarks/checks.dart';
+part 'tool_benchmarks/help.dart';
 part 'tool_benchmarks/recorder.dart';
 part 'tool_benchmarks/replay_page.dart';
 part 'tool_benchmarks/responses.dart';

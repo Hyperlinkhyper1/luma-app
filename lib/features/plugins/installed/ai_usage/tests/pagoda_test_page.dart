@@ -51,6 +51,8 @@ const _modelVendorPrefixes = <String, String>{
   'daisyrose ': 'radixark',
   'flint ': 'recursive',
   'flint-': 'recursive',
+  'phi-': 'microsoft',
+  'phi ': 'microsoft',
 };
 
 /// Resolves the roster's vendor key or infers it from older model names.
@@ -172,6 +174,8 @@ String pagodaVendorName(String model, {String vendor = ''}) {
       return 'RadixArk';
     case 'recursive':
       return 'Recursive';
+    case 'microsoft':
+      return 'Microsoft';
     case _:
       return model;
   }

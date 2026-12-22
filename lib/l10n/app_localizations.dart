@@ -72677,6 +72677,60 @@ abstract class L {
   /// **'Decision models answer a hard moderation suite: made-up platform rulebooks where the right call turns on dates, sums, counts and which rule outranks which. Each dot is a model\'s latest run — left to right is what 1,000 cases cost, up is how many it got right.'**
   String get aiDeciderIntro;
 
+  /// No description provided for @aiTestDeciderSupportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Decider Test (Support emails)'**
+  String get aiTestDeciderSupportTitle;
+
+  /// No description provided for @aiDeciderSupportIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision models sort hard support emails: made-up companies with a handbook that says which department an email goes to and how urgent it is. An angry email can be low and a polite one critical. A case only counts when both answers are right. Each dot is a model\'s latest run — left to right is what 1,000 cases cost, up is how many it got right.'**
+  String get aiDeciderSupportIntro;
+
+  /// No description provided for @aiDeciderDepartment.
+  ///
+  /// In en, this message translates to:
+  /// **'Right department'**
+  String get aiDeciderDepartment;
+
+  /// No description provided for @aiDeciderUrgency.
+  ///
+  /// In en, this message translates to:
+  /// **'Right urgency'**
+  String get aiDeciderUrgency;
+
+  /// No description provided for @aiDeciderAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'Accuracy'**
+  String get aiDeciderAccuracy;
+
+  /// No description provided for @aiDeciderPTrue.
+  ///
+  /// In en, this message translates to:
+  /// **'Probability on the right answer'**
+  String get aiDeciderPTrue;
+
+  /// No description provided for @aiDeciderCostPerThousand.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost per 1,000 cases'**
+  String get aiDeciderCostPerThousand;
+
+  /// No description provided for @aiDeciderRunCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost of this run'**
+  String get aiDeciderRunCost;
+
+  /// No description provided for @aiDeciderBySkill.
+  ///
+  /// In en, this message translates to:
+  /// **'By skill'**
+  String get aiDeciderBySkill;
+
   /// No description provided for @aiDeciderChartTitle.
   ///
   /// In en, this message translates to:
@@ -81888,6 +81942,54 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Hide to the tray'**
   String get mcSettingsHide;
+
+  /// No description provided for @mcClientTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Luma Client'**
+  String get mcClientTitle;
+
+  /// No description provided for @mcClientHint.
+  ///
+  /// In en, this message translates to:
+  /// **'luma\'s own main menu, HUD and zoom inside the game. For Fabric and vanilla instances on Minecraft {version}.'**
+  String mcClientHint(String version);
+
+  /// No description provided for @mcClientUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Start instances with the Luma Client'**
+  String get mcClientUse;
+
+  /// No description provided for @mcClientInstanceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start this instance with luma\'s own main menu, HUD and zoom.'**
+  String get mcClientInstanceHint;
+
+  /// No description provided for @mcClientOtherVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for Minecraft {version}.'**
+  String mcClientOtherVersion(String version);
+
+  /// No description provided for @mcClientOtherLoader.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for Fabric and vanilla instances.'**
+  String get mcClientOtherLoader;
+
+  /// No description provided for @mcClientOldLoader.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs Fabric 0.20 or newer. Change it under version and loader.'**
+  String get mcClientOldLoader;
+
+  /// No description provided for @mcClientOffEverywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned off in the launcher\'s settings.'**
+  String get mcClientOffEverywhere;
 
   /// No description provided for @mcSettingsReopen.
   ///

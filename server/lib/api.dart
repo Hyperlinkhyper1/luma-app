@@ -1121,6 +1121,10 @@ class Api {
       ..get('/api/v1/ai-benchmarks', _requireAuth(_listAiBenchmarks))
       ..get('/api/v1/ai-benchmarks/wiki-search', _requireAuth(_wikiResults))
       ..get('/api/v1/ai-benchmarks/decider', _requireAuth(_deciderResults))
+      ..get('/api/v1/ai-benchmarks/decider-support',
+          _requireAuth(_deciderSupportResults))
+      ..get('/api/v1/ai-benchmarks/decider-medical',
+          _requireAuth(_deciderMedicalResults))
       ..get('/api/v1/ai-benchmarks/tts', _requireAuth(_ttsResults))
       ..get('/api/v1/ai-benchmarks/tts/audio/<id>/<test>',
           _requireAuth(_ttsAppAudio))
@@ -4316,9 +4320,13 @@ class Api {
   /// `api_school_tests.dart`).
   late final SchoolTestStore schoolTests = SchoolTestStore(config.dataDir);
 
-  /// The Add benchmark dialog's Decider test: its moderation suite and runs (see
-  /// `api_decider_tests.dart`).
+  /// The Add benchmark dialog's Decider tests (moderation, support emails,
+  /// and medical triage): their suites and runs (see `api_decider_tests.dart`).
   late final DeciderTestStore deciderTests = DeciderTestStore(config.dataDir);
+  late final DeciderTestStore deciderSupportTests =
+      DeciderTestStore(config.dataDir, DeciderTest.support);
+  late final DeciderTestStore deciderMedicalTests =
+      DeciderTestStore(config.dataDir, DeciderTest.medical);
 
   /// The Add benchmark dialog's Text to Speech test: its runs and clips (see
   /// `api_tts_tests.dart`).
@@ -13471,7 +13479,8 @@ syncToolbar();
         '<div class="maint-desc" tabindex="0">Adds a model\'s run of one of the AI Usage '
         'plugin\'s tests. "Add benchmark" has a model on one of the '
         'server\'s keys write the scene from the test\'s prompt, or runs '
-        'the separate Decider test (Moderation) on decision models or the '
+        'the separate Decider tests (moderation, support emails, medical triage) on decision '
+        'models or the '
         'Text to Speech test on speech models; "Upload" '
         'takes a page you already have. Either way the scene is live in the '
         'app right away and is committed to the benchmarks repository on '
@@ -16574,6 +16583,7 @@ window.lumaAskReason = function (form, message) {
     'thinkingmachines': 'Thinking Machines Lab',
     'radixark': 'RadixArk',
     'recursive': 'Recursive',
+    'microsoft': 'Microsoft',
   };
 
   static const _bmKinds = <String, String>{

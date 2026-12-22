@@ -58,11 +58,13 @@ Future<GameProcessHandle?> showDownloadProgressAndLaunch(
         );
       }
     }
+    final launches = await repository.watchLaunchHistory(instance.id).first;
     final handle = await InstanceLaunchOrchestrator.prepareAndLaunch(
       instance: instance,
       account: player,
       onStatus: (status, fraction) => notifier.value = _ProgressState(status, fraction),
       quickPlay: quickPlay,
+      launches: launches.length,
     );
     if (navigator.canPop()) navigator.pop();
     return handle;

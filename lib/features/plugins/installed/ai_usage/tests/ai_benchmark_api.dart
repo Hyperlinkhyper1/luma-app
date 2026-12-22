@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../../../../../l10n/current_l.dart';
 import '../../../../../sync/server_access.dart';
 import 'ai_benchmark.dart';
+import 'decider_results.dart';
 
 /// Raised for every non-successful response from the benchmark endpoints.
 class AiBenchmarkApiException implements Exception {
@@ -97,12 +98,13 @@ class AiBenchmarkApi {
     );
   }
 
-  /// The Decider test's results: each decision model's latest run on the
-  /// moderation suite, with its accuracy and cost.
-  Future<Map<String, dynamic>> fetchDecider() async {
+  /// A Decider test's results: each decision model's latest run on its
+  /// suite, with its accuracy and cost.
+  Future<Map<String, dynamic>> fetchDecider(
+      [DeciderTest test = DeciderTest.moderation]) async {
     final response = await _client
         .get(
-          Uri.parse('$baseUrl/api/v1/ai-benchmarks/decider'),
+          Uri.parse('$baseUrl/api/v1/ai-benchmarks/${test.path}'),
           headers: {
             if (token case final value?) 'Authorization': 'Bearer $value',
           },

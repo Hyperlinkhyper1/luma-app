@@ -25,6 +25,7 @@ class McPaths {
   static Future<Directory> assetsIndexes() => _ensure('assets${Platform.pathSeparator}indexes');
   static Future<Directory> assetsObjects() => _ensure('assets${Platform.pathSeparator}objects');
   static Future<Directory> runtimes() => _ensure('runtimes');
+  static Future<Directory> client() => _ensure('client');
   static Future<Directory> instancesRoot() => _ensure('instances');
 
   /// Rejects any id that could act as a path segment escape (`..`, slashes,

@@ -87,16 +87,8 @@ List<ToolCheck> toolBenchmarkChecks(ToolWorkspace desk, {required int calls, req
   final typeset = made.where((f) => font(f.theme['heading_font'], _brand.heading) && font(f.theme['body_font'], _brand.body)).length;
   final used = <String, int>{};
   for (final f in made) {
-    if (f.office) {
-      for (final e in (f.report['colors'] as Map? ?? const {}).entries) {
-        used['${e.key}'] = (used['${e.key}'] ?? 0) + (e.value as num).toInt();
-      }
-    } else {
-      final source = (f.page || f.image || f.model) ? f.content : f.scenes.map((s) => s['code']).join('\n');
-      for (final m in RegExp(r'#([0-9a-fA-F]{6})\b').allMatches(source)) {
-        final c = m[1]!.toUpperCase();
-        used[c] = (used[c] ?? 0) + 1;
-      }
+    for (final e in colorsUsedIn(f).entries) {
+      used[e.key] = (used[e.key] ?? 0) + e.value;
     }
   }
   final total = used.values.fold(0, (a, b) => a + b);

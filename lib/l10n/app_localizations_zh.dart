@@ -42299,6 +42299,34 @@ class LZh extends L {
       '决策模型回答一套高难度的审核题：虚构的平台规则，正确判断取决于日期、计算、计数以及哪条规则优先。每个点是一个模型最近一次运行——从左到右是 1,000 道题的成本，越高表示答对越多。';
 
   @override
+  String get aiTestDeciderSupportTitle => 'Decider 测试（客服邮件）';
+
+  @override
+  String get aiDeciderSupportIntro =>
+      '决策模型为高难度的客服邮件分类：虚构的公司，手册规定邮件该转给哪个部门、有多紧急。愤怒的邮件可能并不紧急，礼貌的邮件却可能十万火急。两个答案都正确才算答对。每个点是一个模型最近一次运行——从左到右是 1,000 道题的成本，越高表示答对越多。';
+
+  @override
+  String get aiDeciderDepartment => '部门正确';
+
+  @override
+  String get aiDeciderUrgency => '紧急程度正确';
+
+  @override
+  String get aiDeciderAccuracy => '准确率';
+
+  @override
+  String get aiDeciderPTrue => '正确答案的概率';
+
+  @override
+  String get aiDeciderCostPerThousand => '每 1,000 个案例的费用';
+
+  @override
+  String get aiDeciderRunCost => '本次运行费用';
+
+  @override
+  String get aiDeciderBySkill => '按技能';
+
+  @override
   String get aiDeciderChartTitle => '成本与表现';
 
   @override
@@ -47416,6 +47444,34 @@ class LZh extends L {
 
   @override
   String get mcSettingsHide => '隐藏到托盘';
+
+  @override
+  String get mcClientTitle => 'Luma 客户端';
+
+  @override
+  String mcClientHint(String version) {
+    return 'luma 自带的游戏内主菜单、HUD 和缩放。适用于 Minecraft $version 的 Fabric 和原版实例。';
+  }
+
+  @override
+  String get mcClientUse => '使用 Luma 客户端启动实例';
+
+  @override
+  String get mcClientInstanceHint => '使用 luma 自带的主菜单、HUD 和缩放启动此实例。';
+
+  @override
+  String mcClientOtherVersion(String version) {
+    return '仅适用于 Minecraft $version。';
+  }
+
+  @override
+  String get mcClientOtherLoader => '仅适用于 Fabric 和原版实例。';
+
+  @override
+  String get mcClientOldLoader => '需要 Fabric 0.20 或更高版本，请在版本和加载器中更改。';
+
+  @override
+  String get mcClientOffEverywhere => '已在启动器设置中关闭。';
 
   @override
   String get mcSettingsReopen => '游戏关闭后重新显示 luma';

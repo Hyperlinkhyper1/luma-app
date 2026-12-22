@@ -173,6 +173,7 @@ __LUMA_WORKSHOP_AWP_JS__
       // it, so the banner shows the same mesh and artwork as the app. Without
       // it the AWP's bundled stand-in carries the recipe's generic artwork.
       let bannerModel = null;
+      let bannerProblem = null;
       let materials;
       if (forBanner) {
         const embedded = await embeddedWorkshopFile().catch(() => null);
@@ -181,11 +182,12 @@ __LUMA_WORKSHOP_AWP_JS__
             materials = await skinMaterials(true);
             bannerModel = await buildModel(embedded, materials);
           } catch (error) {
+            bannerProblem = error.message;
             console.warn('Workshop mesh unusable for the banner: ' + error.message);
           }
         }
         if (!bannerModel && !prop) {
-          throw new Error('Valve’s Workshop ' + workshopWeapon.name + ' is unavailable.');
+          throw new Error(bannerProblem ?? 'Valve’s Workshop ' + workshopWeapon.name + ' is unavailable.');
         }
         if (!bannerModel) materials = await skinMaterials(false);
       } else {

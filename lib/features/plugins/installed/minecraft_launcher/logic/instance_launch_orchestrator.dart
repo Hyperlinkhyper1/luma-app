@@ -11,6 +11,7 @@ import 'game_process_manager.dart';
 import 'java_runtime_manager.dart';
 import 'launch_command_builder.dart';
 import 'library_resolver.dart';
+import 'luma_client.dart';
 import 'mc_paths.dart';
 import 'native_library_extractor.dart';
 import 'neoforge_installer.dart';
@@ -41,6 +42,7 @@ class InstanceLaunchOrchestrator {
     required McAccount account,
     required void Function(String status, double? fraction) onStatus,
     QuickPlayTarget? quickPlay,
+    int launches = 0,
   }) async {
     if (MinecraftLauncherRepository.requiresSignIn(account)) {
       throw LaunchOrchestratorException(currentL.minecraftLauncherSignInAgain);
@@ -97,16 +99,21 @@ class InstanceLaunchOrchestrator {
           onProgress: onStatus,
         );
 
+    final client = await LumaClient.prepare(instance, launches: launches);
+    // The client is a Fabric mod, so a vanilla instance borrows Fabric for
+    // the launch. The instance itself stays vanilla.
+    final loader = client == null ? instance.loader : 'fabric';
+
     var detail = vanillaDetail;
-    if (instance.loader != 'vanilla') {
-      final loaderVersion = instance.loaderVersion;
+    if (loader != 'vanilla') {
+      final loaderVersion = client?.loaderVersion ?? instance.loaderVersion;
       if (loaderVersion == null || loaderVersion.isEmpty) {
         throw LaunchOrchestratorException(
-            currentL.mcLaunchNoLoaderVersion(_loaderDisplayName(instance.loader)));
+            currentL.mcLaunchNoLoaderVersion(_loaderDisplayName(loader)));
       }
-      onStatus(currentL.mcLaunchSettingUpLoader(_loaderDisplayName(instance.loader)), null);
+      onStatus(currentL.mcLaunchSettingUpLoader(_loaderDisplayName(loader)), null);
       detail = await _mergeLoader(
-        loader: instance.loader,
+        loader: loader,
         mcVersion: instance.versionId,
         loaderVersion: loaderVersion,
         vanilla: vanillaDetail,
@@ -121,7 +128,7 @@ class InstanceLaunchOrchestrator {
           if (!vanillaPaths.contains(lib.mavenPath)) _libraryDownloadItem(librariesDir, lib),
       ];
       if (extraItems.isNotEmpty) {
-        final loaderName = _loaderDisplayName(instance.loader);
+        final loaderName = _loaderDisplayName(loader);
         onStatus(currentL.mcLaunchDownloadingLoaderLibraries(loaderName), 0);
         await DownloadManager.instance.downloadAll(
           extraItems,
@@ -162,6 +169,7 @@ class InstanceLaunchOrchestrator {
       accountAccessToken: account.accessToken ?? '0',
       accountIsMicrosoft: account.type == 'microsoft',
       quickPlay: quickPlay,
+      extraJvmArgs: client?.jvmArgs ?? const [],
     );
 
     final args = buildLaunchCommand(detail, instance, ctx);

@@ -1,0 +1,93 @@
+package cc.lumaapp.client.data;
+
+import cc.lumaapp.client.LumaClient;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import net.fabricmc.loader.api.FabricLoader;
+
+/** The player's choices for this instance, in {@code config/luma-client.json}. */
+public final class ClientConfig {
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	private static final int SERVERS_KEPT = 20;
+	private static ClientConfig current = new ClientConfig();
+
+	public boolean mainMenu = true;
+	public boolean zoom = true;
+	public boolean multiplayerTab = false;
+	/** HUD module id to where it sits and whether it shows. */
+	public Map<String, Placement> hud = new LinkedHashMap<>();
+	/** Server address to when it was last joined, in epoch milliseconds. */
+	public Map<String, Long> serversJoined = new LinkedHashMap<>();
+
+	/** A place on screen as a share of the free room, so it holds at any window size. */
+	public static final class Placement {
+		public boolean on;
+		public float x;
+		public float y;
+
+		public Placement() {
+		}
+
+		public Placement(boolean on, float x, float y) {
+			this.on = on;
+			this.x = x;
+			this.y = y;
+		}
+	}
+
+	public static ClientConfig get() {
+		return current;
+	}
+
+	private static Path file() {
+		return FabricLoader.getInstance().getConfigDir().resolve("luma-client.json");
+	}
+
+	public static void load() {
+		try {
+			if (Files.exists(file())) {
+				ClientConfig read = GSON.fromJson(Files.readString(file()), ClientConfig.class);
+				if (read != null) {
+					if (read.hud == null) {
+						read.hud = new LinkedHashMap<>();
+					}
+					if (read.serversJoined == null) {
+						read.serversJoined = new LinkedHashMap<>();
+					}
+					read.hud.values().removeIf(java.util.Objects::isNull);
+					read.serversJoined.values().removeIf(java.util.Objects::isNull);
+					current = read;
+				}
+			}
+		} catch (IOException | JsonParseException e) {
+			LumaClient.LOGGER.warn("Could not read the client's settings, starting with the defaults", e);
+		}
+	}
+
+	public static void save() {
+		try {
+			Path target = file();
+			Files.createDirectories(target.getParent());
+			Path temporary = target.resolveSibling("luma-client.json.tmp");
+			Files.writeString(temporary, GSON.toJson(current));
+			Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+		} catch (IOException e) {
+			LumaClient.LOGGER.warn("Could not save the client's settings", e);
+		}
+	}
+
+	public void joined(String address) {
+		serversJoined.put(address, System.currentTimeMillis());
+		while (serversJoined.size() > SERVERS_KEPT) {
+			serversJoined.remove(serversJoined.entrySet().stream().min(Map.Entry.comparingByValue()).orElseThrow().getKey());
+		}
+		save();
+	}
+}

@@ -901,17 +901,24 @@ class ChatStreamAccumulator {
   /// The most recent reasoning characters kept as text, so a follow-up can
   /// hand a model's own planning back to it. [reasoningChars] counts all.
   static const reasoningTailChars = 16000;
-  String _reasoningTail = '';
 
-  /// The end of the reasoning streamed so far (at most [reasoningTailChars]).
-  String get reasoning => _reasoningTail;
+  /// How many of them this accumulator keeps; raised for a model whose
+  /// context has room to be handed all of its planning back.
+  int reasoningLimit = reasoningTailChars;
+  final StringBuffer _reasoningTail = StringBuffer();
+
+  /// The end of the reasoning streamed so far (at most [reasoningLimit]).
+  String get reasoning => _lastReasoning(_reasoningTail.toString());
+
+  String _lastReasoning(String text) => text.length > reasoningLimit
+      ? text.substring(text.length - reasoningLimit)
+      : text;
 
   /// Puts back a reasoning tail [reset] cleared, for an accumulator that
   /// carries a finished piece's state forward.
-  set reasoning(String text) =>
-      _reasoningTail = text.length > reasoningTailChars
-          ? text.substring(text.length - reasoningTailChars)
-          : text;
+  set reasoning(String text) => _reasoningTail
+    ..clear()
+    ..write(_lastReasoning(text));
 
   /// Set for a request whose reply was started as the page: a backend whose
   /// reasoning parser expects every reply to open thinking can file the
@@ -934,16 +941,14 @@ class ChatStreamAccumulator {
 
   void _addReasoning(String text) {
     reasoningChars += text.length;
-    final joined = _reasoningTail + text;
-    _reasoningTail = joined.length > reasoningTailChars
-        ? joined.substring(joined.length - reasoningTailChars)
-        : joined;
+    _reasoningTail.write(text);
+    if (_reasoningTail.length > reasoningLimit * 2) reasoning = reasoning;
   }
 
   void reset() {
     _content.clear();
     reasoningChars = 0;
-    _reasoningTail = '';
+    _reasoningTail.clear();
     _reasoningIsPage = null;
     finishReason = null;
     nativeFinishReason = null;

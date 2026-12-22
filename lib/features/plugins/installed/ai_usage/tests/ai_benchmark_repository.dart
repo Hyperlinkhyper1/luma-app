@@ -230,34 +230,34 @@ class AiBenchmarkRepository extends ChangeNotifier {
     }
   }
 
-  DeciderBoard? _decider;
-  bool _deciderLoading = false;
-  String? _deciderError;
+  final _decider = <DeciderTest, DeciderBoard>{};
+  final _deciderLoading = <DeciderTest>{};
+  final _deciderError = <DeciderTest, String>{};
 
-  /// The Decider test's results, once fetched this session.
-  DeciderBoard? get decider => _decider;
-  bool get deciderLoading => _deciderLoading;
-  String? get deciderError => _deciderError;
+  /// A Decider test's results, once fetched this session.
+  DeciderBoard? decider(DeciderTest test) => _decider[test];
+  bool deciderLoading(DeciderTest test) => _deciderLoading.contains(test);
+  String? deciderError(DeciderTest test) => _deciderError[test];
 
-  /// Fetches the Decider test's results. Like the roster, it does nothing
+  /// Fetches a Decider test's results. Like the roster, it does nothing
   /// at all unless this device holds an approved account.
-  Future<void> loadDecider() async {
-    if (_deciderLoading) return;
+  Future<void> loadDecider(DeciderTest test) async {
+    if (_deciderLoading.contains(test)) return;
     final sync = _sync;
     final baseUrl = sync?.serverUrl;
     if (sync == null || !sync.serverReady || baseUrl == null) return;
-    _deciderLoading = true;
-    _deciderError = null;
+    _deciderLoading.add(test);
+    _deciderError.remove(test);
     notifyListeners();
     final api = _apiFactory(baseUrl, sync.authToken);
     try {
-      _decider = DeciderBoard.fromJson(await api.fetchDecider());
+      _decider[test] = DeciderBoard.fromJson(await api.fetchDecider(test));
     } on ServerAccessDeniedException {
       // The gate shut mid-request; the page already says to sign in.
     } catch (e) {
-      _deciderError = '$e';
+      _deciderError[test] = '$e';
     } finally {
-      _deciderLoading = false;
+      _deciderLoading.remove(test);
       api.close();
       notifyListeners();
     }

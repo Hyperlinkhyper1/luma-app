@@ -140,7 +140,8 @@ extension ToolResumeApi on Api {
     if (page != null && toolReplayUnfinished(page.bytes)) {
       final checks = toolReplayChecks(page.bytes);
       if (checks != null) {
-        final failed = [for (final c in checks) if (c['pass'] != true) '${c['label']}'];
+        final all = [for (final c in checks) if (c['pass'] != true) '${c['label']}'];
+        final failed = [...all.where(toolCheckMendable), ...all.where((c) => !toolCheckMendable(c))];
         final passed = checks.length - failed.length;
         final labels = failed.take(3).join(', ');
         final more = failed.length > 3 ? ' (+${failed.length - 3} more)' : '';

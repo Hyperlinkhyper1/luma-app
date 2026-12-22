@@ -10,6 +10,7 @@ import '../logic/curseforge_api_client.dart';
 import '../logic/file_tree.dart';
 import '../logic/launcher_prefs.dart';
 import '../logic/launcher_storage.dart';
+import '../logic/luma_client.dart';
 import '../minecraft_launcher_scope.dart';
 
 import 'curseforge_key_dialog.dart';
@@ -128,6 +129,11 @@ class _SettingsTabState extends State<SettingsTab> {
           if (_prefsLoaded) ...[
             ListenableBuilder(
               listenable: _prefs,
+              builder: (context, _) => _clientCard(t),
+            ),
+            const SizedBox(height: 12),
+            ListenableBuilder(
+              listenable: _prefs,
               builder: (context, _) => _windowCard(t),
             ),
             const SizedBox(height: 12),
@@ -159,6 +165,23 @@ class _SettingsTabState extends State<SettingsTab> {
           const SizedBox(height: 12),
           _curseForgeCard(t),
         ],
+      ),
+    );
+  }
+
+  Widget _clientCard(L t) {
+    final prefs = _prefs.value;
+    return _Card(
+      title: t.mcClientTitle,
+      subtitle: t.mcClientHint(LumaClient.versions),
+      child: Material(
+        type: MaterialType.transparency,
+        child: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(t.mcClientUse),
+          value: prefs.lumaClient,
+          onChanged: (v) => _prefs.save(prefs.copyWith(lumaClient: v)),
+        ),
       ),
     );
   }

@@ -8,11 +8,13 @@ import '../../../../../theme/luma_theme.dart';
 import 'ai_benchmark_scope.dart';
 import 'decider_results.dart';
 
-/// AI Tools and Data → Tests → Decider Test (Moderation): the results of the admin
-/// dashboard's Decider test. Decision models are scored on the server; this
+/// AI Tools and Data → Tests → Decider Test: the results of one of the admin
+/// dashboard's Decider tests, moderation or support emails. Decision models are scored on the server; this
 /// page only shows each model's latest run, cost against accuracy.
 class DeciderTestPage extends StatefulWidget {
-  const DeciderTestPage({super.key});
+  const DeciderTestPage({super.key, this.test = DeciderTest.moderation});
+
+  final DeciderTest test;
 
   @override
   State<DeciderTestPage> createState() => _DeciderTestPageState();
@@ -26,7 +28,7 @@ class _DeciderTestPageState extends State<DeciderTestPage> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    AiBenchmarkScope.of(context).loadDecider();
+    AiBenchmarkScope.of(context).loadDecider(widget.test);
   }
 
   @override
@@ -34,32 +36,40 @@ class _DeciderTestPageState extends State<DeciderTestPage> {
     final luma = context.luma;
     final t = L.of(context);
     final repo = AiBenchmarkScope.of(context);
+    final test = widget.test;
+    final loading = repo.deciderLoading(test);
     return Scaffold(
       backgroundColor: luma.background,
       appBar: AppBar(
         backgroundColor: luma.background,
         elevation: 0,
-        title: Text(t.aiTestDeciderTitle),
+        title: Text(switch (test) {
+          DeciderTest.moderation => t.aiTestDeciderTitle,
+          DeciderTest.support => t.aiTestDeciderSupportTitle,
+        }),
         actions: [
           if (repo.canRefresh)
             IconButton(
               tooltip: t.commonRefresh,
               icon: const Icon(Icons.refresh_rounded),
-              onPressed: repo.deciderLoading ? null : repo.loadDecider,
+              onPressed: loading ? null : () => repo.loadDecider(test),
             ),
         ],
       ),
       body: ListenableBuilder(
         listenable: repo,
         builder: (context, _) {
-          final board = repo.decider;
+          final board = repo.decider(test);
           return SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  t.aiDeciderIntro,
+                  switch (test) {
+                    DeciderTest.moderation => t.aiDeciderIntro,
+                    DeciderTest.support => t.aiDeciderSupportIntro,
+                  },
                   style: TextStyle(color: luma.textSecondary, fontSize: 13),
                 ),
                 if (board != null && board.cases > 0) ...[
@@ -73,7 +83,7 @@ class _DeciderTestPageState extends State<DeciderTestPage> {
                   ),
                 ],
                 const SizedBox(height: 20),
-                if (board == null && repo.deciderLoading)
+                if (board == null && repo.deciderLoading(test))
                   const Center(
                     child: Padding(
                       padding: EdgeInsets.all(32),
@@ -86,11 +96,14 @@ class _DeciderTestPageState extends State<DeciderTestPage> {
                   )
                 else if (board == null || board.entries.isEmpty)
                   LumaEmptyState(
-                    icon: Icons.gavel_rounded,
+                    icon: switch (test) {
+                      DeciderTest.moderation => Icons.gavel_rounded,
+                      DeciderTest.support => Icons.support_agent_rounded,
+                    },
                     title: t.aiDeciderEmpty,
                     subtitle: !repo.canRefresh
                         ? t.aiBenchmarkSignInToFetch
-                        : repo.deciderError ??
+                        : repo.deciderError(test) ??
                             (board != null &&
                                     board.otherSuite + board.unfinished > 0
                                 ? t.aiDeciderHidden(
@@ -142,23 +155,7 @@ class _DeciderTestPageState extends State<DeciderTestPage> {
         const SizedBox(height: 12),
         AspectRatio(
           aspectRatio: context.isPhoneWidth ? 1.1 : 2.1,
-          child: CustomPaint(
-            painter: DeciderChartPainter(
-              board: board,
-              text: luma.textMuted,
-              label: luma.textPrimary,
-              grid: luma.border,
-              accent: luma.accent,
-              danger: luma.danger,
-              warning: luma.warning,
-              axisLabel: t.aiDeciderCostAxis,
-              guessingLabel: t.aiDeciderGuessing(
-                board.chance.toStringAsFixed(1),
-              ),
-              ceilingLabel: t.aiDeciderCeiling,
-              freeLabel: t.aiDeciderFree,
-            ),
-          ),
+          child: DeciderChart(board: board),
         ),
         const SizedBox(height: 10),
         Wrap(
@@ -233,6 +230,16 @@ class _DeciderTestPageState extends State<DeciderTestPage> {
                   ' · ${t.aiDeciderPerThousand(deciderMoney(e.costPer1k))}',
                   style: TextStyle(color: luma.textMuted, fontSize: 12),
                 ),
+                if (e.byQuestion.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      for (final q in e.byQuestion.entries)
+                        '${_questionName(t, q.key)} ${q.value.toStringAsFixed(1)}%',
+                    ].join(' · '),
+                    style: TextStyle(color: luma.textSecondary, fontSize: 12),
+                  ),
+                ],
               ],
             ),
           ),
@@ -254,12 +261,372 @@ class _DeciderTestPageState extends State<DeciderTestPage> {
   }
 }
 
+/// How a suite's question is called on the page.
+String _questionName(L t, String question) => switch (question) {
+      'department' => t.aiDeciderDepartment,
+      'urgency' => t.aiDeciderUrgency,
+      _ => question,
+    };
+
+/// The cost against accuracy chart. Pointing at a dot or its name (tapping on
+/// a phone) shows that model's results.
+class DeciderChart extends StatefulWidget {
+  const DeciderChart({super.key, required this.board});
+
+  final DeciderBoard board;
+
+  @override
+  State<DeciderChart> createState() => _DeciderChartState();
+}
+
+class _DeciderChartState extends State<DeciderChart> {
+  List<DeciderEntry> _hovered = const [];
+  Offset _at = Offset.zero;
+
+  @override
+  void didUpdateWidget(DeciderChart old) {
+    super.didUpdateWidget(old);
+    if (old.board != widget.board) _hovered = const [];
+  }
+
+  void _point(Offset at, Size size) {
+    final hits = DeciderChartLayout(widget.board, size).hitTest(at);
+    if (hits.isEmpty && _hovered.isEmpty) return;
+    setState(() {
+      _hovered = hits;
+      _at = at;
+    });
+  }
+
+  void _clear() {
+    if (_hovered.isEmpty) return;
+    setState(() => _hovered = const []);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        return TapRegion(
+          onTapOutside: (_) => _clear(),
+          child: MouseRegion(
+            cursor: _hovered.isEmpty
+                ? MouseCursor.defer
+                : SystemMouseCursors.click,
+            onHover: (e) => _point(e.localPosition, size),
+            onExit: (_) => _clear(),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: (d) => _point(d.localPosition, size),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: DeciderChartPainter(
+                        board: widget.board,
+                        hovered: _hovered,
+                        text: luma.textMuted,
+                        label: luma.textPrimary,
+                        grid: luma.border,
+                        accent: luma.accent,
+                        danger: luma.danger,
+                        warning: luma.warning,
+                        axisLabel: t.aiDeciderCostAxis,
+                        guessingLabel: t.aiDeciderGuessing(
+                          widget.board.chance.toStringAsFixed(1),
+                        ),
+                        ceilingLabel: t.aiDeciderCeiling,
+                        freeLabel: t.aiDeciderFree,
+                      ),
+                    ),
+                  ),
+                  if (_hovered.isNotEmpty)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: CustomSingleChildLayout(
+                          delegate: _TooltipPosition(_at),
+                          child: _DeciderTooltip(entries: _hovered),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _TooltipPosition extends SingleChildLayoutDelegate {
+  _TooltipPosition(this.at);
+
+  final Offset at;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints(maxWidth: math.min(280, constraints.maxWidth));
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    var dx = at.dx + 14;
+    if (dx + childSize.width > size.width) dx = at.dx - 14 - childSize.width;
+    final dy = math.min(at.dy + 14, size.height - childSize.height);
+    return Offset(
+      dx.clamp(0, math.max(0, size.width - childSize.width)),
+      math.max(0, dy),
+    );
+  }
+
+  @override
+  bool shouldRelayout(_TooltipPosition old) => old.at != at;
+}
+
+/// The results of the model under the pointer. Models drawn on top of each
+/// other are listed together, without their scores per skill.
+class _DeciderTooltip extends StatelessWidget {
+  const _DeciderTooltip({required this.entries});
+
+  static const _most = 4;
+
+  final List<DeciderEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final single = entries.length == 1;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: luma.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: luma.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x40000000),
+            blurRadius: 16,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: IntrinsicWidth(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, e) in entries.take(_most).indexed) ...[
+              if (i > 0) Divider(height: 16, color: luma.border),
+              ..._model(context, e, skills: single),
+            ],
+            if (entries.length > _most)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  '+${entries.length - _most}',
+                  style: TextStyle(color: luma.textMuted, fontSize: 12),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _model(BuildContext context, DeciderEntry e,
+      {required bool skills}) {
+    final luma = context.luma;
+    final t = L.of(context);
+    String pct(double v) => '${v.toStringAsFixed(1)}%';
+    Widget line(String name, String value) => Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  name,
+                  style: TextStyle(color: luma.textSecondary, fontSize: 12),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Text(
+                value,
+                style: TextStyle(
+                  color: luma.textPrimary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        );
+    return [
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              color: deciderVendorColor(e.vendor),
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              e.shortName,
+              style: TextStyle(
+                color: luma.textPrimary,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 2),
+      Text(
+        '${e.vendor}${e.direct ? ' · ${t.aiDeciderDirect(e.providerLabel)}' : ''}',
+        style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+      ),
+      const SizedBox(height: 4),
+      line(t.aiDeciderAccuracy, pct(e.accuracy)),
+      for (final q in e.byQuestion.entries)
+        line(_questionName(t, q.key), pct(q.value)),
+      line(t.aiDeciderPTrue, pct(e.meanPTrue)),
+      line(t.aiDeciderCostPerThousand, deciderMoney(e.costPer1k)),
+      line(t.aiDeciderRunCost, deciderMoney(e.costUsd)),
+      if (skills && e.bySkill.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Text(
+          t.aiDeciderBySkill,
+          style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+        ),
+        for (final skill in e.bySkill.keys.toList()..sort())
+          line(skill, pct(e.bySkill[skill]!)),
+      ],
+    ];
+  }
+}
+
+/// Where everything on the chart sits at one size, shared by the painter and
+/// the pointer.
+class DeciderChartLayout {
+  DeciderChartLayout(this.board, this.size) {
+    final costs = [
+      for (final e in board.entries)
+        if (e.costPer1k > 0) e.costPer1k,
+    ];
+    var low = costs.isEmpty
+        ? -4
+        : (math.log(costs.reduce(math.min)) / math.ln10).floor();
+    var high = costs.isEmpty
+        ? -2
+        : (math.log(costs.reduce(math.max)) / math.ln10).ceil();
+    if (high - low < 2) {
+      low -= 1;
+      high += 1;
+    }
+    lo = low;
+    hi = high;
+
+    final placed = <Offset>[];
+    final byCost = [...board.entries]
+      ..sort((a, b) => a.costPer1k.compareTo(b.costPer1k));
+    for (final e in byCost) {
+      final p = Offset(x(e.costPer1k), y(e.accuracy));
+      var ly = p.dy - 12;
+      while (placed
+          .any((q) => (q.dy - ly).abs() < 13 && (q.dx - p.dx).abs() < 150)) {
+        ly -= 13;
+      }
+      placed.add(Offset(p.dx, ly));
+      final rightSide = p.dx > size.width - 170;
+      final name = TextPainter(
+        text: TextSpan(
+          text: labelOf(e),
+          style: const TextStyle(fontSize: labelSize),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final anchor = Offset(p.dx + (rightSide ? -9 : 9), ly);
+      points.add((
+        entry: e,
+        dot: p,
+        anchor: anchor,
+        rightSide: rightSide,
+        label: Rect.fromLTWH(
+          rightSide ? anchor.dx - name.width : anchor.dx,
+          anchor.dy - name.height / 2,
+          name.width,
+          name.height,
+        ),
+      ));
+      name.dispose();
+    }
+  }
+
+  static const left = 44.0, right = 12.0, top = 10.0, bottom = 40.0;
+  static const freeGap = 34.0, labelSize = 11.5, reach = 9.0;
+
+  static String labelOf(DeciderEntry e) =>
+      '${e.shortName} · ${e.accuracy.toStringAsFixed(1)}%';
+
+  final DeciderBoard board;
+  final Size size;
+  late final int lo, hi;
+
+  /// Cheapest first, the order they are drawn in.
+  final points = <({
+    DeciderEntry entry,
+    Offset dot,
+    Offset anchor,
+    bool rightSide,
+    Rect label,
+  })>[];
+
+  double get plotLeft => left;
+  double get plotRight => size.width - right;
+  double get plotTop => top;
+  double get plotBottom => size.height - bottom;
+
+  double x(double c) => c > 0
+      ? plotLeft +
+          freeGap +
+          (math.log(c) / math.ln10 - lo) /
+              (hi - lo) *
+              (plotRight - plotLeft - freeGap)
+      : plotLeft + 10;
+
+  double y(double v) => plotTop + (1 - v / 100) * (plotBottom - plotTop);
+
+  /// Every model whose dot is under [at], nearest first; failing that, the one
+  /// whose name is.
+  List<DeciderEntry> hitTest(Offset at) {
+    final dots = [
+      for (final p in points)
+        if ((p.dot - at).distance <= reach) p,
+    ]..sort((a, b) => (a.dot - at).distance.compareTo((b.dot - at).distance));
+    if (dots.isNotEmpty) return [for (final p in dots) p.entry];
+    for (final p in points.reversed) {
+      if (p.label.contains(at)) return [p.entry];
+    }
+    return const [];
+  }
+}
+
 /// Cost per 1,000 cases (log scale) across, accuracy up. One dot per model
 /// in its company's colour, the cost/accuracy frontier as a line, and
 /// guides for random guessing and the suite's 50% ceiling.
 class DeciderChartPainter extends CustomPainter {
   DeciderChartPainter({
     required this.board,
+    this.hovered = const [],
     required this.text,
     required this.label,
     required this.grid,
@@ -273,6 +640,7 @@ class DeciderChartPainter extends CustomPainter {
   });
 
   final DeciderBoard board;
+  final List<DeciderEntry> hovered;
   final Color text;
   final Color label;
   final Color grid;
@@ -283,8 +651,6 @@ class DeciderChartPainter extends CustomPainter {
   final String guessingLabel;
   final String ceilingLabel;
   final String freeLabel;
-
-  static const _left = 44.0, _right = 12.0, _top = 10.0, _bottom = 40.0;
 
   void _text(Canvas canvas, String s, Offset at, Color color,
       {double size = 11, TextAlign align = TextAlign.left, FontWeight? weight}) {
@@ -312,25 +678,12 @@ class DeciderChartPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final plotLeft = _left, plotRight = w - _right;
-    final plotTop = _top, plotBottom = h - _bottom;
-    final costs = [
-      for (final e in board.entries)
-        if (e.costPer1k > 0) e.costPer1k,
-    ];
-    var lo = costs.isEmpty ? -4 : (math.log(costs.reduce(math.min)) / math.ln10).floor();
-    var hi = costs.isEmpty ? -2 : (math.log(costs.reduce(math.max)) / math.ln10).ceil();
-    if (hi - lo < 2) {
-      lo -= 1;
-      hi += 1;
-    }
-    const freeGap = 34.0;
-    double x(double c) => c > 0
-        ? plotLeft + freeGap +
-            (math.log(c) / math.ln10 - lo) / (hi - lo) * (plotRight - plotLeft - freeGap)
-        : plotLeft + 10;
-    double y(double v) => plotTop + (1 - v / 100) * (plotBottom - plotTop);
+    final h = size.height;
+    final layout = DeciderChartLayout(board, size);
+    final plotLeft = layout.plotLeft, plotRight = layout.plotRight;
+    final plotTop = layout.plotTop, plotBottom = layout.plotBottom;
+    final lo = layout.lo, hi = layout.hi;
+    final x = layout.x, y = layout.y;
 
     final gridPaint = Paint()
       ..color = grid.withValues(alpha: 0.6)
@@ -385,39 +738,38 @@ class DeciderChartPainter extends CustomPainter {
       );
     }
 
-    final placed = <Offset>[];
-    final byCost = [...board.entries]
-      ..sort((a, b) => a.costPer1k.compareTo(b.costPer1k));
-    for (final e in byCost) {
-      final p = Offset(x(e.costPer1k), y(e.accuracy));
-      canvas.drawCircle(p, front.contains(e) ? 7 : 6,
-          Paint()..color = deciderVendorColor(e.vendor));
+    for (final point in layout.points) {
+      final e = point.entry, p = point.dot;
+      final radius = front.contains(e) ? 7.0 : 6.0;
+      if (hovered.contains(e)) {
+        canvas.drawCircle(p, radius + 5,
+            Paint()..color = deciderVendorColor(e.vendor).withValues(alpha: 0.3));
+      }
+      canvas.drawCircle(
+          p, radius, Paint()..color = deciderVendorColor(e.vendor));
       canvas.drawCircle(
         p,
-        front.contains(e) ? 7 : 6,
+        radius,
         Paint()
           ..color = e.direct ? Colors.white : Colors.black.withValues(alpha: 0.5)
           ..style = PaintingStyle.stroke
           ..strokeWidth = e.direct ? 2 : 1.2,
       );
-      var ly = p.dy - 12;
-      while (placed.any((q) => (q.dy - ly).abs() < 13 && (q.dx - p.dx).abs() < 150)) {
-        ly -= 13;
-      }
-      placed.add(Offset(p.dx, ly));
-      final rightSide = p.dx > w - 170;
       _text(
         canvas,
-        '${e.shortName} · ${e.accuracy.toStringAsFixed(1)}%',
-        Offset(p.dx + (rightSide ? -9 : 9), ly),
+        DeciderChartLayout.labelOf(e),
+        point.anchor,
         label,
-        size: 11.5,
-        align: rightSide ? TextAlign.right : TextAlign.left,
+        size: DeciderChartLayout.labelSize,
+        align: point.rightSide ? TextAlign.right : TextAlign.left,
       );
     }
   }
 
   @override
   bool shouldRepaint(DeciderChartPainter old) =>
-      old.board != board || old.text != text || old.label != label;
+      old.board != board ||
+      old.hovered != hovered ||
+      old.text != text ||
+      old.label != label;
 }

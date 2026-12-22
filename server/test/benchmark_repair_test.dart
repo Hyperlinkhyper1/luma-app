@@ -1993,9 +1993,110 @@ const s = "y";
         expect(entry['description'], contains('script fixed after an error'));
       });
 
-      for (final ownKey in [false, true]) {
+      test('a model that thinks its output limit away gets its planning back',
+          () async {
+        api = await createApi(directProviders: true);
+        await api.aiCatalog.updatePrices([
+          AiModel(
+            id: 'subquadratic/subq-savant-1.5',
+            slug: 'subq-savant-1.5',
+            name: 'SubQ Savant 1.5',
+            vendor: 'subquadratic',
+            vendorName: 'Subquadratic',
+            updatedAtMs: 1,
+            contextTokens: 4194304,
+            maxOutputTokens: 32768,
+            supportedEfforts: const [
+              'max', 'xhigh', 'high', 'medium', 'low', 'minimal',
+            ],
+          ),
+        ]);
+        const path = '/admin/benchmarks/generate';
+        final efforts = <String?>[];
+        final prompts = <String>[];
+        final page = '<!DOCTYPE html>\n<html><body><canvas></canvas><script>\n'
+            '${[for (var i = 0; i < 40; i++) 'const part$i = $i;'].join('\n')}\n';
+        HttpClientResponse respond(Map<String, dynamic> body) {
+          final reasoning = body['reasoning'] as Map?;
+          if (reasoning?['enabled'] == false) {
+            return _BenchmarkPromptResponse(
+                HttpStatus.badRequest,
+                jsonEncode({
+                  'error': {'message': 'Reasoning is mandatory'}
+                }));
+          }
+          final prompt =
+              ((body['messages'] as List).last as Map)['content'] as String;
+          if (body['stream'] != true) {
+            return _BenchmarkPromptResponse(
+                HttpStatus.ok,
+                jsonEncode({
+                  'choices': [
+                    {
+                      'message': {'content': '- a short summary'},
+                      'finish_reason': 'stop'
+                    }
+                  ],
+                }));
+          }
+          prompts.add(prompt);
+          efforts.add(reasoning?['effort'] as String?);
+          final writes = reasoning?['effort'] == 'minimal';
+          final (String thought, String text, String finish) = !writes
+              ? ('FIRST DECISION\n${'plan more\n' * 5000}', '', 'length')
+              : prompt.contains('WRITTEN SO FAR')
+                  ? ('', 'draw();\n</script></body></html>', 'stop')
+                  : ('', page, 'length');
+          return _BenchmarkPromptResponse(
+              HttpStatus.ok,
+              'data: ${jsonEncode({
+                    'choices': [
+                      {
+                        'delta': {'reasoning': thought, 'content': text},
+                        'finish_reason': finish,
+                      },
+                    ],
+                    'usage': {
+                      'prompt_tokens': 3169,
+                      'completion_tokens': 32768,
+                      'total_tokens': 35937,
+                    },
+                  })}\n\ndata: [DONE]\n\n');
+        }
+
+        final result = await HttpOverrides.runZoned(() async {
+          final run = await request('POST', path, body: {
+            'upstream': 'openrouter',
+            'model': 'subquadratic/subq-savant-1.5',
+            'kind': 'pagoda',
+            'name': 'SubQ Savant 1.5',
+            'vendor': 'openai',
+            'prompt': '',
+          });
+          expect(run['httpStatus'], 200, reason: '$run');
+          Map result = {};
+          final deadline = DateTime.now().add(const Duration(seconds: 15));
+          do {
+            result = await request('GET', '$path/${run['id']}/result');
+            if (result['httpStatus'] == 200) break;
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          } while (DateTime.now().isBefore(deadline));
+          await request('POST', '$path/${run['id']}/dismiss');
+          return result;
+        },
+            createHttpClient: (_) => _BenchmarkPromptClient(
+                _BenchmarkPromptRequest(respond: respond)));
+        expect(efforts, [null, 'minimal', 'minimal']);
+        expect(prompts[1], contains('FIRST DECISION'));
+        expect(prompts[2], contains('- a short summary'));
+        expect(prompts[2], contains('part39'));
+        expect(result['resultStatus'], 'PASS', reason: '$result');
+      });
+
+      for (final (ownKey, gone) in [(false, false), (true, false), (true, true)]) {
       test('a tool test asks the model for steps and ScaleDown for the calls'
-          '${ownKey ? ', on its own API with a ScaleDown key' : ''}',
+          '${ownKey ? ', on its own API with a ScaleDown key' : ''}'
+          '${gone ? ', until that has lost its model' : ''}',
           () async {
         scenes =
             await AiBenchmarkStore.open(dir.path, documents: _PickyRunner());
@@ -2035,6 +2136,10 @@ const s = "y";
                         'total_tokens': 120,
                       },
                     })}\n\ndata: [DONE]\n\n');
+          }
+          if (gone && body['model'] == 'toolcall-fast') {
+            return _BenchmarkPromptResponse(HttpStatus.notFound,
+                '{"error":{"message":"The model \'toolcall-fast\' does not exist"}}');
           }
           // The free models are busy now and then.
           if (busy) {
@@ -2112,7 +2217,7 @@ const s = "y";
               return _BenchmarkPromptClient(request);
             });
         expect(result['resultStatus'], 'INCOMPLETE', reason: '$result');
-        expect(result['upstreamRetries'], 1);
+        expect(result['upstreamRetries'], gone ? 2 : 1);
         final main = sent.where((b) => b['stream'] == true).toList();
         expect(main.first.containsKey('tools'), isFalse);
         expect((main.first['messages'] as List).last['content'],
@@ -2121,9 +2226,16 @@ const s = "y";
         final helper = sent.where((b) => b['stream'] != true).toList();
         expect(helper.first['model'],
             ownKey ? 'toolcall-fast' : 'scaledown/toolcall-fast:free');
+        if (gone) {
+          expect(helper.where((b) => b['model'] == 'toolcall-fast'),
+              hasLength(1));
+          expect(helper[1]['model'], 'scaledown/toolcall-fast:free');
+        }
         for (final r in requests.where((r) => r.postedTo != null)) {
-          final toScaleDown =
-              ownKey && (await r.body.future)['stream'] != true;
+          final asked = await r.body.future;
+          final toScaleDown = ownKey &&
+              asked['stream'] != true &&
+              (!gone || asked['model'] == 'toolcall-fast');
           expect(r.postedTo!.host,
               toScaleDown ? 'api.scaledown.ai' : 'openrouter.ai');
           expect(r.headers.value('x-api-key'),

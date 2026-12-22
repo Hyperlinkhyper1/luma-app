@@ -252,6 +252,11 @@ class BenchmarkGenJob {
   int thoughtSummaries = 0;
   String _summarizedReasoning = '';
 
+  /// The model's own planning from replies that never started the page, as it
+  /// was written, for a handoff to a model whose context has room for it
+  /// ([benchmarkPlanningChars]); empty on any other run.
+  String planning = '';
+
   /// The page a compact retry continues from instead of starting over, set
   /// when the previous attempt ran out with a page begun; and how many
   /// characters of written page compact retries kept in all.
@@ -269,6 +274,13 @@ class BenchmarkGenJob {
 
   /// Characters a token in this run's conversation, for a small quota.
   double toolCharsPerToken = kAzureToolCharsPerToken;
+
+  /// The most output a refusal said this run's model gives in one reply.
+  int? toolOutputLimit;
+
+  /// ScaleDown's own API doesn't know its model any more: OpenRouter is asked
+  /// instead for the rest of the run.
+  bool scaleDownElsewhere = false;
 
   BenchmarkRateLimit? rateLimit;
   String? error;
@@ -1697,6 +1709,7 @@ extension BenchmarkGenerateApi on Api {
       ..continuation = null
       ..planningHandedBack = false
       ..thoughtSummary = ''
+      ..planning = ''
       .._summarizedReasoning = '';
     try {
       await recordBenchmarkGenerationUsage(
@@ -1737,6 +1750,13 @@ extension BenchmarkGenerateApi on Api {
     final quota = job.route.upstream == AiUpstream.azure
         ? azureTokenWindow(job.route.model)
         : null;
+    // A model with room in its context gets its planning back whole when it
+    // thought its output limit away; a short summary loses the design, and
+    // the model then plans it all again.
+    final planningChars =
+        quota != null ? 0 : _benchmarkPlanningRoom(job);
+    acc.reasoningLimit =
+        math.max(ChatStreamAccumulator.reasoningTailChars, planningChars);
     // On a small-quota deployment every request first waits for room in
     // the minute; one whose prompt turns out bigger than estimated is
     // charged its real size.
@@ -1883,9 +1903,11 @@ extension BenchmarkGenerateApi on Api {
         );
     AzureContinuationPlan? planHandoff() => planAzureReasoningHandoff(
           prompt: job.requestPrompt,
-          reasoning: job.thoughtSummary,
+          reasoning:
+              job.planning.isEmpty ? job.thoughtSummary : job.planning,
           tokensPerMinute: quota?.tokensPerMinute,
           maxTokens: job.maxTokens,
+          notesLimit: math.max(kAzureHandoffNotesChars, planningChars),
         );
     Future<(int, String)> attempt() async {
       job.continuation = null;
@@ -1923,8 +1945,12 @@ extension BenchmarkGenerateApi on Api {
         },
         handoff: (reasoning) async {
           handedOff = true;
+          if (planningChars > 0) {
+            job.planning =
+                appendBenchmarkPlanning(job.planning, reasoning, planningChars);
+          }
           await _compactBenchmarkThoughts(job, reasoning, canGo);
-          if (job.thoughtSummary.isEmpty) {
+          if (job.thoughtSummary.isEmpty && job.planning.isEmpty) {
             return planAzureReasoningHandoff(
               prompt: job.requestPrompt,
               reasoning: reasoning,
@@ -1957,7 +1983,8 @@ extension BenchmarkGenerateApi on Api {
               '${plan.handoff ? 'before any page; planning handed back${job.sendsPrefill ? ' with the reply started as the page' : ''}' : 'with the page open'}'
               '; continuation $number with '
               '${job.continuationCap == null ? 'no cap' : 'a ${plan.maxTokens}-token cap'}, '
-              '${plan.tailChars} chars of context and a '
+              '${plan.tailChars} chars of context, '
+              '${_benchmarkRequestEffort(job) ?? 'default'} reasoning and a '
               '${job.thoughtSummary.length}-char summary of its thinking');
           return true;
         },
@@ -2054,6 +2081,7 @@ extension BenchmarkGenerateApi on Api {
       job.compactFeedback = shortFeedback;
       job.retryReasons = [...job.retryReasons, shortFeedback];
       job.thoughtSummary = '';
+      job.planning = '';
       job._summarizedReasoning = '';
       job.planningHandedBack = false;
     } else if (!job.batch) {
@@ -2111,7 +2139,11 @@ extension BenchmarkGenerateApi on Api {
     String summary = '';
     try {
       summary = await _requestThoughtSummary(
-          job, benchmarkThoughtSummaryPrompt(previous, input), canGo);
+          job,
+          benchmarkThoughtSummaryPrompt(previous, input,
+              inputChars: math.max(
+                  kBenchmarkThoughtInputChars, _benchmarkPlanningRoom(job))),
+          canGo);
     } catch (error) {
       stderr.writeln('[luma] benchmark ${job.sceneId}: thought summary '
           'failed ($error); keeping the squeezed reasoning instead');
@@ -2148,6 +2180,10 @@ extension BenchmarkGenerateApi on Api {
     }
     final openAiCap = route.upstream == AiUpstream.openai ||
         route.upstream == AiUpstream.azure && isOpenAiModelName(route.model);
+    final leastEffort = route.upstream == AiUpstream.openrouter
+        ? openRouterFollowUpEffort(null, _benchmarkSupportedEfforts(job),
+            thoughtAway: _benchmarkSupportedEfforts(job).isNotEmpty)
+        : null;
     Map<String, dynamic> body({required bool withEffort}) {
       final String? effort = !withEffort
           ? null
@@ -2167,6 +2203,8 @@ extension BenchmarkGenerateApi on Api {
         openAiCap ? 'max_completion_tokens' : 'max_tokens': cap,
         if (effort != null && route.upstream == AiUpstream.openrouter)
           'reasoning': {'enabled': false},
+        if (!withEffort && leastEffort != null)
+          'reasoning': {'effort': leastEffort},
         if (effort != null && route.upstream != AiUpstream.openrouter)
           'reasoning_effort': effort,
         if (job.provider != null)
@@ -2199,8 +2237,8 @@ extension BenchmarkGenerateApi on Api {
       }
     }
 
-    // A model that can't turn reasoning off refuses the field; asking again
-    // without it costs one short request.
+    // A model that can't turn reasoning off refuses that; asking again with
+    // the least it takes, or without the field, costs one short request.
     var (status, text) = await send(body(withEffort: true));
     if (benchmarkRequestRefused(status) && canGo()) {
       (status, text) = await send(body(withEffort: false));
@@ -2226,11 +2264,7 @@ extension BenchmarkGenerateApi on Api {
   Map<String, dynamic> _benchmarkRequestBody(BenchmarkGenJob job,
       {required bool stream, required bool withMaxTokens}) {
     final route = job.route;
-    final effort = route.upstream == AiUpstream.openrouter
-        ? job.continuation == null || job.effort == null
-            ? job.effort
-            : azureContinuationEffort(job.effort)
-        : _benchmarkWireEffort(job);
+    final effort = _benchmarkRequestEffort(job);
     final piece = job.continuation;
     return {
       if (stream) 'model': route.model,
@@ -2273,6 +2307,33 @@ extension BenchmarkGenerateApi on Api {
         'provider': benchmarkProviderRouting(job.provider!),
       ...benchmarkUpstreamBodyExtras(route.upstream),
     };
+  }
+
+  /// The efforts OpenRouter's catalog says [job]'s model takes; empty when it
+  /// doesn't say.
+  List<String> _benchmarkSupportedEfforts(BenchmarkGenJob job) =>
+      _repairCatalogModel(job.route, job.route.model)?.supportedEfforts ??
+      const [];
+
+  /// How much of its own planning [job]'s model can be handed back whole, in
+  /// characters; 0 on a small-quota deployment or an unknown context.
+  int _benchmarkPlanningRoom(BenchmarkGenJob job) {
+    final route = job.route;
+    if (route.upstream == AiUpstream.azure &&
+        azureTokenWindow(route.model) != null) return 0;
+    return benchmarkPlanningChars(
+        _repairContextTokens(route, route.model), job.maxTokens);
+  }
+
+  /// The effort [job]'s next request asks for, on any key; null to leave the
+  /// field out.
+  String? _benchmarkRequestEffort(BenchmarkGenJob job) {
+    if (job.route.upstream != AiUpstream.openrouter) {
+      return _benchmarkWireEffort(job);
+    }
+    if (job.continuation == null) return job.effort;
+    return openRouterFollowUpEffort(job.effort, _benchmarkSupportedEfforts(job),
+        thoughtAway: job.planningHandedBack);
   }
 
   /// The `reasoning_effort` [job]'s next request sends on a key other than
@@ -2785,8 +2846,8 @@ extension BenchmarkGenerateApi on Api {
 /// The script fills the key, model and test lists from
 /// `/admin/benchmarks/generate` and the Assistant tab's model data.
 ///
-/// A switch in the header flips the dialog to [deciderView], the Decider
-/// test (see `api_decider_tests.dart`). It sits outside the scene form and
+/// A switch in the header flips the dialog to [deciderView], the two
+/// Decider tests (see `api_decider_tests.dart`). It sits outside the scene form and
 /// has its own endpoints and runs; the two only share the dialog. The
 /// [ttsView], the Text to Speech test (`api_tts_tests.dart`), is a third.
 String _bgDialogHtml(
@@ -2803,6 +2864,10 @@ String _bgDialogHtml(
         'aria-selected="true">Scene benchmark</button>'
         '<button type="button" role="tab" data-mode="decider" '
         'aria-selected="false">Decider test (Moderation)</button>'
+        '<button type="button" role="tab" data-mode="support" '
+        'aria-selected="false">Decider test (Support emails)</button>'
+        '<button type="button" role="tab" data-mode="medical" '
+        'aria-selected="false">Decider test (Medical triage)</button>'
         '${ttsView.isEmpty ? '' : '<button type="button" role="tab" '
             'data-mode="tts" aria-selected="false">Text to speech</button>'}'
         '${wikiView.isEmpty ? '' : '<button type="button" role="tab" data-mode="wiki" aria-selected="false">Embedding models</button>'}'

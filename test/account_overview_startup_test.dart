@@ -19,7 +19,63 @@ class _StartupYoutubeRepository extends YoutubeRepository {
   Future<void> load() => startup = super.load();
 }
 
+class _StartupMcContentRepository extends McContentRepository {
+  Future<void>? startup;
+
+  @override
+  Future<void> load() => startup = super.load();
+}
+
 void main() {
+  testWidgets('Minecraft starts loading when Account Overview opens', (
+    tester,
+  ) async {
+    final github = AccountOverviewRepository();
+    final minecraft = _StartupMcContentRepository();
+    final youtube = YoutubeRepository();
+    final spotify = SpotifyRepository();
+    addTearDown(() {
+      github.dispose();
+      minecraft.dispose();
+      youtube.dispose();
+      spotify.dispose();
+    });
+
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LumaTheme.dark,
+          localizationsDelegates: L.localizationsDelegates,
+          supportedLocales: L.supportedLocales,
+          home: AccountOverviewScope(
+            repository: github,
+            child: McContentScope(
+              repository: minecraft,
+              child: YoutubeScope(
+                repository: youtube,
+                child: SpotifyScope(
+                  repository: spotify,
+                  child: const Scaffold(body: AccountOverviewPage()),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await minecraft.startup;
+      await github.load();
+      await youtube.load();
+      await spotify.load();
+    });
+
+    expect(
+      minecraft.startup,
+      isNotNull,
+      reason: 'Opening Account Overview must start Minecraft initialization',
+    );
+    expect(minecraft.loaded, isTrue);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('YouTube reaches setup when opened without preloading', (
     tester,
   ) async {

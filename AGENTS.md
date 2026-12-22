@@ -69,6 +69,8 @@ windows/luma_apo/            Audio Tools' system-wide mic EQ: an APO DLL audiodg
                              (so Discord hears the EQ with no virtual cable) and the elevated
                              luma_apo_setup.exe that installs it. test/apo_test.cpp drives it
                              like the audio engine does; the eq.bin layout mirrors system_eq.dart
+minecraft_client/            The Luma Client: a Fabric mod (Java, Gradle) with luma's own Minecraft main
+                             menu, HUD and zoom. Its built jar is the asset in assets/minecraft_client/
 server/                      Standalone Dart HTTP server; deploy via docker-compose
   agent_runner/              Isolated container of coding-agent CLIs (OpenCode, Kilo, Gemini CLI, …)
                              for free Add benchmark runs; talks to luma-sync only through a job
@@ -143,6 +145,18 @@ school, year, level, subject, book, chapter, paragraph, topic), plus the
 earlier questions' text to avoid repeats; never a chat history. Keep it that
 way. An account sets its country once; only the Users tab's Actions menu can
 reset it.
+
+**The Luma Client** (`minecraft_client/`) is the in-game half of the Minecraft
+launcher. The app bundles the built jar, so after any change run
+`./gradlew installAsset` there and commit `assets/minecraft_client/luma-client.jar`
+with it. `LumaClient` (`minecraft_launcher/logic/luma_client.dart`) unpacks it and
+passes it with `-Dfabric.addMods`: never copy it into an instance's mods folder.
+A vanilla instance borrows Fabric for the launch and stays vanilla. The Minecraft
+versions are in both `LumaClient.versions` (and `fit`) and `depends` in
+`fabric.mod.json`: change both. Only the Fabric API modules nested in the jar may
+be used, and the menu's village is drawn with the player's own block textures, so
+no Mojang files go in. `./gradlew runClientGameTest` opens a real game, clicks
+through it and leaves pictures in `build/run/clientGameTest/screenshots`.
 
 **The Wiki plugin is an offline copy of wiki.luma-app.cc.** The built site
 lives in `assets/wiki_site/site.zip`, and `features/plugins/installed/wiki/`
@@ -223,6 +237,16 @@ change both. The `late-changes` source replaces figures on purpose, and
 tools on chat completions, so those runs go to its Responses API
 (`tool_benchmarks/responses.dart`); Azure switches when a deployment asks.
 
+`finish` measures the files against the numbers the brief itself names, the
+theme and the layout warnings (`help.dart`, `shortfalls`), and hands the job back
+with what is left, at most three times without progress; a resumed run hears the
+same. That help never touches the facts: figures from `late-changes`, the tagline
+and unread sources stay out of it. A finished run that only failed those, or
+something that can't be undone (`_settledChecks`), counts as done and isn't
+offered for resuming. When a check changes, look at both. `set_theme` puts a
+file's theme right afterwards. When ScaleDown's own API answers 404 for its
+model, the rest of the run asks OpenRouter.
+
 A model under test that only words a call differently still gets it carried out
 (`tidyToolArguments`), an edit of a file it forgot to create starts that file
 (`ToolWorkspace.startsFiles`, not through ScaleDown), and one that keeps
@@ -234,6 +258,15 @@ anything new a run remembers belongs in `save` and `restore`. Saved runs from
 before that are rebuilt from their replay and transcript. A stored replay is
 served in today's player (`currentToolReplay`), so a change to the page reaches
 old runs, and must keep reading their data.
+
+**Decider test (Support emails)** (`DeciderTest.support` in
+`server/lib/decider_test.dart`) shares the moderation test's runner, dashboard
+view and app page, with its own suite and runs. Each case asks a department and
+an urgency and counts only when both are right. The suite
+(`decider_support_suite.dart`) is generated: change the cases in
+`server/tool/decider_support_suite/generate.mjs`, which refuses to write when its
+solver and the hand label disagree. Any edit turns earlier runs into "older
+suite".
 
 **Robot Battles** (`server/lib/robot_battles.dart`) runs a model's `ai.js`, so the
 battles are fought in the isolated renderer (`POST /robot-battles`), never in

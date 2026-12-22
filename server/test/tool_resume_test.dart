@@ -349,6 +349,8 @@ void main() {
       _call('edit_document', {'file': 'plan.docx', 'action': 'append', 'blocks': [{'type': 'heading', 'text': 'Short'}]}),
       ..._deliverables.skip(2),
     ];
+    // It hears what is left three times before it may stop anyway.
+    final insists = [for (var i = 0; i < 3; i++) [_deliverables.last]];
     final fix = [
       _call('edit_document', {'file': 'plan.docx', 'action': 'append', 'blocks': [{'type': 'heading', 'text': 'Full plan'}]}),
       _call('finish', {'summary': 'Fixed and complete.'}),
@@ -375,7 +377,7 @@ void main() {
       expect(resumeMsg, contains('not every requirement from the brief has been met'));
       expect(resumeMsg, isNot(contains('Word plan of 8 to 16 pages')));
       await dismissAll();
-    }, createHttpClient: _model([shortJob, fix], requests));
+    }, createHttpClient: _model([shortJob, ...insists, fix], requests));
   });
 
   test('an older finished run that missed a requirement is rebuilt and resumed from its replay', () async {
@@ -386,6 +388,8 @@ void main() {
       _call('edit_document', {'file': 'plan.docx', 'action': 'append', 'blocks': [{'type': 'heading', 'text': 'Short'}]}),
       ..._deliverables.skip(2),
     ];
+    // It hears what is left three times before it may stop anyway.
+    final insists = [for (var i = 0; i < 3; i++) [_deliverables.last]];
     final fix = [
       _call('edit_document', {'file': 'plan.docx', 'action': 'append', 'blocks': [{'type': 'heading', 'text': 'Full plan'}]}),
       _call('finish', {'summary': 'Fixed and complete.'}),
@@ -406,7 +410,7 @@ void main() {
       expect(done['resultStatus'], 'PASS', reason: '$done');
       expect(after['unfinished'], isEmpty);
       await dismissAll();
-    }, createHttpClient: _model([shortJob, fix], requests));
+    }, createHttpClient: _model([shortJob, ...insists, fix], requests));
   });
 
   test('an early ending from before checkpoints is found and finished', () async {

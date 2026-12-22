@@ -4,6 +4,8 @@ import 'dart:math' as math;
 
 import 'util.dart';
 
+part 'decider_medical_suite.dart';
+part 'decider_support_suite.dart';
 part 'decider_test_suite.dart';
 
 /// The decider test: a moderation suite for decision models (Perplexity's
@@ -24,6 +26,37 @@ part 'decider_test_suite.dart';
 ///
 /// A case with several questions only counts when every one is right, so a
 /// four-question checklist has a one-in-sixteen chance of a lucky guess.
+
+/// Which decider test: the moderation suite, support emails that have to
+/// reach the right department with the right urgency, or medical triage calls
+/// classified as urgent, medium or low. All run on the same machinery, each
+/// with its own suite and runs.
+enum DeciderTest {
+  moderation('Decider test (Moderation)', 'decider_tests.json'),
+  support('Decider test (Support emails)', 'decider_support_tests.json'),
+  medical('Decider test (Medical triage)', 'decider_medical_tests.json');
+
+  const DeciderTest(this.label, this.fileName);
+
+  final String label;
+
+  /// Where its suite and runs are kept, in the data directory.
+  final String fileName;
+
+  /// The suite it runs until the operator saves their own.
+  String get starterSuite => switch (this) {
+        moderation => kStarterDeciderSuite,
+        support => kStarterSupportSuite,
+        medical => kStarterMedicalSuite,
+      };
+
+  static DeciderTest? parse(Object? raw) {
+    for (final t in values) {
+      if (t.name == raw) return t;
+    }
+    return null;
+  }
+}
 
 const kDeciderTestMaxCases = 400;
 
@@ -203,7 +236,8 @@ class DeciderPolicy {
       {required this.id,
       required this.title,
       required this.rules,
-      required this.actions});
+      required this.actions,
+      this.questions});
 
   final String id;
   final String title;
@@ -211,6 +245,9 @@ class DeciderPolicy {
 
   /// Action name → what it means; the default question's options.
   final Map<String, String> actions;
+
+  /// The questions every case under this policy gets unless it has its own.
+  final Map? questions;
 }
 
 /// One named question of a case, with the answer that counts as right.
@@ -433,7 +470,8 @@ class DeciderSuite {
           id: id,
           title: _str(raw['title']).isEmpty ? id : _str(raw['title']),
           rules: rules,
-          actions: actions);
+          actions: actions,
+          questions: raw['questions'] is Map ? raw['questions'] as Map : null);
     });
 
     final rawCases = decoded['cases'];
@@ -476,7 +514,7 @@ class DeciderSuite {
 
   static List<DeciderQuestion> _questionsOf(
       Map raw, DeciderPolicy policy, String label) {
-    final rawQuestions = raw['questions'];
+    final rawQuestions = raw['questions'] ?? policy.questions;
     if (rawQuestions == null) {
       final expect = _str(raw['expect']);
       if (policy.actions.isEmpty) {
@@ -618,6 +656,7 @@ class DeciderCaseResult {
     this.costUsd = 0,
     this.error,
     this.why = '',
+    this.questions = const {},
   });
 
   final String id;
@@ -633,6 +672,9 @@ class DeciderCaseResult {
   final String? error;
   final String why;
 
+  /// Whether each question was right, for a case that asks more than one.
+  final Map<String, bool> questions;
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'skill': skill,
@@ -646,6 +688,7 @@ class DeciderCaseResult {
         'costUsd': costUsd,
         if (error != null) 'error': error,
         if (why.isNotEmpty) 'why': why,
+        if (questions.isNotEmpty) 'questions': questions,
       };
 
   static DeciderCaseResult? fromJson(Object? raw) {
@@ -663,6 +706,10 @@ class DeciderCaseResult {
       costUsd: (raw['costUsd'] as num?)?.toDouble() ?? 0,
       error: raw['error'] is String ? raw['error'] as String : null,
       why: _str(raw['why']),
+      questions: {
+        if (raw['questions'] case final Map q)
+          for (final e in q.entries) '${e.key}': e.value == true,
+      },
     );
   }
 }
@@ -723,10 +770,12 @@ Future<DeciderCaseResult> attemptDeciderCase(
   var right = true;
   var pTrue = 1.0;
   final got = <String>[];
+  final each = <String, bool>{};
   for (final q in c.questions) {
     final a = scoreDeciderAnswer(q, answers[q.name]);
     right = right && a.right;
     pTrue *= a.pTrue;
+    if (c.questions.length > 1) each[q.name] = a.right;
     got.add(c.questions.length == 1 ? a.got : '${q.name}: ${a.got}');
   }
   return DeciderCaseResult(
@@ -740,7 +789,8 @@ Future<DeciderCaseResult> attemptDeciderCase(
       ms: ms,
       inputTokens: reply.inputTokens,
       costUsd: cost,
-      why: c.why);
+      why: c.why,
+      questions: each);
 }
 
 /// One run of the suite against one model.
@@ -825,6 +875,27 @@ class DeciderRun {
     };
   }
 
+  /// Accuracy per question, 0 to 100, for a suite that asks the same several
+  /// questions in every case; empty for any other.
+  Map<String, double> get byQuestion {
+    final answered = _answered.toList();
+    if (answered.isEmpty) return const {};
+    final names = answered.first.questions.keys.toSet();
+    if (names.length < 2 ||
+        answered.any((r) =>
+            r.questions.length != names.length ||
+            !names.containsAll(r.questions.keys))) {
+      return const {};
+    }
+    return {
+      for (final n in names)
+        n: double.parse(_pct(
+                answered.where((r) => r.questions[n] == true).length,
+                answered.length)
+            .toStringAsFixed(1)),
+    };
+  }
+
   Map<String, dynamic> summaryJson() => {
         'id': id,
         'provider': provider.name,
@@ -848,6 +919,7 @@ class DeciderRun {
         'errors': errors,
         'bySkill': _breakdown((r) => r.skill),
         'byPolicy': _breakdown((r) => r.policy),
+        if (byQuestion case final q when q.isNotEmpty) 'byQuestion': q,
         'avgMs': results.isEmpty
             ? 0
             : results.fold<int>(0, (s, r) => s + r.ms) ~/ results.length,
@@ -934,10 +1006,10 @@ Future<void> runDeciderSuite(
   ]);
 }
 
-/// The suite the operator saved and every run, in `decider_tests.json`.
+/// The suite the operator saved and every run of one [DeciderTest].
 class DeciderTestStore {
-  DeciderTestStore(String dataDir)
-      : _file = File('$dataDir/decider_tests.json') {
+  DeciderTestStore(String dataDir, [this.test = DeciderTest.moderation])
+      : _file = File('$dataDir/${test.fileName}') {
     try {
       if (!_file.existsSync()) return;
       final decoded = jsonDecode(_file.readAsStringSync());
@@ -953,13 +1025,14 @@ class DeciderTestStore {
     }
   }
 
+  final DeciderTest test;
   final File _file;
   final AsyncLock _lock = AsyncLock();
   String? _suiteText;
   final List<DeciderRun> _runs = [];
 
   /// The operator's suite, or the built-in one until they save their own.
-  String get suiteText => _suiteText ?? kStarterDeciderSuite;
+  String get suiteText => _suiteText ?? test.starterSuite;
   bool get customSuite => _suiteText != null;
 
   /// Newest first.

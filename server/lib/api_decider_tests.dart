@@ -18,10 +18,10 @@ const _kDeciderFallbackModels = {
   'google/gemini-decision-1': 0.10,
 };
 
-/// The Add benchmark dialog's Decider test: the moderation suite in
-/// `decider_test.dart` run against decision models on OpenRouter, Perplexity
-/// or Google AI Studio, with the server's own OpenRouter or Google key or one
-/// pasted for the batch.
+/// The Add benchmark dialog's Decider tests: moderation, support emails, and
+/// medical triage in `decider_test.dart`, run against decision models on
+/// OpenRouter, Perplexity or Google AI Studio, with the server's own
+/// OpenRouter or Google key or one pasted for the batch.
 extension DeciderTestsApi on Api {
   /// The server's own key for [provider], or null when it has none.
   String? _deciderServerKey(DeciderProvider provider) {
@@ -33,27 +33,40 @@ extension DeciderTestsApi on Api {
     return key == null || key.isEmpty ? null : key;
   }
 
+  DeciderTestStore _deciderStore(DeciderTest test) => switch (test) {
+        DeciderTest.moderation => deciderTests,
+        DeciderTest.support => deciderSupportTests,
+        DeciderTest.medical => deciderMedicalTests,
+      };
+
+  /// The test a dashboard request is about: its `test` query parameter, or
+  /// the moderation test without one.
+  DeciderTestStore _deciderStoreOf(Request request) =>
+      _deciderStore(DeciderTest.parse(request.url.queryParameters['test']) ??
+          DeciderTest.moderation);
+
   /// The suite, whether it is the operator's own, and every run.
   Future<Response> _adminDeciderTestsState(Request request) async {
+    final tests = _deciderStoreOf(request);
     String? suiteError;
     DeciderSuite? suite;
     try {
-      suite = DeciderSuite.parse(deciderTests.suiteText);
+      suite = DeciderSuite.parse(tests.suiteText);
     } on FormatException catch (e) {
       suiteError = e.message;
     }
     return jsonResponse(200, {
-      'suite': deciderTests.suiteText,
-      'customSuite': deciderTests.customSuite,
+      'suite': tests.suiteText,
+      'customSuite': tests.customSuite,
       'cases': suite?.cases.length ?? 0,
       'chance': double.parse((suite?.chancePercent ?? 0).toStringAsFixed(1)),
-      'suiteHash': deciderSuiteHash(deciderTests.suiteText),
+      'suiteHash': deciderSuiteHash(tests.suiteText),
       if (suiteError != null) 'suiteError': suiteError,
       'serverKeys': [
         for (final p in DeciderProvider.values)
           if (_deciderServerKey(p) != null) p.name,
       ],
-      'runs': [for (final r in deciderTests.runs) r.summaryJson()],
+      'runs': [for (final r in tests.runs) r.summaryJson()],
     });
   }
 
@@ -129,12 +142,26 @@ extension DeciderTestsApi on Api {
   /// The results for the app's AI Usage → Tests → Decider test: each model's
   /// latest finished run on the current suite. Only scores and costs leave
   /// the server — no key hints, no per-case answers, no suite text.
-  Future<Response> _deciderResults(Request request, StoredUser user) async {
-    final hash = deciderSuiteHash(deciderTests.suiteText);
+  Future<Response> _deciderResults(Request request, StoredUser user) async =>
+      _deciderBoard(deciderTests);
+
+  /// The same for the support email test, on a path of its own so an app
+  /// never takes a server without it for one that has moderation results.
+  Future<Response> _deciderSupportResults(
+          Request request, StoredUser user) async =>
+      _deciderBoard(deciderSupportTests);
+
+  /// The same for the medical triage test.
+  Future<Response> _deciderMedicalResults(
+          Request request, StoredUser user) async =>
+      _deciderBoard(deciderMedicalTests);
+
+  Response _deciderBoard(DeciderTestStore tests) {
+    final hash = deciderSuiteHash(tests.suiteText);
     var cases = 0;
     var chance = 0.0;
     try {
-      final suite = DeciderSuite.parse(deciderTests.suiteText);
+      final suite = DeciderSuite.parse(tests.suiteText);
       cases = suite.cases.length;
       chance = suite.chancePercent;
     } on FormatException {
@@ -144,7 +171,7 @@ extension DeciderTestsApi on Api {
     final otherSuite = <String>{};
     final unfinished = <String>{};
     final models = <Map<String, dynamic>>[];
-    for (final run in deciderTests.runs) {
+    for (final run in tests.runs) {
       final key = '${run.provider.name}|${run.model}';
       if (run.status != 'done' || run.results.isEmpty) {
         if (!run.active) unfinished.add(key);
@@ -166,6 +193,7 @@ extension DeciderTestsApi on Api {
         'costPer1k': run.costPer1k,
         'avgMs': s['avgMs'],
         'bySkill': s['bySkill'],
+        if (s['byQuestion'] != null) 'byQuestion': s['byQuestion'],
         'finishedAtMs': run.finishedAtMs ?? run.startedAtMs,
       });
     }
@@ -188,7 +216,7 @@ extension DeciderTestsApi on Api {
   }
 
   Future<Response> _adminDeciderTestsRunDetail(Request request) async {
-    final run = deciderTests.run(request.params['id'] ?? '');
+    final run = _deciderStoreOf(request).run(request.params['id'] ?? '');
     if (run == null) {
       return errorResponse(404, 'not_found', 'No run with that id.');
     }
@@ -199,6 +227,7 @@ extension DeciderTestsApi on Api {
   /// A pasted `apiKey` is held in memory for this batch only and never
   /// written anywhere.
   Future<Response> _adminDeciderTestsStart(Request request) async {
+    final tests = _deciderStoreOf(request);
     Map<String, dynamic> body;
     try {
       body = await Api._readJson(request);
@@ -256,13 +285,14 @@ extension DeciderTestsApi on Api {
       return errorResponse(409, 'no_key',
           'The server has no ${provider.label} key. Paste one to run with it.');
     }
-    if (deciderTests.busy) {
-      return errorResponse(
-          409, 'busy', 'A batch is already running. Stop it or wait for it.');
+    for (final test in DeciderTest.values) {
+      if (!_deciderStore(test).busy) continue;
+      return errorResponse(409, 'busy',
+          'A batch of the ${test.label} is already running. Stop it or wait for it.');
     }
     final DeciderSuite suite;
     try {
-      suite = DeciderSuite.parse(deciderTests.suiteText);
+      suite = DeciderSuite.parse(tests.suiteText);
     } on FormatException catch (e) {
       return errorResponse(
           400, 'bad_suite', 'Fix the suite first: ${e.message}');
@@ -279,11 +309,11 @@ extension DeciderTestsApi on Api {
           startedAtMs: now.millisecondsSinceEpoch,
           total: suite.cases.length,
           chance: suite.chancePercent,
-          suite: deciderSuiteHash(deciderTests.suiteText),
+          suite: deciderSuiteHash(tests.suiteText),
         ),
     ];
-    await deciderTests.addAll(runs);
-    unawaited(_runDeciderBatch(runs, suite, key));
+    await tests.addAll(runs);
+    unawaited(_runDeciderBatch(tests, runs, suite, key));
     return jsonResponse(200, {
       'ok': true,
       'runs': [for (final r in runs) r.summaryJson()],
@@ -291,7 +321,7 @@ extension DeciderTestsApi on Api {
     });
   }
 
-  Future<void> _runDeciderBatch(
+  Future<void> _runDeciderBatch(DeciderTestStore tests,
       List<DeciderRun> runs, DeciderSuite suite, String key) async {
     final prices = {
       for (final m in await _deciderModelList())
@@ -301,7 +331,7 @@ extension DeciderTestsApi on Api {
       if (run.status != 'queued') continue;
       run.status = 'running';
       run.startedAtMs = DateTime.now().millisecondsSinceEpoch;
-      await deciderTests.persist();
+      await tests.persist();
       final priceId = run.provider == DeciderProvider.perplexity &&
               !run.model.contains('/')
           ? 'perplexity/${run.model}'
@@ -317,7 +347,7 @@ extension DeciderTestsApi on Api {
           onProgress: () async {
             if (DateTime.now().difference(lastSave).inSeconds < 3) return;
             lastSave = DateTime.now();
-            await deciderTests.persist();
+            await tests.persist();
           },
         );
         run.status = run.note != null
@@ -330,10 +360,15 @@ extension DeciderTestsApi on Api {
         run.note ??= text.length > 300 ? '${text.substring(0, 300)}…' : text;
       }
       run.finishedAtMs = DateTime.now().millisecondsSinceEpoch;
-      await deciderTests.persist();
+      await tests.persist();
       await store.logActivity(
           'decider_test_run',
-          '${run.provider.label} · ${run.model}: '
+          '${switch (tests.test) {
+            DeciderTest.support => 'Support emails · ',
+            DeciderTest.medical => 'Medical triage · ',
+            DeciderTest.moderation => '',
+          }}'
+              '${run.provider.label} · ${run.model}: '
               '${run.accuracy.toStringAsFixed(1)}% over ${run.results.length}/'
               '${run.total} cases, \$${run.costUsd.toStringAsFixed(5)}'
               '${run.ownKey ? ' (own key)' : ''}'
@@ -343,7 +378,7 @@ extension DeciderTestsApi on Api {
           rest.status = 'stopped';
           rest.finishedAtMs = DateTime.now().millisecondsSinceEpoch;
         }
-        await deciderTests.persist();
+        await tests.persist();
         break;
       }
     }
@@ -445,7 +480,8 @@ extension DeciderTestsApi on Api {
   }
 
   Future<Response> _adminDeciderTestsStop(Request request) async {
-    final active = deciderTests.active;
+    final tests = _deciderStoreOf(request);
+    final active = tests.active;
     if (active.isEmpty) {
       return jsonResponse(200, {'ok': true, 'running': false});
     }
@@ -456,12 +492,13 @@ extension DeciderTestsApi on Api {
         run.finishedAtMs = DateTime.now().millisecondsSinceEpoch;
       }
     }
-    await deciderTests.persist();
+    await tests.persist();
     return jsonResponse(200, {'ok': true, 'running': true});
   }
 
   /// Saves the operator's suite, or `{"reset": true}` for the built-in one.
   Future<Response> _adminDeciderTestsSuite(Request request) async {
+    final tests = _deciderStoreOf(request);
     Map<String, dynamic> body;
     try {
       body = await Api._readJson(request, maxBytes: kDeciderTestMaxSuiteChars * 2);
@@ -470,37 +507,39 @@ extension DeciderTestsApi on Api {
     }
     try {
       if (body['reset'] == true) {
-        await deciderTests.saveSuite(null);
+        await tests.saveSuite(null);
       } else {
         final text = body['suite'];
         if (text is! String) {
           return errorResponse(400, 'bad_request', 'Send the suite.');
         }
-        await deciderTests.saveSuite(text);
+        await tests.saveSuite(text);
       }
     } on FormatException catch (e) {
       return errorResponse(400, 'bad_suite', e.message);
     }
-    final suite = DeciderSuite.parse(deciderTests.suiteText);
+    final suite = DeciderSuite.parse(tests.suiteText);
     return jsonResponse(200, {
       'ok': true,
       'cases': suite.cases.length,
       'chance': double.parse(suite.chancePercent.toStringAsFixed(1)),
-      'customSuite': deciderTests.customSuite,
-      'suite': deciderTests.suiteText,
+      'customSuite': tests.customSuite,
+      'suite': tests.suiteText,
     });
   }
 
   Future<Response> _adminDeciderTestsDelete(Request request) async {
-    final deleted = await deciderTests.delete(request.params['id'] ?? '');
+    final deleted =
+        await _deciderStoreOf(request).delete(request.params['id'] ?? '');
     if (!deleted) {
       return errorResponse(404, 'not_found', 'No finished run with that id.');
     }
     return jsonResponse(200, {'ok': true});
   }
 
-  /// The Decider test half of the Add benchmark dialog, shown by the
-  /// switch in the dialog's header. Its own form, endpoints and runs.
+  /// The Decider half of the Add benchmark dialog, shown by the switch in the
+  /// dialog's header for either test. Its own form, endpoints and runs; what
+  /// only one test says carries that test's name in `data-dt`.
   String _adminDeciderView() {
     final providerOptions = DeciderProvider.values.map((p) {
       final hasKey = _deciderServerKey(p) != null;
@@ -512,13 +551,26 @@ extension DeciderTestsApi on Api {
         '<section class="dt-sec">'
         '<div class="bg-step-head"><h3>Models</h3>'
         '<span id="dtPickCount" class="bg-step-hint">Loading models…</span></div>'
-        '<div class="dt-desc">Every case hands the model a made-up platform '
+        '<div class="dt-desc"><span data-dt="moderation">Every case hands the model a made-up platform '
         'rulebook, the facts about the author and the post, and asks which '
         'action the rules require. The answers turn on dates, sums, follower '
         'counts, quote marks and which rule outranks which — work a decision '
         'model has to do in one pass. The server checks each answer against '
         'the expected one; a checklist case only counts when every question '
-        'is right. OpenRouter and Google AI Studio runs use the server\'s own '
+        'is right.</span><span data-dt="support" hidden>Every case hands the '
+        'model a made-up company\'s support handbook, the facts about the '
+        'customer and one email, and asks two things: which department it '
+        'goes to and how urgent it is, on four levels. An angry email can be '
+        'low and a polite one critical: it takes dates, time zones, order '
+        'totals and counts to tell. A case only counts when both answers are '
+        'right; each is also shown on its own, so a model that can only '
+        'route still shows how well it does that.</span><span data-dt="medical" hidden>Every case hands the '
+        'model a made-up clinical call-desk protocol, structured patient facts '
+        'and vitals, and one call transcript, and asks whether it is URGENT, '
+        'MEDIUM or LOW. Calm callers can be urgent and panicked ones low: it '
+        'takes unit conversions (°F/°C, lb/kg, mg/dL↔mmol/L), Early Warning '
+        'Scores, dosing math, UTC offsets, calendar dates, negations and strict '
+        'precedence to tell.</span> OpenRouter and Google AI Studio runs use the server\'s own '
         'key unless you paste one; a pasted key is used for this batch only and never saved.</div>'
         '<div class="dt-form">'
         '<div><label for="dtProvider">Provider</label>'
@@ -551,6 +603,8 @@ extension DeciderTestsApi on Api {
         '<select id="dtMetric" aria-label="Metric">'
         '<option value="accuracy">Accuracy</option>'
         '<option value="meanPTrue">Probability on the right answer</option>'
+        '<option value="department" data-dt="support" hidden>Right department</option>'
+        '<option value="urgency" data-dt="support" hidden>Right urgency</option>'
         '</select></div>'
         '<div class="dt-desc">Each dot is a model\'s latest finished run. Left '
         'to right is what 1,000 cases cost (log scale); up is how many it got '
@@ -580,7 +634,8 @@ extension DeciderTestsApi on Api {
         'with <code>questions</code> (name → <code>type</code> choice, noul or '
         'score, <code>instructions</code>, <code>criteria</code>) needs an '
         '<code>expect</code> per question: an option name, true/false, or a '
-        'level index. Up to $kDeciderTestMaxCases cases.</div>'
+        'level index. <code>questions</code> on a policy go for all its '
+        'cases that have none of their own. Up to $kDeciderTestMaxCases cases.</div>'
         '<textarea id="dtSuite" class="bn-input" spellcheck="false" aria-label="Decider suite JSON"></textarea>'
         '<div class="bg-prompt-foot">'
         '<span id="dtSuiteStatus" class="muted"></span><span>'
@@ -634,6 +689,7 @@ const _deciderCss = r'''
 .dt-model.is-done{opacity:.72}
 .dt-model-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
 .dt-tag{flex:none;font-size:10.5px;font-weight:650;padding:1px 7px;border-radius:99px;border:1px solid #352c55;background:#241d3d;color:#b9b0f5;white-space:nowrap}
+.dt-qs{font-size:11.5px;color:#a9a0c3;white-space:nowrap}
 .dt-tag.done{background:#16261b;border-color:#24382b;color:#9ad8a3}
 .dt-tag.busy{background:#2d2614;border-color:#655025;color:#e8c37a}
 .dt-chart{margin-top:10px}
@@ -691,6 +747,9 @@ const _deciderScript = r'''
   let lastState = null;
   let models = [];
   let keyTouched = false;
+  // The test on show, 'moderation', 'support' or 'medical': one view, three suites.
+  let test = 'moderation';
+  function api(path) { return '/admin/decider-tests' + path + '?test=' + test; }
   key.addEventListener('keydown', () => { keyTouched = true; });
 
   // The Add benchmark dialog's header switch: scene benchmark, this test,
@@ -705,9 +764,35 @@ const _deciderScript = r'''
   const sub = document.getElementById('bgSub');
   const sceneSub = sub ? sub.textContent : '';
   const modeBtns = dlg ? dlg.querySelectorAll('.bg-mode [data-mode]') : [];
+  // Swaps the view to the other test, dropping what the last one showed.
+  function setTest(next) {
+    view.querySelectorAll('[data-dt]').forEach((el) => {
+      el.hidden = el.dataset.dt !== next;
+      if (el.tagName === 'OPTION') el.disabled = el.hidden;
+    });
+    if (next === test) return;
+    test = next;
+    clearTimeout(timer);
+    open.clear();
+    lastState = null;
+    suiteLoaded = false;
+    rendered = false;
+    status.textContent = '';
+    metric.value = 'accuracy';
+    suite.value = '';
+    suiteStatus.textContent = '';
+    progress.hidden = true;
+    stopBtn.hidden = true;
+    runBtn.disabled = false;
+    modelsBox.innerHTML = '';
+    chart.innerHTML = '<div class="muted">Loading…</div>';
+    rows.innerHTML = '<tr><td colspan="10" class="muted">Loading…</td></tr>';
+  }
   function setMode(mode) {
     if (mode === 'tts' && !ttView) mode = 'scene';
-    const decider = mode === 'decider';
+    const support = mode === 'support';
+    const medical = mode === 'medical';
+    const decider = mode === 'decider' || support || medical;
     const tts = mode === 'tts';
     const wiki = mode === 'wiki';
     if (wikiView) wikiView.hidden = !wiki;
@@ -716,12 +801,16 @@ const _deciderScript = r'''
     foot.hidden = !decider;
     if (ttView) { ttView.hidden = !tts; ttFoot.hidden = !tts; }
     modeBtns.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === mode)));
-    if (sub) sub.textContent = decider
+    if (sub) sub.textContent = support
+      ? 'Decision models sort hard support emails by department and urgency; the server scores both answers and plots cost against accuracy. Separate from the scene benchmarks.'
+      : medical
+      ? 'Decision models triage hard medical calls as URGENT, MEDIUM or LOW using clinical protocols, unit conversions, EWS scoring and time zones. Separate from the scene benchmarks.'
+      : decider
       ? 'Decision models work through a hard moderation suite; the server scores every answer and plots cost against accuracy. Separate from the scene benchmarks.'
       : tts ? 'Speech models read the same four scripts in a woman\'s and a man\'s voice. Every clip is kept with its cost and time, and shows up in the app to listen to.'
       : wiki ? 'Rank wiki passages for difficult search queries using embedding similarity.' : sceneSub;
     try { localStorage.setItem('lumaBenchmarkMode', mode); } catch (_) {}
-    if (decider) load();
+    if (decider) { setTest(support ? 'support' : medical ? 'medical' : 'moderation'); load(); }
     document.dispatchEvent(new CustomEvent('luma-benchmark-mode', { detail: mode }));
   }
   window.lumaBenchmarkMode = setMode;
@@ -878,6 +967,10 @@ const _deciderScript = r'''
     return Array.from(seen.values());
   }
 
+  // A run's figure for the chosen metric; department and urgency are the
+  // support test's two questions, scored on their own.
+  function valueOf(r, k) { return k in r ? r[k] : (r.byQuestion || {})[k] || 0; }
+
   function renderChart(state) {
     const pts = latestPoints(state.runs || []);
     if (!pts.length) {
@@ -893,7 +986,7 @@ const _deciderScript = r'''
     const freeX = L + 12;
     const x = (c) => c > 0 ? L + 44 + (Math.log10(c) - lo) / (hi - lo) * (W - L - R - 44) : freeX;
     const y = (v) => T + (1 - v / 100) * (H - T - B);
-    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Cost per 1,000 cases against ' + (key === 'accuracy' ? 'accuracy' : 'probability on the right answer') + '">';
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Cost per 1,000 cases against ' + metric.selectedOptions[0].textContent.toLowerCase() + '">';
     for (let v = 0; v <= 100; v += 20) {
       svg += '<line class="dt-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/>'
         + '<text x="' + (L - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + v + '%</text>';
@@ -916,15 +1009,15 @@ const _deciderScript = r'''
       svg += '<line class="dt-chance" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(chance) + '" y2="' + y(chance) + '"/>'
         + '<text x="' + (W - R) + '" y="' + (y(chance) - 5) + '" text-anchor="end">guessing ' + chance.toFixed(1) + '%</text>';
     }
-    const sorted = pts.slice().sort((a, b) => (a.costPer1k || 0) - (b.costPer1k || 0) || b[key] - a[key]);
+    const sorted = pts.slice().sort((a, b) => (a.costPer1k || 0) - (b.costPer1k || 0) || valueOf(b, key) - valueOf(a, key));
     const front = [];
-    sorted.forEach((p) => { if (!front.length || p[key] > front[front.length - 1][key]) front.push(p); });
+    sorted.forEach((p) => { if (!front.length || valueOf(p, key) > valueOf(front[front.length - 1], key)) front.push(p); });
     if (front.length > 1) {
-      svg += '<polyline class="dt-front" points="' + front.map((p) => x(p.costPer1k) + ',' + y(p[key])).join(' ') + '"/>';
+      svg += '<polyline class="dt-front" points="' + front.map((p) => x(p.costPer1k) + ',' + y(valueOf(p, key))).join(' ') + '"/>';
     }
     const placed = [];
     sorted.forEach((p) => {
-      const px = x(p.costPer1k), py = y(p[key]);
+      const px = x(p.costPer1k), py = y(valueOf(p, key));
       const color = colorOf(p.model);
       const name = p.model.replace(/^[^/]+\//, '') + (p.provider !== 'openrouter' ? ' (direct)' : '');
       let ly = py - 9;
@@ -933,11 +1026,12 @@ const _deciderScript = r'''
       const anchor = px > W - 190 ? 'end' : 'start';
       svg += '<g><title>' + esc(p.model) + ' · ' + esc(p.providerLabel) + '\n'
         + 'Accuracy ' + p.accuracy.toFixed(1) + '% · P(right) ' + p.meanPTrue.toFixed(1) + '%\n'
+        + (p.byQuestion ? questionText(p.byQuestion).join(' · ') + '\n' : '')
         + money(p.costPer1k) + ' per 1,000 cases · run cost ' + money(p.costUsd) + '</title>'
         + '<circle cx="' + px + '" cy="' + py + '" r="' + (front.includes(p) ? 7 : 6) + '" fill="' + color + '"'
         + (p.provider !== 'openrouter' ? ' class="dt-direct"' : '') + '/></g>'
         + '<text class="dt-label" x="' + (px + (anchor === 'end' ? -9 : 9)) + '" y="' + ly + '" text-anchor="' + anchor + '">'
-        + esc(name) + ' · ' + p[key].toFixed(1) + '%</text>';
+        + esc(name) + ' · ' + valueOf(p, key).toFixed(1) + '%</text>';
     });
     const vendors = Array.from(new Set(sorted.map((p) => vendorOf(p.model)))).sort();
     chart.innerHTML = svg + '</svg><div class="dt-legend">' + vendors.map((v) =>
@@ -946,6 +1040,10 @@ const _deciderScript = r'''
       + '</div>';
   }
   metric.addEventListener('change', () => { if (lastState) renderChart(lastState); });
+
+  function questionText(q) {
+    return Object.entries(q).map(([k, v]) => esc(k) + ' ' + v.toFixed(1) + '%');
+  }
 
   function render(state) {
     lastState = state;
@@ -967,7 +1065,8 @@ const _deciderScript = r'''
           + '<td class="nowrap">' + esc(new Date(r.startedAtMs).toLocaleString()) + '</td>'
           + '<td><strong>' + esc(r.model) + '</strong><div class="muted" style="font-size:11px">' + esc(r.providerLabel)
           + (r.ownKey ? ' · own key' + (r.keyHint ? ' <code>' + esc(r.keyHint) + '</code>' : '') : '') + '</div>' + badge + '</td>'
-          + '<td><span class="dt-score ' + scoreClass(r.accuracy) + '">' + r.accuracy.toFixed(1) + '%</span></td>'
+          + '<td><span class="dt-score ' + scoreClass(r.accuracy) + '">' + r.accuracy.toFixed(1) + '%</span>'
+          + (r.byQuestion ? '<div class="dt-qs">' + questionText(r.byQuestion).join('<br>') + '</div>' : '') + '</td>'
           + '<td>' + r.meanPTrue.toFixed(1) + '%</td>'
           + '<td class="dt-kinds">' + (skills || '—') + '</td>'
           + '<td>' + money(r.costUsd) + '<div class="muted" style="font-size:11px">' + (r.inputTokens || 0).toLocaleString() + ' tok</div></td>'
@@ -1008,7 +1107,7 @@ const _deciderScript = r'''
   }
 
   function loadDetail(id) {
-    fetch('/admin/decider-tests/runs/' + encodeURIComponent(id)).then(json).then((run) => {
+    fetch(api('/runs/' + encodeURIComponent(id))).then(json).then((run) => {
       const cell = rows.querySelector('tr[data-detail="' + CSS.escape(id) + '"] td');
       if (!cell || !run.results) return;
       cell.classList.remove('muted');
@@ -1027,7 +1126,9 @@ const _deciderScript = r'''
   }
 
   function load() {
-    fetch('/admin/decider-tests').then(json).then((state) => {
+    const asked = test;
+    fetch(api('')).then(json).then((state) => {
+      if (asked !== test) return;
       if (!state.runs) { status.textContent = state.message || 'Could not load the decider test.'; return; }
       const busy = render(state);
       clearTimeout(timer);
@@ -1045,7 +1146,7 @@ const _deciderScript = r'''
     } else if (event.target.closest('.dt-del-btn')) {
       if (!confirm('Delete this run?')) return;
       open.delete(id);
-      post('/admin/decider-tests/runs/' + encodeURIComponent(id) + '/delete').then(load);
+      post(api('/runs/' + encodeURIComponent(id) + '/delete')).then(load);
     }
   });
 
@@ -1055,7 +1156,7 @@ const _deciderScript = r'''
     runBtn.disabled = true;
     status.textContent = 'Starting…';
     if (!keyTouched) key.value = '';
-    post('/admin/decider-tests/run', {
+    post(api('/run'), {
       provider: provider.value,
       models: ids,
       apiKey: keyTouched ? key.value.trim() : '',
@@ -1076,7 +1177,7 @@ const _deciderScript = r'''
 
   stopBtn.addEventListener('click', () => {
     stopBtn.disabled = true;
-    post('/admin/decider-tests/stop').then(() => {
+    post(api('/stop')).then(() => {
       status.textContent = 'Stopping after the cases already in flight…';
       stopBtn.disabled = false;
       load();
@@ -1085,14 +1186,14 @@ const _deciderScript = r'''
 
   document.getElementById('dtSuiteSave').addEventListener('click', () => {
     suiteStatus.textContent = 'Saving…';
-    post('/admin/decider-tests/suite', { suite: suite.value }).then((j) => {
+    post(api('/suite'), { suite: suite.value }).then((j) => {
       suiteStatus.textContent = j.ok ? 'Saved — ' + j.cases + ' cases, guessing scores ' + j.chance + '%.' : (j.message || 'Could not save.');
       if (j.ok) load();
     });
   });
   document.getElementById('dtSuiteReset').addEventListener('click', () => {
     if (!confirm('Replace your suite with the built-in one?')) return;
-    post('/admin/decider-tests/suite', { reset: true }).then((j) => {
+    post(api('/suite'), { reset: true }).then((j) => {
       if (j.ok) suite.value = j.suite;
       suiteStatus.textContent = j.ok ? 'Back to the built-in suite — ' + j.cases + ' cases.' : (j.message || 'Could not reset.');
       if (j.ok) load();
@@ -1101,6 +1202,6 @@ const _deciderScript = r'''
 
   let saved = 'scene';
   try { saved = localStorage.getItem('lumaBenchmarkMode') || 'scene'; } catch (_) {}
-  if (saved === 'decider' || saved === 'tts' || saved === 'wiki') setMode(saved); else load();
+  if (saved === 'decider' || saved === 'support' || saved === 'medical' || saved === 'tts' || saved === 'wiki') setMode(saved); else load();
 })();
 ''';

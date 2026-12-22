@@ -249,6 +249,9 @@ extension ToolBenchmarkApi on Api {
   static const _keepEvery = Duration(minutes: 1);
 
   static String _toolRunError(Object error) {
+    if (error is TimeoutException && error.message == kBenchmarkTotalTimeout) {
+      return 'Used the ${_limit.inHours} hours one go may take; resuming gives it as many again';
+    }
     final text = '$error';
     return text.length > 300 ? '${text.substring(0, 300)}…' : text;
   }
@@ -295,7 +298,8 @@ extension ToolBenchmarkApi on Api {
             agentResult?.timedOut == true ? 'TIMEOUT' : 'INVALID_OUTPUT'
         ..error = agentResult?.error ??
             'The model made no files. ${run.stalled ?? ''}'.trim();
-      if (!agent) await _keepStoppedRun(job, run, 'Made no files');
+      if (!agent) await _keepStoppedRun(
+            job, run, 'Made no files.${run.stalled == null ? run.lastFailure : ' ${run.stalled}'}');
       return;
     }
     final effort = job.route.reasoningEffort;
@@ -351,7 +355,10 @@ extension ToolBenchmarkApi on Api {
     job.status = 'done';
     final missing = run.workspace.missing;
     final failed = [for (final c in result.checks) if (!c.pass) c];
-    if (result.finished && missing.isEmpty && failed.isEmpty) {
+    final open = [for (final c in failed) if (toolCheckMendable(c.label)) c];
+    // What is left then is a mistake in the facts or something that already
+    // happened: the model's result, and nothing to go on with.
+    if (result.finished && missing.isEmpty && open.isEmpty) {
       await _dropToolRunsOf(job);
       return;
     }
@@ -361,8 +368,8 @@ extension ToolBenchmarkApi on Api {
     } else if (!result.finished) {
       why = 'Never called finish';
     } else {
-      final labels = failed.take(3).map((c) => c.label).join(', ');
-      final more = failed.length > 3 ? ' (+${failed.length - 3} more)' : '';
+      final labels = open.take(3).map((c) => c.label).join(', ');
+      final more = failed.length > math.min(3, open.length) ? ' (+${failed.length - math.min(3, open.length)} more)' : '';
       why = '${result.passed} of ${result.checks.length} checks passed · Failed: $labels$more';
     }
     job
@@ -393,9 +400,21 @@ extension ToolBenchmarkApi on Api {
           route.model.startsWith('anthropic/'))
         'cache_control': {'type': 'ephemeral'},
     };
+    if (job.toolOutputLimit case final most?) {
+      for (final key in ['max_tokens', 'max_completion_tokens']) {
+        if (chat[key] case final int cap when cap > most) chat[key] = most;
+      }
+    }
     final window = route.upstream == AiUpstream.azure
         ? azureTokenWindow(route.model)
         : null;
+    // The tools alone could take most of a small quota.
+    if (tools != null &&
+        window != null &&
+        jsonEncode(tools).length / job.toolCharsPerToken >
+            window.tokensPerMinute * .4) {
+      chat['tools'] = tools = compactToolDefinitions();
+    }
     final charge = window == null
         ? null
         : await _awaitToolTurn(job, window, chat, turn.recorder, deadline);
@@ -447,7 +466,7 @@ extension ToolBenchmarkApi on Api {
         if (toolContextFull(HttpStatus.badRequest, turn.error!, chars: 0)) {
           throw ToolContextFull(turn.error!);
         }
-        throw ToolTurnRetry(turn.error!);
+        throw ToolTurnRetry(turn.error!, garbled: toolCallGarbled(turn.error!));
       }
       if (ended == null && !turn.done) {
         throw const ToolTurnRetry('The stream stopped before the reply finished');
@@ -525,6 +544,16 @@ extension ToolBenchmarkApi on Api {
     final status = res.statusCode;
     const soon = Duration(seconds: 1);
     if (benchmarkRequestRefused(status)) {
+      if (toolCallGarbled(text)) {
+        throw ToolTurnRetry(_benchmarkUpstreamError(job, status, text),
+            garbled: true);
+      }
+      final most = toolOutputLimit(text);
+      if (most != null && most < (job.toolOutputLimit ?? job.maxTokens)) {
+        job.toolOutputLimit = most;
+        throw ToolTurnRetry('The model gives at most $most tokens in one reply',
+            wait: soon);
+      }
       if (!job.responsesApi &&
           job.route.upstream == AiUpstream.azure &&
           wantsResponsesApi(text)) {
@@ -588,7 +617,7 @@ extension ToolBenchmarkApi on Api {
     final client = config.benchmarkHttpClient()
       ..connectionTimeout = const Duration(seconds: 30);
     job.client = client;
-    final direct = config.scaleDownKeyConfigured;
+    final direct = config.scaleDownKeyConfigured && !job.scaleDownElsewhere;
     try {
       final req = await client.postUrl(Uri.parse(direct
           ? kScaleDownEndpoint
@@ -624,6 +653,13 @@ extension ToolBenchmarkApi on Api {
                 answer.contains('free-models-per-day'))) {
           throw ToolModelRefused('$message (the free requests for today are '
               'used up; go on with this run once they are back)');
+        }
+        if (direct && res.statusCode == HttpStatus.notFound) {
+          // ScaleDown has renamed or withdrawn it before. Without OpenRouter
+          // the next tries ask for its other model.
+          job.scaleDownElsewhere =
+              config.benchmarkAiUpstreams.contains(AiUpstream.openrouter);
+          throw ToolTurnRetry(message, wait: const Duration(seconds: 1));
         }
         if (benchmarkFailureIsTransient(
             httpStatus: res.statusCode,

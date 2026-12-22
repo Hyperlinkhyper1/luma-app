@@ -189,6 +189,8 @@ flutter:
     - assets/transport_tracker/vendor/
     - assets/security/
     - assets/world/
+    # The Luma Client mod, built from minecraft_client/ (gradlew installAsset).
+    - assets/minecraft_client/
     - assets/device_health/
     - assets/monitor_simulation/
     - assets/cs2_overlays/

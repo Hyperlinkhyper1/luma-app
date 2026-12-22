@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "luma_client",
+  "version": "${version}",
+  "name": "Luma Client",
+  "description": "The in-game side of luma's Minecraft launcher: its own main menu, HUD and zoom.",
+  "authors": ["luma"],
+  "contact": { "homepage": "https://luma-app.cc" },
+  "icon": "assets/luma_client/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["cc.lumaapp.client.LumaClient"]
+  },
+  "accessWidener": "luma_client.accesswidener",
+  "mixins": ["luma_client.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.0",
+    "minecraft": "~26.4",
+    "java": ">=25"
+  }
+}

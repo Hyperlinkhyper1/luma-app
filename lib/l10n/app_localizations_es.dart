@@ -44863,6 +44863,34 @@ class LEs extends L {
       'Los modelos de decisión responden a una batería de moderación difícil: reglamentos de plataformas inventados donde la decisión correcta depende de fechas, cálculos, recuentos y qué regla prevalece. Cada punto es la última ejecución de un modelo: de izquierda a derecha lo que cuestan 1.000 casos, hacia arriba cuántos acertó.';
 
   @override
+  String get aiTestDeciderSupportTitle => 'Prueba Decider (correos de soporte)';
+
+  @override
+  String get aiDeciderSupportIntro =>
+      'Los modelos de decisión clasifican correos de soporte difíciles: empresas inventadas con un manual que dice a qué departamento va un correo y lo urgente que es. Un correo furioso puede ser poco urgente y uno educado, crítico. Un caso solo cuenta si ambas respuestas son correctas. Cada punto es la última ejecución de un modelo: de izquierda a derecha lo que cuestan 1.000 casos, hacia arriba cuántos acertó.';
+
+  @override
+  String get aiDeciderDepartment => 'Departamento correcto';
+
+  @override
+  String get aiDeciderUrgency => 'Urgencia correcta';
+
+  @override
+  String get aiDeciderAccuracy => 'Precisión';
+
+  @override
+  String get aiDeciderPTrue => 'Probabilidad de la respuesta correcta';
+
+  @override
+  String get aiDeciderCostPerThousand => 'Coste por 1000 casos';
+
+  @override
+  String get aiDeciderRunCost => 'Coste de esta ejecución';
+
+  @override
+  String get aiDeciderBySkill => 'Por habilidad';
+
+  @override
   String get aiDeciderChartTitle => 'Coste frente a rendimiento';
 
   @override
@@ -50257,6 +50285,37 @@ class LEs extends L {
 
   @override
   String get mcSettingsHide => 'Ocultar en la bandeja';
+
+  @override
+  String get mcClientTitle => 'Luma Client';
+
+  @override
+  String mcClientHint(String version) {
+    return 'El menú principal, el HUD y el zoom de luma dentro del juego. Para instancias de Fabric y vanilla en Minecraft $version.';
+  }
+
+  @override
+  String get mcClientUse => 'Iniciar las instancias con Luma Client';
+
+  @override
+  String get mcClientInstanceHint =>
+      'Inicia esta instancia con el menú principal, el HUD y el zoom de luma.';
+
+  @override
+  String mcClientOtherVersion(String version) {
+    return 'Solo para Minecraft $version.';
+  }
+
+  @override
+  String get mcClientOtherLoader => 'Solo para instancias de Fabric y vanilla.';
+
+  @override
+  String get mcClientOldLoader =>
+      'Necesita Fabric 0.20 o posterior. Cámbialo en versión y cargador.';
+
+  @override
+  String get mcClientOffEverywhere =>
+      'Desactivado en los ajustes del lanzador.';
 
   @override
   String get mcSettingsReopen => 'Volver a mostrar luma al cerrar el juego';

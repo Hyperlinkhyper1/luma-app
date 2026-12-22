@@ -32,8 +32,9 @@ const execFileAsync = promisify(execFile);
 //
 // Cathedral banners are shot from inside the nave, never the outside: the
 // viewer probes the GLB with rays for an enclosed ground-floor space, stands
-// at one end of it and looks down its length. A model with no interior it
-// can find gets no banner at all rather than an exterior shot.
+// at one end of it and looks down its length. An open hall is shot from the
+// model's own camera if that stands inside it; a model with neither gets no
+// banner at all rather than an exterior shot.
 // Pagoda banners are all shot the same way however the scene was written:
 // fast-forwarded to its brightest time of day, frozen there, and framed as
 // the whole garden from an elevated three-quarter angle (see
@@ -169,6 +170,8 @@ function lumaStats(buffer) {
   return { mean, spread: Math.sqrt(Math.max(0, sq / n - mean * mean)), figure: off / n };
 }
 
+const isBlank = ({ spread, figure }) => spread < 0.02 && figure < 0.02;
+
 // Brightness of the middle of the frame, where the framed garden sits, so a
 // bright sky over an unlit garden (dusk, or a sun behind the pagoda) does
 // not pass for daytime.
@@ -184,9 +187,7 @@ async function sampleLuma(page) {
 // covering; only elements with a mostly opaque background do.
 async function canvasVisible(page) {
   return page.evaluate(() => {
-    const canvas = [...document.querySelectorAll('canvas')].sort(
-      (a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight,
-    )[0];
+    const canvas = window.__lumaMainCanvas();
     if (!canvas) return false;
     const opaque = (el) => {
       const s = getComputedStyle(el);
@@ -430,9 +431,7 @@ async function sceneScreen(page) {
 // The scene's largest canvas and where it sits.
 async function mainCanvasRect(page) {
   return page.evaluate(() => {
-    const canvas = [...document.querySelectorAll('canvas')].sort(
-      (a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight,
-    )[0];
+    const canvas = window.__lumaMainCanvas();
     if (!canvas) return null;
     const r = canvas.getBoundingClientRect();
     return { x: r.x, y: r.y, width: r.width, height: r.height };
@@ -443,9 +442,7 @@ async function mainCanvasRect(page) {
 // control panels and title cards. Returns how many were hidden.
 async function hideOverlays(page) {
   return page.evaluate(() => {
-    const canvas = [...document.querySelectorAll('canvas')].sort(
-      (a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight,
-    )[0];
+    const canvas = window.__lumaMainCanvas();
     if (!canvas) return 0;
     let hidden = 0;
     for (const el of document.body.querySelectorAll('*')) {
@@ -489,6 +486,9 @@ async function shootCanvasScene(page) {
     if (screen.error) throw new BadSceneError(`the scene showed an error screen: "${screen.error}"`);
     if (!screen.loading && (await canvasVisible(page))) break;
     if (!pressed && Date.now() - t0 > 3000) pressed = await pressStart(page);
+    // Nothing says it is still loading, so what covers the canvas is a panel or
+    // a splash that stays; hideOverlays takes it away.
+    if (!screen.loading && Date.now() - t0 > 45000) break;
     if (Date.now() - t0 > 240000) {
       throw new BadSceneError(`scene never got past its loading screen${screen.loading ? ` ("${screen.loading}")` : ''}`);
     }
@@ -564,6 +564,24 @@ function capFrameRate(maxFps) {
   };
 }
 
+// Which canvas is the scene. It is the largest one, but pages often stack a
+// 2D canvas of the same size over it (a HUD, a dial, film grain), and taking
+// that one instead would hide the 3D scene as if it were an overlay.
+function installMainCanvas() {
+  const drawnIn3d = new WeakSet();
+  const original = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+    const context = original.call(this, type, ...rest);
+    if (context && /webgl|webgpu/.test(type)) drawnIn3d.add(this);
+    return context;
+  };
+  const area = (c) => c.clientWidth * c.clientHeight;
+  window.__lumaMainCanvas = () => {
+    const all = [...document.querySelectorAll('canvas')].sort((a, b) => area(b) - area(a));
+    return all.find((c) => drawnIn3d.has(c) && area(c) > 0 && area(c) >= 0.8 * area(all[0])) ?? all[0];
+  };
+}
+
 // Takes away the one WebGL option that turns a slow-but-working context
 // (SwiftShader, or a GPU Chromium half-trusts) into "WebGL is unavailable".
 function relaxWebGl() {
@@ -585,10 +603,15 @@ async function shootSvgScene(page) {
   // World Timeline pages are SVG by rule, never canvas: wait for an svg with
   // something drawn in it, then let the opening chapter animate in.
   step(0.2, 'waiting for the svg');
-  await page.waitForFunction(
-    `[...document.querySelectorAll('svg')].some((s) => s.querySelectorAll('path,circle,ellipse,rect,polygon').length > 5)`,
-    { timeout: 180000, polling: 500 },
-  );
+  const drawn = (n) =>
+    `[...document.querySelectorAll('svg')].some((s) => s.querySelectorAll('path,circle,ellipse,rect,polygon').length > ${n})`;
+  try {
+    await page.waitForFunction(drawn(5), { timeout: 60000, polling: 500 });
+  } catch (e) {
+    // A sparse page may never draw more than a globe on a sky: that is the
+    // whole drawing, so shoot it.
+    if (!(await page.evaluate(drawn(1)))) throw e;
+  }
   const t0 = Date.now();
   for (;;) {
     const screen = await sceneScreen(page);
@@ -637,6 +660,13 @@ async function shootDocument(page) {
   await page.waitForSelector('html[data-ready="true"]', { timeout: 60000 });
   await page.evaluate(() => window.lumaDocumentBanner());
   await sleep(500);
+  // A workbook can open on a sheet its model left empty: show the first one
+  // with something on it instead.
+  const sheets = await page.evaluate(() => document.querySelectorAll('nav [role="tab"]').length);
+  for (let i = 1; i < sheets && isBlank(lumaStats(await page.screenshot())); i++) {
+    await page.evaluate((at) => document.querySelectorAll('nav [role="tab"]')[at].click(), i);
+    await sleep(500);
+  }
 }
 
 async function shootWebsiteLandingPage(page, settleMs = 2000) {
@@ -826,6 +856,18 @@ function cathedralViewerHtml(base64Glb) {
         if (!o.isMesh) return;
         meshes.push(o);
         for (const m of [].concat(o.material)) if (m) m.side = THREE.DoubleSide;
+        // three.js interpolates vertex normals at every hit and throws on a
+        // zero-area triangle, so the probes only see positions.
+        const probe = new THREE.BufferGeometry();
+        probe.setAttribute('position', o.geometry.attributes.position);
+        probe.setIndex(o.geometry.index);
+        probe.groups = o.geometry.groups;
+        const raycast = o.raycast;
+        o.raycast = function (raycaster, hits) {
+          const drawn = this.geometry;
+          this.geometry = probe;
+          try { raycast.call(this, raycaster, hits); } finally { this.geometry = drawn; }
+        };
       });
       const box = new THREE.Box3().setFromObject(root);
       if (meshes.length === 0 || box.isEmpty()) return fail('the GLB has no geometry');
@@ -846,7 +888,7 @@ function cathedralViewerHtml(base64Glb) {
       };
       const eps = Math.max(height, length) * 0.002;
       const minRoom = height * 0.12;
-      let best = null;
+      const views = [];
       for (let t = -0.42; t <= 0.4201; t += 0.06) {
         for (const s of [0, -0.18, 0.18]) {
           const base = centre.clone().addScaledVector(axis, t * length).addScaledVector(across, s * width);
@@ -868,10 +910,26 @@ function cathedralViewerHtml(base64Glb) {
             const fronts = [room.roofFront, left.front, right.front, fwd.front, back.front].filter(Boolean).length;
             if (fronts < 2 || fwd.dist < length * 0.15) continue;
             const score = fwd.dist / length + 0.5 * room.gap / height + 0.1 * fronts - 0.2 * Math.abs(s);
-            if (!best || score > best.score) best = { score, eye, dir, fwd: fwd.dist, room };
+            views.push({ score, eye, dir, fwd: fwd.dist, room });
           }
         }
       }
+      views.sort((a, b) => b.score - a.score);
+      // The inside of a hollow pillar is enclosed too, but a picture of
+      // nothing: prefer a spot that looks at a few different parts.
+      const partsSeen = ({ eye, dir }) => {
+        const seen = new Set();
+        for (const x of [-0.8, -0.4, 0, 0.4, 0.8]) {
+          for (const y of [-0.3, 0, 0.3]) {
+            const side = new THREE.Vector3().crossVectors(dir, up);
+            ray.set(eye, dir.clone().addScaledVector(side, x).addScaledVector(up, y).normalize());
+            const h = ray.intersectObjects(meshes, false)[0];
+            if (h) seen.add(h.object);
+          }
+        }
+        return seen.size;
+      };
+      const best = views.find((v) => partsSeen(v) >= Math.min(3, meshes.length)) ?? views[0];
       const maxDim = Math.max(size.x, size.y, size.z);
       let camera, eye, target;
       if (best) {
@@ -892,6 +950,7 @@ function cathedralViewerHtml(base64Glb) {
             && Number.isFinite(hit(position, side).dist)
             && Number.isFinite(hit(position, side.clone().negate()).dist);
           if (!Number.isFinite(ceiling) || !(floor < height * 0.15 || hasWalls)) continue;
+          if (partsSeen({ eye: position, dir: direction }) < Math.min(3, meshes.length)) continue;
           camera = authored.clone();
           camera.quaternion.copy(authored.getWorldQuaternion(new THREE.Quaternion()));
           eye = position;
@@ -924,7 +983,8 @@ function cathedralViewerHtml(base64Glb) {
                     if (!Number.isFinite(forward) || forward < span * 0.12) continue;
                     const score = forward / length + 0.6 * roof / height
                       - 2 * floor / height - 0.8 * Math.abs(s);
-                    if (!fallback || score > fallback.score) {
+                    if ((!fallback || score > fallback.score)
+                        && partsSeen({ eye: position, dir: aim }) >= Math.min(3, meshes.length)) {
                       fallback = { score, eye: position.clone(), aim, forward, roof };
                     }
                   }
@@ -932,10 +992,23 @@ function cathedralViewerHtml(base64Glb) {
               }
             }
           }
-          if (!fallback) return fail('no enclosed interior found to shoot from inside');
-          eye = fallback.eye;
-          target = eye.clone().addScaledVector(fallback.aim, fallback.forward * 0.8);
-          target.y += Math.min(fallback.roof * 0.12, fallback.forward * 0.25);
+          if (fallback) {
+            eye = fallback.eye;
+            target = eye.clone().addScaledVector(fallback.aim, fallback.forward * 0.8);
+            target.y += Math.min(fallback.roof * 0.12, fallback.forward * 0.25);
+          } else {
+            // An open hall without walls or a roof: the model's own camera,
+            // if it stands on the floor among its columns.
+            const authored = cameras.find((c) => {
+              const position = c.getWorldPosition(new THREE.Vector3());
+              return c.isPerspectiveCamera && box.containsPoint(position)
+                && hit(position, down).dist < height * 0.15;
+            });
+            if (!authored) return fail('no enclosed interior found to shoot from inside');
+            eye = authored.getWorldPosition(new THREE.Vector3());
+            target = eye.clone().add(authored.getWorldDirection(new THREE.Vector3()));
+            camera = authored.clone();
+          }
         }
       }
       if (!camera) {
@@ -1225,6 +1298,7 @@ async function main() {
       // they get just the camera hook.
       if (kind !== 'pagoda' && maxFps > 0) await page.evaluateOnNewDocument(capFrameRate, maxFps);
       if (!GLB_KINDS.has(kind)) await page.evaluateOnNewDocument(relaxWebGl);
+      await page.evaluateOnNewDocument(installMainCanvas);
       if (WEAPON_SKIN_KINDS.has(kind)) {
         await page.evaluateOnNewDocument(() => { window.__lumaWeaponSkinBanner = true; });
       }
@@ -1274,7 +1348,9 @@ async function main() {
       const canvasKinds = new Set(['pagoda', 'engine', 'pc', 'server_rack', 'cruise_ship', ...CANVAS_SCENE_KINDS]);
       if (canvasKinds.has(kind)) {
         const screen = await sceneScreen(page);
-        if (screen.error || screen.loading || !(await canvasVisible(page))) {
+        // Panels over the canvas are no reason to fail: they are hidden next, and
+        // the check for a blank frame below judges what is really there.
+        if (screen.error || screen.loading) {
           throw new BadSceneError(`scene did not reach a visible drawing${screen.error || screen.loading ? `: ${screen.error || screen.loading}` : ''}`);
         }
         await hideOverlays(page);
@@ -1286,8 +1362,7 @@ async function main() {
       const png = await page.screenshot(clip ? { type: 'png', clip } : { type: 'png' });
       // Low contrast alone is not blank: an underlit rack or garden still
       // draws a figure over its background.
-      const { spread, figure } = lumaStats(png);
-      if (spread < 0.02 && figure < 0.02) throw new BadSceneError('blank frame (solid colour)');
+      if (isBlank(lumaStats(png))) throw new BadSceneError('blank frame (solid colour)');
       // Write beside the target and rename, so the server never serves a
       // half-written banner.
       const target = path.join(outDir, `${id}.png`);

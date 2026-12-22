@@ -103,6 +103,9 @@ class MicrosoftAuthClient {
   Future<MicrosoftAuthResult> signInWithRefreshToken(
     String refreshToken,
   ) async {
+    if (!isConfigured) {
+      throw MicrosoftAuthException(currentL.mcMsAuthNotConfigured);
+    }
     final res = await http.post(
       Uri.parse(
         'https://login.microsoftonline.com/consumers/oauth2/v2.0/token',

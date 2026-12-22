@@ -47,6 +47,12 @@ export async function vendorBody(raw) {
   const selected = vendorResource(raw);
   if (!selected) return null;
   if (selected.stub !== undefined) return selected.stub;
+  // Add-ons below import three from its canonical address. A page that asked
+  // another CDN for it would get a second copy, whose classes and constants the
+  // add-ons do not recognise, so every other address re-exports the one copy.
+  if (selected.resource === 'build/three.module.js' && raw !== selected.canonical) {
+    return `export * from '${selected.canonical}';\n`;
+  }
   let source;
   try { source = await fs.readFile(path.join(toolDir, 'node_modules', selected.package, selected.resource), 'utf8'); }
   catch { return null; }

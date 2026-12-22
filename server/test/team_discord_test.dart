@@ -775,7 +775,7 @@ void main() {
           {'kind': 'swears', 'enabled': true, 'model': 'perplexity/decider'},
         ],
       });
-      Future<void> say(String text) {
+      Future<void> say(String text, {String quoted = 'try it again'}) {
         calls.clear();
         return bot.handleGatewayEvent('MESSAGE_CREATE', {
           'id': '900',
@@ -787,7 +787,7 @@ void main() {
             {'id': '43', 'username': 'alex'}
           ],
           'referenced_message': {
-            'content': 'try it again',
+            'content': quoted,
             'author': {'id': '43', 'username': 'alex'},
           },
         });
@@ -815,6 +815,12 @@ void main() {
       expect(bot.log.first.detail, contains('HTTP 500'));
 
       asked.clear();
+      for (final clean in ['good morning', 'you are useless', 'see class 5']) {
+        await say(clean, quoted: 'fuck you');
+        expect(asked, isEmpty, reason: 'no swear word, so no model: $clean');
+        expect(calls, isEmpty, reason: 'nor is the context fetched: $clean');
+      }
+
       await say('n1gger');
       expect(calls, contains('DELETE /channels/5/messages/900'));
       expect(asked, isEmpty, reason: 'slurs go without asking');

@@ -158,11 +158,12 @@ List<Map<String, dynamic>>? toolReplayChecks(List<int> page) {
   }
 }
 
-/// Whether the run in a stored replay [page] did not pass every check, or
+/// Whether the run in a stored replay [page] failed a check that going on
+/// with it can still put right ([toolCheckMendable]), or
 /// ended without all deliverables or without calling finish.
 bool toolReplayUnfinished(List<int> page) {
   final checks = toolReplayChecks(page);
-  if (checks != null) return checks.any((c) => c['pass'] != true);
+  if (checks != null) return checks.any((c) => c['pass'] != true && toolCheckMendable('${c['label']}'));
   final bytes = page is Uint8List ? page : Uint8List.fromList(page);
   final parts = _replayParts(bytes);
   if (parts == null) return false;
@@ -497,7 +498,7 @@ class Saying {
     if (this.to == null && last) last.classList.add('caret');
   }
 }
-const RUNNING = { list_sources: 'Looking for sources', read_source: 'Reading a source', create_file: 'Creating a file', edit_document: 'Writing the document', edit_slides: 'Drawing slides', edit_sheet: 'Filling a sheet', write_file: 'Writing a file', replace_in_file: 'Touching up a file', draw_image: 'Drawing a PNG map', build_model: 'Building a 3D model', edit_film: 'Animating a scene', look_at_file: 'Looking at a file', finish: 'Finishing' };
+const RUNNING = { list_sources: 'Looking for sources', read_source: 'Reading a source', create_file: 'Creating a file', set_theme: 'Setting the theme', edit_document: 'Writing the document', edit_slides: 'Drawing slides', edit_sheet: 'Filling a sheet', write_file: 'Writing a file', replace_in_file: 'Touching up a file', draw_image: 'Drawing a PNG map', build_model: 'Building a 3D model', edit_film: 'Animating a scene', look_at_file: 'Looking at a file', finish: 'Finishing' };
 const iconOf = (name) => name === 'edit_film' ? I.film : /read|list|look|review/.test(name) ? I.read : name === 'create_file' ? I.create : name === 'finish' ? I.done : I.edit;
 class Call {
   constructor(id, t) {

@@ -42,6 +42,7 @@ const Map<String, Color> kVendorColors = {
   'radixark': Color(0xFFD55816),
   'recursive': Color(0xFF766BA7),
   'stepfun': Color(0xFF00A9FF),
+  'microsoft': Color(0xFF00A4EF),
 };
 
 /// Fallback for a vendor key the map doesn't know about — should only ever

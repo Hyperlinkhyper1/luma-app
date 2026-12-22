@@ -158,6 +158,7 @@ void main() {
       images: _Images(),
       models: _Models(),
       recorder: ReplayRecorder(milliseconds: () => now),
+      holdsToBrief: false,
     );
   });
 
@@ -526,6 +527,147 @@ void main() {
     });
   });
 
+  group('Help to finish', () {
+    const brand = {
+      'colors': [
+        {'name': 'midnight', 'value': '#0B1D3A'},
+        {'name': 'signal', 'value': '#FF5A36'},
+        {'name': 'tide', 'value': '#17A2A2'},
+        {'name': 'brass', 'value': '#D9A441'},
+        {'name': 'sand', 'value': '#F5EFE3'},
+        {'name': 'ink', 'value': '#1B2430'},
+      ],
+      'heading_font': 'Cambria',
+      'body_font': 'Calibri',
+    };
+    setUp(() => desk = ToolWorkspace(
+          documents: documents,
+          film: _Film(),
+          images: _Images(),
+          models: _Models(),
+          recorder: ReplayRecorder(milliseconds: () => now),
+        ));
+
+    test('finish says what the brief still asks for, never what the facts should be', () async {
+      final run = direct([_wholeJob, for (var i = 0; i < 3; i++) [_wholeJob.last]]);
+      await run.run();
+      final told = '${run.messages.firstWhere((m) => '${m['content']}'.startsWith('Not finished yet: every'))['content']}';
+      expect(told, allOf(contains('plan.docx has 1 pages; the brief asks for 8 to 16'), contains('it lacks tide, brass, sand, ink'), contains('set_theme')));
+      for (final secret in ['3420', '3,420', '3490', '2800', '2,800', 'late', 'tagline', 'Tagline', '90%']) {
+        expect(told, isNot(contains(secret)));
+      }
+      expect(desk.summary, 'Done.', reason: 'a model that can\'t do better may still stop');
+      expect(run.failedCalls, 0);
+
+      final saved = jsonDecode(jsonEncode(run.save())) as Map<String, dynamic>;
+      saved['messages'][0]['content'] = 'old tools';
+      desk = ToolWorkspace(documents: documents, film: _Film(), images: _Images(), models: _Models(), recorder: ReplayRecorder(milliseconds: () => now));
+      final again = direct([])..restore(saved);
+      expect('${again.messages.last['content']}', allOf(contains('What the files still lack'), contains('plan.docx has 1 pages')));
+      expect(again.messages.first['content'], toolSystemPrompt(scaleDown: false));
+    });
+
+    test('a file can get the right theme later, and keeps its content and old names', () async {
+      for (final c in _wholeJob.take(_wholeJob.length - 1)) {
+        await desk.run(c['name'] as String, {...c['args'] as Map<String, dynamic>});
+      }
+      desk.files['plan.docx']!.theme = {
+        'colors': [{'name': 'primary', 'value': '#0B1D3A'}],
+        'heading_font': 'Arial',
+        'body_font': 'Arial',
+      };
+      final calls = jsonEncode(desk.files['plan.docx']!.calls);
+      for (final name in [...desk.files.keys]) {
+        await desk.run('set_theme', {'file': name, 'theme': brand});
+      }
+      expect(desk.shortfalls.where((s) => s.contains('theme of')), isEmpty);
+      expect(jsonEncode(desk.files['plan.docx']!.calls), calls);
+      expect(desk.files['plan.docx']!.colors, containsPair('primary', '0B1D3A'));
+      final checks = {for (final c in toolBenchmarkChecks(desk, calls: 1, failed: 0)) c.label: c.pass};
+      expect(checks['Every file uses the exact brand colours'], isTrue);
+      expect(checks['Every file uses the brand fonts'], isTrue);
+    });
+
+    test('create_file gets by without a title, and later files without a theme', () async {
+      await expectLater(desk.run('create_file', {'file': 'plan.docx'}),
+          throwsA(isA<ToolCallError>().having((e) => e.message, 'message', contains('"heading_font"'))));
+      await desk.run('create_file', {'file': 'longitude-plan.docx', 'theme': brand});
+      await desk.run('create_file', {'file': 'pitch.pptx'});
+      expect(desk.files['longitude-plan.docx']!.title, 'Longitude plan');
+      expect(desk.files['pitch.pptx']!.theme, brand);
+    });
+
+    test('replies that change nothing are answered with how to make a file', () async {
+      final look = [_call('list_sources', {})];
+      final run = direct([look, look, look, look]);
+      await run.run();
+      expect(run.messages.where((m) => m['role'] == 'user' && '${m['content']}'.contains('did not change any file')), isNotEmpty);
+    });
+
+    test('a broken call is asked again, and the model hears about it', () async {
+      var asked = 0;
+      final run = ToolBenchmarkRun(
+        kind: kTransitLaunch,
+        prompt: 'Make it.',
+        workspace: desk,
+        stopped: () => asked > 2,
+        wait: (_) async {},
+        ask: (messages, tools, acc) async {
+          if (++asked < 3) throw const ToolTurnRetry('invalid tool generation', garbled: true);
+          expect('${messages.last['content']}', contains('came out broken'));
+          end(acc);
+        },
+      );
+      await run.run();
+      expect(asked, 3);
+      expect(toolCallGarbled('your request resulted in an invalid tool generation. Try updating the messages or tool definitions'), isTrue);
+      expect(toolCallGarbled('invalid tool definition: name is missing'), isFalse);
+    });
+
+    test('a conversation that can\'t be shortened enough starts from the files', () async {
+      var asked = 0;
+      final run = ToolBenchmarkRun(
+        kind: kTransitLaunch,
+        prompt: 'Make it.',
+        workspace: desk,
+        stopped: () => false,
+        wait: (_) async {},
+        ask: (messages, tools, acc) async {
+          if (++asked > 1 && messages.length > 2) throw const ToolContextFull('Too long');
+          final job = asked == 1 ? _wholeJob.sublist(0, 2) : const <Map<String, dynamic>>[];
+          for (final (i, c) in job.indexed) {
+            feed(acc, {'tool_calls': [{'index': i, 'id': 'c$i', 'function': {'name': c['name'], 'arguments': jsonEncode(c['args'])}}]});
+          }
+          if (asked > 1) expect('${messages.last['content']}', allOf(startsWith('Make it.'), contains('plan.docx: 1 blocks')));
+          if (asked > 1) throw StateError('seen');
+          end(acc);
+        },
+      );
+      await expectLater(run.run(), throwsStateError);
+      expect(desk.files['plan.docx']!.calls, hasLength(1));
+    });
+
+    test('a refusal that names the most output is understood', () {
+      expect(toolOutputLimit('max_tokens=4733 cannot be greater than max_model_len=max_total_tokens=4096. Please request fewer output tokens. (parameter=max_tokens, value=4733)'), 4096);
+      expect(toolOutputLimit('max_tokens must be less than or equal to 8192'), 8192);
+      expect(toolOutputLimit('Unsupported parameter: max_tokens'), isNull);
+    });
+
+    test('the tools for a small quota are much shorter and still whole', () {
+      final all = benchmarkToolDefinitions(), small = compactToolDefinitions();
+      expect(jsonEncode(small).length, lessThan(jsonEncode(all).length * .75));
+      expect([for (final t in small) (t['function'] as Map)['name']], [for (final t in all) (t['function'] as Map)['name']]);
+      expect(jsonEncode(small), contains('Takes the same as'));
+    });
+
+    test('a run that only got facts wrong has nothing left to go on with', () {
+      expect(toolCheckMendable('Word plan of 8 to 16 pages'), isTrue);
+      expect(toolCheckMendable('Read every source before starting'), isFalse);
+      final labels = {for (final c in toolBenchmarkChecks(desk, calls: 0, failed: 0)) c.label};
+      expect(labels.where((l) => !toolCheckMendable(l)), hasLength(6));
+    });
+  });
+
   group('Picking up a run', () {
     ToolWorkspace fresh() => ToolWorkspace(
           documents: documents,
@@ -533,6 +675,7 @@ void main() {
           images: _Images(),
           models: _Models(),
           recorder: ReplayRecorder(milliseconds: () => now),
+      holdsToBrief: false,
         );
 
     test('it goes on where it was kept, through JSON, with the same replay', () async {

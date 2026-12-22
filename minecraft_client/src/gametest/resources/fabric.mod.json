@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "luma_client-test",
+  "version": "1.0.0",
+  "name": "Luma Client checks",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["cc.lumaapp.client.test.LumaClientGameTest"]
+  },
+  "depends": { "luma_client": "*" }
+}

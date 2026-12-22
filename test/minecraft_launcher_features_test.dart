@@ -46,7 +46,9 @@ class _SupportPaths extends PathProviderPlatform {
 }
 
 class _FakeAuth extends MicrosoftAuthClient {
-  _FakeAuth() : super('client');
+  _FakeAuth({this.isConfigured = true}) : super('client');
+  @override
+  final bool isConfigured;
   String? usedRefreshToken;
 
   @override
@@ -544,6 +546,16 @@ More details:
       expect(auth.usedRefreshToken, isNull);
 
       final stale = await add(DateTime.now().add(const Duration(minutes: 5)));
+      final unconfigured = _FakeAuth(isConfigured: false);
+      expect(
+        (await MinecraftSession.ensureFresh(
+          repository,
+          stale,
+          client: unconfigured,
+        )).accessToken,
+        'old-access',
+      );
+      expect(unconfigured.usedRefreshToken, isNull);
       final fresh = await MinecraftSession.ensureFresh(
         repository,
         stale,

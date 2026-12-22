@@ -27106,6 +27106,15 @@
   },
   "aiTestDeciderTitle": "Decider Test (Moderation)",
   "aiDeciderIntro": "Decision models answer a hard moderation suite: made-up platform rulebooks where the right call turns on dates, sums, counts and which rule outranks which. Each dot is a model's latest run — left to right is what 1,000 cases cost, up is how many it got right.",
+  "aiTestDeciderSupportTitle": "Decider Test (Support emails)",
+  "aiDeciderSupportIntro": "Decision models sort hard support emails: made-up companies with a handbook that says which department an email goes to and how urgent it is. An angry email can be low and a polite one critical. A case only counts when both answers are right. Each dot is a model's latest run — left to right is what 1,000 cases cost, up is how many it got right.",
+  "aiDeciderDepartment": "Right department",
+  "aiDeciderUrgency": "Right urgency",
+  "aiDeciderAccuracy": "Accuracy",
+  "aiDeciderPTrue": "Probability on the right answer",
+  "aiDeciderCostPerThousand": "Cost per 1,000 cases",
+  "aiDeciderRunCost": "Cost of this run",
+  "aiDeciderBySkill": "By skill",
   "aiDeciderChartTitle": "Cost vs performance",
   "aiDeciderCostAxis": "Cost per 1,000 cases (log scale)",
   "aiDeciderGuessing": "guessing {pct}%",
@@ -29660,6 +29669,28 @@
   "mcSettingsKeepOpen": "Stay open",
   "mcSettingsMinimize": "Minimize",
   "mcSettingsHide": "Hide to the tray",
+  "mcClientTitle": "Luma Client",
+  "mcClientHint": "luma's own main menu, HUD and zoom inside the game. For Fabric and vanilla instances on Minecraft {version}.",
+  "@mcClientHint": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "mcClientUse": "Start instances with the Luma Client",
+  "mcClientInstanceHint": "Start this instance with luma's own main menu, HUD and zoom.",
+  "mcClientOtherVersion": "Only for Minecraft {version}.",
+  "@mcClientOtherVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "mcClientOtherLoader": "Only for Fabric and vanilla instances.",
+  "mcClientOldLoader": "Needs Fabric 0.20 or newer. Change it under version and loader.",
+  "mcClientOffEverywhere": "Turned off in the launcher's settings.",
   "mcSettingsReopen": "Bring luma back when the game closes",
   "mcSettingsDefaults": "New instances",
   "mcSettingsDefaultsHint": "What every new instance starts with. Existing ones keep their own settings.",

@@ -77,6 +77,8 @@ void main() {
       'Amazon Ergo (Low)': 'amazon',
       'Flint 1.1 (free)': 'recursive',
       'Step 5': 'stepfun',
+      'Phi-4-mini-instruct (Low)': 'microsoft',
+      'Phi-4-mini-reasoning (Xhigh)': 'microsoft',
     };
 
     for (final entry in models.entries) {

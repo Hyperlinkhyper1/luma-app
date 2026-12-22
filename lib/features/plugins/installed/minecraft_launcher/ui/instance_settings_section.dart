@@ -9,7 +9,9 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../logic/active_launch_registry.dart';
+import '../logic/launcher_prefs.dart';
 import '../logic/library_view.dart';
+import '../logic/luma_client.dart';
 import '../logic/mc_paths.dart';
 import '../minecraft_launcher_repository.dart';
 import 'change_version_dialog.dart';
@@ -37,6 +39,12 @@ class _InstanceSettingsSectionState extends State<InstanceSettingsSection> {
   late final _javaPath = TextEditingController(
     text: widget.instance.javaPath ?? '',
   );
+
+  @override
+  void initState() {
+    super.initState();
+    LauncherPrefsStore.instance.load().ignore();
+  }
 
   @override
   void dispose() {
@@ -95,6 +103,47 @@ class _InstanceSettingsSectionState extends State<InstanceSettingsSection> {
       context,
       repository: widget.repository,
       instance: widget.instance,
+    );
+  }
+
+  /// The Luma Client switch, or why this instance cannot have it.
+  Widget _clientCard(L t, TextStyle title, TextStyle muted) {
+    final store = LauncherPrefsStore.instance;
+    final id = widget.instance.id;
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final prefs = store.value;
+        final reason = switch (LumaClient.fitOf(widget.instance)) {
+          LumaClientFit.otherVersion => t.mcClientOtherVersion(
+            LumaClient.versions,
+          ),
+          LumaClientFit.otherLoader => t.mcClientOtherLoader,
+          LumaClientFit.oldLoader => t.mcClientOldLoader,
+          LumaClientFit.ready when !prefs.lumaClient => t.mcClientOffEverywhere,
+          LumaClientFit.ready => null,
+        };
+        return LumaCard(
+          child: Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(t.mcClientTitle, style: title),
+              subtitle: Text(reason ?? t.mcClientInstanceHint, style: muted),
+              value: reason == null && prefs.usesLumaClient(id),
+              onChanged: reason != null
+                  ? null
+                  : (on) => store.save(
+                      prefs.copyWith(
+                        lumaClientOff: on
+                            ? ({...prefs.lumaClientOff}..remove(id))
+                            : {...prefs.lumaClientOff, id},
+                      ),
+                    ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -193,6 +242,8 @@ class _InstanceSettingsSectionState extends State<InstanceSettingsSection> {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        _clientCard(t, title, muted),
         const SizedBox(height: 12),
         LumaCard(
           child: LaunchOptionsForm(

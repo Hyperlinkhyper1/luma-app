@@ -44719,6 +44719,34 @@ class LNl extends L {
       'Beslismodellen beantwoorden een zware moderatieset: verzonnen platformregels waarbij het juiste besluit afhangt van datums, sommen, tellingen en welke regel voorgaat. Elke stip is de laatste run van een model — van links naar rechts wat 1.000 gevallen kosten, omhoog hoe vaak het goed was.';
 
   @override
+  String get aiTestDeciderSupportTitle => 'Decider-test (supportmails)';
+
+  @override
+  String get aiDeciderSupportIntro =>
+      'Beslismodellen sorteren lastige supportmails: verzonnen bedrijven met een handboek dat zegt naar welke afdeling een mail gaat en hoe dringend hij is. Een boze mail kan lage prioriteit hebben en een beleefde juist de hoogste. Een geval telt alleen als beide antwoorden goed zijn. Elke stip is de laatste run van een model — van links naar rechts wat 1.000 gevallen kosten, omhoog hoe vaak het goed was.';
+
+  @override
+  String get aiDeciderDepartment => 'Juiste afdeling';
+
+  @override
+  String get aiDeciderUrgency => 'Juiste urgentie';
+
+  @override
+  String get aiDeciderAccuracy => 'Nauwkeurigheid';
+
+  @override
+  String get aiDeciderPTrue => 'Kans op het juiste antwoord';
+
+  @override
+  String get aiDeciderCostPerThousand => 'Kosten per 1.000 gevallen';
+
+  @override
+  String get aiDeciderRunCost => 'Kosten van deze run';
+
+  @override
+  String get aiDeciderBySkill => 'Per vaardigheid';
+
+  @override
   String get aiDeciderChartTitle => 'Kosten tegenover prestaties';
 
   @override
@@ -50118,6 +50146,38 @@ class LNl extends L {
 
   @override
   String get mcSettingsHide => 'Naar het systeemvak';
+
+  @override
+  String get mcClientTitle => 'Luma Client';
+
+  @override
+  String mcClientHint(String version) {
+    return 'Het eigen hoofdmenu, de HUD en zoom van luma in het spel. Voor Fabric- en vanilla-instanties op Minecraft $version.';
+  }
+
+  @override
+  String get mcClientUse => 'Instanties starten met de Luma Client';
+
+  @override
+  String get mcClientInstanceHint =>
+      'Start deze instantie met het eigen hoofdmenu, de HUD en zoom van luma.';
+
+  @override
+  String mcClientOtherVersion(String version) {
+    return 'Alleen voor Minecraft $version.';
+  }
+
+  @override
+  String get mcClientOtherLoader =>
+      'Alleen voor Fabric- en vanilla-instanties.';
+
+  @override
+  String get mcClientOldLoader =>
+      'Heeft Fabric 0.20 of nieuwer nodig. Wijzig dat bij versie en loader.';
+
+  @override
+  String get mcClientOffEverywhere =>
+      'Uitgezet in de instellingen van de launcher.';
 
   @override
   String get mcSettingsReopen => 'Haal luma terug als het spel sluit';

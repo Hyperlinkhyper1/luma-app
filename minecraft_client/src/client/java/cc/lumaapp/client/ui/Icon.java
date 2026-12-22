@@ -1,0 +1,58 @@
+package cc.lumaapp.client.ui;
+
+/** The Material icons bundled in icons.otf. A new one has to be added to that subset too. */
+public enum Icon {
+	PLAY(0xF00A0),
+	WARDROBE(0xF639),
+	MODS(0xF72C),
+	STATS(0xF5A9),
+	FRIENDS(0xF7C6),
+	LANGUAGE(0xF83F),
+	ACCESSIBILITY(0xF51B),
+	SETTINGS(0xF0164),
+	TUNE(0xF0258),
+	FULLSCREEN(0xF7A6),
+	FULLSCREEN_EXIT(0xF7A5),
+	CLOSE(0xF647),
+	PHOTOS(0xF008F),
+	FOLDER(0xF77E),
+	VOLUME(0xF029A),
+	MUTED(0xF0299),
+	PALETTE(0xF0041),
+	ARROW(0xF57A),
+	NEXT(0xF0192),
+	PREVIOUS(0xF0193),
+	PAUSE(0xF0056),
+	MUSIC(0xF8ED),
+	WORLD(0xF00C6),
+	SERVER(0xF6C1),
+	CHECK(0xF636),
+	KEYBOARD(0xF833),
+	TIMER(0xF023C),
+	SPEED(0xF01B5),
+	LOCATION(0xF8F0),
+	MOUSE(0xF8E3),
+	WIFI(0xF02BF),
+	CLOCK(0xF012B),
+	ZOOM(0xF02CE),
+	RUN(0xF6B8),
+	CLOUD(0xF650),
+	CHEVRON(0xF63B),
+	ADD(0xF537),
+	MOVE(0xF0035),
+	REFRESH(0xF00E9),
+	HEART(0xF738),
+	HIKING(0xF7ED),
+	BUILD(0xF665),
+	GAMEPAD(0xF01BC),
+	SHIELD(0xF016B),
+	HOME(0xF7F5),
+	ROCKET(0xF0372),
+	LOCK(0xF889);
+
+	final int codePoint;
+
+	Icon(int codePoint) {
+		this.codePoint = codePoint;
+	}
+}

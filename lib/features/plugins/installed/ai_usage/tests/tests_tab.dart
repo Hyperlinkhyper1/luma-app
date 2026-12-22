@@ -13,6 +13,7 @@ import 'arena/arena_votes.dart';
 import 'arena/benchmark_rankings_page.dart';
 import 'cathedral_test_page.dart';
 import 'cruise_ship_test_page.dart';
+import 'decider_results.dart';
 import 'decider_test_page.dart';
 import 'wiki_search_test_page.dart';
 import 'tts_test_page.dart';
@@ -238,6 +239,17 @@ class _TestsTabState extends State<TestsTab> {
         width: width,
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const DeciderTestPage()),
+        ),
+      ),
+      LumaHeroBanner(
+        title: t.aiTestDeciderSupportTitle,
+        subtitle: newOpenScreen,
+        fallbackIcon: Icons.support_agent_rounded,
+        width: width,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const DeciderTestPage(test: DeciderTest.support),
+          ),
         ),
       ),
       LumaHeroBanner(

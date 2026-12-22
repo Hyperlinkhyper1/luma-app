@@ -1,0 +1,188 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
+
+import '../data/minecraft_launcher_database.dart';
+import 'fabric_installer.dart';
+import 'launcher_prefs.dart';
+import 'mc_paths.dart';
+
+/// Whether an instance can run the Luma Client, and if not, why.
+enum LumaClientFit {
+  /// Fabric, or vanilla that Fabric can be put under for the launch.
+  ready,
+
+  /// The client is made for other Minecraft versions.
+  otherVersion,
+
+  /// Forge, NeoForge and Quilt instances cannot load it.
+  otherLoader,
+
+  /// Fabric is there, but older than the client needs.
+  oldLoader,
+}
+
+/// What a launch with the client needs on top of a normal one.
+class LumaClientLaunch {
+  const LumaClientLaunch({required this.loaderVersion, required this.jvmArgs});
+
+  /// The Fabric loader to launch with.
+  final String loaderVersion;
+  final List<String> jvmArgs;
+}
+
+/// The in-game side of the launcher: a Fabric mod with luma's own main menu,
+/// HUD and zoom, built from `minecraft_client/` and bundled as an asset.
+///
+/// It is handed to Fabric with `-Dfabric.addMods`, so it is never put in the
+/// instance's own mods folder: nothing to clean up when it is switched off,
+/// and an update of luma updates it everywhere.
+class LumaClient {
+  const LumaClient._();
+
+  static const asset = 'assets/minecraft_client/luma-client.jar';
+
+  /// Shown to the user; has to match `depends` in the mod's fabric.mod.json.
+  static const versions = '26.4';
+  static const _oldestLoader = [0, 20, 0];
+  static const _addMods = '-Dfabric.addMods=';
+
+  static LumaClientFit fit({
+    required String versionId,
+    required String loader,
+    String? loaderVersion,
+  }) {
+    if (!RegExp(r'^26\.4(\.\d+)?$').hasMatch(versionId)) {
+      return LumaClientFit.otherVersion;
+    }
+    return switch (loader) {
+      'vanilla' => LumaClientFit.ready,
+      'fabric' =>
+        _isNewEnough(loaderVersion ?? '')
+            ? LumaClientFit.ready
+            : LumaClientFit.oldLoader,
+      _ => LumaClientFit.otherLoader,
+    };
+  }
+
+  static LumaClientFit fitOf(McInstance instance) => fit(
+    versionId: instance.versionId,
+    loader: instance.loader,
+    loaderVersion: instance.loaderVersion,
+  );
+
+  static bool _isNewEnough(String loaderVersion) {
+    final parts = loaderVersion.split(RegExp('[.+-]')).map(int.tryParse);
+    for (final (i, needed) in _oldestLoader.indexed) {
+      final part = parts.elementAtOrNull(i) ?? 0;
+      if (part != needed) return part > needed;
+    }
+    return true;
+  }
+
+  /// Unpacks the client and writes what it shows about the instance. Null
+  /// when this instance starts without it.
+  static Future<LumaClientLaunch?> prepare(
+    McInstance instance, {
+    required int launches,
+  }) async {
+    final prefs = await LauncherPrefsStore.instance.load();
+    if (!prefs.usesLumaClient(instance.id)) return null;
+    if (fitOf(instance) != LumaClientFit.ready) return null;
+
+    var loaderVersion = instance.loaderVersion;
+    if (instance.loader == 'vanilla') {
+      // Mods left from an earlier loader would suddenly load again.
+      final mods = await McPaths.instanceSubDir(instance.id, 'mods');
+      if (await mods.list().any((f) => f.path.endsWith('.jar'))) return null;
+      loaderVersion = await _newestLoader(instance.versionId);
+    }
+    if (loaderVersion == null) return null;
+
+    final File jar;
+    final File info;
+    try {
+      jar = await unpack();
+      final instanceDir = await McPaths.instanceDir(instance.id);
+      info = File(
+        '${instanceDir.path}${Platform.pathSeparator}.luma-client.json',
+      );
+      await info.writeAsString(
+        jsonEncode({
+          'instanceName': instance.name,
+          'playTimeSeconds': instance.totalPlayTimeSeconds,
+          'launches': launches,
+        }),
+      );
+    } on FileSystemException {
+      // A full disk or a locked file should not keep the game from starting.
+      return null;
+    }
+    return LumaClientLaunch(
+      loaderVersion: loaderVersion,
+      jvmArgs: [
+        addModsArgument(instance.jvmArgs, jar.path),
+        '-Dluma.client.info=${info.path}',
+      ],
+    );
+  }
+
+  /// A later `-Dfabric.addMods` replaces an earlier one, so the user's own
+  /// has to be carried along.
+  static String addModsArgument(String? userArgs, String jarPath) {
+    final own = (userArgs ?? '')
+        .split(RegExp(r'\s+'))
+        .where((a) => a.startsWith(_addMods))
+        .map((a) => a.substring(_addMods.length))
+        .where((a) => a.isNotEmpty)
+        .lastOrNull;
+    final separator = Platform.isWindows ? ';' : ':';
+    return '$_addMods${[?own, jarPath].join(separator)}';
+  }
+
+  static Future<String?> _newestLoader(String versionId) async {
+    try {
+      final builds = await FabricInstaller.fetchLoaderVersions(versionId);
+      final build = builds.where((b) => b.stable).firstOrNull;
+      return build != null && _isNewEnough(build.version)
+          ? build.version
+          : null;
+    } catch (_) {
+      // Without Fabric's server the instance still starts as plain vanilla.
+      return null;
+    }
+  }
+
+  /// Puts the bundled jar in `minecraft/client/`. Its name carries its hash:
+  /// a running game keeps its jar locked, so a new one cannot replace it.
+  static Future<File> unpack({AssetBundle? bundle, Directory? into}) async {
+    final data = await (bundle ?? rootBundle).load(asset);
+    final bytes = data.buffer.asUint8List(
+      data.offsetInBytes,
+      data.lengthInBytes,
+    );
+    final hash = sha1.convert(bytes).toString();
+    final folder = into ?? await McPaths.client();
+    final jar = File(
+      '${folder.path}${Platform.pathSeparator}'
+      'luma-client-${hash.substring(0, 12)}.jar',
+    );
+    final intact =
+        await jar.exists() &&
+        sha1.convert(await jar.readAsBytes()).toString() == hash;
+    if (!intact) await jar.writeAsBytes(bytes, flush: true);
+    await for (final old in folder.list()) {
+      final name = old.uri.pathSegments.last;
+      if (old is! File || old.path == jar.path) continue;
+      if (!name.startsWith('luma-client-') || !name.endsWith('.jar')) continue;
+      try {
+        await old.delete();
+      } on FileSystemException {
+        // Another instance is still running with it.
+      }
+    }
+    return jar;
+  }
+}

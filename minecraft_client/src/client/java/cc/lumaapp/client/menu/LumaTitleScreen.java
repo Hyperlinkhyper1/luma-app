@@ -1,0 +1,722 @@
+package cc.lumaapp.client.menu;
+
+import cc.lumaapp.client.LumaClient;
+import cc.lumaapp.client.data.ClientConfig;
+import cc.lumaapp.client.data.LauncherInfo;
+import cc.lumaapp.client.data.PlayTarget;
+import cc.lumaapp.client.data.WorldStats;
+import cc.lumaapp.client.media.NowPlaying;
+import cc.lumaapp.client.media.Track;
+import cc.lumaapp.client.scene.SceneRenderer;
+import cc.lumaapp.client.scene.SceneState;
+import cc.lumaapp.client.ui.Canvas;
+import cc.lumaapp.client.ui.Face;
+import cc.lumaapp.client.ui.Icon;
+import cc.lumaapp.client.ui.Palette;
+import com.mojang.blaze3d.Blaze3D;
+import com.mojang.realmsclient.RealmsMainScreen;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.SharedConstants;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.CreditsAndAttributionScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.friends.FriendsOverlayScreen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
+import net.minecraft.client.gui.screens.options.AccessibilityOptionsScreen;
+import net.minecraft.client.gui.screens.options.LanguageSelectScreen;
+import net.minecraft.client.gui.screens.options.OnlineOptionsScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Util;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.entity.player.PlayerSkin;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * luma's main menu. It is a TitleScreen as far as the game and other mods can
+ * tell, but draws nothing of the original.
+ */
+public final class LumaTitleScreen extends TitleScreen {
+	private enum Tab {
+		PLAY("play", Icon.PLAY),
+		WARDROBE("wardrobe", Icon.WARDROBE),
+		MODS("mods", Icon.MODS),
+		STATS("stats", Icon.STATS);
+
+		final String id;
+		final Icon icon;
+
+		Tab(String id, Icon icon) {
+			this.id = id;
+			this.icon = icon;
+		}
+	}
+
+	private static final float EDGE = 34;
+	private static final float LEFT_WIDTH = 430;
+	private static final float CARD_WIDTH = 394;
+	private static final float SIDE_PANEL = 520;
+	private static final int FULL_LIGHT = 15728880;
+
+	private final Ui ui = new Ui();
+	private final PlayTargets targets = new PlayTargets();
+	private final Artwork artwork = new Artwork();
+	private final Supplier<PlayerSkin> skin;
+	private final long openedAt = Util.getMillis();
+	private ModList mods = new ModList();
+	private @Nullable CompletableFuture<WorldStats> stats;
+	private Tab tab = Tab.PLAY;
+	private int selected;
+	private float turned;
+	private boolean turning;
+	private float scroll;
+	private float scrollRoom;
+	private long sceneSince;
+
+	public LumaTitleScreen() {
+		super(false);
+		skin = minecraft.getSkinManager().createLookup(minecraft.getGameProfile(), false);
+	}
+
+	private static String t(String key, Object... values) {
+		return I18n.get("luma_client." + key, values);
+	}
+
+	@Override
+	protected void init() {
+	}
+
+	@Override
+	public void added() {
+		targets.load();
+		stats = WorldStats.load();
+		selected = 0;
+		NowPlaying.start();
+	}
+
+	@Override
+	public void removed() {
+		targets.close();
+		artwork.close();
+		mods.close();
+		NowPlaying.stop();
+		sceneSince = 0;
+		SceneRenderer.INSTANCE.release();
+	}
+
+	@Override
+	public void tick() {
+		targets.tick(tab == Tab.PLAY && multiplayer());
+	}
+
+	private boolean multiplayer() {
+		return ClientConfig.get().multiplayerTab;
+	}
+
+	private void open(Screen screen) {
+		minecraft.gui.setScreen(screen);
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		Canvas c = new Canvas(graphics);
+		ui.begin(c);
+		float lookX = Math.clamp(c.mouseX() / c.width * 2 - 1, -1, 1);
+		float lookY = Math.clamp(c.mouseY() / c.height * 2 - 1, -1, 1);
+		float driftX = ui.ease("drift x", lookX, 3);
+		float driftY = ui.ease("drift y", lookY, 3);
+
+		Night.sky(c, -driftX * 14, -driftY * 8);
+		SceneState scene = scene(c, driftX, driftY);
+		boolean shown = SceneRenderer.INSTANCE.ready();
+		if (shown) {
+			if (sceneSince == 0) {
+				sceneSince = Util.getMillis();
+			}
+			graphics.guiRenderState.addPicturesInPictureState(scene);
+			float veil = 1 - (Util.getMillis() - sceneSince) / 700.0F;
+			if (veil > 0) {
+				c.fill(0, c.height * 0.3F, c.width, c.height * 0.7F + 1, Palette.fade(SceneRenderer.NIGHT, veil));
+			}
+		}
+		Night.snow(c, -driftX * 40, -driftY * 20);
+		shade(c);
+		if (shown) {
+			nameTag(c, scene);
+		}
+		topBar(c);
+		switch (tab) {
+			case PLAY -> play(c);
+			case WARDROBE -> wardrobe(c);
+			case MODS -> mods(c);
+			case STATS -> stats(c);
+		}
+		footer(c);
+		float opening = 1 - (Util.getMillis() - openedAt) / 500.0F;
+		if (opening > 0) {
+			c.fill(0, 0, c.width + 1, c.height + 1, Palette.fade(0xFF0C0919, opening));
+		}
+		ui.end();
+	}
+
+	private SceneState scene(Canvas c, float driftX, float driftY) {
+		float close = ui.ease("close", tab == Tab.WARDROBE ? 1 : 0, 5);
+		float aside = ui.ease("aside", tab == Tab.PLAY ? 0 : 1, 5);
+		Vector3f feet = SceneRenderer.playerFeet();
+		float distance = 13.5F - 8.2F * close;
+		float sideways = 1.6F * driftX + aside * (0.45F + 1.6F * (1 - close));
+		Vector3f target = new Vector3f(
+			feet.x + aside * (3.6F - 2.1F * close), feet.y + 2.35F - 1.3F * close, feet.z);
+		Vector3f eye = new Vector3f(
+			feet.x + sideways, feet.y + 3.7F - 2.2F * close - driftY * 0.5F, feet.z + distance);
+		Matrix4f view = new Matrix4f().lookAt(eye, target, new Vector3f(0, 1, 0));
+
+		AvatarRenderState player = new AvatarRenderState();
+		player.skin = skin.get();
+		player.ageInTicks = Util.getMillis() / 50.0F;
+		player.bodyRot = turned + 14;
+		player.yRot = Math.clamp(-driftX * 38 - 8, -50, 50);
+		player.xRot = driftY * 16 + 4;
+		player.lightCoords = FULL_LIGHT;
+		player.mainArm = minecraft.options.mainHand().get();
+		player.showHat = minecraft.options.isModelPartEnabled(PlayerModelPart.HAT);
+		player.showJacket = minecraft.options.isModelPartEnabled(PlayerModelPart.JACKET);
+		player.showLeftPants = minecraft.options.isModelPartEnabled(PlayerModelPart.LEFT_PANTS_LEG);
+		player.showRightPants = minecraft.options.isModelPartEnabled(PlayerModelPart.RIGHT_PANTS_LEG);
+		player.showLeftSleeve = minecraft.options.isModelPartEnabled(PlayerModelPart.LEFT_SLEEVE);
+		player.showRightSleeve = minecraft.options.isModelPartEnabled(PlayerModelPart.RIGHT_SLEEVE);
+		return new SceneState(width, height, view, 46, player);
+	}
+
+	private static void shade(Canvas c) {
+		c.gradient(0, 0, c.width, 130, 0xCC0C0919, 0x000C0919);
+		c.gradient(0, c.height - 260, c.width, 261, 0x000C0919, 0xB30C0919);
+	}
+
+	private void nameTag(Canvas c, SceneState scene) {
+		float show = ui.ease("name tag", tab == Tab.PLAY ? 1 : 0, 10);
+		Vector3f feet = SceneRenderer.playerFeet();
+		float[] at = SceneRenderer.project(scene, feet.x, feet.y + 2.25F, feet.z, c.width / c.height);
+		if (at == null || show < 0.02F) {
+			return;
+		}
+		c.alpha(show);
+		String name = minecraft.getUser().getName();
+		String you = t("you");
+		float nameWidth = c.textWidth(Face.MEDIUM, 17, name);
+		float w = nameWidth + c.textWidth(Face.REGULAR, 15, you) + 32;
+		float x = at[0] * c.width - w / 2;
+		float y = at[1] * c.height - 34;
+		c.rounded(x, y, w, 34, 9, 0xCC17141F);
+		c.outline(x, y, w, 34, 9, 1.5F, Palette.ACCENT);
+		c.text(Face.MEDIUM, 17, name, x + 12, y + 17, Palette.TEXT);
+		c.text(Face.REGULAR, 15, you, x + 20 + nameWidth, y + 17, Palette.TEXT_SECONDARY);
+		c.alpha(1);
+	}
+
+	private void topBar(Canvas c) {
+		float middle = 38;
+		c.image(LumaClient.id("icon.png"), EDGE, middle - 19, 38, 38, 0, 0, 1, 1, true);
+		c.text(Face.BOLD, 27, "luma", EDGE + 50, middle, Palette.TEXT);
+
+		float gap = 36;
+		float total = -gap;
+		for (Tab each : Tab.values()) {
+			total += c.textWidth(Face.MEDIUM, 18, t("tab." + each.id)) + gap;
+		}
+		float x = c.width / 2 - total / 2;
+		for (Tab each : Tab.values()) {
+			String label = t("tab." + each.id);
+			float w = c.textWidth(Face.MEDIUM, 18, label);
+			float hover = ui.area("tab " + each.id, label, x - gap / 2, middle - 24, w + gap, 48, () -> show(each));
+			float on = ui.ease("tab on " + each.id, tab == each ? 1 : 0, 14);
+			c.text(Face.MEDIUM, 18, label, x, middle, Palette.mix(Palette.TEXT_SECONDARY, Palette.TEXT, Math.max(on, hover)));
+			c.rounded(x + w / 2 - w / 2 * on, middle + 19, w * on, 3, 1.5F, Palette.fade(Palette.ACCENT, on));
+			x += w + gap;
+		}
+
+		x = c.width - EDGE - 12;
+		ui.iconButton("quit", Icon.CLOSE, I18n.get("menu.quit"), x, middle,
+			() -> minecraft.getReportingContext().draftReportHandled(minecraft, this, minecraft::stop, true));
+		x -= 46;
+		boolean full = minecraft.options.fullscreen().get();
+		ui.iconButton("fullscreen", full ? Icon.FULLSCREEN_EXIT : Icon.FULLSCREEN, I18n.get("options.fullscreen"), x, middle, () -> {
+			minecraft.options.fullscreen().set(!full);
+			minecraft.options.save();
+		});
+		x -= 64;
+		c.face(skin.get().body().texturePath(), x, middle - 18, 36);
+		if (c.width > 1560) {
+			String name = c.fit(Face.MEDIUM, 17, minecraft.getUser().getName(), 150);
+			c.right(Face.MEDIUM, 17, name, x - 12, middle, Palette.TEXT);
+			x -= c.textWidth(Face.MEDIUM, 17, name) + 12;
+		}
+		x -= 40;
+		ui.iconButton("options", Icon.SETTINGS, I18n.get("menu.options").replace("...", ""), x, middle,
+			() -> open(new OptionsScreen(this, minecraft.options)));
+		x -= 46;
+		ui.iconButton("client", Icon.TUNE, t("settings.title"), x, middle, () -> open(new ClientSettingsScreen(this)));
+		x -= 46;
+		ui.iconButton("packs", Icon.PALETTE, I18n.get("resourcePack.title"), x, middle, this::openPacks);
+		x -= 46;
+		if (minecraft.allowsMultiplayer()) {
+			ui.iconButton("realms", Icon.CLOUD, I18n.get("menu.online"), x, middle, () -> open(new RealmsMainScreen(this)));
+			x -= 46;
+		}
+		if (minecraft.friendsEnabled()) {
+			ui.iconButton("friends", Icon.FRIENDS, t("friends"), x, middle, () -> OnlineOptionsScreen.confirmFriendsListEnabled(
+				minecraft, () -> open(new FriendsOverlayScreen(minecraft, this)), this));
+		}
+	}
+
+	private void show(Tab next) {
+		tab = next;
+		scroll = 0;
+		if (next != Tab.WARDROBE) {
+			turned = 0;
+		}
+	}
+
+	private void openPacks() {
+		open(new PackSelectionScreen(minecraft.getResourcePackRepository(), packs -> {
+			minecraft.options.updateResourcePacks(packs);
+			open(this);
+		}, minecraft.getResourcePackDirectory(), Component.translatable("resourcePack.title")));
+	}
+
+	private void play(Canvas c) {
+		float bottom = c.height - 44;
+		leftColumn(c, bottom);
+		playCard(c, c.width - EDGE - CARD_WIDTH, bottom);
+	}
+
+	private void leftColumn(Canvas c, float bottom) {
+		float y = bottom - 62;
+		float quick = 216;
+		c.panel(EDGE, y, LEFT_WIDTH - quick - 14, 62, 16);
+		c.face(skin.get().body().texturePath(), EDGE + 14, y + 13, 36);
+		c.text(Face.MEDIUM, 17, c.fit(Face.MEDIUM, 17, minecraft.getUser().getName(), LEFT_WIDTH - quick - 90), EDGE + 62, y + 22, Palette.TEXT);
+		c.text(Face.REGULAR, 14, t("ready"), EDGE + 62, y + 42, Palette.SUCCESS);
+
+		float x = EDGE + LEFT_WIDTH - quick;
+		c.panel(x, y, quick, 62, 16);
+		float step = quick / 4;
+		ui.iconButton("language", Icon.LANGUAGE, I18n.get("options.language.title"), x + step * 0.5F, y + 31, 44, 23, false,
+			() -> open(new LanguageSelectScreen(this, minecraft.options, minecraft.getLanguageManager())));
+		ui.iconButton("accessibility", Icon.ACCESSIBILITY, I18n.get("options.accessibility.title"), x + step * 1.5F, y + 31, 44, 23, false,
+			() -> open(new AccessibilityOptionsScreen(this, minecraft.options)));
+		ui.iconButton("screenshots", Icon.PHOTOS, t("screenshots"), x + step * 2.5F, y + 31, 44, 23, false, () -> {
+			java.nio.file.Path folder = FabricLoader.getInstance().getGameDir().resolve("screenshots");
+			if (folder.toFile().isDirectory() || folder.toFile().mkdirs()) {
+				Blaze3D.openPath(folder);
+			}
+		});
+		var music = minecraft.options.getSoundSourceOptionInstance(SoundSource.MUSIC);
+		boolean on = music.get() > 0;
+		ui.iconButton("music", on ? Icon.VOLUME : Icon.MUTED, t(on ? "music.mute" : "music.unmute"), x + step * 3.5F, y + 31, 44, 23, false, () -> {
+			music.set(on ? 0.0 : 1.0);
+			minecraft.options.save();
+		});
+
+		y -= 12 + 62;
+		instance(c, y);
+		Track track = NowPlaying.track();
+		if (track != null) {
+			nowPlaying(c, track, y - 12 - 146);
+		}
+	}
+
+	private void instance(Canvas c, float y) {
+		String name = LauncherInfo.get().instanceName.isBlank() ? "Minecraft " + version() : LauncherInfo.get().instanceName;
+		float hover = ui.area("instance", name, EDGE, y, LEFT_WIDTH, 62, () -> show(Tab.MODS));
+		c.panel(EDGE, y, LEFT_WIDTH, 62, 16);
+		c.rounded(EDGE, y, LEFT_WIDTH, 62, 16, Palette.fade(0x18FFFFFF, hover));
+		c.icon(Icon.ROCKET, EDGE + 32, y + 31, 24, Palette.ACCENT);
+		c.text(Face.MEDIUM, 17, c.fit(Face.MEDIUM, 17, name, LEFT_WIDTH - 120), EDGE + 62, y + 22, Palette.TEXT);
+		String detail = t(mods.entries.size() == 1 ? "mods.one" : "mods.count", mods.entries.size());
+		long played = LauncherInfo.get().playTimeSeconds;
+		if (played >= 60) {
+			detail += " · " + t("played", duration(played));
+		}
+		c.text(Face.REGULAR, 14, detail, EDGE + 62, y + 42, Palette.TEXT_SECONDARY);
+		c.icon(Icon.CHEVRON, EDGE + LEFT_WIDTH - 28, y + 31, 22, Palette.mix(Palette.TEXT_MUTED, Palette.TEXT, hover));
+	}
+
+	private void nowPlaying(Canvas c, Track track, float y) {
+		var cover = artwork.of(track);
+		int color = artwork.color();
+		c.panel(EDGE, y, LEFT_WIDTH, 146, 18);
+		c.rounded(EDGE, y, LEFT_WIDTH, 146, 18, Palette.fade(color, 0.26F), Palette.fade(color, 0.05F));
+		if (cover != null) {
+			c.image(cover, EDGE + 16, y + 16, 72, 72, 0, 0, 1, 1, true);
+		} else {
+			c.rounded(EDGE + 16, y + 16, 72, 72, 12, 0x26FFFFFF);
+			c.icon(Icon.MUSIC, EDGE + 52, y + 52, 32, Palette.TEXT_SECONDARY);
+		}
+		float room = LEFT_WIDTH - 104 - 76;
+		c.text(Face.MEDIUM, 18, c.fit(Face.MEDIUM, 18, track.title(), room), EDGE + 104, y + 38, Palette.TEXT);
+		String by = track.app().isEmpty() ? track.artist() : track.artist().isEmpty() ? track.app() : track.artist() + " · " + track.app();
+		c.text(Face.REGULAR, 15, c.fit(Face.REGULAR, 15, by, room), EDGE + 104, y + 64, Palette.TEXT_SECONDARY);
+
+		float buttonX = EDGE + LEFT_WIDTH - 40;
+		float hover = ui.area("song toggle", t(track.playing() ? "song.pause" : "song.play"), buttonX - 23, y + 29, 46, 46, NowPlaying::toggle);
+		c.rounded(buttonX - 23, y + 29, 46, 46, 23, Palette.mix(color, 0xFFFFFFFF, hover * 0.25F));
+		c.icon(track.playing() ? Icon.PAUSE : Icon.PLAY, buttonX, y + 52, 28, 0xFF17141F);
+
+		float barY = y + 116;
+		skip(c, "song back", Icon.PREVIOUS, t("song.previous"), EDGE + 30, barY, track.canSkipBack(), NowPlaying::previous);
+		skip(c, "song next", Icon.NEXT, t("song.next"), EDGE + LEFT_WIDTH - 30, barY, track.canSkipAhead(), NowPlaying::next);
+		if (track.durationMs() > 0) {
+			long now = track.positionNow();
+			c.right(Face.REGULAR, 14, clock(now), EDGE + 92, barY, Palette.TEXT_SECONDARY);
+			c.text(Face.REGULAR, 14, clock(track.durationMs()), EDGE + LEFT_WIDTH - 92, barY, Palette.TEXT_SECONDARY);
+			float left = EDGE + 102;
+			float length = LEFT_WIDTH - 204;
+			c.rounded(left, barY - 2.5F, length, 5, 2.5F, 0x33FFFFFF);
+			c.rounded(left, barY - 2.5F, Math.max(5, length * now / track.durationMs()), 5, 2.5F, color);
+		}
+	}
+
+	private void skip(Canvas c, String id, Icon icon, String label, float x, float y, boolean can, Runnable action) {
+		float hover = can ? ui.area(id, label, x - 18, y - 18, 36, 36, action) : 0;
+		c.icon(icon, x, y, 24, can ? Palette.mix(Palette.TEXT_SECONDARY, Palette.TEXT, hover) : 0x4DB6B0C9);
+	}
+
+	private static String clock(long millis) {
+		long seconds = millis / 1000;
+		return seconds >= 3600
+			? String.format(java.util.Locale.ROOT, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+			: String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
+	}
+
+	private static String duration(long seconds) {
+		return seconds >= 3600
+			? t("time.hours", seconds / 3600, seconds / 60 % 60)
+			: t("time.minutes", seconds / 60);
+	}
+
+	private void playCard(Canvas c, float x, float bottom) {
+		float h = 386;
+		float y = bottom - h;
+		c.panel(x, y, CARD_WIDTH, h, 20);
+		float inner = CARD_WIDTH - 28;
+		boolean online = multiplayer();
+		c.rounded(x + 14, y + 14, inner, 40, 11, 0x66100D18);
+		float slide = ui.ease("play tab", online ? 1 : 0, 14);
+		c.rounded(x + 17 + slide * (inner / 2 - 3), y + 17, inner / 2 - 3, 34, 9, Palette.ACCENT);
+		segment(c, "singleplayer", I18n.get("menu.singleplayer"), x + 14, y + 14, inner / 2, 1 - slide, false);
+		segment(c, "multiplayer", I18n.get("menu.multiplayer"), x + 14 + inner / 2, y + 14, inner / 2, slide, true);
+
+		String blocked = online ? multiplayerBlocked() : null;
+		List<PlayTarget> list = targets.shown(online);
+		selected = Math.clamp(selected, 0, Math.max(0, list.size() - 1));
+		PlayTarget target = blocked != null || list.isEmpty() ? null : list.get(selected);
+		float middle = y + 128;
+		if (target != null) {
+			c.rounded(x + 14, y + 74, 108, 108, 14, 0x66100D18);
+			c.image(target.icon(), x + 22, y + 82, 92, 92);
+			c.outline(x + 14, y + 74, 108, 108, 14, 1.5F, 0x33ECEAF4);
+			float room = CARD_WIDTH - 154;
+			c.text(Face.MEDIUM, 25, c.fit(Face.MEDIUM, 25, target.name(), room), x + 138, middle - 17, Palette.TEXT);
+			float textX = x + 138;
+			if (target.dot() != 0) {
+				c.rounded(textX, middle + 12, 9, 9, 4.5F, target.dot());
+				textX += 17;
+			}
+			c.text(Face.REGULAR, 16, c.fit(Face.REGULAR, 16, target.detail(), x + CARD_WIDTH - 16 - textX), textX, middle + 17, Palette.TEXT_SECONDARY);
+		} else {
+			c.icon(online ? Icon.SERVER : Icon.WORLD, x + CARD_WIDTH / 2, middle - 20, 44, Palette.TEXT_MUTED);
+			String message = blocked != null ? blocked
+				: targets.loading(online) ? t("play.loading") : t(online ? "play.no_servers" : "play.no_worlds");
+			c.centered(Face.REGULAR, 16, c.fit(Face.REGULAR, 16, message, inner), x + CARD_WIDTH / 2, middle + 28, Palette.TEXT_SECONDARY);
+		}
+
+		float buttonY = y + 208;
+		boolean usable = blocked == null && !targets.loading(online);
+		String label = target != null ? t("play") : t(online ? "play.add_server" : "play.create_world");
+		float hover = usable ? ui.area("play", label, x + 14, buttonY, inner, 72, () -> start(target, online)) : 0;
+		c.rounded(x + 14, buttonY, inner, 72, 15, usable ? Palette.mix(Palette.ACCENT, Palette.ACCENT_HOVER, hover) : 0xFF3A3450);
+		c.centered(Face.BOLD, 26, c.fit(Face.BOLD, 26, label, inner - 24), x + CARD_WIDTH / 2, buttonY + 36, usable ? Palette.ON_ACCENT : Palette.TEXT_MUTED);
+
+		c.fill(x + 1, y + h - 78, CARD_WIDTH - 2, 1, 0x26ECEAF4);
+		float rowY = y + h - 39;
+		String recent = t("play.recent");
+		c.text(Face.REGULAR, 15, recent, x + 16, rowY, Palette.TEXT_SECONDARY);
+		float iconX = x + 28 + c.textWidth(Face.REGULAR, 15, recent);
+		String all = t("play.all", targets.count(online));
+		float allWidth = c.textWidth(Face.MEDIUM, 16, all) + 54;
+		if (blocked == null) {
+			for (int i = 0; i < list.size() && iconX + 44 < x + CARD_WIDTH - allWidth - 20; i++) {
+				int index = i;
+				PlayTarget each = list.get(i);
+				float over = ui.area("recent " + online + i, each.name(), iconX, rowY - 21, 42, 42, () -> selected = index);
+				c.image(each.icon(), iconX + 4, rowY - 17, 34, 34);
+				c.outline(iconX, rowY - 21, 42, 42, 10, 2, i == selected ? Palette.ACCENT : Palette.mix(0x00B49DF5, 0x99B49DF5, over));
+				iconX += 48;
+			}
+			float allX = x + CARD_WIDTH - 14 - allWidth;
+			float over = ui.area("all", all, allX, rowY - 21, allWidth, 42, () -> openAll(online));
+			c.rounded(allX, rowY - 21, allWidth, 42, 11, Palette.mix(0x1FFFFFFF, 0x38FFFFFF, over));
+			c.text(Face.MEDIUM, 16, all, allX + 14, rowY, Palette.TEXT);
+			c.icon(Icon.ARROW, allX + allWidth - 22, rowY, 20, Palette.TEXT);
+		}
+	}
+
+	private void segment(Canvas c, String id, String label, float x, float y, float w, float on, boolean online) {
+		float hover = ui.area(id, label, x, y, w, 40, () -> {
+			ClientConfig.get().multiplayerTab = online;
+			ClientConfig.save();
+			selected = 0;
+		});
+		int idle = Palette.mix(Palette.TEXT_SECONDARY, Palette.TEXT, hover);
+		c.centered(Face.MEDIUM, 17, c.fit(Face.MEDIUM, 17, label, w - 16), x + w / 2, y + 20, Palette.mix(idle, Palette.ON_ACCENT, on));
+	}
+
+	private @Nullable String multiplayerBlocked() {
+		if (minecraft.allowsMultiplayer()) {
+			return null;
+		}
+		if (minecraft.isNameBanned()) {
+			return I18n.get("title.multiplayer.disabled.banned.name");
+		}
+		var ban = minecraft.multiplayerBan();
+		if (ban == null) {
+			return I18n.get("title.multiplayer.disabled");
+		}
+		return I18n.get(ban.expires() != null
+			? "title.multiplayer.disabled.banned.temporary" : "title.multiplayer.disabled.banned.permanent");
+	}
+
+	private void start(@Nullable PlayTarget target, boolean online) {
+		if (target != null) {
+			target.play(this);
+		} else if (online) {
+			openAll(true);
+		} else {
+			CreateWorldScreen.openFresh(minecraft, () -> open(this));
+		}
+	}
+
+	private void openAll(boolean online) {
+		if (!online) {
+			open(new SelectWorldScreen(this));
+		} else {
+			open(minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this));
+		}
+	}
+
+	/** The panel the other tabs use, beside the player. Returns its left, top, width and height. */
+	private float[] sidePanel(Canvas c, String title, String subtitle, float width) {
+		float h = Math.min(860, c.height - 170);
+		float x = c.width - EDGE - width;
+		float y = 96;
+		c.panel(x, y, width, h, 20);
+		c.text(Face.BOLD, 26, title, x + 28, y + 40, Palette.TEXT);
+		c.text(Face.REGULAR, 16, c.fit(Face.REGULAR, 16, subtitle, width - 56), x + 28, y + 70, Palette.TEXT_SECONDARY);
+		return new float[] {x, y, width, h};
+	}
+
+	private void wardrobe(Canvas c) {
+		float[] p = sidePanel(c, t("tab.wardrobe"), t("wardrobe.subtitle"), SIDE_PANEL);
+		float x = p[0] + 24;
+		float y = p[1] + 98;
+		float w = p[2] - 48;
+		float step = Math.min(58, (p[3] - 98 - 92) / 8);
+		for (PlayerModelPart part : PlayerModelPart.values()) {
+			boolean on = minecraft.options.isModelPartEnabled(part);
+			ui.toggle("part " + part.getId(), part == PlayerModelPart.HAT ? Icon.HEART : Icon.WARDROBE, part.getName().getString(), x, y, w, on, () -> {
+				minecraft.options.setModelPart(part, !on);
+				minecraft.options.save();
+			});
+			y += step;
+		}
+		boolean left = minecraft.options.mainHand().get() == HumanoidArm.LEFT;
+		ui.toggle("main hand", Icon.ACCESSIBILITY, t("wardrobe.left_handed"), x, y, w, left, () -> {
+			minecraft.options.mainHand().set(left ? HumanoidArm.RIGHT : HumanoidArm.LEFT);
+			minecraft.options.save();
+		});
+		c.text(Face.REGULAR, 15, c.fit(Face.REGULAR, 15, t("wardrobe.hint"), w), x + 4, p[1] + p[3] - 32, Palette.TEXT_MUTED);
+	}
+
+	private void mods(Canvas c) {
+		int count = mods.entries.size();
+		float[] p = sidePanel(c, t("tab.mods"), t(count == 1 ? "mods.one" : "mods.count", count), SIDE_PANEL + 60);
+		float x = p[0] + 20;
+		float w = p[2] - 40;
+		float top = p[1] + 96;
+		float room = p[3] - 96 - 84;
+		float row = 74;
+		scrollRoom = Math.max(0, count * row - room);
+		scroll = Math.clamp(scroll, 0, scrollRoom);
+		float at = ui.ease("mods scroll", scroll, 20);
+		c.clip(x, top, w, room, () -> {
+			for (int i = 0; i < count; i++) {
+				float y = top + i * row - at;
+				if (y + row < top || y > top + room) {
+					continue;
+				}
+				ModList.Entry mod = mods.entries.get(i);
+				c.rounded(x, y, w, row - 8, 13, ui.hovering(x, Math.max(top, y), w, Math.min(row - 8, top + room - y)) ? 0x24FFFFFF : 0x12FFFFFF);
+				var icon = mod.icon();
+				if (icon != null) {
+					c.image(icon, x + 11, y + 11, 44, 44, 0, 0, 1, 1, true);
+				} else {
+					c.rounded(x + 11, y + 11, 44, 44, 10, Palette.ACCENT_SUBTLE);
+					c.icon(Icon.MODS, x + 33, y + 33, 24, Palette.ACCENT);
+				}
+				String version = c.fit(Face.REGULAR, 14, mod.version, 170);
+				float versionWidth = c.textWidth(Face.REGULAR, 14, version);
+				c.text(Face.MEDIUM, 17, c.fit(Face.MEDIUM, 17, mod.name, w - 96 - versionWidth), x + 68, y + 23, Palette.TEXT);
+				c.text(Face.REGULAR, 14, version, x + w - 14 - versionWidth, y + 23, Palette.TEXT_MUTED);
+				c.text(Face.REGULAR, 14, c.fit(Face.REGULAR, 14, mod.description, w - 84), x + 68, y + 45, Palette.TEXT_SECONDARY);
+			}
+		});
+		if (scrollRoom > 0) {
+			float thumb = Math.max(40, room * room / (count * row));
+			c.rounded(p[0] + p[2] - 11, top + (room - thumb) * at / scrollRoom, 5, thumb, 2.5F, 0x40FFFFFF);
+		}
+		float y = p[1] + p[3] - 66;
+		boolean menu = ModList.hasModMenu();
+		float half = menu ? (w - 12) / 2 : w;
+		ui.button("mods folder", t("mods.folder"), x, y, half, 46, false, () -> {
+			java.nio.file.Path folder = FabricLoader.getInstance().getGameDir().resolve("mods");
+			if (folder.toFile().isDirectory() || folder.toFile().mkdirs()) {
+				Blaze3D.openPath(folder);
+			}
+		});
+		if (menu) {
+			ui.button("mod menu", t("mods.settings"), x + half + 12, y, half, 46, true, () -> {
+				Screen screen = ModList.modMenu(this);
+				if (screen != null) {
+					open(screen);
+				}
+			});
+		}
+	}
+
+	private void stats(Canvas c) {
+		String instance = LauncherInfo.get().instanceName;
+		float[] p = sidePanel(c, t("tab.stats"), instance.isBlank() ? "Minecraft " + version() : instance, SIDE_PANEL + 60);
+		float x = p[0] + 24;
+		float y = p[1] + 98;
+		float w = (p[2] - 48 - 14) / 2;
+		long session = (System.currentTimeMillis() - LumaClient.STARTED_AT) / 1000;
+		LauncherInfo info = LauncherInfo.get();
+		tile(c, Icon.TIMER, t("stats.instance_time"), duration(info.playTimeSeconds + session), x, y, w);
+		tile(c, Icon.ROCKET, t("stats.launches"), number(Math.max(1, info.launches)), x + w + 14, y, w);
+		y += 134;
+		c.text(Face.MEDIUM, 18, t("stats.worlds_title"), x + 4, y + 6, Palette.TEXT);
+		y += 30;
+		WorldStats all = stats != null && stats.isDone() && !stats.isCompletedExceptionally() ? stats.join() : null;
+		if (all == null) {
+			c.text(Face.REGULAR, 16, t("play.loading"), x + 4, y + 14, Palette.TEXT_SECONDARY);
+			return;
+		}
+		tile(c, Icon.WORLD, t("stats.worlds"), number(all.worlds()), x, y, w);
+		tile(c, Icon.CLOCK, t("stats.world_time"), duration(all.ticks() / 20), x + w + 14, y, w);
+		y += 120;
+		tile(c, Icon.HIKING, t("stats.distance"), distance(all.centimetres()), x, y, w);
+		tile(c, Icon.BUILD, t("stats.mined"), number(all.mined()), x + w + 14, y, w);
+		y += 120;
+		if (y + 106 < p[1] + p[3]) {
+			tile(c, Icon.GAMEPAD, t("stats.kills"), number(all.kills()), x, y, w);
+			tile(c, Icon.HEART, t("stats.deaths"), number(all.deaths()), x + w + 14, y, w);
+		}
+	}
+
+	private static void tile(Canvas c, Icon icon, String label, String value, float x, float y, float w) {
+		c.rounded(x, y, w, 106, 15, 0x14FFFFFF);
+		c.icon(icon, x + 28, y + 30, 22, Palette.ACCENT);
+		c.text(Face.REGULAR, 15, c.fit(Face.REGULAR, 15, label, w - 62), x + 48, y + 30, Palette.TEXT_SECONDARY);
+		c.text(Face.BOLD, 28, c.fit(Face.BOLD, 28, value, w - 34), x + 18, y + 71, Palette.TEXT);
+	}
+
+	private static String number(long value) {
+		return java.text.NumberFormat.getIntegerInstance().format(value);
+	}
+
+	private static String distance(long centimetres) {
+		return centimetres < 100_000
+			? number(centimetres / 100) + " m"
+			: String.format("%.1f km", centimetres / 100_000.0);
+	}
+
+	private static String version() {
+		return SharedConstants.getCurrentVersion().name();
+	}
+
+	private void footer(Canvas c) {
+		float y = c.height - 20;
+		String left = "Luma Client " + LumaClient.version() + "   Minecraft " + version() + "   Fabric " + FabricLoader.getInstance()
+			.getModContainer("fabricloader").map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse("");
+		c.text(Face.REGULAR, 14, left, EDGE + 4, y, Palette.TEXT_MUTED);
+		String credits = I18n.get("title.credits");
+		float w = c.textWidth(Face.REGULAR, 14, credits);
+		float hover = ui.area("credits", credits, c.width - EDGE - 4 - w, y - 11, w, 22, () -> open(new CreditsAndAttributionScreen(this)));
+		c.text(Face.REGULAR, 14, credits, c.width - EDGE - 4 - w, y, Palette.mix(Palette.TEXT_MUTED, Palette.TEXT, hover));
+	}
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		if (!event.isLeftMouse() || ui.c == null) {
+			return false;
+		}
+		if (ui.click(ui.c.toDesign(event.x()), ui.c.toDesign(event.y()))) {
+			return true;
+		}
+		turning = tab == Tab.WARDROBE;
+		return turning;
+	}
+
+	@Override
+	public boolean mouseReleased(MouseButtonEvent event) {
+		turning = false;
+		return true;
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+		if (turning) {
+			turned -= ui.c.toDesign(dx) * 0.5F;
+		}
+		return turning;
+	}
+
+	@Override
+	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		scroll = Math.clamp(scroll - (float) scrollY * 74, 0, scrollRoom);
+		return true;
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		return ui.key(event);
+	}
+
+	/** Where a button is, in window pixels; for the client's own checks. */
+	public float[] middleOf(String id) {
+		return ui.middleOf(id);
+	}
+
+	/** Shows a tab by its place in the bar; for the client's own checks. */
+	public void showTab(int index) {
+		show(Tab.values()[index]);
+	}
+}

@@ -41,7 +41,10 @@ test('all pinned Three.js versions are served locally with their own APIs', asyn
     assert.ok(controls.includes(`three@${version}/build/three.module.js`), version);
   }
   assert.ok((await vendorBody('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js')).length > 1000);
-  assert.ok((await vendorBody('https://cdn.jsdelivr.net/npm/three@0.170.0/+esm')).length > 1000);
+  // One copy of three per page, whichever address the page used for it.
+  for (const url of ['https://cdn.jsdelivr.net/npm/three@0.170.0/+esm', 'https://unpkg.com/three@0.170.0/build/three.module.js']) {
+    assert.equal(await vendorBody(url), `export * from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';\n`, url);
+  }
   assert.ok((await vendorBody('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js/+esm')).includes('three@0.170.0/build/three.module.js'));
   assert.ok((await vendorBody('https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js')).length > 1000);
 });

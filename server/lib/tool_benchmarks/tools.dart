@@ -272,6 +272,24 @@ const _filmGuide =
     'every frame can be drawn on its own. 24 frames a second, no sound. The '
     'answer shows errors.';
 
+final _themeSpec = _object({
+  'colors': _list(
+      _object({
+        'name': _text('Such as midnight.'),
+        'value': _text('Hex, such as #0B1D3A.'),
+      }, required: [
+        'name',
+        'value'
+      ]),
+      'Every colour of the brand.'),
+  'heading_font': _text('Font for headings.'),
+  'body_font': _text('Font for everything else.'),
+}, required: [
+  'colors',
+  'heading_font',
+  'body_font'
+]);
+
 /// The tools, in the order the model sees them.
 final List<BenchmarkTool> benchmarkTools = [
   const BenchmarkTool(
@@ -289,26 +307,22 @@ final List<BenchmarkTool> benchmarkTools = [
       {
         'file': _text('File name, such as plan.docx.'),
         'title': _text('What the file is called for the reader.'),
-        'theme': _object({
-          'colors': _list(
-              _object({
-                'name': _text('Such as midnight.'),
-                'value': _text('Hex, such as #0B1D3A.'),
-              }, required: [
-                'name',
-                'value'
-              ]),
-              'Every colour of the brand.'),
-          'heading_font': _text('Font for headings.'),
-          'body_font': _text('Font for everything else.'),
-        }, required: [
-          'colors',
-          'heading_font',
-          'body_font'
-        ]),
+        'theme': _themeSpec,
       },
-      required: ['file', 'title', 'theme'],
-      block: ['theme']),
+      required: ['file', 'theme'],
+      block: ['theme'],
+      blockHint: 'the theme, as one JSON object.'),
+  BenchmarkTool(
+      'set_theme',
+      'Gives a file that is already there another theme, and draws it again '
+          'with it. Its content stays.',
+      {
+        'file': _text('Which file.'),
+        'theme': _object(const {}, about: 'The whole theme, as for create_file.'),
+      },
+      required: ['file', 'theme'],
+      block: ['theme'],
+      blockHint: 'the whole theme, as for create_file.'),
   BenchmarkTool(
       'edit_document',
       'Adds or changes blocks of a Word file, and its page settings.',
@@ -964,7 +978,7 @@ Map<String, dynamic> mergeScaleDownBlock(
   }
   final hint = tool.blockHint.isEmpty ? tool.block.single : tool.blockHint;
   if (blocks.every((b) => b.trim().isEmpty)) {
-    if (args['action'] == 'delete') return merged;
+    if (args['action'] == 'delete' || tool.name == 'create_file') return merged;
     throw ToolCallError('The step has no block, and ${tool.name} needs one: $hint',
         misrouted: true);
   }

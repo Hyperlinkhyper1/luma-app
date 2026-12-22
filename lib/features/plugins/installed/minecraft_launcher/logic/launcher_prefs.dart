@@ -24,6 +24,8 @@ class LauncherPrefs {
     this.reopenAfterGame = true,
     this.sort = LibrarySort.lastPlayed,
     this.group = LibraryGroup.none,
+    this.lumaClient = true,
+    this.lumaClientOff = const {},
   });
 
   factory LauncherPrefs.fromJson(Map<String, dynamic> json) {
@@ -63,6 +65,11 @@ class LauncherPrefs {
       reopenAfterGame: json['reopenAfterGame'] != false,
       sort: named('sort', LibrarySort.values, fallback.sort),
       group: named('group', LibraryGroup.values, fallback.group),
+      lumaClient: json['lumaClient'] != false,
+      lumaClientOff: switch (json['lumaClientOff']) {
+        final List<dynamic> ids => ids.whereType<String>().toSet(),
+        _ => const {},
+      },
     );
   }
 
@@ -80,6 +87,15 @@ class LauncherPrefs {
   final LibrarySort sort;
   final LibraryGroup group;
 
+  /// Start instances that can take it with the Luma Client.
+  final bool lumaClient;
+
+  /// Ids of the instances that start without it all the same.
+  final Set<String> lumaClientOff;
+
+  bool usesLumaClient(String instanceId) =>
+      lumaClient && !lumaClientOff.contains(instanceId);
+
   LauncherPrefs copyWith({
     int? minMemoryMb,
     int? maxMemoryMb,
@@ -91,6 +107,8 @@ class LauncherPrefs {
     bool? reopenAfterGame,
     LibrarySort? sort,
     LibraryGroup? group,
+    bool? lumaClient,
+    Set<String>? lumaClientOff,
   }) => LauncherPrefs(
     minMemoryMb: minMemoryMb ?? this.minMemoryMb,
     maxMemoryMb: maxMemoryMb ?? this.maxMemoryMb,
@@ -102,6 +120,8 @@ class LauncherPrefs {
     reopenAfterGame: reopenAfterGame ?? this.reopenAfterGame,
     sort: sort ?? this.sort,
     group: group ?? this.group,
+    lumaClient: lumaClient ?? this.lumaClient,
+    lumaClientOff: lumaClientOff ?? this.lumaClientOff,
   );
 
   Map<String, dynamic> toJson() => {
@@ -115,6 +135,8 @@ class LauncherPrefs {
     'reopenAfterGame': reopenAfterGame,
     'sort': sort.name,
     'group': group.name,
+    'lumaClient': lumaClient,
+    'lumaClientOff': lumaClientOff.toList(),
   };
 }
 

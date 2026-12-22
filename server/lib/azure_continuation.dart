@@ -259,6 +259,59 @@ String azureContinuationEffort(String? effort) =>
 String azureFollowUpEffort(String? effort, {required bool reasoningOff}) =>
     reasoningOff ? 'none' : azureContinuationEffort(effort);
 
+const _kEffortsLowToHigh = [
+  'minimal',
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+  'max',
+];
+
+/// The effort an OpenRouter follow-up runs at, given the efforts the model
+/// lists as [supported]. A model left at its default ([effort] null) is
+/// asked for less too: SubQ Savant defaults to `high`, can't turn reasoning
+/// off, and counts it against a 32,768-token output limit, so a follow-up at
+/// its default only thinks that limit away again. Once a reply spent its
+/// whole budget thinking ([thoughtAway]) it gets the least the model takes.
+/// Null when nothing is known that would justify sending the field.
+String? openRouterFollowUpEffort(String? effort, List<String> supported,
+    {required bool thoughtAway}) {
+  if (effort == 'none') return effort;
+  final known = _kEffortsLowToHigh.where(supported.contains).toList();
+  if (known.isEmpty) {
+    return effort == null && !thoughtAway
+        ? null
+        : azureContinuationEffort(effort);
+  }
+  if (thoughtAway) return known.first;
+  final wanted = azureContinuationEffort(effort);
+  return known.contains(wanted) ? wanted : known.first;
+}
+
+/// The most characters of its own planning a model is ever handed back.
+const kBenchmarkPlanningMaxChars = 240000;
+
+/// How many characters of its own planning a model with a [contextTokens]
+/// window can be handed back as they are, using at most half of what its
+/// output cap ([maxTokens]) leaves. 0 when the window is unknown or too
+/// small to carry more than the usual short notes.
+int benchmarkPlanningChars(int? contextTokens, int maxTokens) {
+  if (contextTokens == null) return 0;
+  final chars =
+      min(kBenchmarkPlanningMaxChars, (contextTokens - maxTokens) ~/ 2 * 3);
+  return chars > kAzureHandoffNotesChars ? chars : 0;
+}
+
+/// [reasoning] added to the [planning] kept from earlier replies, cut to its
+/// last [limit] characters.
+String appendBenchmarkPlanning(String planning, String reasoning, int limit) {
+  final joined = [planning.trim(), reasoning.trim()]
+      .where((s) => s.isNotEmpty)
+      .join('\n\n');
+  return _tailFrom(joined, limit);
+}
+
 /// Whether the reply in [acc] stopped on the output limit with a page
 /// begun but not closed, so a follow-up can finish it.
 bool benchmarkNeedsContinuation(ChatStreamAccumulator acc) {
@@ -299,7 +352,8 @@ const kBenchmarkThoughtSummaryTokens = 4000;
 /// ([reasoning]), folded into one short set of notes. A follow-up request
 /// carries those notes instead of the raw reasoning, so the design decisions
 /// survive the output limit without spending the next budget on them.
-String benchmarkThoughtSummaryPrompt(String previous, String reasoning) {
+String benchmarkThoughtSummaryPrompt(String previous, String reasoning,
+    {int inputChars = kBenchmarkThoughtInputChars}) {
   final earlier = previous.trim().isEmpty
       ? ''
       : '''
@@ -312,7 +366,7 @@ EARLIER SUMMARY>>>
   return '''You were writing a single-file HTML page for a benchmark and reached your output limit. Below is the end of your own reasoning so far.
 $earlier
 <<<YOUR REASONING
-${_tailFrom(reasoning.trim(), kBenchmarkThoughtInputChars)}
+${_tailFrom(reasoning.trim(), inputChars)}
 YOUR REASONING>>>
 
 Compact this into a short summary (at most 250 words) that you can rely on to finish the page: the design decisions you settled on, the structure (main functions, objects, sections) and what you still meant to build. Use terse bullet points. Write no code, no greeting and no explanation; reply with only the summary.''';
@@ -381,15 +435,16 @@ String benchmarkContinueGuidance(int attempt, {bool overthought = false}) {
 ///
 /// With no [tokensPerMinute] (a run that only hit the model's own output
 /// limit) nothing is fitted: the notes go as they are, capped at
-/// [kAzureHandoffNotesChars], and the request asks for [maxTokens].
+/// [notesLimit], and the request asks for [maxTokens].
 AzureContinuationPlan? planAzureReasoningHandoff({
   required String prompt,
   required String reasoning,
   int? tokensPerMinute,
   int maxTokens = 0,
+  int notesLimit = kAzureHandoffNotesChars,
 }) {
   final notes = reasoning.trim();
-  var notesChars = min(notes.length, kAzureHandoffNotesChars);
+  var notesChars = min(notes.length, notesLimit);
   if (tokensPerMinute == null) {
     return AzureContinuationPlan(
       carried: '',

@@ -124,6 +124,10 @@ extension ToolCheckpoint on ToolBenchmarkRun {
     messages
       ..clear()
       ..addAll(maps(saved['messages']));
+    // The tools may have changed since; through ScaleDown they are in here.
+    if (messages.firstOrNull?['role'] == 'system') {
+      messages[0] = {'role': 'system', 'content': toolSystemPrompt(scaleDown: scaleDown)};
+    }
     failedCalls = saved['failedCalls'] as int;
     main.restore(saved['main'] as Map<String, dynamic>);
     helper.restore(saved['helper'] as Map<String, dynamic>);
@@ -252,7 +256,7 @@ extension ToolCheckpoint on ToolBenchmarkRun {
     workspace.summary = null;
     if (stopped || finishes || idled || looped.isNotEmpty || messages.last['role'] == 'assistant') {
       final note = stopped && workspace.missing.isEmpty
-          ? 'The job isn\'t finished yet — not every requirement from the brief has been met. '
+          ? 'The job isn\'t finished yet — not every requirement from the brief has been met. $_leftToDo'
               'Review the brief, the sources, and your files, fix or complete anything that is missing or wrong, '
               'and ${scaleDown ? 'write a step that calls' : 'call'} finish when everything is ready.\n$standing'
           : idled

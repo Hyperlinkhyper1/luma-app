@@ -1,7 +1,19 @@
 import 'package:flutter/painting.dart';
 
-/// One decision model's latest run on the Decider test's moderation suite,
-/// as `/api/v1/ai-benchmarks/decider` reports it.
+/// Which Decider test: moderation, or support emails that have to reach the
+/// right department with the right urgency.
+enum DeciderTest {
+  moderation('decider'),
+  support('decider-support');
+
+  const DeciderTest(this.path);
+
+  /// Its results' name under `/api/v1/ai-benchmarks/`.
+  final String path;
+}
+
+/// One decision model's latest run on a Decider test's suite, as the server
+/// reports it.
 class DeciderEntry {
   const DeciderEntry({
     required this.model,
@@ -12,6 +24,7 @@ class DeciderEntry {
     required this.costUsd,
     required this.costPer1k,
     this.bySkill = const {},
+    this.byQuestion = const {},
   });
 
   /// The model id, `vendor/name` (bare for runs straight on Perplexity).
@@ -36,6 +49,10 @@ class DeciderEntry {
   /// Accuracy per skill the suite tests (dates, counting…), 0 to 100.
   final Map<String, double> bySkill;
 
+  /// Accuracy per question when every case asks the same several ones, 0 to
+  /// 100: `department` and `urgency` for support emails.
+  final Map<String, double> byQuestion;
+
   /// Run straight with the model's maker instead of through OpenRouter.
   bool get direct => provider == 'perplexity' || provider == 'google';
 
@@ -51,6 +68,7 @@ class DeciderEntry {
     if (raw is! Map || raw['model'] is! String) return null;
     double n(Object? v) => v is num ? v.toDouble() : 0;
     final skills = raw['bySkill'];
+    final questions = raw['byQuestion'];
     return DeciderEntry(
       model: raw['model'] as String,
       provider: raw['provider'] is String ? raw['provider'] as String : '',
@@ -64,6 +82,11 @@ class DeciderEntry {
         if (skills is Map)
           for (final e in skills.entries)
             if (e.value is Map) '${e.key}': n((e.value as Map)['score']),
+      },
+      byQuestion: {
+        if (questions is Map)
+          for (final e in questions.entries)
+            if (e.value is num) '${e.key}': n(e.value),
       },
     );
   }

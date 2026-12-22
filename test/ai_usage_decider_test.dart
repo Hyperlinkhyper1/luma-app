@@ -1,7 +1,10 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/features/plugins/installed/ai_usage/tests/decider_results.dart';
 import 'package:luma/features/plugins/installed/ai_usage/tests/decider_test_page.dart';
+import 'package:luma/l10n/app_localizations.dart';
+import 'package:luma/theme/luma_theme.dart';
 
 DeciderBoard _board() => DeciderBoard.fromJson({
       'cases': 57,
@@ -82,6 +85,17 @@ void main() {
     expect(google.providerLabel, 'Google AI Studio');
   });
 
+  test('support emails report the department and the urgency on their own', () {
+    final entry = DeciderEntry.fromJson({
+      'model': 'respan/span-02',
+      'accuracy': 40.0,
+      'byQuestion': {'department': 70.0, 'urgency': 55.5, 'odd': 'x'},
+    })!;
+    expect(entry.byQuestion, {'department': 70.0, 'urgency': 55.5});
+    expect(_board().entries.first.byQuestion, isEmpty);
+    expect(DeciderTest.support.path, 'decider-support');
+  });
+
   test('the frontier keeps only models nothing beats on cost and accuracy',
       () {
     expect(_board().frontier.map((e) => e.accuracy), [20.0, 36.0, 47.4]);
@@ -127,4 +141,60 @@ void main() {
     ));
     expect(tester.takeException(), isNull);
   });
+
+  test('the pointer finds a model by its dot or its name', () {
+    final layout = DeciderChartLayout(_board(), const Size(700, 340));
+    final point = layout.points.last;
+    expect(layout.hitTest(point.dot), [point.entry]);
+    expect(layout.hitTest(point.label.center), [point.entry]);
+    expect(layout.hitTest(const Offset(300, 5)), isEmpty);
+  });
+
+  test('models drawn on the same spot are found together', () {
+    final layout = DeciderChartLayout(
+      DeciderBoard.fromJson({
+        'models': [
+          {'model': 'a/one', 'accuracy': 50.0, 'costPer1k': 0.01},
+          {'model': 'b/two', 'accuracy': 50.0, 'costPer1k': 0.01},
+        ],
+      }),
+      const Size(700, 340),
+    );
+    expect(layout.hitTest(layout.points.first.dot), hasLength(2));
+  });
+
+  testWidgets('hovering a dot shows its results until the pointer leaves',
+      (tester) async {
+    final board = _board();
+    await tester.pumpWidget(MaterialApp(
+      theme: LumaTheme.dark,
+      localizationsDelegates: L.localizationsDelegates,
+      supportedLocales: L.supportedLocales,
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 700,
+            height: 340,
+            child: DeciderChart(board: board),
+          ),
+        ),
+      ),
+    ));
+    final flash = DeciderChartLayout(board, const Size(700, 340))
+        .points
+        .firstWhere((p) => p.entry.bySkill.isNotEmpty);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(750, 500));
+    await mouse.moveTo(flash.label.center);
+    await tester.pump();
+    expect(find.text('Probability on the right answer'), findsOneWidget);
+    expect(find.text('31.0%'), findsOneWidget);
+    expect(find.text('dates'), findsOneWidget);
+    await mouse.moveTo(const Offset(750, 500));
+    await tester.pump();
+    expect(find.text('31.0%'), findsNothing);
+    await mouse.removePointer();
+  });
 }
+
