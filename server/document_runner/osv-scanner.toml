@@ -1,0 +1,4 @@
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+ignoreUntil = 2027-02-01
+reason = "No fixed Pillow release yet. It only crashes a process that divides images with ImageMath, which nothing here does, and the runner already runs untrusted scripts in a network-less container."

@@ -26,7 +26,18 @@ void main() {
 
   setUp(() async {
     final dir = await Directory.systemTemp.createTemp('assistant-charge');
-    addTearDown(() => dir.delete(recursive: true));
+    // The charge is counted in memory before the server has finished writing
+    // it down, and Windows won't delete a file that is still open.
+    addTearDown(() async {
+      for (var attempt = 0;; attempt++) {
+        try {
+          return await dir.delete(recursive: true);
+        } on FileSystemException {
+          if (attempt == 100) rethrow;
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+      }
+    });
     store = await Store.open(dir.path);
     usage = await AiUsageStore.open(dir.path);
     final api = Api(
