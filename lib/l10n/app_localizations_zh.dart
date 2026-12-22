@@ -21516,6 +21516,77 @@ class LZh extends L {
   String get mcImportHint => '把其他启动器中某个实例的模组、世界和设置复制到一个新的 luma 实例中。原实例保持不变。';
 
   @override
+  String get mcImportModeCopy => '复制到 luma';
+
+  @override
+  String get mcImportModeLink => '从原文件夹游玩';
+
+  @override
+  String get mcImportLinkHint =>
+      '不会复制任何文件：luma 直接从另一个启动器的文件夹运行，因此你在这里更改的模组、世界和设置在那边也会改变。请勿同时在两个启动器中游玩同一个实例。';
+
+  @override
+  String get mcImportAlreadyLinked => '已链接';
+
+  @override
+  String get mcLauncherLinked => '已链接';
+
+  @override
+  String mcLauncherLinkedTooltip(String path) {
+    return '运行于 $path';
+  }
+
+  @override
+  String mcLauncherDeleteLinkedBody(String path) {
+    return '这只会把实例从 luma 中移除。它的世界、模组和其他文件仍保留在 $path。';
+  }
+
+  @override
+  String get mcLinkedFolderMissingTitle => '找不到原文件夹';
+
+  @override
+  String mcLinkedFolderMissingBody(String path) {
+    return '此实例从 $path 运行，但该文件夹已被移动或删除。请将其放回原处，或删除此实例后重新导入。';
+  }
+
+  @override
+  String get mcImportModeMove => '移动到 luma';
+
+  @override
+  String get mcImportMoveHint =>
+      '把实例的模组、世界和设置移动到 luma，这样不会重复占用空间。另一个启动器可能仍会显示该实例，但那里的内容会是空的。';
+
+  @override
+  String mcImportMoveConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '将 $count 个实例移动到 luma？',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcImportMoveConfirmBody =>
+      '世界、模组和设置将从另一个启动器中移走，之后无法再在那里游玩。请先关闭游戏和另一个启动器。';
+
+  @override
+  String get mcImportMoveAction => '移动';
+
+  @override
+  String get mcImportMoving => '正在移动文件…';
+
+  @override
+  String mcImportMoveFailed(String path) {
+    return '没有移动任何文件，所有内容仍在 $path。请关闭游戏和另一个启动器，然后重试。';
+  }
+
+  @override
+  String mcImportMovePartly(String path) {
+    return '部分文件无法移动或放回原处。已移动的文件在新的 luma 实例中，其余仍在 $path。';
+  }
+
+  @override
   String get mcImportScanning => '正在查找其他启动器的实例…';
 
   @override
@@ -48195,12 +48266,12 @@ class LZh extends L {
 
   @override
   String companionPrivacyBody(String provider) {
-    return '“助手”标签页中的对话在此设备上加密保存。它们不会同步，不会出现在“聊天”中，也不会包含在聊天导出里。\n\n为了回答你，luma 会将对话和它记住的关于你的内容发送给 $provider。luma 自己的开场问题只有在你回答后才会发送。\n\nluma 记住的内容会存入“记忆”，它随你的账户同步，也会用于“聊天”。它为你创建的笔记、日程和文件会照常保存。';
+    return '“助手”标签页中的对话在此设备上加密保存。它们不会同步，不会出现在“聊天”中，也不会包含在聊天导出里。\n\n为了回答你，luma 会将对话和它记住的关于你的内容发送给 $provider。luma 自己的开场问题只有在你回答后才会发送。\n\nluma 记住的内容会存入“记忆”，它同样在此设备上加密，随你的账户同步，也会用于“聊天”。它为你创建的笔记、日程和文件会照常保存。';
   }
 
   @override
   String get companionPrivacyBodyLocal =>
-      '“助手”标签页中的对话在此设备上加密保存。它们不会同步，不会出现在“聊天”中，也不会包含在聊天导出里。\n\n你选择的模型在此设备上运行，因此对话不会发送给 AI 提供商。网页搜索仍会发送搜索词。\n\nluma 记住的内容会存入“记忆”，它随你的账户同步，也会用于“聊天”。它为你创建的笔记、日程和文件会照常保存。';
+      '“助手”标签页中的对话在此设备上加密保存。它们不会同步，不会出现在“聊天”中，也不会包含在聊天导出里。\n\n你选择的模型在此设备上运行，因此对话不会发送给 AI 提供商。网页搜索仍会发送搜索词。\n\nluma 记住的内容会存入“记忆”，它同样在此设备上加密，随你的账户同步，也会用于“聊天”。它为你创建的笔记、日程和文件会照常保存。';
 
   @override
   String get companionDeleteAll => '删除所有对话';
@@ -48266,4 +48337,17 @@ class LZh extends L {
 
   @override
   String get companionAskReplies => '你喜欢怎样的回答：简短直接，还是详细完整？';
+
+  @override
+  String get assistantMemoryLockedTitle => '无法打开记忆';
+
+  @override
+  String get assistantMemoryLocked =>
+      'luma 目前无法读取记忆，因为此设备的安全存储或文件不可用。没有更改或删除任何内容。';
+
+  @override
+  String get mcLauncherBrowseViewList => '列表';
+
+  @override
+  String get mcLauncherBrowseViewTiles => '磁贴';
 }

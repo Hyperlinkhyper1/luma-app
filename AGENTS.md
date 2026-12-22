@@ -175,6 +175,16 @@ Mojang files go in. Other mods add their buttons to Minecraft's own title screen
 real game, clicks through it and leaves pictures in
 `versions/26.2/build/run/clientGameTest/screenshots`; run it for every release.
 
+**Linked Minecraft instances.** An instance imported with "Play from the original
+folder" has `McInstances.linkedDir` and runs in another launcher's folder.
+`McPaths.instanceDir` and `instanceSubDir` return that folder, and throw
+`LinkedFolderMissingException` when it is gone instead of creating it again.
+`McPaths.ownDir` is always luma's own folder: logs, natives, icons and everything
+else only luma needs goes there, and it is the only instance folder that may be
+deleted. "Move into luma" (`logic/instance_mover.dart`) is all or nothing: a failed
+move puts every file back, and an original is only deleted once all copies are
+complete. `test/minecraft_linked_instance_test.dart` guards both.
+
 **The Wiki plugin is an offline copy of wiki.luma-app.cc.** The built site
 lives in `assets/wiki_site/site.zip`, and `features/plugins/installed/wiki/`
 serves it from a loopback server (`WikiSiteServer`) into a WebView. Its
@@ -204,6 +214,11 @@ when that key can't be reached: never fall back to clear text. They are kept out
 of chat sync, artifact sync, the JSON export and every list under Chat, so any new
 reader of `chat_messages` or `chat_artifacts` has to skip `sealed` and
 `isPrivate` rows. `test/private_chat_test.dart` guards this.
+
+Memory (`AssistantMemoryRepository`) is encrypted with the same vault. When it
+can't be read it must never sync as an empty one: `exportData` throws while it is
+locked, and `SyncCollection.copyLost` makes the server's copy win once it is lost
+for good. `test/assistant_memory_privacy_test.dart` guards that.
 
 `Companion` (`features/chat/companion/`) is what makes that tab want to get to
 know the user. Its opening questions are localized strings picked on the device,

@@ -14046,6 +14046,65 @@
   "mcImportTabCreate": "Create new",
   "mcImportTabImport": "Import from launcher",
   "mcImportHint": "Copies an instance’s mods, worlds and settings from another launcher into a new luma instance. The original is left untouched.",
+  "mcImportModeCopy": "Copy into luma",
+  "mcImportModeLink": "Play from the original folder",
+  "mcImportLinkHint": "Nothing is copied: luma plays from the other launcher’s folder, so mods, worlds and settings you change here change there too. Don’t play an instance in both launchers at the same time.",
+  "mcImportAlreadyLinked": "Already linked",
+  "mcLauncherLinked": "Linked",
+  "mcLauncherLinkedTooltip": "Plays from {path}",
+  "@mcLauncherLinkedTooltip": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "mcLauncherDeleteLinkedBody": "This only removes the instance from luma. Its worlds, mods and other files stay in {path}.",
+  "@mcLauncherDeleteLinkedBody": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "mcLinkedFolderMissingTitle": "Original folder not found",
+  "mcLinkedFolderMissingBody": "This instance plays from {path}, but that folder was moved or deleted. Put it back, or delete this instance and import it again.",
+  "@mcLinkedFolderMissingBody": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "mcImportModeMove": "Move into luma",
+  "mcImportMoveHint": "Moves an instance’s mods, worlds and settings into luma, so nothing is stored twice. The other launcher may still list the instance, but it will be empty there.",
+  "mcImportMoveConfirm": "{count, plural, =1{Move 1 instance into luma?} other{Move {count} instances into luma?}}",
+  "@mcImportMoveConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcImportMoveConfirmBody": "The worlds, mods and settings leave the other launcher, and you can no longer play them there. Close the game and the other launcher first.",
+  "mcImportMoveAction": "Move",
+  "mcImportMoving": "Moving files…",
+  "mcImportMoveFailed": "nothing was moved, everything is still in {path}. Close the game and the other launcher, then try again.",
+  "@mcImportMoveFailed": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "mcImportMovePartly": "not every file could be moved or put back. What did move is in the new luma instance, the rest is still in {path}.",
+  "@mcImportMovePartly": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "mcImportScanning": "Looking for instances from other launchers…",
   "mcImportNoneFound": "No instances found",
   "mcImportNoneFoundSubtitle": "luma looks in ATLauncher, the Modrinth App, Prism Launcher, MultiMC and CurseForge. If yours lives somewhere else, pick its folder.",
@@ -29998,9 +30057,9 @@
   "companionCheckIns": "What luma wants to come back to",
   "companionOpenMemory": "What luma remembers",
   "companionPrivacyHeading": "Private conversations",
-  "companionPrivacyBody": "Conversations on the Assistant tab are encrypted on this device. They don’t sync, don’t show up under Chat and are left out of chat exports.\n\nTo answer you, luma sends the conversation and what it remembers about you to {provider}. Its own opening questions are sent only once you answer them.\n\nFacts luma remembers go into Memory, which follows your account and is also used in Chat. Notes, events and files it makes for you are saved as ordinary ones.",
+  "companionPrivacyBody": "Conversations on the Assistant tab are encrypted on this device. They don’t sync, don’t show up under Chat and are left out of chat exports.\n\nTo answer you, luma sends the conversation and what it remembers about you to {provider}. Its own opening questions are sent only once you answer them.\n\nFacts luma remembers go into Memory, which is encrypted on this device too, follows your account and is also used in Chat. Notes, events and files it makes for you are saved as ordinary ones.",
   "@companionPrivacyBody": {"placeholders":{"provider":{"type":"String"}}},
-  "companionPrivacyBodyLocal": "Conversations on the Assistant tab are encrypted on this device. They don’t sync, don’t show up under Chat and are left out of chat exports.\n\nThe model you picked runs on this device, so your conversation isn’t sent to an AI provider. A web search does send its search words.\n\nFacts luma remembers go into Memory, which follows your account and is also used in Chat. Notes, events and files it makes for you are saved as ordinary ones.",
+  "companionPrivacyBodyLocal": "Conversations on the Assistant tab are encrypted on this device. They don’t sync, don’t show up under Chat and are left out of chat exports.\n\nThe model you picked runs on this device, so your conversation isn’t sent to an AI provider. A web search does send its search words.\n\nFacts luma remembers go into Memory, which is encrypted on this device too, follows your account and is also used in Chat. Notes, events and files it makes for you are saved as ordinary ones.",
   "companionDeleteAll": "Delete all conversations",
   "companionDeleteTitle": "Delete all private conversations?",
   "companionDeleteBody": "This deletes every conversation on the Assistant tab and what luma still wanted to ask you. It can’t be undone. What luma remembers about you stays in Memory until you delete it there.",
@@ -30021,5 +30080,9 @@
   "companionAskRhythm": "When do you get your best work done: early, late, or somewhere in between?",
   "companionAskLearning": "Is there something you’ve been wanting to learn?",
   "companionAskLookingForward": "What are you looking forward to?",
-  "companionAskReplies": "How do you like your answers: short and to the point, or with the whole story?"
+  "companionAskReplies": "How do you like your answers: short and to the point, or with the whole story?",
+  "assistantMemoryLockedTitle": "Memory can’t be opened",
+  "assistantMemoryLocked": "luma can’t read Memory right now, because this device’s secure storage or the file is out of reach. Nothing was changed or deleted.",
+  "mcLauncherBrowseViewList": "List",
+  "mcLauncherBrowseViewTiles": "Tiles"
 }

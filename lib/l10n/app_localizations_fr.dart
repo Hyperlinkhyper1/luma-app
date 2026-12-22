@@ -22911,6 +22911,78 @@ class LFr extends L {
       'Copie les mods, mondes et réglages d’une instance d’un autre launcher dans une nouvelle instance luma. L’original n’est pas modifié.';
 
   @override
+  String get mcImportModeCopy => 'Copier dans luma';
+
+  @override
+  String get mcImportModeLink => 'Jouer depuis le dossier d’origine';
+
+  @override
+  String get mcImportLinkHint =>
+      'Rien n’est copié : luma joue depuis le dossier de l’autre launcher. Les mods, mondes et réglages modifiés ici le sont donc aussi là-bas. Ne jouez pas à une instance dans les deux launchers en même temps.';
+
+  @override
+  String get mcImportAlreadyLinked => 'Déjà liée';
+
+  @override
+  String get mcLauncherLinked => 'Liée';
+
+  @override
+  String mcLauncherLinkedTooltip(String path) {
+    return 'Joue depuis $path';
+  }
+
+  @override
+  String mcLauncherDeleteLinkedBody(String path) {
+    return 'L’instance est seulement retirée de luma. Ses mondes, mods et autres fichiers restent dans $path.';
+  }
+
+  @override
+  String get mcLinkedFolderMissingTitle => 'Dossier d’origine introuvable';
+
+  @override
+  String mcLinkedFolderMissingBody(String path) {
+    return 'Cette instance joue depuis $path, mais ce dossier a été déplacé ou supprimé. Remettez-le en place, ou supprimez cette instance et importez-la à nouveau.';
+  }
+
+  @override
+  String get mcImportModeMove => 'Déplacer dans luma';
+
+  @override
+  String get mcImportMoveHint =>
+      'Déplace les mods, mondes et réglages d’une instance dans luma, pour que rien ne soit stocké en double. L’autre launcher peut encore afficher l’instance, mais elle y sera vide.';
+
+  @override
+  String mcImportMoveConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Déplacer $count instances dans luma ?',
+      one: 'Déplacer 1 instance dans luma ?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcImportMoveConfirmBody =>
+      'Les mondes, mods et réglages quittent l’autre launcher et vous ne pourrez plus y jouer. Fermez d’abord le jeu et l’autre launcher.';
+
+  @override
+  String get mcImportMoveAction => 'Déplacer';
+
+  @override
+  String get mcImportMoving => 'Déplacement des fichiers…';
+
+  @override
+  String mcImportMoveFailed(String path) {
+    return 'rien n’a été déplacé, tout est encore dans $path. Fermez le jeu et l’autre launcher, puis réessayez.';
+  }
+
+  @override
+  String mcImportMovePartly(String path) {
+    return 'certains fichiers n’ont pas pu être déplacés ou remis en place. Ce qui a été déplacé est dans la nouvelle instance luma, le reste est encore dans $path.';
+  }
+
+  @override
   String get mcImportScanning => 'Recherche d’instances d’autres launchers…';
 
   @override
@@ -51199,12 +51271,12 @@ class LFr extends L {
 
   @override
   String companionPrivacyBody(String provider) {
-    return 'Les conversations de l’onglet Assistant sont chiffrées sur cet appareil. Elles ne sont pas synchronisées, n’apparaissent pas dans Chat et sont exclues des exports de discussions.\n\nPour vous répondre, luma envoie la conversation et ce qu’il retient de vous à $provider. Ses propres questions d’ouverture ne sont envoyées que lorsque vous y répondez.\n\nCe que luma retient va dans la Mémoire, qui suit votre compte et sert aussi dans Chat. Les notes, événements et fichiers qu’il crée pour vous sont enregistrés normalement.';
+    return 'Les conversations de l’onglet Assistant sont chiffrées sur cet appareil. Elles ne sont pas synchronisées, n’apparaissent pas dans Chat et sont exclues des exports de discussions.\n\nPour vous répondre, luma envoie la conversation et ce qu’il retient de vous à $provider. Ses propres questions d’ouverture ne sont envoyées que lorsque vous y répondez.\n\nCe que luma retient va dans la Mémoire, elle aussi chiffrée sur cet appareil, qui suit votre compte et sert aussi dans Chat. Les notes, événements et fichiers qu’il crée pour vous sont enregistrés normalement.';
   }
 
   @override
   String get companionPrivacyBodyLocal =>
-      'Les conversations de l’onglet Assistant sont chiffrées sur cet appareil. Elles ne sont pas synchronisées, n’apparaissent pas dans Chat et sont exclues des exports de discussions.\n\nLe modèle choisi fonctionne sur cet appareil : votre conversation n’est pas envoyée à un fournisseur d’IA. Une recherche sur le web envoie toutefois ses mots-clés.\n\nCe que luma retient va dans la Mémoire, qui suit votre compte et sert aussi dans Chat. Les notes, événements et fichiers qu’il crée pour vous sont enregistrés normalement.';
+      'Les conversations de l’onglet Assistant sont chiffrées sur cet appareil. Elles ne sont pas synchronisées, n’apparaissent pas dans Chat et sont exclues des exports de discussions.\n\nLe modèle choisi fonctionne sur cet appareil : votre conversation n’est pas envoyée à un fournisseur d’IA. Une recherche sur le web envoie toutefois ses mots-clés.\n\nCe que luma retient va dans la Mémoire, elle aussi chiffrée sur cet appareil, qui suit votre compte et sert aussi dans Chat. Les notes, événements et fichiers qu’il crée pour vous sont enregistrés normalement.';
 
   @override
   String get companionDeleteAll => 'Supprimer toutes les conversations';
@@ -51280,4 +51352,17 @@ class LFr extends L {
   @override
   String get companionAskReplies =>
       'Comment préférez-vous mes réponses : courtes et directes, ou avec tous les détails ?';
+
+  @override
+  String get assistantMemoryLockedTitle => 'Impossible d’ouvrir la Mémoire';
+
+  @override
+  String get assistantMemoryLocked =>
+      'luma ne peut pas lire la Mémoire pour le moment, car le stockage sécurisé de cet appareil ou le fichier est inaccessible. Rien n’a été modifié ni supprimé.';
+
+  @override
+  String get mcLauncherBrowseViewList => 'Liste';
+
+  @override
+  String get mcLauncherBrowseViewTiles => 'Tuiles';
 }

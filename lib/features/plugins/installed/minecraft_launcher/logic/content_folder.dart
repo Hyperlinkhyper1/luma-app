@@ -136,11 +136,14 @@ class ContentFolder {
 
   /// Lists files that are in the instance's folders but not in luma yet.
   /// Nothing is ever removed here: the records sync between devices, the
-  /// files do not, so a missing file says nothing about the record.
+  /// files do not, so a missing file says nothing about the record. A linked
+  /// instance is the exception, because the other launcher changes its files
+  /// too: there the list follows the folder.
   static Future<int> pickUpNewFiles({
     required MinecraftLauncherRepository repository,
     required McInstance instance,
   }) async {
+    if (instance.linkedDir != null) await _followFolder(repository, instance);
     final known = {
       for (final item in await repository.installedContent(instance.id))
         '${item.kind}/${item.fileName.toLowerCase()}',
@@ -170,6 +173,26 @@ class ContentFolder {
       }
     }
     return added;
+  }
+
+  static Future<void> _followFolder(
+    MinecraftLauncherRepository repository,
+    McInstance instance,
+  ) async {
+    for (final item in await repository.installedContent(instance.id)) {
+      if (!_scannedKinds.contains(item.kind)) continue;
+      final dir = await McPaths.instanceSubDir(
+        instance.id,
+        contentFolderFor(item.kind),
+      );
+      final path = '${dir.path}${Platform.pathSeparator}${item.fileName}';
+      final enabled = await File(path).exists();
+      if (!enabled && !await File('$path.disabled').exists()) {
+        await repository.deleteInstalledContent(item.id);
+      } else if (enabled != item.enabled) {
+        await repository.setContentEnabled(item.id, enabled);
+      }
+    }
   }
 
   static Future<void> _record(

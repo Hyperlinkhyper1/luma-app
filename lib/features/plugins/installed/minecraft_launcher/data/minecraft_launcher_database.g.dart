@@ -847,6 +847,17 @@ class $McInstancesTable extends McInstances
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _linkedDirMeta = const VerificationMeta(
+    'linkedDir',
+  );
+  @override
+  late final GeneratedColumn<String> linkedDir = GeneratedColumn<String>(
+    'linked_dir',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -868,6 +879,7 @@ class $McInstancesTable extends McInstances
     pinned,
     groupName,
     notes,
+    linkedDir,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1019,6 +1031,12 @@ class $McInstancesTable extends McInstances
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('linked_dir')) {
+      context.handle(
+        _linkedDirMeta,
+        linkedDir.isAcceptableOrUnknown(data['linked_dir']!, _linkedDirMeta),
+      );
+    }
     return context;
   }
 
@@ -1104,6 +1122,10 @@ class $McInstancesTable extends McInstances
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      linkedDir: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}linked_dir'],
+      ),
     );
   }
 
@@ -1137,6 +1159,10 @@ class McInstance extends DataClass implements Insertable<McInstance> {
   /// The user's own library heading for this instance, null for none.
   final String? groupName;
   final String? notes;
+
+  /// Another launcher's game folder this instance plays from, null when it
+  /// has a folder of its own. luma never deletes that folder.
+  final String? linkedDir;
   const McInstance({
     required this.id,
     required this.name,
@@ -1157,6 +1183,7 @@ class McInstance extends DataClass implements Insertable<McInstance> {
     required this.pinned,
     this.groupName,
     this.notes,
+    this.linkedDir,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1193,6 +1220,9 @@ class McInstance extends DataClass implements Insertable<McInstance> {
     }
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
+    }
+    if (!nullToAbsent || linkedDir != null) {
+      map['linked_dir'] = Variable<String>(linkedDir);
     }
     return map;
   }
@@ -1232,6 +1262,9 @@ class McInstance extends DataClass implements Insertable<McInstance> {
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
+      linkedDir: linkedDir == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedDir),
     );
   }
 
@@ -1262,6 +1295,7 @@ class McInstance extends DataClass implements Insertable<McInstance> {
       pinned: serializer.fromJson<bool>(json['pinned']),
       groupName: serializer.fromJson<String?>(json['groupName']),
       notes: serializer.fromJson<String?>(json['notes']),
+      linkedDir: serializer.fromJson<String?>(json['linkedDir']),
     );
   }
   @override
@@ -1287,6 +1321,7 @@ class McInstance extends DataClass implements Insertable<McInstance> {
       'pinned': serializer.toJson<bool>(pinned),
       'groupName': serializer.toJson<String?>(groupName),
       'notes': serializer.toJson<String?>(notes),
+      'linkedDir': serializer.toJson<String?>(linkedDir),
     };
   }
 
@@ -1310,6 +1345,7 @@ class McInstance extends DataClass implements Insertable<McInstance> {
     bool? pinned,
     Value<String?> groupName = const Value.absent(),
     Value<String?> notes = const Value.absent(),
+    Value<String?> linkedDir = const Value.absent(),
   }) => McInstance(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1332,6 +1368,7 @@ class McInstance extends DataClass implements Insertable<McInstance> {
     pinned: pinned ?? this.pinned,
     groupName: groupName.present ? groupName.value : this.groupName,
     notes: notes.present ? notes.value : this.notes,
+    linkedDir: linkedDir.present ? linkedDir.value : this.linkedDir,
   );
   McInstance copyWithCompanion(McInstancesCompanion data) {
     return McInstance(
@@ -1370,6 +1407,7 @@ class McInstance extends DataClass implements Insertable<McInstance> {
       pinned: data.pinned.present ? data.pinned.value : this.pinned,
       groupName: data.groupName.present ? data.groupName.value : this.groupName,
       notes: data.notes.present ? data.notes.value : this.notes,
+      linkedDir: data.linkedDir.present ? data.linkedDir.value : this.linkedDir,
     );
   }
 
@@ -1394,7 +1432,8 @@ class McInstance extends DataClass implements Insertable<McInstance> {
           ..write('totalPlayTimeSeconds: $totalPlayTimeSeconds, ')
           ..write('pinned: $pinned, ')
           ..write('groupName: $groupName, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('linkedDir: $linkedDir')
           ..write(')'))
         .toString();
   }
@@ -1420,6 +1459,7 @@ class McInstance extends DataClass implements Insertable<McInstance> {
     pinned,
     groupName,
     notes,
+    linkedDir,
   );
   @override
   bool operator ==(Object other) =>
@@ -1443,7 +1483,8 @@ class McInstance extends DataClass implements Insertable<McInstance> {
           other.totalPlayTimeSeconds == this.totalPlayTimeSeconds &&
           other.pinned == this.pinned &&
           other.groupName == this.groupName &&
-          other.notes == this.notes);
+          other.notes == this.notes &&
+          other.linkedDir == this.linkedDir);
 }
 
 class McInstancesCompanion extends UpdateCompanion<McInstance> {
@@ -1466,6 +1507,7 @@ class McInstancesCompanion extends UpdateCompanion<McInstance> {
   final Value<bool> pinned;
   final Value<String?> groupName;
   final Value<String?> notes;
+  final Value<String?> linkedDir;
   final Value<int> rowid;
   const McInstancesCompanion({
     this.id = const Value.absent(),
@@ -1487,6 +1529,7 @@ class McInstancesCompanion extends UpdateCompanion<McInstance> {
     this.pinned = const Value.absent(),
     this.groupName = const Value.absent(),
     this.notes = const Value.absent(),
+    this.linkedDir = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   McInstancesCompanion.insert({
@@ -1509,6 +1552,7 @@ class McInstancesCompanion extends UpdateCompanion<McInstance> {
     this.pinned = const Value.absent(),
     this.groupName = const Value.absent(),
     this.notes = const Value.absent(),
+    this.linkedDir = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -1533,6 +1577,7 @@ class McInstancesCompanion extends UpdateCompanion<McInstance> {
     Expression<bool>? pinned,
     Expression<String>? groupName,
     Expression<String>? notes,
+    Expression<String>? linkedDir,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1556,6 +1601,7 @@ class McInstancesCompanion extends UpdateCompanion<McInstance> {
       if (pinned != null) 'pinned': pinned,
       if (groupName != null) 'group_name': groupName,
       if (notes != null) 'notes': notes,
+      if (linkedDir != null) 'linked_dir': linkedDir,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1580,6 +1626,7 @@ class McInstancesCompanion extends UpdateCompanion<McInstance> {
     Value<bool>? pinned,
     Value<String?>? groupName,
     Value<String?>? notes,
+    Value<String?>? linkedDir,
     Value<int>? rowid,
   }) {
     return McInstancesCompanion(
@@ -1602,6 +1649,7 @@ class McInstancesCompanion extends UpdateCompanion<McInstance> {
       pinned: pinned ?? this.pinned,
       groupName: groupName ?? this.groupName,
       notes: notes ?? this.notes,
+      linkedDir: linkedDir ?? this.linkedDir,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1668,6 +1716,9 @@ class McInstancesCompanion extends UpdateCompanion<McInstance> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (linkedDir.present) {
+      map['linked_dir'] = Variable<String>(linkedDir.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1696,6 +1747,7 @@ class McInstancesCompanion extends UpdateCompanion<McInstance> {
           ..write('pinned: $pinned, ')
           ..write('groupName: $groupName, ')
           ..write('notes: $notes, ')
+          ..write('linkedDir: $linkedDir, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3130,6 +3182,7 @@ typedef $$McInstancesTableCreateCompanionBuilder =
       Value<bool> pinned,
       Value<String?> groupName,
       Value<String?> notes,
+      Value<String?> linkedDir,
       Value<int> rowid,
     });
 typedef $$McInstancesTableUpdateCompanionBuilder =
@@ -3153,6 +3206,7 @@ typedef $$McInstancesTableUpdateCompanionBuilder =
       Value<bool> pinned,
       Value<String?> groupName,
       Value<String?> notes,
+      Value<String?> linkedDir,
       Value<int> rowid,
     });
 
@@ -3312,6 +3366,11 @@ class $$McInstancesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get linkedDir => $composableBuilder(
+    column: $table.linkedDir,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> mcLaunchHistoryRefs(
     Expression<bool> Function($$McLaunchHistoryTableFilterComposer f) f,
   ) {
@@ -3466,6 +3525,11 @@ class $$McInstancesTableOrderingComposer
     column: $table.notes,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get linkedDir => $composableBuilder(
+    column: $table.linkedDir,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$McInstancesTableAnnotationComposer
@@ -3549,6 +3613,9 @@ class $$McInstancesTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get linkedDir =>
+      $composableBuilder(column: $table.linkedDir, builder: (column) => column);
 
   Expression<T> mcLaunchHistoryRefs<T extends Object>(
     Expression<T> Function($$McLaunchHistoryTableAnnotationComposer a) f,
@@ -3653,6 +3720,7 @@ class $$McInstancesTableTableManager
                 Value<bool> pinned = const Value.absent(),
                 Value<String?> groupName = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> linkedDir = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => McInstancesCompanion(
                 id: id,
@@ -3674,6 +3742,7 @@ class $$McInstancesTableTableManager
                 pinned: pinned,
                 groupName: groupName,
                 notes: notes,
+                linkedDir: linkedDir,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3697,6 +3766,7 @@ class $$McInstancesTableTableManager
                 Value<bool> pinned = const Value.absent(),
                 Value<String?> groupName = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> linkedDir = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => McInstancesCompanion.insert(
                 id: id,
@@ -3718,6 +3788,7 @@ class $$McInstancesTableTableManager
                 pinned: pinned,
                 groupName: groupName,
                 notes: notes,
+                linkedDir: linkedDir,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

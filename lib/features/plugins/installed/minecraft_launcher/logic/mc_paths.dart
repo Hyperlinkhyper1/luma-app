@@ -2,6 +2,17 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../../../../../l10n/current_l.dart';
+
+/// A linked instance's folder was moved or deleted outside luma.
+class LinkedFolderMissingException implements Exception {
+  const LinkedFolderMissingException(this.path);
+  final String path;
+
+  @override
+  String toString() => currentL.mcLinkedFolderMissingBody(path);
+}
+
 /// Resolves the on-disk layout under `<app support dir>/minecraft/`, shared
 /// by every piece of download/launch logic in this plugin. This whole tree is
 /// excluded from [StorageGuardService]'s cap and from sync (see
@@ -49,9 +60,54 @@ class McPaths {
   static Future<Directory> versionDir(String versionId) =>
       _ensure('versions${Platform.pathSeparator}${_safeSegment(versionId)}');
 
-  static Future<Directory> instanceDir(String instanceId) =>
+  /// Game folders of linked instances by instance id. The repository fills
+  /// this in before it hands out an instance, so nobody holding one can look
+  /// up its folder too early.
+  static final Map<String, String> _linked = {};
+
+  static void setLinkedFolder(String instanceId, String? path) {
+    if (path == null) {
+      _linked.remove(instanceId);
+    } else {
+      _linked[instanceId] = path;
+    }
+  }
+
+  /// One spelling per folder, without a separator at the end, so paths inside
+  /// it can be cut off by length and two links to it can be compared.
+  static String normalizeFolder(Directory dir) {
+    var path = dir.absolute.path;
+    if (Platform.isWindows) path = path.replaceAll('/', r'\');
+    while (path.length > 3 && path.endsWith(Platform.pathSeparator)) {
+      path = path.substring(0, path.length - 1);
+    }
+    return path;
+  }
+
+  /// The folder the game runs in: luma's own, or the other launcher's for a
+  /// linked instance. A linked folder that is gone is never created again.
+  static Future<Directory> instanceDir(String instanceId) async {
+    final linked = _linked[instanceId];
+    if (linked == null) return ownDir(instanceId);
+    final dir = Directory(linked);
+    if (!await dir.exists()) throw LinkedFolderMissingException(linked);
+    return dir;
+  }
+
+  static Future<Directory> instanceSubDir(String instanceId, String sub) async {
+    final segment = _safeSegment(sub);
+    final parent = await instanceDir(instanceId);
+    final dir = Directory('${parent.path}${Platform.pathSeparator}$segment');
+    if (!await dir.exists()) await dir.create(recursive: true);
+    return dir;
+  }
+
+  /// luma's folder for an instance, also when it is linked. Anything only
+  /// luma needs (logs, natives, icons) goes here, and this is the only
+  /// instance folder that may ever be deleted.
+  static Future<Directory> ownDir(String instanceId) =>
       _ensure('instances${Platform.pathSeparator}${_safeSegment(instanceId)}');
 
-  static Future<Directory> instanceSubDir(String instanceId, String sub) => _ensure(
+  static Future<Directory> ownSubDir(String instanceId, String sub) => _ensure(
       'instances${Platform.pathSeparator}${_safeSegment(instanceId)}${Platform.pathSeparator}${_safeSegment(sub)}');
 }

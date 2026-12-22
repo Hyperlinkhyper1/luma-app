@@ -49,6 +49,10 @@ class McInstances extends Table {
   TextColumn get groupName => text().nullable()();
   TextColumn get notes => text().nullable()();
 
+  /// Another launcher's game folder this instance plays from, null when it
+  /// has a folder of its own. luma never deletes that folder.
+  TextColumn get linkedDir => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -95,7 +99,7 @@ class MinecraftLauncherDatabase extends _$MinecraftLauncherDatabase {
             ));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -121,6 +125,9 @@ class MinecraftLauncherDatabase extends _$MinecraftLauncherDatabase {
               )
               WHERE total_play_time_seconds = 0
             ''');
+          }
+          if (from < 4) {
+            await m.addColumn(mcInstances, mcInstances.linkedDir);
           }
         },
       );

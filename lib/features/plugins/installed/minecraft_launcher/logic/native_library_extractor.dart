@@ -7,7 +7,7 @@ import 'mc_paths.dart';
 import 'safe_path.dart';
 
 /// Unzips each native-classifier library (LWJGL natives etc.) into the
-/// instance's `natives/` folder right before launch, skipping any entry path
+/// `natives/` folder luma keeps for the instance right before launch, skipping any entry path
 /// that starts with one of the library's `extract.exclude` prefixes (almost
 /// always `META-INF/`, to avoid clobbering signature files across jars).
 ///
@@ -23,7 +23,7 @@ class NativeLibraryExtractor {
     String instanceId,
     List<ResolvedLibrary> libraries,
   ) async {
-    final nativesDir = await McPaths.instanceSubDir(instanceId, 'natives');
+    final nativesDir = await McPaths.ownSubDir(instanceId, 'natives');
     if (await nativesDir.exists()) {
       await nativesDir.delete(recursive: true);
     }

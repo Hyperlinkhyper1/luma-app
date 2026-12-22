@@ -25,6 +25,8 @@ import 'package:luma/theme/luma_theme.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
+import 'test_vault.dart';
+
 /// Answers each step of a research / Ultra Reasoning run by what its system
 /// prompt asks for, and keeps every prompt it saw.
 class _ScriptedClient extends AiClient {
@@ -228,6 +230,7 @@ void main() {
       repo = ChatRepository(db);
       directory = await Directory.systemTemp.createTemp('luma_effort_');
       memory = AssistantMemoryRepository(
+        vault: testVault(),
         supportDirectoryProvider: () async => directory,
       );
       await memory.ready;

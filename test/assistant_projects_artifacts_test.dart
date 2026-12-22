@@ -26,6 +26,8 @@ import 'package:syncfusion_flutter_pdf/pdf.dart';
 // ignore: avoid_relative_lib_imports
 import '../server/lib/assistant_files.dart' as server;
 
+import 'test_vault.dart';
+
 class _Keys implements AiKeyStore {
   @override
   Future<String?> readKey(String providerId) async => 'test';
@@ -151,6 +153,7 @@ void main() {
       'luma_projects_artifacts_',
     );
     memory = AssistantMemoryRepository(
+      vault: testVault(),
       supportDirectoryProvider: () async => directory,
     );
     await memory.ready;
@@ -228,6 +231,7 @@ void main() {
       expect(client.calls, 2);
       expect(memory.entries.single.body, fact);
       final restored = AssistantMemoryRepository(
+        vault: testVault(),
         supportDirectoryProvider: () async => directory,
       );
       addTearDown(restored.dispose);

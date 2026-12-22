@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/features/chat/memory/assistant_memory_repository.dart';
-import 'package:luma/sync/sync_state.dart';
+import 'package:luma/sync/sync_state.dart';
+
+import 'test_vault.dart';
 
 void main() {
   late Directory directory;
@@ -11,6 +13,7 @@ void main() {
   setUp(() async {
     directory = await Directory.systemTemp.createTemp('luma_assistant_memory_');
     repository = AssistantMemoryRepository(
+      vault: testVault(),
       supportDirectoryProvider: () async => directory,
     );
     await repository.ready;
@@ -89,6 +92,7 @@ void main() {
     await repository.setTextSize(ChatTextSize.large);
 
     final reloaded = AssistantMemoryRepository(
+      vault: testVault(),
       supportDirectoryProvider: () async => directory,
     );
     await reloaded.ready;
@@ -100,6 +104,7 @@ void main() {
 
     final other = await Directory.systemTemp.createTemp('luma_memory_peer_');
     final peer = AssistantMemoryRepository(
+      vault: testVault(),
       supportDirectoryProvider: () async => other,
     );
     await peer.importData(await repository.exportData());
@@ -133,6 +138,7 @@ void main() {
       remember('Kingston FURY Beast 16 GB DDR5-5200 (1 × 16 GB)'),
     ]);
     final reloaded = AssistantMemoryRepository(
+      vault: testVault(),
       supportDirectoryProvider: () async => directory,
     );
     addTearDown(reloaded.dispose);

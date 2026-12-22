@@ -9,6 +9,7 @@ import '../../../../security/secure_secret_store.dart';
 import '../../../../storage/storage_guard.dart';
 import 'data/minecraft_launcher_database.dart';
 import 'logic/launcher_prefs.dart';
+import 'logic/mc_paths.dart';
 import 'logic/offline_account_helper.dart';
 
 class MinecraftLauncherRepository {
@@ -273,21 +274,34 @@ class MinecraftLauncherRepository {
   Stream<List<McInstance>> watchInstances() {
     final query = _db.select(_db.mcInstances)
       ..orderBy([(t) => OrderingTerm.desc(t.lastPlayedAt)]);
-    return query.watch();
+    return query.watch().map((rows) {
+      rows.forEach(_shareFolder);
+      return rows;
+    });
   }
 
   Stream<McInstance?> watchInstance(String id) {
     final query = _db.select(_db.mcInstances)..where((t) => t.id.equals(id));
-    return query.watchSingleOrNull();
+    return query.watchSingleOrNull().map((row) {
+      if (row != null) _shareFolder(row);
+      return row;
+    });
   }
 
+  /// Tells [McPaths] where an instance lives before anyone gets to use it.
+  static void _shareFolder(McInstance instance) =>
+      McPaths.setLinkedFolder(instance.id, instance.linkedDir);
+
+  /// [linkedDir] makes the instance play from another launcher's folder.
   Future<String> createInstance({
     required String name,
     required String versionId,
     String loader = 'vanilla',
     String? loaderVersion,
+    String? linkedDir,
   }) async {
     final id = newInstanceId();
+    McPaths.setLinkedFolder(id, linkedDir);
     final defaults = await _loadDefaults?.call();
     final jvmArgs = defaults?.jvmArgs.trim() ?? '';
     await _db
@@ -305,6 +319,7 @@ class MinecraftLauncherRepository {
             resolutionHeight: Value.absentIfNull(defaults?.resolutionHeight),
             fullscreen: Value.absentIfNull(defaults?.fullscreen),
             jvmArgs: Value(jvmArgs.isEmpty ? null : jvmArgs),
+            linkedDir: Value(linkedDir),
           ),
         );
     StorageGuard.instance.scheduleRefresh();
@@ -329,6 +344,7 @@ class MinecraftLauncherRepository {
                   id: id,
                   name: name,
                   iconPath: Value(iconPath),
+                  linkedDir: const Value(null),
                   pinned: false,
                   createdAt: DateTime.now(),
                   lastPlayedAt: const Value(null),

@@ -22846,6 +22846,79 @@ class LEs extends L {
       'Copia los mods, mundos y ajustes de una instancia de otro launcher a una nueva instancia de luma. El original no se modifica.';
 
   @override
+  String get mcImportModeCopy => 'Copiar a luma';
+
+  @override
+  String get mcImportModeLink => 'Jugar desde la carpeta original';
+
+  @override
+  String get mcImportLinkHint =>
+      'No se copia nada: luma juega desde la carpeta del otro launcher, así que los mods, mundos y ajustes que cambies aquí también cambian allí. No juegues una instancia en los dos launchers a la vez.';
+
+  @override
+  String get mcImportAlreadyLinked => 'Ya vinculada';
+
+  @override
+  String get mcLauncherLinked => 'Vinculada';
+
+  @override
+  String mcLauncherLinkedTooltip(String path) {
+    return 'Juega desde $path';
+  }
+
+  @override
+  String mcLauncherDeleteLinkedBody(String path) {
+    return 'Esto solo quita la instancia de luma. Sus mundos, mods y demás archivos se quedan en $path.';
+  }
+
+  @override
+  String get mcLinkedFolderMissingTitle =>
+      'No se encuentra la carpeta original';
+
+  @override
+  String mcLinkedFolderMissingBody(String path) {
+    return 'Esta instancia juega desde $path, pero esa carpeta se movió o se eliminó. Vuelve a ponerla en su sitio, o elimina esta instancia e impórtala de nuevo.';
+  }
+
+  @override
+  String get mcImportModeMove => 'Mover a luma';
+
+  @override
+  String get mcImportMoveHint =>
+      'Mueve los mods, mundos y ajustes de una instancia a luma, para que nada se guarde dos veces. El otro launcher puede seguir mostrando la instancia, pero allí estará vacía.';
+
+  @override
+  String mcImportMoveConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '¿Mover $count instancias a luma?',
+      one: '¿Mover 1 instancia a luma?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcImportMoveConfirmBody =>
+      'Los mundos, mods y ajustes salen del otro launcher y ya no podrás jugarlos allí. Cierra antes el juego y el otro launcher.';
+
+  @override
+  String get mcImportMoveAction => 'Mover';
+
+  @override
+  String get mcImportMoving => 'Moviendo archivos…';
+
+  @override
+  String mcImportMoveFailed(String path) {
+    return 'no se movió nada, todo sigue en $path. Cierra el juego y el otro launcher e inténtalo de nuevo.';
+  }
+
+  @override
+  String mcImportMovePartly(String path) {
+    return 'no todos los archivos se pudieron mover o devolver a su sitio. Lo que se movió está en la nueva instancia de luma, el resto sigue en $path.';
+  }
+
+  @override
   String get mcImportScanning => 'Buscando instancias de otros launchers…';
 
   @override
@@ -51079,12 +51152,12 @@ class LEs extends L {
 
   @override
   String companionPrivacyBody(String provider) {
-    return 'Las conversaciones de la pestaña Asistente están cifradas en este dispositivo. No se sincronizan, no aparecen en Chat y quedan fuera de las exportaciones de chats.\n\nPara responderte, luma envía la conversación y lo que recuerda de ti a $provider. Sus propias preguntas iniciales solo se envían cuando las respondes.\n\nLo que luma recuerda va a Memoria, que sigue a tu cuenta y también se usa en Chat. Las notas, los eventos y los archivos que crea para ti se guardan de forma normal.';
+    return 'Las conversaciones de la pestaña Asistente están cifradas en este dispositivo. No se sincronizan, no aparecen en Chat y quedan fuera de las exportaciones de chats.\n\nPara responderte, luma envía la conversación y lo que recuerda de ti a $provider. Sus propias preguntas iniciales solo se envían cuando las respondes.\n\nLo que luma recuerda va a Memoria, que también está cifrada en este dispositivo, sigue a tu cuenta y también se usa en Chat. Las notas, los eventos y los archivos que crea para ti se guardan de forma normal.';
   }
 
   @override
   String get companionPrivacyBodyLocal =>
-      'Las conversaciones de la pestaña Asistente están cifradas en este dispositivo. No se sincronizan, no aparecen en Chat y quedan fuera de las exportaciones de chats.\n\nEl modelo que elegiste funciona en este dispositivo, así que tu conversación no se envía a ningún proveedor de IA. Una búsqueda web sí envía sus palabras de búsqueda.\n\nLo que luma recuerda va a Memoria, que sigue a tu cuenta y también se usa en Chat. Las notas, los eventos y los archivos que crea para ti se guardan de forma normal.';
+      'Las conversaciones de la pestaña Asistente están cifradas en este dispositivo. No se sincronizan, no aparecen en Chat y quedan fuera de las exportaciones de chats.\n\nEl modelo que elegiste funciona en este dispositivo, así que tu conversación no se envía a ningún proveedor de IA. Una búsqueda web sí envía sus palabras de búsqueda.\n\nLo que luma recuerda va a Memoria, que también está cifrada en este dispositivo, sigue a tu cuenta y también se usa en Chat. Las notas, los eventos y los archivos que crea para ti se guardan de forma normal.';
 
   @override
   String get companionDeleteAll => 'Eliminar todas las conversaciones';
@@ -51160,4 +51233,17 @@ class LEs extends L {
   @override
   String get companionAskReplies =>
       '¿Cómo prefieres mis respuestas: breves y directas o con toda la historia?';
+
+  @override
+  String get assistantMemoryLockedTitle => 'No se puede abrir Memoria';
+
+  @override
+  String get assistantMemoryLocked =>
+      'luma no puede leer Memoria ahora mismo, porque el almacenamiento seguro de este dispositivo o el archivo no está disponible. No se ha cambiado ni eliminado nada.';
+
+  @override
+  String get mcLauncherBrowseViewList => 'Lista';
+
+  @override
+  String get mcLauncherBrowseViewTiles => 'Mosaico';
 }

@@ -36865,6 +36865,108 @@ abstract class L {
   /// **'Copies an instance’s mods, worlds and settings from another launcher into a new luma instance. The original is left untouched.'**
   String get mcImportHint;
 
+  /// No description provided for @mcImportModeCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy into luma'**
+  String get mcImportModeCopy;
+
+  /// No description provided for @mcImportModeLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Play from the original folder'**
+  String get mcImportModeLink;
+
+  /// No description provided for @mcImportLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is copied: luma plays from the other launcher’s folder, so mods, worlds and settings you change here change there too. Don’t play an instance in both launchers at the same time.'**
+  String get mcImportLinkHint;
+
+  /// No description provided for @mcImportAlreadyLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Already linked'**
+  String get mcImportAlreadyLinked;
+
+  /// No description provided for @mcLauncherLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked'**
+  String get mcLauncherLinked;
+
+  /// No description provided for @mcLauncherLinkedTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays from {path}'**
+  String mcLauncherLinkedTooltip(String path);
+
+  /// No description provided for @mcLauncherDeleteLinkedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This only removes the instance from luma. Its worlds, mods and other files stay in {path}.'**
+  String mcLauncherDeleteLinkedBody(String path);
+
+  /// No description provided for @mcLinkedFolderMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Original folder not found'**
+  String get mcLinkedFolderMissingTitle;
+
+  /// No description provided for @mcLinkedFolderMissingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This instance plays from {path}, but that folder was moved or deleted. Put it back, or delete this instance and import it again.'**
+  String mcLinkedFolderMissingBody(String path);
+
+  /// No description provided for @mcImportModeMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move into luma'**
+  String get mcImportModeMove;
+
+  /// No description provided for @mcImportMoveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Moves an instance’s mods, worlds and settings into luma, so nothing is stored twice. The other launcher may still list the instance, but it will be empty there.'**
+  String get mcImportMoveHint;
+
+  /// No description provided for @mcImportMoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Move 1 instance into luma?} other{Move {count} instances into luma?}}'**
+  String mcImportMoveConfirm(int count);
+
+  /// No description provided for @mcImportMoveConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The worlds, mods and settings leave the other launcher, and you can no longer play them there. Close the game and the other launcher first.'**
+  String get mcImportMoveConfirmBody;
+
+  /// No description provided for @mcImportMoveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get mcImportMoveAction;
+
+  /// No description provided for @mcImportMoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving files…'**
+  String get mcImportMoving;
+
+  /// No description provided for @mcImportMoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'nothing was moved, everything is still in {path}. Close the game and the other launcher, then try again.'**
+  String mcImportMoveFailed(String path);
+
+  /// No description provided for @mcImportMovePartly.
+  ///
+  /// In en, this message translates to:
+  /// **'not every file could be moved or put back. What did move is in the new luma instance, the rest is still in {path}.'**
+  String mcImportMovePartly(String path);
+
   /// No description provided for @mcImportScanning.
   ///
   /// In en, this message translates to:
@@ -83236,13 +83338,13 @@ abstract class L {
   /// No description provided for @companionPrivacyBody.
   ///
   /// In en, this message translates to:
-  /// **'Conversations on the Assistant tab are encrypted on this device. They don’t sync, don’t show up under Chat and are left out of chat exports.\n\nTo answer you, luma sends the conversation and what it remembers about you to {provider}. Its own opening questions are sent only once you answer them.\n\nFacts luma remembers go into Memory, which follows your account and is also used in Chat. Notes, events and files it makes for you are saved as ordinary ones.'**
+  /// **'Conversations on the Assistant tab are encrypted on this device. They don’t sync, don’t show up under Chat and are left out of chat exports.\n\nTo answer you, luma sends the conversation and what it remembers about you to {provider}. Its own opening questions are sent only once you answer them.\n\nFacts luma remembers go into Memory, which is encrypted on this device too, follows your account and is also used in Chat. Notes, events and files it makes for you are saved as ordinary ones.'**
   String companionPrivacyBody(String provider);
 
   /// No description provided for @companionPrivacyBodyLocal.
   ///
   /// In en, this message translates to:
-  /// **'Conversations on the Assistant tab are encrypted on this device. They don’t sync, don’t show up under Chat and are left out of chat exports.\n\nThe model you picked runs on this device, so your conversation isn’t sent to an AI provider. A web search does send its search words.\n\nFacts luma remembers go into Memory, which follows your account and is also used in Chat. Notes, events and files it makes for you are saved as ordinary ones.'**
+  /// **'Conversations on the Assistant tab are encrypted on this device. They don’t sync, don’t show up under Chat and are left out of chat exports.\n\nThe model you picked runs on this device, so your conversation isn’t sent to an AI provider. A web search does send its search words.\n\nFacts luma remembers go into Memory, which is encrypted on this device too, follows your account and is also used in Chat. Notes, events and files it makes for you are saved as ordinary ones.'**
   String get companionPrivacyBodyLocal;
 
   /// No description provided for @companionDeleteAll.
@@ -83370,6 +83472,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'How do you like your answers: short and to the point, or with the whole story?'**
   String get companionAskReplies;
+
+  /// No description provided for @assistantMemoryLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory can’t be opened'**
+  String get assistantMemoryLockedTitle;
+
+  /// No description provided for @assistantMemoryLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'luma can’t read Memory right now, because this device’s secure storage or the file is out of reach. Nothing was changed or deleted.'**
+  String get assistantMemoryLocked;
+
+  /// No description provided for @mcLauncherBrowseViewList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get mcLauncherBrowseViewList;
+
+  /// No description provided for @mcLauncherBrowseViewTiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Tiles'**
+  String get mcLauncherBrowseViewTiles;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

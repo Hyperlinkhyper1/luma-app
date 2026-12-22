@@ -264,6 +264,11 @@ class SyncService extends ChangeNotifier {
         ..lastSyncedHash = null;
       await s.save();
     }
+    var lost = false;
+    for (final collection in collections) {
+      lost = await _forgetLostCopy(collection) || lost;
+    }
+    if (lost) await s.save();
     if (!s.localAccountMigrated) {
       // One-time migration: local-only (serverless) identities predate the
       // plan-based server sync limits, so any device still using one is
@@ -309,6 +314,25 @@ class SyncService extends ChangeNotifier {
       unawaited(_recheckApproval());
     }
   }
+
+  /// Drops the sync markers of a collection whose data here became
+  /// unreadable, so its fresh start is replaced by the server's or a peer's
+  /// copy instead of being pushed over it.
+  Future<bool> _forgetLostCopy(SyncCollection collection) async {
+    if (!await _copyLost(collection)) return false;
+    _state!.collection(collection.id)
+      ..lastSyncedVersion = null
+      ..lastSyncedHash = null
+      ..localChangedAt = null;
+    return true;
+  }
+
+  /// Lost collections the server had no copy of either: the fresh start is
+  /// the real one from then on.
+  final _freshStarts = <String>{};
+
+  Future<bool> _copyLost(SyncCollection collection) async =>
+      !_freshStarts.contains(collection.id) && await collection.copyLost();
 
   static const _approvalRecheckInterval = Duration(minutes: 1);
   DateTime? _lastApprovalCheck;
@@ -1819,6 +1843,16 @@ class SyncService extends ChangeNotifier {
     final encoded = jsonEncode(exported);
     final hash = sha256.convert(utf8.encode(encoded)).toString();
 
+    if (await _forgetLostCopy(collection)) {
+      if (meta != null) {
+        await _pull(collection, meta);
+      } else {
+        await _push(collection, exported, hash, baseVersion: 0);
+        _freshStarts.add(collection.id);
+      }
+      return;
+    }
+
     if (meta != null &&
         st.lastSyncedVersion != null &&
         meta.version < st.lastSyncedVersion!) {
@@ -2082,6 +2116,7 @@ class SyncService extends ChangeNotifier {
     if (!st.enabled) return null;
 
     final exported = await collection.export();
+    if (await _copyLost(collection)) return null;
     final savedAt = st.localChangedAt ?? DateTime.now();
     final payload = {
       'v': 1,

@@ -125,6 +125,7 @@ class LauncherStorage {
     }
   }
 
+  /// Deletes luma's own folder for an instance, never a linked one.
   static Future<void> deleteInstanceFiles(String instanceId) async =>
-      _deleteTree(await McPaths.instanceDir(instanceId));
+      _deleteTree(await McPaths.ownDir(instanceId));
 }

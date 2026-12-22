@@ -23,6 +23,8 @@ import 'package:luma/features/chat/providers/luma_image_client.dart';
 import 'package:luma/settings/settings_controller.dart';
 import 'package:luma/sync/sync_service.dart';
 
+import 'test_vault.dart';
+
 class _Keys implements AiKeyStore {
   @override
   Future<String?> readKey(String providerId) async => 'test';
@@ -110,6 +112,7 @@ void main() {
     repo = ChatRepository(db);
     directory = await Directory.systemTemp.createTemp('luma_auto_route_');
     memory = AssistantMemoryRepository(
+      vault: testVault(),
       supportDirectoryProvider: () async => directory,
     );
     await memory.ready;

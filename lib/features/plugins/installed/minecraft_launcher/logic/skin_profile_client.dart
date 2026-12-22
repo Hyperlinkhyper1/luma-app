@@ -6,8 +6,11 @@ import 'package:http/http.dart' as http;
 import '../../../../../l10n/current_l.dart';
 
 class SkinProfileException implements Exception {
-  SkinProfileException(this.message);
+  SkinProfileException(this.message, {this.signInAgain = false});
   final String message;
+
+  /// Minecraft turned the account's token away; only a new sign-in helps.
+  final bool signInAgain;
   @override
   String toString() => message;
 }
@@ -151,8 +154,10 @@ class SkinProfileClient {
       throw SkinProfileException(currentL.mcSkinServiceUnreachable);
     }
     if (response.statusCode == 200) return response;
+    if (response.statusCode case 401 || 403) {
+      throw SkinProfileException(currentL.mcSkinSignInAgain, signInAgain: true);
+    }
     throw SkinProfileException(switch (response.statusCode) {
-      401 || 403 => currentL.mcSkinSignInAgain,
       429 => currentL.mcSkinTooManyChanges,
       _ => currentL.mcSkinServiceError('${response.statusCode}'),
     });

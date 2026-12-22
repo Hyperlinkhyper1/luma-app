@@ -20,7 +20,7 @@ import 'safe_path.dart';
 ///  - Generic fallback: a `pack.png`/`icon.png` sitting at the jar root.
 ///
 /// Extracted bytes are cached to disk once per file (under a hidden
-/// `.mod_icons/` folder inside the instance) since decoding a jar's full
+/// `.mod_icons/` folder in luma's own instance folder) since decoding a jar's full
 /// central directory just to pull one entry isn't cheap to repeat on every
 /// list rebuild.
 class ModIconExtractor {
@@ -44,7 +44,7 @@ class ModIconExtractor {
       jarFile = disabled;
     }
 
-    final cacheDir = await McPaths.instanceSubDir(instanceId, '.mod_icons');
+    final cacheDir = await McPaths.ownSubDir(instanceId, '.mod_icons');
     final cachePath = safeJoin(cacheDir.path, '$fileName.png');
     if (cachePath == null) return null;
     final cacheFile = File(cachePath);

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 
@@ -8,7 +7,6 @@ import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../logic/active_launch_registry.dart';
 import '../logic/library_view.dart';
-import '../logic/mc_paths.dart';
 import '../minecraft_launcher_repository.dart';
 import 'instance_actions.dart';
 import 'launcher_kit.dart';
@@ -100,8 +98,7 @@ Future<void> showInstanceMenu(
     case 'open':
       unawaited(openInstancePage(context, instance));
     case 'folder':
-      final dir = await McPaths.instanceDir(instance.id);
-      await Process.run('explorer', [dir.path]);
+      await openInstanceFolder(context, instance);
     case 'pin':
       await repository.setPinned(instance.id, !instance.pinned);
     case 'edit':
@@ -137,6 +134,7 @@ class _LibraryInstanceCardState extends State<LibraryInstanceCard> {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
+    final t = L.of(context);
     final instance = widget.instance;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -185,6 +183,26 @@ class _LibraryInstanceCardState extends State<LibraryInstanceCard> {
                               Icons.push_pin_rounded,
                               size: 14,
                               color: launcherBrand(luma).fill,
+                            ),
+                          ),
+                        ),
+                      if (instance.linkedDir case final String dir)
+                        Positioned(
+                          right: 8,
+                          top: 8,
+                          child: Tooltip(
+                            message: t.mcLauncherLinkedTooltip(dir),
+                            child: Container(
+                              padding: const EdgeInsets.all(5),
+                              decoration: BoxDecoration(
+                                color: luma.surface.withValues(alpha: 0.9),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.link_rounded,
+                                size: 14,
+                                color: luma.textSecondary,
+                              ),
                             ),
                           ),
                         ),

@@ -7,13 +7,15 @@ import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../logic/external_instance_import.dart';
+import '../logic/mc_paths.dart';
 import '../minecraft_launcher_scope.dart';
 import 'hover_sync_scroll.dart';
+import 'instance_actions.dart';
 
 /// The "Import from launcher" side of the new-instance screen: lists the
 /// instances found in ATLauncher, the Modrinth App, Prism/MultiMC and
-/// CurseForge, plus any folder the user points at, and copies the picked
-/// ones into new luma instances.
+/// CurseForge, plus any folder the user points at, and turns the picked ones
+/// into luma instances: copied, moved, or played from where they are.
 class ImportInstancesView extends StatefulWidget {
   const ImportInstancesView({super.key, this.scan, this.onImported});
 
@@ -32,6 +34,12 @@ class _ImportInstancesViewState extends State<ImportInstancesView> {
   List<ExternalInstance>? _found;
   final _browsed = <ExternalInstance>[];
   final _selected = <String>{};
+  ImportMode _mode = ImportMode.copy;
+
+  /// Folders some luma instance already plays from. Two instances in one
+  /// folder could run at the same time and damage its worlds, and moving the
+  /// files away would leave the linked one empty.
+  Set<String> _linkedFolders = const {};
   bool _importing = false;
   String? _status;
   double? _fraction;
@@ -56,6 +64,34 @@ class _ImportInstancesViewState extends State<ImportInstancesView> {
       _selected.removeWhere((key) => !_found!.any((i) => i.key == key));
     });
   }
+
+  static String _folderKey(String path) =>
+      McPaths.normalizeFolder(Directory(path)).toLowerCase();
+
+  bool _alreadyLinked(ExternalInstance instance) =>
+      _mode != ImportMode.copy &&
+      _linkedFolders.contains(_folderKey(instance.gameDir.path));
+
+  Future<void> _setMode(ImportMode mode) async {
+    if (mode == _mode) return;
+    if (mode != ImportMode.copy) {
+      final repository = MinecraftLauncherScope.read(context);
+      final instances = await repository.watchInstances().first;
+      if (!mounted) return;
+      _linkedFolders = {
+        for (final instance in instances)
+          if (instance.linkedDir case final String dir) _folderKey(dir),
+      };
+    }
+    setState(() {
+      _mode = mode;
+      _dropLinked();
+    });
+  }
+
+  void _dropLinked() => _selected.removeWhere(
+    (key) => _found?.any((i) => i.key == key && _alreadyLinked(i)) ?? false,
+  );
 
   List<ExternalInstance> _merge(List<ExternalInstance> a, List<ExternalInstance> b) {
     final byKey = <String, ExternalInstance>{for (final i in a) i.key: i};
@@ -85,7 +121,33 @@ class _ImportInstancesViewState extends State<ImportInstancesView> {
     setState(() {
       _found = _merge(_found ?? const [], found);
       _selected.addAll(found.map((i) => i.key));
+      _dropLinked();
     });
+  }
+
+  Future<bool> _confirmMove(int count) async {
+    final t = L.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.mcImportMoveConfirm(count)),
+        content: SizedBox(
+          width: lumaDialogWidth(context, 420),
+          child: Text(t.mcImportMoveConfirmBody),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(t.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(t.mcImportMoveAction),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
   }
 
   Future<void> _import() async {
@@ -96,6 +158,10 @@ class _ImportInstancesViewState extends State<ImportInstancesView> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final picked = found.where((i) => _selected.contains(i.key)).toList();
+    final mode = _mode;
+    if (mode == ImportMode.move) {
+      if (!await _confirmMove(picked.length) || !mounted) return;
+    }
     setState(() {
       _importing = true;
       _fraction = null;
@@ -111,6 +177,7 @@ class _ImportInstancesViewState extends State<ImportInstancesView> {
         await ExternalInstanceImporter.importInstance(
           repository: repository,
           source: source,
+          mode: mode,
           onStatus: (status, fraction) {
             if (!mounted) return;
             setState(() {
@@ -121,6 +188,12 @@ class _ImportInstancesViewState extends State<ImportInstancesView> {
         );
         imported++;
         _selected.remove(source.key);
+        if (mode == ImportMode.link) {
+          _linkedFolders = {..._linkedFolders, _folderKey(source.gameDir.path)};
+        } else if (mode == ImportMode.move) {
+          _browsed.removeWhere((i) => i.key == source.key);
+          _found?.removeWhere((i) => i.key == source.key);
+        }
       } catch (e) {
         failures.add(t.mcImportFailed(source.name, '$e'));
       }
@@ -156,7 +229,33 @@ class _ImportInstancesViewState extends State<ImportInstancesView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(t.mcImportHint, style: TextStyle(color: luma.textSecondary, fontSize: 13)),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final mode in ImportMode.values)
+                McChip(
+                  label: switch (mode) {
+                    ImportMode.copy => t.mcImportModeCopy,
+                    ImportMode.move => t.mcImportModeMove,
+                    ImportMode.link => t.mcImportModeLink,
+                  },
+                  selected: _mode == mode,
+                  onTap: () {
+                    if (!_importing) _setMode(mode);
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            switch (_mode) {
+              ImportMode.copy => t.mcImportHint,
+              ImportMode.move => t.mcImportMoveHint,
+              ImportMode.link => t.mcImportLinkHint,
+            },
+            style: TextStyle(color: luma.textSecondary, fontSize: 13),
+          ),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -245,6 +344,7 @@ class _ImportInstancesViewState extends State<ImportInstancesView> {
         ));
       }
       final selected = _selected.contains(instance.key);
+      final linked = _alreadyLinked(instance);
       final loader = instance.loader == 'vanilla'
           ? t.minecraftLauncherLoaderVanilla
           : [_loaderLabel(instance.loader), ?instance.loaderVersion].join(' ');
@@ -267,13 +367,16 @@ class _ImportInstancesViewState extends State<ImportInstancesView> {
         title: Text(instance.name, style: TextStyle(color: luma.textPrimary, fontWeight: FontWeight.w600)),
         subtitle: Tooltip(
           message: instance.gameDir.path,
-          child: Text('${instance.mcVersion} · $loader', style: TextStyle(color: luma.textMuted, fontSize: 12)),
+          child: Text(
+            ['${instance.mcVersion} · $loader', if (linked) t.mcImportAlreadyLinked].join(' · '),
+            style: TextStyle(color: luma.textMuted, fontSize: 12),
+          ),
         ),
         trailing: Checkbox(
           value: selected,
-          onChanged: _importing ? null : (_) => _toggle(instance),
+          onChanged: _importing || linked ? null : (_) => _toggle(instance),
         ),
-        onTap: _importing ? null : () => _toggle(instance),
+        onTap: _importing || linked ? null : () => _toggle(instance),
       ));
     }
     return Material(type: MaterialType.transparency, child: ListView(children: rows));

@@ -37,6 +37,10 @@ abstract class SyncCollection {
   /// Snapshots the current local data as a JSON-encodable object.
   Future<Object?> export();
 
+  /// Whether this device's copy became unreadable and what [export] returns
+  /// is only a fresh start. The server's copy then wins, whatever changed.
+  Future<bool> copyLost() async => false;
+
   /// Replaces the local data with a previously exported snapshot.
   Future<void> import(Object? data);
 }
@@ -276,6 +280,7 @@ class JsonStoreSyncCollection extends SyncCollection {
     required Listenable listenable,
     required this.exporter,
     required this.importer,
+    this.lossChecker,
     this.minPlanId,
     this.mergeOnImport = false,
   }) : _label = label,
@@ -300,6 +305,7 @@ class JsonStoreSyncCollection extends SyncCollection {
 
   final Future<Object?> Function() exporter;
   final Future<void> Function(Object? data) importer;
+  final Future<bool> Function()? lossChecker;
   final _controller = StreamController<void>.broadcast();
 
   void _notify() {
@@ -311,6 +317,9 @@ class JsonStoreSyncCollection extends SyncCollection {
 
   @override
   Future<Object?> export() => exporter();
+
+  @override
+  Future<bool> copyLost() async => await lossChecker?.call() ?? false;
 
   @override
   Future<void> import(Object? data) => importer(data);

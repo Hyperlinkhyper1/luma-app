@@ -6,8 +6,13 @@ import 'package:http/http.dart' as http;
 import '../../../../../l10n/current_l.dart';
 
 class MicrosoftAuthException implements Exception {
-  MicrosoftAuthException(this.message);
+  MicrosoftAuthException(this.message, {this.signInAgain = false});
   final String message;
+
+  /// Microsoft refused the saved sign-in itself, so trying again cannot help:
+  /// it ran out, was withdrawn, or belongs to another app registration than
+  /// the one this build uses.
+  final bool signInAgain;
   @override
   String toString() => message;
 }
@@ -255,8 +260,17 @@ class MicrosoftAuthClient {
       throw MicrosoftAuthException(currentL.mcMsAuthUnexpectedResponse('${res.statusCode}'));
     }
     if (res.statusCode >= 400) {
+      final description = json['error_description'] as String?;
+      if (json['error'] == 'invalid_grant' ||
+          json['error'] == 'interaction_required' ||
+          (description?.startsWith('AADSTS70000:') ?? false)) {
+        throw MicrosoftAuthException(
+          currentL.mcSkinSignInAgain,
+          signInAgain: true,
+        );
+      }
       throw MicrosoftAuthException(
-        json['error_description'] as String? ??
+        description ??
             json['Message'] as String? ??
             currentL.mcMsAuthRequestFailed('${res.statusCode}'),
       );

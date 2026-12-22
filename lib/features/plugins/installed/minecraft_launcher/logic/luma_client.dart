@@ -124,9 +124,9 @@ class LumaClient {
     final File info;
     try {
       jar = await unpack(release);
-      final instanceDir = await McPaths.instanceDir(instance.id);
+      final ownDir = await McPaths.ownDir(instance.id);
       info = File(
-        '${instanceDir.path}${Platform.pathSeparator}.luma-client.json',
+        '${ownDir.path}${Platform.pathSeparator}.luma-client.json',
       );
       await info.writeAsString(
         jsonEncode({

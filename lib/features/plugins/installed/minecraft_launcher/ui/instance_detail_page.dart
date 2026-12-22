@@ -7,7 +7,6 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../logic/library_view.dart';
-import '../logic/mc_paths.dart';
 import '../minecraft_launcher_repository.dart';
 import '../minecraft_launcher_scope.dart';
 import 'content_section.dart';
@@ -58,6 +57,9 @@ class _InstanceDetailPageState extends State<InstanceDetailPage> {
           if (instance == null) {
             return Center(child: Text(t.mcLauncherInstanceNotFound));
           }
+          final linkedDir = instance.linkedDir;
+          final missing =
+              linkedDir != null && !Directory(linkedDir).existsSync();
           return HoverSyncScroll(
             child: CustomScrollView(
               slivers: [
@@ -92,6 +94,21 @@ class _InstanceDetailPageState extends State<InstanceDetailPage> {
                         ),
                         const SizedBox(height: 16),
                         switch (_tab) {
+                          InstanceTab.content ||
+                          InstanceTab.worlds ||
+                          InstanceTab.screenshots when missing => Padding(
+                            padding: const EdgeInsets.only(top: 40),
+                            child: LumaEmptyState(
+                              icon: Icons.link_off_rounded,
+                              title: t.mcLinkedFolderMissingTitle,
+                              subtitle: t.mcLinkedFolderMissingBody(linkedDir),
+                              action: LumaGhostButton(
+                                label: t.commonTryAgain,
+                                icon: Icons.refresh_rounded,
+                                onTap: () => setState(() {}),
+                              ),
+                            ),
+                          ),
                           InstanceTab.content => ContentSection(
                             instance: instance,
                             repository: repository,
@@ -183,8 +200,7 @@ class _InstanceHeader extends StatelessWidget {
           onSelected: (value) async {
             switch (value) {
               case 'folder':
-                final dir = await McPaths.instanceDir(instance.id);
-                await Process.run('explorer', [dir.path]);
+                await openInstanceFolder(context, instance);
               case 'edit':
                 await editInstanceDetails(context, repository, instance);
               case 'duplicate':
@@ -283,6 +299,11 @@ class _InstanceHeader extends StatelessWidget {
               ),
             if (instance.groupName case final String group)
               fact(Icons.folder_outlined, group),
+            if (instance.linkedDir case final String dir)
+              Tooltip(
+                message: t.mcLauncherLinkedTooltip(dir),
+                child: fact(Icons.link_rounded, t.mcLauncherLinked),
+              ),
           ],
         ),
         if (instance.notes case final String notes) ...[

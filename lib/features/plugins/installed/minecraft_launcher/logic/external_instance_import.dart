@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
@@ -7,6 +8,8 @@ import 'package:sqlite3/sqlite3.dart' as sqlite;
 import '../../../../../l10n/current_l.dart';
 import '../minecraft_launcher_repository.dart';
 import 'curseforge_api_client.dart';
+import 'instance_mover.dart';
+import 'launcher_storage.dart';
 import 'mc_paths.dart';
 import 'modrinth_api_client.dart';
 import 'safe_path.dart';
@@ -33,8 +36,9 @@ class ExternalContentHint {
   final String? iconUrl;
 }
 
-/// One instance found in another launcher's data. Nothing here is ever
-/// written back: importing copies [gameDir] into a fresh luma instance.
+/// One instance found in another launcher's data. Importing copies [gameDir]
+/// into a fresh luma instance, moves it there, or links to it so the game
+/// plays right where it is.
 class ExternalInstance {
   const ExternalInstance({
     required this.launcher,
@@ -552,7 +556,18 @@ const _contentFolders = {
   'shaderpacks': 'shader',
 };
 
-/// Copies an [ExternalInstance] into a new luma instance and records its
+/// What importing does with the other launcher's files.
+enum ImportMode {
+  copy,
+
+  /// The files leave the other launcher, so nothing is stored twice.
+  move,
+
+  /// The instance plays from the other launcher's folder.
+  link,
+}
+
+/// Turns an [ExternalInstance] into a new luma instance and records its
 /// mods, resource packs and shaders so they show up and can be updated.
 class ExternalInstanceImporter {
   const ExternalInstanceImporter._();
@@ -560,61 +575,61 @@ class ExternalInstanceImporter {
   static Future<String> importInstance({
     required MinecraftLauncherRepository repository,
     required ExternalInstance source,
+    ImportMode mode = ImportMode.copy,
     void Function(String status, double? fraction)? onStatus,
     bool identifyOnModrinth = true,
   }) async {
+    final folder = McPaths.normalizeFolder(source.gameDir);
+    if (mode != ImportMode.copy && !await source.gameDir.exists()) {
+      throw mode == ImportMode.link
+          ? LinkedFolderMissingException(folder)
+          : InstanceMoveException(folder, restored: true);
+    }
+    // Read now: the icon can be among the files that are about to move.
+    final icon = await _readIcon(source.iconFile);
     final instanceId = await repository.createInstance(
       name: source.name,
       versionId: source.mcVersion,
       loader: source.loader,
       loaderVersion: source.loaderVersion,
+      linkedDir: mode == ImportMode.link ? folder : null,
     );
     final instanceDir = await McPaths.instanceDir(instanceId);
+    final ownDir = await McPaths.ownDir(instanceId);
     final sep = Platform.pathSeparator;
 
-    final copies = <(File from, String relPath)>[];
-    if (await source.gameDir.exists()) {
-      final rootPath = source.gameDir.absolute.path;
-      await for (final entity in source.gameDir.list(recursive: true, followLinks: false)) {
-        if (entity is! File) continue;
-        final rel = entity.absolute.path.substring(rootPath.length).replaceAll('\\', '/').replaceFirst(RegExp('^/+'), '');
-        if (rel.isEmpty || _skippedTopLevel.contains(rel.split('/').first)) continue;
-        copies.add((entity, rel));
-      }
-    }
-    final disabledDir = source.extraDisabledDir;
-    if (disabledDir != null && await disabledDir.exists()) {
-      await for (final entity in disabledDir.list(followLinks: false)) {
-        if (entity is! File) continue;
-        final name = entity.uri.pathSegments.last;
-        copies.add((entity, name.endsWith('.disabled') ? 'mods/$name' : 'mods/$name.disabled'));
-      }
-    }
-
-    var done = 0;
-    onStatus?.call(currentL.mcImportCopying('0', '${copies.length}'), copies.isEmpty ? null : 0);
-    for (final (from, rel) in copies) {
-      final dest = safeJoin(instanceDir.path, rel);
-      if (dest != null) {
+    switch (mode) {
+      case ImportMode.copy:
+        await _copyFiles(source, instanceDir, onStatus);
+      case ImportMode.move:
         try {
-          await File(dest).parent.create(recursive: true);
-          await from.copy(dest);
-        } on FileSystemException {
-          // A file the old launcher holds open (a live log, a lock) is skipped.
+          await InstanceMover.move(
+            from: Directory(folder),
+            to: instanceDir,
+            skip: _skippedTopLevel,
+            disabledMods: source.extraDisabledDir,
+            onStatus: onStatus,
+          );
+        } on InstanceMoveException catch (e) {
+          // Without everything back in place, this folder holds the only copy
+          // of what did move, so the instance stays.
+          if (e.restored) {
+            await repository.deleteInstance(instanceId);
+            await LauncherStorage.deleteInstanceFiles(instanceId);
+          }
+          rethrow;
         }
-      }
-      done++;
-      if (done % 25 == 0 || done == copies.length) {
-        onStatus?.call(currentL.mcImportCopying('$done', '${copies.length}'), done / copies.length);
-      }
+      case ImportMode.link:
+        break;
     }
 
-    final icon = source.iconFile;
-    if (icon != null && await icon.exists()) {
-      final ext = icon.path.split('.').last.toLowerCase();
-      final destPath = '${instanceDir.path}${sep}icon.$ext';
+    if (icon != null) {
+      var destPath = '${ownDir.path}${sep}icon.${icon.ext}';
+      if (await File(destPath).exists()) {
+        destPath = '${ownDir.path}${sep}luma-icon.${icon.ext}';
+      }
       try {
-        await icon.copy(destPath);
+        await File(destPath).writeAsBytes(icon.bytes);
         await repository.updateInstanceSettings(instanceId, iconPath: destPath);
       } on FileSystemException {
         // The icon is cosmetic; the import still succeeded.
@@ -665,6 +680,61 @@ class ExternalInstanceImporter {
 
     onStatus?.call(currentL.mcModpackDone, 1);
     return instanceId;
+  }
+
+  static Future<({Uint8List bytes, String ext})?> _readIcon(File? file) async {
+    if (file == null) return null;
+    try {
+      return (
+        bytes: await file.readAsBytes(),
+        ext: file.path.split('.').last.toLowerCase(),
+      );
+    } on FileSystemException {
+      return null;
+    }
+  }
+
+  static Future<void> _copyFiles(
+    ExternalInstance source,
+    Directory instanceDir,
+    void Function(String status, double? fraction)? onStatus,
+  ) async {
+    final copies = <(File from, String relPath)>[];
+    if (await source.gameDir.exists()) {
+      final rootPath = source.gameDir.absolute.path;
+      await for (final entity in source.gameDir.list(recursive: true, followLinks: false)) {
+        if (entity is! File) continue;
+        final rel = entity.absolute.path.substring(rootPath.length).replaceAll('\\', '/').replaceFirst(RegExp('^/+'), '');
+        if (rel.isEmpty || _skippedTopLevel.contains(rel.split('/').first)) continue;
+        copies.add((entity, rel));
+      }
+    }
+    final disabledDir = source.extraDisabledDir;
+    if (disabledDir != null && await disabledDir.exists()) {
+      await for (final entity in disabledDir.list(followLinks: false)) {
+        if (entity is! File) continue;
+        final name = entity.uri.pathSegments.last;
+        copies.add((entity, name.endsWith('.disabled') ? 'mods/$name' : 'mods/$name.disabled'));
+      }
+    }
+
+    var done = 0;
+    onStatus?.call(currentL.mcImportCopying('0', '${copies.length}'), copies.isEmpty ? null : 0);
+    for (final (from, rel) in copies) {
+      final dest = safeJoin(instanceDir.path, rel);
+      if (dest != null) {
+        try {
+          await File(dest).parent.create(recursive: true);
+          await from.copy(dest);
+        } on FileSystemException {
+          // A file the old launcher holds open (a live log, a lock) is skipped.
+        }
+      }
+      done++;
+      if (done % 25 == 0 || done == copies.length) {
+        onStatus?.call(currentL.mcImportCopying('$done', '${copies.length}'), done / copies.length);
+      }
+    }
   }
 
   /// Fills in Modrinth ids for files the old launcher didn't tag, so the

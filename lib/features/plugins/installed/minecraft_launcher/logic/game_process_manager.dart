@@ -42,7 +42,7 @@ class GameProcessManager {
     required List<String> args,
     required String workingDirectory,
   }) async {
-    final logsDir = await McPaths.instanceSubDir(instanceId, 'logs');
+    final logsDir = await McPaths.ownSubDir(instanceId, 'logs');
     final logFile = File(
         '${logsDir.path}${Platform.pathSeparator}${DateTime.now().millisecondsSinceEpoch}.log');
     final logSink = logFile.openWrite();

@@ -22821,6 +22821,78 @@ class LNl extends L {
       'Kopieert de mods, werelden en instellingen van een instance uit een andere launcher naar een nieuwe luma-instance. Het origineel blijft onaangeroerd.';
 
   @override
+  String get mcImportModeCopy => 'Kopiëren naar luma';
+
+  @override
+  String get mcImportModeLink => 'Spelen vanuit de originele map';
+
+  @override
+  String get mcImportLinkHint =>
+      'Er wordt niets gekopieerd: luma speelt vanuit de map van de andere launcher. Mods, werelden en instellingen die je hier wijzigt, wijzigen daar dus ook. Speel een instance niet in beide launchers tegelijk.';
+
+  @override
+  String get mcImportAlreadyLinked => 'Al gekoppeld';
+
+  @override
+  String get mcLauncherLinked => 'Gekoppeld';
+
+  @override
+  String mcLauncherLinkedTooltip(String path) {
+    return 'Speelt vanuit $path';
+  }
+
+  @override
+  String mcLauncherDeleteLinkedBody(String path) {
+    return 'Dit verwijdert de instantie alleen uit luma. De werelden, mods en andere bestanden blijven in $path staan.';
+  }
+
+  @override
+  String get mcLinkedFolderMissingTitle => 'Originele map niet gevonden';
+
+  @override
+  String mcLinkedFolderMissingBody(String path) {
+    return 'Deze instantie speelt vanuit $path, maar die map is verplaatst of verwijderd. Zet de map terug, of verwijder deze instantie en importeer hem opnieuw.';
+  }
+
+  @override
+  String get mcImportModeMove => 'Verplaatsen naar luma';
+
+  @override
+  String get mcImportMoveHint =>
+      'Verplaatst de mods, werelden en instellingen van een instance naar luma, zodat niets dubbel wordt opgeslagen. De andere launcher kan de instance nog tonen, maar daar is hij dan leeg.';
+
+  @override
+  String mcImportMoveConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count instances naar luma verplaatsen?',
+      one: '1 instance naar luma verplaatsen?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcImportMoveConfirmBody =>
+      'De werelden, mods en instellingen verdwijnen uit de andere launcher en je kunt ze daar niet meer spelen. Sluit eerst het spel en de andere launcher.';
+
+  @override
+  String get mcImportMoveAction => 'Verplaatsen';
+
+  @override
+  String get mcImportMoving => 'Bestanden verplaatsen…';
+
+  @override
+  String mcImportMoveFailed(String path) {
+    return 'er is niets verplaatst, alles staat nog in $path. Sluit het spel en de andere launcher en probeer het opnieuw.';
+  }
+
+  @override
+  String mcImportMovePartly(String path) {
+    return 'niet elk bestand kon worden verplaatst of teruggezet. Wat wel is verplaatst staat in de nieuwe luma-instance, de rest staat nog in $path.';
+  }
+
+  @override
   String get mcImportScanning => 'Zoeken naar instances van andere launchers…';
 
   @override
@@ -50943,12 +51015,12 @@ class LNl extends L {
 
   @override
   String companionPrivacyBody(String provider) {
-    return 'Gesprekken op het tabblad Assistent zijn versleuteld op dit apparaat. Ze worden niet gesynchroniseerd, staan niet bij Chat en komen niet in chatexports.\n\nOm je te antwoorden stuurt luma het gesprek en wat het over je onthoudt naar $provider. De openingsvragen van luma zelf worden pas verstuurd als je ze beantwoordt.\n\nWat luma onthoudt komt in Geheugen, dat je account volgt en ook in Chat wordt gebruikt. Notities, afspraken en bestanden die het voor je maakt, worden gewoon opgeslagen.';
+    return 'Gesprekken op het tabblad Assistent zijn versleuteld op dit apparaat. Ze worden niet gesynchroniseerd, staan niet bij Chat en komen niet in chatexports.\n\nOm je te antwoorden stuurt luma het gesprek en wat het over je onthoudt naar $provider. De openingsvragen van luma zelf worden pas verstuurd als je ze beantwoordt.\n\nWat luma onthoudt komt in Geheugen, dat ook versleuteld is op dit apparaat, je account volgt en ook in Chat wordt gebruikt. Notities, afspraken en bestanden die het voor je maakt, worden gewoon opgeslagen.';
   }
 
   @override
   String get companionPrivacyBodyLocal =>
-      'Gesprekken op het tabblad Assistent zijn versleuteld op dit apparaat. Ze worden niet gesynchroniseerd, staan niet bij Chat en komen niet in chatexports.\n\nHet model dat je koos draait op dit apparaat, dus je gesprek gaat niet naar een AI-aanbieder. Bij zoeken op het web worden de zoekwoorden wel verstuurd.\n\nWat luma onthoudt komt in Geheugen, dat je account volgt en ook in Chat wordt gebruikt. Notities, afspraken en bestanden die het voor je maakt, worden gewoon opgeslagen.';
+      'Gesprekken op het tabblad Assistent zijn versleuteld op dit apparaat. Ze worden niet gesynchroniseerd, staan niet bij Chat en komen niet in chatexports.\n\nHet model dat je koos draait op dit apparaat, dus je gesprek gaat niet naar een AI-aanbieder. Bij zoeken op het web worden de zoekwoorden wel verstuurd.\n\nWat luma onthoudt komt in Geheugen, dat ook versleuteld is op dit apparaat, je account volgt en ook in Chat wordt gebruikt. Notities, afspraken en bestanden die het voor je maakt, worden gewoon opgeslagen.';
 
   @override
   String get companionDeleteAll => 'Alle gesprekken verwijderen';
@@ -51024,4 +51096,17 @@ class LNl extends L {
   @override
   String get companionAskReplies =>
       'Hoe wil je mijn antwoorden: kort en bondig, of met het hele verhaal?';
+
+  @override
+  String get assistantMemoryLockedTitle => 'Geheugen kan niet worden geopend';
+
+  @override
+  String get assistantMemoryLocked =>
+      'luma kan Geheugen nu niet lezen, omdat de beveiligde opslag van dit apparaat of het bestand niet bereikbaar is. Er is niets gewijzigd of verwijderd.';
+
+  @override
+  String get mcLauncherBrowseViewList => 'Lijst';
+
+  @override
+  String get mcLauncherBrowseViewTiles => 'Tegels';
 }

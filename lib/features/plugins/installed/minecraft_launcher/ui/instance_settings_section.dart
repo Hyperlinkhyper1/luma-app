@@ -56,20 +56,20 @@ class _InstanceSettingsSectionState extends State<InstanceSettingsSection> {
     final result = await FilePicker.pickFiles(type: FileType.image);
     final path = result?.files.single.path;
     if (path == null) return;
-    final instanceDir = await McPaths.instanceDir(widget.instance.id);
+    final ownDir = await McPaths.ownDir(widget.instance.id);
     final ext = path.split('.').last;
     // A new name each time: images are cached by path, so overwriting the
     // old file would keep showing the old icon.
     final stamp = DateTime.now().millisecondsSinceEpoch;
     final destPath =
-        '${instanceDir.path}${Platform.pathSeparator}icon-$stamp.$ext';
+        '${ownDir.path}${Platform.pathSeparator}icon-$stamp.$ext';
     await File(path).copy(destPath);
     final previous = widget.instance.iconPath;
     await widget.repository.updateInstanceSettings(
       widget.instance.id,
       iconPath: destPath,
     );
-    if (previous != null && previous.startsWith(instanceDir.path)) {
+    if (previous != null && previous.startsWith(ownDir.path)) {
       try {
         await File(previous).delete();
       } on FileSystemException {

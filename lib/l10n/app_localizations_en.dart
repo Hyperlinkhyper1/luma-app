@@ -22659,6 +22659,78 @@ class LEn extends L {
       'Copies an instance’s mods, worlds and settings from another launcher into a new luma instance. The original is left untouched.';
 
   @override
+  String get mcImportModeCopy => 'Copy into luma';
+
+  @override
+  String get mcImportModeLink => 'Play from the original folder';
+
+  @override
+  String get mcImportLinkHint =>
+      'Nothing is copied: luma plays from the other launcher’s folder, so mods, worlds and settings you change here change there too. Don’t play an instance in both launchers at the same time.';
+
+  @override
+  String get mcImportAlreadyLinked => 'Already linked';
+
+  @override
+  String get mcLauncherLinked => 'Linked';
+
+  @override
+  String mcLauncherLinkedTooltip(String path) {
+    return 'Plays from $path';
+  }
+
+  @override
+  String mcLauncherDeleteLinkedBody(String path) {
+    return 'This only removes the instance from luma. Its worlds, mods and other files stay in $path.';
+  }
+
+  @override
+  String get mcLinkedFolderMissingTitle => 'Original folder not found';
+
+  @override
+  String mcLinkedFolderMissingBody(String path) {
+    return 'This instance plays from $path, but that folder was moved or deleted. Put it back, or delete this instance and import it again.';
+  }
+
+  @override
+  String get mcImportModeMove => 'Move into luma';
+
+  @override
+  String get mcImportMoveHint =>
+      'Moves an instance’s mods, worlds and settings into luma, so nothing is stored twice. The other launcher may still list the instance, but it will be empty there.';
+
+  @override
+  String mcImportMoveConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Move $count instances into luma?',
+      one: 'Move 1 instance into luma?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcImportMoveConfirmBody =>
+      'The worlds, mods and settings leave the other launcher, and you can no longer play them there. Close the game and the other launcher first.';
+
+  @override
+  String get mcImportMoveAction => 'Move';
+
+  @override
+  String get mcImportMoving => 'Moving files…';
+
+  @override
+  String mcImportMoveFailed(String path) {
+    return 'nothing was moved, everything is still in $path. Close the game and the other launcher, then try again.';
+  }
+
+  @override
+  String mcImportMovePartly(String path) {
+    return 'not every file could be moved or put back. What did move is in the new luma instance, the rest is still in $path.';
+  }
+
+  @override
   String get mcImportScanning => 'Looking for instances from other launchers…';
 
   @override
@@ -50570,12 +50642,12 @@ class LEn extends L {
 
   @override
   String companionPrivacyBody(String provider) {
-    return 'Conversations on the Assistant tab are encrypted on this device. They don’t sync, don’t show up under Chat and are left out of chat exports.\n\nTo answer you, luma sends the conversation and what it remembers about you to $provider. Its own opening questions are sent only once you answer them.\n\nFacts luma remembers go into Memory, which follows your account and is also used in Chat. Notes, events and files it makes for you are saved as ordinary ones.';
+    return 'Conversations on the Assistant tab are encrypted on this device. They don’t sync, don’t show up under Chat and are left out of chat exports.\n\nTo answer you, luma sends the conversation and what it remembers about you to $provider. Its own opening questions are sent only once you answer them.\n\nFacts luma remembers go into Memory, which is encrypted on this device too, follows your account and is also used in Chat. Notes, events and files it makes for you are saved as ordinary ones.';
   }
 
   @override
   String get companionPrivacyBodyLocal =>
-      'Conversations on the Assistant tab are encrypted on this device. They don’t sync, don’t show up under Chat and are left out of chat exports.\n\nThe model you picked runs on this device, so your conversation isn’t sent to an AI provider. A web search does send its search words.\n\nFacts luma remembers go into Memory, which follows your account and is also used in Chat. Notes, events and files it makes for you are saved as ordinary ones.';
+      'Conversations on the Assistant tab are encrypted on this device. They don’t sync, don’t show up under Chat and are left out of chat exports.\n\nThe model you picked runs on this device, so your conversation isn’t sent to an AI provider. A web search does send its search words.\n\nFacts luma remembers go into Memory, which is encrypted on this device too, follows your account and is also used in Chat. Notes, events and files it makes for you are saved as ordinary ones.';
 
   @override
   String get companionDeleteAll => 'Delete all conversations';
@@ -50651,4 +50723,17 @@ class LEn extends L {
   @override
   String get companionAskReplies =>
       'How do you like your answers: short and to the point, or with the whole story?';
+
+  @override
+  String get assistantMemoryLockedTitle => 'Memory can’t be opened';
+
+  @override
+  String get assistantMemoryLocked =>
+      'luma can’t read Memory right now, because this device’s secure storage or the file is out of reach. Nothing was changed or deleted.';
+
+  @override
+  String get mcLauncherBrowseViewList => 'List';
+
+  @override
+  String get mcLauncherBrowseViewTiles => 'Tiles';
 }

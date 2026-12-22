@@ -17,7 +17,9 @@ import 'package:luma/features/chat/memory/assistant_memory_scope.dart';
 import 'package:luma/features/plugins/installed/ai_usage/ai_workbench_repository.dart';
 import 'package:luma/features/plugins/installed/ai_usage/ai_workbench_scope.dart';
 import 'package:luma/l10n/app_localizations.dart';
-import 'package:luma/theme/luma_theme.dart';
+import 'package:luma/theme/luma_theme.dart';
+
+import 'test_vault.dart';
 
 Widget _host(AssistantMemoryRepository memory, Widget child) =>
     AssistantMemoryScope(
@@ -37,6 +39,7 @@ void main() {
   setUp(() async {
     directory = await Directory.systemTemp.createTemp('luma_assistant_ui_');
     memory = AssistantMemoryRepository(
+      vault: testVault(),
       supportDirectoryProvider: () async => directory,
     );
     await memory.ready;

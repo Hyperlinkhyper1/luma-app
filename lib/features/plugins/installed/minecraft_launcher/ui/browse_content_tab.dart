@@ -11,12 +11,14 @@ import '../logic/mod_installer.dart';
 import '../logic/modpack_install_flow.dart';
 import '../logic/content_api.dart';
 import '../logic/curseforge_api_client.dart';
+import '../logic/launcher_prefs.dart';
 import '../logic/modrinth_api_client.dart';
 import '../minecraft_launcher_repository.dart';
 import 'curseforge_key_dialog.dart';
 import 'hover_sync_scroll.dart';
 import 'launcher_kit.dart';
 import 'modrinth_ui.dart';
+import 'project_card.dart';
 import 'project_detail_page.dart';
 
 /// Modrinth or CurseForge search: pick a source and a content kind (mods,
@@ -38,7 +40,10 @@ class BrowseContentPage extends StatefulWidget {
 }
 
 class _BrowseContentPageState extends State<BrowseContentPage> {
-  static const _pageSize = 20;
+  /// Fills whole rows of two, three, four or six tiles.
+  static const _pageSize = 24;
+
+  final _prefs = LauncherPrefsStore.instance;
 
   ContentSource _source = ContentSource.modrinth;
   String _kind = 'mod';
@@ -67,6 +72,7 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    _prefs.load().ignore();
     _refreshInstalled();
     _search();
   }
@@ -139,6 +145,26 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
       if (!_kinds.contains(_kind)) _kind = 'mod';
     });
     _search();
+  }
+
+  /// Switches between rows and tiles, staying about as far down the results
+  /// as before.
+  void _setView(BrowseView view) {
+    if (view == _prefs.value.browseView) return;
+    double? progress;
+    if (_scrollController.hasClients) {
+      final position = _scrollController.position;
+      if (position.maxScrollExtent > 0) {
+        progress = position.pixels / position.maxScrollExtent;
+      }
+    }
+    _prefs.save(_prefs.value.copyWith(browseView: view));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (progress == null || !mounted || !_scrollController.hasClients) return;
+      _scrollController.jumpTo(
+        progress * _scrollController.position.maxScrollExtent,
+      );
+    });
   }
 
   /// Modpacks only make sense on Discover (they become their own instance)
@@ -323,7 +349,17 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
             if (constraints.maxWidth < 520) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [field, const SizedBox(height: 10), _sortMenu(luma)],
+                children: [
+                  field,
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(child: _sortMenu(luma, fill: true)),
+                      const SizedBox(width: 12),
+                      _viewToggle(luma),
+                    ],
+                  ),
+                ],
               );
             }
             return Row(
@@ -331,6 +367,8 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
                 Expanded(child: field),
                 const SizedBox(width: 12),
                 _sortMenu(luma),
+                const SizedBox(width: 12),
+                _viewToggle(luma),
               ],
             );
           },
@@ -421,7 +459,9 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
     );
   }
 
-  Widget _sortMenu(LumaPalette luma) {
+  /// With [fill] it takes the width it is given and shortens a label that
+  /// does not fit.
+  Widget _sortMenu(LumaPalette luma, {bool fill = false}) {
     return Container(
       height: 48,
       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -434,6 +474,7 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
         child: DropdownButton<String>(
           value: _sort,
           isDense: true,
+          isExpanded: fill,
           borderRadius: context.lumaDecor.cardBorderRadius,
           dropdownColor: luma.surface,
           icon: Icon(Icons.expand_more_rounded, color: luma.textMuted, size: 18),
@@ -443,11 +484,20 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
               DropdownMenuItem(
                 value: entry.key,
                 child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                  mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
                   children: [
                     Icon(Icons.sort_rounded, size: 15, color: luma.textMuted),
                     const SizedBox(width: 8),
-                    Text(modrinthSortLabel(entry.key)),
+                    if (fill)
+                      Expanded(
+                        child: Text(
+                          modrinthSortLabel(entry.key),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      )
+                    else
+                      Text(modrinthSortLabel(entry.key)),
                   ],
                 ),
               ),
@@ -457,6 +507,77 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
             setState(() => _sort = value);
             _search();
           },
+        ),
+      ),
+    );
+  }
+
+  /// Rows or tiles.
+  Widget _viewToggle(LumaPalette luma) {
+    final t = L.of(context);
+    final radius = context.lumaDecor.buttonBorderRadius;
+    return ListenableBuilder(
+      listenable: _prefs,
+      builder: (context, _) => Container(
+        height: 48,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: luma.surface,
+          borderRadius: radius,
+          border: Border.all(color: luma.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (view, icon, label) in [
+              (
+                BrowseView.list,
+                Icons.view_agenda_outlined,
+                t.mcLauncherBrowseViewList,
+              ),
+              (
+                BrowseView.tiles,
+                Icons.grid_view_rounded,
+                t.mcLauncherBrowseViewTiles,
+              ),
+            ])
+              _viewButton(luma, view, icon, label, radius),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _viewButton(
+    LumaPalette luma,
+    BrowseView view,
+    IconData icon,
+    String label,
+    BorderRadius radius,
+  ) {
+    final selected = view == _prefs.value.browseView;
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: InkWell(
+          onTap: () => _setView(view),
+          borderRadius: radius,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            width: 38,
+            height: double.infinity,
+            decoration: BoxDecoration(
+              color: selected ? luma.accentSubtle : Colors.transparent,
+              borderRadius: radius,
+            ),
+            child: Icon(
+              icon,
+              size: 18,
+              color: selected ? luma.accent : luma.textMuted,
+            ),
+          ),
         ),
       ),
     );
@@ -545,29 +666,63 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
       );
     }
     return HoverSyncScroll(
-      child: ListView.separated(
-        controller: _scrollController,
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        itemCount: _hits.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (context, i) {
-          if (i == _hits.length) return _footer(luma);
-          final hit = _hits[i];
-          return ModrinthProjectTile(
-            hit: hit,
-            onOpen: () => _openProject(hit),
-            onInstall: () => _quickInstall(hit),
-            installed: _installedProjectIds.contains(hit.projectId),
-            installing: _installing.contains(hit.projectId),
-            installTooltip: widget.instance != null
-                ? t.minecraftLauncherInstallInto(widget.instance!.name)
-                : _kind == 'modpack'
-                ? t.mcLauncherInstallAsInstance
-                : null,
-          );
-        },
+      child: LayoutBuilder(
+        builder: (context, constraints) => ListenableBuilder(
+          listenable: _prefs,
+          builder: (context, _) => CustomScrollView(
+            controller: _scrollController,
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                sliver: _prefs.value.browseView == BrowseView.tiles
+                    ? SliverGrid.builder(
+                        gridDelegate: ModrinthProjectCard.gridDelegate(
+                          context,
+                          constraints.maxWidth - 48,
+                        ),
+                        itemCount: _hits.length,
+                        itemBuilder: (context, i) => _tile(_hits[i]),
+                      )
+                    : SliverList.separated(
+                        itemCount: _hits.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, i) => _row(_hits[i]),
+                      ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(24, 10, 24, 24),
+                sliver: SliverToBoxAdapter(child: _footer(luma)),
+              ),
+            ],
+          ),
+        ),
       ),
     );
+  }
+
+  Widget _row(ModrinthSearchHit hit) => ModrinthProjectTile(
+    hit: hit,
+    onOpen: () => _openProject(hit),
+    onInstall: () => _quickInstall(hit),
+    installed: _installedProjectIds.contains(hit.projectId),
+    installing: _installing.contains(hit.projectId),
+    installTooltip: _installTooltip,
+  );
+
+  Widget _tile(ModrinthSearchHit hit) => ModrinthProjectCard(
+    hit: hit,
+    onOpen: () => _openProject(hit),
+    onInstall: () => _quickInstall(hit),
+    installed: _installedProjectIds.contains(hit.projectId),
+    installing: _installing.contains(hit.projectId),
+    installTooltip: _installTooltip,
+  );
+
+  String? get _installTooltip {
+    final t = L.of(context);
+    final instance = widget.instance;
+    if (instance != null) return t.minecraftLauncherInstallInto(instance.name);
+    return _kind == 'modpack' ? t.mcLauncherInstallAsInstance : null;
   }
 
   Widget _footer(LumaPalette luma) {

@@ -47,6 +47,8 @@ class InstanceLaunchOrchestrator {
     if (MinecraftLauncherRepository.requiresSignIn(account)) {
       throw LaunchOrchestratorException(currentL.minecraftLauncherSignInAgain);
     }
+    // A linked folder that is gone ends the launch before any download.
+    await McPaths.instanceDir(instance.id);
     onStatus(currentL.mcLaunchCheckingUpdates, null);
     final manifest = await PistonMetaClient.instance.fetchManifest();
     final entry = manifest.versions.where((v) => v.id == instance.versionId).firstOrNull;

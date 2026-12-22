@@ -23,6 +23,7 @@ class InstanceDuplicator {
   }) async {
     final sep = Platform.pathSeparator;
     final from = await McPaths.instanceDir(source.id);
+    final own = await McPaths.ownDir(source.id);
     final id = MinecraftLauncherRepository.newInstanceId();
     final to = await McPaths.instanceDir(id);
     try {
@@ -47,7 +48,15 @@ class InstanceDuplicator {
         await file.copy(target.path);
         done++;
       }
-      final icon = source.iconPath;
+      var icon = source.iconPath;
+      if (source.linkedDir != null &&
+          icon != null &&
+          icon.startsWith('${own.path}$sep') &&
+          await File(icon).exists()) {
+        icon = (await File(
+          icon,
+        ).copy('${to.path}${icon.substring(own.path.length)}')).path;
+      }
       await repository.insertInstanceCopy(
         source: source,
         id: id,

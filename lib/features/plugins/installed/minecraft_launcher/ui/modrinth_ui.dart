@@ -257,6 +257,7 @@ class ModrinthInstallButton extends StatefulWidget {
     this.installed = false,
     this.busy = false,
     this.compact = true,
+    this.showLabel = false,
     this.label,
     this.tooltip,
   });
@@ -265,6 +266,10 @@ class ModrinthInstallButton extends StatefulWidget {
   final bool installed;
   final bool busy;
   final bool compact;
+
+  /// Keeps the text next to the icon on a [compact] button, which is
+  /// otherwise only the icon.
+  final bool showLabel;
   final String? label;
   final String? tooltip;
 
@@ -321,14 +326,18 @@ class _ModrinthInstallButtonState extends State<ModrinthInstallButton> {
             )
           else
             Icon(icon, size: widget.compact ? 18 : 18, color: foreground),
-          if (!widget.compact) ...[
-            const SizedBox(width: 8),
-            Text(
-              installed ? t.mcLauncherInstalled : label,
-              style: TextStyle(
-                color: foreground,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
+          if (!widget.compact || widget.showLabel) ...[
+            SizedBox(width: widget.compact ? 6 : 8),
+            Flexible(
+              child: Text(
+                installed ? t.mcLauncherInstalled : label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: foreground,
+                  fontSize: widget.compact ? 13 : 14,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],

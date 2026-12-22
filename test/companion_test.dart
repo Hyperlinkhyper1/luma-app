@@ -17,6 +17,8 @@ import 'package:luma/features/chat/providers/ai_client.dart';
 import 'package:luma/l10n/app_localizations_en.dart';
 import 'package:luma/settings/settings_controller.dart';
 
+import 'test_vault.dart';
+
 class _Keys implements AiKeyStore {
   @override
   Future<String?> readKey(String providerId) async => 'test';
@@ -93,6 +95,7 @@ void main() {
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('luma_companion');
     memory = AssistantMemoryRepository(
+      vault: testVault(),
       supportDirectoryProvider: () async => dir,
     );
     await memory.ready;

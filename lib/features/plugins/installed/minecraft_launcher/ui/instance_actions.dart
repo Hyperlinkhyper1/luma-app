@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -11,9 +12,24 @@ import '../logic/active_launch_registry.dart';
 import '../logic/instance_duplicator.dart';
 import '../logic/jump_in.dart';
 import '../logic/launcher_storage.dart';
+import '../logic/mc_paths.dart';
 import '../logic/modpack_exporter.dart';
 import '../minecraft_launcher_repository.dart';
 import 'launcher_kit.dart';
+
+/// Shows the folder the game runs in, which for a linked instance is the
+/// other launcher's.
+Future<void> openInstanceFolder(
+  BuildContext context,
+  McInstance instance,
+) async {
+  try {
+    final dir = await McPaths.instanceDir(instance.id);
+    await Process.run('explorer', [dir.path]);
+  } on LinkedFolderMissingException catch (e) {
+    if (context.mounted) _say(context, '$e');
+  }
+}
 
 /// Name, library group and notes of an instance.
 Future<void> editInstanceDetails(
@@ -289,7 +305,8 @@ Future<void> exportInstance(
 }
 
 /// Removes an instance from the library, and its folder too only when that
-/// box is ticked. Returns whether it was deleted.
+/// box is ticked. A linked folder belongs to another launcher, so there the
+/// box is missing. Returns whether the instance was deleted.
 Future<bool> confirmDeleteInstance(
   BuildContext context,
   MinecraftLauncherRepository repository,
@@ -300,6 +317,7 @@ Future<bool> confirmDeleteInstance(
     _say(context, t.mcLauncherCloseGameFirst);
     return false;
   }
+  final linkedDir = instance.linkedDir;
   var files = false;
   final confirmed = await showDialog<bool>(
     context: context,
@@ -313,19 +331,23 @@ Future<bool> confirmDeleteInstance(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                files
+                linkedDir != null
+                    ? t.mcLauncherDeleteLinkedBody(linkedDir)
+                    : files
                     ? t.mcLauncherDeleteFilesWarning
                     : t.mcLauncherDeleteInstanceBody,
                 style: files ? TextStyle(color: context.luma.danger) : null,
               ),
-              const SizedBox(height: 10),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: files,
-                onChanged: (v) => setState(() => files = v ?? false),
-                title: Text(t.mcLauncherDeleteFilesToo),
-              ),
+              if (linkedDir == null) ...[
+                const SizedBox(height: 10),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: files,
+                  onChanged: (v) => setState(() => files = v ?? false),
+                  title: Text(t.mcLauncherDeleteFilesToo),
+                ),
+              ],
             ],
           ),
         ),
@@ -345,7 +367,8 @@ Future<bool> confirmDeleteInstance(
   if (confirmed != true) return false;
   await repository.deleteInstance(instance.id);
   unawaited(JumpIn.forgetInstance(instance.id).catchError((_) {}));
-  if (files) {
+  // For a linked instance this is only luma's own logs, icon and natives.
+  if (files || linkedDir != null) {
     try {
       await LauncherStorage.deleteInstanceFiles(instance.id);
     } catch (e) {

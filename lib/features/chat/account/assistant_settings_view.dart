@@ -640,8 +640,12 @@ class _MemorySection extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 32),
             child: LumaEmptyState(
               icon: Icons.psychology_outlined,
-              title: t.assistantMemoryEmpty,
-              subtitle: t.assistantMemoryEmptyHint,
+              title: repo.locked
+                  ? t.assistantMemoryLockedTitle
+                  : t.assistantMemoryEmpty,
+              subtitle: repo.locked
+                  ? t.assistantMemoryLocked
+                  : t.assistantMemoryEmptyHint,
             ),
           )
         else ...[

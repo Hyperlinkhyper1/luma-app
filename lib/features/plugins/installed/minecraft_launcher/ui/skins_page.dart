@@ -13,6 +13,7 @@ import '../../game_tools/minecraft/data/skin_model.dart';
 import '../../game_tools/minecraft/ui/mc_skin_painter.dart';
 import '../../text_library/minecraft/player_skin.dart' show fetchSkinByName;
 import '../data/minecraft_launcher_database.dart';
+import '../logic/microsoft_auth_client.dart';
 import '../logic/minecraft_session.dart';
 import '../logic/skin_library.dart';
 import '../logic/skin_profile_client.dart';
@@ -20,6 +21,7 @@ import '../minecraft_launcher_scope.dart';
 import 'hover_sync_scroll.dart';
 import 'instance_actions.dart';
 import 'launcher_kit.dart';
+import 'microsoft_sign_in.dart';
 
 /// A skin on the stand: one from the library, or the one the account wears.
 class _ShownSkin {
@@ -63,6 +65,9 @@ class _SkinsPageState extends State<SkinsPage> {
   McAccount? _account;
   McSkinProfile? _profile;
   String? _profileError;
+
+  /// The profile failed to load because the saved sign-in is dead.
+  bool _signInAgain = false;
   _ShownSkin? _current;
   _ShownSkin? _shown;
   final _capeImages = <String, ui.Image>{};
@@ -80,7 +85,9 @@ class _SkinsPageState extends State<SkinsPage> {
         .watchActiveAccount()
         .listen((account) {
           if (!mounted) return;
-          final changed = account?.uuid != _account?.uuid;
+          final changed =
+              account?.uuid != _account?.uuid ||
+              _signInAgain && account?.accessToken != _account?.accessToken;
           _account = account;
           if (changed || _profile == null && _profileError == null) {
             _loadProfile();
@@ -146,6 +153,7 @@ class _SkinsPageState extends State<SkinsPage> {
         _profile = null;
         _current = null;
         _profileError = null;
+        _signInAgain = false;
         _loadingProfile = false;
       });
       return;
@@ -153,6 +161,7 @@ class _SkinsPageState extends State<SkinsPage> {
     setState(() {
       _loadingProfile = true;
       _profileError = null;
+      _signInAgain = false;
     });
     try {
       final profile = await _client.fetch(await _token());
@@ -160,7 +169,14 @@ class _SkinsPageState extends State<SkinsPage> {
       await _useProfile(profile);
     } catch (e) {
       if (mounted && request == _request) {
-        setState(() => _profileError = '$e');
+        setState(() {
+          _profileError = '$e';
+          _signInAgain = switch (e) {
+            MicrosoftAuthException(:final signInAgain) => signInAgain,
+            SkinProfileException(:final signInAgain) => signInAgain,
+            _ => false,
+          };
+        });
       }
     } finally {
       if (mounted && request == _request) {
@@ -168,6 +184,16 @@ class _SkinsPageState extends State<SkinsPage> {
       }
     }
   }
+
+  Future<void> _signIn() => _run(() async {
+    final repository = MinecraftLauncherScope.read(context);
+    final account = await signInToMicrosoft(context, repository);
+    if (account == null) return;
+    if (!account.isActive) await repository.setActiveAccount(account.id);
+    if (!mounted) return;
+    _account = account;
+    await _loadProfile();
+  });
 
   Future<void> _useProfile(McSkinProfile profile) async {
     final active = profile.activeSkin;
@@ -544,7 +570,17 @@ class _SkinsPageState extends State<SkinsPage> {
           Text(t.mcSkinOnAccount(_account!.username), style: heading),
           const SizedBox(height: 10),
           if (_profileError case final String error)
-            _ProfileProblem(message: error, onRetry: _loadProfile)
+            _ProfileProblem(
+              message: error,
+              action: _signInAgain
+                  ? LumaPrimaryButton(
+                      label: t.minecraftLauncherSignInMicrosoft,
+                      icon: Icons.window_rounded,
+                      loading: _busy,
+                      onTap: _signIn,
+                    )
+                  : LumaGhostButton(label: t.commonRetry, onTap: _loadProfile),
+            )
           else if (_loadingProfile && profile == null)
             const Padding(
               padding: EdgeInsets.all(24),
@@ -641,9 +677,9 @@ class _SkinsPageState extends State<SkinsPage> {
 }
 
 class _ProfileProblem extends StatelessWidget {
-  const _ProfileProblem({required this.message, required this.onRetry});
+  const _ProfileProblem({required this.message, required this.action});
   final String message;
-  final VoidCallback onRetry;
+  final Widget action;
 
   @override
   Widget build(BuildContext context) {
@@ -657,7 +693,7 @@ class _ProfileProblem extends StatelessWidget {
             child: Text(message, style: TextStyle(color: luma.textSecondary)),
           ),
           const SizedBox(width: 12),
-          LumaGhostButton(label: L.of(context).commonRetry, onTap: onRetry),
+          action,
         ],
       ),
     );

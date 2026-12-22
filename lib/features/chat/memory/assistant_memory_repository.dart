@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../l10n/current_l.dart';
+import '../data/chat_vault.dart';
 
 /// The sync collection the assistant's memory, profile and chat preferences
 /// travel in. It is automatic (see `isAutomaticSyncCollection`): on for
@@ -166,24 +167,38 @@ class AssistantUserProfile {
   };
 }
 
+/// Memory is there but can't be read right now, because the device's secure
+/// storage or the file itself is out of reach. Nothing may be saved or synced
+/// until it can, or an empty memory would take the place of the real one.
+class AssistantMemoryLocked implements Exception {
+  const AssistantMemoryLocked();
+
+  @override
+  String toString() => currentL.assistantMemoryLocked;
+}
+
 /// Everything the assistant knows about the user beyond a single chat: the
 /// profile from the User tab, the memory pages it keeps across chats, and
 /// the chat preferences (reply language, font, text size). One small JSON
-/// file, synced as [kAssistantMemoryCollectionId].
+/// file, encrypted on disk and synced as [kAssistantMemoryCollectionId].
 class AssistantMemoryRepository extends ChangeNotifier {
   AssistantMemoryRepository({
     Future<Directory> Function()? supportDirectoryProvider,
-  }) : _supportDirectoryProvider =
+    ChatVault? vault,
+  }) : _vault = vault ?? ChatVault(),
+       _supportDirectoryProvider =
            supportDirectoryProvider ?? getApplicationSupportDirectory {
     _ready = _load();
   }
 
   static const _fileName = 'luma_assistant_memory.json';
+  static const _vaultContext = 'memory';
 
   /// The most memory text that is ever put into a system prompt, so a
   /// long-lived memory can't crowd the on-device model's small context.
   static const maxPromptMemoryChars = 6000;
 
+  final ChatVault _vault;
   final Future<Directory> Function() _supportDirectoryProvider;
   late final Future<void> _ready;
   File? _file;
@@ -198,12 +213,29 @@ class AssistantMemoryRepository extends ChangeNotifier {
   ChatRetention _retention = ChatRetention.never;
   bool _introductionCompleted = false;
 
+  /// Whether what is on disk can't be read for now; see
+  /// [AssistantMemoryLocked].
+  bool get locked => _locked;
+  bool _locked = false;
+
+  /// Whether what was on disk can never be read again, so the synced copy
+  /// has to come back rather than be replaced. Holds until it has.
+  Future<bool> copyLost() async {
+    await _ready;
+    return _copyLost;
+  }
+
+  bool _copyLost = false;
+
+  /// The unreadable file is kept under another name before the next write.
+  bool _moveAside = false;
+
   Future<void> get ready => _ready;
   List<AssistantMemoryEntry> get entries => List.unmodifiable(_entries);
   AssistantUserProfile get profile => _profile;
 
   /// Whether memory is read into chats and the assistant may add to it.
-  bool get memoryEnabled => _memoryEnabled;
+  bool get memoryEnabled => _memoryEnabled && !_locked;
   bool get introductionCompleted => _introductionCompleted;
   String get languageCode => _languageCode;
   ChatFont get font => _font;
@@ -229,13 +261,36 @@ class AssistantMemoryRepository extends ChangeNotifier {
   Future<void> _load() async {
     try {
       final file = await _storageFile();
-      if (await file.exists()) {
-        _apply(jsonDecode(await file.readAsString()));
-      }
+      if (await file.exists()) await _read(file);
+      _locked = false;
     } catch (_) {
-      _entries = [];
+      _locked = true;
     }
     notifyListeners();
+  }
+
+  /// Throws when the file may be readable later. One that never will be is
+  /// noted in [_copyLost]; one from before encryption is encrypted.
+  Future<void> _read(File file) async {
+    final text = utf8.decode(await file.readAsBytes(), allowMalformed: true);
+    final plain = text.trimLeft().startsWith('{');
+    if (!plain) await _vault.open();
+    try {
+      final json = plain ? text : _vault.read(text.trim(), _vaultContext);
+      if (json == null) throw const FormatException('Unreadable memory.');
+      _apply(jsonDecode(json));
+    } catch (_) {
+      _entries = [];
+      _copyLost = _moveAside = true;
+      return;
+    }
+    if (plain) await _persist(bestEffort: true);
+  }
+
+  Future<void> _requireOpen() async {
+    await _ready;
+    if (_locked) await _load();
+    if (_locked) throw const AssistantMemoryLocked();
   }
 
   void _apply(Object? raw) {
@@ -276,7 +331,7 @@ class AssistantMemoryRepository extends ChangeNotifier {
 
   Future<T> _update<T>(Future<T> Function() operation) {
     final next = _pendingUpdate.then((_) async {
-      await _ready;
+      await _requireOpen();
       return operation();
     });
     _pendingUpdate = next.then<void>((_) {}, onError: (Object _) {});
@@ -288,29 +343,52 @@ class AssistantMemoryRepository extends ChangeNotifier {
     bool bestEffort = false,
   }) async {
     try {
+      await _vault.open();
       final file = await _storageFile();
       final tmp = File('${file.path}.tmp');
-      await tmp.writeAsString(jsonEncode(_snapshot(entries)), flush: true);
+      await tmp.writeAsString(
+        _vault.seal(jsonEncode(_snapshot(entries)), _vaultContext),
+        flush: true,
+      );
+      if (_moveAside && await file.exists()) {
+        final stamp = DateTime.now().millisecondsSinceEpoch;
+        await file.rename('${file.path}.unreadable-$stamp');
+      }
+      _moveAside = false;
       await tmp.rename(file.path);
     } catch (_) {
       if (!bestEffort) rethrow;
     }
   }
 
-  Future<void> _change(VoidCallback apply) => _update(() async {
+  Future<void> _applyAndSave(VoidCallback apply) => _update(() async {
     apply();
     notifyListeners();
     await _persist(bestEffort: true);
   });
 
-  /// Snapshot for the sync collection.
+  /// A change made on screen. While memory is locked nothing changes, which
+  /// the screen shows by staying as it was.
+  Future<void> _change(VoidCallback apply) async {
+    try {
+      await _applyAndSave(apply);
+    } on AssistantMemoryLocked {
+      notifyListeners();
+    }
+  }
+
+  /// Snapshot for the sync collection. Throws [AssistantMemoryLocked] rather
+  /// than hand out an empty one.
   Future<Object?> exportData() async {
-    await _ready;
+    await _requireOpen();
     return _snapshot();
   }
 
   /// Replaces everything with a synced snapshot.
-  Future<void> importData(Object? data) => _change(() => _apply(data));
+  Future<void> importData(Object? data) => _applyAndSave(() {
+    _apply(data);
+    _copyLost = false;
+  });
 
   Future<void> setProfile(AssistantUserProfile profile) =>
       _change(() => _profile = profile);

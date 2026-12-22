@@ -509,6 +509,7 @@ class _LumaAppState extends State<LumaApp> {
         listenable: _assistantMemoryRepository,
         exporter: _assistantMemoryRepository.exportData,
         importer: _assistantMemoryRepository.importData,
+        lossChecker: _assistantMemoryRepository.copyLost,
       ),
       // The Assistant's conversations and its Artifacts library. Both merge
       // record by record, and both count toward the account's server quota.

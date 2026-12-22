@@ -13,6 +13,7 @@ import '../logic/mc_paths.dart';
 import '../logic/quick_play.dart';
 import '../logic/server_pinger.dart';
 import '../minecraft_launcher_repository.dart';
+import 'instance_actions.dart';
 import 'launcher_kit.dart';
 import 'modrinth_ui.dart';
 
@@ -175,13 +176,13 @@ class _JumpInCardState extends State<_JumpInCard> {
 
   Future<void> _openFolder() async {
     final entry = widget.entry;
-    final Directory dir = entry.kind == JumpInKind.world
-        ? Directory(
-            '${(await McPaths.instanceSubDir(entry.instance.id, 'saves')).path}'
-            '${Platform.pathSeparator}${entry.world!.folderName}',
-          )
-        : await McPaths.instanceDir(entry.instance.id);
-    await Process.run('explorer', [dir.path]);
+    if (entry.kind != JumpInKind.world) {
+      return openInstanceFolder(context, entry.instance);
+    }
+    final saves = await McPaths.instanceSubDir(entry.instance.id, 'saves');
+    await Process.run('explorer', [
+      '${saves.path}${Platform.pathSeparator}${entry.world!.folderName}',
+    ]);
   }
 
   @override

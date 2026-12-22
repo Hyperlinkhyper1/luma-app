@@ -12,6 +12,8 @@ import 'package:luma/features/chat/widgets/assistant_introduction_dialog.dart';
 import 'package:luma/l10n/app_localizations.dart';
 import 'package:luma/theme/luma_theme.dart';
 
+import 'test_vault.dart';
+
 const _reply = '''
 ```json
 [
@@ -65,6 +67,7 @@ void main() {
     final directory = Directory.systemTemp.createTempSync('luma_intro_test_');
     Future<AssistantMemoryRepository> openMemory() async {
       final memory = AssistantMemoryRepository(
+        vault: testVault(),
         supportDirectoryProvider: () async => directory,
       );
       await memory.ready;
