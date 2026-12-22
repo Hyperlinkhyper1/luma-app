@@ -139,8 +139,9 @@ void main() {
         'spleetogen',
       ]) {
         expect(slurs.match(text), isNotNull, reason: text);
-        expect(decideDiscordAction(text, automod: [], replies: [],
-                presets: [slurs, swears]),
+        expect(
+            decideDiscordAction(text,
+                automod: [], replies: [], presets: [slurs, swears]),
             isA<DiscordPresetRemove>()
                 .having((a) => a.preset.kind, 'kind', 'slurs'),
             reason: text);
@@ -182,8 +183,7 @@ void main() {
 
     test('are checked, and only swears takes a model', () {
       expect(DiscordAutomodPreset.fromJson({'kind': 'nope'}), isNull);
-      expect(
-          DiscordAutomodPreset.fromJson({'kind': 'swears', 'model': 'x y'}),
+      expect(DiscordAutomodPreset.fromJson({'kind': 'swears', 'model': 'x y'}),
           isNull);
       expect(
           DiscordAutomodPreset.fromJson({'kind': 'swears'},
@@ -192,7 +192,8 @@ void main() {
           'perplexity/decider');
       expect(
           DiscordAutomodPreset.fromJson(
-              {'kind': 'slurs', 'model': 'perplexity/decider'})!.model,
+                  {'kind': 'slurs', 'model': 'perplexity/decider'})!
+              .model,
           '');
     });
 
@@ -203,11 +204,19 @@ void main() {
           earlier: const [DiscordContextMessage('kim', 'hello')]);
       final state = request['state'] as String;
       expect(state.indexOf('hello'), lessThan(state.indexOf('my build broke')));
-      expect(state.indexOf('my build broke'),
-          lessThan(state.indexOf('fuck you')));
+      expect(
+          state.indexOf('my build broke'), lessThan(state.indexOf('fuck you')));
       expect((request['questions'] as Map)['targeted']['type'], 'noul');
-      expect(discordTargetedAnswer({'targeted': {'noul': 0.8}}), isTrue);
-      expect(discordTargetedAnswer({'targeted': {'noul': 0.2}}), isFalse);
+      expect(
+          discordTargetedAnswer({
+            'targeted': {'noul': 0.8}
+          }),
+          isTrue);
+      expect(
+          discordTargetedAnswer({
+            'targeted': {'noul': 0.2}
+          }),
+          isFalse);
       expect(discordTargetedAnswer({}), isNull);
       expect(discordTargetedAnswer(null), isNull);
     });
@@ -385,7 +394,8 @@ void main() {
 
   group('honeypot', () {
     test('traps from the app are checked', () {
-      final trap = DiscordHoneypot.fromJson({'channelId': '7', 'action': 'ban'})!;
+      final trap =
+          DiscordHoneypot.fromJson({'channelId': '7', 'action': 'ban'})!;
       expect(trap.clearHours, 0, reason: 'nothing is wiped unasked');
       for (final bad in [
         {'action': 'ban'},
@@ -708,19 +718,18 @@ void main() {
       final helper = await register('helper@example.com', role: 'member');
       final settings =
           await call('GET', '/api/v1/team-board/settings', token: lead);
-      final helperId = (settings['members'] as List).firstWhere(
-          (m) => (m as Map)['role'] == 'member')['id'];
-      final granted = await call('PUT', '/api/v1/team-board/settings',
-          token: lead,
-          json: {
-            'members': [
-              {
-                'id': helperId,
-                'permissions': ['botSettings'],
-                'tags': <String>[],
-              }
-            ],
-          });
+      final helperId = (settings['members'] as List)
+          .firstWhere((m) => (m as Map)['role'] == 'member')['id'];
+      final granted =
+          await call('PUT', '/api/v1/team-board/settings', token: lead, json: {
+        'members': [
+          {
+            'id': helperId,
+            'permissions': ['botSettings'],
+            'tags': <String>[],
+          }
+        ],
+      });
       expect(granted['httpStatus'], 200, reason: '$granted');
 
       Future<Map<String, dynamic>> put(String token, Map preset) =>
@@ -735,8 +744,8 @@ void main() {
       expect(set['canPickModel'], isTrue);
       expect(swears(set)['model'], 'perplexity/decider');
 
-      final refused = await put(
-          helper, {'kind': 'swears', 'enabled': true, 'model': ''});
+      final refused =
+          await put(helper, {'kind': 'swears', 'enabled': true, 'model': ''});
       expect(refused['httpStatus'], 403);
       final kept = await put(
           helper, {'kind': 'swears', 'enabled': false, 'warn': 'Easy.'});
@@ -785,7 +794,10 @@ void main() {
         'automodOn': true,
         'repliesOn': true,
         'replies': [
-          {'triggers': ['modpack'], 'reply': 'See #downloads.'}
+          {
+            'triggers': ['modpack'],
+            'reply': 'See #downloads.'
+          }
         ],
         'presets': [
           {'kind': 'slurs', 'enabled': true},
@@ -1112,8 +1124,26 @@ void main() {
       final lead = await register('lead@example.com', role: 'lead');
       final calls = <(String, Object?)>[];
       var answer = DiscordRestResult(200, {});
+      final notices = <String, Map>{};
+      final noticeCalls = <String>[];
+      var noticeId = 900;
       final bot = api.teamDiscord
         ..rest = (token, method, path, {body, reason}) async {
+          if (body is Map && body['embeds'] is List) {
+            noticeCalls.add('$method $path');
+            final id =
+                method == 'POST' ? '${noticeId++}' : path.split('/').last;
+            if (method == 'PATCH' && !notices.containsKey(id)) {
+              return DiscordRestResult(404, null);
+            }
+            notices[id] = (body['embeds'] as List).single as Map;
+            return DiscordRestResult(200, {'id': id});
+          }
+          if (method == 'DELETE' &&
+              notices.remove(path.split('/').last) != null) {
+            noticeCalls.add('$method $path');
+            return DiscordRestResult(204, null);
+          }
           calls.add(('$method $path', body));
           return path.contains('/messages/')
               ? DiscordRestResult(204, null)
@@ -1165,8 +1195,19 @@ void main() {
         return [for (final c in calls) c.$1];
       }
 
+      Future<void> settle() =>
+          Future<void>.delayed(const Duration(milliseconds: 100));
+      Object? caught() => (notices.values.single['fields'] as List).single;
+
       const removed = 'DELETE /channels/104/messages/5';
       final saved = await trap('kick', clear: 2);
+      await settle();
+      expect(noticeCalls, ['POST /channels/104/messages']);
+      expect(
+          notices['900']!['description'],
+          contains(
+              '**kicked from this server**, and their messages from the last 2 hours are deleted'));
+      expect(caught(), containsPair('value', '0'));
       expect(saved['httpStatus'], 200, reason: '$saved');
       expect(TeamDiscordBot(dir.path).honeypots.single.clearHours, 2);
 
@@ -1185,6 +1226,36 @@ void main() {
       ]);
       expect(calls[1].$2, {'delete_message_seconds': 7200});
       expect(await say('43'), [removed], reason: 'already dealt with');
+
+      expect(caught(), containsPair('value', '1'));
+      expect(noticeCalls.last, 'PATCH /channels/104/messages/900');
+      final trapId = bot.honeypots.single.id;
+      expect(TeamDiscordBot(dir.path).honeypotCaught(trapId), 1,
+          reason: 'the count survives a restart');
+
+      // The app sends the rule's id back, so a new punishment keeps the count.
+      final edited =
+          await call('PUT', '/api/v1/team-board/discord', token: lead, json: {
+        'honeypots': [
+          {
+            'id': trapId,
+            'channelId': '104',
+            'action': 'timeout',
+            'timeoutMinutes': 60,
+          },
+        ],
+      });
+      expect((edited['honeypots'] as List).single['caught'], 1);
+      await settle();
+      expect(notices['900']!['description'],
+          contains('**put in timeout for 1 hour**.'));
+      expect(caught(), containsPair('value', '1'));
+
+      // A deleted notice comes back with the next catch.
+      notices.clear();
+      expect(await say('50'), [removed, 'PATCH /guilds/1/members/50']);
+      expect(notices.keys, ['901']);
+      expect(caught(), containsPair('value', '2'));
 
       await trap('kick');
       expect(await say('44'), [removed, 'DELETE /guilds/1/members/44']);
@@ -1214,6 +1285,7 @@ void main() {
         'timeout',
         'ban',
         'kick',
+        'timeout',
         'kick'
       ]);
       expect(
@@ -1222,8 +1294,11 @@ void main() {
               '${e['detail']}'.contains('may not time out members')),
           hasLength(2));
 
+      expect(notices, hasLength(1), reason: 'replaced traps take theirs along');
       await call('PUT', '/api/v1/team-board/discord',
           token: lead, json: {'honeypotOn': false});
+      await settle();
+      expect(notices, isEmpty, reason: 'nothing is caught here any more');
       expect(await say('49', roles: const []), isEmpty,
           reason: 'the plugin is off');
       expect((await trap('shoot'))['httpStatus'], 400);

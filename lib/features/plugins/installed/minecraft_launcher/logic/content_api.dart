@@ -1,3 +1,4 @@
+import 'browse_filters.dart';
 import 'curseforge_api_client.dart';
 import 'modrinth_api_client.dart';
 
@@ -23,6 +24,8 @@ enum ContentSource {
 class ContentApi {
   const ContentApi._();
 
+  /// [loader] wins over a loader picked in [filters]. Only the filters that
+  /// are in [groups] count.
   static Future<ModrinthSearchResult> search({
     required ContentSource source,
     String query = '',
@@ -30,6 +33,8 @@ class ContentApi {
     String? gameVersion,
     String? loader,
     String index = 'relevance',
+    BrowseFilters filters = const BrowseFilters(),
+    List<BrowseFilterGroup> groups = const [],
     int limit = 20,
     int offset = 0,
   }) =>
@@ -40,6 +45,7 @@ class ContentApi {
             gameVersion: gameVersion,
             loader: loader,
             index: index,
+            facets: filters.modrinthFacets(groups),
             limit: limit,
             offset: offset,
           ),
@@ -47,7 +53,8 @@ class ContentApi {
             query: query,
             projectType: projectType,
             gameVersion: gameVersion,
-            loader: loader,
+            loader: loader ?? filters.chosen(groups, BrowseSection.loaders),
+            categoryId: filters.chosen(groups, BrowseSection.categories),
             index: index,
             limit: limit,
             offset: offset,

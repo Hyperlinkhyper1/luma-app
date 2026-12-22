@@ -226,15 +226,13 @@ class _ProjectBanner extends StatelessWidget {
               errorBuilder: (_, _, _) => const SizedBox.shrink(),
             )
           else if (icon != null)
-            Opacity(
-              opacity: 0.55,
-              child: ImageFiltered(
-                imageFilter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                child: Image.network(
-                  icon,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                ),
+            ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Image.network(
+                icon,
+                fit: BoxFit.cover,
+                opacity: const AlwaysStoppedAnimation(0.55),
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),
             ),
         ],

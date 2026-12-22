@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../../app/smooth_scroll.dart';
 import '../../../../../app/web_link.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
@@ -11,7 +12,6 @@ import '../logic/content_api.dart';
 import '../logic/modpack_install_flow.dart';
 import '../logic/modrinth_api_client.dart';
 import '../minecraft_launcher_repository.dart';
-import 'hover_sync_scroll.dart';
 import 'launcher_kit.dart';
 import 'markdown_lite.dart';
 import 'modrinth_ui.dart';
@@ -251,7 +251,7 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
   Widget _buildBody(LumaPalette luma, ModrinthProject project) {
     final t = L.of(context);
     final gallery = project.orderedGallery;
-    return HoverSyncScroll(
+    return SmoothScroll(
       child: ListView(
         padding: const EdgeInsets.all(24),
         children: [
@@ -755,6 +755,7 @@ class _GalleryThumbState extends State<_GalleryThumb> {
               Image.network(
                 widget.image.url,
                 fit: BoxFit.cover,
+                cacheWidth: 640,
                 errorBuilder: (_, _, _) => Center(
                   child: Icon(Icons.broken_image_rounded, color: luma.textMuted),
                 ),

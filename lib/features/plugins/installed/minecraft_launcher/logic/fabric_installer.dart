@@ -48,7 +48,14 @@ class FabricInstaller {
     required String mcVersion,
     required String loaderVersion,
     required VersionDetail vanilla,
-  }) async {
+  }) async =>
+      mergeLoaderProfile(vanilla, await fetchProfile(mcVersion, loaderVersion));
+
+  /// The version file the Minecraft Launcher itself uses for this build.
+  static Future<Map<String, dynamic>> fetchProfile(
+    String mcVersion,
+    String loaderVersion,
+  ) async {
     final res = await http
         .get(Uri.parse(
             'https://meta.fabricmc.net/v2/versions/loader/$mcVersion/$loaderVersion/profile/json'))
@@ -56,6 +63,6 @@ class FabricInstaller {
     if (res.statusCode != 200) {
       throw FabricInstallerException(currentL.mcFabricProfileFailed(loaderVersion));
     }
-    return mergeLoaderProfile(vanilla, jsonDecode(res.body) as Map<String, dynamic>);
+    return jsonDecode(res.body) as Map<String, dynamic>;
   }
 }

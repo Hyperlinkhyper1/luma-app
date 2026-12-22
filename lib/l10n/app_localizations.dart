@@ -2020,31 +2020,31 @@ abstract class L {
   /// No description provided for @teamDiscordHoneypotWarning.
   ///
   /// In en, this message translates to:
-  /// **'Everyone who posts in this channel is caught, except people who moderate the Discord server. Pick a channel nobody uses, let everyone see it and put a “Don’t post here” message in it.'**
+  /// **'Everyone who posts in this channel gets the punishment, except people who moderate the Discord server. Pick a channel nobody uses and let everyone see it. The bot puts a notice in it with the punishment and how many people it caught.'**
   String get teamDiscordHoneypotWarning;
 
   /// No description provided for @teamDiscordHoneypotActionLabel.
   ///
   /// In en, this message translates to:
-  /// **'Whoever posts there'**
+  /// **'Punishment'**
   String get teamDiscordHoneypotActionLabel;
 
   /// No description provided for @teamDiscordHoneypotTimeout.
   ///
   /// In en, this message translates to:
-  /// **'Gets a timeout'**
+  /// **'Timeout'**
   String get teamDiscordHoneypotTimeout;
 
   /// No description provided for @teamDiscordHoneypotKick.
   ///
   /// In en, this message translates to:
-  /// **'Is kicked'**
+  /// **'Kick'**
   String get teamDiscordHoneypotKick;
 
   /// No description provided for @teamDiscordHoneypotBan.
   ///
   /// In en, this message translates to:
-  /// **'Is banned'**
+  /// **'Ban'**
   String get teamDiscordHoneypotBan;
 
   /// No description provided for @teamDiscordHoneypotClearLabel.
@@ -2074,8 +2074,14 @@ abstract class L {
   /// No description provided for @teamDiscordHoneypotPermission.
   ///
   /// In en, this message translates to:
-  /// **'The bot needs the Kick Members and Ban Members permissions, and a role above the people it should catch. If you added it before the honeypot existed, use “Add to server” in Bot settings again. Deleting older messages with a kick works by banning and unbanning someone right away.'**
+  /// **'The bot needs the Kick Members, Ban Members and Embed Links permissions, and a role above the people it should catch. If you added it before the honeypot existed, use “Add to server” in Bot settings again. Deleting older messages with a kick works by banning and unbanning someone right away.'**
   String get teamDiscordHoneypotPermission;
+
+  /// No description provided for @teamDiscordHoneypotCaught.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nobody caught yet} =1{1 person caught} other{{count} people caught}}'**
+  String teamDiscordHoneypotCaught(int count);
 
   /// No description provided for @teamDiscordLogHoneypotTimeout.
   ///
@@ -36150,6 +36156,78 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This Microsoft account does not own Minecraft.'**
   String get mcMsAuthNoMinecraft;
+
+  /// No description provided for @mcMsAuthAppNotApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Mojang hasn’t approved this version of luma for Microsoft sign-in yet. Nothing is wrong with your account, and signing in again won’t help.'**
+  String get mcMsAuthAppNotApproved;
+
+  /// No description provided for @mcPlayWithTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play with'**
+  String get mcPlayWithTitle;
+
+  /// No description provided for @mcPlayWithHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The Minecraft Launcher uses its own sign-in, so it works even when luma can’t sign you in. luma sets up the instance there and opens it, and you press Play. Play time, logs and joining a world or server straight away don’t work this way.'**
+  String get mcPlayWithHint;
+
+  /// No description provided for @mcOfficialMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The Minecraft Launcher isn’t installed or hasn’t been opened yet. Get it from minecraft.net, open it once and sign in.'**
+  String get mcOfficialMissing;
+
+  /// No description provided for @mcOfficialCloseFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the Minecraft Launcher and press Play again. It only picks up changes when it starts.'**
+  String get mcOfficialCloseFirst;
+
+  /// No description provided for @mcOfficialUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'luma couldn’t read the Minecraft Launcher’s list of installations, so it changed nothing.'**
+  String get mcOfficialUnreadable;
+
+  /// No description provided for @mcOfficialSettingUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Setting up {name} in the Minecraft Launcher…'**
+  String mcOfficialSettingUp(String name);
+
+  /// No description provided for @mcOfficialOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the Minecraft Launcher. Choose “{name} (luma)” if it isn’t selected yet, then press Play.'**
+  String mcOfficialOpened(String name);
+
+  /// No description provided for @mcOfficialOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name} (luma)” is ready, but luma couldn’t open the Minecraft Launcher. Open it yourself and press Play.'**
+  String mcOfficialOpenFailed(String name);
+
+  /// No description provided for @mcOfficialUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the Minecraft Launcher'**
+  String get mcOfficialUse;
+
+  /// No description provided for @mcOfficialOfferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'luma can’t sign you in yet'**
+  String get mcOfficialOfferTitle;
+
+  /// No description provided for @mcOfficialOfferBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If you’re signed in to the Minecraft Launcher, you can play your instances from there for now. You can switch back in the launcher’s settings.'**
+  String get mcOfficialOfferBody;
 
   /// No description provided for @mcMsAuthUnexpectedResponse.
   ///
@@ -83599,6 +83677,108 @@ abstract class L {
   /// **'Tiles'**
   String get mcLauncherBrowseViewTiles;
 
+  /// No description provided for @mcBrowseFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get mcBrowseFilters;
+
+  /// No description provided for @mcBrowseClearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get mcBrowseClearAll;
+
+  /// No description provided for @mcBrowseRemoveFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove filter'**
+  String get mcBrowseRemoveFilter;
+
+  /// No description provided for @mcBrowseLoader.
+  ///
+  /// In en, this message translates to:
+  /// **'Loader'**
+  String get mcBrowseLoader;
+
+  /// No description provided for @mcBrowseCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get mcBrowseCategories;
+
+  /// No description provided for @mcBrowseFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Features'**
+  String get mcBrowseFeatures;
+
+  /// No description provided for @mcBrowseResolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution'**
+  String get mcBrowseResolution;
+
+  /// No description provided for @mcBrowsePerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance impact'**
+  String get mcBrowsePerformance;
+
+  /// No description provided for @mcBrowseSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs on'**
+  String get mcBrowseSide;
+
+  /// No description provided for @mcBrowseSideClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Client'**
+  String get mcBrowseSideClient;
+
+  /// No description provided for @mcBrowseSideServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get mcBrowseSideServer;
+
+  /// No description provided for @mcBrowseHideTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide {name}'**
+  String mcBrowseHideTag(String name);
+
+  /// No description provided for @mcBrowseShowTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop hiding {name}'**
+  String mcBrowseShowTag(String name);
+
+  /// No description provided for @mcBrowseNotTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Not {name}'**
+  String mcBrowseNotTag(String name);
+
+  /// No description provided for @mcBrowseAnyInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Any instance'**
+  String get mcBrowseAnyInstance;
+
+  /// No description provided for @mcBrowseFitInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Show what fits an instance'**
+  String get mcBrowseFitInstance;
+
+  /// No description provided for @mcBrowseNoFilterMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing fits all of these filters. Try removing one.'**
+  String get mcBrowseNoFilterMatch;
+
   /// No description provided for @mcShareInstance.
   ///
   /// In en, this message translates to:
@@ -83760,6 +83940,216 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This file was made with a newer version of luma. Update luma to open it.'**
   String get mcShareTooNew;
+
+  /// No description provided for @mcLauncherLaunch.
+  ///
+  /// In en, this message translates to:
+  /// **'Launch'**
+  String get mcLauncherLaunch;
+
+  /// No description provided for @mcLauncherTabOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get mcLauncherTabOverview;
+
+  /// No description provided for @mcLauncherTabShaders.
+  ///
+  /// In en, this message translates to:
+  /// **'Shaders'**
+  String get mcLauncherTabShaders;
+
+  /// No description provided for @mcLauncherTabTextures.
+  ///
+  /// In en, this message translates to:
+  /// **'Textures'**
+  String get mcLauncherTabTextures;
+
+  /// No description provided for @mcOverviewSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play history & servers for {name}'**
+  String mcOverviewSubtitle(String name);
+
+  /// No description provided for @mcOverviewOverSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{over 1 session} other{over {count} sessions}}'**
+  String mcOverviewOverSessions(int count);
+
+  /// No description provided for @mcOverviewSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get mcOverviewSessions;
+
+  /// No description provided for @mcOverviewAvgSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg / session'**
+  String get mcOverviewAvgSession;
+
+  /// No description provided for @mcOverviewDayStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Day streak'**
+  String get mcOverviewDayStreak;
+
+  /// No description provided for @mcOverviewBestStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Best streak'**
+  String get mcOverviewBestStreak;
+
+  /// No description provided for @mcOverviewDaysPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Days played'**
+  String get mcOverviewDaysPlayed;
+
+  /// No description provided for @mcOverviewDailyPlaytime.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily playtime'**
+  String get mcOverviewDailyPlaytime;
+
+  /// No description provided for @mcOverviewTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get mcOverviewTotal;
+
+  /// No description provided for @mcOverviewRange2w.
+  ///
+  /// In en, this message translates to:
+  /// **'2W'**
+  String get mcOverviewRange2w;
+
+  /// No description provided for @mcOverviewRange1m.
+  ///
+  /// In en, this message translates to:
+  /// **'1M'**
+  String get mcOverviewRange1m;
+
+  /// No description provided for @mcOverviewRange3m.
+  ///
+  /// In en, this message translates to:
+  /// **'3M'**
+  String get mcOverviewRange3m;
+
+  /// No description provided for @mcOverviewPickDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick dates'**
+  String get mcOverviewPickDates;
+
+  /// No description provided for @mcOverviewPrevPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous period'**
+  String get mcOverviewPrevPeriod;
+
+  /// No description provided for @mcOverviewNextPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Next period'**
+  String get mcOverviewNextPeriod;
+
+  /// No description provided for @mcOverviewPlaytimeByHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Playtime by hour'**
+  String get mcOverviewPlaytimeByHour;
+
+  /// No description provided for @mcOverviewPlaytimeByDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Playtime by day'**
+  String get mcOverviewPlaytimeByDay;
+
+  /// No description provided for @mcOverviewPlaytimeByMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Playtime by month'**
+  String get mcOverviewPlaytimeByMonth;
+
+  /// No description provided for @mcOverviewBucketHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Hour'**
+  String get mcOverviewBucketHour;
+
+  /// No description provided for @mcOverviewBucketDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get mcOverviewBucketDay;
+
+  /// No description provided for @mcOverviewBucketMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get mcOverviewBucketMonth;
+
+  /// No description provided for @mcOverviewEveryPeriodAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {period} you have played, added up'**
+  String mcOverviewEveryPeriodAdded(String period);
+
+  /// No description provided for @mcOverviewAllWeekdays.
+  ///
+  /// In en, this message translates to:
+  /// **'All {weekday}s'**
+  String mcOverviewAllWeekdays(String weekday);
+
+  /// No description provided for @mcOverviewPlaytimeByHourHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Total playtime by hour of day'**
+  String get mcOverviewPlaytimeByHourHint;
+
+  /// No description provided for @mcOverviewPlaytimeByDayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Total playtime by day of the week'**
+  String get mcOverviewPlaytimeByDayHint;
+
+  /// No description provided for @mcOverviewPlaytimeByMonthHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Total playtime by month'**
+  String get mcOverviewPlaytimeByMonthHint;
+
+  /// No description provided for @mcOverviewNoHistoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Launch this instance to start tracking playtime.'**
+  String get mcOverviewNoHistoryHint;
+
+  /// No description provided for @mcOverviewServersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Saved multiplayer servers} =1{1 saved server} other{{count} saved servers}}'**
+  String mcOverviewServersSubtitle(int count);
+
+  /// No description provided for @mcOverviewNoServers.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved servers'**
+  String get mcOverviewNoServers;
+
+  /// No description provided for @mcOverviewNoServersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers you add in-game appear here for quick launch.'**
+  String get mcOverviewNoServersHint;
+
+  /// No description provided for @mcOverviewJoinServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get mcOverviewJoinServer;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -35,6 +35,36 @@ class SmoothScrollController extends ScrollController {
   }
 }
 
+/// Gives the scroll view in [child] a [SmoothScrollController] without the
+/// page having to own one. It applies to the one vertical scroll view below
+/// it that has no controller of its own; scroll views nested inside that one
+/// keep their own.
+class SmoothScroll extends StatefulWidget {
+  const SmoothScroll({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<SmoothScroll> createState() => _SmoothScrollState();
+}
+
+class _SmoothScrollState extends State<SmoothScroll> {
+  final _controller = SmoothScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PrimaryScrollController(
+    controller: _controller,
+    automaticallyInheritForPlatforms: TargetPlatform.values.toSet(),
+    child: widget.child,
+  );
+}
+
 class _SmoothWheelScrollPosition extends ScrollPositionWithSingleContext {
   _SmoothWheelScrollPosition({
     required super.physics,

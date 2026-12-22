@@ -278,6 +278,9 @@ act on a guess: only messages someone wrote count (not Discord's join notices),
 and the server's owner and anyone whose role can moderate are left alone. When
 their roles can't be read, nothing happens. A kick that also clears messages is a
 ban that is lifted right away, because Discord only clears messages with a ban.
+Each trap holds one embed with the punishment and the number caught. The server
+owns that count (`honeypotNotices`), apart from the rules the app saves, and edits
+the same message rather than posting a new one.
 
 **Tool-calling benchmarks** (`server/lib/tool_benchmarks.dart`, kinds
 `transit_launch` and `scaledown_transit`) give a model one brief and luma's

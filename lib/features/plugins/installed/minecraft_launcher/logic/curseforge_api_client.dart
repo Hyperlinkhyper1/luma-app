@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../../../../../l10n/current_l.dart';
 import '../../account_overview/mc_credentials.dart';
+import 'browse_filters.dart';
 import 'modrinth_api_client.dart';
 
 /// Thrown when CurseForge is asked for something before the user has given
@@ -53,6 +54,7 @@ class CurseForgeApiClient {
 
   String? _apiKey;
   final _projectCache = <String, ModrinthProject>{};
+  final _categoryCache = <String, List<BrowseOption>>{};
 
   static bool isCurseForgeId(String id) => id.startsWith(idPrefix);
 
@@ -96,6 +98,7 @@ class CurseForgeApiClient {
     required String projectType,
     String? gameVersion,
     String? loader,
+    String? categoryId,
     String index = 'relevance',
     int limit = 20,
     int offset = 0,
@@ -110,6 +113,7 @@ class CurseForgeApiClient {
       if (query.isNotEmpty) 'searchFilter': query,
       'gameVersion': ?gameVersion,
       if (loaderType != null) 'modLoaderType': '$loaderType',
+      'categoryId': ?categoryId,
       'sortField': '${_sortFields[index] ?? 2}',
       'sortOrder': 'desc',
       'index': '$offset',
@@ -123,6 +127,42 @@ class CurseForgeApiClient {
       hits: data.map((e) => hitFromJson(e as Map<String, dynamic>)).toList(),
       totalHits: total > _maxResultWindow ? _maxResultWindow : total,
     );
+  }
+
+  /// The categories CurseForge files [projectType] under, fetched once.
+  Future<List<BrowseOption>> categories(String projectType) async {
+    final cached = _categoryCache[projectType];
+    if (cached != null) return cached;
+    final classId = _classIds[projectType];
+    if (classId == null) return const [];
+    final json = await _get(Uri.parse('$_base/categories').replace(
+      queryParameters: {'gameId': '$_minecraftGameId', 'classId': '$classId'},
+    ));
+    return _categoryCache[projectType] =
+        categoriesFromJson((json['data'] as List?) ?? const [], classId);
+  }
+
+  /// By name, with every sub-category right after the one it belongs to.
+  static List<BrowseOption> categoriesFromJson(List<dynamic> data, int classId) {
+    final all = [
+      for (final e in data)
+        if (e is Map<String, dynamic> &&
+            e['id'] is int &&
+            e['name'] is String &&
+            e['isClass'] != true)
+          (id: e['id'] as int, name: e['name'] as String, parent: e['parentCategoryId']),
+    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final ids = {for (final c in all) c.id};
+    bool nested(Object? parent) => parent != classId && ids.contains(parent);
+    return [
+      for (final top in all)
+        if (!nested(top.parent)) ...[
+          BrowseOption('${top.id}', label: top.name),
+          for (final sub in all)
+            if (sub.parent == top.id)
+              BrowseOption('${sub.id}', label: sub.name, parentId: '${top.id}'),
+        ],
+    ];
   }
 
   Future<ModrinthProject> getProject(String id) async {

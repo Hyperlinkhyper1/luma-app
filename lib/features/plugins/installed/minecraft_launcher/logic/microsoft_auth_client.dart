@@ -6,13 +6,21 @@ import 'package:http/http.dart' as http;
 import '../../../../../l10n/current_l.dart';
 
 class MicrosoftAuthException implements Exception {
-  MicrosoftAuthException(this.message, {this.signInAgain = false});
+  MicrosoftAuthException(
+    this.message, {
+    this.signInAgain = false,
+    this.appNotApproved = false,
+  });
   final String message;
 
   /// Microsoft refused the saved sign-in itself, so trying again cannot help:
   /// it ran out, was withdrawn, or belongs to another app registration than
   /// the one this build uses.
   final bool signInAgain;
+
+  /// Mojang refused luma's app registration rather than the account, so no
+  /// sign-in can work until they approve it.
+  final bool appNotApproved;
   @override
   String toString() => message;
 }
@@ -229,6 +237,15 @@ class MicrosoftAuthClient {
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'identityToken': 'XBL3.0 x=$uhs;$xstsToken'}),
     );
+    // A new app registration may not use Minecraft's services until Mojang has
+    // approved it (https://aka.ms/AppRegInfo).
+    if (mcRes.statusCode == 403 &&
+        mcRes.body.toLowerCase().contains('app registration')) {
+      throw MicrosoftAuthException(
+        currentL.mcMsAuthAppNotApproved,
+        appNotApproved: true,
+      );
+    }
     final mc = _decode(mcRes);
     final mcAccessToken = mc['access_token'] as String;
     final expiresIn = mc['expires_in'] as int? ?? 86400;
@@ -272,6 +289,7 @@ class MicrosoftAuthClient {
       throw MicrosoftAuthException(
         description ??
             json['Message'] as String? ??
+            json['errorMessage'] as String? ??
             currentL.mcMsAuthRequestFailed('${res.statusCode}'),
       );
     }

@@ -373,31 +373,30 @@ class ModrinthApiClient {
   static String projectUrl(String projectType, String slug) =>
       '$site/$projectType/$slug';
 
+  /// Each list in [facets] is an "or"; the lists themselves all have to hold.
   Future<ModrinthSearchResult> search({
     String query = '',
     required String projectType, // mod | resourcepack | shader | datapack
     String? gameVersion,
     String? loader,
     String index = 'relevance',
-    List<String> categories = const [],
+    List<List<String>> facets = const [],
     int limit = 20,
     int offset = 0,
   }) async {
-    final facets = [
+    final allFacets = [
       ['project_type:$projectType'],
       if (gameVersion != null) ['versions:$gameVersion'],
-      if (loader != null && (projectType == 'mod' || projectType == 'shader'))
-        ['categories:$loader'],
-      // Each extra category is its own AND group, matching how Modrinth's
-      // own filter sidebar narrows results.
-      for (final category in categories) ['categories:$category'],
+      // Shader packs are tagged with Iris or OptiFine, never with a mod loader.
+      if (loader != null && projectType == 'mod') ['categories:$loader'],
+      ...facets,
     ];
     final uri = Uri.parse('$_base/search').replace(queryParameters: {
       'query': query,
       'limit': '$limit',
       'offset': '$offset',
       'index': index,
-      'facets': jsonEncode(facets),
+      'facets': jsonEncode(allFacets),
     });
     final json = await _getJson(uri);
     return ModrinthSearchResult(

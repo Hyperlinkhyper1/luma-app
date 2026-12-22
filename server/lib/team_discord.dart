@@ -63,8 +63,8 @@ const kDiscordIntents = 1 | (1 << 9) | (1 << 15);
 
 /// View channels, send messages, manage messages, read message history,
 /// moderate members, send messages in threads, manage threads (to close a
-/// forum post), and kick and ban members (the honeypot): everything the
-/// rules can do, nothing more.
+/// forum post), and kick and ban members and embed links (the honeypot and
+/// its notice): everything the rules can do, nothing more.
 const kDiscordInvitePermissions = 1024 +
     2048 +
     8192 +
@@ -73,7 +73,8 @@ const kDiscordInvitePermissions = 1024 +
     274877906944 +
     17179869184 +
     2 +
-    4;
+    4 +
+    16384;
 
 const _api = 'https://discord.com/api/v10';
 const _gateway = 'wss://gateway.discord.gg/?v=10&encoding=json';
@@ -391,6 +392,15 @@ class TeamDiscordBot {
           .map(DiscordHoneypot.fromJson)
           .whereType<DiscordHoneypot>()
           .toList();
+      final notices = raw['honeypotNotices'];
+      if (notices is Map) {
+        for (final e in notices.entries) {
+          final notice = DiscordHoneypotNotice.fromJson(e.value);
+          if (e.key is String && notice != null) {
+            _notices[e.key as String] = notice;
+          }
+        }
+      }
       announcers = (raw['announcers'] as List? ?? const [])
           .map(DiscordAnnouncer.fromJson)
           .whereType<DiscordAnnouncer>()
@@ -509,6 +519,14 @@ class TeamDiscordBot {
   /// Who a honeypot just dealt with, and until when.
   final Map<String, DateTime> _trapped = {};
 
+  /// The notice in each trap, by the trap's id.
+  final Map<String, DiscordHoneypotNotice> _notices = {};
+  final AsyncLock _noticeLock = AsyncLock();
+  Future<void>? _noticesWaiting;
+
+  /// How many people honeypot [id] caught.
+  int honeypotCaught(String id) => _notices[id]?.caught ?? 0;
+
   /// Forum posts are handled one at a time, so a reply that arrives while
   /// its post is still being put on the board waits for the entry.
   final AsyncLock _forumLock = AsyncLock();
@@ -576,6 +594,9 @@ class TeamDiscordBot {
       'trackers': [for (final t in trackers) t.toJson()],
       'spam': [for (final r in spam) r.toJson()],
       'honeypots': [for (final h in honeypots) h.toJson()],
+      'honeypotNotices': {
+        for (final e in _notices.entries) e.key: e.value.toJson(),
+      },
       'announcers': [for (final a in announcers) a.toJson()],
       'schedules': [for (final s in schedules) s.toJson()],
       'scheduleSent': _scheduleSent,
@@ -590,6 +611,11 @@ class TeamDiscordBot {
   Future<DiscordIdentity> link(String token) => meter.run(() async {
         final who = await whoAmI(token);
         await _lock.synchronized(() async {
+          if (_identity?.id != who.id) {
+            for (final notice in _notices.values) {
+              notice.forget();
+            }
+          }
           _token = token;
           _identity = who;
           _guilds.clear();
@@ -604,6 +630,7 @@ class TeamDiscordBot {
       });
 
   Future<void> unlink() => meter.run(() async {
+        await _noticeLock.synchronized(() => _syncNotices(takeDown: true));
         await _lock.synchronized(() async {
           _token = null;
           _identity = null;
@@ -678,6 +705,9 @@ class TeamDiscordBot {
           await _save();
         });
         if (wasOn != this.enabled) _restart();
+        if (enabled != null || honeypotOn != null || honeypots != null) {
+          unawaited(_refreshNotices());
+        }
       });
 
   bool get _shouldRun => _started && _token != null && enabled;
@@ -725,6 +755,7 @@ class TeamDiscordBot {
         for (final h in honeypots) h.toJson(),
         for (final s in _staff.values) [s.ownerId, s._roles],
         _trapped,
+        for (final n in _notices.values) n.toJson(),
         for (final a in announcers) a.toJson(),
         for (final s in schedules) s.toJson(),
       ]) +
@@ -963,6 +994,9 @@ class TeamDiscordBot {
             _seeTextChannel(c, id);
           }
         }
+        if (honeypots.any((h) => _channels.containsKey(h.channelId))) {
+          await _refreshNotices();
+        }
       case 'GUILD_DELETE':
         if (d['unavailable'] != true) {
           _guilds.remove(d['id']);
@@ -987,6 +1021,8 @@ class TeamDiscordBot {
       case 'CHANNEL_DELETE':
         _forums.remove(d['id']);
         _textChannels.remove(d['id']);
+      case 'MESSAGE_DELETE':
+        _noticeDeleted(d['id']);
       case 'THREAD_CREATE':
         try {
           await _onThreadCreate(d, token);

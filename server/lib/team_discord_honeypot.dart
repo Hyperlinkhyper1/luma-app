@@ -5,8 +5,10 @@ part of 'team_discord.dart';
 /// a trap gives themselves away. The message goes, and its author is put
 /// in timeout, kicked or banned.
 ///
-/// People who moderate the Discord server are never caught, so they can put
-/// a "don't post here" notice in the channel.
+/// People who moderate the Discord server are never caught.
+///
+/// The bot keeps one notice in each trap: an embed that says not to post
+/// there, what happens to whoever does, and how many people it caught.
 
 const kDiscordHoneypotActions = ['timeout', 'kick', 'ban'];
 const kDiscordMaxHoneypots = 5;
@@ -97,6 +99,77 @@ class DiscordHoneypot {
       enabled: raw['enabled'] != false,
     );
   }
+}
+
+/// The notice in a trap and what it says, kept apart from the rule because
+/// the app replaces the rules as a whole when it saves them.
+class DiscordHoneypotNotice {
+  DiscordHoneypotNotice(
+      {this.caught = 0,
+      this.channelId = '',
+      this.messageId = '',
+      this.shown = ''});
+
+  /// How often someone was punished here.
+  int caught;
+
+  /// Where the notice is; empty while there is none.
+  String channelId;
+  String messageId;
+
+  /// The embed as it was last sent, so an unchanged one is left alone.
+  String shown;
+
+  void forget() => channelId = messageId = shown = '';
+
+  Map<String, dynamic> toJson() => {
+        'caught': caught,
+        'channelId': channelId,
+        'messageId': messageId,
+        'shown': shown,
+      };
+
+  static DiscordHoneypotNotice? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    String text(String key) => raw[key] is String ? raw[key] as String : '';
+    return DiscordHoneypotNotice(
+      caught: raw['caught'] is int ? raw['caught'] as int : 0,
+      channelId: text('channelId'),
+      messageId: text('messageId'),
+      shown: text('shown'),
+    );
+  }
+}
+
+String _spelledDuration(int minutes) {
+  final (count, unit) = minutes % 1440 == 0
+      ? (minutes ~/ 1440, 'day')
+      : minutes % 60 == 0
+          ? (minutes ~/ 60, 'hour')
+          : (minutes, 'minute');
+  return '$count $unit${count == 1 ? '' : 's'}';
+}
+
+/// The notice for [trap] after it caught [caught] people.
+Map<String, dynamic> discordHoneypotEmbed(DiscordHoneypot trap, int caught) {
+  final punishment = switch (trap.action) {
+    'timeout' => 'put in timeout for ${_spelledDuration(trap.timeoutMinutes)}',
+    'ban' => 'banned from this server',
+    _ => 'kicked from this server',
+  };
+  final clears = trap.action == 'timeout' || trap.clearHours == 0
+      ? ''
+      : ', and their messages from the last '
+          '${_spelledDuration(trap.clearHours * 60)} are deleted';
+  return {
+    'title': '🍯 Don’t post in this channel',
+    'description': 'This is a trap for spam bots and hacked accounts. '
+        'Anyone who posts here is **$punishment**$clears.',
+    'color': 0xE5A50A,
+    'fields': [
+      {'name': 'People caught', 'value': '$caught', 'inline': true},
+    ],
+  };
 }
 
 /// Who runs a Discord server: its owner and what each role may do.
@@ -202,6 +275,7 @@ extension _DiscordHoneypots on TeamDiscordBot {
       return true;
     }
     note('honeypot', trap.action);
+    _noticeOf(trap.id).caught++;
     if (bans && trap.action == 'kick') {
       final lifted = await rest(token, 'DELETE', ban, reason: reason);
       if (!lifted.ok) {
@@ -209,6 +283,103 @@ extension _DiscordHoneypots on TeamDiscordBot {
             'Kicked someone, but they are still banned: ${lifted.describe()}');
       }
     }
+    await _refreshNotices();
     return true;
+  }
+
+  DiscordHoneypotNotice _noticeOf(String trapId) =>
+      _notices.putIfAbsent(trapId, DiscordHoneypotNotice.new);
+
+  /// Puts every trap's notice in step with its rule and count. Calls that
+  /// come in while one is waiting its turn share it, so a wave of bots
+  /// doesn't become a wave of edits.
+  Future<void> _refreshNotices() =>
+      _noticesWaiting ??= _noticeLock.synchronized(() async {
+        _noticesWaiting = null;
+        await _syncNotices();
+      });
+
+  /// Takes down the notices of traps that no longer work, or of all of them
+  /// with [takeDown], and posts or edits the others.
+  Future<void> _syncNotices({bool takeDown = false}) async {
+    final token = _token;
+    if (token == null) return;
+    const reason = 'luma honeypot';
+    final channels = <String>{};
+    final working = {
+      if (enabled && honeypotOn && !takeDown)
+        for (final h in honeypots)
+          if (h.enabled && channels.add(h.channelId)) h.id: h,
+    };
+    void failed(String what, String channelId, DiscordRestResult r) =>
+        _note(DiscordLogEntry('error', '$what: ${r.describe()}',
+            channel: _channels[channelId] ?? ''));
+
+    var changed = false;
+    for (final MapEntry(key: id, value: notice) in _notices.entries.toList()) {
+      if (notice.messageId.isNotEmpty &&
+          working[id]?.channelId != notice.channelId) {
+        final channelId = notice.channelId;
+        final gone = await rest(token, 'DELETE',
+            '/channels/$channelId/messages/${notice.messageId}',
+            reason: reason);
+        if (!gone.ok && gone.status != 404) {
+          failed('Could not remove a honeypot notice', channelId, gone);
+        }
+        notice.forget();
+        changed = true;
+      }
+      if (!honeypots.any((h) => h.id == id)) {
+        _notices.remove(id);
+        changed = true;
+      }
+    }
+    for (final trap in working.values) {
+      final notice = _noticeOf(trap.id);
+      final embed = discordHoneypotEmbed(trap, notice.caught);
+      final text = jsonEncode(embed);
+      if (notice.messageId.isNotEmpty && notice.shown == text) continue;
+      changed = true;
+      final body = {
+        'embeds': [embed],
+        'allowed_mentions': {'parse': <String>[]},
+      };
+      final messages = '/channels/${trap.channelId}/messages';
+      if (notice.messageId.isNotEmpty) {
+        final edited = await rest(
+            token, 'PATCH', '$messages/${notice.messageId}',
+            body: body);
+        if (edited.ok) notice.shown = text;
+        if (edited.status != 404) {
+          if (!edited.ok) {
+            failed(
+                'Could not update a honeypot notice', trap.channelId, edited);
+          }
+          continue;
+        }
+        notice.forget();
+      }
+      final posted = await rest(token, 'POST', messages, body: body);
+      final message = posted.body;
+      if (!posted.ok) {
+        failed('Could not post a honeypot notice', trap.channelId, posted);
+      } else if (message is Map && message['id'] is String) {
+        notice
+          ..channelId = trap.channelId
+          ..messageId = message['id'] as String
+          ..shown = text;
+      }
+    }
+    if (changed) await _lock.synchronized(_save);
+  }
+
+  /// Notes that someone deleted [messageId], so a notice among them is
+  /// posted again the next time.
+  void _noticeDeleted(Object? messageId) {
+    for (final notice in _notices.values) {
+      if (notice.messageId.isNotEmpty && notice.messageId == messageId) {
+        notice.forget();
+      }
+    }
   }
 }

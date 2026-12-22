@@ -13,6 +13,7 @@ import '../logic/active_launch_registry.dart';
 import '../logic/game_process_manager.dart';
 import '../logic/instance_share.dart';
 import '../logic/jump_in.dart';
+import '../logic/launcher_prefs.dart';
 import '../logic/launcher_window.dart';
 import '../logic/modpack_importer.dart';
 import '../logic/quick_play.dart';
@@ -21,6 +22,7 @@ import 'crash_dialog.dart';
 import 'download_progress_sheet.dart';
 import 'instance_detail_page.dart';
 import 'instance_share_dialogs.dart';
+import 'official_launcher_hand_off.dart';
 
 /// The launcher's own top-level pages: the four tabs in the middle of the top
 /// bar, then the ones behind its icons.
@@ -458,7 +460,7 @@ class LauncherMenuRow extends StatelessWidget {
 /// instance is open.
 Route<void> instancePageRoute(
   McInstance instance, {
-  InstanceTab tab = InstanceTab.content,
+  InstanceTab tab = InstanceTab.overview,
 }) => MaterialPageRoute<void>(
   settings: RouteSettings(
     name: '/instance',
@@ -472,7 +474,9 @@ Future<void> openInstancePage(BuildContext context, McInstance instance) =>
     Navigator.of(context).push(instancePageRoute(instance));
 
 /// Starts [instance] with the active account, optionally straight into a
-/// world or onto a server, and records the session for playtime and logs.
+/// world or onto a server, and records the session for playtime and logs. With
+/// [PlayWith.officialLauncher] the Minecraft Launcher starts it instead, always
+/// at the title screen.
 Future<void> playInstance(
   BuildContext context,
   MinecraftLauncherRepository repository,
@@ -480,6 +484,12 @@ Future<void> playInstance(
   QuickPlayTarget? quickPlay,
 }) async {
   if (ActiveLaunchRegistry.instance.isRunning(instance.id)) return;
+  final prefs = LauncherPrefsStore.instance;
+  if (!prefs.loaded) await prefs.load();
+  if (!context.mounted) return;
+  if (prefs.value.playWith == PlayWith.officialLauncher) {
+    return playWithOfficialLauncher(context, repository, instance);
+  }
   final messenger = ScaffoldMessenger.of(context);
   final nav = LauncherNav.maybeOf(context);
   final rootNavigator = Navigator.of(context, rootNavigator: true);
@@ -518,6 +528,12 @@ Future<void> playInstance(
     );
     if (handle == null) {
       await repository.recordLaunchEnd(launchId, exitCode: -1);
+      launchId = null;
+      // Chosen just now, when luma turned out not to be able to sign in.
+      if (prefs.value.playWith == PlayWith.officialLauncher &&
+          context.mounted) {
+        await playWithOfficialLauncher(context, repository, instance);
+      }
       return;
     }
     final id = launchId;

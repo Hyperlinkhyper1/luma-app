@@ -1205,19 +1205,19 @@ class LNl extends L {
 
   @override
   String get teamDiscordHoneypotWarning =>
-      'Iedereen die in dit kanaal iets plaatst, wordt gepakt, behalve wie de Discord-server modereert. Kies een kanaal dat niemand gebruikt, zorg dat iedereen het ziet en zet er een bericht in als ‘Plaats hier niets’.';
+      'Iedereen die in dit kanaal iets plaatst, krijgt de straf, behalve wie de Discord-server modereert. Kies een kanaal dat niemand gebruikt en zorg dat iedereen het ziet. De bot zet er een bericht in met de straf en hoeveel mensen hij heeft gepakt.';
 
   @override
-  String get teamDiscordHoneypotActionLabel => 'Wie daar iets plaatst';
+  String get teamDiscordHoneypotActionLabel => 'Straf';
 
   @override
-  String get teamDiscordHoneypotTimeout => 'Krijgt een time-out';
+  String get teamDiscordHoneypotTimeout => 'Time-out';
 
   @override
-  String get teamDiscordHoneypotKick => 'Wordt gekickt';
+  String get teamDiscordHoneypotKick => 'Kick';
 
   @override
-  String get teamDiscordHoneypotBan => 'Wordt verbannen';
+  String get teamDiscordHoneypotBan => 'Ban';
 
   @override
   String get teamDiscordHoneypotClearLabel => 'Verwijder ook hun berichten';
@@ -1238,7 +1238,19 @@ class LNl extends L {
 
   @override
   String get teamDiscordHoneypotPermission =>
-      'De bot heeft de rechten Leden kicken en Leden verbannen nodig, en een rol boven de mensen die hij moet pakken. Heb je de bot toegevoegd voordat de honeypot bestond, gebruik dan ‘Aan server toevoegen’ bij ‘Botinstellingen’ opnieuw. Oudere berichten verwijderen bij een kick werkt door iemand te verbannen en dat meteen weer op te heffen.';
+      'De bot heeft de rechten Leden kicken, Leden verbannen en Links insluiten nodig, en een rol boven de mensen die hij moet pakken. Heb je de bot toegevoegd voordat de honeypot bestond, gebruik dan ‘Aan server toevoegen’ bij ‘Botinstellingen’ opnieuw. Oudere berichten verwijderen bij een kick werkt door iemand te verbannen en dat meteen weer op te heffen.';
+
+  @override
+  String teamDiscordHoneypotCaught(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mensen gepakt',
+      one: '1 persoon gepakt',
+      zero: 'Nog niemand gepakt',
+    );
+    return '$_temp0';
+  }
 
   @override
   String teamDiscordLogHoneypotTimeout(String user) {
@@ -22385,6 +22397,54 @@ class LNl extends L {
   @override
   String get mcMsAuthNoMinecraft =>
       'Dit Microsoft-account heeft Minecraft niet gekocht.';
+
+  @override
+  String get mcMsAuthAppNotApproved =>
+      'Mojang heeft deze versie van luma nog niet goedgekeurd voor aanmelden met Microsoft. Er is niets mis met je account en opnieuw aanmelden helpt niet.';
+
+  @override
+  String get mcPlayWithTitle => 'Spelen met';
+
+  @override
+  String get mcPlayWithHint =>
+      'De Minecraft Launcher gebruikt een eigen aanmelding en werkt dus ook als luma je niet kan aanmelden. luma zet de instantie daar klaar en opent hem, en jij drukt op Spelen. Speeltijd, logs en meteen een wereld of server openen werken zo niet.';
+
+  @override
+  String get mcOfficialMissing =>
+      'De Minecraft Launcher is niet geïnstalleerd of nog nooit geopend. Download hem op minecraft.net, open hem één keer en meld je aan.';
+
+  @override
+  String get mcOfficialCloseFirst =>
+      'Sluit de Minecraft Launcher en druk opnieuw op Spelen. Hij ziet wijzigingen alleen als hij opstart.';
+
+  @override
+  String get mcOfficialUnreadable =>
+      'luma kon de lijst met installaties van de Minecraft Launcher niet lezen en heeft niets veranderd.';
+
+  @override
+  String mcOfficialSettingUp(String name) {
+    return '$name klaarzetten in de Minecraft Launcher…';
+  }
+
+  @override
+  String mcOfficialOpened(String name) {
+    return 'De Minecraft Launcher wordt geopend. Kies “$name (luma)” als die nog niet geselecteerd is en druk op Spelen.';
+  }
+
+  @override
+  String mcOfficialOpenFailed(String name) {
+    return '“$name (luma)” staat klaar, maar luma kon de Minecraft Launcher niet openen. Open hem zelf en druk op Spelen.';
+  }
+
+  @override
+  String get mcOfficialUse => 'Minecraft Launcher gebruiken';
+
+  @override
+  String get mcOfficialOfferTitle => 'luma kan je nog niet aanmelden';
+
+  @override
+  String get mcOfficialOfferBody =>
+      'Ben je aangemeld in de Minecraft Launcher, dan kun je je instanties voorlopig daar spelen. In de instellingen van de launcher schakel je terug.';
 
   @override
   String mcMsAuthUnexpectedResponse(String status) {
@@ -51177,6 +51237,64 @@ class LNl extends L {
   String get mcLauncherBrowseViewTiles => 'Tegels';
 
   @override
+  String get mcBrowseFilters => 'Filters';
+
+  @override
+  String get mcBrowseClearAll => 'Alles wissen';
+
+  @override
+  String get mcBrowseRemoveFilter => 'Filter verwijderen';
+
+  @override
+  String get mcBrowseLoader => 'Loader';
+
+  @override
+  String get mcBrowseCategories => 'Categorieën';
+
+  @override
+  String get mcBrowseFeatures => 'Onderdelen';
+
+  @override
+  String get mcBrowseResolution => 'Resolutie';
+
+  @override
+  String get mcBrowsePerformance => 'Invloed op prestaties';
+
+  @override
+  String get mcBrowseSide => 'Draait op';
+
+  @override
+  String get mcBrowseSideClient => 'Client';
+
+  @override
+  String get mcBrowseSideServer => 'Server';
+
+  @override
+  String mcBrowseHideTag(String name) {
+    return '$name verbergen';
+  }
+
+  @override
+  String mcBrowseShowTag(String name) {
+    return '$name niet meer verbergen';
+  }
+
+  @override
+  String mcBrowseNotTag(String name) {
+    return 'Geen $name';
+  }
+
+  @override
+  String get mcBrowseAnyInstance => 'Elke instantie';
+
+  @override
+  String get mcBrowseFitInstance => 'Toon wat bij een instantie past';
+
+  @override
+  String get mcBrowseNoFilterMatch =>
+      'Niets past bij al deze filters. Haal er eens een weg.';
+
+  @override
   String get mcShareInstance => 'Delen als Luma-bestand';
 
   @override
@@ -51301,4 +51419,136 @@ class LNl extends L {
   @override
   String get mcShareTooNew =>
       'Dit bestand is gemaakt met een nieuwere versie van luma. Werk luma bij om het te openen.';
+
+  @override
+  String get mcLauncherLaunch => 'Starten';
+
+  @override
+  String get mcLauncherTabOverview => 'Overzicht';
+
+  @override
+  String get mcLauncherTabShaders => 'Shaders';
+
+  @override
+  String get mcLauncherTabTextures => 'Texturen';
+
+  @override
+  String mcOverviewSubtitle(String name) {
+    return 'Speelgeschiedenis en servers voor $name';
+  }
+
+  @override
+  String mcOverviewOverSessions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'over $count sessies',
+      one: 'over 1 sessie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcOverviewSessions => 'Sessies';
+
+  @override
+  String get mcOverviewAvgSession => 'Gem. / sessie';
+
+  @override
+  String get mcOverviewDayStreak => 'Dagreeks';
+
+  @override
+  String get mcOverviewBestStreak => 'Beste reeks';
+
+  @override
+  String get mcOverviewDaysPlayed => 'Gespeelde dagen';
+
+  @override
+  String get mcOverviewDailyPlaytime => 'Dagelijkse speeltijd';
+
+  @override
+  String get mcOverviewTotal => 'Totaal';
+
+  @override
+  String get mcOverviewRange2w => '2W';
+
+  @override
+  String get mcOverviewRange1m => '1M';
+
+  @override
+  String get mcOverviewRange3m => '3M';
+
+  @override
+  String get mcOverviewPickDates => 'Datums kiezen';
+
+  @override
+  String get mcOverviewPrevPeriod => 'Vorige periode';
+
+  @override
+  String get mcOverviewNextPeriod => 'Volgende periode';
+
+  @override
+  String get mcOverviewPlaytimeByHour => 'Speeltijd per uur';
+
+  @override
+  String get mcOverviewPlaytimeByDay => 'Speeltijd per dag';
+
+  @override
+  String get mcOverviewPlaytimeByMonth => 'Speeltijd per maand';
+
+  @override
+  String get mcOverviewBucketHour => 'Uur';
+
+  @override
+  String get mcOverviewBucketDay => 'Dag';
+
+  @override
+  String get mcOverviewBucketMonth => 'Maand';
+
+  @override
+  String mcOverviewEveryPeriodAdded(String period) {
+    return 'Elke $period waarop je hebt gespeeld, opgeteld';
+  }
+
+  @override
+  String mcOverviewAllWeekdays(String weekday) {
+    return 'Alle ${weekday}en';
+  }
+
+  @override
+  String get mcOverviewPlaytimeByHourHint =>
+      'Totale speeltijd per uur van de dag';
+
+  @override
+  String get mcOverviewPlaytimeByDayHint =>
+      'Totale speeltijd per dag van de week';
+
+  @override
+  String get mcOverviewPlaytimeByMonthHint => 'Totale speeltijd per maand';
+
+  @override
+  String get mcOverviewNoHistoryHint =>
+      'Start deze instantie om speeltijd bij te houden.';
+
+  @override
+  String mcOverviewServersSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count opgeslagen servers',
+      one: '1 opgeslagen server',
+      zero: 'Opgeslagen multiplayerservers',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcOverviewNoServers => 'Geen opgeslagen servers';
+
+  @override
+  String get mcOverviewNoServersHint =>
+      'Servers die je in het spel toevoegt verschijnen hier om snel te starten.';
+
+  @override
+  String get mcOverviewJoinServer => 'Deelnemen';
 }

@@ -9,6 +9,9 @@ import 'mc_paths.dart';
 /// What luma's own window does once a game has started.
 enum AfterLaunch { keep, minimize, hide }
 
+/// Who starts the game: luma, or Mojang's own launcher with its own sign-in.
+enum PlayWith { luma, officialLauncher }
+
 /// How Browse lays out its search results.
 enum BrowseView { list, tiles }
 
@@ -31,6 +34,7 @@ class LauncherPrefs {
     this.lumaClientOff = const {},
     this.keyArt = true,
     this.browseView = BrowseView.list,
+    this.playWith = PlayWith.luma,
   });
 
   factory LauncherPrefs.fromJson(Map<String, dynamic> json) {
@@ -77,6 +81,7 @@ class LauncherPrefs {
       },
       keyArt: json['keyArt'] != false,
       browseView: named('browseView', BrowseView.values, fallback.browseView),
+      playWith: named('playWith', PlayWith.values, fallback.playWith),
     );
   }
 
@@ -103,6 +108,7 @@ class LauncherPrefs {
   /// Show Mojang's update art on Home, fetched from minecraft.net.
   final bool keyArt;
   final BrowseView browseView;
+  final PlayWith playWith;
 
   bool usesLumaClient(String instanceId) =>
       lumaClient && !lumaClientOff.contains(instanceId);
@@ -122,6 +128,7 @@ class LauncherPrefs {
     Set<String>? lumaClientOff,
     bool? keyArt,
     BrowseView? browseView,
+    PlayWith? playWith,
   }) => LauncherPrefs(
     minMemoryMb: minMemoryMb ?? this.minMemoryMb,
     maxMemoryMb: maxMemoryMb ?? this.maxMemoryMb,
@@ -137,6 +144,7 @@ class LauncherPrefs {
     lumaClientOff: lumaClientOff ?? this.lumaClientOff,
     keyArt: keyArt ?? this.keyArt,
     browseView: browseView ?? this.browseView,
+    playWith: playWith ?? this.playWith,
   );
 
   Map<String, dynamic> toJson() => {
@@ -154,6 +162,7 @@ class LauncherPrefs {
     'lumaClientOff': lumaClientOff.toList(),
     'keyArt': keyArt,
     'browseView': browseView.name,
+    'playWith': playWith.name,
   };
 }
 

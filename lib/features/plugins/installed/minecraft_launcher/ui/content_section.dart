@@ -26,9 +26,11 @@ class ContentSection extends StatefulWidget {
     super.key,
     required this.instance,
     required this.repository,
+    this.fixedKind,
   });
   final McInstance instance;
   final MinecraftLauncherRepository repository;
+  final String? fixedKind;
 
   @override
   State<ContentSection> createState() => _ContentSectionState();
@@ -137,6 +139,7 @@ class _ContentSectionState extends State<ContentSection> {
       builder: (_) => BrowseContentPage(
         instance: widget.instance,
         repository: widget.repository,
+        initialKind: widget.fixedKind ?? 'mod',
       ),
     ),
   );
@@ -188,10 +191,17 @@ class _ContentSectionState extends State<ContentSection> {
     BuildContext context,
     LumaPalette luma,
     L t,
-    List<McInstalledMod> content,
+    List<McInstalledMod> allContent,
   ) {
+    final fixed = widget.fixedKind;
+    final content = fixed == null
+        ? allContent
+        : [
+            for (final item in allContent)
+              if (item.kind == fixed) item,
+          ];
     final kinds = {for (final item in content) item.kind}.toList()..sort();
-    final kind = kinds.contains(_kind) ? _kind : null;
+    final kind = fixed ?? (kinds.contains(_kind) ? _kind : null);
     final needle = _search.text.trim().toLowerCase();
     final visible = [
       for (final item in content)

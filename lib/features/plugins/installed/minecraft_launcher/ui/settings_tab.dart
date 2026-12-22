@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/smooth_scroll.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
@@ -14,7 +15,6 @@ import '../logic/luma_client.dart';
 import '../minecraft_launcher_scope.dart';
 
 import 'curseforge_key_dialog.dart';
-import 'hover_sync_scroll.dart';
 import 'instance_actions.dart';
 import 'launch_options_form.dart';
 import 'launcher_kit.dart';
@@ -111,7 +111,7 @@ class _SettingsTabState extends State<SettingsTab> {
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
-    return HoverSyncScroll(
+    return SmoothScroll(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
         children: [
@@ -125,6 +125,11 @@ class _SettingsTabState extends State<SettingsTab> {
           ),
           const SizedBox(height: 16),
           if (_prefsLoaded) ...[
+            ListenableBuilder(
+              listenable: _prefs,
+              builder: (context, _) => _playWithCard(t),
+            ),
+            const SizedBox(height: 12),
             ListenableBuilder(
               listenable: _prefs,
               builder: (context, _) => _clientCard(t),
@@ -167,6 +172,29 @@ class _SettingsTabState extends State<SettingsTab> {
           _runtimesCard(luma, t),
           const SizedBox(height: 12),
           _curseForgeCard(t),
+        ],
+      ),
+    );
+  }
+
+  Widget _playWithCard(L t) {
+    final prefs = _prefs.value;
+    return _Card(
+      title: t.mcPlayWithTitle,
+      subtitle: t.mcPlayWithHint,
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final (choice, label) in const [
+            (PlayWith.luma, 'luma'),
+            (PlayWith.officialLauncher, 'Minecraft Launcher'),
+          ])
+            McChip(
+              label: label,
+              selected: prefs.playWith == choice,
+              onTap: () => _prefs.save(prefs.copyWith(playWith: choice)),
+            ),
         ],
       ),
     );

@@ -768,6 +768,7 @@ String _honeypotSummary(L t, TeamHoneypot rule) => [
     if (rule.clearHours > 0)
       t.teamDiscordHoneypotClears(_durationLabel(t, rule.clearHours * 60)),
   ],
+  t.teamDiscordHoneypotCaught(rule.caught),
 ].join(' · ');
 
 String _boardEventLabel(L t, TeamBoardEvent e) => switch (e) {

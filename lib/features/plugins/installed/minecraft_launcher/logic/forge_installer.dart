@@ -61,7 +61,7 @@ class ForgeInstaller {
     final before = await _listVersionDirs(root);
 
     onStatus?.call(currentL.mcForgeDownloadingInstaller, null);
-    final installerJar = await _downloadInstaller(mcVersion, forgeVersion);
+    final installerJar = await downloadInstaller(mcVersion, forgeVersion);
 
     onStatus?.call(currentL.mcForgeRunningInstaller, null);
     final javaExe = javawPath.toLowerCase().endsWith('javaw.exe')
@@ -96,7 +96,7 @@ class ForgeInstaller {
     return mergeForgeStyleProfile(vanilla, profile);
   }
 
-  static Future<File> _downloadInstaller(String mcVersion, String forgeVersion) async {
+  static Future<File> downloadInstaller(String mcVersion, String forgeVersion) async {
     final coord = '$mcVersion-$forgeVersion';
     if (!_coordinate.hasMatch(coord)) {
       throw ForgeInstallerException(currentL.mcForgeInstallerDownloadFailed(forgeVersion));

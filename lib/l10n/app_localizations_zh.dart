@@ -1141,19 +1141,19 @@ class LZh extends L {
 
   @override
   String get teamDiscordHoneypotWarning =>
-      '除 Discord 服务器的管理人员外，任何在此频道发言的人都会被处理。请选择没人使用的频道，让所有人都能看到它，并在里面放一条“请勿在此发言”的消息。';
+      '除 Discord 服务器的管理人员外，任何在此频道发言的人都会受到处罚。请选择没人使用的频道，并让所有人都能看到它。机器人会在里面放一条公告，写明处罚方式和已捕捉的人数。';
 
   @override
-  String get teamDiscordHoneypotActionLabel => '在此发言的人';
+  String get teamDiscordHoneypotActionLabel => '处罚';
 
   @override
-  String get teamDiscordHoneypotTimeout => '会被禁言';
+  String get teamDiscordHoneypotTimeout => '禁言';
 
   @override
-  String get teamDiscordHoneypotKick => '会被踢出';
+  String get teamDiscordHoneypotKick => '踢出';
 
   @override
-  String get teamDiscordHoneypotBan => '会被封禁';
+  String get teamDiscordHoneypotBan => '封禁';
 
   @override
   String get teamDiscordHoneypotClearLabel => '同时删除其消息';
@@ -1173,7 +1173,18 @@ class LZh extends L {
 
   @override
   String get teamDiscordHoneypotPermission =>
-      '机器人需要“踢出成员”和“封禁成员”权限，并且其身份组要高于需要处理的人。如果你在蜜罐功能推出之前就添加了机器人，请在“机器人设置”中再次使用“添加到服务器”。踢出时删除较早的消息，是通过封禁后立即解除封禁来实现的。';
+      '机器人需要“踢出成员”、“封禁成员”和“嵌入链接”权限，并且其身份组要高于需要处理的人。如果你在蜜罐功能推出之前就添加了机器人，请在“机器人设置”中再次使用“添加到服务器”。踢出时删除较早的消息，是通过封禁后立即解除封禁来实现的。';
+
+  @override
+  String teamDiscordHoneypotCaught(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已捕捉 $count 人',
+      zero: '尚未捕捉到任何人',
+    );
+    return '$_temp0';
+  }
 
   @override
   String teamDiscordLogHoneypotTimeout(String user) {
@@ -21093,6 +21104,54 @@ class LZh extends L {
 
   @override
   String get mcMsAuthNoMinecraft => '此 Microsoft 账户未购买 Minecraft。';
+
+  @override
+  String get mcMsAuthAppNotApproved =>
+      'Mojang 尚未批准此版本的 luma 使用 Microsoft 登录。你的账户没有问题，重新登录也无济于事。';
+
+  @override
+  String get mcPlayWithTitle => '启动方式';
+
+  @override
+  String get mcPlayWithHint =>
+      'Minecraft Launcher 使用自己的登录，因此即使 luma 无法登录也能使用。luma 会在其中设置好实例并打开它，然后由你点击“开始游戏”。这种方式不支持游戏时长、日志以及直接进入世界或服务器。';
+
+  @override
+  String get mcOfficialMissing =>
+      'Minecraft Launcher 尚未安装或从未打开过。请从 minecraft.net 下载，打开一次并登录。';
+
+  @override
+  String get mcOfficialCloseFirst =>
+      '请关闭 Minecraft Launcher，然后再次点击“开始游戏”。它只在启动时读取更改。';
+
+  @override
+  String get mcOfficialUnreadable =>
+      'luma 无法读取 Minecraft Launcher 的安装列表，因此未做任何更改。';
+
+  @override
+  String mcOfficialSettingUp(String name) {
+    return '正在 Minecraft Launcher 中设置 $name…';
+  }
+
+  @override
+  String mcOfficialOpened(String name) {
+    return '正在打开 Minecraft Launcher。如果尚未选中“$name (luma)”，请选择它，然后点击“开始游戏”。';
+  }
+
+  @override
+  String mcOfficialOpenFailed(String name) {
+    return '“$name (luma)”已就绪，但 luma 无法打开 Minecraft Launcher。请自行打开并点击“开始游戏”。';
+  }
+
+  @override
+  String get mcOfficialUse => '使用 Minecraft Launcher';
+
+  @override
+  String get mcOfficialOfferTitle => 'luma 暂时无法为你登录';
+
+  @override
+  String get mcOfficialOfferBody =>
+      '如果你已登录 Minecraft Launcher，可以暂时在那里游玩你的实例。你可以在启动器设置中切换回来。';
 
   @override
   String mcMsAuthUnexpectedResponse(String status) {
@@ -48415,6 +48474,63 @@ class LZh extends L {
   String get mcLauncherBrowseViewTiles => '磁贴';
 
   @override
+  String get mcBrowseFilters => '筛选';
+
+  @override
+  String get mcBrowseClearAll => '全部清除';
+
+  @override
+  String get mcBrowseRemoveFilter => '移除筛选';
+
+  @override
+  String get mcBrowseLoader => '加载器';
+
+  @override
+  String get mcBrowseCategories => '分类';
+
+  @override
+  String get mcBrowseFeatures => '特性';
+
+  @override
+  String get mcBrowseResolution => '分辨率';
+
+  @override
+  String get mcBrowsePerformance => '性能影响';
+
+  @override
+  String get mcBrowseSide => '运行端';
+
+  @override
+  String get mcBrowseSideClient => '客户端';
+
+  @override
+  String get mcBrowseSideServer => '服务器';
+
+  @override
+  String mcBrowseHideTag(String name) {
+    return '隐藏$name';
+  }
+
+  @override
+  String mcBrowseShowTag(String name) {
+    return '不再隐藏$name';
+  }
+
+  @override
+  String mcBrowseNotTag(String name) {
+    return '排除$name';
+  }
+
+  @override
+  String get mcBrowseAnyInstance => '任意实例';
+
+  @override
+  String get mcBrowseFitInstance => '显示适合某个实例的内容';
+
+  @override
+  String get mcBrowseNoFilterMatch => '没有内容符合所有筛选条件，试着移除一个。';
+
+  @override
   String get mcShareInstance => '分享为 Luma 文件';
 
   @override
@@ -48512,4 +48628,125 @@ class LZh extends L {
 
   @override
   String get mcShareTooNew => '此文件由较新版本的 luma 创建。请更新 luma 后再打开。';
+
+  @override
+  String get mcLauncherLaunch => '启动';
+
+  @override
+  String get mcLauncherTabOverview => '概览';
+
+  @override
+  String get mcLauncherTabShaders => '光影';
+
+  @override
+  String get mcLauncherTabTextures => '材质';
+
+  @override
+  String mcOverviewSubtitle(String name) {
+    return '$name 的游玩记录与服务器';
+  }
+
+  @override
+  String mcOverviewOverSessions(int count) {
+    return '共 $count 次游玩';
+  }
+
+  @override
+  String get mcOverviewSessions => '游玩次数';
+
+  @override
+  String get mcOverviewAvgSession => '平均时长';
+
+  @override
+  String get mcOverviewDayStreak => '连续天数';
+
+  @override
+  String get mcOverviewBestStreak => '最长连续';
+
+  @override
+  String get mcOverviewDaysPlayed => '游玩天数';
+
+  @override
+  String get mcOverviewDailyPlaytime => '每日游玩时长';
+
+  @override
+  String get mcOverviewTotal => '总计';
+
+  @override
+  String get mcOverviewRange2w => '2周';
+
+  @override
+  String get mcOverviewRange1m => '1月';
+
+  @override
+  String get mcOverviewRange3m => '3月';
+
+  @override
+  String get mcOverviewPickDates => '选择日期';
+
+  @override
+  String get mcOverviewPrevPeriod => '上一时段';
+
+  @override
+  String get mcOverviewNextPeriod => '下一时段';
+
+  @override
+  String get mcOverviewPlaytimeByHour => '按小时统计';
+
+  @override
+  String get mcOverviewPlaytimeByDay => '按星期统计';
+
+  @override
+  String get mcOverviewPlaytimeByMonth => '按月份统计';
+
+  @override
+  String get mcOverviewBucketHour => '小时';
+
+  @override
+  String get mcOverviewBucketDay => '星期';
+
+  @override
+  String get mcOverviewBucketMonth => '月份';
+
+  @override
+  String mcOverviewEveryPeriodAdded(String period) {
+    return '所有$period游玩时长累计';
+  }
+
+  @override
+  String mcOverviewAllWeekdays(String weekday) {
+    return '所有$weekday';
+  }
+
+  @override
+  String get mcOverviewPlaytimeByHourHint => '按一天中的小时累计游玩时长';
+
+  @override
+  String get mcOverviewPlaytimeByDayHint => '按星期累计游玩时长';
+
+  @override
+  String get mcOverviewPlaytimeByMonthHint => '按月份累计游玩时长';
+
+  @override
+  String get mcOverviewNoHistoryHint => '启动此实例即可开始记录游玩时长。';
+
+  @override
+  String mcOverviewServersSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已保存 $count 个服务器',
+      zero: '已保存的多人服务器',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcOverviewNoServers => '暂无已保存的服务器';
+
+  @override
+  String get mcOverviewNoServersHint => '你在游戏中添加的服务器会显示在这里，方便快速进入。';
+
+  @override
+  String get mcOverviewJoinServer => '加入';
 }

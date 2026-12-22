@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../../app/smooth_scroll.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
-import 'hover_sync_scroll.dart';
 
 const _kineticUrl = 'https://billing.kinetichosting.com/aff.php?aff=1433';
 
@@ -30,7 +30,7 @@ class ServersTab extends StatelessWidget {
     final luma = context.luma;
     final t = L.of(context);
 
-    return HoverSyncScroll(
+    return SmoothScroll(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
         children: [

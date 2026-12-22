@@ -26,10 +26,15 @@ enum LumaClientFit {
 
 /// What a launch with the client needs on top of a normal one.
 class LumaClientLaunch {
-  const LumaClientLaunch({required this.loaderVersion, required this.jvmArgs});
+  const LumaClientLaunch({
+    required this.loaderVersion,
+    required this.jar,
+    required this.jvmArgs,
+  });
 
   /// The Fabric loader to launch with.
   final String loaderVersion;
+  final File jar;
   final List<String> jvmArgs;
 }
 
@@ -54,7 +59,7 @@ class LumaClient {
   static final versions =
       '${oldestLoaders.keys.first}–${oldestLoaders.keys.last}';
 
-  static const _addMods = '-Dfabric.addMods=';
+  static const addModsFlag = '-Dfabric.addMods=';
 
   static String asset(String release) =>
       'assets/minecraft_client/luma-client-$release.jar';
@@ -141,6 +146,7 @@ class LumaClient {
     }
     return LumaClientLaunch(
       loaderVersion: loaderVersion,
+      jar: jar,
       jvmArgs: [
         addModsArgument(instance.jvmArgs, jar.path),
         '-Dluma.client.info=${info.path}',
@@ -153,12 +159,12 @@ class LumaClient {
   static String addModsArgument(String? userArgs, String jarPath) {
     final own = (userArgs ?? '')
         .split(RegExp(r'\s+'))
-        .where((a) => a.startsWith(_addMods))
-        .map((a) => a.substring(_addMods.length))
+        .where((a) => a.startsWith(addModsFlag))
+        .map((a) => a.substring(addModsFlag.length))
         .where((a) => a.isNotEmpty)
         .lastOrNull;
     final separator = Platform.isWindows ? ';' : ':';
-    return '$_addMods${[?own, jarPath].join(separator)}';
+    return '$addModsFlag${[?own, jarPath].join(separator)}';
   }
 
   static Future<String?> _newestLoader(String versionId, String release) async {

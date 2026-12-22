@@ -9,7 +9,9 @@ import '../../../../../l10n/app_localizations.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../logic/microsoft_auth_client.dart';
 import '../logic/minecraft_session.dart';
+import '../logic/official_launcher.dart';
 import '../minecraft_launcher_repository.dart';
+import 'official_launcher_hand_off.dart';
 
 /// Signs in with a code in the browser and saves the account. Returns it, or
 /// null when the user cancelled or it failed, which is shown to them here.
@@ -88,6 +90,10 @@ Future<McAccount?> signInToMicrosoft(
     return accounts.where((account) => account.id == id).firstOrNull;
   } catch (e) {
     if (!context.mounted) return null;
+    if (e case MicrosoftAuthException(appNotApproved: true, :final message)) {
+      await offerOfficialLauncher(context, message);
+      return null;
+    }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     return null;
   }
@@ -99,12 +105,13 @@ enum _EndedChoice { signIn, playAnyway }
 /// running out. When Microsoft no longer accepts the saved sign-in, the game
 /// would start with a dead session that every server, Realms and mods such as
 /// Essential refuse, so the user is asked first. Null means they don't want
-/// to play now.
+/// to play now, or chose to play with the Minecraft Launcher instead.
 Future<McAccount?> accountToPlayWith(
   BuildContext context, {
   required MinecraftLauncherRepository repository,
   required McAccount account,
   MicrosoftAuthClient? client,
+  OfficialLauncher? official,
 }) async {
   if (!MinecraftSession.needsRenewal(account)) return account;
   final t = L.of(context);
@@ -143,6 +150,18 @@ Future<McAccount?> accountToPlayWith(
   }
 
   if (!auth.isConfigured || !MinecraftSession.hasEnded(account, failure)) {
+    if (failure case MicrosoftAuthException(
+      appNotApproved: true,
+      :final message,
+    ) when context.mounted) {
+      final switched = await offerOfficialLauncher(
+        context,
+        message,
+        launcher: official,
+        decline: t.mcSessionEndedPlayAnyway,
+      );
+      return switched == false ? account : null;
+    }
     messenger.showSnackBar(SnackBar(content: Text(t.mcLauncherRenewFailed)));
     return account;
   }

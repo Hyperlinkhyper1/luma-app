@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../../app/smooth_scroll.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
@@ -18,7 +19,6 @@ import '../logic/minecraft_session.dart';
 import '../logic/skin_library.dart';
 import '../logic/skin_profile_client.dart';
 import '../minecraft_launcher_scope.dart';
-import 'hover_sync_scroll.dart';
 import 'instance_actions.dart';
 import 'launcher_kit.dart';
 import 'microsoft_sign_in.dart';
@@ -394,7 +394,7 @@ class _SkinsPageState extends State<SkinsPage> {
   @override
   Widget build(BuildContext context) {
     final t = L.of(context);
-    return HoverSyncScroll(
+    return SmoothScroll(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
         children: [

@@ -57,4 +57,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.offset, max);
   });
+
+  testWidgets('SmoothScroll glides a list that has no controller, and leaves '
+      'a list inside it alone', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SmoothScroll(
+          child: ListView(
+            children: [
+              SizedBox(
+                height: 200,
+                child: ListView(
+                  key: const Key('inner'),
+                  children: const [SizedBox(height: 1000)],
+                ),
+              ),
+              const SizedBox(height: 3000),
+            ],
+          ),
+        ),
+      ),
+    );
+    final outer = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    final inner = tester.state<ScrollableState>(
+      find.descendant(
+        of: find.byKey(const Key('inner')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    final pointer = TestPointer(1, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(pointer.hover(const Offset(50, 400)));
+    await tester.sendEventToBinding(pointer.scroll(const Offset(0, 100)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(outer.position.pixels, greaterThan(0));
+    expect(outer.position.pixels, lessThan(100));
+    await tester.pumpAndSettle();
+    expect(outer.position.pixels, 100);
+    expect(inner.position.pixels, 0);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 }

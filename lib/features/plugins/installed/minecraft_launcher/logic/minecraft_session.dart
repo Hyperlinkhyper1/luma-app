@@ -26,6 +26,7 @@ class MinecraftSession {
   /// internet there is no answer, and signing in again would not help.
   static bool hasEnded(McAccount account, Object failure, {DateTime? now}) =>
       failure is MicrosoftAuthException &&
+      !failure.appNotApproved &&
       !(account.accessTokenExpiresAt?.isAfter(now ?? DateTime.now()) ?? false);
 
   /// [account] with a token that is still good, fetching and saving a new

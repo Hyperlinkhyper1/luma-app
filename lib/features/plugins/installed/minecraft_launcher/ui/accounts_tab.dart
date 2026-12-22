@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../app/smooth_scroll.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../minecraft_launcher_repository.dart';
 import '../minecraft_launcher_scope.dart';
-import 'hover_sync_scroll.dart';
 import 'microsoft_sign_in.dart';
 
 class AccountsTab extends StatefulWidget {
@@ -21,7 +21,7 @@ class _AccountsTabState extends State<AccountsTab> {
   Widget build(BuildContext context) {
     final repository = MinecraftLauncherScope.of(context);
     final t = L.of(context);
-    return HoverSyncScroll(
+    return SmoothScroll(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
         children: [

@@ -665,6 +665,7 @@ class TeamHoneypot {
     this.timeoutMinutes = 1440,
     this.clearHours = 1,
     this.enabled = true,
+    this.caught = 0,
   });
 
   final String? id;
@@ -680,6 +681,9 @@ class TeamHoneypot {
   final int clearHours;
   final bool enabled;
 
+  /// How many people it caught. The server counts; this is never sent.
+  final int caught;
+
   factory TeamHoneypot.fromJson(Map<String, dynamic> json) => TeamHoneypot(
     id: json['id'] as String?,
     channelId: json['channelId'] as String? ?? '',
@@ -690,6 +694,7 @@ class TeamHoneypot {
     timeoutMinutes: json['timeoutMinutes'] as int? ?? 1440,
     clearHours: json['clearHours'] as int? ?? 0,
     enabled: json['enabled'] != false,
+    caught: json['caught'] as int? ?? 0,
   );
 
   Map<String, dynamic> toJson() => {
@@ -710,6 +715,7 @@ class TeamHoneypot {
     timeoutMinutes: timeoutMinutes,
     clearHours: clearHours,
     enabled: enabled ?? this.enabled,
+    caught: caught,
   );
 }
 

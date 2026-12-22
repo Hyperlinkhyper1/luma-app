@@ -687,11 +687,11 @@
   "teamDiscordNoHoneypots": "No trap channels yet. Add one to start catching spam bots.",
   "teamDiscordNewHoneypot": "New honeypot",
   "teamDiscordEditHoneypot": "Edit honeypot",
-  "teamDiscordHoneypotWarning": "Everyone who posts in this channel is caught, except people who moderate the Discord server. Pick a channel nobody uses, let everyone see it and put a “Don’t post here” message in it.",
-  "teamDiscordHoneypotActionLabel": "Whoever posts there",
-  "teamDiscordHoneypotTimeout": "Gets a timeout",
-  "teamDiscordHoneypotKick": "Is kicked",
-  "teamDiscordHoneypotBan": "Is banned",
+  "teamDiscordHoneypotWarning": "Everyone who posts in this channel gets the punishment, except people who moderate the Discord server. Pick a channel nobody uses and let everyone see it. The bot puts a notice in it with the punishment and how many people it caught.",
+  "teamDiscordHoneypotActionLabel": "Punishment",
+  "teamDiscordHoneypotTimeout": "Timeout",
+  "teamDiscordHoneypotKick": "Kick",
+  "teamDiscordHoneypotBan": "Ban",
   "teamDiscordHoneypotClearLabel": "Also delete their messages",
   "teamDiscordHoneypotClearNone": "Only the one in the honeypot",
   "teamDiscordHoneypotClearLast": "Last {duration}, in every channel",
@@ -710,7 +710,15 @@
       }
     }
   },
-  "teamDiscordHoneypotPermission": "The bot needs the Kick Members and Ban Members permissions, and a role above the people it should catch. If you added it before the honeypot existed, use “Add to server” in Bot settings again. Deleting older messages with a kick works by banning and unbanning someone right away.",
+  "teamDiscordHoneypotPermission": "The bot needs the Kick Members, Ban Members and Embed Links permissions, and a role above the people it should catch. If you added it before the honeypot existed, use “Add to server” in Bot settings again. Deleting older messages with a kick works by banning and unbanning someone right away.",
+  "teamDiscordHoneypotCaught": "{count, plural, =0{Nobody caught yet} =1{1 person caught} other{{count} people caught}}",
+  "@teamDiscordHoneypotCaught": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "teamDiscordLogHoneypotTimeout": "Timed out {user} for posting in the honeypot",
   "@teamDiscordLogHoneypotTimeout": {
     "placeholders": {
@@ -13723,6 +13731,39 @@
   "mcMsAuthUnder18": "This account is under 18 and needs a family group to sign in to Xbox services.",
   "mcMsAuthXboxRejected": "Xbox sign-in was rejected.",
   "mcMsAuthNoMinecraft": "This Microsoft account does not own Minecraft.",
+  "mcMsAuthAppNotApproved": "Mojang hasn’t approved this version of luma for Microsoft sign-in yet. Nothing is wrong with your account, and signing in again won’t help.",
+  "mcPlayWithTitle": "Play with",
+  "mcPlayWithHint": "The Minecraft Launcher uses its own sign-in, so it works even when luma can’t sign you in. luma sets up the instance there and opens it, and you press Play. Play time, logs and joining a world or server straight away don’t work this way.",
+  "mcOfficialMissing": "The Minecraft Launcher isn’t installed or hasn’t been opened yet. Get it from minecraft.net, open it once and sign in.",
+  "mcOfficialCloseFirst": "Close the Minecraft Launcher and press Play again. It only picks up changes when it starts.",
+  "mcOfficialUnreadable": "luma couldn’t read the Minecraft Launcher’s list of installations, so it changed nothing.",
+  "mcOfficialSettingUp": "Setting up {name} in the Minecraft Launcher…",
+  "@mcOfficialSettingUp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcOfficialOpened": "Opening the Minecraft Launcher. Choose “{name} (luma)” if it isn’t selected yet, then press Play.",
+  "@mcOfficialOpened": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcOfficialOpenFailed": "“{name} (luma)” is ready, but luma couldn’t open the Minecraft Launcher. Open it yourself and press Play.",
+  "@mcOfficialOpenFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcOfficialUse": "Use the Minecraft Launcher",
+  "mcOfficialOfferTitle": "luma can’t sign you in yet",
+  "mcOfficialOfferBody": "If you’re signed in to the Minecraft Launcher, you can play your instances from there for now. You can switch back in the launcher’s settings.",
   "mcMsAuthUnexpectedResponse": "Unexpected response ({status}).",
   "@mcMsAuthUnexpectedResponse": {
     "placeholders": {
@@ -30137,6 +30178,44 @@
   "assistantMemoryLocked": "luma can’t read Memory right now, because this device’s secure storage or the file is out of reach. Nothing was changed or deleted.",
   "mcLauncherBrowseViewList": "List",
   "mcLauncherBrowseViewTiles": "Tiles",
+  "mcBrowseFilters": "Filters",
+  "mcBrowseClearAll": "Clear all",
+  "mcBrowseRemoveFilter": "Remove filter",
+  "mcBrowseLoader": "Loader",
+  "mcBrowseCategories": "Categories",
+  "mcBrowseFeatures": "Features",
+  "mcBrowseResolution": "Resolution",
+  "mcBrowsePerformance": "Performance impact",
+  "mcBrowseSide": "Runs on",
+  "mcBrowseSideClient": "Client",
+  "mcBrowseSideServer": "Server",
+  "mcBrowseHideTag": "Hide {name}",
+  "@mcBrowseHideTag": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcBrowseShowTag": "Stop hiding {name}",
+  "@mcBrowseShowTag": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcBrowseNotTag": "Not {name}",
+  "@mcBrowseNotTag": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcBrowseAnyInstance": "Any instance",
+  "mcBrowseFitInstance": "Show what fits an instance",
+  "mcBrowseNoFilterMatch": "Nothing fits all of these filters. Try removing one.",
   "mcShareInstance": "Share as Luma file",
   "mcShareTitle": "Share {name}",
   "@mcShareTitle": {
@@ -30215,5 +30294,75 @@
     }
   },
   "mcShareNotValid": "This is not a Luma file with a Minecraft instance.",
-  "mcShareTooNew": "This file was made with a newer version of luma. Update luma to open it."
+  "mcShareTooNew": "This file was made with a newer version of luma. Update luma to open it.",
+  "mcLauncherLaunch": "Launch",
+  "mcLauncherTabOverview": "Overview",
+  "mcLauncherTabShaders": "Shaders",
+  "mcLauncherTabTextures": "Textures",
+  "mcOverviewSubtitle": "Play history & servers for {name}",
+  "@mcOverviewSubtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcOverviewOverSessions": "{count, plural, =1{over 1 session} other{over {count} sessions}}",
+  "@mcOverviewOverSessions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcOverviewSessions": "Sessions",
+  "mcOverviewAvgSession": "Avg / session",
+  "mcOverviewDayStreak": "Day streak",
+  "mcOverviewBestStreak": "Best streak",
+  "mcOverviewDaysPlayed": "Days played",
+  "mcOverviewDailyPlaytime": "Daily playtime",
+  "mcOverviewTotal": "Total",
+  "mcOverviewRange2w": "2W",
+  "mcOverviewRange1m": "1M",
+  "mcOverviewRange3m": "3M",
+  "mcOverviewPickDates": "Pick dates",
+  "mcOverviewPrevPeriod": "Previous period",
+  "mcOverviewNextPeriod": "Next period",
+  "mcOverviewPlaytimeByHour": "Playtime by hour",
+  "mcOverviewPlaytimeByDay": "Playtime by day",
+  "mcOverviewPlaytimeByMonth": "Playtime by month",
+  "mcOverviewBucketHour": "Hour",
+  "mcOverviewBucketDay": "Day",
+  "mcOverviewBucketMonth": "Month",
+  "mcOverviewEveryPeriodAdded": "Every {period} you have played, added up",
+  "@mcOverviewEveryPeriodAdded": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "mcOverviewAllWeekdays": "All {weekday}s",
+  "@mcOverviewAllWeekdays": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "mcOverviewPlaytimeByHourHint": "Total playtime by hour of day",
+  "mcOverviewPlaytimeByDayHint": "Total playtime by day of the week",
+  "mcOverviewPlaytimeByMonthHint": "Total playtime by month",
+  "mcOverviewNoHistoryHint": "Launch this instance to start tracking playtime.",
+  "mcOverviewServersSubtitle": "{count, plural, =0{Saved multiplayer servers} =1{1 saved server} other{{count} saved servers}}",
+  "@mcOverviewServersSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcOverviewNoServers": "No saved servers",
+  "mcOverviewNoServersHint": "Servers you add in-game appear here for quick launch.",
+  "mcOverviewJoinServer": "Join"
 }

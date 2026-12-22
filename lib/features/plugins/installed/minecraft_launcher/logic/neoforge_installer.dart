@@ -60,7 +60,7 @@ class NeoForgeInstaller {
     final before = await _listVersionDirs(root);
 
     onStatus?.call(currentL.mcNeoForgeDownloadingInstaller, null);
-    final installerJar = await _downloadInstaller(neoForgeVersion);
+    final installerJar = await downloadInstaller(neoForgeVersion);
 
     onStatus?.call(currentL.mcNeoForgeRunningInstaller, null);
     final javaExe = javawPath.toLowerCase().endsWith('javaw.exe')
@@ -95,7 +95,7 @@ class NeoForgeInstaller {
     return mergeForgeStyleProfile(vanilla, profile);
   }
 
-  static Future<File> _downloadInstaller(String neoForgeVersion) async {
+  static Future<File> downloadInstaller(String neoForgeVersion) async {
     final url = '$_mavenBase/$neoForgeVersion/neoforge-$neoForgeVersion-installer.jar';
     final dir = await McPaths.versionDir('neoforge-$neoForgeVersion');
     final file = File('${dir.path}${Platform.pathSeparator}installer.jar');

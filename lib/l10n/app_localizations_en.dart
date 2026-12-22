@@ -1200,19 +1200,19 @@ class LEn extends L {
 
   @override
   String get teamDiscordHoneypotWarning =>
-      'Everyone who posts in this channel is caught, except people who moderate the Discord server. Pick a channel nobody uses, let everyone see it and put a “Don’t post here” message in it.';
+      'Everyone who posts in this channel gets the punishment, except people who moderate the Discord server. Pick a channel nobody uses and let everyone see it. The bot puts a notice in it with the punishment and how many people it caught.';
 
   @override
-  String get teamDiscordHoneypotActionLabel => 'Whoever posts there';
+  String get teamDiscordHoneypotActionLabel => 'Punishment';
 
   @override
-  String get teamDiscordHoneypotTimeout => 'Gets a timeout';
+  String get teamDiscordHoneypotTimeout => 'Timeout';
 
   @override
-  String get teamDiscordHoneypotKick => 'Is kicked';
+  String get teamDiscordHoneypotKick => 'Kick';
 
   @override
-  String get teamDiscordHoneypotBan => 'Is banned';
+  String get teamDiscordHoneypotBan => 'Ban';
 
   @override
   String get teamDiscordHoneypotClearLabel => 'Also delete their messages';
@@ -1232,7 +1232,19 @@ class LEn extends L {
 
   @override
   String get teamDiscordHoneypotPermission =>
-      'The bot needs the Kick Members and Ban Members permissions, and a role above the people it should catch. If you added it before the honeypot existed, use “Add to server” in Bot settings again. Deleting older messages with a kick works by banning and unbanning someone right away.';
+      'The bot needs the Kick Members, Ban Members and Embed Links permissions, and a role above the people it should catch. If you added it before the honeypot existed, use “Add to server” in Bot settings again. Deleting older messages with a kick works by banning and unbanning someone right away.';
+
+  @override
+  String teamDiscordHoneypotCaught(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people caught',
+      one: '1 person caught',
+      zero: 'Nobody caught yet',
+    );
+    return '$_temp0';
+  }
 
   @override
   String teamDiscordLogHoneypotTimeout(String user) {
@@ -22223,6 +22235,54 @@ class LEn extends L {
   @override
   String get mcMsAuthNoMinecraft =>
       'This Microsoft account does not own Minecraft.';
+
+  @override
+  String get mcMsAuthAppNotApproved =>
+      'Mojang hasn’t approved this version of luma for Microsoft sign-in yet. Nothing is wrong with your account, and signing in again won’t help.';
+
+  @override
+  String get mcPlayWithTitle => 'Play with';
+
+  @override
+  String get mcPlayWithHint =>
+      'The Minecraft Launcher uses its own sign-in, so it works even when luma can’t sign you in. luma sets up the instance there and opens it, and you press Play. Play time, logs and joining a world or server straight away don’t work this way.';
+
+  @override
+  String get mcOfficialMissing =>
+      'The Minecraft Launcher isn’t installed or hasn’t been opened yet. Get it from minecraft.net, open it once and sign in.';
+
+  @override
+  String get mcOfficialCloseFirst =>
+      'Close the Minecraft Launcher and press Play again. It only picks up changes when it starts.';
+
+  @override
+  String get mcOfficialUnreadable =>
+      'luma couldn’t read the Minecraft Launcher’s list of installations, so it changed nothing.';
+
+  @override
+  String mcOfficialSettingUp(String name) {
+    return 'Setting up $name in the Minecraft Launcher…';
+  }
+
+  @override
+  String mcOfficialOpened(String name) {
+    return 'Opening the Minecraft Launcher. Choose “$name (luma)” if it isn’t selected yet, then press Play.';
+  }
+
+  @override
+  String mcOfficialOpenFailed(String name) {
+    return '“$name (luma)” is ready, but luma couldn’t open the Minecraft Launcher. Open it yourself and press Play.';
+  }
+
+  @override
+  String get mcOfficialUse => 'Use the Minecraft Launcher';
+
+  @override
+  String get mcOfficialOfferTitle => 'luma can’t sign you in yet';
+
+  @override
+  String get mcOfficialOfferBody =>
+      'If you’re signed in to the Minecraft Launcher, you can play your instances from there for now. You can switch back in the launcher’s settings.';
 
   @override
   String mcMsAuthUnexpectedResponse(String status) {
@@ -50803,6 +50863,64 @@ class LEn extends L {
   String get mcLauncherBrowseViewTiles => 'Tiles';
 
   @override
+  String get mcBrowseFilters => 'Filters';
+
+  @override
+  String get mcBrowseClearAll => 'Clear all';
+
+  @override
+  String get mcBrowseRemoveFilter => 'Remove filter';
+
+  @override
+  String get mcBrowseLoader => 'Loader';
+
+  @override
+  String get mcBrowseCategories => 'Categories';
+
+  @override
+  String get mcBrowseFeatures => 'Features';
+
+  @override
+  String get mcBrowseResolution => 'Resolution';
+
+  @override
+  String get mcBrowsePerformance => 'Performance impact';
+
+  @override
+  String get mcBrowseSide => 'Runs on';
+
+  @override
+  String get mcBrowseSideClient => 'Client';
+
+  @override
+  String get mcBrowseSideServer => 'Server';
+
+  @override
+  String mcBrowseHideTag(String name) {
+    return 'Hide $name';
+  }
+
+  @override
+  String mcBrowseShowTag(String name) {
+    return 'Stop hiding $name';
+  }
+
+  @override
+  String mcBrowseNotTag(String name) {
+    return 'Not $name';
+  }
+
+  @override
+  String get mcBrowseAnyInstance => 'Any instance';
+
+  @override
+  String get mcBrowseFitInstance => 'Show what fits an instance';
+
+  @override
+  String get mcBrowseNoFilterMatch =>
+      'Nothing fits all of these filters. Try removing one.';
+
+  @override
   String get mcShareInstance => 'Share as Luma file';
 
   @override
@@ -50927,4 +51045,134 @@ class LEn extends L {
   @override
   String get mcShareTooNew =>
       'This file was made with a newer version of luma. Update luma to open it.';
+
+  @override
+  String get mcLauncherLaunch => 'Launch';
+
+  @override
+  String get mcLauncherTabOverview => 'Overview';
+
+  @override
+  String get mcLauncherTabShaders => 'Shaders';
+
+  @override
+  String get mcLauncherTabTextures => 'Textures';
+
+  @override
+  String mcOverviewSubtitle(String name) {
+    return 'Play history & servers for $name';
+  }
+
+  @override
+  String mcOverviewOverSessions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'over $count sessions',
+      one: 'over 1 session',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcOverviewSessions => 'Sessions';
+
+  @override
+  String get mcOverviewAvgSession => 'Avg / session';
+
+  @override
+  String get mcOverviewDayStreak => 'Day streak';
+
+  @override
+  String get mcOverviewBestStreak => 'Best streak';
+
+  @override
+  String get mcOverviewDaysPlayed => 'Days played';
+
+  @override
+  String get mcOverviewDailyPlaytime => 'Daily playtime';
+
+  @override
+  String get mcOverviewTotal => 'Total';
+
+  @override
+  String get mcOverviewRange2w => '2W';
+
+  @override
+  String get mcOverviewRange1m => '1M';
+
+  @override
+  String get mcOverviewRange3m => '3M';
+
+  @override
+  String get mcOverviewPickDates => 'Pick dates';
+
+  @override
+  String get mcOverviewPrevPeriod => 'Previous period';
+
+  @override
+  String get mcOverviewNextPeriod => 'Next period';
+
+  @override
+  String get mcOverviewPlaytimeByHour => 'Playtime by hour';
+
+  @override
+  String get mcOverviewPlaytimeByDay => 'Playtime by day';
+
+  @override
+  String get mcOverviewPlaytimeByMonth => 'Playtime by month';
+
+  @override
+  String get mcOverviewBucketHour => 'Hour';
+
+  @override
+  String get mcOverviewBucketDay => 'Day';
+
+  @override
+  String get mcOverviewBucketMonth => 'Month';
+
+  @override
+  String mcOverviewEveryPeriodAdded(String period) {
+    return 'Every $period you have played, added up';
+  }
+
+  @override
+  String mcOverviewAllWeekdays(String weekday) {
+    return 'All ${weekday}s';
+  }
+
+  @override
+  String get mcOverviewPlaytimeByHourHint => 'Total playtime by hour of day';
+
+  @override
+  String get mcOverviewPlaytimeByDayHint => 'Total playtime by day of the week';
+
+  @override
+  String get mcOverviewPlaytimeByMonthHint => 'Total playtime by month';
+
+  @override
+  String get mcOverviewNoHistoryHint =>
+      'Launch this instance to start tracking playtime.';
+
+  @override
+  String mcOverviewServersSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count saved servers',
+      one: '1 saved server',
+      zero: 'Saved multiplayer servers',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcOverviewNoServers => 'No saved servers';
+
+  @override
+  String get mcOverviewNoServersHint =>
+      'Servers you add in-game appear here for quick launch.';
+
+  @override
+  String get mcOverviewJoinServer => 'Join';
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/smooth_scroll.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
@@ -9,13 +10,14 @@ import '../data/minecraft_launcher_database.dart';
 import '../logic/mod_install_flow.dart';
 import '../logic/mod_installer.dart';
 import '../logic/modpack_install_flow.dart';
+import '../logic/browse_filters.dart';
 import '../logic/content_api.dart';
 import '../logic/curseforge_api_client.dart';
 import '../logic/launcher_prefs.dart';
 import '../logic/modrinth_api_client.dart';
 import '../minecraft_launcher_repository.dart';
+import 'browse_filter_panel.dart';
 import 'curseforge_key_dialog.dart';
-import 'hover_sync_scroll.dart';
 import 'launcher_kit.dart';
 import 'modrinth_ui.dart';
 import 'project_card.dart';
@@ -27,13 +29,19 @@ import 'project_detail_page.dart';
 /// version list.
 ///
 /// With an [instance], results are filtered to what fits it and installs go
-/// into it. Without one it is the launcher's Discover page: nothing is
-/// filtered, an install asks which instance, and Modrinth modpacks are
-/// offered too, each installing as a new instance.
+/// into it. Without one it is the launcher's Discover page: an install asks
+/// which instance, unless one was picked to filter by, and Modrinth modpacks
+/// are offered too, each installing as a new instance.
 class BrowseContentPage extends StatefulWidget {
-  const BrowseContentPage({super.key, required this.instance, required this.repository});
+  const BrowseContentPage({
+    super.key,
+    required this.instance,
+    required this.repository,
+    this.initialKind = 'mod',
+  });
   final McInstance? instance;
   final MinecraftLauncherRepository repository;
+  final String initialKind;
 
   @override
   State<BrowseContentPage> createState() => _BrowseContentPageState();
@@ -43,13 +51,36 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
   /// Fills whole rows of two, three, four or six tiles.
   static const _pageSize = 24;
 
+  /// How far before the end of the list the next page is fetched, so it is
+  /// there by the time someone scrolls down to it.
+  static const _loadAhead = 1500.0;
+
+  /// From this width on the filters stay beside the results.
+  static const _sidebarFrom = 900.0;
+  static const _sidebarWidth = 212.0;
+
   final _prefs = LauncherPrefsStore.instance;
 
   ContentSource _source = ContentSource.modrinth;
-  String _kind = 'mod';
+  late String _kind = modrinthProjectTypes.containsKey(widget.initialKind)
+      ? widget.initialKind
+      : 'mod';
   String _sort = 'relevance';
+
+  /// Kept per source and kind, so switching tabs and back loses nothing.
+  final _filtersByView = <(ContentSource, String), BrowseFilters>{};
+
+  /// CurseForge's own categories by content kind, once it has listed them.
+  final _curseForgeCategories = <String, List<BrowseOption>>{};
+
+  /// The instance picked on Discover to see only what fits it.
+  McInstance? _picked;
+  List<McInstance> _instances = const [];
+  StreamSubscription<List<McInstance>>? _instancesSub;
+
   final _searchController = TextEditingController();
-  final _scrollController = ScrollController();
+  final _scrollController = SmoothScrollController();
+  final _filterScrollController = SmoothScrollController();
   Timer? _debounce;
 
   List<ModrinthSearchHit> _hits = const [];
@@ -73,6 +104,12 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
     super.initState();
     _scrollController.addListener(_onScroll);
     _prefs.load().ignore();
+    if (widget.instance == null) {
+      _instancesSub = widget.repository.watchInstances().listen(
+        _onInstances,
+        onError: (_) {},
+      );
+    }
     _refreshInstalled();
     _search();
   }
@@ -80,25 +117,88 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _instancesSub?.cancel();
     _searchController.dispose();
     _scrollController.dispose();
+    _filterScrollController.dispose();
     super.dispose();
+  }
+
+  /// What results have to fit and installs go into. A modpack always becomes
+  /// an instance of its own.
+  McInstance? get _instance =>
+      _kind == 'modpack' ? null : widget.instance ?? _picked;
+
+  BrowseFilters get _filters =>
+      _filtersByView[(_source, _kind)] ?? const BrowseFilters();
+
+  List<BrowseFilterGroup> get _groups {
+    final groups = switch (_source) {
+      ContentSource.modrinth => modrinthFilterGroups(_kind),
+      ContentSource.curseforge => curseForgeFilterGroups(
+        _kind,
+        _curseForgeCategories[_kind] ?? const [],
+      ),
+    };
+    if (_kind != 'mod' || _loaderOf(_instance) == null) return groups;
+    return [
+      for (final group in groups)
+        if (group.section != BrowseSection.loaders) group,
+    ];
+  }
+
+  /// Only Modrinth says where a project runs, and only for these kinds.
+  bool get _hasSides =>
+      _source == ContentSource.modrinth &&
+      (_kind == 'mod' || _kind == 'modpack');
+
+  static String? _loaderOf(McInstance? instance) =>
+      instance == null || instance.loader == 'vanilla' ? null : instance.loader;
+
+  void _setFilters(BrowseFilters filters) {
+    setState(() => _filtersByView[(_source, _kind)] = filters);
+    _search();
+  }
+
+  void _onInstances(List<McInstance> instances) {
+    if (!mounted) return;
+    final before = _picked;
+    final now = instances.where((i) => i.id == before?.id).firstOrNull;
+    setState(() {
+      _instances = instances;
+      _picked = now;
+    });
+    if (before?.versionId != now?.versionId || before?.loader != now?.loader) {
+      _refreshInstalled();
+      _search();
+    }
+  }
+
+  void _pickInstance(McInstance? instance) {
+    if (instance?.id == _picked?.id) return;
+    setState(() {
+      _picked = instance;
+      _installedProjectIds = {};
+    });
+    _refreshInstalled();
+    _search();
   }
 
   void _onScroll() {
     if (!_scrollController.hasClients || _loading || _loadingMore) return;
     final position = _scrollController.position;
-    if (position.pixels >= position.maxScrollExtent - 400) _loadMore();
+    if (position.pixels >= position.maxScrollExtent - _loadAhead) _loadMore();
   }
 
   Future<void> _refreshInstalled() async {
-    final instance = widget.instance;
+    final instance = widget.instance ?? _picked;
     if (instance == null) return;
     final ids = await ModInstallFlow.installedProjectIds(
       widget.repository,
       instance.id,
     );
-    if (mounted) setState(() => _installedProjectIds = ids);
+    if (!mounted || instance.id != (widget.instance ?? _picked)?.id) return;
+    setState(() => _installedProjectIds = ids);
   }
 
   void _onQueryChanged(String _) {
@@ -107,9 +207,11 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
   }
 
   Future<void> _search() async {
+    _debounce?.cancel();
     final token = ++_searchToken;
     setState(() {
       _loading = true;
+      _loadingMore = false;
       _error = null;
       _needsKey = false;
     });
@@ -121,6 +223,8 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
         _totalHits = result.totalHits;
         _loading = false;
       });
+      if (_scrollController.hasClients) _scrollController.jumpTo(0);
+      _loadCurseForgeCategories();
     } on CurseForgeKeyMissingException {
       if (!mounted || token != _searchToken) return;
       setState(() {
@@ -138,11 +242,28 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
     }
   }
 
+  /// Asked for after a search went through, so a missing key has already been
+  /// dealt with. Without them the other filters still work.
+  Future<void> _loadCurseForgeCategories() async {
+    final kind = _kind;
+    if (_source != ContentSource.curseforge ||
+        _curseForgeCategories.containsKey(kind)) {
+      return;
+    }
+    try {
+      final found = await CurseForgeApiClient.instance.categories(kind);
+      if (mounted) setState(() => _curseForgeCategories[kind] = found);
+    } on ModrinthApiException {
+      return;
+    }
+  }
+
   void _setSource(ContentSource source) {
     if (source == _source) return;
     setState(() {
       _source = source;
       if (!_kinds.contains(_kind)) _kind = 'mod';
+      _hits = const [];
     });
     _search();
   }
@@ -179,7 +300,7 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
   }
 
   Future<void> _loadMore() async {
-    if (_hits.length >= _totalHits) return;
+    if (_loading || _hits.length >= _totalHits) return;
     final token = _searchToken;
     setState(() => _loadingMore = true);
     try {
@@ -197,17 +318,16 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
   }
 
   Future<ModrinthSearchResult> _fetch({required int offset}) {
-    final instance = widget.instance;
-    final loaderFilter = instance != null && instance.loader != 'vanilla'
-        ? instance.loader
-        : null;
+    final instance = _instance;
     return ContentApi.search(
       source: _source,
       query: _searchController.text.trim(),
       projectType: _kind,
       gameVersion: instance?.versionId,
-      loader: loaderFilter,
+      loader: _loaderOf(instance),
       index: _sort,
+      filters: _filters,
+      groups: _groups,
       limit: _pageSize,
       offset: offset,
     );
@@ -226,7 +346,7 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
       if (id != null) await _openNewInstance(id);
       return;
     }
-    final instance = widget.instance ?? await _pickTarget(hit.title);
+    final instance = _instance ?? await _pickTarget(hit.title);
     if (instance == null || !mounted) return;
     setState(() => _installing.add(hit.projectId));
     await ModInstallFlow.installLatest(
@@ -264,7 +384,7 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
       settings: RouteSettings(arguments: LauncherRouteInfo(title: hit.title)),
       builder: (_) => ProjectDetailPage(
         projectId: hit.projectId,
-        instance: widget.instance,
+        instance: _instance,
         kind: _kind,
         repository: widget.repository,
       ),
@@ -290,23 +410,256 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
         ),
         elevation: 0,
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-            child: _controls(luma),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final sidebar = constraints.maxWidth >= _sidebarFrom;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                child: _controls(luma, sidebar: sidebar),
+              ),
+              const SizedBox(height: 14),
+              Expanded(
+                child: sidebar && !_needsKey
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _sidebar(),
+                          // The chips sit over the results only, so the
+                          // sidebar stays put under the mouse.
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (_filters.countIn(_groups) > 0)
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      20,
+                                      0,
+                                      24,
+                                      10,
+                                    ),
+                                    child: _activeFilters(),
+                                  ),
+                                Expanded(child: _buildResults(luma, left: 20)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      )
+                    : _buildResults(luma, left: 24),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  // ── Filters ───────────────────────────────────────────────────────────
+
+  BrowseFilterPanel _filterPanel({
+    bool touch = false,
+    ValueChanged<BrowseFilters>? onChanged,
+  }) => BrowseFilterPanel(
+    groups: _groups,
+    filters: _filters,
+    showSide: _hasSides,
+    touch: touch,
+    onChanged: onChanged ?? _setFilters,
+  );
+
+  Widget _activeFilters() => BrowseActiveFilters(
+    groups: _groups,
+    filters: _filters,
+    onChanged: _setFilters,
+  );
+
+  Widget _sidebar() => SizedBox(
+    width: 24 + _sidebarWidth,
+    child: SingleChildScrollView(
+      controller: _filterScrollController,
+      padding: const EdgeInsets.fromLTRB(24, 0, 12, 24),
+      child: _filterPanel(),
+    ),
+  );
+
+  Future<void> _openFilterSheet() {
+    final luma = context.luma;
+    final t = L.of(context);
+    return showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      backgroundColor: luma.surface,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          void change(BrowseFilters filters) {
+            _setFilters(filters);
+            setSheetState(() {});
+          }
+
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 16, 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            t.mcBrowseFilters,
+                            style: TextStyle(
+                              color: luma.textPrimary,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (_filters.countIn(_groups) > 0)
+                          TextButton(
+                            onPressed: () => change(const BrowseFilters()),
+                            child: Text(t.mcBrowseClearAll),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                      child: _filterPanel(touch: true, onChanged: change),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _filterButton(LumaPalette luma) {
+    final count = _filters.countIn(_groups);
+    final radius = context.lumaDecor.buttonBorderRadius;
+    return Tooltip(
+      message: L.of(context).mcBrowseFilters,
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: _openFilterSheet,
+          borderRadius: radius,
+          child: Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: count > 0 ? luma.accentSubtle : luma.surface,
+              borderRadius: radius,
+              border: Border.all(color: count > 0 ? luma.accent : luma.border),
+            ),
+            child: Center(
+              child: Badge(
+                isLabelVisible: count > 0,
+                label: Text('$count'),
+                backgroundColor: luma.accent,
+                textColor: luma.onAccent,
+                child: Icon(
+                  Icons.tune_rounded,
+                  size: 20,
+                  color: count > 0 ? luma.accent : luma.textMuted,
+                ),
+              ),
+            ),
           ),
-          const SizedBox(height: 14),
-          Expanded(child: _buildResults(luma)),
-        ],
+        ),
+      ),
+    );
+  }
+
+  /// Discover's "show only what fits this instance".
+  Widget _instancePicker(LumaPalette luma) {
+    final t = L.of(context);
+    final picked = _picked;
+    final radius = BorderRadius.circular(context.lumaDecor.pillRadius);
+    final color = picked == null ? luma.textSecondary : luma.accent;
+    return PopupMenuButton<String>(
+      tooltip: t.mcBrowseFitInstance,
+      color: luma.surface,
+      position: PopupMenuPosition.under,
+      constraints: const BoxConstraints(maxWidth: 340, maxHeight: 420),
+      onSelected: (id) =>
+          _pickInstance(_instances.where((i) => i.id == id).firstOrNull),
+      itemBuilder: (context) => [
+        CheckedPopupMenuItem(
+          value: '',
+          checked: picked == null,
+          child: Text(t.mcBrowseAnyInstance),
+        ),
+        for (final instance in _instances)
+          CheckedPopupMenuItem(
+            value: instance.id,
+            checked: instance.id == picked?.id,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  instance.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: luma.textPrimary, fontSize: 13.5),
+                ),
+                Text(
+                  '${instance.versionId} · ${prettyTag(instance.loader)}',
+                  style: TextStyle(color: luma.textMuted, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 5, 6, 5),
+        decoration: BoxDecoration(
+          color: picked == null ? luma.surface : luma.accentSubtle,
+          borderRadius: radius,
+          border: Border.all(color: picked == null ? luma.border : luma.accent),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.videogame_asset_rounded, size: 14, color: color),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                picked?.name ?? t.mcBrowseAnyInstance,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Icon(Icons.expand_more_rounded, size: 16, color: color),
+          ],
+        ),
       ),
     );
   }
 
   // ── Controls ──────────────────────────────────────────────────────────
 
-  Widget _controls(LumaPalette luma) {
+  Widget _controls(LumaPalette luma, {required bool sidebar}) {
     final t = L.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -355,7 +708,9 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
                   Row(
                     children: [
                       Expanded(child: _sortMenu(luma, fill: true)),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 8),
+                      _filterButton(luma),
+                      const SizedBox(width: 8),
                       _viewToggle(luma),
                     ],
                   ),
@@ -368,6 +723,10 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
                 const SizedBox(width: 12),
                 _sortMenu(luma),
                 const SizedBox(width: 12),
+                if (!sidebar) ...[
+                  _filterButton(luma),
+                  const SizedBox(width: 12),
+                ],
                 _viewToggle(luma),
               ],
             );
@@ -375,6 +734,10 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
         ),
         const SizedBox(height: 10),
         _contextLine(luma),
+        if (!sidebar && _filters.countIn(_groups) > 0) ...[
+          const SizedBox(height: 8),
+          _activeFilters(),
+        ],
       ],
     );
   }
@@ -424,7 +787,10 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
     return InkWell(
       onTap: () {
         if (selected) return;
-        setState(() => _kind = kind);
+        setState(() {
+          _kind = kind;
+          _hits = const [];
+        });
         _search();
       },
       borderRadius: BorderRadius.circular(context.lumaDecor.pillRadius),
@@ -587,30 +953,50 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
   /// list reads as "nothing fits this instance" rather than "search broken".
   Widget _contextLine(LumaPalette luma) {
     final t = L.of(context);
-    final instance = widget.instance;
+    final instance = _instance;
+    final narrow = MediaQuery.sizeOf(context).width < 520;
+    final canPick =
+        widget.instance == null && _kind != 'modpack' && _instances.isNotEmpty;
     return Row(
       children: [
-        Icon(
-          instance == null ? Icons.travel_explore_rounded : Icons.filter_alt_rounded,
-          size: 14,
-          color: luma.textMuted,
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
+        if (canPick && narrow)
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: _instancePicker(luma),
+            ),
+          )
+        else if (canPick)
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 260),
+            child: _instancePicker(luma),
+          )
+        else
+          Icon(
             instance == null
-                ? (_kind == 'modpack'
-                      ? t.mcLauncherModpacksBecomeInstances
-                      : t.mcLauncherDiscoverAnyInstance)
-                : instance.loader == 'vanilla'
-                ? t.minecraftLauncherCompatibleWith(instance.versionId)
-                : t.minecraftLauncherCompatibleWithLoader(
-                    instance.versionId,
-                    prettyTag(instance.loader),
-                  ),
-            style: TextStyle(color: luma.textMuted, fontSize: 12),
+                ? Icons.travel_explore_rounded
+                : Icons.filter_alt_rounded,
+            size: 14,
+            color: luma.textMuted,
           ),
-        ),
+        SizedBox(width: canPick ? 10 : 6),
+        // The picker says enough by itself where there is no room for more.
+        if (!canPick || !narrow)
+          Expanded(
+            child: Text(
+              instance == null
+                  ? (_kind == 'modpack'
+                        ? t.mcLauncherModpacksBecomeInstances
+                        : t.mcLauncherDiscoverAnyInstance)
+                  : instance.loader == 'vanilla' || _kind != 'mod'
+                  ? t.minecraftLauncherCompatibleWith(instance.versionId)
+                  : t.minecraftLauncherCompatibleWithLoader(
+                      instance.versionId,
+                      prettyTag(instance.loader),
+                    ),
+              style: TextStyle(color: luma.textMuted, fontSize: 12),
+            ),
+          ),
         if (!_loading && _error == null)
           Text(
             _totalHits == 0
@@ -627,9 +1013,9 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
 
   // ── Results ───────────────────────────────────────────────────────────
 
-  Widget _buildResults(LumaPalette luma) {
+  Widget _buildResults(LumaPalette luma, {required double left}) {
     final t = L.of(context);
-    if (_loading) return const Center(child: CircularProgressIndicator(strokeWidth: 2.4));
+    if (_loading && _hits.isEmpty) return const Center(child: CircularProgressIndicator(strokeWidth: 2.4));
     if (_needsKey) {
       return LumaEmptyState(
         icon: Icons.key_rounded,
@@ -659,42 +1045,73 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
       );
     }
     if (_hits.isEmpty) {
+      final filtered = _filters.countIn(_groups) > 0;
       return LumaEmptyState(
         icon: Icons.search_off_rounded,
         title: t.minecraftLauncherNoResults,
-        subtitle: t.minecraftLauncherNoResultsSubtitle,
+        subtitle: filtered
+            ? t.mcBrowseNoFilterMatch
+            : t.minecraftLauncherNoResultsSubtitle,
+        action: filtered
+            ? LumaGhostButton(
+                label: t.mcBrowseClearAll,
+                icon: Icons.filter_alt_off_rounded,
+                onTap: () => _setFilters(const BrowseFilters()),
+              )
+            : null,
       );
     }
-    return HoverSyncScroll(
-      child: LayoutBuilder(
-        builder: (context, constraints) => ListenableBuilder(
-          listenable: _prefs,
-          builder: (context, _) => CustomScrollView(
-            controller: _scrollController,
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                sliver: _prefs.value.browseView == BrowseView.tiles
-                    ? SliverGrid.builder(
-                        gridDelegate: ModrinthProjectCard.gridDelegate(
-                          context,
-                          constraints.maxWidth - 48,
-                        ),
-                        itemCount: _hits.length,
-                        itemBuilder: (context, i) => _tile(_hits[i]),
-                      )
-                    : SliverList.separated(
-                        itemCount: _hits.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (context, i) => _row(_hits[i]),
-                      ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(24, 10, 24, 24),
-                sliver: SliverToBoxAdapter(child: _footer(luma)),
-              ),
-            ],
+    return Stack(
+      children: [
+        // The old results stay in view, dimmed, until the new ones are in.
+        IgnorePointer(
+          ignoring: _loading,
+          child: AnimatedOpacity(
+            opacity: _loading ? 0.45 : 1,
+            duration: const Duration(milliseconds: 120),
+            child: _resultList(luma, left: left),
           ),
+        ),
+        if (_loading)
+          const Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: LinearProgressIndicator(minHeight: 2),
+          ),
+      ],
+    );
+  }
+
+  Widget _resultList(LumaPalette luma, {required double left}) {
+    return LayoutBuilder(
+      builder: (context, constraints) => ListenableBuilder(
+        listenable: _prefs,
+        builder: (context, _) => CustomScrollView(
+          controller: _scrollController,
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.only(left: left, right: 24),
+              sliver: _prefs.value.browseView == BrowseView.tiles
+                  ? SliverGrid.builder(
+                      gridDelegate: ModrinthProjectCard.gridDelegate(
+                        context,
+                        constraints.maxWidth - left - 24,
+                      ),
+                      itemCount: _hits.length,
+                      itemBuilder: (context, i) => _tile(_hits[i]),
+                    )
+                  : SliverList.separated(
+                      itemCount: _hits.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      itemBuilder: (context, i) => _row(_hits[i]),
+                    ),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(left, 10, 24, 24),
+              sliver: SliverToBoxAdapter(child: _footer(luma)),
+            ),
+          ],
         ),
       ),
     );
@@ -720,7 +1137,7 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
 
   String? get _installTooltip {
     final t = L.of(context);
-    final instance = widget.instance;
+    final instance = _instance;
     if (instance != null) return t.minecraftLauncherInstallInto(instance.name);
     return _kind == 'modpack' ? t.mcLauncherInstallAsInstance : null;
   }

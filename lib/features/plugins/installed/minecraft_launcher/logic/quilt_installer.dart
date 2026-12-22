@@ -45,7 +45,14 @@ class QuiltInstaller {
     required String mcVersion,
     required String loaderVersion,
     required VersionDetail vanilla,
-  }) async {
+  }) async =>
+      mergeLoaderProfile(vanilla, await fetchProfile(mcVersion, loaderVersion));
+
+  /// The version file the Minecraft Launcher itself uses for this build.
+  static Future<Map<String, dynamic>> fetchProfile(
+    String mcVersion,
+    String loaderVersion,
+  ) async {
     final res = await http
         .get(Uri.parse(
             'https://meta.quiltmc.org/v3/versions/loader/$mcVersion/$loaderVersion/profile/json'))
@@ -53,6 +60,6 @@ class QuiltInstaller {
     if (res.statusCode != 200) {
       throw QuiltInstallerException(currentL.mcQuiltProfileFailed(loaderVersion));
     }
-    return mergeLoaderProfile(vanilla, jsonDecode(res.body) as Map<String, dynamic>);
+    return jsonDecode(res.body) as Map<String, dynamic>;
   }
 }

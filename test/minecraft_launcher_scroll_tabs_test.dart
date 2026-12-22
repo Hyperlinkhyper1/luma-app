@@ -10,6 +10,7 @@ import 'package:luma/features/plugins/installed/minecraft_launcher/minecraft_lau
 import 'package:luma/features/plugins/installed/minecraft_launcher/minecraft_launcher_scope.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/ui/home_page.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/ui/instance_detail_page.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/ui/launcher_intro.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/ui/launcher_kit.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/ui/library_page.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/ui/section_slide.dart';
@@ -277,6 +278,8 @@ void main() {
       await tester.pump();
     }
 
+    await settle();
+    await tester.pump(LauncherIntro.duration);
     await settle();
     final home = find.byType(LauncherHomePage);
     final versions = find.byType(LauncherLibraryPage);

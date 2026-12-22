@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/smooth_scroll.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
@@ -10,7 +11,6 @@ import '../logic/modrinth_api_client.dart';
 import '../minecraft_launcher_repository.dart';
 import '../minecraft_launcher_scope.dart';
 import '../logic/library_view.dart';
-import 'hover_sync_scroll.dart';
 import 'launcher_kit.dart';
 import 'modrinth_ui.dart';
 import 'project_detail_page.dart';
@@ -100,7 +100,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
           onChanged: _onChanged,
         ),
       ),
-      body: HoverSyncScroll(
+      body: SmoothScroll(
         child: ListView(
         padding: const EdgeInsets.all(24),
         children: [

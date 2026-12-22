@@ -1,0 +1,100 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/ui/launcher_intro.dart';
+import 'package:luma/l10n/app_localizations.dart';
+
+void main() {
+  final cover = find.byKey(const ValueKey('minecraft-launcher-intro'));
+  late Animation<double> reveal;
+  late int taps;
+
+  Widget app({bool inView = true, bool still = false}) => MaterialApp(
+    localizationsDelegates: L.localizationsDelegates,
+    supportedLocales: L.supportedLocales,
+    home: Builder(
+      builder: (context) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: still),
+        child: TickerMode(
+          enabled: inView,
+          child: LauncherIntro(
+            builder: (context, animation) {
+              reveal = animation;
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => taps++,
+                child: const Text('launcher'),
+              );
+            },
+          ),
+        ),
+      ),
+    ),
+  );
+
+  setUp(() => taps = 0);
+
+  testWidgets('covers the launcher, breaks up and is gone', (tester) async {
+    await tester.pumpWidget(app());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(cover, findsOneWidget);
+    expect(find.text('launcher'), findsOneWidget);
+    expect(reveal.value, 0);
+
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(cover, findsOneWidget);
+    expect(reveal.value, inExclusiveRange(0, 1));
+    await tester.tapAt(const Offset(400, 300));
+    expect(taps, 1, reason: 'a cover that is breaking up lets clicks through');
+
+    await tester.pumpAndSettle();
+    expect(cover, findsNothing);
+    expect(reveal.value, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a click skips to the break-up without reaching the launcher', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tapAt(const Offset(400, 300));
+    expect(taps, 0);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(reveal.value, greaterThan(0));
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump();
+    expect(cover, findsNothing);
+  });
+
+  testWidgets('waits until its tab is in view, then plays once', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(inView: false));
+    await tester.pump(const Duration(seconds: 5));
+    expect(cover, findsOneWidget);
+
+    await tester.pumpWidget(app());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(cover, findsOneWidget);
+    expect(reveal.value, 0);
+    await tester.pumpAndSettle();
+    expect(cover, findsNothing);
+
+    await tester.pumpWidget(app(inView: false));
+    await tester.pumpWidget(app());
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(cover, findsNothing);
+  });
+
+  testWidgets('does not play when animations are off', (tester) async {
+    await tester.pumpWidget(app(still: true));
+    expect(cover, findsNothing);
+    expect(reveal.value, 1);
+    await tester.tapAt(const Offset(400, 300));
+    expect(taps, 1);
+  });
+}

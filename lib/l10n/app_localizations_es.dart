@@ -1208,19 +1208,19 @@ class LEs extends L {
 
   @override
   String get teamDiscordHoneypotWarning =>
-      'Cualquiera que escriba en este canal recibe la sanción, salvo quienes moderan el servidor de Discord. Elige un canal que nadie use, haz que todos lo vean y pon en él un mensaje como «No escribas aquí».';
+      'Cualquiera que escriba en este canal recibe la sanción, salvo quienes moderan el servidor de Discord. Elige un canal que nadie use y haz que todos lo vean. El bot pone en él un aviso con la sanción y cuántas personas ha atrapado.';
 
   @override
-  String get teamDiscordHoneypotActionLabel => 'Quien escriba ahí';
+  String get teamDiscordHoneypotActionLabel => 'Sanción';
 
   @override
-  String get teamDiscordHoneypotTimeout => 'Queda aislado';
+  String get teamDiscordHoneypotTimeout => 'Aislamiento';
 
   @override
-  String get teamDiscordHoneypotKick => 'Es expulsado';
+  String get teamDiscordHoneypotKick => 'Expulsión';
 
   @override
-  String get teamDiscordHoneypotBan => 'Es baneado';
+  String get teamDiscordHoneypotBan => 'Baneo';
 
   @override
   String get teamDiscordHoneypotClearLabel => 'Eliminar también sus mensajes';
@@ -1240,7 +1240,19 @@ class LEs extends L {
 
   @override
   String get teamDiscordHoneypotPermission =>
-      'El bot necesita los permisos «Expulsar miembros» y «Banear miembros», y un rol por encima de las personas que deba atrapar. Si lo añadiste antes de que existiera el canal trampa, vuelve a usar «Añadir a un servidor» en «Ajustes del bot». Al expulsar, borrar mensajes anteriores funciona baneando a la persona y quitando el baneo al momento.';
+      'El bot necesita los permisos «Expulsar miembros», «Banear miembros» e «Insertar enlaces», y un rol por encima de las personas que deba atrapar. Si lo añadiste antes de que existiera el canal trampa, vuelve a usar «Añadir a un servidor» en «Ajustes del bot». Al expulsar, borrar mensajes anteriores funciona baneando a la persona y quitando el baneo al momento.';
+
+  @override
+  String teamDiscordHoneypotCaught(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personas atrapadas',
+      one: '1 persona atrapada',
+      zero: 'Nadie atrapado aún',
+    );
+    return '$_temp0';
+  }
 
   @override
   String teamDiscordLogHoneypotTimeout(String user) {
@@ -22406,6 +22418,54 @@ class LEs extends L {
   @override
   String get mcMsAuthNoMinecraft =>
       'Esta cuenta de Microsoft no tiene Minecraft.';
+
+  @override
+  String get mcMsAuthAppNotApproved =>
+      'Mojang aún no ha aprobado esta versión de luma para iniciar sesión con Microsoft. Tu cuenta no tiene ningún problema y volver a iniciar sesión no servirá.';
+
+  @override
+  String get mcPlayWithTitle => 'Jugar con';
+
+  @override
+  String get mcPlayWithHint =>
+      'El Minecraft Launcher tiene su propio inicio de sesión, así que funciona aunque luma no pueda iniciar tu sesión. luma prepara allí la instancia y lo abre, y tú pulsas Jugar. El tiempo de juego, los registros y entrar directamente en un mundo o servidor no funcionan así.';
+
+  @override
+  String get mcOfficialMissing =>
+      'El Minecraft Launcher no está instalado o nunca se ha abierto. Descárgalo de minecraft.net, ábrelo una vez e inicia sesión.';
+
+  @override
+  String get mcOfficialCloseFirst =>
+      'Cierra el Minecraft Launcher y vuelve a pulsar Jugar. Solo lee los cambios al iniciarse.';
+
+  @override
+  String get mcOfficialUnreadable =>
+      'luma no pudo leer la lista de instalaciones del Minecraft Launcher y no cambió nada.';
+
+  @override
+  String mcOfficialSettingUp(String name) {
+    return 'Preparando $name en el Minecraft Launcher…';
+  }
+
+  @override
+  String mcOfficialOpened(String name) {
+    return 'Abriendo el Minecraft Launcher. Elige «$name (luma)» si aún no está seleccionada y pulsa Jugar.';
+  }
+
+  @override
+  String mcOfficialOpenFailed(String name) {
+    return '«$name (luma)» está lista, pero luma no pudo abrir el Minecraft Launcher. Ábrelo tú y pulsa Jugar.';
+  }
+
+  @override
+  String get mcOfficialUse => 'Usar el Minecraft Launcher';
+
+  @override
+  String get mcOfficialOfferTitle => 'luma aún no puede iniciar tu sesión';
+
+  @override
+  String get mcOfficialOfferBody =>
+      'Si has iniciado sesión en el Minecraft Launcher, de momento puedes jugar allí a tus instancias. Puedes volver a cambiarlo en los ajustes del launcher.';
 
   @override
   String mcMsAuthUnexpectedResponse(String status) {
@@ -51313,6 +51373,64 @@ class LEs extends L {
   String get mcLauncherBrowseViewTiles => 'Mosaico';
 
   @override
+  String get mcBrowseFilters => 'Filtros';
+
+  @override
+  String get mcBrowseClearAll => 'Borrar todo';
+
+  @override
+  String get mcBrowseRemoveFilter => 'Quitar filtro';
+
+  @override
+  String get mcBrowseLoader => 'Cargador';
+
+  @override
+  String get mcBrowseCategories => 'Categorías';
+
+  @override
+  String get mcBrowseFeatures => 'Características';
+
+  @override
+  String get mcBrowseResolution => 'Resolución';
+
+  @override
+  String get mcBrowsePerformance => 'Impacto en el rendimiento';
+
+  @override
+  String get mcBrowseSide => 'Funciona en';
+
+  @override
+  String get mcBrowseSideClient => 'Cliente';
+
+  @override
+  String get mcBrowseSideServer => 'Servidor';
+
+  @override
+  String mcBrowseHideTag(String name) {
+    return 'Ocultar $name';
+  }
+
+  @override
+  String mcBrowseShowTag(String name) {
+    return 'Dejar de ocultar $name';
+  }
+
+  @override
+  String mcBrowseNotTag(String name) {
+    return 'Sin $name';
+  }
+
+  @override
+  String get mcBrowseAnyInstance => 'Cualquier instancia';
+
+  @override
+  String get mcBrowseFitInstance => 'Mostrar lo que encaja con una instancia';
+
+  @override
+  String get mcBrowseNoFilterMatch =>
+      'Nada encaja con todos estos filtros. Prueba a quitar uno.';
+
+  @override
   String get mcShareInstance => 'Compartir como archivo Luma';
 
   @override
@@ -51437,4 +51555,136 @@ class LEs extends L {
   @override
   String get mcShareTooNew =>
       'Este archivo se creó con una versión más reciente de luma. Actualiza luma para abrirlo.';
+
+  @override
+  String get mcLauncherLaunch => 'Iniciar';
+
+  @override
+  String get mcLauncherTabOverview => 'Resumen';
+
+  @override
+  String get mcLauncherTabShaders => 'Shaders';
+
+  @override
+  String get mcLauncherTabTextures => 'Texturas';
+
+  @override
+  String mcOverviewSubtitle(String name) {
+    return 'Historial de juego y servidores de $name';
+  }
+
+  @override
+  String mcOverviewOverSessions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'en $count sesiones',
+      one: 'en 1 sesión',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcOverviewSessions => 'Sesiones';
+
+  @override
+  String get mcOverviewAvgSession => 'Media / sesión';
+
+  @override
+  String get mcOverviewDayStreak => 'Racha de días';
+
+  @override
+  String get mcOverviewBestStreak => 'Mejor racha';
+
+  @override
+  String get mcOverviewDaysPlayed => 'Días jugados';
+
+  @override
+  String get mcOverviewDailyPlaytime => 'Tiempo de juego diario';
+
+  @override
+  String get mcOverviewTotal => 'Total';
+
+  @override
+  String get mcOverviewRange2w => '2S';
+
+  @override
+  String get mcOverviewRange1m => '1M';
+
+  @override
+  String get mcOverviewRange3m => '3M';
+
+  @override
+  String get mcOverviewPickDates => 'Elegir fechas';
+
+  @override
+  String get mcOverviewPrevPeriod => 'Periodo anterior';
+
+  @override
+  String get mcOverviewNextPeriod => 'Periodo siguiente';
+
+  @override
+  String get mcOverviewPlaytimeByHour => 'Tiempo de juego por hora';
+
+  @override
+  String get mcOverviewPlaytimeByDay => 'Tiempo de juego por día';
+
+  @override
+  String get mcOverviewPlaytimeByMonth => 'Tiempo de juego por mes';
+
+  @override
+  String get mcOverviewBucketHour => 'Hora';
+
+  @override
+  String get mcOverviewBucketDay => 'Día';
+
+  @override
+  String get mcOverviewBucketMonth => 'Mes';
+
+  @override
+  String mcOverviewEveryPeriodAdded(String period) {
+    return 'Cada $period que has jugado, sumado';
+  }
+
+  @override
+  String mcOverviewAllWeekdays(String weekday) {
+    return 'Todos los $weekday';
+  }
+
+  @override
+  String get mcOverviewPlaytimeByHourHint =>
+      'Tiempo de juego total por hora del día';
+
+  @override
+  String get mcOverviewPlaytimeByDayHint =>
+      'Tiempo de juego total por día de la semana';
+
+  @override
+  String get mcOverviewPlaytimeByMonthHint => 'Tiempo de juego total por mes';
+
+  @override
+  String get mcOverviewNoHistoryHint =>
+      'Inicia esta instancia para empezar a registrar el tiempo de juego.';
+
+  @override
+  String mcOverviewServersSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count servidores guardados',
+      one: '1 servidor guardado',
+      zero: 'Servidores multijugador guardados',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcOverviewNoServers => 'Sin servidores guardados';
+
+  @override
+  String get mcOverviewNoServersHint =>
+      'Los servidores que añadas en el juego aparecerán aquí para entrar rápido.';
+
+  @override
+  String get mcOverviewJoinServer => 'Entrar';
 }

@@ -29,6 +29,7 @@ import 'package:luma/features/plugins/installed/minecraft_launcher/minecraft_lau
 import 'package:luma/features/plugins/installed/minecraft_launcher/minecraft_launcher_repository.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/minecraft_launcher_scope.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/ui/crash_dialog.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/ui/launcher_intro.dart';
 import 'package:luma/l10n/app_localizations.dart';
 import 'package:luma/security/secure_secret_store.dart';
 import 'package:luma/storage/storage_guard.dart';
@@ -706,6 +707,8 @@ More details:
       }
     }
 
+    await settle();
+    await tester.pump(LauncherIntro.duration);
     await settle();
     await tester.tap(find.text('Wardrobe'));
     await settle();

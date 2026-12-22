@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../../app/smooth_scroll.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../logic/session_stats.dart';
 import '../minecraft_launcher_repository.dart';
-import 'hover_sync_scroll.dart';
 import 'launcher_kit.dart';
 
 String playLength(L t, Duration d) =>
@@ -112,7 +112,7 @@ class _ActivityPageState extends State<ActivityPage> {
       fontSize: 16,
       fontWeight: FontWeight.w700,
     );
-    return HoverSyncScroll(
+    return SmoothScroll(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
         children: [

@@ -8,7 +8,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/data/minecraft_launcher_database.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/microsoft_auth_client.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/logic/launcher_prefs.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/minecraft_session.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/logic/official_launcher.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/minecraft_launcher_repository.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/minecraft_launcher_scope.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/ui/microsoft_sign_in.dart';
@@ -27,6 +29,14 @@ class _RefusingAuth extends MicrosoftAuthClient {
   @override
   Future<MicrosoftAuthResult> signInWithRefreshToken(String refreshToken) =>
       Future.error(failure);
+}
+
+class _Official extends OfficialLauncher {
+  _Official(this.available);
+  final bool available;
+
+  @override
+  Future<bool> get isAvailable async => available;
 }
 
 /// None of these paths may read or save anything.
@@ -143,6 +153,9 @@ void main() {
     for (final client in [
       _RefusingAuth(const SocketException('offline')),
       _RefusingAuth(refused, isConfigured: false),
+      _RefusingAuth(
+        MicrosoftAuthException('not approved', appNotApproved: true),
+      ),
     ]) {
       final account = _account();
       McAccount? answer;
@@ -152,6 +165,7 @@ void main() {
           repository: _UntouchedRepository(),
           account: account,
           client: client,
+          official: _Official(false),
         ).then((a) => answer = a),
       );
       await tester.pumpAndSettle();
@@ -160,6 +174,45 @@ void main() {
       expect(find.byType(SnackBar), findsOneWidget);
       ScaffoldMessenger.of(context).clearSnackBars();
       await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('an unapproved luma offers the Minecraft Launcher', (
+    tester,
+  ) async {
+    late BuildContext context;
+    await tester.pumpWidget(_app((c) => context = c));
+    final prefs = LauncherPrefsStore.instance;
+    addTearDown(() => prefs.save(const LauncherPrefs()).ignore());
+    await tester.runAsync(prefs.load);
+    for (final (button, plays, playWith) in [
+      ('Play anyway', true, PlayWith.luma),
+      ('Use the Minecraft Launcher', false, PlayWith.officialLauncher),
+    ]) {
+      final account = _account();
+      McAccount? answer;
+      var answered = false;
+      unawaited(
+        accountToPlayWith(
+          context,
+          repository: _UntouchedRepository(),
+          account: account,
+          client: _RefusingAuth(
+            MicrosoftAuthException('not approved', appNotApproved: true),
+          ),
+          official: _Official(true),
+        ).then((a) {
+          answer = a;
+          answered = true;
+        }),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('not approved'), findsOneWidget);
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+      expect(prefs.value.playWith, playWith);
+      expect(answered, isTrue);
+      expect(answer, plays ? same(account) : isNull);
     }
   });
 
@@ -191,6 +244,51 @@ void main() {
     });
     expect((busy as MicrosoftAuthException).signInAgain, isFalse);
     expect(busy.message, 'Try again later');
+  });
+
+  test('a 403 from Minecraft names the unapproved app registration', () async {
+    Future<Object?> refusal(String errorMessage) => http.runWithClient(
+      () => MicrosoftAuthClient('client')
+          .signInWithRefreshToken('refresh')
+          .then<Object?>((_) => null, onError: (Object e) => e),
+      () => MockClient((request) async {
+        final (int status, Map<String, Object> body) =
+            switch (request.url.host) {
+              'login.microsoftonline.com' => (200, {'access_token': 'msa'}),
+              'api.minecraftservices.com' => (
+                403,
+                {'path': request.url.path, 'errorMessage': errorMessage},
+              ),
+              _ => (
+                200,
+                {
+                  'Token': 'xbox',
+                  'DisplayClaims': {
+                    'xui': [
+                      {'uhs': 'hash'},
+                    ],
+                  },
+                },
+              ),
+            };
+        return http.Response(jsonEncode(body), status);
+      }),
+    );
+
+    final unapproved = await refusal(
+      'Invalid app registration, see https://aka.ms/AppRegInfo for more '
+      'information',
+    );
+    expect(unapproved, isA<MicrosoftAuthException>());
+    unapproved as MicrosoftAuthException;
+    expect(unapproved.appNotApproved, isTrue);
+    expect(unapproved.signInAgain, isFalse);
+    expect(unapproved.message, contains('Mojang'));
+    expect(MinecraftSession.hasEnded(_account(), unapproved), isFalse);
+
+    final other = await refusal('Some other reason');
+    expect((other as MicrosoftAuthException).appNotApproved, isFalse);
+    expect(other.message, 'Some other reason');
   });
 
   testWidgets('the wardrobe offers a new sign-in and loads after it', (

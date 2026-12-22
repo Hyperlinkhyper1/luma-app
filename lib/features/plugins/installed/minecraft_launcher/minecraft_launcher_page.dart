@@ -13,6 +13,7 @@ import 'ui/create_instance_wizard.dart';
 import 'ui/global_search_page.dart';
 import 'ui/home_page.dart';
 import 'ui/key_art_view.dart';
+import 'ui/launcher_intro.dart';
 import 'ui/launcher_kit.dart';
 import 'ui/launcher_top_bar.dart';
 import 'ui/library_page.dart';
@@ -25,7 +26,8 @@ import 'ui/skins_page.dart';
 /// Versions, Browse, Wardrobe), and a navigator under it so instance and
 /// project pages open in place. On Home, Mojang's art for the instance put
 /// forward fills everything behind both. Scrolling where nothing else scrolls
-/// goes to the tab before or after, and the pages slide past.
+/// goes to the tab before or after, and the pages slide past. Opening the
+/// launcher plays [LauncherIntro] over it.
 ///
 /// [navigatorKey] is how luma's shell reaches that navigator for the system
 /// Back button; it is per tab, so each tab keeps its own page stack.
@@ -40,6 +42,13 @@ class MinecraftLauncherPage extends StatefulWidget {
 
 class _MinecraftLauncherPageState extends State<MinecraftLauncherPage>
     with SingleTickerProviderStateMixin {
+  static final _artZoom = Tween(begin: 1.14, end: 1.0);
+  static final _barDrop = Tween(begin: const Offset(0, -1), end: Offset.zero);
+  static final _pageRise = Tween(
+    begin: const Offset(0, 0.06),
+    end: Offset.zero,
+  );
+
   late final GlobalKey<NavigatorState> _navigatorKey =
       widget.navigatorKey ?? GlobalKey<NavigatorState>();
   late final SectionSlide _slide;
@@ -125,55 +134,70 @@ class _MinecraftLauncherPageState extends State<MinecraftLauncherPage>
       openSection: _openSection,
       newInstance: _newInstance,
       featuredId: _featuredId,
-      child: ListenableBuilder(
-        listenable: Listenable.merge([_slide.section, _artBehindBar, _stack]),
-        builder: (context, navigator) {
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              ColoredBox(color: luma.background),
-              AnimatedOpacity(
-                opacity: _stack.canPop ? 0 : 1,
-                duration: const Duration(milliseconds: 200),
-                child: _SlidingArt(
-                  slide: _slide,
-                  child: _Backdrop(
-                    instances: _artInstances,
-                    featuredId: _featuredId,
+      child: LauncherIntro(
+        builder: (context, reveal) => ListenableBuilder(
+          listenable: Listenable.merge([_slide.section, _artBehindBar, _stack]),
+          builder: (context, navigator) {
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                ColoredBox(color: luma.background),
+                AnimatedOpacity(
+                  opacity: _stack.canPop ? 0 : 1,
+                  duration: const Duration(milliseconds: 200),
+                  child: _SlidingArt(
+                    slide: _slide,
+                    child: ScaleTransition(
+                      scale: reveal.drive(_artZoom),
+                      child: RepaintBoundary(
+                        child: _Backdrop(
+                          instances: _artInstances,
+                          featuredId: _featuredId,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              ScrollSteps(
-                onStep: _stepTab,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    LauncherTopBar(
-                      key: const ValueKey('minecraft-launcher-top-bar'),
-                      section: _slide.section.value,
-                      trail: [for (final info in _stack.trail) info.title],
-                      canPop: _stack.canPop,
-                      onArt: _artBehindBar.value && !_stack.canPop,
-                      instances: _pillInstances,
-                      repository: MinecraftLauncherScope.of(context),
-                      onSection: _openSection,
-                      onBack: () => _navigatorKey.currentState?.maybePop(),
-                      onSearch: () =>
-                          _push(const GlobalSearchPage(), t.commonSearch),
-                    ),
-                    Expanded(child: navigator!),
-                  ],
+                ScrollSteps(
+                  onStep: _stepTab,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SlideTransition(
+                        position: reveal.drive(_barDrop),
+                        child: LauncherTopBar(
+                          key: const ValueKey('minecraft-launcher-top-bar'),
+                          section: _slide.section.value,
+                          trail: [for (final info in _stack.trail) info.title],
+                          canPop: _stack.canPop,
+                          onArt: _artBehindBar.value && !_stack.canPop,
+                          instances: _pillInstances,
+                          repository: MinecraftLauncherScope.of(context),
+                          onSection: _openSection,
+                          onBack: () => _navigatorKey.currentState?.maybePop(),
+                          onSearch: () =>
+                              _push(const GlobalSearchPage(), t.commonSearch),
+                        ),
+                      ),
+                      Expanded(
+                        child: SlideTransition(
+                          position: reveal.drive(_pageRise),
+                          child: navigator!,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
-        child: Navigator(
-          key: _navigatorKey,
-          observers: [_stack],
-          onGenerateRoute: (_) => MaterialPageRoute<void>(
-            builder: (_) =>
-                SectionSlideView(slide: _slide, pageBuilder: _sectionPage),
+              ],
+            );
+          },
+          child: Navigator(
+            key: _navigatorKey,
+            observers: [_stack],
+            onGenerateRoute: (_) => MaterialPageRoute<void>(
+              builder: (_) =>
+                  SectionSlideView(slide: _slide, pageBuilder: _sectionPage),
+            ),
           ),
         ),
       ),
@@ -216,7 +240,7 @@ class _SlidingArt extends StatelessWidget {
           ),
         );
       },
-      child: RepaintBoundary(child: child),
+      child: child,
     ),
   );
 }

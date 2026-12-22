@@ -59,7 +59,10 @@ extension TeamDiscordApi on Api {
       'replies': [for (final r in bot.replies) r.toJson()],
       'trackers': [for (final t in bot.trackers) t.toJson()],
       'spam': [for (final r in bot.spam) r.toJson()],
-      'honeypots': [for (final h in bot.honeypots) h.toJson()],
+      'honeypots': [
+        for (final h in bot.honeypots)
+          {...h.toJson(), 'caught': bot.honeypotCaught(h.id)}
+      ],
       'announcers': [for (final a in bot.announcers) a.toJson()],
       'schedules': [for (final s in bot.schedules) s.toJson()],
       'channels': [

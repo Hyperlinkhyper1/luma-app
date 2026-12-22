@@ -3,13 +3,13 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../../app/smooth_scroll.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../logic/external_instance_import.dart';
 import '../logic/mc_paths.dart';
 import '../minecraft_launcher_scope.dart';
-import 'hover_sync_scroll.dart';
 import 'instance_actions.dart';
 
 /// The "Import from launcher" side of the new-instance screen: lists the
@@ -296,7 +296,7 @@ class _ImportInstancesViewState extends State<ImportInstancesView> {
                       )
                     : LumaCard(
                         padding: EdgeInsets.zero,
-                        child: HoverSyncScroll(child: _buildList(luma, found)),
+                        child: SmoothScroll(child: _buildList(luma, found)),
                       ),
           ),
           const SizedBox(height: 16),

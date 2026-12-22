@@ -45,6 +45,24 @@ class SessionStats {
   static DateTime _day(DateTime t) => DateTime(t.year, t.month, t.day);
   static DateTime _dayAfter(DateTime day) =>
       DateTime(day.year, day.month, day.day + 1);
+  static DateTime _hourAfter(DateTime t) =>
+      DateTime(t.year, t.month, t.day, t.hour + 1);
+
+  Duration get total =>
+      sessions.fold(Duration.zero, (sum, s) => sum + s.length);
+
+  int get sessionCount => sessions.length;
+
+  int get daysPlayed => byDay.length;
+
+  DateTime? get firstDay {
+    if (byDay.isEmpty) return null;
+    DateTime? earliest;
+    for (final day in byDay.keys) {
+      if (earliest == null || day.isBefore(earliest)) earliest = day;
+    }
+    return earliest;
+  }
 
   /// Play time per calendar day; a session past midnight counts towards
   /// both days.
@@ -62,6 +80,21 @@ class SessionStats {
     }
     return result;
   }();
+
+  /// Every calendar day from [start] through [end] inclusive, oldest first.
+  List<({DateTime day, Duration played})> daysInRange(
+    DateTime start,
+    DateTime end,
+  ) {
+    final first = _day(start);
+    final last = _day(end);
+    if (last.isBefore(first)) return const [];
+    final result = <({DateTime day, Duration played})>[];
+    for (var day = first; !day.isAfter(last); day = _dayAfter(day)) {
+      result.add((day: day, played: byDay[day] ?? Duration.zero));
+    }
+    return result;
+  }
 
   /// The last [count] days up to and including today, oldest first, empty
   /// days included.
@@ -84,8 +117,7 @@ class SessionStats {
 
   Duration get average => sessions.isEmpty
       ? Duration.zero
-      : sessions.fold(Duration.zero, (sum, s) => sum + s.length) ~/
-            sessions.length;
+      : total ~/ sessions.length;
 
   /// Days in a row with any play, ending today, or yesterday when today has
   /// none yet.
@@ -101,6 +133,56 @@ class SessionStats {
     }
     return count;
   }
+
+  /// Longest consecutive run of calendar days with any play across all time.
+  int get bestStreak {
+    if (byDay.isEmpty) return 0;
+    final days = byDay.keys.toList()..sort();
+    var best = 1;
+    var current = 1;
+    for (var i = 1; i < days.length; i++) {
+      if (_dayAfter(days[i - 1]) == days[i]) {
+        current++;
+        if (current > best) best = current;
+      } else {
+        current = 1;
+      }
+    }
+    return best;
+  }
+
+  /// Play time totalled for each clock hour (index 0 = 00:00–01:00 .. 23).
+  late final List<Duration> byHour = () {
+    final totals = List<Duration>.filled(24, Duration.zero);
+    for (final session in sessions) {
+      var from = session.start;
+      while (from.isBefore(session.end)) {
+        final next = _hourAfter(from);
+        final to = next.isBefore(session.end) ? next : session.end;
+        totals[from.hour] += to.difference(from);
+        from = to;
+      }
+    }
+    return totals;
+  }();
+
+  /// Play time totalled for each day of the week (index 0 = Monday .. 6 = Sunday).
+  late final List<Duration> byWeekday = () {
+    final totals = List<Duration>.filled(7, Duration.zero);
+    for (final entry in byDay.entries) {
+      totals[entry.key.weekday - 1] += entry.value;
+    }
+    return totals;
+  }();
+
+  /// Play time totalled for each month of the year (index 0 = January .. 11 = December).
+  late final List<Duration> byMonth = () {
+    final totals = List<Duration>.filled(12, Duration.zero);
+    for (final entry in byDay.entries) {
+      totals[entry.key.month - 1] += entry.value;
+    }
+    return totals;
+  }();
 
   /// Play time per instance, most played first.
   List<({String instanceId, Duration played})> get byInstance {

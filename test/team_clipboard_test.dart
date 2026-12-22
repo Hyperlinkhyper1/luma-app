@@ -893,7 +893,10 @@ void main() {
         'enabled': true,
       },
     ]);
-    expect(find.text('Is banned · Clears the last 1 d'), findsOneWidget);
+    expect(
+      find.text('Ban · Clears the last 1 d · Nobody caught yet'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const ValueKey('team-discord-nav-activity')));
     await tester.pumpAndSettle();

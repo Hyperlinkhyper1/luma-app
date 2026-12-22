@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/smooth_scroll.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../logic/loader_versions.dart';
 import '../logic/piston_meta_client.dart';
 import '../minecraft_launcher_scope.dart';
-import 'hover_sync_scroll.dart';
 import 'import_instances_view.dart';
 import 'launcher_kit.dart';
 
@@ -278,7 +278,7 @@ class _CreateInstanceWizardState extends State<CreateInstanceWizard> {
           Expanded(
             child: LumaCard(
               padding: EdgeInsets.zero,
-              child: HoverSyncScroll(
+              child: SmoothScroll(
                 child: ListView.builder(
                   itemCount: _filtered.length,
                   itemBuilder: (context, i) {

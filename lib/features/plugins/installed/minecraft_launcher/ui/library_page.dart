@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/smooth_scroll.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
@@ -12,7 +13,6 @@ import '../logic/mc_paths.dart';
 import '../minecraft_launcher_repository.dart';
 import '../minecraft_launcher_scope.dart';
 import 'home_discover_section.dart';
-import 'hover_sync_scroll.dart';
 import 'instance_card.dart';
 import 'jump_in_section.dart';
 import 'launcher_kit.dart';
@@ -95,7 +95,7 @@ class _LauncherLibraryPageState extends State<LauncherLibraryPage> {
       childAspectRatio: 0.74,
     );
 
-    return HoverSyncScroll(
+    return SmoothScroll(
       child: CustomScrollView(
         slivers: [
           SliverPadding(
