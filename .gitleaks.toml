@@ -42,3 +42,11 @@ condition = "AND"
 paths = ['''^lib/l10n/app_en\.arb$''']
 regexTarget = "secret"
 regexes = ["^cs2VoiceRecordingHint$"]
+
+[[allowlists]]
+description = "Minecraft package name in the Luma Client's class moves, after a package ending in api"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^minecraft_client/versions/[^/]+/gradle\.properties$''']
+regexTarget = "secret"
+regexes = ['''^com\.mojang\.blaze3d$''']
