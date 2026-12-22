@@ -50940,4 +50940,20 @@ class LEs extends L {
   @override
   String get aiTestRobotBattlesBlurb =>
       'Design a 3D combat robot, write its sandboxed AI, and prove your blueprint claims in deterministic arena matches.';
+
+  @override
+  String get chatCodeApproveEdits =>
+      'Aprobar automáticamente los cambios en archivos';
+
+  @override
+  String get chatCodeApproveEditsHint =>
+      'Permite que la CLI de código cambie archivos del proyecto sin preguntar. Codex también puede ejecutar comandos en su propio entorno aislado.';
+
+  @override
+  String get chatCodeApproveCommands =>
+      'Aprobar automáticamente los comandos y el acceso web';
+
+  @override
+  String get chatCodeApproveCommandsHint =>
+      'Permite que OpenCode ejecute cualquier comando en este equipo y abra páginas web sin preguntar. Actívalo solo en proyectos de confianza.';
 }

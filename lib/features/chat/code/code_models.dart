@@ -101,6 +101,7 @@ class CodeSettings {
     this.apiProvider = CodeApiProvider.anthropic,
     this.apiModel = '',
     this.autoApproveEdits = true,
+    this.autoApproveCommands = false,
   });
 
   final CodeBackendKind backend;
@@ -109,6 +110,10 @@ class CodeSettings {
   final CodeApiProvider apiProvider;
   final String apiModel;
   final bool autoApproveEdits;
+
+  /// Lets OpenCode run commands and open web pages without asking. Off unless
+  /// the user turns it on: text in a project's files can steer the model.
+  final bool autoApproveCommands;
 
   String get activeModelLabel => switch (backend) {
     CodeBackendKind.claudeCli =>
@@ -126,6 +131,7 @@ class CodeSettings {
     CodeApiProvider? apiProvider,
     String? apiModel,
     bool? autoApproveEdits,
+    bool? autoApproveCommands,
   }) {
     return CodeSettings(
       backend: backend ?? this.backend,
@@ -134,6 +140,7 @@ class CodeSettings {
       apiProvider: apiProvider ?? this.apiProvider,
       apiModel: apiModel ?? this.apiModel,
       autoApproveEdits: autoApproveEdits ?? this.autoApproveEdits,
+      autoApproveCommands: autoApproveCommands ?? this.autoApproveCommands,
     );
   }
 
@@ -144,6 +151,7 @@ class CodeSettings {
     'apiProvider': apiProvider.name,
     'apiModel': apiModel,
     'autoApproveEdits': autoApproveEdits,
+    'autoApproveCommands': autoApproveCommands,
   };
 
   factory CodeSettings.fromJson(Map<String, Object?> json) => CodeSettings(
@@ -153,6 +161,7 @@ class CodeSettings {
     apiProvider: CodeApiProvider.fromName(json['apiProvider'] as String?),
     apiModel: json['apiModel'] as String? ?? '',
     autoApproveEdits: json['autoApproveEdits'] as bool? ?? true,
+    autoApproveCommands: json['autoApproveCommands'] as bool? ?? false,
   );
 }
 

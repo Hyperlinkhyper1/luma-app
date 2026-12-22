@@ -14287,5 +14287,9 @@
   "alerts112EmptyBody": "新警情会自动显示在这里。",
   "alerts112AllHidden": "在上方重新开启某项服务即可查看其警情。",
   "alerts112Footer": "来源：alarmeringen.nl，位置由 PDOK 提供。遇到紧急情况请拨打 112。",
-  "alerts112MapFailed": "地图无法加载。请检查网络连接。"
+  "alerts112MapFailed": "地图无法加载。请检查网络连接。",
+  "chatCodeApproveEdits": "自动批准文件编辑",
+  "chatCodeApproveEditsHint": "允许编程 CLI 直接修改项目中的文件而不询问。Codex 还可以在自己的沙盒中运行命令。",
+  "chatCodeApproveCommands": "自动批准命令和网页访问",
+  "chatCodeApproveCommandsHint": "允许 OpenCode 在这台电脑上运行任何命令并打开网页而不询问。请仅对你信任的项目开启。"
 }

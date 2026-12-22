@@ -48058,4 +48058,18 @@ class LZh extends L {
   @override
   String get aiTestRobotBattlesBlurb =>
       'Design a 3D combat robot, write its sandboxed AI, and prove your blueprint claims in deterministic arena matches.';
+
+  @override
+  String get chatCodeApproveEdits => '自动批准文件编辑';
+
+  @override
+  String get chatCodeApproveEditsHint =>
+      '允许编程 CLI 直接修改项目中的文件而不询问。Codex 还可以在自己的沙盒中运行命令。';
+
+  @override
+  String get chatCodeApproveCommands => '自动批准命令和网页访问';
+
+  @override
+  String get chatCodeApproveCommandsHint =>
+      '允许 OpenCode 在这台电脑上运行任何命令并打开网页而不询问。请仅对你信任的项目开启。';
 }

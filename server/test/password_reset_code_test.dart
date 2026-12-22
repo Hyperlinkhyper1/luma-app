@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart' as c;
 import 'package:luma_sync_server/ai_benchmark_store.dart';
 import 'package:luma_sync_server/ai_model_catalog.dart';
 import 'package:luma_sync_server/ai_usage_store.dart';
@@ -58,7 +59,7 @@ void main() {
         maxBlobBytes: 1024 * 1024,
         tokenTtl: const Duration(days: 30),
         corsOrigin: '*',
-        trustProxy: false,
+        trustProxy: true,
         verificationTtl: const Duration(minutes: 10),
         maxVerificationEmailsPerHour: 50,
         approvalMode: ApprovalMode.open,
@@ -257,6 +258,57 @@ void main() {
       // Someone else's wrong guesses must not destroy the owner's code — the
       // owner, on their own connection, can still use it.
       expect(store.usersById.values.single.passwordResetCodeHash, isNotNull);
+    });
+
+    test('being locked out does not tell whether an account exists', () async {
+      await register('known@example.com');
+      await call(
+          '/api/v1/auth/forgot-password', {'email': 'known@example.com'});
+      final wrong = mailer.lastCode == '000000' ? '111111' : '000000';
+      Future<List<Object?>> guesses(String email) async => [
+            for (var i = 0; i < 7; i++)
+              (await reset(email, wrong))['httpStatus'],
+          ];
+      expect(await guesses('known@example.com'),
+          await guesses('nobody@example.com'));
+    });
+
+    test('wrong codes from many places run out for the day', () async {
+      await register('target@example.com');
+      Future<int> guess(String ip, String code) async =>
+          (await handler(Request(
+            'POST',
+            Uri.parse('http://localhost/api/v1/auth/reset-with-code'),
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Forwarded-For': ip,
+            },
+            body: jsonEncode({
+              'email': 'target@example.com',
+              'code': code,
+              'newAuthKey': authKey(2),
+              'newKdfSalt': kdfSalt(9),
+              'newKdfIterations': 200000,
+            }),
+          )))
+              .statusCode;
+      Future<String> freshCode() async {
+        final user = store.usersById.values.single;
+        user
+          ..passwordResetCodeHash =
+              c.sha256.convert(utf8.encode('424242')).toString()
+          ..passwordResetCodeExpiresAtMs =
+              DateTime.now().millisecondsSinceEpoch + 60000;
+        return '424242';
+      }
+
+      // One wrong try each, with a new code whenever the last was burned.
+      for (var i = 0; i < 50; i++) {
+        await freshCode();
+        await guess('203.0.113.${i + 1}', '000000');
+      }
+      final code = await freshCode();
+      expect(await guess('198.51.100.7', code), 429);
     });
 
     test('a reset code is stored apart from the verification code', () async {

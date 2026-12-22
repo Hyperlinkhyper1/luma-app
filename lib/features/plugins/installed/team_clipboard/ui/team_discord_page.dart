@@ -3,8 +3,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../../app/web_link.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
@@ -1360,8 +1360,7 @@ String _matchLabel(L t, TeamReplyMatch match) => switch (match) {
   TeamReplyMatch.exact => t.teamDiscordMatchExact,
 };
 
-Future<void> _open(String url) =>
-    launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+Future<void> _open(String url) => openWebLink(url);
 
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle({required this.icon, required this.title, this.hint});

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../../app/web_link.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../l10n/current_l.dart';
 import '../../../../../theme/luma_theme.dart';
@@ -135,13 +135,7 @@ Color languageColor(String language) {
 
 /// Opens an external URL. Failures are swallowed on purpose — a browser that
 /// will not open is not worth an error dialog over a link.
-Future<void> openExternal(String url) async {
-  final uri = Uri.tryParse(url);
-  if (uri == null) return;
-  try {
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  } catch (_) {}
-}
+Future<void> openExternal(String url) => openWebLink(url);
 
 // ---- widgets ----------------------------------------------------------------
 

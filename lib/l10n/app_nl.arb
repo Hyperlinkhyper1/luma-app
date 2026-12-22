@@ -14287,5 +14287,9 @@
   "alerts112EmptyBody": "Nieuwe meldingen verschijnen hier vanzelf.",
   "alerts112AllHidden": "Zet hierboven een dienst weer aan om de meldingen te zien.",
   "alerts112Footer": "Bron: alarmeringen.nl, locaties van PDOK. Bel bij nood 112.",
-  "alerts112MapFailed": "De kaart kon niet laden. Controleer je internetverbinding."
+  "alerts112MapFailed": "De kaart kon niet laden. Controleer je internetverbinding.",
+  "chatCodeApproveEdits": "Bestandswijzigingen automatisch goedkeuren",
+  "chatCodeApproveEditsHint": "Laat de code-CLI bestanden in het project wijzigen zonder te vragen. Codex kan ook opdrachten uitvoeren in zijn eigen sandbox.",
+  "chatCodeApproveCommands": "Opdrachten en webtoegang automatisch goedkeuren",
+  "chatCodeApproveCommandsHint": "Laat OpenCode elke opdracht op deze computer uitvoeren en webpagina's openen zonder te vragen. Zet dit alleen aan voor projecten die je vertrouwt."
 }

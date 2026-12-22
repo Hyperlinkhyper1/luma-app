@@ -936,6 +936,13 @@ class Api {
   final RateLimiter _resetCodeEmailLimiter =
       RateLimiter(maxRequests: 30, window: kPasswordResetCodeTtl);
 
+  /// Wrong reset codes per address in a day, across every requester and every
+  /// code sent, so new codes don't buy a patient guesser more tries. A device
+  /// the account already used is let through, which keeps an attacker from
+  /// locking the owner out of their own reset.
+  final RateLimiter _resetCodeDailyLimiter =
+      RateLimiter(maxRequests: 50, window: const Duration(days: 1));
+
   bool _loginLocked(String email, String clientKey, StoredUser? user) {
     if (_loginFailLimiter.isLimited('$email|$clientKey')) return true;
     final knownDevice = user != null && user.recentIps.contains(clientKey);
@@ -3443,12 +3450,18 @@ class Api {
     final userId = store.userIdByEmail[email];
     final user = userId == null ? null : store.usersById[userId];
 
-    if (_resetCodeAttemptLimiter.isLimited('$email|$clientKey')) {
+    final knownDevice = user != null && user.recentIps.contains(clientKey);
+    if (_resetCodeAttemptLimiter.isLimited('$email|$clientKey') ||
+        (!knownDevice && _resetCodeDailyLimiter.isLimited(email))) {
       return (
         null,
         errorResponse(429, 'too_many_attempts',
             'Too many incorrect attempts. Try again later.'),
       );
+    }
+    void countWrong() {
+      _resetCodeAttemptLimiter.allow('$email|$clientKey');
+      _resetCodeDailyLimiter.allow(email);
     }
     if (!_resetCodeEmailLimiter.allow(email)) {
       if (user != null && user.passwordResetCodeHash != null) {
@@ -3466,6 +3479,9 @@ class Api {
     if (user == null ||
         user.passwordResetCodeHash == null ||
         user.accessRevoked) {
+      // Counted like a wrong code, so being locked out says nothing about
+      // whether the address has an account.
+      countWrong();
       return (
         null,
         errorResponse(
@@ -3478,7 +3494,7 @@ class Api {
     // that by telling an account with a pending code from no account.
     if (!constantTimeEquals(utf8.encode(user.passwordResetCodeHash!),
         utf8.encode(codeHash))) {
-      _resetCodeAttemptLimiter.allow('$email|$clientKey');
+      countWrong();
       return (
         null,
         errorResponse(
@@ -3644,6 +3660,7 @@ class Api {
       if (!keepData) await store.saveCollections();
       _loginEmailFailLimiter.forget(email);
       _resetCodeEmailLimiter.forget(email);
+      _resetCodeDailyLimiter.forget(email);
       await store.logActivity(
           'password_reset_done',
           keepData
@@ -4392,11 +4409,33 @@ class Api {
     'top_p',
   };
 
-  /// Copies just [aiUpstreamFields] out of a client body.
-  static Map<String, dynamic> allowedAiFields(Map<String, dynamic> body) => {
-        for (final key in aiUpstreamFields)
-          if (body.containsKey(key)) key: body[key],
-      };
+  /// Copies just [aiUpstreamFields] out of a client body, with only the tools
+  /// the app itself carries out. Providers run other tool types on their own
+  /// side and bill them to the operator's key: OpenRouter's
+  /// `openrouter:advisor` even lets the caller name any model.
+  static Map<String, dynamic> allowedAiFields(Map<String, dynamic> body) {
+    final out = {
+      for (final key in aiUpstreamFields)
+        if (body.containsKey(key)) key: body[key],
+    };
+    bool isFunction(Object? tool) =>
+        tool is Map && tool['type'] == 'function' && tool['function'] is Map;
+    final tools = out['tools'];
+    final kept = tools is List ? tools.where(isFunction).toList() : const [];
+    if (tools is List && (tools.isEmpty || kept.isNotEmpty)) {
+      out['tools'] = kept;
+    } else {
+      out
+        ..remove('tools')
+        ..remove('tool_choice');
+    }
+    final choice = out['tool_choice'];
+    if (!const {'auto', 'none', 'required', 'any'}.contains(choice) &&
+        !isFunction(choice)) {
+      out.remove('tool_choice');
+    }
+    return out;
+  }
 
   /// Builds the upstream request body for [route] from the client's body:
   /// [aiUpstreamFields] pass through, `model` comes from the route,
@@ -4635,9 +4674,16 @@ class Api {
         try {
           final decoded = jsonDecode(responseBody) as Map<String, dynamic>;
           tokens = (decoded['usage']?['total_tokens'] as num?)?.toInt() ?? 0;
+          // Hanging up before the provider's count arrives still costs what
+          // was sent and written so far.
+          if (tokens <= 0 && decoded[_kStreamedBytesKey] is int) {
+            tokens = math.max(
+                500,
+                estimatePromptTokens(upstreamBody) +
+                    ((decoded[_kStreamedBytesKey] as int) / 4).ceil());
+          }
         } catch (_) {}
         Future<void> recordUsage() async {
-          // Interrupted streams and responses without usage get the same floor.
           await aiUsage.charge(
               user.id, tokens > 0 ? tokens : 500, meteredMode, budget,
               effortTenths: effort.weightTenths);
@@ -7299,8 +7345,27 @@ class Api {
   static const _maxSubwayStateBytes = 4 * 1024 * 1024;
   static const _clockLeaseTtl = Duration(seconds: 12);
 
+  /// Rooms one account may own, each up to [_maxSubwayStateBytes] on disk.
+  static const kMaxSubwayRoomsPerOwner = 25;
+
+  /// How long a room must have gone unplayed before a new one may replace it.
+  static const _subwayRoomIdleAfter = Duration(days: 90);
+
   Future<Response> _createSubwayRoom(Request request, StoredUser user) async {
     return store.lock.synchronized(() async {
+      final owned = subwayStore.roomsByCode.values
+          .where((r) => r.ownerId == user.id)
+          .toList();
+      if (owned.length >= kMaxSubwayRoomsPerOwner) {
+        int lastUsed(SubwayRoom r) => r.updatedAtMs ?? r.createdAtMs;
+        final oldest =
+            owned.reduce((a, b) => lastUsed(a) <= lastUsed(b) ? a : b);
+        if (_nowMs - lastUsed(oldest) < _subwayRoomIdleAfter.inMilliseconds) {
+          return errorResponse(409, 'too_many_rooms',
+              'You already have $kMaxSubwayRoomsPerOwner co-op rooms. Join one of those instead.');
+        }
+        await subwayStore.deleteRoom(oldest.code);
+      }
       final code = subwayStore.newRoomCode();
       final room = SubwayRoom(
         code: code,

@@ -1,5 +1,23 @@
 part of 'api.dart';
 
+/// Set on a stream's metadata when it ended without the provider's own token
+/// count: how many bytes of answer had come in by then.
+const _kStreamedBytesKey = 'luma_streamed_bytes';
+
+/// The bytes of model output in one stream chunk: text, thinking and tool
+/// calls, whatever the provider names them.
+int _streamedBytes(Object? node) => switch (node) {
+      String text => utf8.encode(text).length,
+      List items => items.fold(0, (sum, item) => sum + _streamedBytes(item)),
+      Map fields => fields.entries.fold(
+          0,
+          (sum, e) => const {'role', 'type', 'id', 'format', 'signature'}
+                  .contains(e.key)
+              ? sum
+              : sum + _streamedBytes(e.value)),
+      _ => 0,
+    };
+
 extension _AiChatStreaming on Api {
   Future<_AiChatReply> _openAiChatReply(
     AiModeRoute route,
@@ -78,6 +96,9 @@ class _AiChatReply {
   Stream<List<int>> _relay(Future<void> Function(String)? onComplete) async* {
     final metadata = <String, dynamic>{};
     var done = false;
+    var failed = false;
+    var ended = false;
+    var streamed = 0;
     try {
       await for (final line
           in _bytes!.transform(utf8.decoder).transform(const LineSplitter())) {
@@ -93,6 +114,20 @@ class _AiChatReply {
               for (final key in ['model', 'provider', 'usage']) {
                 if (chunk[key] != null) metadata[key] = chunk[key];
               }
+              if (chunk['error'] != null) failed = true;
+              if (chunk['choices'] case final List choices) {
+                for (final choice in choices) {
+                  if (choice is! Map || choice['delta'] is! Map) continue;
+                  final delta = choice['delta'] as Map;
+                  // OpenRouter repeats the thinking in `reasoning_details`.
+                  streamed += _streamedBytes({
+                    for (final e in delta.entries)
+                      if (e.key != 'reasoning_details' ||
+                          delta['reasoning'] == null)
+                        e.key: e.value,
+                  });
+                }
+              }
             }
           } on FormatException {
             // Forward the event as received even if it has no usable metadata.
@@ -100,8 +135,18 @@ class _AiChatReply {
         }
         yield utf8.encode('$line\n');
       }
+      ended = true;
+    } catch (_) {
+      failed = true;
+      rethrow;
     } finally {
       _client!.close(force: true);
+      // A provider that failed before answering isn't the user's to pay for;
+      // a client that hung up is, even before the first word.
+      final hungUp = !ended && !failed;
+      if (metadata['usage'] == null && (hungUp || streamed > 0)) {
+        metadata[_kStreamedBytesKey] = streamed;
+      }
       await onComplete?.call(jsonEncode(metadata));
     }
     if (done) yield utf8.encode('data: [DONE]\n\n');

@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:luma/app/update/update_service.dart';
 import 'package:luma/features/chat/code/code_harness_manager.dart';
+import 'package:luma/features/chat/code/code_models.dart';
 import 'package:luma/features/plugins/installed/file_viewer/document_extractors.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/modpack_importer.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/safe_path.dart';
@@ -156,9 +157,28 @@ void main() {
           jsonDecode(await allowed.readAsString()) as Map<String, dynamic>;
       expect(allowedJson['permission'], {
         'edit': 'allow',
+        'bash': 'deny',
+        'webfetch': 'deny',
+      }, reason: 'approving edits must not approve commands');
+
+      final commands = await mgr.ensureOpenCodeConfig(
+        autoApproveEdits: true,
+        autoApproveCommands: true,
+        directory: dir,
+      );
+      final commandsJson =
+          jsonDecode(await commands.readAsString()) as Map<String, dynamic>;
+      expect(commandsJson['permission'], {
+        'edit': 'allow',
         'bash': 'allow',
         'webfetch': 'allow',
       });
+      expect(const CodeSettings().autoApproveCommands, isFalse);
+      expect(
+        CodeSettings.fromJson(const {'autoApproveEdits': true})
+            .autoApproveCommands,
+        isFalse,
+      );
     });
   });
 

@@ -29930,5 +29930,9 @@
   "alerts112Footer": "Source: alarmeringen.nl, locations by PDOK. In an emergency, call 112.",
   "alerts112MapFailed": "The map couldn't load. Check your internet connection.",
   "aiTestRobotBattlesTitle": "Robot Battles",
-  "aiTestRobotBattlesBlurb": "Design a 3D combat robot, write its sandboxed AI, and prove your blueprint claims in deterministic arena matches."
+  "aiTestRobotBattlesBlurb": "Design a 3D combat robot, write its sandboxed AI, and prove your blueprint claims in deterministic arena matches.",
+  "chatCodeApproveEdits": "Auto-approve file edits",
+  "chatCodeApproveEditsHint": "Lets the coding CLI change files in the project without asking. Codex can also run commands inside its own sandbox.",
+  "chatCodeApproveCommands": "Auto-approve commands and web access",
+  "chatCodeApproveCommandsHint": "Lets OpenCode run any command on this computer and open web pages without asking. Only turn this on for projects you trust."
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../theme/luma_theme.dart';
 import '../ai_key_store.dart';
 import 'code_harness_manager.dart';
@@ -354,52 +355,26 @@ class _CodeSetupDialogState extends State<CodeSetupDialog> {
                     else
                       _buildApiKeyCard(),
                     const SizedBox(height: 14),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: luma.background,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: luma.border),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Auto-approve file edits',
-                                  style: TextStyle(
-                                    color: luma.textPrimary,
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                Text(
-                                  'Lets headless CLIs edit project files without blocking on interactive prompts.',
-                                  style: TextStyle(
-                                    color: luma.textMuted,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Switch(
-                            value: _draft.autoApproveEdits,
-                            activeThumbColor: luma.accent,
-                            onChanged: (v) => setState(
-                              () => _draft = _draft.copyWith(
-                                autoApproveEdits: v,
-                              ),
-                            ),
-                          ),
-                        ],
+                    _ApprovalSwitch(
+                      title: L.of(context).chatCodeApproveEdits,
+                      hint: L.of(context).chatCodeApproveEditsHint,
+                      value: _draft.autoApproveEdits,
+                      onChanged: (v) => setState(
+                        () => _draft = _draft.copyWith(autoApproveEdits: v),
                       ),
                     ),
+                    if (_draft.backend == CodeBackendKind.apiKey) ...[
+                      const SizedBox(height: 10),
+                      _ApprovalSwitch(
+                        title: L.of(context).chatCodeApproveCommands,
+                        hint: L.of(context).chatCodeApproveCommandsHint,
+                        value: _draft.autoApproveCommands,
+                        onChanged: (v) => setState(
+                          () =>
+                              _draft = _draft.copyWith(autoApproveCommands: v),
+                        ),
+                      ),
+                    ],
                     if (_actionStatus != null || _actionError != null) ...[
                       const SizedBox(height: 12),
                       Container(
@@ -859,6 +834,62 @@ class _CodeSetupDialogState extends State<CodeSetupDialog> {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One thing a coding CLI may do without asking, with what that means.
+class _ApprovalSwitch extends StatelessWidget {
+  const _ApprovalSwitch({
+    required this.title,
+    required this.hint,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String hint;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: luma.background,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: luma.border),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: luma.textPrimary,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Text(
+                  hint,
+                  style: TextStyle(color: luma.textMuted, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: value,
+            activeThumbColor: luma.accent,
+            onChanged: onChanged,
           ),
         ],
       ),

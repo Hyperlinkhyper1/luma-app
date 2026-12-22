@@ -3,8 +3,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../../app/web_link.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
@@ -1482,10 +1482,7 @@ class _ModHeader extends StatelessWidget {
               PopupMenuButton<String>(
                 icon: Icon(Icons.more_vert_rounded, color: luma.textSecondary),
                 onSelected: (action) => switch (action) {
-                  'modrinth' => launchUrl(
-                    Uri.parse(mod.url),
-                    mode: LaunchMode.externalApplication,
-                  ),
+                  'modrinth' => openWebLink(mod.url),
                   'history' => showDialog<void>(
                     context: context,
                     builder: (context) => _HistoryDialog(mod: mod),

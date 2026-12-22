@@ -14287,5 +14287,9 @@
   "alerts112EmptyBody": "Los avisos nuevos aparecen aquí solos.",
   "alerts112AllHidden": "Vuelve a activar un servicio arriba para ver sus avisos.",
   "alerts112Footer": "Fuente: alarmeringen.nl, ubicaciones de PDOK. En una emergencia, llama al 112.",
-  "alerts112MapFailed": "No se pudo cargar el mapa. Comprueba tu conexión a internet."
+  "alerts112MapFailed": "No se pudo cargar el mapa. Comprueba tu conexión a internet.",
+  "chatCodeApproveEdits": "Aprobar automáticamente los cambios en archivos",
+  "chatCodeApproveEditsHint": "Permite que la CLI de código cambie archivos del proyecto sin preguntar. Codex también puede ejecutar comandos en su propio entorno aislado.",
+  "chatCodeApproveCommands": "Aprobar automáticamente los comandos y el acceso web",
+  "chatCodeApproveCommandsHint": "Permite que OpenCode ejecute cualquier comando en este equipo y abra páginas web sin preguntar. Actívalo solo en proyectos de confianza."
 }

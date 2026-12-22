@@ -51059,4 +51059,20 @@ class LFr extends L {
   @override
   String get aiTestRobotBattlesBlurb =>
       'Design a 3D combat robot, write its sandboxed AI, and prove your blueprint claims in deterministic arena matches.';
+
+  @override
+  String get chatCodeApproveEdits =>
+      'Approuver automatiquement les modifications de fichiers';
+
+  @override
+  String get chatCodeApproveEditsHint =>
+      'Permet à la CLI de code de modifier les fichiers du projet sans demander. Codex peut aussi exécuter des commandes dans son propre bac à sable.';
+
+  @override
+  String get chatCodeApproveCommands =>
+      'Approuver automatiquement les commandes et l’accès au web';
+
+  @override
+  String get chatCodeApproveCommandsHint =>
+      'Permet à OpenCode d’exécuter n’importe quelle commande sur cet ordinateur et d’ouvrir des pages web sans demander. À activer uniquement pour les projets de confiance.';
 }

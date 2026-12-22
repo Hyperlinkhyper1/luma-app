@@ -50803,4 +50803,20 @@ class LNl extends L {
   @override
   String get aiTestRobotBattlesBlurb =>
       'Design a 3D combat robot, write its sandboxed AI, and prove your blueprint claims in deterministic arena matches.';
+
+  @override
+  String get chatCodeApproveEdits =>
+      'Bestandswijzigingen automatisch goedkeuren';
+
+  @override
+  String get chatCodeApproveEditsHint =>
+      'Laat de code-CLI bestanden in het project wijzigen zonder te vragen. Codex kan ook opdrachten uitvoeren in zijn eigen sandbox.';
+
+  @override
+  String get chatCodeApproveCommands =>
+      'Opdrachten en webtoegang automatisch goedkeuren';
+
+  @override
+  String get chatCodeApproveCommandsHint =>
+      'Laat OpenCode elke opdracht op deze computer uitvoeren en webpagina\'s openen zonder te vragen. Zet dit alleen aan voor projecten die je vertrouwt.';
 }

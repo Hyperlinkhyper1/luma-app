@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../../app/web_link.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
@@ -845,10 +845,7 @@ class _NewsCardState extends State<_NewsCard> {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(context.lumaDecor.cardRadius),
         child: InkWell(
-          onTap: () => launchUrl(
-            Uri.parse(item.url),
-            mode: LaunchMode.externalApplication,
-          ),
+          onTap: () => openWebLink(item.url),
           onHover: (hovered) => setState(() => _hovered = hovered),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

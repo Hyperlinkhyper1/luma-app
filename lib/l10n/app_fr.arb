@@ -14287,5 +14287,9 @@
   "alerts112EmptyBody": "Les nouvelles alertes s'affichent ici automatiquement.",
   "alerts112AllHidden": "Réactivez un service ci-dessus pour voir ses alertes.",
   "alerts112Footer": "Source : alarmeringen.nl, positions par PDOK. En cas d'urgence, appelez le 112.",
-  "alerts112MapFailed": "La carte n'a pas pu se charger. Vérifiez votre connexion Internet."
+  "alerts112MapFailed": "La carte n'a pas pu se charger. Vérifiez votre connexion Internet.",
+  "chatCodeApproveEdits": "Approuver automatiquement les modifications de fichiers",
+  "chatCodeApproveEditsHint": "Permet à la CLI de code de modifier les fichiers du projet sans demander. Codex peut aussi exécuter des commandes dans son propre bac à sable.",
+  "chatCodeApproveCommands": "Approuver automatiquement les commandes et l’accès au web",
+  "chatCodeApproveCommandsHint": "Permet à OpenCode d’exécuter n’importe quelle commande sur cet ordinateur et d’ouvrir des pages web sans demander. À activer uniquement pour les projets de confiance."
 }

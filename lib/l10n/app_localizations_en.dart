@@ -50434,4 +50434,18 @@ class LEn extends L {
   @override
   String get aiTestRobotBattlesBlurb =>
       'Design a 3D combat robot, write its sandboxed AI, and prove your blueprint claims in deterministic arena matches.';
+
+  @override
+  String get chatCodeApproveEdits => 'Auto-approve file edits';
+
+  @override
+  String get chatCodeApproveEditsHint =>
+      'Lets the coding CLI change files in the project without asking. Codex can also run commands inside its own sandbox.';
+
+  @override
+  String get chatCodeApproveCommands => 'Auto-approve commands and web access';
+
+  @override
+  String get chatCodeApproveCommandsHint =>
+      'Lets OpenCode run any command on this computer and open web pages without asking. Only turn this on for projects you trust.';
 }

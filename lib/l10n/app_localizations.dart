@@ -82998,6 +82998,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Design a 3D combat robot, write its sandboxed AI, and prove your blueprint claims in deterministic arena matches.'**
   String get aiTestRobotBattlesBlurb;
+
+  /// No description provided for @chatCodeApproveEdits.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-approve file edits'**
+  String get chatCodeApproveEdits;
+
+  /// No description provided for @chatCodeApproveEditsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets the coding CLI change files in the project without asking. Codex can also run commands inside its own sandbox.'**
+  String get chatCodeApproveEditsHint;
+
+  /// No description provided for @chatCodeApproveCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-approve commands and web access'**
+  String get chatCodeApproveCommands;
+
+  /// No description provided for @chatCodeApproveCommandsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets OpenCode run any command on this computer and open web pages without asking. Only turn this on for projects you trust.'**
+  String get chatCodeApproveCommandsHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

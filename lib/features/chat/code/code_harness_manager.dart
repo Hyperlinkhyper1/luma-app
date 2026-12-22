@@ -66,17 +66,22 @@ class CodeHarnessManager {
   /// Path to the managed OpenCode config file (`opencode.json`).
   Future<File> ensureOpenCodeConfig({
     bool autoApproveEdits = false,
+    bool autoApproveCommands = false,
     Directory? directory,
   }) async {
     final dir = directory ?? await openCodeDir();
     await dir.create(recursive: true);
     final configFile = File(p.join(dir.path, 'opencode.json'));
-    final mode = autoApproveEdits ? 'allow' : 'deny';
+    String mode(bool allowed) => allowed ? 'allow' : 'deny';
     final config = {
       r'$schema': 'https://opencode.ai/config.json',
       'autoupdate': false,
       'share': 'disabled',
-      'permission': {'edit': mode, 'bash': mode, 'webfetch': mode},
+      'permission': {
+        'edit': mode(autoApproveEdits),
+        'bash': mode(autoApproveCommands),
+        'webfetch': mode(autoApproveCommands),
+      },
     };
     await configFile.writeAsString(
       const JsonEncoder.withIndent('  ').convert(config),

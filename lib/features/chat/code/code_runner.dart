@@ -285,6 +285,7 @@ class CodeRunner {
       }
       final cfg = await harnessManager.ensureOpenCodeConfig(
         autoApproveEdits: settings.autoApproveEdits,
+        autoApproveCommands: settings.autoApproveCommands,
       );
       openCodeConfigPath = cfg.path;
     } else {

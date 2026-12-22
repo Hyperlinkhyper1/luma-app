@@ -30,6 +30,7 @@ void main() {
   late Handler handler;
 
   late Store store;
+  late SubwayStore subway;
 
   /// Reloads feature stores to cover persisted shared data. The account
   /// store is reused because only feature text fields are under test.
@@ -65,7 +66,7 @@ void main() {
       await FamilyStore.open(dir.path),
       await ChatStore.open(dir.path),
       await AiUsageStore.open(dir.path),
-      await SubwayStore.open(dir.path),
+      subway = await SubwayStore.open(dir.path),
       await RecipeStore.open(dir.path),
       await AiModelCatalogStore.open(dir.path),
       await AiBenchmarkStore.open(dir.path),
@@ -415,6 +416,30 @@ void main() {
         expect(r['httpStatus'], 404, reason: '$method $path');
       }
       expect((await call('GET', '/subway/rooms', token: b))['rooms'], isEmpty);
+    });
+
+    test('an account owns a limited number of subway rooms', () async {
+      final a = await register('a@example.com');
+      final b = await register('b@example.com');
+      final codes = <String>[];
+      for (var i = 0; i < Api.kMaxSubwayRoomsPerOwner; i++) {
+        final made = await call('POST', '/subway/rooms', token: a);
+        expect(made['httpStatus'], 201);
+        codes.add(made['code'] as String);
+      }
+      final refused = await call('POST', '/subway/rooms', token: a);
+      expect(refused['httpStatus'], 409);
+      expect(refused['error'], 'too_many_rooms');
+      final other = await call('POST', '/subway/rooms', token: b);
+      expect(other['httpStatus'], 201);
+
+      // A room nobody played for months makes way for a new one.
+      subway.roomsByCode[codes[3]]!.updatedAtMs = DateTime.now()
+          .subtract(const Duration(days: 91))
+          .millisecondsSinceEpoch;
+      expect((await call('POST', '/subway/rooms', token: a))['httpStatus'], 201);
+      expect(subway.roomsByCode.containsKey(codes[3]), isFalse);
+      expect(subway.roomsByCode.containsKey(codes[0]), isTrue);
     });
 
     test('room routes cannot be used to probe codes past the join limit',
