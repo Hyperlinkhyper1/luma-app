@@ -192,7 +192,10 @@ String _outline(List<ChatMessageRecord> dropped, int maxChars) {
     recent.add(text);
   }
   return [
-    'This chat is too long to send in full. Its earlier messages, shortened:',
+    dropped.every((message) => message.role == 'assistant')
+        ? 'You started this conversation yourself, with:'
+        : 'This chat is too long to send in full. Its earlier messages, '
+              'shortened:',
     opening,
     if (i > 0) '[$i more not shown]',
     ...recent.reversed,

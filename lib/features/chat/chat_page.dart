@@ -33,6 +33,7 @@ import 'chat_controller.dart';
 import 'chat_turn_activity.dart';
 import 'clipboard_files.dart';
 import 'chat_scope.dart';
+import 'companion/companion_section.dart';
 import 'chat_usage.dart';
 import 'code/code_harness_manager.dart';
 import 'code/code_sidebar.dart';
@@ -568,6 +569,7 @@ class _ChatLayoutState extends State<_ChatLayout> {
     };
     if (_view == target) return;
     _scaffoldKey.currentState?.closeDrawer();
+    if (mode == AssistantMode.assistant) _agent.restConversation();
     setState(() => _view = target);
   }
 
@@ -799,6 +801,7 @@ class _ChatLayoutState extends State<_ChatLayout> {
     final controller = widget.controller;
     final language =
         AssistantMemoryScope.maybeOf(context)?.languageCode ?? 'auto';
+    final opener = _agent.opener;
     return ListenableBuilder(
       listenable: Listenable.merge([voice, settings]),
       builder: (context, _) => LiveAssistantView(
@@ -818,7 +821,17 @@ class _ChatLayoutState extends State<_ChatLayout> {
         language: language == 'auto'
             ? Localizations.localeOf(context).languageCode
             : language,
-        onSend: _agent.ask,
+        opener: _liveConversationId == null
+            ? opener?.text(L.of(context))
+            : null,
+        onSkipOpener: opener == null
+            ? null
+            : () => _agent.companion?.skip(opener),
+        onNotNow: () => _agent.companion?.notNow(),
+        privacy: companionPrivacyText(L.of(context), settings.aiProviderId),
+        problem: _agent.askProblem,
+        onMinute: _agent.onMinute,
+        onSend: (text) => _agent.ask(text, answering: opener),
         onNew: _agent.startOver,
         onOpenChat: () => _select(_liveConversationId),
         onOpenQrPlugin: () => widget.onOpenPlugin('qr-code-generator'),
@@ -1528,7 +1541,7 @@ class _SidebarState extends State<AssistantSidebar> {
         ),
         const SizedBox(height: 14),
         StreamBuilder<List<ChatConversationRecord>>(
-          stream: _liveRecents ??= repo.watchConversations(),
+          stream: _liveRecents ??= repo.watchConversations(private: true),
           builder: (context, snap) {
             final recents = [...?snap.data]
               ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
@@ -2525,12 +2538,14 @@ Future<void> _showConversationMenu(
         c.pinned ? t.assistantUnstar : t.assistantStar,
       ),
       item('rename', Icons.edit_outlined, t.assistantRename),
-      item('project', Icons.drive_file_move_outlined, 'Move to project'),
-      item(
-        'archive',
-        c.archived ? Icons.unarchive_outlined : Icons.archive_outlined,
-        c.archived ? t.assistantRestoreChat : t.assistantArchiveChat,
-      ),
+      if (!c.isPrivate) ...[
+        item('project', Icons.drive_file_move_outlined, 'Move to project'),
+        item(
+          'archive',
+          c.archived ? Icons.unarchive_outlined : Icons.archive_outlined,
+          c.archived ? t.assistantRestoreChat : t.assistantArchiveChat,
+        ),
+      ],
       const PopupMenuDivider(),
       item('copyMarkdown', Icons.copy_rounded, t.assistantCopyChatMarkdown),
       item(

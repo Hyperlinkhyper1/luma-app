@@ -10,7 +10,9 @@ class AssistantHistoryPortability {
     final db = _repository._db;
     final history = await db.transaction(() async {
       final conversations =
-          await (db.select(db.chatConversations)..orderBy([
+          await (db.select(db.chatConversations)
+                ..where((table) => table.isPrivate.not())
+                ..orderBy([
                 (table) => OrderingTerm.desc(table.updatedAt),
                 (table) => OrderingTerm.asc(table.id),
               ]))
@@ -26,7 +28,7 @@ class AssistantHistoryPortability {
                   table.content,
                   table.createdAt,
                 ])
-                ..where(table.role.isIn(_portableRoles))
+                ..where(table.role.isIn(_portableRoles) & table.sealed.not())
                 ..orderBy([
                   OrderingTerm.asc(table.createdAt),
                   OrderingTerm.asc(table.id),

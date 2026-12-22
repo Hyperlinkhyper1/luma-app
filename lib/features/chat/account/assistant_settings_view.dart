@@ -20,11 +20,15 @@ class AssistantSettingsView extends StatefulWidget {
   const AssistantSettingsView({
     super.key,
     this.openApi = false,
+    this.openMemory = false,
     this.onOpenChat,
   });
 
   /// Opens on the API section instead of Chat.
   final bool openApi;
+
+  /// Opens on the Memory section instead of Chat.
+  final bool openMemory;
   final ValueChanged<int>? onOpenChat;
 
   @override
@@ -33,7 +37,11 @@ class AssistantSettingsView extends StatefulWidget {
 
 class _AssistantSettingsViewState extends State<AssistantSettingsView> {
   final _search = TextEditingController();
-  late _Section _section = widget.openApi ? _Section.api : _Section.chat;
+  late _Section _section = widget.openApi
+      ? _Section.api
+      : widget.openMemory
+      ? _Section.memory
+      : _Section.chat;
 
   @override
   void dispose() {

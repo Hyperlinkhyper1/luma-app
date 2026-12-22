@@ -50544,4 +50544,111 @@ class LEn extends L {
   @override
   String get chatCodeApproveCommandsHint =>
       'Lets OpenCode run any command on this computer and open web pages without asking. Only turn this on for projects you trust.';
+
+  @override
+  String get companionHeading => 'Getting to know you';
+
+  @override
+  String get companionEnable => 'Be curious about me';
+
+  @override
+  String get companionEnableDetail =>
+      'luma asks you things on the Assistant tab, remembers what you tell it and comes back to it later. It won’t ask about your health, money, beliefs or passwords.';
+
+  @override
+  String get companionMemoryOff =>
+      'Memory is switched off, so luma can’t get to know you.';
+
+  @override
+  String get companionCheckIns => 'What luma wants to come back to';
+
+  @override
+  String get companionOpenMemory => 'What luma remembers';
+
+  @override
+  String get companionPrivacyHeading => 'Private conversations';
+
+  @override
+  String companionPrivacyBody(String provider) {
+    return 'Conversations on the Assistant tab are encrypted on this device. They don’t sync, don’t show up under Chat and are left out of chat exports.\n\nTo answer you, luma sends the conversation and what it remembers about you to $provider. Its own opening questions are sent only once you answer them.\n\nFacts luma remembers go into Memory, which follows your account and is also used in Chat. Notes, events and files it makes for you are saved as ordinary ones.';
+  }
+
+  @override
+  String get companionPrivacyBodyLocal =>
+      'Conversations on the Assistant tab are encrypted on this device. They don’t sync, don’t show up under Chat and are left out of chat exports.\n\nThe model you picked runs on this device, so your conversation isn’t sent to an AI provider. A web search does send its search words.\n\nFacts luma remembers go into Memory, which follows your account and is also used in Chat. Notes, events and files it makes for you are saved as ordinary ones.';
+
+  @override
+  String get companionDeleteAll => 'Delete all conversations';
+
+  @override
+  String get companionDeleteTitle => 'Delete all private conversations?';
+
+  @override
+  String get companionDeleteBody =>
+      'This deletes every conversation on the Assistant tab and what luma still wanted to ask you. It can’t be undone. What luma remembers about you stays in Memory until you delete it there.';
+
+  @override
+  String get companionDeleted => 'Private conversations deleted';
+
+  @override
+  String get companionPrivate => 'Private conversation';
+
+  @override
+  String get companionSomethingElse => 'Ask me something else';
+
+  @override
+  String get companionNotNow => 'Not now';
+
+  @override
+  String get companionWaiting =>
+      'There’s something I’d like to ask you. Open the Assistant when you have a minute.';
+
+  @override
+  String get companionAnswerHint => 'Answer, or ask anything';
+
+  @override
+  String get companionLocked =>
+      'This message can’t be opened on this device any more.';
+
+  @override
+  String get companionNoSecureStorage =>
+      'luma can’t reach this device’s secure storage, so it can’t keep this conversation private. Nothing was saved or sent.';
+
+  @override
+  String get companionAskName => 'What would you like me to call you?';
+
+  @override
+  String get companionAskOccupation =>
+      'What keeps you busy most days: work, school, something else?';
+
+  @override
+  String get companionAskInterests =>
+      'What do you love doing when you have time to yourself?';
+
+  @override
+  String get companionAskGoals =>
+      'What’s something you’d like to get done this month?';
+
+  @override
+  String get companionAskProject =>
+      'Are you working on anything right now that you’re excited about?';
+
+  @override
+  String get companionAskHelp =>
+      'What small thing keeps annoying you that I could take off your hands?';
+
+  @override
+  String get companionAskRhythm =>
+      'When do you get your best work done: early, late, or somewhere in between?';
+
+  @override
+  String get companionAskLearning =>
+      'Is there something you’ve been wanting to learn?';
+
+  @override
+  String get companionAskLookingForward => 'What are you looking forward to?';
+
+  @override
+  String get companionAskReplies =>
+      'How do you like your answers: short and to the point, or with the whole story?';
 }

@@ -51173,4 +51173,111 @@ class LFr extends L {
   @override
   String get chatCodeApproveCommandsHint =>
       'Permet à OpenCode d’exécuter n’importe quelle commande sur cet ordinateur et d’ouvrir des pages web sans demander. À activer uniquement pour les projets de confiance.';
+
+  @override
+  String get companionHeading => 'Apprendre à vous connaître';
+
+  @override
+  String get companionEnable => 'S’intéresser à moi';
+
+  @override
+  String get companionEnableDetail =>
+      'luma vous pose des questions dans l’onglet Assistant, retient ce que vous lui dites et y revient plus tard. Il ne pose pas de questions sur votre santé, votre argent, vos convictions ou vos mots de passe.';
+
+  @override
+  String get companionMemoryOff =>
+      'La mémoire est désactivée, luma ne peut donc pas apprendre à vous connaître.';
+
+  @override
+  String get companionCheckIns => 'Ce sur quoi luma veut revenir';
+
+  @override
+  String get companionOpenMemory => 'Ce que luma retient';
+
+  @override
+  String get companionPrivacyHeading => 'Conversations privées';
+
+  @override
+  String companionPrivacyBody(String provider) {
+    return 'Les conversations de l’onglet Assistant sont chiffrées sur cet appareil. Elles ne sont pas synchronisées, n’apparaissent pas dans Chat et sont exclues des exports de discussions.\n\nPour vous répondre, luma envoie la conversation et ce qu’il retient de vous à $provider. Ses propres questions d’ouverture ne sont envoyées que lorsque vous y répondez.\n\nCe que luma retient va dans la Mémoire, qui suit votre compte et sert aussi dans Chat. Les notes, événements et fichiers qu’il crée pour vous sont enregistrés normalement.';
+  }
+
+  @override
+  String get companionPrivacyBodyLocal =>
+      'Les conversations de l’onglet Assistant sont chiffrées sur cet appareil. Elles ne sont pas synchronisées, n’apparaissent pas dans Chat et sont exclues des exports de discussions.\n\nLe modèle choisi fonctionne sur cet appareil : votre conversation n’est pas envoyée à un fournisseur d’IA. Une recherche sur le web envoie toutefois ses mots-clés.\n\nCe que luma retient va dans la Mémoire, qui suit votre compte et sert aussi dans Chat. Les notes, événements et fichiers qu’il crée pour vous sont enregistrés normalement.';
+
+  @override
+  String get companionDeleteAll => 'Supprimer toutes les conversations';
+
+  @override
+  String get companionDeleteTitle =>
+      'Supprimer toutes les conversations privées ?';
+
+  @override
+  String get companionDeleteBody =>
+      'Toutes les conversations de l’onglet Assistant et les questions que luma voulait encore vous poser seront supprimées. Cette action est irréversible. Ce que luma retient de vous reste dans la Mémoire jusqu’à ce que vous l’y supprimiez.';
+
+  @override
+  String get companionDeleted => 'Conversations privées supprimées';
+
+  @override
+  String get companionPrivate => 'Conversation privée';
+
+  @override
+  String get companionSomethingElse => 'Posez-moi une autre question';
+
+  @override
+  String get companionNotNow => 'Pas maintenant';
+
+  @override
+  String get companionWaiting =>
+      'J’aimerais vous poser une question. Ouvrez l’Assistant quand vous avez une minute.';
+
+  @override
+  String get companionAnswerHint => 'Répondez, ou demandez autre chose';
+
+  @override
+  String get companionLocked =>
+      'Ce message ne peut plus être ouvert sur cet appareil.';
+
+  @override
+  String get companionNoSecureStorage =>
+      'luma n’a pas accès au stockage sécurisé de cet appareil et ne peut donc pas garder cette conversation privée. Rien n’a été enregistré ni envoyé.';
+
+  @override
+  String get companionAskName => 'Comment voulez-vous que je vous appelle ?';
+
+  @override
+  String get companionAskOccupation =>
+      'Qu’est-ce qui occupe vos journées : le travail, les études, autre chose ?';
+
+  @override
+  String get companionAskInterests =>
+      'Qu’aimez-vous faire quand vous avez du temps pour vous ?';
+
+  @override
+  String get companionAskGoals => 'Qu’aimeriez-vous accomplir ce mois-ci ?';
+
+  @override
+  String get companionAskProject =>
+      'Travaillez-vous en ce moment sur quelque chose qui vous enthousiasme ?';
+
+  @override
+  String get companionAskHelp =>
+      'Quelle petite chose vous agace sans cesse et dont je pourrais m’occuper ?';
+
+  @override
+  String get companionAskRhythm =>
+      'Quand travaillez-vous le mieux : tôt, tard ou entre les deux ?';
+
+  @override
+  String get companionAskLearning =>
+      'Y a-t-il quelque chose que vous avez envie d’apprendre ?';
+
+  @override
+  String get companionAskLookingForward => 'Qu’attendez-vous avec impatience ?';
+
+  @override
+  String get companionAskReplies =>
+      'Comment préférez-vous mes réponses : courtes et directes, ou avec tous les détails ?';
 }

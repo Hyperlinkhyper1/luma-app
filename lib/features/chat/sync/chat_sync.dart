@@ -105,19 +105,26 @@ class ChatHistorySync {
     final projects = await (_db.select(
       _db.chatProjects,
     )..orderBy([(t) => OrderingTerm.asc(t.syncId)])).get();
-    final conversations = await (_db.select(
-      _db.chatConversations,
-    )..orderBy([(t) => OrderingTerm.asc(t.syncId)])).get();
-    final messages =
-        await (_db.select(_db.chatMessages)..orderBy([
-              (t) => OrderingTerm.asc(t.conversationId),
-              (t) => OrderingTerm.asc(t.createdAt),
-              (t) => OrderingTerm.asc(t.syncId),
-            ]))
+    // Private conversations, and the files made in them, never leave here.
+    final conversations =
+        await (_db.select(_db.chatConversations)
+              ..where((t) => t.isPrivate.not())
+              ..orderBy([(t) => OrderingTerm.asc(t.syncId)]))
             .get();
-    final artifacts = await (_db.select(
-      _db.chatArtifacts,
-    )..orderBy([(t) => OrderingTerm.asc(t.syncId)])).get();
+    final messages =
+        await (_db.select(_db.chatMessages)
+              ..where((t) => t.sealed.not())
+              ..orderBy([
+                (t) => OrderingTerm.asc(t.conversationId),
+                (t) => OrderingTerm.asc(t.createdAt),
+                (t) => OrderingTerm.asc(t.syncId),
+              ]))
+            .get();
+    final artifacts =
+        await (_db.select(_db.chatArtifacts)
+              ..where((t) => t.isPrivate.not())
+              ..orderBy([(t) => OrderingTerm.asc(t.syncId)]))
+            .get();
     final cutoff = _now().subtract(_tombstoneLifetime);
     final tombstones =
         await (_db.select(_db.chatTombstones)
@@ -635,9 +642,11 @@ class ArtifactFileSync {
 
   Future<Object?> export() async {
     _skipped.clear();
-    final rows = await (_db.select(
-      _db.chatArtifacts,
-    )..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).get();
+    final rows =
+        await (_db.select(_db.chatArtifacts)
+              ..where((t) => t.isPrivate.not())
+              ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+            .get();
     var budget = _budgetBytes();
     final files = <String, Object?>{};
     for (final row in rows) {

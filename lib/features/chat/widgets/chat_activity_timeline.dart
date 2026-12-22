@@ -404,6 +404,7 @@ class _ToolRow extends StatelessWidget {
       '${t.assistantProjectMemory} · ${tool.memoryTitle}',
       Icons.psychology_outlined,
     ),
+    'get_to_know' => (t.companionHeading, Icons.chat_bubble_outline_rounded),
     'create_artifact' || 'create_office_file' => (
       t.assistantActivityCreateFile,
       Icons.note_add_outlined,

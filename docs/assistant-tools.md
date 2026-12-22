@@ -23,6 +23,16 @@ tool is added or removed.
 | `navigate_luma` | Opens a page (home, converter, finance, passwords, notes, assistant, plugins, settings, account, calendar, game-tools) or any installed plugin id. |
 | `generate_qr_code` | Makes a QR code for a URL, saves it in the QR plugin and drops `qr.png` in the chat. |
 
+### Getting to know the user
+
+Defined in [`companion.dart`](../lib/features/chat/companion/companion.dart).
+Only offered on the Assistant tab, while luma may be curious and Memory is on,
+and never to the on-device model.
+
+| Tool | What it does |
+| --- | --- |
+| `get_to_know` | Plans one question to come back to later, and marks opening questions as already answered. Kept encrypted on this device. |
+
 ### Notes
 
 | Tool | What it does |

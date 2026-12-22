@@ -773,6 +773,9 @@ void main() {
     expect(artifact.syncId, hasLength(32));
     expect(conversation.archived, isFalse);
     expect(conversation.archiveChangedAt, isNull);
+    expect(conversation.isPrivate, isFalse);
+    expect(artifact.isPrivate, isFalse);
+    expect(message.sealed, isFalse);
     final snapshot = await ChatHistorySync(db).export() as Map;
     expect((snapshot['messages'] as List).single['content'], 'hi');
   });

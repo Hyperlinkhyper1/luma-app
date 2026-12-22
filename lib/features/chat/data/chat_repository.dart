@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -8,6 +9,8 @@ import 'package:path/path.dart' as p;
 import '../../../app/png_icon.dart';
 import '../../../l10n/current_l.dart';
 import 'chat_database.dart';
+import 'chat_vault.dart';
+export 'chat_vault.dart';
 
 part 'assistant_history_portability.dart';
 
@@ -21,6 +24,7 @@ class ChatConversationRecord {
     required this.pinned,
     this.archived = false,
     this.projectId,
+    this.isPrivate = false,
   });
 
   final int id;
@@ -30,6 +34,9 @@ class ChatConversationRecord {
   final bool pinned;
   final bool archived;
   final int? projectId;
+
+  /// Held on the Assistant tab: encrypted on this device and never synced.
+  final bool isPrivate;
 }
 
 class ChatProjectRecord {
@@ -151,9 +158,10 @@ class ChatMessageRecord {
 
 /// CRUD over the local chat history.
 class ChatRepository {
-  ChatRepository(this._db);
+  ChatRepository(this._db, {ChatVault? vault}) : _vault = vault ?? ChatVault();
 
   final ChatDatabase _db;
+  final ChatVault _vault;
 
   Stream<bool> watchHasFewerUserMessages(int limit) {
     final messages = _db.chatMessages;
@@ -164,9 +172,12 @@ class ChatRepository {
     return query.watch().map((rows) => rows.length < limit).distinct();
   }
 
+  /// The ordinary chats, or with [private] those of the Assistant tab. The
+  /// two are never listed together.
   Stream<List<ChatConversationRecord>> watchConversations({
     String query = '',
     bool archived = false,
+    bool private = false,
   }) {
     final search = query.trim();
     final pattern =
@@ -177,6 +188,7 @@ class ChatRepository {
     final conversations = _db.select(_db.chatConversations)
       ..where(
         (t) =>
+            t.isPrivate.equals(private) &
             t.archived.equals(archived) &
             (search.isEmpty
                 ? const Constant(true)
@@ -187,19 +199,17 @@ class ChatRepository {
         (t) => OrderingTerm.desc(t.pinned),
         (t) => OrderingTerm.desc(t.updatedAt),
       ]);
-    return conversations.watch().map(
-      (rows) => rows.map(_toConversation).toList(growable: false),
-    );
+    return conversations.watch().asyncMap(_toConversations);
   }
 
   Stream<ChatConversationRecord?> watchConversation(int id) =>
-      _conversationById(id).watchSingleOrNull().map(
-        (row) => row == null ? null : _toConversation(row),
-      );
+      _conversationById(
+        id,
+      ).watch().asyncMap(_toConversations).map((found) => found.firstOrNull);
 
   Future<ChatConversationRecord?> loadConversation(int id) async {
-    final row = await _conversationById(id).getSingleOrNull();
-    return row == null ? null : _toConversation(row);
+    final rows = await _conversationById(id).get();
+    return (await _toConversations(rows)).firstOrNull;
   }
 
   SimpleSelectStatement<$ChatConversationsTable, ChatConversation>
@@ -353,6 +363,9 @@ class ChatRepository {
     if (projectId != null && await loadProject(projectId) == null) {
       throw ArgumentError('Project does not exist.');
     }
+    if (projectId != null && await isPrivate(id)) {
+      throw ArgumentError('A private conversation cannot join a project.');
+    }
     await (_db.update(
       _db.chatConversations,
     )..where((t) => t.id.equals(id))).write(
@@ -394,20 +407,24 @@ class ChatRepository {
     required String path,
     required String mimeType,
     DateTime? createdAt,
-  }) => _db
-      .into(_db.chatArtifacts)
-      .insert(
-        ChatArtifactsCompanion.insert(
-          conversationId: Value(conversationId),
-          name: name,
-          path: path,
-          mimeType: mimeType,
-          createdAt: createdAt == null
-              ? const Value.absent()
-              : Value(createdAt),
-        ),
-        mode: InsertMode.insertOrIgnore,
-      );
+  }) async {
+    final private = conversationId != null && await isPrivate(conversationId);
+    return _db
+        .into(_db.chatArtifacts)
+        .insert(
+          ChatArtifactsCompanion.insert(
+            conversationId: Value(conversationId),
+            name: name,
+            path: path,
+            mimeType: mimeType,
+            createdAt: createdAt == null
+                ? const Value.absent()
+                : Value(createdAt),
+            isPrivate: Value(private),
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+  }
 
   Stream<List<ChatArtifactRecord>> watchArtifacts() =>
       (_db.select(
@@ -431,7 +448,7 @@ class ChatRepository {
   Future<void> indexExistingArtifacts() async {
     final messages = await (_db.select(
       _db.chatMessages,
-    )..where((t) => t.role.equals('assistant'))).get();
+    )..where((t) => t.role.equals('assistant') & t.sealed.not())).get();
     for (final message in messages) {
       try {
         final metadata = jsonDecode(message.metadataJson ?? '{}');
@@ -455,18 +472,46 @@ class ChatRepository {
     }
   }
 
-  Future<int> createConversation({String? title, int? projectId}) async {
+  /// With [private] the conversation is encrypted and stays on this device.
+  /// Throws [PrivateChatUnavailable] when that isn't possible.
+  Future<int> createConversation({
+    String? title,
+    int? projectId,
+    bool private = false,
+  }) async {
     if (projectId != null && await loadProject(projectId) == null) {
       throw ArgumentError('Project does not exist.');
     }
+    if (private && projectId != null) {
+      throw ArgumentError('A private conversation cannot join a project.');
+    }
+    if (private) await _vault.open();
+    final syncId = newChatSyncId();
+    final name = title ?? currentL.assistantNewConversation;
     return _db
         .into(_db.chatConversations)
         .insert(
           ChatConversationsCompanion.insert(
-            title: title ?? currentL.assistantNewConversation,
+            title: private ? _sealTitle(name, syncId) : name,
             projectId: Value(projectId),
+            syncId: Value(syncId),
+            isPrivate: Value(private),
           ),
         );
+  }
+
+  Future<bool> isPrivate(int id) async =>
+      (await _conversationById(id).getSingleOrNull())?.isPrivate ?? false;
+
+  String _sealTitle(String title, String? syncId) =>
+      _vault.seal(_clipText(title, 200), 'title:$syncId');
+
+  Future<void> _openForReading() async {
+    try {
+      await _vault.open();
+    } on PrivateChatUnavailable {
+      // What can't be opened says so where it is shown.
+    }
   }
 
   /// Copies the saved turns through the selected message into an independent
@@ -507,34 +552,42 @@ class ChatRepository {
     final branch = await createConversation(
       title: _clipText(title, 200),
       projectId: source.projectId,
+      private: source.isPrivate,
     );
     if (prefix.isEmpty) return branch;
 
     // History sync sorts timestamp ties by sync ID. Assign fresh IDs in
     // ascending order so copied messages keep their order on every device.
     final ids = [for (final _ in prefix) newChatSyncId()]..sort();
+    final messages = await _toMessages(prefix);
     await _db.batch((batch) {
       batch.insertAll(messageTable, [
-        for (final (index, message) in prefix.indexed)
-          ChatMessagesCompanion.insert(
-            conversationId: branch,
-            role: message.role,
-            content: message.content,
-            metadataJson: Value(message.metadataJson),
-            createdAt: Value(message.createdAt),
-            syncId: Value(ids[index]),
+        for (final (index, message) in messages.indexed)
+          _newMessage(
+            branch,
+            message.role,
+            message.content,
+            metadataJson: message.metadataJson,
+            createdAt: message.createdAt,
+            syncId: ids[index],
+            private: source.isPrivate,
           ),
       ]);
     });
     return branch;
   });
 
-  Future<void> renameConversation(int id, String title) {
-    return (_db.update(
+  Future<void> renameConversation(int id, String title) async {
+    final row = await _conversationById(id).getSingleOrNull();
+    if (row == null) return;
+    if (row.isPrivate) await _vault.open();
+    await (_db.update(
       _db.chatConversations,
     )..where((t) => t.id.equals(id))).write(
       ChatConversationsCompanion(
-        title: Value(title),
+        title: Value(
+          row.isPrivate ? _sealTitle(title, row.syncId) : _clipText(title, 200),
+        ),
         updatedAt: Value(DateTime.now()),
         modifiedAt: Value(DateTime.now()),
       ),
@@ -562,7 +615,7 @@ class ChatRepository {
     await _db.customUpdate(
       'UPDATE chat_conversations SET archived = ?, '
       'archive_changed_at = max(coalesce(archive_changed_at, 0) + 1, ?) '
-      'WHERE archived != ?${id == null ? '' : ' AND id = ?'}',
+      'WHERE archived != ? AND ${id == null ? 'is_private = 0' : 'id = ?'}',
       variables: [
         Variable<bool>(archived),
         Variable<int>(now),
@@ -578,7 +631,10 @@ class ChatRepository {
     final conversation = await (_db.select(
       _db.chatConversations,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
-    await _tombstone(conversation?.syncId);
+    // Other devices never had a private one, so they needn't hear of it.
+    if (conversation?.isPrivate != true) {
+      await _tombstone(conversation?.syncId);
+    }
     await (_db.update(_db.chatArtifacts)
           ..where((t) => t.conversationId.equals(id)))
         .write(const ChatArtifactsCompanion(conversationId: Value(null)));
@@ -589,6 +645,15 @@ class ChatRepository {
       _db.chatConversations,
     )..where((t) => t.id.equals(id))).go();
   });
+
+  Future<void> deletePrivateConversations() async {
+    final private = await (_db.select(
+      _db.chatConversations,
+    )..where((t) => t.isPrivate)).get();
+    for (final conversation in private) {
+      await deleteConversation(conversation.id);
+    }
+  }
 
   /// Deletes every conversation that has no messages — i.e. ones that were
   /// created but never used. Called on app close so the list stays clean.
@@ -611,16 +676,13 @@ class ChatRepository {
   Stream<List<ChatMessageRecord>> watchMessages(int conversationId) {
     final query = _orderedMessages()
       ..where((t) => t.conversationId.equals(conversationId));
-    return query.watch().map(
-      (rows) => rows.map(_toMessage).toList(growable: false),
-    );
+    return query.watch().asyncMap(_toMessages);
   }
 
   Future<List<ChatMessageRecord>> loadMessages(int conversationId) async {
     final query = _orderedMessages()
       ..where((t) => t.conversationId.equals(conversationId));
-    final rows = await query.get();
-    return rows.map(_toMessage).toList(growable: false);
+    return _toMessages(await query.get());
   }
 
   SimpleSelectStatement<$ChatMessagesTable, ChatMessage> _orderedMessages() =>
@@ -635,14 +697,17 @@ class ChatRepository {
     String content, {
     String? metadataJson,
   }) async {
+    final private = await isPrivate(conversationId);
+    if (private) await _vault.open();
     await _db
         .into(_db.chatMessages)
         .insert(
-          ChatMessagesCompanion.insert(
-            conversationId: conversationId,
-            role: role,
-            content: content,
-            metadataJson: Value(metadataJson),
+          _newMessage(
+            conversationId,
+            role,
+            content,
+            metadataJson: metadataJson,
+            private: private,
           ),
         );
     await (_db.update(_db.chatConversations)
@@ -650,10 +715,57 @@ class ChatRepository {
         .write(ChatConversationsCompanion(updatedAt: Value(DateTime.now())));
   }
 
+  ChatMessagesCompanion _newMessage(
+    int conversationId,
+    String role,
+    String content, {
+    required bool private,
+    String? metadataJson,
+    DateTime? createdAt,
+    String? syncId,
+  }) {
+    final id = syncId ?? newChatSyncId();
+    return ChatMessagesCompanion.insert(
+      conversationId: conversationId,
+      role: role,
+      content: private ? _vault.seal(content, 'message:$id') : content,
+      metadataJson: Value(
+        private && metadataJson != null
+            ? _vault.seal(metadataJson, 'metadata:$id')
+            : metadataJson,
+      ),
+      createdAt: Value.absentIfNull(createdAt),
+      syncId: Value(id),
+      sealed: Value(private),
+    );
+  }
+
+  FutureOr<List<ChatConversationRecord>> _toConversations(
+    List<ChatConversation> rows,
+  ) {
+    List<ChatConversationRecord> read() => [
+      for (final row in rows) _toConversation(row),
+    ];
+    return rows.any((row) => row.isPrivate)
+        ? _openForReading().then((_) => read())
+        : read();
+  }
+
+  FutureOr<List<ChatMessageRecord>> _toMessages(List<ChatMessage> rows) {
+    List<ChatMessageRecord> read() => [for (final row in rows) _toMessage(row)];
+    return rows.any((row) => row.sealed)
+        ? _openForReading().then((_) => read())
+        : read();
+  }
+
   ChatConversationRecord _toConversation(ChatConversation row) =>
       ChatConversationRecord(
         id: row.id,
-        title: row.title,
+        title: row.isPrivate
+            ? _vault.read(row.title, 'title:${row.syncId}') ??
+                  currentL.companionPrivate
+            : row.title,
+        isPrivate: row.isPrivate,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
         pinned: row.pinned,
@@ -661,12 +773,22 @@ class ChatRepository {
         projectId: row.projectId,
       );
 
-  ChatMessageRecord _toMessage(ChatMessage row) => ChatMessageRecord(
-    id: row.id,
-    conversationId: row.conversationId,
-    role: row.role,
-    content: row.content,
-    createdAt: row.createdAt,
-    metadataJson: row.metadataJson,
-  );
+  /// A message that can't be opened shows as an error, which keeps it out of
+  /// what the model is sent.
+  ChatMessageRecord _toMessage(ChatMessage row) {
+    final metadata = row.metadataJson;
+    final content = row.sealed
+        ? _vault.read(row.content, 'message:${row.syncId}')
+        : row.content;
+    return ChatMessageRecord(
+      id: row.id,
+      conversationId: row.conversationId,
+      role: content == null ? 'error' : row.role,
+      content: content ?? currentL.companionLocked,
+      createdAt: row.createdAt,
+      metadataJson: row.sealed && metadata != null
+          ? _vault.read(metadata, 'metadata:${row.syncId}')
+          : metadata,
+    );
+  }
 }

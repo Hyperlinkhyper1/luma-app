@@ -197,6 +197,21 @@ pictured, and pictures stay in memory (`ChatController.sendMessage`'s
 `screenshot` is sent but never saved). Background checks count toward
 `checksPerDay`. The settings are per device and not synced.
 
+**The Assistant tab's conversations are private**
+(`ChatConversations.isPrivate`). `ChatRepository` encrypts their titles, messages
+and metadata with `ChatVault` (key in `SecureSecretStore`), and refuses to write
+when that key can't be reached: never fall back to clear text. They are kept out
+of chat sync, artifact sync, the JSON export and every list under Chat, so any new
+reader of `chat_messages` or `chat_artifacts` has to skip `sealed` and
+`isPrivate` rows. `test/private_chat_test.dart` guards this.
+
+`Companion` (`features/chat/companion/`) is what makes that tab want to get to
+know the user. Its opening questions are localized strings picked on the device,
+so showing one calls no model; a check-in planned with `get_to_know` is only
+announced on the island, never quoted there or in `AgentConfig`. Adding a
+`CompanionTopic` needs a string in every ARB file. It must not ask about the
+sensitive subjects its prompt rules out.
+
 The Assistant reads what the user has through `agent/connections/`.
 `LumaLibrary` turns each part of luma into plain text items for the
 `search_luma`/`list_luma`/`read_luma` tools: when a plugin gains data worth

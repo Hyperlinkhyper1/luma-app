@@ -243,6 +243,58 @@ void main() {
       ]);
     });
 
+    testWidgets('opens with its question, which can be put off', (tester) async {
+      final taps = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LumaTheme.dark,
+          localizationsDelegates: L.localizationsDelegates,
+          supportedLocales: L.supportedLocales,
+          home: Scaffold(
+            body: LiveAssistantView(
+              name: 'Sam',
+              messages: null,
+              events: null,
+              thinking: false,
+              busy: false,
+              draft: ValueNotifier(''),
+              turnActivity: ValueNotifier(const []),
+              voice: null,
+              speaker: speaker,
+              speakReplies: false,
+              onSpeakRepliesChanged: (_) {},
+              language: 'en',
+              opener: 'What are you looking forward to?',
+              onSkipOpener: () => taps.add('skip'),
+              onNotNow: () => taps.add('later'),
+              privacy: 'Encrypted on this device.',
+              onSend: sent.add,
+              onNew: () {},
+              onOpenChat: () {},
+              onOpenQrPlugin: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('What are you looking forward to?'), findsOneWidget);
+      expect(find.textContaining('calendar this week'), findsNothing);
+      await tester.tap(find.text('Ask me something else'));
+      await tester.tap(find.text('Not now'));
+      expect(taps, ['skip', 'later']);
+
+      await tester.ensureVisible(find.text('Private conversation'));
+      await tester.tap(find.text('Private conversation'));
+      await tester.pumpAndSettle();
+      expect(find.text('Encrypted on this device.'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'The holidays');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      expect(sent, ['The holidays']);
+    });
+
     testWidgets('sends what was said once the talking stops', (tester) async {
       await pump(tester);
       await tester.tap(find.byType(LiveMoon));

@@ -8,7 +8,8 @@ import 'assistant_settings_view.dart';
 
 /// The screens behind the account menu at the foot of the chat sidebar.
 /// [api] is the Settings panel opened straight on its API section.
-enum AssistantPanel { usage, settings, agents, api }
+/// [memory] the same on its Memory section.
+enum AssistantPanel { usage, settings, agents, api, memory }
 
 /// Opens the Claude-style account menu just above the sidebar footer —
 /// [footerRect] is the footer's global rect — and then the picked panel.
@@ -125,8 +126,11 @@ Future<void> showAssistantPanel(
             },
           ),
         ),
-        AssistantPanel.settings || AssistantPanel.api => AssistantSettingsView(
+        AssistantPanel.settings ||
+        AssistantPanel.api ||
+        AssistantPanel.memory => AssistantSettingsView(
           openApi: panel == AssistantPanel.api,
+          openMemory: panel == AssistantPanel.memory,
           onOpenChat: onOpenChat == null
               ? null
               : (id) {

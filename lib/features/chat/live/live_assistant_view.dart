@@ -44,6 +44,12 @@ class LiveAssistantView extends StatefulWidget {
     required this.onOpenChat,
     required this.onOpenQrPlugin,
     this.readAloud = true,
+    this.opener,
+    this.onSkipOpener,
+    this.onNotNow,
+    this.privacy,
+    this.problem,
+    this.onMinute,
     this.header,
     this.clock = DateTime.now,
   });
@@ -77,6 +83,20 @@ class LiveAssistantView extends StatefulWidget {
 
   /// False while the island is reading the current reply aloud itself.
   final bool readAloud;
+
+  /// What luma would like to know, before a conversation starts.
+  final String? opener;
+  final VoidCallback? onSkipOpener;
+  final VoidCallback? onNotNow;
+
+  /// Where the conversation goes and where it doesn't, in full.
+  final String? privacy;
+
+  /// Why the last thing said never made it into the conversation.
+  final String? problem;
+
+  /// Called every minute while this view exists.
+  final VoidCallback? onMinute;
 
   /// Sits above the moon: what the always-on agent is up to.
   final Widget? header;
@@ -113,7 +133,7 @@ class _LiveAssistantViewState extends State<LiveAssistantView> {
     _listenToEvents();
     widget.speaker.speaking.addListener(_rebuild);
     _talk.addListener(_rebuild);
-    _minute = Timer.periodic(const Duration(minutes: 1), (_) => _readClock());
+    _minute = Timer.periodic(const Duration(minutes: 1), (_) => _onMinute());
   }
 
   @override
@@ -139,6 +159,11 @@ class _LiveAssistantViewState extends State<LiveAssistantView> {
   void _readClock() {
     if (!mounted) return;
     setState(() => _agenda = LiveAgenda.of(_events, widget.clock()));
+  }
+
+  void _onMinute() {
+    _readClock();
+    widget.onMinute?.call();
   }
 
   void _listenToMessages() {
@@ -270,7 +295,8 @@ class _LiveAssistantViewState extends State<LiveAssistantView> {
               120.0,
               math.min(
                 math.min(box.maxWidth - gutter * 2, 520.0),
-                box.maxHeight * (started ? 0.4 : 0.56),
+                box.maxHeight *
+                    (started || widget.opener != null ? 0.4 : 0.56),
               ),
             );
             return Padding(
@@ -377,34 +403,136 @@ class _LiveAssistantViewState extends State<LiveAssistantView> {
                     style: TextStyle(color: luma.textSecondary, fontSize: 15),
                   ),
               const SizedBox(height: 20),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 6,
-                children: [
-                  for (final line in [
-                    t.liveTryCalendar,
-                    t.liveTryNotes,
-                    t.liveTryNews,
-                  ])
-                    TextButton(
-                      onPressed: _canSend ? () => _send(line) : null,
-                      style: TextButton.styleFrom(
-                        foregroundColor: luma.textSecondary,
-                        textStyle: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w400,
+              if (widget.opener case final opener?)
+                _question(context, opener)
+              else
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 6,
+                  children: [
+                    for (final line in [
+                      t.liveTryCalendar,
+                      t.liveTryNotes,
+                      t.liveTryNews,
+                    ])
+                      TextButton(
+                        onPressed: _canSend ? () => _send(line) : null,
+                        style: TextButton.styleFrom(
+                          foregroundColor: luma.textSecondary,
+                          textStyle: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w400,
+                          ),
                         ),
+                        child: Text(t.liveTryQuote(line)),
                       ),
-                      child: Text(t.liveTryQuote(line)),
+                  ],
+                ),
+              if (widget.privacy != null) ...[
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  onPressed: () => _showPrivacy(context, widget.privacy!),
+                  style: TextButton.styleFrom(
+                    foregroundColor: luma.textMuted,
+                    textStyle: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w400,
                     ),
-                ],
-              ),
+                  ),
+                  icon: const Icon(Icons.lock_outline_rounded, size: 14),
+                  label: Text(t.companionPrivate),
+                ),
+              ],
             ],
           ),
         ),
       ),
     );
   }
+
+  Widget _question(BuildContext context, String question) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final quiet = TextButton.styleFrom(
+      foregroundColor: luma.textSecondary,
+      textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w400),
+    );
+    return Column(
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Text(
+            question,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: luma.textPrimary,
+              fontSize: 18,
+              height: 1.4,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 6,
+          children: [
+            TextButton(
+              onPressed: widget.onSkipOpener,
+              style: quiet,
+              child: Text(t.companionSomethingElse),
+            ),
+            TextButton(
+              onPressed: widget.onNotNow,
+              style: quiet,
+              child: Text(t.companionNotNow),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Future<void> _showPrivacy(BuildContext context, String text) =>
+      showDialog<void>(
+        context: context,
+        builder: (context) {
+          final luma = context.luma;
+          final t = L.of(context);
+          return AlertDialog(
+            backgroundColor: luma.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: luma.border),
+            ),
+            title: Text(
+              t.companionPrivacyHeading,
+              style: TextStyle(color: luma.textPrimary),
+            ),
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: SingleChildScrollView(
+                child: Text(
+                  text,
+                  style: TextStyle(
+                    color: luma.textSecondary,
+                    fontSize: 14,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(
+                  t.commonClose,
+                  style: TextStyle(color: luma.accent),
+                ),
+              ),
+            ],
+          );
+        },
+      );
 
   Widget _conversation(BuildContext context, double moon) {
     final luma = context.luma;
@@ -486,7 +614,7 @@ class _LiveAssistantViewState extends State<LiveAssistantView> {
     return switch (_talk.mic) {
       LiveMic.recording => _Status(t.liveListening),
       LiveMic.transcribing => _Status(t.assistantVoiceTranscribing),
-      _ => switch (_talk.problem) {
+      _ => switch (_talk.problem ?? widget.problem) {
         final problem? => _Status(problem, color: context.luma.danger),
         null => null,
       },
@@ -547,7 +675,9 @@ class _LiveAssistantViewState extends State<LiveAssistantView> {
                           horizontal: 14,
                           vertical: 14,
                         ),
-                        hintText: widget.voice == null || narrow
+                        hintText: widget.opener != null
+                            ? t.companionAnswerHint
+                            : widget.voice == null || narrow
                             ? t.liveTypeHint
                             : t.liveTalkOrTypeHint,
                         hintStyle: TextStyle(

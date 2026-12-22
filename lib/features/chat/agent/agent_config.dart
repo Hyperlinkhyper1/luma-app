@@ -61,7 +61,9 @@ class AgentTask {
   };
 }
 
-enum AgentUpdateKind { screen, task, calendar }
+/// A [checkIn] is only ever announced: what luma wants to ask is private and
+/// never written into [AgentConfig].
+enum AgentUpdateKind { screen, task, calendar, checkIn }
 
 /// Something the agent told the user without being asked.
 class AgentUpdate {

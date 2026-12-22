@@ -83190,6 +83190,186 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Lets OpenCode run any command on this computer and open web pages without asking. Only turn this on for projects you trust.'**
   String get chatCodeApproveCommandsHint;
+
+  /// No description provided for @companionHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting to know you'**
+  String get companionHeading;
+
+  /// No description provided for @companionEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Be curious about me'**
+  String get companionEnable;
+
+  /// No description provided for @companionEnableDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'luma asks you things on the Assistant tab, remembers what you tell it and comes back to it later. It won’t ask about your health, money, beliefs or passwords.'**
+  String get companionEnableDetail;
+
+  /// No description provided for @companionMemoryOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory is switched off, so luma can’t get to know you.'**
+  String get companionMemoryOff;
+
+  /// No description provided for @companionCheckIns.
+  ///
+  /// In en, this message translates to:
+  /// **'What luma wants to come back to'**
+  String get companionCheckIns;
+
+  /// No description provided for @companionOpenMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'What luma remembers'**
+  String get companionOpenMemory;
+
+  /// No description provided for @companionPrivacyHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Private conversations'**
+  String get companionPrivacyHeading;
+
+  /// No description provided for @companionPrivacyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversations on the Assistant tab are encrypted on this device. They don’t sync, don’t show up under Chat and are left out of chat exports.\n\nTo answer you, luma sends the conversation and what it remembers about you to {provider}. Its own opening questions are sent only once you answer them.\n\nFacts luma remembers go into Memory, which follows your account and is also used in Chat. Notes, events and files it makes for you are saved as ordinary ones.'**
+  String companionPrivacyBody(String provider);
+
+  /// No description provided for @companionPrivacyBodyLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversations on the Assistant tab are encrypted on this device. They don’t sync, don’t show up under Chat and are left out of chat exports.\n\nThe model you picked runs on this device, so your conversation isn’t sent to an AI provider. A web search does send its search words.\n\nFacts luma remembers go into Memory, which follows your account and is also used in Chat. Notes, events and files it makes for you are saved as ordinary ones.'**
+  String get companionPrivacyBodyLocal;
+
+  /// No description provided for @companionDeleteAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all conversations'**
+  String get companionDeleteAll;
+
+  /// No description provided for @companionDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all private conversations?'**
+  String get companionDeleteTitle;
+
+  /// No description provided for @companionDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes every conversation on the Assistant tab and what luma still wanted to ask you. It can’t be undone. What luma remembers about you stays in Memory until you delete it there.'**
+  String get companionDeleteBody;
+
+  /// No description provided for @companionDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Private conversations deleted'**
+  String get companionDeleted;
+
+  /// No description provided for @companionPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private conversation'**
+  String get companionPrivate;
+
+  /// No description provided for @companionSomethingElse.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask me something else'**
+  String get companionSomethingElse;
+
+  /// No description provided for @companionNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get companionNotNow;
+
+  /// No description provided for @companionWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'There’s something I’d like to ask you. Open the Assistant when you have a minute.'**
+  String get companionWaiting;
+
+  /// No description provided for @companionAnswerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer, or ask anything'**
+  String get companionAnswerHint;
+
+  /// No description provided for @companionLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This message can’t be opened on this device any more.'**
+  String get companionLocked;
+
+  /// No description provided for @companionNoSecureStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'luma can’t reach this device’s secure storage, so it can’t keep this conversation private. Nothing was saved or sent.'**
+  String get companionNoSecureStorage;
+
+  /// No description provided for @companionAskName.
+  ///
+  /// In en, this message translates to:
+  /// **'What would you like me to call you?'**
+  String get companionAskName;
+
+  /// No description provided for @companionAskOccupation.
+  ///
+  /// In en, this message translates to:
+  /// **'What keeps you busy most days: work, school, something else?'**
+  String get companionAskOccupation;
+
+  /// No description provided for @companionAskInterests.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you love doing when you have time to yourself?'**
+  String get companionAskInterests;
+
+  /// No description provided for @companionAskGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'What’s something you’d like to get done this month?'**
+  String get companionAskGoals;
+
+  /// No description provided for @companionAskProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you working on anything right now that you’re excited about?'**
+  String get companionAskProject;
+
+  /// No description provided for @companionAskHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'What small thing keeps annoying you that I could take off your hands?'**
+  String get companionAskHelp;
+
+  /// No description provided for @companionAskRhythm.
+  ///
+  /// In en, this message translates to:
+  /// **'When do you get your best work done: early, late, or somewhere in between?'**
+  String get companionAskRhythm;
+
+  /// No description provided for @companionAskLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Is there something you’ve been wanting to learn?'**
+  String get companionAskLearning;
+
+  /// No description provided for @companionAskLookingForward.
+  ///
+  /// In en, this message translates to:
+  /// **'What are you looking forward to?'**
+  String get companionAskLookingForward;
+
+  /// No description provided for @companionAskReplies.
+  ///
+  /// In en, this message translates to:
+  /// **'How do you like your answers: short and to the point, or with the whole story?'**
+  String get companionAskReplies;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

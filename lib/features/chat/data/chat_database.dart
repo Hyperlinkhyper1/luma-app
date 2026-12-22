@@ -18,7 +18,9 @@ String newChatSyncId() => List.generate(
 
 class ChatConversations extends Table {
   IntColumn get id => integer().autoIncrement()();
-  TextColumn get title => text().withLength(min: 0, max: 200)();
+
+  /// At most 200 characters; the room above that is for an encrypted one.
+  TextColumn get title => text().withLength(min: 0, max: 1200)();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
   BoolColumn get pinned => boolean().withDefault(const Constant(false))();
@@ -35,6 +37,10 @@ class ChatConversations extends Table {
   /// the same conversation; kept apart from [updatedAt] so pinning doesn't
   /// reorder the list.
   DateTimeColumn get modifiedAt => dateTime().nullable()();
+
+  /// Held on the Assistant tab: the title and messages are encrypted, and it
+  /// never leaves this device through sync or an export.
+  BoolColumn get isPrivate => boolean().withDefault(const Constant(false))();
 }
 
 class ChatProjects extends Table {
@@ -62,6 +68,10 @@ class ChatArtifacts extends Table {
   TextColumn get mimeType => text()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   TextColumn get syncId => text().nullable().clientDefault(newChatSyncId)();
+
+  /// Made in a private conversation. Kept here as well, so the file still
+  /// doesn't sync once that conversation is deleted.
+  BoolColumn get isPrivate => boolean().withDefault(const Constant(false))();
 }
 
 class ChatMessages extends Table {
@@ -79,6 +89,9 @@ class ChatMessages extends Table {
 
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   TextColumn get syncId => text().nullable().clientDefault(newChatSyncId)();
+
+  /// Whether [content] and [metadataJson] are encrypted; see `ChatVault`.
+  BoolColumn get sealed => boolean().withDefault(const Constant(false))();
 }
 
 /// A deleted conversation or project, remembered so that merging another
@@ -112,7 +125,7 @@ class ChatDatabase extends _$ChatDatabase {
       );
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   static const _syncedTables = [
     'chat_conversations',
@@ -177,6 +190,13 @@ class ChatDatabase extends _$ChatDatabase {
           chatConversations,
           chatConversations.archiveChangedAt,
         );
+      }
+      if (from < 8) {
+        await m.addColumn(chatConversations, chatConversations.isPrivate);
+        await m.addColumn(chatMessages, chatMessages.sealed);
+        if (from >= 3) {
+          await m.addColumn(chatArtifacts, chatArtifacts.isPrivate);
+        }
       }
     },
   );

@@ -10,6 +10,7 @@ import '../ai_key_store.dart';
 import '../assistant_files.dart';
 import '../chat_controller.dart';
 import '../chat_turn_activity.dart';
+import '../companion/companion.dart';
 import '../data/chat_repository.dart';
 import '../live/live_agenda.dart';
 import '../live/live_moon.dart';
@@ -44,6 +45,7 @@ class AssistantAgent extends ChangeNotifier {
     this.voice,
     Stream<List<EventRecord>> Function()? events,
     this.calendars,
+    this.companion,
     this.language = _english,
     this.clock = DateTime.now,
   }) : _createController = createController,
@@ -57,6 +59,7 @@ class AssistantAgent extends ChangeNotifier {
     )..addListener(notifyListeners);
     this.speaker.speaking.addListener(notifyListeners);
     calendars?.addListener(notifyListeners);
+    companion?.addListener(notifyListeners);
   }
 
   static String _english() => 'en';
@@ -77,6 +80,9 @@ class AssistantAgent extends ChangeNotifier {
 
   /// Google and Outlook calendars, when this app can connect them.
   final CalendarConnections? calendars;
+
+  /// The side of luma that asks the user things. Owned by the agent.
+  final Companion? companion;
 
   /// The language replies are read and background updates written in, as a
   /// code such as `nl`.
@@ -117,6 +123,7 @@ class AssistantAgent extends ChangeNotifier {
     _loaded = true;
     _applyRunning();
     notifyListeners();
+    await companion?.init();
   }
 
   /// Off while "No AI" is on, whatever the agent's own switch says.
@@ -318,7 +325,35 @@ class AssistantAgent extends ChangeNotifier {
     _messages = id == null ? null : chats.watchMessages(id);
     _question = null;
     _reply = null;
+    _askProblem = null;
     notifyListeners();
+  }
+
+  /// Puts a conversation nobody has added to for hours away, so the
+  /// Assistant tab opens fresh, with something new to ask.
+  void restConversation() {
+    if (_conversationId == null || busy || !_rested) return;
+    openConversation(null);
+  }
+
+  /// While the Assistant tab exists: a question may have come due.
+  void onMinute() {
+    restConversation();
+    if (_conversationId == null && !_disposed) notifyListeners();
+  }
+
+  bool get _rested =>
+      _lastAsked != null && clock().difference(_lastAsked!) > _conversationRest;
+
+  /// What luma would like to ask, where the Assistant tab shows it: before a
+  /// conversation starts, or during one when a check-in was announced.
+  CompanionOpener? get opener {
+    if (!_allowed || _answering) return null;
+    final opener = companion?.opener;
+    if (opener == null || _conversationId == null) return opener;
+    return opener.checkIn != null && _notice?.kind == AgentUpdateKind.checkIn
+        ? opener
+        : null;
   }
 
   bool get thinking => _answering;
@@ -340,6 +375,10 @@ class AssistantAgent extends ChangeNotifier {
   bool get replyFailed => _replyFailed;
   bool _replyFailed = false;
 
+  /// Why the last question never made it into the conversation.
+  String? get askProblem => _askProblem;
+  String? _askProblem;
+
   String get draft => _answering ? _controller?.draftReply.value ?? '' : '';
   ValueNotifier<String>? get draftReply => _controller?.draftReply;
 
@@ -352,8 +391,15 @@ class AssistantAgent extends ChangeNotifier {
   };
 
   /// Asks [text] in the agent's own conversation. With [look] the window
-  /// the user was in goes along, for this one question.
-  Future<void> ask(String text, {bool look = false, bool aloud = false}) async {
+  /// the user was in goes along, for this one question. [answering] is the
+  /// question of luma's that was on screen; it goes in first, so the answer
+  /// means something.
+  Future<void> ask(
+    String text, {
+    bool look = false,
+    bool aloud = false,
+    CompanionOpener? answering,
+  }) async {
     final prompt = text.trim();
     if (prompt.isEmpty || busy) return;
     speaker.stop();
@@ -363,6 +409,7 @@ class AssistantAgent extends ChangeNotifier {
     _question = prompt;
     _reply = null;
     _replyFailed = false;
+    _askProblem = null;
     notifyListeners();
     try {
       final controller = await _ready();
@@ -379,7 +426,7 @@ class AssistantAgent extends ChangeNotifier {
           base64Data: base64Encode(seen.jpeg),
         );
       }
-      final id = await _conversationFor(prompt);
+      final id = await _conversationFor(prompt, answering);
       await controller.sendMessage(id, prompt, screenshot: shot);
       if (_disposed || id != _conversationId) return;
       final last = (await chats.loadMessages(id)).lastOrNull;
@@ -390,7 +437,11 @@ class AssistantAgent extends ChangeNotifier {
         speaker.speak(spokenText(last.content), language: language());
       }
     } catch (error) {
-      _fail(currentL.commonErrorDetail('$error'));
+      _fail(
+        error is PrivateChatUnavailable
+            ? '$error'
+            : currentL.commonErrorDetail('$error'),
+      );
     } finally {
       _answering = false;
       if (!_disposed) notifyListeners();
@@ -399,24 +450,30 @@ class AssistantAgent extends ChangeNotifier {
 
   void _fail(String message) {
     _reply = message;
+    _askProblem = message;
     _replyFailed = true;
   }
 
   /// The conversation the next question belongs in. An update the user is
   /// answering goes in first, so "yes, do that" means something.
-  Future<int> _conversationFor(String prompt) async {
+  Future<int> _conversationFor(String prompt, CompanionOpener? opener) async {
     final now = clock();
     final current = _conversationId;
     final stale =
         current == null ||
-        (_lastAsked != null &&
-            now.difference(_lastAsked!) > _conversationRest) ||
+        _rested ||
         await chats.loadConversation(current) == null;
-    final notice = _notice;
+    final waiting = _notice;
+    // A check-in's announcement says nothing worth answering; its question
+    // is the opener.
+    final notice = waiting?.kind == AgentUpdateKind.checkIn ? null : waiting;
     final int id;
     if (stale) {
       id = await chats.createConversation(
-        title: notice == null ? null : clipAgentText(prompt, 40),
+        title: notice == null && opener == null
+            ? null
+            : clipAgentText(prompt, 40),
+        private: true,
       );
       _conversationId = id;
       _messages = chats.watchMessages(id);
@@ -424,8 +481,12 @@ class AssistantAgent extends ChangeNotifier {
       id = current;
     }
     _lastAsked = now;
+    _notice = null;
+    if (opener != null) {
+      await chats.addMessage(id, 'assistant', opener.text(currentL));
+      companion?.answered(opener);
+    }
     if (notice != null) {
-      _notice = null;
       await chats.addMessage(
         id,
         'assistant',
@@ -455,6 +516,15 @@ class AssistantAgent extends ChangeNotifier {
 
   bool get canTalk => voice?.call() != null;
 
+  /// Deletes every conversation of the Assistant tab, and what luma still
+  /// wanted to ask because of them. What it remembers stays in Memory.
+  Future<void> deleteConversations() async {
+    if (busy) return;
+    openConversation(null);
+    await chats.deletePrivateConversations();
+    companion?.forget();
+  }
+
   // ---- Updates --------------------------------------------------------------
 
   /// The newest update nobody has waved away or answered yet.
@@ -464,6 +534,20 @@ class AssistantAgent extends ChangeNotifier {
   void dismissNotice() {
     if (_notice == null) return;
     _notice = null;
+    notifyListeners();
+  }
+
+  /// Says that luma has a question, not which: the island is on screen for
+  /// anyone to read, and updates are kept in the clear.
+  void _announceCheckIn() {
+    if (busy || (_snoozedUntil?.isAfter(clock()) ?? false)) return;
+    if (!(companion?.takeAnnouncement() ?? false)) return;
+    _notice = AgentUpdate(
+      id: _newId(),
+      kind: AgentUpdateKind.checkIn,
+      text: currentL.companionWaiting,
+      at: clock(),
+    );
     notifyListeners();
   }
 
@@ -557,6 +641,7 @@ class AssistantAgent extends ChangeNotifier {
     try {
       unawaited(calendars?.refresh());
       _announceEvents();
+      _announceCheckIn();
       if (busy || _spentToday) return;
       if (_quietUntil?.isAfter(clock()) ?? false) return;
       final task = _config.tasks
@@ -764,6 +849,8 @@ class AssistantAgent extends ChangeNotifier {
     unawaited(_eventsSub?.cancel());
     speaker.speaking.removeListener(notifyListeners);
     calendars?.removeListener(notifyListeners);
+    companion?.removeListener(notifyListeners);
+    companion?.dispose();
     speaker.dispose();
     talk.removeListener(notifyListeners);
     talk.dispose();

@@ -48170,4 +48170,100 @@ class LZh extends L {
   @override
   String get chatCodeApproveCommandsHint =>
       '允许 OpenCode 在这台电脑上运行任何命令并打开网页而不询问。请仅对你信任的项目开启。';
+
+  @override
+  String get companionHeading => '了解你';
+
+  @override
+  String get companionEnable => '对我保持好奇';
+
+  @override
+  String get companionEnableDetail =>
+      'luma 会在“助手”标签页向你提问，记住你说的话，并在之后再聊起。它不会问你的健康、财务、信仰或密码。';
+
+  @override
+  String get companionMemoryOff => '记忆已关闭，因此 luma 无法了解你。';
+
+  @override
+  String get companionCheckIns => 'luma 之后想再聊的事';
+
+  @override
+  String get companionOpenMemory => 'luma 记住的内容';
+
+  @override
+  String get companionPrivacyHeading => '私密对话';
+
+  @override
+  String companionPrivacyBody(String provider) {
+    return '“助手”标签页中的对话在此设备上加密保存。它们不会同步，不会出现在“聊天”中，也不会包含在聊天导出里。\n\n为了回答你，luma 会将对话和它记住的关于你的内容发送给 $provider。luma 自己的开场问题只有在你回答后才会发送。\n\nluma 记住的内容会存入“记忆”，它随你的账户同步，也会用于“聊天”。它为你创建的笔记、日程和文件会照常保存。';
+  }
+
+  @override
+  String get companionPrivacyBodyLocal =>
+      '“助手”标签页中的对话在此设备上加密保存。它们不会同步，不会出现在“聊天”中，也不会包含在聊天导出里。\n\n你选择的模型在此设备上运行，因此对话不会发送给 AI 提供商。网页搜索仍会发送搜索词。\n\nluma 记住的内容会存入“记忆”，它随你的账户同步，也会用于“聊天”。它为你创建的笔记、日程和文件会照常保存。';
+
+  @override
+  String get companionDeleteAll => '删除所有对话';
+
+  @override
+  String get companionDeleteTitle => '删除所有私密对话？';
+
+  @override
+  String get companionDeleteBody =>
+      '这将删除“助手”标签页中的所有对话，以及 luma 还想问你的问题，且无法撤销。luma 记住的关于你的内容会保留在“记忆”中，直到你在那里删除。';
+
+  @override
+  String get companionDeleted => '私密对话已删除';
+
+  @override
+  String get companionPrivate => '私密对话';
+
+  @override
+  String get companionSomethingElse => '换个问题';
+
+  @override
+  String get companionNotNow => '现在不聊';
+
+  @override
+  String get companionWaiting => '我有件事想问你。有空时打开助手吧。';
+
+  @override
+  String get companionAnswerHint => '回答，或随便问点什么';
+
+  @override
+  String get companionLocked => '此消息已无法在此设备上打开。';
+
+  @override
+  String get companionNoSecureStorage =>
+      'luma 无法访问此设备的安全存储，因此无法保证对话私密。没有保存或发送任何内容。';
+
+  @override
+  String get companionAskName => '你希望我怎么称呼你？';
+
+  @override
+  String get companionAskOccupation => '你平时主要忙些什么：工作、学习，还是别的？';
+
+  @override
+  String get companionAskInterests => '有自己的时间时，你最喜欢做什么？';
+
+  @override
+  String get companionAskGoals => '这个月你想完成什么事？';
+
+  @override
+  String get companionAskProject => '你现在有在做什么让你兴奋的事吗？';
+
+  @override
+  String get companionAskHelp => '有什么小事总让你烦心，我可以帮你分担？';
+
+  @override
+  String get companionAskRhythm => '你什么时候效率最高：早上、晚上，还是介于两者之间？';
+
+  @override
+  String get companionAskLearning => '有什么是你一直想学的吗？';
+
+  @override
+  String get companionAskLookingForward => '你在期待什么？';
+
+  @override
+  String get companionAskReplies => '你喜欢怎样的回答：简短直接，还是详细完整？';
 }

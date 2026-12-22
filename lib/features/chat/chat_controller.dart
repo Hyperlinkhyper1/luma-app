@@ -21,6 +21,7 @@ import 'ai_tools.dart';
 import 'chat_context.dart';
 import 'chat_turn_activity.dart';
 import 'chat_usage.dart';
+import 'companion/companion.dart';
 import 'memory/assistant_memory_repository.dart';
 import 'office/assistant_workbench.dart';
 import 'office/office_authoring_prompt.dart';
@@ -78,6 +79,7 @@ class ChatController extends ChangeNotifier {
     SyncService? syncService,
     AiUsageRepository? aiUsage,
     AssistantMemoryRepository? memory,
+    Companion? companion,
     AiClient? clientOverride,
     LumaImageClient Function(String serverUrl)? imageClientFor,
     Future<Directory> Function()? imageDirectory,
@@ -91,6 +93,7 @@ class ChatController extends ChangeNotifier {
        _syncService = syncService,
        _aiUsage = aiUsage,
        _memory = memory,
+       _companion = companion,
        _clientOverride = clientOverride,
        _imageClientFor =
            imageClientFor ?? ((url) => LumaImageClient(serverUrl: url)),
@@ -132,6 +135,9 @@ class ChatController extends ChangeNotifier {
   /// The user's profile, memory and reply language, folded into the system
   /// prompt on every turn.
   final AssistantMemoryRepository? _memory;
+
+  /// Shapes the private conversations of the Assistant tab.
+  final Companion? _companion;
 
   /// Replaces the provider's client, for tests.
   final AiClient? _clientOverride;
@@ -943,6 +949,19 @@ class ChatController extends ChangeNotifier {
           ? _tools.localAssistantSchemas
           : _tools.schemas;
       final planning = mode == AssistantComposeMode.plan;
+      final companion =
+          (_companion?.active ?? false) &&
+              await _repository.isPrivate(conversationId)
+          ? _companion
+          : null;
+      // The on-device model has no room to spare for one more tool.
+      final companionPlans =
+          companion != null &&
+          !usingLocalModel &&
+          !planning &&
+          !ultra &&
+          mode != AssistantComposeMode.deepResearch;
+      final companionPrompt = companion?.prompt(canPlan: companionPlans);
       final research = ultra || mode == AssistantComposeMode.deepResearch;
       final toolSchemas = [
         if (!planning)
@@ -956,6 +975,7 @@ class ChatController extends ChangeNotifier {
             AssistantFileConverter.schema,
           if (!usingLocalModel) ...AssistantWorkbench.schemas,
         ],
+        if (companionPlans) Companion.schema,
       ];
       final generated = <Map<String, dynamic>>[];
       final edited = <Map<String, dynamic>>[];
@@ -1001,6 +1021,7 @@ class ChatController extends ChangeNotifier {
           }
           return result;
         }
+        if (name == Companion.toolName) return companion!.execute(input);
         if (name == AssistantFileConverter.toolName) {
           if (!toolSchemas.any((tool) => tool.name == name)) {
             return {
@@ -1140,6 +1161,7 @@ class ChatController extends ChangeNotifier {
           parallel: deepResearchRunsInParallel(providerId),
           systemPrompt: [
             _fullSystemPrompt(toolSchemas, project),
+            ?companionPrompt,
             ?effortPrompt,
           ].join('\n\n'),
           tools: toolSchemas,
@@ -1178,6 +1200,7 @@ class ChatController extends ChangeNotifier {
             : null;
         final systemPrompt = [
           _fullSystemPrompt(toolSchemas, project),
+          ?companionPrompt,
           ?effortPrompt,
           if (planning) kPlanModePrompt,
           if (!planning && !usingLocalModel)

@@ -7,6 +7,7 @@ import '../../../settings/settings_scope.dart';
 import '../../../theme/luma_theme.dart';
 import '../account/assistant_panels.dart';
 import '../assistant_file_policy.dart';
+import '../companion/companion_section.dart';
 import '../providers/ai_providers.dart';
 import 'agent_config.dart';
 import 'agent_status.dart';
@@ -84,6 +85,10 @@ class AgentHeader extends StatelessWidget {
         builder: (context, _) {
           final notice = agent.notice;
           if (notice == null) return const SizedBox.shrink();
+          final checkIn = notice.kind == AgentUpdateKind.checkIn;
+          // Before a conversation starts, the question is already on screen.
+          final question = agent.conversationId == null ? null : agent.opener;
+          if (checkIn && question == null) return const SizedBox.shrink();
           final luma = context.luma;
           return Container(
             constraints: const BoxConstraints(maxWidth: 680),
@@ -103,7 +108,9 @@ class AgentHeader extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
-                        [?notice.title, notice.text].join('\n'),
+                        checkIn
+                            ? question!.text(L.of(context))
+                            : [?notice.title, notice.text].join('\n'),
                         maxLines: 5,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -312,6 +319,10 @@ class _AgentPanelState extends State<AgentPanel> {
                 }
               },
             ),
+          if (_agent.companion != null) ...[
+            _Heading(t.companionHeading),
+            CompanionSection(agent: _agent),
+          ],
           _Heading(t.connectHeading),
           AgentConnectionsSection(agent: _agent),
           if (config.enabled) ...[
@@ -536,6 +547,7 @@ class _AgentPanelState extends State<AgentPanel> {
                   AgentUpdateKind.screen => Icons.visibility_outlined,
                   AgentUpdateKind.task => Icons.track_changes_rounded,
                   AgentUpdateKind.calendar => Icons.event_outlined,
+                  AgentUpdateKind.checkIn => Icons.chat_bubble_outline_rounded,
                 },
                 size: 17,
                 color: luma.textMuted,

@@ -33,6 +33,7 @@ import '../ai_tools.dart';
 import '../assistant_file_policy.dart';
 import '../chat_controller.dart';
 import '../chat_scope.dart';
+import '../companion/companion.dart';
 import '../memory/assistant_memory_scope.dart';
 import '../sync_ai_tools.dart';
 import '../voice/server_voice_input.dart';
@@ -69,6 +70,9 @@ class _AssistantAgentHostState extends State<AssistantAgentHost> {
   String _language = 'en';
   int _accent = 0;
   late final _calendars = CalendarConnections();
+  late final _companion = Companion(
+    memory: AssistantMemoryScope.maybeOf(context),
+  );
   late final LumaLibrary _library;
 
   @override
@@ -99,6 +103,7 @@ class _AssistantAgentHostState extends State<AssistantAgentHost> {
       voice: () => voice.input,
       events: CalendarScope.maybeOf(context)?.watchAll,
       calendars: _calendars,
+      companion: _companion,
       language: () => _language,
     );
     unawaited(agent.init());
@@ -181,6 +186,7 @@ class _AssistantAgentHostState extends State<AssistantAgentHost> {
       syncService: sync,
       aiUsage: AiUsageScope.maybeOf(context),
       memory: memory,
+      companion: _companion,
     );
   }
 

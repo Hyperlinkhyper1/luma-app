@@ -50917,4 +50917,111 @@ class LNl extends L {
   @override
   String get chatCodeApproveCommandsHint =>
       'Laat OpenCode elke opdracht op deze computer uitvoeren en webpagina\'s openen zonder te vragen. Zet dit alleen aan voor projecten die je vertrouwt.';
+
+  @override
+  String get companionHeading => 'Je leren kennen';
+
+  @override
+  String get companionEnable => 'Wees nieuwsgierig naar mij';
+
+  @override
+  String get companionEnableDetail =>
+      'luma stelt je vragen op het tabblad Assistent, onthoudt wat je vertelt en komt er later op terug. Het vraagt niet naar je gezondheid, geld, overtuigingen of wachtwoorden.';
+
+  @override
+  String get companionMemoryOff =>
+      'Geheugen staat uit, dus luma kan je niet leren kennen.';
+
+  @override
+  String get companionCheckIns => 'Waar luma op terug wil komen';
+
+  @override
+  String get companionOpenMemory => 'Wat luma onthoudt';
+
+  @override
+  String get companionPrivacyHeading => 'Privégesprekken';
+
+  @override
+  String companionPrivacyBody(String provider) {
+    return 'Gesprekken op het tabblad Assistent zijn versleuteld op dit apparaat. Ze worden niet gesynchroniseerd, staan niet bij Chat en komen niet in chatexports.\n\nOm je te antwoorden stuurt luma het gesprek en wat het over je onthoudt naar $provider. De openingsvragen van luma zelf worden pas verstuurd als je ze beantwoordt.\n\nWat luma onthoudt komt in Geheugen, dat je account volgt en ook in Chat wordt gebruikt. Notities, afspraken en bestanden die het voor je maakt, worden gewoon opgeslagen.';
+  }
+
+  @override
+  String get companionPrivacyBodyLocal =>
+      'Gesprekken op het tabblad Assistent zijn versleuteld op dit apparaat. Ze worden niet gesynchroniseerd, staan niet bij Chat en komen niet in chatexports.\n\nHet model dat je koos draait op dit apparaat, dus je gesprek gaat niet naar een AI-aanbieder. Bij zoeken op het web worden de zoekwoorden wel verstuurd.\n\nWat luma onthoudt komt in Geheugen, dat je account volgt en ook in Chat wordt gebruikt. Notities, afspraken en bestanden die het voor je maakt, worden gewoon opgeslagen.';
+
+  @override
+  String get companionDeleteAll => 'Alle gesprekken verwijderen';
+
+  @override
+  String get companionDeleteTitle => 'Alle privégesprekken verwijderen?';
+
+  @override
+  String get companionDeleteBody =>
+      'Dit verwijdert elk gesprek op het tabblad Assistent en wat luma je nog wilde vragen. Je kunt dit niet ongedaan maken. Wat luma over je onthoudt blijft in Geheugen staan tot je het daar verwijdert.';
+
+  @override
+  String get companionDeleted => 'Privégesprekken verwijderd';
+
+  @override
+  String get companionPrivate => 'Privégesprek';
+
+  @override
+  String get companionSomethingElse => 'Vraag me iets anders';
+
+  @override
+  String get companionNotNow => 'Nu niet';
+
+  @override
+  String get companionWaiting =>
+      'Ik wil je graag iets vragen. Open de Assistent als je even tijd hebt.';
+
+  @override
+  String get companionAnswerHint => 'Antwoord, of vraag iets';
+
+  @override
+  String get companionLocked =>
+      'Dit bericht kan op dit apparaat niet meer worden geopend.';
+
+  @override
+  String get companionNoSecureStorage =>
+      'luma kan de beveiligde opslag van dit apparaat niet bereiken en kan dit gesprek dus niet privé houden. Er is niets opgeslagen of verstuurd.';
+
+  @override
+  String get companionAskName => 'Hoe wil je dat ik je noem?';
+
+  @override
+  String get companionAskOccupation =>
+      'Waar ben je de meeste dagen mee bezig: werk, school, iets anders?';
+
+  @override
+  String get companionAskInterests =>
+      'Wat doe je het liefst als je tijd voor jezelf hebt?';
+
+  @override
+  String get companionAskGoals =>
+      'Wat zou je deze maand graag af willen krijgen?';
+
+  @override
+  String get companionAskProject =>
+      'Werk je nu aan iets waar je enthousiast over bent?';
+
+  @override
+  String get companionAskHelp =>
+      'Welk klein ding blijft je irriteren dat ik van je over kan nemen?';
+
+  @override
+  String get companionAskRhythm =>
+      'Wanneer werk je op je best: vroeg, laat of ergens ertussenin?';
+
+  @override
+  String get companionAskLearning =>
+      'Is er iets wat je al een tijdje wilt leren?';
+
+  @override
+  String get companionAskLookingForward => 'Waar kijk je naar uit?';
+
+  @override
+  String get companionAskReplies =>
+      'Hoe wil je mijn antwoorden: kort en bondig, of met het hele verhaal?';
 }

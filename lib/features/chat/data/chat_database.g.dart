@@ -580,7 +580,7 @@ class $ChatConversationsTable extends ChatConversations
     false,
     additionalChecks: GeneratedColumn.checkTextLength(
       minTextLength: 0,
-      maxTextLength: 200,
+      maxTextLength: 1200,
     ),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
@@ -683,6 +683,21 @@ class $ChatConversationsTable extends ChatConversations
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _isPrivateMeta = const VerificationMeta(
+    'isPrivate',
+  );
+  @override
+  late final GeneratedColumn<bool> isPrivate = GeneratedColumn<bool>(
+    'is_private',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_private" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -695,6 +710,7 @@ class $ChatConversationsTable extends ChatConversations
     projectId,
     syncId,
     modifiedAt,
+    isPrivate,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -770,6 +786,12 @@ class $ChatConversationsTable extends ChatConversations
         modifiedAt.isAcceptableOrUnknown(data['modified_at']!, _modifiedAtMeta),
       );
     }
+    if (data.containsKey('is_private')) {
+      context.handle(
+        _isPrivateMeta,
+        isPrivate.isAcceptableOrUnknown(data['is_private']!, _isPrivateMeta),
+      );
+    }
     return context;
   }
 
@@ -819,6 +841,10 @@ class $ChatConversationsTable extends ChatConversations
         DriftSqlType.dateTime,
         data['${effectivePrefix}modified_at'],
       ),
+      isPrivate: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_private'],
+      )!,
     );
   }
 
@@ -831,6 +857,8 @@ class $ChatConversationsTable extends ChatConversations
 class ChatConversation extends DataClass
     implements Insertable<ChatConversation> {
   final int id;
+
+  /// At most 200 characters; the room above that is for an encrypted one.
   final String title;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -847,6 +875,10 @@ class ChatConversation extends DataClass
   /// the same conversation; kept apart from [updatedAt] so pinning doesn't
   /// reorder the list.
   final DateTime? modifiedAt;
+
+  /// Held on the Assistant tab: the title and messages are encrypted, and it
+  /// never leaves this device through sync or an export.
+  final bool isPrivate;
   const ChatConversation({
     required this.id,
     required this.title,
@@ -858,6 +890,7 @@ class ChatConversation extends DataClass
     this.projectId,
     this.syncId,
     this.modifiedAt,
+    required this.isPrivate,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -880,6 +913,7 @@ class ChatConversation extends DataClass
     if (!nullToAbsent || modifiedAt != null) {
       map['modified_at'] = Variable<DateTime>(modifiedAt);
     }
+    map['is_private'] = Variable<bool>(isPrivate);
     return map;
   }
 
@@ -903,6 +937,7 @@ class ChatConversation extends DataClass
       modifiedAt: modifiedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(modifiedAt),
+      isPrivate: Value(isPrivate),
     );
   }
 
@@ -922,6 +957,7 @@ class ChatConversation extends DataClass
       projectId: serializer.fromJson<int?>(json['projectId']),
       syncId: serializer.fromJson<String?>(json['syncId']),
       modifiedAt: serializer.fromJson<DateTime?>(json['modifiedAt']),
+      isPrivate: serializer.fromJson<bool>(json['isPrivate']),
     );
   }
   @override
@@ -938,6 +974,7 @@ class ChatConversation extends DataClass
       'projectId': serializer.toJson<int?>(projectId),
       'syncId': serializer.toJson<String?>(syncId),
       'modifiedAt': serializer.toJson<DateTime?>(modifiedAt),
+      'isPrivate': serializer.toJson<bool>(isPrivate),
     };
   }
 
@@ -952,6 +989,7 @@ class ChatConversation extends DataClass
     Value<int?> projectId = const Value.absent(),
     Value<String?> syncId = const Value.absent(),
     Value<DateTime?> modifiedAt = const Value.absent(),
+    bool? isPrivate,
   }) => ChatConversation(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -965,6 +1003,7 @@ class ChatConversation extends DataClass
     projectId: projectId.present ? projectId.value : this.projectId,
     syncId: syncId.present ? syncId.value : this.syncId,
     modifiedAt: modifiedAt.present ? modifiedAt.value : this.modifiedAt,
+    isPrivate: isPrivate ?? this.isPrivate,
   );
   ChatConversation copyWithCompanion(ChatConversationsCompanion data) {
     return ChatConversation(
@@ -982,6 +1021,7 @@ class ChatConversation extends DataClass
       modifiedAt: data.modifiedAt.present
           ? data.modifiedAt.value
           : this.modifiedAt,
+      isPrivate: data.isPrivate.present ? data.isPrivate.value : this.isPrivate,
     );
   }
 
@@ -997,7 +1037,8 @@ class ChatConversation extends DataClass
           ..write('archiveChangedAt: $archiveChangedAt, ')
           ..write('projectId: $projectId, ')
           ..write('syncId: $syncId, ')
-          ..write('modifiedAt: $modifiedAt')
+          ..write('modifiedAt: $modifiedAt, ')
+          ..write('isPrivate: $isPrivate')
           ..write(')'))
         .toString();
   }
@@ -1014,6 +1055,7 @@ class ChatConversation extends DataClass
     projectId,
     syncId,
     modifiedAt,
+    isPrivate,
   );
   @override
   bool operator ==(Object other) =>
@@ -1028,7 +1070,8 @@ class ChatConversation extends DataClass
           other.archiveChangedAt == this.archiveChangedAt &&
           other.projectId == this.projectId &&
           other.syncId == this.syncId &&
-          other.modifiedAt == this.modifiedAt);
+          other.modifiedAt == this.modifiedAt &&
+          other.isPrivate == this.isPrivate);
 }
 
 class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
@@ -1042,6 +1085,7 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
   final Value<int?> projectId;
   final Value<String?> syncId;
   final Value<DateTime?> modifiedAt;
+  final Value<bool> isPrivate;
   const ChatConversationsCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
@@ -1053,6 +1097,7 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
     this.projectId = const Value.absent(),
     this.syncId = const Value.absent(),
     this.modifiedAt = const Value.absent(),
+    this.isPrivate = const Value.absent(),
   });
   ChatConversationsCompanion.insert({
     this.id = const Value.absent(),
@@ -1065,6 +1110,7 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
     this.projectId = const Value.absent(),
     this.syncId = const Value.absent(),
     this.modifiedAt = const Value.absent(),
+    this.isPrivate = const Value.absent(),
   }) : title = Value(title);
   static Insertable<ChatConversation> custom({
     Expression<int>? id,
@@ -1077,6 +1123,7 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
     Expression<int>? projectId,
     Expression<String>? syncId,
     Expression<DateTime>? modifiedAt,
+    Expression<bool>? isPrivate,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1089,6 +1136,7 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
       if (projectId != null) 'project_id': projectId,
       if (syncId != null) 'sync_id': syncId,
       if (modifiedAt != null) 'modified_at': modifiedAt,
+      if (isPrivate != null) 'is_private': isPrivate,
     });
   }
 
@@ -1103,6 +1151,7 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
     Value<int?>? projectId,
     Value<String?>? syncId,
     Value<DateTime?>? modifiedAt,
+    Value<bool>? isPrivate,
   }) {
     return ChatConversationsCompanion(
       id: id ?? this.id,
@@ -1115,6 +1164,7 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
       projectId: projectId ?? this.projectId,
       syncId: syncId ?? this.syncId,
       modifiedAt: modifiedAt ?? this.modifiedAt,
+      isPrivate: isPrivate ?? this.isPrivate,
     );
   }
 
@@ -1151,6 +1201,9 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
     if (modifiedAt.present) {
       map['modified_at'] = Variable<DateTime>(modifiedAt.value);
     }
+    if (isPrivate.present) {
+      map['is_private'] = Variable<bool>(isPrivate.value);
+    }
     return map;
   }
 
@@ -1166,7 +1219,8 @@ class ChatConversationsCompanion extends UpdateCompanion<ChatConversation> {
           ..write('archiveChangedAt: $archiveChangedAt, ')
           ..write('projectId: $projectId, ')
           ..write('syncId: $syncId, ')
-          ..write('modifiedAt: $modifiedAt')
+          ..write('modifiedAt: $modifiedAt, ')
+          ..write('isPrivate: $isPrivate')
           ..write(')'))
         .toString();
   }
@@ -1258,6 +1312,19 @@ class $ChatMessagesTable extends ChatMessages
     requiredDuringInsert: false,
     clientDefault: newChatSyncId,
   );
+  static const VerificationMeta _sealedMeta = const VerificationMeta('sealed');
+  @override
+  late final GeneratedColumn<bool> sealed = GeneratedColumn<bool>(
+    'sealed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sealed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1267,6 +1334,7 @@ class $ChatMessagesTable extends ChatMessages
     metadataJson,
     createdAt,
     syncId,
+    sealed,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1331,6 +1399,12 @@ class $ChatMessagesTable extends ChatMessages
         syncId.isAcceptableOrUnknown(data['sync_id']!, _syncIdMeta),
       );
     }
+    if (data.containsKey('sealed')) {
+      context.handle(
+        _sealedMeta,
+        sealed.isAcceptableOrUnknown(data['sealed']!, _sealedMeta),
+      );
+    }
     return context;
   }
 
@@ -1368,6 +1442,10 @@ class $ChatMessagesTable extends ChatMessages
         DriftSqlType.string,
         data['${effectivePrefix}sync_id'],
       ),
+      sealed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sealed'],
+      )!,
     );
   }
 
@@ -1390,6 +1468,9 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
   final String? metadataJson;
   final DateTime createdAt;
   final String? syncId;
+
+  /// Whether [content] and [metadataJson] are encrypted; see `ChatVault`.
+  final bool sealed;
   const ChatMessage({
     required this.id,
     required this.conversationId,
@@ -1398,6 +1479,7 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
     this.metadataJson,
     required this.createdAt,
     this.syncId,
+    required this.sealed,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1413,6 +1495,7 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
     if (!nullToAbsent || syncId != null) {
       map['sync_id'] = Variable<String>(syncId);
     }
+    map['sealed'] = Variable<bool>(sealed);
     return map;
   }
 
@@ -1429,6 +1512,7 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
       syncId: syncId == null && nullToAbsent
           ? const Value.absent()
           : Value(syncId),
+      sealed: Value(sealed),
     );
   }
 
@@ -1445,6 +1529,7 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
       metadataJson: serializer.fromJson<String?>(json['metadataJson']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       syncId: serializer.fromJson<String?>(json['syncId']),
+      sealed: serializer.fromJson<bool>(json['sealed']),
     );
   }
   @override
@@ -1458,6 +1543,7 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
       'metadataJson': serializer.toJson<String?>(metadataJson),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'syncId': serializer.toJson<String?>(syncId),
+      'sealed': serializer.toJson<bool>(sealed),
     };
   }
 
@@ -1469,6 +1555,7 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
     Value<String?> metadataJson = const Value.absent(),
     DateTime? createdAt,
     Value<String?> syncId = const Value.absent(),
+    bool? sealed,
   }) => ChatMessage(
     id: id ?? this.id,
     conversationId: conversationId ?? this.conversationId,
@@ -1477,6 +1564,7 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
     metadataJson: metadataJson.present ? metadataJson.value : this.metadataJson,
     createdAt: createdAt ?? this.createdAt,
     syncId: syncId.present ? syncId.value : this.syncId,
+    sealed: sealed ?? this.sealed,
   );
   ChatMessage copyWithCompanion(ChatMessagesCompanion data) {
     return ChatMessage(
@@ -1491,6 +1579,7 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
           : this.metadataJson,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       syncId: data.syncId.present ? data.syncId.value : this.syncId,
+      sealed: data.sealed.present ? data.sealed.value : this.sealed,
     );
   }
 
@@ -1503,7 +1592,8 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
           ..write('content: $content, ')
           ..write('metadataJson: $metadataJson, ')
           ..write('createdAt: $createdAt, ')
-          ..write('syncId: $syncId')
+          ..write('syncId: $syncId, ')
+          ..write('sealed: $sealed')
           ..write(')'))
         .toString();
   }
@@ -1517,6 +1607,7 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
     metadataJson,
     createdAt,
     syncId,
+    sealed,
   );
   @override
   bool operator ==(Object other) =>
@@ -1528,7 +1619,8 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
           other.content == this.content &&
           other.metadataJson == this.metadataJson &&
           other.createdAt == this.createdAt &&
-          other.syncId == this.syncId);
+          other.syncId == this.syncId &&
+          other.sealed == this.sealed);
 }
 
 class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
@@ -1539,6 +1631,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
   final Value<String?> metadataJson;
   final Value<DateTime> createdAt;
   final Value<String?> syncId;
+  final Value<bool> sealed;
   const ChatMessagesCompanion({
     this.id = const Value.absent(),
     this.conversationId = const Value.absent(),
@@ -1547,6 +1640,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
     this.metadataJson = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.syncId = const Value.absent(),
+    this.sealed = const Value.absent(),
   });
   ChatMessagesCompanion.insert({
     this.id = const Value.absent(),
@@ -1556,6 +1650,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
     this.metadataJson = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.syncId = const Value.absent(),
+    this.sealed = const Value.absent(),
   }) : conversationId = Value(conversationId),
        role = Value(role),
        content = Value(content);
@@ -1567,6 +1662,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
     Expression<String>? metadataJson,
     Expression<DateTime>? createdAt,
     Expression<String>? syncId,
+    Expression<bool>? sealed,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1576,6 +1672,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
       if (metadataJson != null) 'metadata_json': metadataJson,
       if (createdAt != null) 'created_at': createdAt,
       if (syncId != null) 'sync_id': syncId,
+      if (sealed != null) 'sealed': sealed,
     });
   }
 
@@ -1587,6 +1684,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
     Value<String?>? metadataJson,
     Value<DateTime>? createdAt,
     Value<String?>? syncId,
+    Value<bool>? sealed,
   }) {
     return ChatMessagesCompanion(
       id: id ?? this.id,
@@ -1596,6 +1694,7 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
       metadataJson: metadataJson ?? this.metadataJson,
       createdAt: createdAt ?? this.createdAt,
       syncId: syncId ?? this.syncId,
+      sealed: sealed ?? this.sealed,
     );
   }
 
@@ -1623,6 +1722,9 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
     if (syncId.present) {
       map['sync_id'] = Variable<String>(syncId.value);
     }
+    if (sealed.present) {
+      map['sealed'] = Variable<bool>(sealed.value);
+    }
     return map;
   }
 
@@ -1635,7 +1737,8 @@ class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
           ..write('content: $content, ')
           ..write('metadataJson: $metadataJson, ')
           ..write('createdAt: $createdAt, ')
-          ..write('syncId: $syncId')
+          ..write('syncId: $syncId, ')
+          ..write('sealed: $sealed')
           ..write(')'))
         .toString();
   }
@@ -1723,6 +1826,21 @@ class $ChatArtifactsTable extends ChatArtifacts
     requiredDuringInsert: false,
     clientDefault: newChatSyncId,
   );
+  static const VerificationMeta _isPrivateMeta = const VerificationMeta(
+    'isPrivate',
+  );
+  @override
+  late final GeneratedColumn<bool> isPrivate = GeneratedColumn<bool>(
+    'is_private',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_private" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1732,6 +1850,7 @@ class $ChatArtifactsTable extends ChatArtifacts
     mimeType,
     createdAt,
     syncId,
+    isPrivate,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1793,6 +1912,12 @@ class $ChatArtifactsTable extends ChatArtifacts
         syncId.isAcceptableOrUnknown(data['sync_id']!, _syncIdMeta),
       );
     }
+    if (data.containsKey('is_private')) {
+      context.handle(
+        _isPrivateMeta,
+        isPrivate.isAcceptableOrUnknown(data['is_private']!, _isPrivateMeta),
+      );
+    }
     return context;
   }
 
@@ -1830,6 +1955,10 @@ class $ChatArtifactsTable extends ChatArtifacts
         DriftSqlType.string,
         data['${effectivePrefix}sync_id'],
       ),
+      isPrivate: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_private'],
+      )!,
     );
   }
 
@@ -1847,6 +1976,10 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
   final String mimeType;
   final DateTime createdAt;
   final String? syncId;
+
+  /// Made in a private conversation. Kept here as well, so the file still
+  /// doesn't sync once that conversation is deleted.
+  final bool isPrivate;
   const ChatArtifact({
     required this.id,
     this.conversationId,
@@ -1855,6 +1988,7 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
     required this.mimeType,
     required this.createdAt,
     this.syncId,
+    required this.isPrivate,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1870,6 +2004,7 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
     if (!nullToAbsent || syncId != null) {
       map['sync_id'] = Variable<String>(syncId);
     }
+    map['is_private'] = Variable<bool>(isPrivate);
     return map;
   }
 
@@ -1886,6 +2021,7 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
       syncId: syncId == null && nullToAbsent
           ? const Value.absent()
           : Value(syncId),
+      isPrivate: Value(isPrivate),
     );
   }
 
@@ -1902,6 +2038,7 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
       mimeType: serializer.fromJson<String>(json['mimeType']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       syncId: serializer.fromJson<String?>(json['syncId']),
+      isPrivate: serializer.fromJson<bool>(json['isPrivate']),
     );
   }
   @override
@@ -1915,6 +2052,7 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
       'mimeType': serializer.toJson<String>(mimeType),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'syncId': serializer.toJson<String?>(syncId),
+      'isPrivate': serializer.toJson<bool>(isPrivate),
     };
   }
 
@@ -1926,6 +2064,7 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
     String? mimeType,
     DateTime? createdAt,
     Value<String?> syncId = const Value.absent(),
+    bool? isPrivate,
   }) => ChatArtifact(
     id: id ?? this.id,
     conversationId: conversationId.present
@@ -1936,6 +2075,7 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
     mimeType: mimeType ?? this.mimeType,
     createdAt: createdAt ?? this.createdAt,
     syncId: syncId.present ? syncId.value : this.syncId,
+    isPrivate: isPrivate ?? this.isPrivate,
   );
   ChatArtifact copyWithCompanion(ChatArtifactsCompanion data) {
     return ChatArtifact(
@@ -1948,6 +2088,7 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
       mimeType: data.mimeType.present ? data.mimeType.value : this.mimeType,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       syncId: data.syncId.present ? data.syncId.value : this.syncId,
+      isPrivate: data.isPrivate.present ? data.isPrivate.value : this.isPrivate,
     );
   }
 
@@ -1960,14 +2101,23 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
           ..write('path: $path, ')
           ..write('mimeType: $mimeType, ')
           ..write('createdAt: $createdAt, ')
-          ..write('syncId: $syncId')
+          ..write('syncId: $syncId, ')
+          ..write('isPrivate: $isPrivate')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, conversationId, name, path, mimeType, createdAt, syncId);
+  int get hashCode => Object.hash(
+    id,
+    conversationId,
+    name,
+    path,
+    mimeType,
+    createdAt,
+    syncId,
+    isPrivate,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1978,7 +2128,8 @@ class ChatArtifact extends DataClass implements Insertable<ChatArtifact> {
           other.path == this.path &&
           other.mimeType == this.mimeType &&
           other.createdAt == this.createdAt &&
-          other.syncId == this.syncId);
+          other.syncId == this.syncId &&
+          other.isPrivate == this.isPrivate);
 }
 
 class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
@@ -1989,6 +2140,7 @@ class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
   final Value<String> mimeType;
   final Value<DateTime> createdAt;
   final Value<String?> syncId;
+  final Value<bool> isPrivate;
   const ChatArtifactsCompanion({
     this.id = const Value.absent(),
     this.conversationId = const Value.absent(),
@@ -1997,6 +2149,7 @@ class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
     this.mimeType = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.syncId = const Value.absent(),
+    this.isPrivate = const Value.absent(),
   });
   ChatArtifactsCompanion.insert({
     this.id = const Value.absent(),
@@ -2006,6 +2159,7 @@ class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
     required String mimeType,
     this.createdAt = const Value.absent(),
     this.syncId = const Value.absent(),
+    this.isPrivate = const Value.absent(),
   }) : name = Value(name),
        path = Value(path),
        mimeType = Value(mimeType);
@@ -2017,6 +2171,7 @@ class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
     Expression<String>? mimeType,
     Expression<DateTime>? createdAt,
     Expression<String>? syncId,
+    Expression<bool>? isPrivate,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2026,6 +2181,7 @@ class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
       if (mimeType != null) 'mime_type': mimeType,
       if (createdAt != null) 'created_at': createdAt,
       if (syncId != null) 'sync_id': syncId,
+      if (isPrivate != null) 'is_private': isPrivate,
     });
   }
 
@@ -2037,6 +2193,7 @@ class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
     Value<String>? mimeType,
     Value<DateTime>? createdAt,
     Value<String?>? syncId,
+    Value<bool>? isPrivate,
   }) {
     return ChatArtifactsCompanion(
       id: id ?? this.id,
@@ -2046,6 +2203,7 @@ class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
       mimeType: mimeType ?? this.mimeType,
       createdAt: createdAt ?? this.createdAt,
       syncId: syncId ?? this.syncId,
+      isPrivate: isPrivate ?? this.isPrivate,
     );
   }
 
@@ -2073,6 +2231,9 @@ class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
     if (syncId.present) {
       map['sync_id'] = Variable<String>(syncId.value);
     }
+    if (isPrivate.present) {
+      map['is_private'] = Variable<bool>(isPrivate.value);
+    }
     return map;
   }
 
@@ -2085,7 +2246,8 @@ class ChatArtifactsCompanion extends UpdateCompanion<ChatArtifact> {
           ..write('path: $path, ')
           ..write('mimeType: $mimeType, ')
           ..write('createdAt: $createdAt, ')
-          ..write('syncId: $syncId')
+          ..write('syncId: $syncId, ')
+          ..write('isPrivate: $isPrivate')
           ..write(')'))
         .toString();
   }
@@ -2722,6 +2884,7 @@ typedef $$ChatConversationsTableCreateCompanionBuilder =
       Value<int?> projectId,
       Value<String?> syncId,
       Value<DateTime?> modifiedAt,
+      Value<bool> isPrivate,
     });
 typedef $$ChatConversationsTableUpdateCompanionBuilder =
     ChatConversationsCompanion Function({
@@ -2735,6 +2898,7 @@ typedef $$ChatConversationsTableUpdateCompanionBuilder =
       Value<int?> projectId,
       Value<String?> syncId,
       Value<DateTime?> modifiedAt,
+      Value<bool> isPrivate,
     });
 
 final class $$ChatConversationsTableReferences
@@ -2841,6 +3005,11 @@ class $$ChatConversationsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get isPrivate => $composableBuilder(
+    column: $table.isPrivate,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$ChatProjectsTableFilterComposer get projectId {
     final $$ChatProjectsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -2944,6 +3113,11 @@ class $$ChatConversationsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isPrivate => $composableBuilder(
+    column: $table.isPrivate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ChatProjectsTableOrderingComposer get projectId {
     final $$ChatProjectsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3007,6 +3181,9 @@ class $$ChatConversationsTableAnnotationComposer
     column: $table.modifiedAt,
     builder: (column) => column,
   );
+
+  GeneratedColumn<bool> get isPrivate =>
+      $composableBuilder(column: $table.isPrivate, builder: (column) => column);
 
   $$ChatProjectsTableAnnotationComposer get projectId {
     final $$ChatProjectsTableAnnotationComposer composer = $composerBuilder(
@@ -3100,6 +3277,7 @@ class $$ChatConversationsTableTableManager
                 Value<int?> projectId = const Value.absent(),
                 Value<String?> syncId = const Value.absent(),
                 Value<DateTime?> modifiedAt = const Value.absent(),
+                Value<bool> isPrivate = const Value.absent(),
               }) => ChatConversationsCompanion(
                 id: id,
                 title: title,
@@ -3111,6 +3289,7 @@ class $$ChatConversationsTableTableManager
                 projectId: projectId,
                 syncId: syncId,
                 modifiedAt: modifiedAt,
+                isPrivate: isPrivate,
               ),
           createCompanionCallback:
               ({
@@ -3124,6 +3303,7 @@ class $$ChatConversationsTableTableManager
                 Value<int?> projectId = const Value.absent(),
                 Value<String?> syncId = const Value.absent(),
                 Value<DateTime?> modifiedAt = const Value.absent(),
+                Value<bool> isPrivate = const Value.absent(),
               }) => ChatConversationsCompanion.insert(
                 id: id,
                 title: title,
@@ -3135,6 +3315,7 @@ class $$ChatConversationsTableTableManager
                 projectId: projectId,
                 syncId: syncId,
                 modifiedAt: modifiedAt,
+                isPrivate: isPrivate,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -3239,6 +3420,7 @@ typedef $$ChatMessagesTableCreateCompanionBuilder =
       Value<String?> metadataJson,
       Value<DateTime> createdAt,
       Value<String?> syncId,
+      Value<bool> sealed,
     });
 typedef $$ChatMessagesTableUpdateCompanionBuilder =
     ChatMessagesCompanion Function({
@@ -3249,6 +3431,7 @@ typedef $$ChatMessagesTableUpdateCompanionBuilder =
       Value<String?> metadataJson,
       Value<DateTime> createdAt,
       Value<String?> syncId,
+      Value<bool> sealed,
     });
 
 final class $$ChatMessagesTableReferences
@@ -3310,6 +3493,11 @@ class $$ChatMessagesTableFilterComposer
 
   ColumnFilters<String> get syncId => $composableBuilder(
     column: $table.syncId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get sealed => $composableBuilder(
+    column: $table.sealed,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3376,6 +3564,11 @@ class $$ChatMessagesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get sealed => $composableBuilder(
+    column: $table.sealed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ChatConversationsTableOrderingComposer get conversationId {
     final $$ChatConversationsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3428,6 +3621,9 @@ class $$ChatMessagesTableAnnotationComposer
 
   GeneratedColumn<String> get syncId =>
       $composableBuilder(column: $table.syncId, builder: (column) => column);
+
+  GeneratedColumn<bool> get sealed =>
+      $composableBuilder(column: $table.sealed, builder: (column) => column);
 
   $$ChatConversationsTableAnnotationComposer get conversationId {
     final $$ChatConversationsTableAnnotationComposer composer =
@@ -3489,6 +3685,7 @@ class $$ChatMessagesTableTableManager
                 Value<String?> metadataJson = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<String?> syncId = const Value.absent(),
+                Value<bool> sealed = const Value.absent(),
               }) => ChatMessagesCompanion(
                 id: id,
                 conversationId: conversationId,
@@ -3497,6 +3694,7 @@ class $$ChatMessagesTableTableManager
                 metadataJson: metadataJson,
                 createdAt: createdAt,
                 syncId: syncId,
+                sealed: sealed,
               ),
           createCompanionCallback:
               ({
@@ -3507,6 +3705,7 @@ class $$ChatMessagesTableTableManager
                 Value<String?> metadataJson = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<String?> syncId = const Value.absent(),
+                Value<bool> sealed = const Value.absent(),
               }) => ChatMessagesCompanion.insert(
                 id: id,
                 conversationId: conversationId,
@@ -3515,6 +3714,7 @@ class $$ChatMessagesTableTableManager
                 metadataJson: metadataJson,
                 createdAt: createdAt,
                 syncId: syncId,
+                sealed: sealed,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -3592,6 +3792,7 @@ typedef $$ChatArtifactsTableCreateCompanionBuilder =
       required String mimeType,
       Value<DateTime> createdAt,
       Value<String?> syncId,
+      Value<bool> isPrivate,
     });
 typedef $$ChatArtifactsTableUpdateCompanionBuilder =
     ChatArtifactsCompanion Function({
@@ -3602,6 +3803,7 @@ typedef $$ChatArtifactsTableUpdateCompanionBuilder =
       Value<String> mimeType,
       Value<DateTime> createdAt,
       Value<String?> syncId,
+      Value<bool> isPrivate,
     });
 
 class $$ChatArtifactsTableFilterComposer
@@ -3645,6 +3847,11 @@ class $$ChatArtifactsTableFilterComposer
 
   ColumnFilters<String> get syncId => $composableBuilder(
     column: $table.syncId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isPrivate => $composableBuilder(
+    column: $table.isPrivate,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3692,6 +3899,11 @@ class $$ChatArtifactsTableOrderingComposer
     column: $table.syncId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get isPrivate => $composableBuilder(
+    column: $table.isPrivate,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ChatArtifactsTableAnnotationComposer
@@ -3725,6 +3937,9 @@ class $$ChatArtifactsTableAnnotationComposer
 
   GeneratedColumn<String> get syncId =>
       $composableBuilder(column: $table.syncId, builder: (column) => column);
+
+  GeneratedColumn<bool> get isPrivate =>
+      $composableBuilder(column: $table.isPrivate, builder: (column) => column);
 }
 
 class $$ChatArtifactsTableTableManager
@@ -3765,6 +3980,7 @@ class $$ChatArtifactsTableTableManager
                 Value<String> mimeType = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<String?> syncId = const Value.absent(),
+                Value<bool> isPrivate = const Value.absent(),
               }) => ChatArtifactsCompanion(
                 id: id,
                 conversationId: conversationId,
@@ -3773,6 +3989,7 @@ class $$ChatArtifactsTableTableManager
                 mimeType: mimeType,
                 createdAt: createdAt,
                 syncId: syncId,
+                isPrivate: isPrivate,
               ),
           createCompanionCallback:
               ({
@@ -3783,6 +4000,7 @@ class $$ChatArtifactsTableTableManager
                 required String mimeType,
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<String?> syncId = const Value.absent(),
+                Value<bool> isPrivate = const Value.absent(),
               }) => ChatArtifactsCompanion.insert(
                 id: id,
                 conversationId: conversationId,
@@ -3791,6 +4009,7 @@ class $$ChatArtifactsTableTableManager
                 mimeType: mimeType,
                 createdAt: createdAt,
                 syncId: syncId,
+                isPrivate: isPrivate,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

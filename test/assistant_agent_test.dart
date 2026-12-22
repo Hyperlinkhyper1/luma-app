@@ -168,7 +168,10 @@ void main() {
 
   setUp(() async {
     db = ChatDatabase(NativeDatabase.memory());
-    chats = ChatRepository(db);
+    chats = ChatRepository(
+      db,
+      vault: ChatVault(loadKey: () async => Uint8List(32)),
+    );
     settings = await SettingsController.load();
     settings.setAiProviderId('openai');
     settings.setAdminPlan('nova');
