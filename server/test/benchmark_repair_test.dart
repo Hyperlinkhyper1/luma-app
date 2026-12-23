@@ -2114,7 +2114,9 @@ const s = "y";
         const path = '/admin/benchmarks/generate';
         final requests = <_BenchmarkPromptRequest>[];
         final sent = <Map<String, dynamic>>[];
-        var turns = 0, busy = true;
+        // ScaleDown's own API has to answer at once here: the first time it
+        // doesn't, the rest of the run goes to OpenRouter.
+        var turns = 0, busy = !ownKey || gone;
         HttpClientResponse respond(Map<String, dynamic> body) {
           sent.add(body);
           if (body['model'] == 'mistralai/mistral-nemo') {
@@ -2220,7 +2222,7 @@ const s = "y";
               return _BenchmarkPromptClient(request);
             });
         expect(result['resultStatus'], 'INCOMPLETE', reason: '$result');
-        expect(result['upstreamRetries'], gone ? 2 : 1);
+        expect(result['upstreamRetries'], gone ? 2 : (ownKey ? 0 : 1));
         final main = sent.where((b) => b['stream'] == true).toList();
         expect(main.first.containsKey('tools'), isFalse);
         expect((main.first['messages'] as List).last['content'],
