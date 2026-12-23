@@ -52,6 +52,25 @@ void main() {
     });
   });
 
+  // Cloudflare Access guards /admin on one hostname. The bare domain was
+  // added later, and its /admin/login answered the whole internet.
+  test('Caddy serves the admin dashboard on LUMA_DOMAIN only', () {
+    final caddy = code('Caddyfile').join('\n');
+    expect(
+        caddy,
+        contains('@strayAdmin {\n'
+            'path /admin /admin/*\n'
+            r'not host {$LUMA_DOMAIN}'
+            '\n}\n'
+            r'redir @strayAdmin https://{$LUMA_DOMAIN}/admin 302'));
+  });
+
+  test('no copy of .env gets into an image build', () {
+    for (final file in ['.dockerignore', '../supermarket-db/.dockerignore']) {
+      expect(code(file), contains('.env*'), reason: file);
+    }
+  });
+
   group('deploy-watcher.sh', () {
     final watcher = code('deploy-watcher.sh').join('\n');
 
@@ -80,6 +99,27 @@ void main() {
       expect(handOver, greaterThan(reset));
       expect(entry, greaterThan(handOver));
       expect(locks, greaterThan(entry));
+    });
+
+    test('a deploy builds what faces the internet on patched base images', () {
+      expect(
+          watcher,
+          contains(r'docker compose build --pull '
+              r'--build-arg "PATCH_WEEK=$(date +%G-%V)" "$@"'));
+      for (final file in ['Renderer.Dockerfile', 'arena_browser/Dockerfile']) {
+        final lines = code(file);
+        expect(lines.indexOf('ARG PATCH_WEEK=none'),
+            inInclusiveRange(0, lines.indexWhere((l) => l.contains('chromium'))),
+            reason: file);
+      }
+      for (final service in [
+        'luma-sync renderer',
+        'caddy',
+        'agent-runner',
+        'arena-browser',
+      ]) {
+        expect(watcher, contains('build_fresh $service'));
+      }
     });
 
     test('relays wiki requests without following planted symlinks', () {

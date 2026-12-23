@@ -27,6 +27,7 @@ async function runMigrations() {
     user: config.db.user,
     password: config.db.password,
     database: config.db.database,
+    allowPublicKeyRetrieval: config.db.allowPublicKeyRetrieval,
     multipleStatements: true,
   });
 

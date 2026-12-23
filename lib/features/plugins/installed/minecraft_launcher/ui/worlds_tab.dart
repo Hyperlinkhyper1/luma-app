@@ -11,11 +11,19 @@ import '../data/minecraft_launcher_database.dart';
 import '../logic/mc_cloud_backup.dart';
 import '../logic/mc_paths.dart';
 import '../logic/world_reader.dart';
+import '../minecraft_launcher_repository.dart';
 import 'cloud_backup_section.dart';
+import 'launcher_kit.dart';
+import 'world_settings_page.dart';
 
 class WorldsSection extends StatefulWidget {
-  const WorldsSection({super.key, required this.instance});
+  const WorldsSection({
+    super.key,
+    required this.instance,
+    required this.repository,
+  });
   final McInstance instance;
+  final MinecraftLauncherRepository repository;
 
   @override
   State<WorldsSection> createState() => _WorldsSectionState();
@@ -113,7 +121,8 @@ class _WorldsSectionState extends State<WorldsSection> {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: _WorldCard(
-                instanceId: widget.instance.id,
+                instance: widget.instance,
+                repository: widget.repository,
                 world: world,
                 onChanged: _load,
               ),
@@ -124,10 +133,25 @@ class _WorldsSectionState extends State<WorldsSection> {
 }
 
 class _WorldCard extends StatelessWidget {
-  const _WorldCard({required this.instanceId, required this.world, required this.onChanged});
-  final String instanceId;
+  const _WorldCard({
+    required this.instance,
+    required this.repository,
+    required this.world,
+    required this.onChanged,
+  });
+  final McInstance instance;
+  final MinecraftLauncherRepository repository;
   final McWorldInfo world;
   final VoidCallback onChanged;
+
+  String get instanceId => instance.id;
+
+  Future<void> _openSettings(BuildContext context) => openWorldSettings(
+    context,
+    instance: instance,
+    repository: repository,
+    world: world,
+  );
 
   String _formatSize(int bytes) {
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
@@ -138,10 +162,14 @@ class _WorldCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
-    return LumaCard(
+    final icon = world.iconPath;
+    final card = LumaCard(
       child: Row(
         children: [
-          LumaIconBadge(icon: Icons.public_rounded, color: luma.accent),
+          if (icon == null)
+            LumaIconBadge(icon: Icons.public_rounded, color: luma.accent)
+          else
+            McSquareImage(size: 40, seed: world.folderName, file: File(icon)),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -160,9 +188,15 @@ class _WorldCard extends StatelessWidget {
               ],
             ),
           ),
+          IconButton(
+            tooltip: t.mcWorldSettings,
+            icon: Icon(Icons.tune_rounded, color: luma.textSecondary),
+            onPressed: () => _openSettings(context),
+          ),
           PopupMenuButton<String>(
             onSelected: (action) => _handleAction(context, action),
             itemBuilder: (context) => [
+              PopupMenuItem(value: 'settings', child: Text(t.mcWorldSettings)),
               PopupMenuItem(value: 'open', child: Text(t.mcLauncherOpenFolder)),
               PopupMenuItem(value: 'backup', child: Text(t.mcLauncherBackupToZip)),
               PopupMenuItem(value: 'cloud', child: Text(t.mcLauncherBackupToCloud)),
@@ -173,10 +207,20 @@ class _WorldCard extends StatelessWidget {
         ],
       ),
     );
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _openSettings(context),
+        child: card,
+      ),
+    );
   }
 
   Future<void> _handleAction(BuildContext context, String action) async {
     switch (action) {
+      case 'settings':
+        await _openSettings(context);
       case 'open':
         final dir = await McPaths.instanceSubDir(instanceId, 'saves');
         await Process.run('explorer', ['${dir.path}${Platform.pathSeparator}${world.folderName}']);

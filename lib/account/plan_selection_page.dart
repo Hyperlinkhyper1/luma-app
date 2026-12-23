@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app/widgets.dart';
 import '../l10n/app_localizations.dart';
+import '../lumina/lumina_packs.dart';
 import '../settings/settings_controller.dart';
 import '../settings/settings_scope.dart';
 import '../theme/luma_theme.dart';
@@ -122,6 +123,8 @@ class PlanSelectionPage extends StatelessWidget {
                             _PlanGrid(),
                             SizedBox(height: 32),
                             AiCreditsSection(),
+                            SizedBox(height: 32),
+                            LuminaSection(),
                           ],
                         ),
                       ),

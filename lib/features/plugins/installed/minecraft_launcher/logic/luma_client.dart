@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -8,6 +9,8 @@ import '../data/minecraft_launcher_database.dart';
 import 'fabric_installer.dart';
 import 'launcher_prefs.dart';
 import 'mc_paths.dart';
+import 'wardrobe/cosmetics_pass.dart';
+import 'wardrobe/wardrobe_store.dart';
 
 /// Whether an instance can run the Luma Client, and if not, why.
 enum LumaClientFit {
@@ -138,8 +141,11 @@ class LumaClient {
           'instanceName': instance.name,
           'playTimeSeconds': instance.totalPlayTimeSeconds,
           'launches': launches,
+          'wardrobe': (await WardrobeStore.instance.fileForGame()).path,
+          'cosmeticsPass': (await CosmeticsPass.file()).path,
         }),
       );
+      unawaited(CosmeticsPass.instance.refresh());
     } on FileSystemException {
       // A full disk or a locked file should not keep the game from starting.
       return null;

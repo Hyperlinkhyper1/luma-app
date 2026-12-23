@@ -197,7 +197,7 @@ ExternalInstance? parseMmcInstance({
     }
   }
   if (mcVersion == null) return null;
-  final cfg = _parseIni(instanceCfg);
+  final cfg = parseLauncherIni(instanceCfg);
   final sep = Platform.pathSeparator;
   final gameDir = [
     Directory('${dir.path}$sep.minecraft'),
@@ -288,7 +288,8 @@ ExternalInstance? parseModrinthProfileJson(Map<String, dynamic> json, Directory 
   );
 }
 
-Map<String, String> _parseIni(String text) {
+/// The `key=value` lines of a Prism Launcher or MultiMC config file.
+Map<String, String> parseLauncherIni(String text) {
   final out = <String, String>{};
   for (final line in const LineSplitter().convert(text)) {
     final eq = line.indexOf('=');
@@ -386,24 +387,30 @@ class ExternalInstanceScanner {
         return _scanChildren(Directory('${root.path}${sep}instances'));
       case ExternalLauncher.prism:
       case ExternalLauncher.multiMc:
-        final cfgName = launcher == ExternalLauncher.prism ? 'prismlauncher.cfg' : 'multimc.cfg';
-        var instancesDir = Directory('${root.path}${sep}instances');
-        final cfgFile = File('${root.path}$sep$cfgName');
-        if (await cfgFile.exists()) {
-          try {
-            final custom = _parseIni(await cfgFile.readAsString())['InstanceDir'];
-            if (custom != null && custom.isNotEmpty) {
-              final absolute = File(custom).isAbsolute ? custom : _join(root.path, custom);
-              instancesDir = Directory(absolute);
-            }
-          } catch (_) {}
-        }
+        final instancesDir = await mmcInstancesDir(launcher, root);
         return _scanChildren(instancesDir, iconsDir: Directory('${root.path}${sep}icons'), mmcLauncher: launcher);
       case ExternalLauncher.curseForge:
         return _scanChildren(root);
       case ExternalLauncher.modrinth:
         return _scanModrinth(root);
     }
+  }
+
+  /// Where a Prism Launcher or MultiMC data folder keeps its instances, which
+  /// the user can have moved elsewhere.
+  static Future<Directory> mmcInstancesDir(ExternalLauncher launcher, Directory root) async {
+    final sep = Platform.pathSeparator;
+    final cfgName = launcher == ExternalLauncher.prism ? 'prismlauncher.cfg' : 'multimc.cfg';
+    final cfgFile = File('${root.path}$sep$cfgName');
+    if (await cfgFile.exists()) {
+      try {
+        final custom = parseLauncherIni(await cfgFile.readAsString())['InstanceDir'];
+        if (custom != null && custom.isNotEmpty) {
+          return Directory(File(custom).isAbsolute ? custom : _join(root.path, custom));
+        }
+      } catch (_) {}
+    }
+    return Directory('${root.path}${sep}instances');
   }
 
   static Future<List<ExternalInstance>> _scanChildren(

@@ -19,6 +19,7 @@ import 'instance_share_dialogs.dart';
 import 'launcher_kit.dart';
 import 'log_section.dart';
 import 'screenshots_tab.dart';
+import 'world_data_packs_section.dart';
 import 'worlds_tab.dart';
 
 enum InstanceTab {
@@ -60,11 +61,9 @@ class _InstanceDetailPageState extends State<InstanceDetailPage> {
   @override
   Widget build(BuildContext context) {
     final repository = MinecraftLauncherScope.of(context);
-    final luma = context.luma;
     final t = L.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: luma.background,
+      backgroundColor: Colors.transparent,
       body: StreamData<McInstance?>(
         stream: _instance,
         builder: (context, instance) {
@@ -74,32 +73,8 @@ class _InstanceDetailPageState extends State<InstanceDetailPage> {
           final linkedDir = instance.linkedDir;
           final missing =
               linkedDir != null && !Directory(linkedDir).existsSync();
-          final tint = instanceTint(instance.id);
           return Stack(
             children: [
-              if (isDark)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: 220,
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: RadialGradient(
-                          center: const Alignment(0.65, -0.9),
-                          radius: 1.25,
-                          colors: [
-                            tint.withValues(alpha: 0.14),
-                            luma.accent.withValues(alpha: 0.05),
-                            luma.background.withValues(alpha: 0),
-                          ],
-                          stops: const [0, 0.45, 1],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
               SmoothScroll(
                 child: CustomScrollView(
                   slivers: [
@@ -192,12 +167,11 @@ class _InstanceDetailPageState extends State<InstanceDetailPage> {
                               ),
                               InstanceTab.worlds => WorldsSection(
                                 instance: instance,
+                                repository: repository,
                               ),
-                              InstanceTab.datapacks => ContentSection(
-                                key: const ValueKey('content:datapack'),
+                              InstanceTab.datapacks => DataPacksSection(
                                 instance: instance,
                                 repository: repository,
-                                fixedKind: 'datapack',
                               ),
                               InstanceTab.settings => InstanceSettingsSection(
                                 instance: instance,

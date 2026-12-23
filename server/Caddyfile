@@ -39,6 +39,16 @@
 		max_size 8KB
 	}
 
+	# The admin dashboard lives on LUMA_DOMAIN only, where Cloudflare Access
+	# asks for a sign-in before a request gets this far. That rule names one
+	# hostname, so every other one served here has to send /admin over there,
+	# or it is a way around it.
+	@strayAdmin {
+		path /admin /admin/*
+		not host {$LUMA_DOMAIN}
+	}
+	redir @strayAdmin https://{$LUMA_DOMAIN}/admin 302
+
 	# luma-sync reads the client address from here (LUMA_CLIENT_IP_HEADER)
 	# for its rate limits, bans and admin lockout. Always overwritten, so a
 	# value the client sends never gets through.

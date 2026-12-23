@@ -27,10 +27,14 @@ class ContentSection extends StatefulWidget {
     required this.instance,
     required this.repository,
     this.fixedKind,
+    this.canAdd = true,
   });
   final McInstance instance;
   final MinecraftLauncherRepository repository;
   final String? fixedKind;
+
+  /// Off for content that luma lists but doesn't put there itself.
+  final bool canAdd;
 
   @override
   State<ContentSection> createState() => _ContentSectionState();
@@ -156,7 +160,7 @@ class _ContentSectionState extends State<ContentSection> {
     final onScreen =
         Visibility.of(context) && (ModalRoute.of(context)?.isCurrent ?? true);
     return DropTarget(
-      enable: onScreen && !_busy,
+      enable: widget.canAdd && onScreen && !_busy,
       onDragEntered: (_) => setState(() => _dragging = true),
       onDragExited: (_) => setState(() => _dragging = false),
       onDragDone: (details) {
@@ -222,16 +226,18 @@ class _ContentSectionState extends State<ContentSection> {
             repository: widget.repository,
           ),
         ),
-        LumaGhostButton(
-          label: t.mcContentFromFile,
-          icon: Icons.upload_file_rounded,
-          onTap: _busy ? null : _pickFiles,
-        ),
-        McBrandButton(
-          label: t.mcLauncherAddContent,
-          icon: Icons.add_rounded,
-          onTap: _browse,
-        ),
+        if (widget.canAdd) ...[
+          LumaGhostButton(
+            label: t.mcContentFromFile,
+            icon: Icons.upload_file_rounded,
+            onTap: _busy ? null : _pickFiles,
+          ),
+          McBrandButton(
+            label: t.mcLauncherAddContent,
+            icon: Icons.add_rounded,
+            onTap: _browse,
+          ),
+        ],
       ],
     );
     if (content.isEmpty) {

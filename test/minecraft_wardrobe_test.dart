@@ -1,0 +1,626 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:archive/archive_io.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/data/minecraft_launcher_database.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/logic/luma_client.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/cosmetic_catalogue.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/cosmetics.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/emotes.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/wardrobe_store.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/minecraft_launcher_repository.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/minecraft_launcher_scope.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/ui/wardrobe/avatar_view.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/ui/wardrobe/cosmetics_view.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/ui/wardrobe/wardrobe_page.dart';
+import 'package:luma/l10n/app_localizations.dart';
+import 'package:luma/lumina/lumina_prices.dart';
+import 'package:luma/lumina/lumina_repository.dart';
+import 'package:luma/lumina/lumina_scope.dart';
+import 'package:luma/theme/luma_theme.dart';
+// ignore: depend_on_referenced_packages
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+
+import 'support/fake_lumina.dart';
+
+const _assets = 'assets/minecraft_cosmetics';
+
+const _fullWheel = [
+  'wave',
+  'clap',
+  'cheer',
+  'groove',
+  'dab',
+  'laugh',
+  'bow',
+  'sit',
+];
+
+void _fill(WardrobeStore store) => _fullWheel.forEach(store.addToWheel);
+
+class _SupportPaths extends PathProviderPlatform {
+  _SupportPaths(this.path);
+  final String path;
+
+  @override
+  Future<String?> getApplicationSupportPath() async => path;
+}
+
+class _NoAccount implements MinecraftLauncherRepository {
+  @override
+  Stream<McAccount?> watchActiveAccount() => Stream.value(null);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      fail('unexpected ${invocation.memberName}');
+}
+
+Iterable<CosmeticPart> _all(List<CosmeticPart> parts) =>
+    parts.expand((p) => [p, ..._all(p.parts)]);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  final json =
+      jsonDecode(File('$_assets/catalogue.json').readAsStringSync())
+          as Map<String, dynamic>;
+  final cosmetics = [
+    for (final c in json['cosmetics'] as List)
+      Cosmetic.fromJson(c as Map<String, dynamic>),
+  ];
+  final emotes = [
+    for (final e in json['emotes'] as List)
+      Emote.fromJson(e as Map<String, dynamic>),
+  ];
+  final languages = {for (final l in L.supportedLocales) l.languageCode};
+
+  late Directory support;
+  setUp(() {
+    support = Directory.systemTemp.createTempSync('luma-wardrobe-');
+    final previous = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = _SupportPaths(support.path);
+    addTearDown(() {
+      PathProviderPlatform.instance = previous;
+      support.deleteSync(recursive: true);
+    });
+  });
+
+  group('the catalogue', () {
+    test('names everything once, in every language', () {
+      for (final (ids, names) in [
+        (cosmetics.map((c) => c.id), cosmetics.map((c) => c.names)),
+        (emotes.map((e) => e.id), emotes.map((e) => e.names)),
+      ]) {
+        expect(ids.toSet(), hasLength(ids.length));
+        for (final name in names) {
+          expect(name.keys, containsAll(languages));
+          expect(name.values.every((n) => n.trim().isNotEmpty), isTrue);
+        }
+      }
+      for (final slot in CosmeticSlot.values) {
+        expect(cosmetics.where((c) => c.slot == slot), isNotEmpty);
+      }
+      expect(
+        emotes.map((e) => e.id),
+        containsAll(Wardrobe.defaultWheel.nonNulls),
+      );
+    });
+
+    test('has a texture for every colour, large enough for every box', () {
+      final wanted = <String>{};
+      for (final cosmetic in cosmetics) {
+        for (final variant in cosmetic.variants) {
+          final path = Cosmetic.texturePath(cosmetic.id, variant.id);
+          wanted.add(path.split('/').last);
+          final texture = AvatarTexture.fromPng(File(path).readAsBytesSync())!;
+          for (final part in _all(cosmetic.parts)) {
+            for (final cube in part.cubes) {
+              final [w, h, d] = cube.tex;
+              final wide = d == 0 ? w : 2 * (w + d);
+              expect(cube.uv[0] + wide, lessThanOrEqualTo(texture.width));
+              expect(cube.uv[1] + h + d, lessThanOrEqualTo(texture.height));
+            }
+          }
+        }
+      }
+      expect(
+        Directory(
+          '$_assets/textures',
+        ).listSync().map((f) => f.uri.pathSegments.last).toSet(),
+        wanted,
+      );
+    });
+
+    test('hangs every part on the player', () {
+      for (final cosmetic in cosmetics) {
+        expect(
+          cosmetic.parts.every((p) => p.bone != null),
+          isTrue,
+          reason: cosmetic.id,
+        );
+        expect(
+          _all(cosmetic.parts).any((p) => p.cubes.isNotEmpty),
+          isTrue,
+          reason: cosmetic.id,
+        );
+      }
+    });
+
+    // After a change to a cosmetic: ./gradlew installAsset in minecraft_client.
+    for (final release in LumaClient.oldestLoaders.keys) {
+      test('is the same in the jar for $release', () {
+        final jar = ZipDecoder().decodeBytes(
+          File(
+            'assets/minecraft_client/luma-client-$release.jar',
+          ).readAsBytesSync(),
+        );
+        const root = 'assets/luma_client';
+        List<int>? inJar(String path) =>
+            jar.findFile('$root/$path')?.content as List<int>?;
+        expect(
+          inJar('cosmetics/catalogue.json'),
+          File('$_assets/catalogue.json').readAsBytesSync(),
+        );
+        for (final file in Directory(
+          '$_assets/textures',
+        ).listSync().whereType<File>()) {
+          final name = file.uri.pathSegments.last;
+          expect(
+            inJar('textures/cosmetics/$name'),
+            file.readAsBytesSync(),
+            reason: name,
+          );
+        }
+        for (final emote in emotes) {
+          expect(inJar('textures/emotes/${emote.id}.png'), isNotNull);
+        }
+      });
+    }
+  });
+
+  group('an emote', () {
+    test('goes through its keys and never past them', () {
+      for (final emote in emotes) {
+        for (final tracks in emote.bones.values) {
+          for (final track in tracks.values) {
+            expect(track.times.first, 0);
+            expect(track.times.last, closeTo(emote.length, 1e-9));
+            for (var i = 0; i + 1 < track.times.length; i++) {
+              final from = track.times[i], to = track.times[i + 1];
+              expect(to, greaterThan(from));
+              final a = track.values[i], b = track.values[i + 1];
+              expect(track.at(from, loops: emote.loops), closeTo(a, 1e-9));
+              for (var step = 1; step < 10; step++) {
+                final value = track.at(
+                  from + (to - from) * step / 10,
+                  loops: emote.loops,
+                );
+                expect(value, greaterThanOrEqualTo((a < b ? a : b) - 1e-9));
+                expect(value, lessThanOrEqualTo((a < b ? b : a) + 1e-9));
+              }
+            }
+          }
+        }
+      }
+    });
+
+    test('that loops ends where it starts', () {
+      for (final emote in emotes.where((e) => e.loops)) {
+        for (final MapEntry(key: bone, value: tracks) in emote.bones.entries) {
+          for (final track in tracks.values) {
+            expect(
+              (track.values.last - track.values.first) % 360,
+              closeTo(0, 1e-9),
+              reason: '${emote.id} $bone',
+            );
+          }
+        }
+      }
+    });
+  });
+
+  group('the outfits', () {
+    final hat = cosmetics.firstWhere((c) => c.slot == CosmeticSlot.hat);
+    final otherHat = cosmetics.lastWhere((c) => c.slot == CosmeticSlot.hat);
+    final cape = cosmetics.firstWhere((c) => c.slot == CosmeticSlot.cape);
+
+    test('come back after a restart', () async {
+      final store = WardrobeStore();
+      await store.load();
+      expect(store.value.active.worn, isEmpty);
+      _fill(store);
+      store
+        ..wear(hat, hat.variants.last.id)
+        ..wear(cape, 'no such colour')
+        ..rename('Winter')
+        ..add(copy: true)
+        ..takeOff(CosmeticSlot.cape)
+        ..removeFromWheel('clap')
+        ..swapOnWheel(0, 1);
+      await store.saved;
+
+      final again = WardrobeStore();
+      final wardrobe = await again.load();
+      expect(wardrobe.outfits, hasLength(2));
+      expect(wardrobe.outfits.first.name, 'Winter');
+      expect(wardrobe.outfits.first.worn, {
+        CosmeticSlot.hat: WornItem(hat.id, hat.variants.last.id),
+        CosmeticSlot.cape: WornItem(cape.id, cape.variants.first.id),
+      });
+      expect(wardrobe.activeIndex, 1);
+      expect(wardrobe.active.worn.keys, [CosmeticSlot.hat]);
+      expect(wardrobe.wheel.take(3), [null, 'wave', 'cheer']);
+      expect(
+        (await WardrobeStore.file()).parent.listSync(),
+        hasLength(1),
+        reason: 'nothing half-written is left behind',
+      );
+    });
+
+    test('are there for the game before anything was changed', () async {
+      final untouched = await WardrobeStore().fileForGame();
+      expect(
+        jsonDecode(untouched.readAsStringSync()),
+        jsonDecode(jsonEncode(const Wardrobe().toJson())),
+      );
+
+      final store = WardrobeStore();
+      await store.load();
+      store.wear(hat, hat.variants.first.id);
+      await store.saved;
+      final written = untouched.readAsStringSync();
+      await WardrobeStore().fileForGame();
+      expect(untouched.readAsStringSync(), written);
+    });
+
+    test('are written the way the game reads them', () async {
+      final store = WardrobeStore()..wear(hat, hat.variants.first.id);
+      await store.saved;
+      final saved = jsonDecode((await WardrobeStore.file()).readAsStringSync());
+      expect(saved['active'], saved['outfits'][0]['id']);
+      expect(saved['outfits'][0]['worn'], {
+        'hat': {'id': hat.id, 'variant': hat.variants.first.id},
+      });
+      expect(saved['wheel'], Wardrobe.defaultWheel);
+    });
+
+    test('hold one thing for each place, and always one outfit', () async {
+      final store = WardrobeStore()
+        ..wear(hat, '')
+        ..wear(otherHat, '');
+      expect(store.value.active.worn, hasLength(1));
+      expect(store.value.active.worn[CosmeticSlot.hat]!.id, otherHat.id);
+      final first = store.value.activeId;
+      store.add();
+      expect(store.value.active.worn, isEmpty);
+      store.step(1);
+      expect(store.value.activeId, first);
+      store
+        ..removeActive()
+        ..removeActive();
+      expect(store.value.outfits, hasLength(1));
+      expect(store.value.active.worn, isEmpty);
+      for (var i = 0; i < Wardrobe.mostOutfits + 5; i++) {
+        store.add();
+      }
+      expect(store.value.outfits, hasLength(Wardrobe.mostOutfits));
+      await store.saved;
+    });
+
+    test('start over when the file is broken', () async {
+      final file = await WardrobeStore.file();
+      for (final content in ['{', '[]', '{"outfits":[{"id":3}],"wheel":[1]}']) {
+        file.writeAsStringSync(content);
+        final wardrobe = await WardrobeStore().load();
+        expect(wardrobe.outfits, hasLength(1), reason: content);
+        expect(wardrobe.active.worn, isEmpty);
+        expect(wardrobe.wheel, hasLength(Wardrobe.wheelSize));
+      }
+    });
+
+    test('reach the game without what is not owned', () async {
+      final store = WardrobeStore()..wear(hat, '');
+      await store.saved;
+      final next = WardrobeStore()..ownership = () => null;
+      Future<Object?> worn() async =>
+          (jsonDecode((await next.fileForGame()).readAsStringSync())
+              as Map)['outfits'][0]['worn'];
+      expect(await worn(), isNotEmpty, reason: 'the server was not reached');
+      next.ownership = () => (_) => false;
+      expect(await worn(), isEmpty);
+    });
+
+    test('lose only what the account does not own', () async {
+      final store = WardrobeStore();
+      _fill(store);
+      store
+        ..wear(hat, '')
+        ..wear(cape, '')
+        ..add(copy: true)
+        ..keepOnly({hat.id, 'dab'}.contains);
+      for (final outfit in store.value.outfits) {
+        expect(outfit.worn.keys, [CosmeticSlot.hat]);
+      }
+      expect(store.value.wheel, [
+        for (final emote in _fullWheel) emote == 'dab' ? emote : null,
+      ]);
+      await store.saved;
+    });
+
+    test('leave a full wheel alone', () async {
+      final store = WardrobeStore();
+      _fill(store);
+      expect(store.addToWheel('robot'), isFalse);
+      expect(store.addToWheel('wave'), isTrue);
+      store.removeFromWheel('bow');
+      expect(store.addToWheel('robot'), isTrue);
+      expect(store.value.wheel[6], 'robot');
+      await store.saved;
+    });
+  });
+
+  group('the page', () {
+    late CosmeticCatalogue catalogue;
+    late WardrobeStore store;
+    late FakeLuminaAccount account;
+    setUp(() {
+      store = WardrobeStore();
+      account = FakeLuminaAccount(
+        owned: [...cosmetics.map((c) => c.id), ...emotes.map((e) => e.id)],
+      );
+    });
+
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 15)),
+        );
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+    }
+
+    /// Saving happens in the test's own time, which only passes when pumped.
+    Future<void> close(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      var saved = false;
+      store.saved.then((_) => saved = true);
+      for (var i = 0; i < 20 && !saved; i++) {
+        await settle(tester);
+      }
+      expect(saved, isTrue);
+    }
+
+    Future<void> open(
+      WidgetTester tester, {
+      WardrobeTab tab = WardrobeTab.cosmetics,
+      Size size = const Size(1400, 900),
+      Locale? locale,
+    }) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      late final LuminaRepository lumina;
+      // Loaded outside the test's own time, so the next test can use them too.
+      await tester.runAsync(() async {
+        catalogue = await CosmeticCatalogue.load();
+        for (final cosmetic in catalogue.cosmetics) {
+          for (final variant in cosmetic.variants) {
+            await catalogue.texture(cosmetic, variant.id);
+          }
+        }
+        await store.load();
+        lumina = LuminaRepository(
+          account,
+          file: () async => File('${support.path}/lumina.json'),
+        );
+        await lumina.refresh();
+        await lumina.saved;
+      });
+      await http.runWithClient(
+        () => tester.pumpWidget(
+          LuminaScope(
+            repository: lumina,
+            child: MaterialApp(
+              theme: LumaTheme.dark,
+              locale: locale,
+              localizationsDelegates: L.localizationsDelegates,
+              supportedLocales: L.supportedLocales,
+              home: MinecraftLauncherScope(
+                repository: _NoAccount(),
+                child: Scaffold(
+                  body: WardrobePage(
+                    key: UniqueKey(),
+                    initialTab: tab,
+                    store: store,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        () => MockClient((_) async => http.Response('', 404)),
+      );
+      await settle(tester);
+    }
+
+    Finder inside(String id, Finder what) =>
+        find.descendant(of: find.byKey(ValueKey(id)), matching: what);
+
+    testWidgets('puts on, recolours and takes off', (tester) async {
+      await open(tester);
+      final hat = catalogue.cosmetics.first;
+      await tester.tap(inside(hat.id, find.text('Wear')));
+      await settle(tester);
+      expect(
+        store.value.active.worn[hat.slot],
+        WornItem(hat.id, hat.variants.first.id),
+      );
+      expect(inside(hat.id, find.text('Take off')), findsOneWidget);
+
+      await tester.tap(
+        inside(
+          hat.id,
+          find.byWidgetPredicate(
+            (w) =>
+                w is DecoratedBox &&
+                w.decoration is BoxDecoration &&
+                (w.decoration as BoxDecoration).color ==
+                    Color(hat.variants.last.swatch),
+          ),
+        ).first,
+      );
+      await settle(tester);
+      expect(store.value.active.worn[hat.slot]!.variant, hat.variants.last.id);
+
+      await tester.tap(find.byIcon(Icons.add_rounded).first);
+      await tester.tap(find.byTooltip('New outfit'));
+      await settle(tester);
+      expect(find.text('Outfit 2'), findsOneWidget);
+      expect(store.value.active.worn, isEmpty);
+      await tester.tap(find.byTooltip('Previous outfit'));
+      await settle(tester);
+      expect(find.text('Outfit 1'), findsOneWidget);
+      expect(store.value.active.worn, isNotEmpty);
+      await tester.tap(find.text('Take everything off'));
+      await settle(tester);
+      expect(store.value.active.worn, isEmpty);
+      await close(tester);
+    });
+
+    testWidgets('sells what is not owned, after trying it on', (tester) async {
+      account.owned.clear();
+      await open(tester);
+      final hat = catalogue.cosmetics.first;
+      final price = kLuminaPrices[hat.id]!;
+      expect(find.text('Wear'), findsNothing);
+      expect(inside(hat.id, find.text('$price')), findsOneWidget);
+
+      await tester.tap(inside(hat.id, find.byType(CosmeticPicture)));
+      await settle(tester);
+      expect(find.text('Trying on: ${hat.names['en']}'), findsOneWidget);
+      expect(store.value.active.worn, isEmpty);
+
+      await tester.tap(inside(hat.id, find.text('$price')));
+      await settle(tester);
+      await tester.tap(find.text('Buy for $price'));
+      await settle(tester);
+      await settle(tester);
+      expect(account.balance, 1000 - price);
+      expect(store.value.active.worn[hat.slot]!.id, hat.id);
+      expect(inside(hat.id, find.text('Take off')), findsOneWidget);
+      expect(find.textContaining('Trying on'), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('puts a bought emote on the wheel', (tester) async {
+      account.owned.clear();
+      await open(tester, tab: WardrobeTab.emotes);
+      final price = kLuminaPrices['clap']!;
+      await tester.tap(inside('clap', find.text('$price')));
+      await settle(tester);
+      await tester.tap(find.text('Buy for $price'));
+      await settle(tester);
+      await settle(tester);
+      expect(account.owned, {'clap'});
+      expect(store.value.wheel.first, 'clap');
+      await close(tester);
+    });
+
+    testWidgets('takes off what turns out not to be owned', (tester) async {
+      account.owned.clear();
+      final hat = cosmetics.first;
+      await tester.runAsync(() async {
+        await store.load();
+        store.wear(hat, '');
+        await store.saved;
+      });
+      await open(tester);
+      expect(store.value.active.worn, isEmpty);
+      await close(tester);
+    });
+
+    testWidgets('finds by name and by place', (tester) async {
+      await open(tester);
+      await tester.tap(find.text('Capes').first);
+      await settle(tester);
+      expect(find.text('Hats'), findsOneWidget);
+      expect(find.byKey(const ValueKey('royal_cape')), findsOneWidget);
+      expect(find.byKey(const ValueKey('top_hat')), findsNothing);
+      await tester.tap(find.text('All'));
+      await tester.enterText(find.byType(TextField), 'crow');
+      await settle(tester);
+      expect(find.byKey(const ValueKey('crown')), findsOneWidget);
+      expect(find.byKey(const ValueKey('top_hat')), findsNothing);
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await settle(tester);
+      expect(find.text('Nothing found'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('plays an emote on the stand and fills the wheel', (
+      tester,
+    ) async {
+      await open(tester, tab: WardrobeTab.emotes);
+      _fill(store);
+      await settle(tester);
+      EmotePlay? onStand() => tester
+          .widgetList<AvatarView>(find.byType(AvatarView))
+          .singleWhere((v) => v.turnable)
+          .play;
+      expect(onStand(), isNull);
+      await tester.tap(inside('clap', find.byIcon(Icons.play_arrow_rounded)));
+      await settle(tester);
+      expect(onStand()!.emote.id, 'clap');
+      await tester.tap(inside('clap', find.byIcon(Icons.stop_rounded)));
+      await settle(tester);
+      expect(onStand(), isNull);
+
+      await tester.tap(inside('salute', find.text('Add to wheel')));
+      await settle(tester);
+      expect(find.textContaining('The wheel is full'), findsOneWidget);
+      await tester.tap(inside('wave', find.text('Remove from wheel')));
+      await settle(tester);
+      expect(store.value.wheel.first, isNull);
+      await tester.tap(inside('salute', find.text('Add to wheel')));
+      await settle(tester);
+      expect(store.value.wheel.first, 'salute');
+
+      final from = tester.getCenter(find.text('1'));
+      final to = tester.getCenter(find.text('3'));
+      final drag = await tester.startGesture(
+        from,
+        kind: PointerDeviceKind.mouse,
+      );
+      await drag.moveBy(const Offset(30, 0));
+      await tester.pump();
+      await drag.moveTo(to);
+      await tester.pump();
+      await drag.up();
+      await settle(tester);
+      expect(store.value.wheel.take(3), ['cheer', 'clap', 'salute']);
+      await close(tester);
+    });
+
+    for (final locale in L.supportedLocales) {
+      testWidgets('fits any window in ${locale.languageCode}', (tester) async {
+        for (final size in const [
+          Size(360, 640),
+          Size(700, 900),
+          Size(900, 600),
+          Size(1600, 1000),
+        ]) {
+          for (final tab in WardrobeTab.values) {
+            await open(tester, tab: tab, size: size, locale: locale);
+            expect(tester.takeException(), isNull, reason: '$size $tab');
+          }
+        }
+        await close(tester);
+      });
+    }
+  });
+}

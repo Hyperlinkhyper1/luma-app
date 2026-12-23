@@ -14,10 +14,14 @@ import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.renderer.block.BlockStateModelSet;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CarvedPumpkinBlock;
+import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -28,11 +32,11 @@ import org.joml.Vector3fc;
  */
 final class VillageMesh {
 	private static final Vector3f MOON = new Vector3f(-0.52F, 0.74F, 0.42F).normalize();
-	private static final float[] SKY_LIGHT = {0.20F, 0.21F, 0.40F};
-	private static final float[] MOON_LIGHT = {0.34F, 0.38F, 0.66F};
 	private static final float[] LAMP_LIGHT = {1.28F, 0.78F, 0.34F};
 	private static final int SAMPLES = 4;
+	private static final float WATER_LEVEL = 8 / 9.0F;
 
+	private final Look look;
 	private final Village village;
 	private final boolean[] solid = new boolean[Village.WIDTH * Village.HEIGHT * Village.DEPTH];
 	private final boolean[] shades = new boolean[solid.length];
@@ -49,12 +53,13 @@ final class VillageMesh {
 		}
 	}
 
-	private VillageMesh(Village village) {
-		this.village = village;
+	private VillageMesh(Look look) {
+		this.look = look;
+		this.village = new Village(look);
 	}
 
-	static Built build(BlockStateModelSet models) {
-		VillageMesh mesh = new VillageMesh(new Village());
+	static Built build(BlockStateModelSet models, Look look) {
+		VillageMesh mesh = new VillageMesh(look);
 		mesh.floodLight();
 		return mesh.collect(models, Minecraft.getInstance().getBlockColors());
 	}
@@ -108,6 +113,10 @@ final class VillageMesh {
 					if (state.isAir()) {
 						continue;
 					}
+					if (state.is(Blocks.WATER)) {
+						water(builder, models.getParticleMaterial(state).sprite(), x, y, z);
+						continue;
+					}
 					parts.clear();
 					models.get(state).collectParts(RandomSource.create(state.getSeed(new BlockPos(x, y, z))), parts);
 					for (BlockStateModelPart part : parts) {
@@ -140,10 +149,13 @@ final class VillageMesh {
 		if (quad.materialInfo().isTinted()) {
 			BlockTintSource source = colors.getTintSource(state, quad.materialInfo().tintIndex());
 			if (source != null) {
-				tint = source.color(state);
+				int own = village.tint(x, y, z);
+				tint = own != 0 ? own : source.color(state);
 			}
 		}
-		boolean glows = state.getLightEmission() > 0;
+		boolean glows = state.getLightEmission() > 0
+			&& (!state.is(Blocks.JACK_O_LANTERN) || quad.direction() == state.getValue(CarvedPumpkinBlock.FACING));
+		boolean plant = state.getBlock() instanceof VegetationBlock;
 		for (int i = 0; i < BakedQuad.VERTEX_COUNT; i++) {
 			Vector3fc corner = quad.position(i);
 			float px = x + corner.x();
@@ -153,12 +165,28 @@ final class VillageMesh {
 				rgb[0] = 1.7F;
 				rgb[1] = 1.55F;
 				rgb[2] = 1.3F;
+			} else if (plant) {
+				light(px, y, pz, Direction.UP);
 			} else {
 				light(px, py, pz, quad.direction());
 			}
 			long uv = quad.packedUV(i);
 			builder.addVertex(px, py, pz)
 				.setUv(UVPair.unpackU(uv), UVPair.unpackV(uv))
+				.setColor(channel(0, tint >> 16), channel(1, tint >> 8), channel(2, tint), 255);
+		}
+	}
+
+	/** The game draws water apart from the block models, so the pond's surface is made here. */
+	private void water(BufferBuilder builder, TextureAtlasSprite sprite, int x, int y, int z) {
+		int tint = look.season().water;
+		float py = y + WATER_LEVEL;
+		for (int i = 0; i < BakedQuad.VERTEX_COUNT; i++) {
+			int dx = i >> 1;
+			int dz = i == 1 || i == 2 ? 1 : 0;
+			light(x + dx, py, z + dz, Direction.UP);
+			builder.addVertex(x + dx, py, z + dz)
+				.setUv(dx == 0 ? sprite.getU0() : sprite.getU1(), dz == 0 ? sprite.getV0() : sprite.getV1())
 				.setColor(channel(0, tint >> 16), channel(1, tint >> 8), channel(2, tint), 255);
 		}
 	}
@@ -212,7 +240,7 @@ final class VillageMesh {
 		float direct = open == 0 ? 0 : moon / open * facing * corners;
 		float under = underPlayer(px, py, pz);
 		for (int c = 0; c < 3; c++) {
-			rgb[c] = (SKY_LIGHT[c] * ambient + MOON_LIGHT[c] * direct + LAMP_LIGHT[c] * glow * (0.7F + 0.3F * shade)) * under;
+			rgb[c] = (look.skyLight(c) * ambient + look.moonLight(c) * direct + LAMP_LIGHT[c] * glow * (0.7F + 0.3F * shade)) * under;
 		}
 	}
 

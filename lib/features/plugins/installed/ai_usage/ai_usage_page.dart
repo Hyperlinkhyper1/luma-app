@@ -958,9 +958,7 @@ class _AiUsageBody extends StatelessWidget {
             children: [
               _SummaryChip(
                 label: t.aiUsageTotalTokens,
-                value: formatTokens(
-                  summary.totalTokens - summary.cacheReadTokens,
-                ),
+                value: formatTokens(summary.inputTokens + summary.outputTokens),
                 tooltip: t.aiUsageTotalTokensTooltip,
               ),
               _SummaryChip(

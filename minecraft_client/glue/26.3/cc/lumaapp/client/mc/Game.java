@@ -2,13 +2,25 @@ package cc.lumaapp.client.mc;
 
 import com.mojang.blaze3d.Blaze3D;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.NativeImage;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.WorldOptionsScreen;
 import net.minecraft.client.gui.screens.friends.FriendsOverlayScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.server.packs.PackMetadataResources;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackDetector;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.level.validation.ForbiddenSymlinkInfo;
+import org.jspecify.annotations.Nullable;
 
 /** Small things the game does a little differently from version to version. */
 public final class Game {
@@ -37,5 +49,43 @@ public final class Game {
 
 	public static Screen friends(Screen parent) {
 		return new FriendsOverlayScreen(parent);
+	}
+
+	public static Screen worldOptions(Screen parent) {
+		return new WorldOptionsScreen(parent, Objects.requireNonNull(Minecraft.getInstance().level));
+	}
+
+	/** The pack.png of a resource pack, if it has one. */
+	public static @Nullable NativeImage packPicture(Pack pack) throws IOException {
+		try (PackMetadataResources resources = pack.openMetadata()) {
+			var picture = resources.getRootResource("pack.png");
+			if (picture == null) {
+				return null;
+			}
+			try (InputStream in = picture.get()) {
+				return NativeImage.read(in);
+			}
+		}
+	}
+
+	/** Whether the game would take this file or folder as a pack. */
+	public static boolean isPack(Path file) {
+		var detector = new PackDetector<Path>(Minecraft.getInstance().directoryValidator()) {
+			@Override
+			protected Path createZipPack(Path content) {
+				return content;
+			}
+
+			@Override
+			protected Path createDirectoryPack(Path content) {
+				return content;
+			}
+		};
+		try {
+			List<ForbiddenSymlinkInfo> links = new ArrayList<>();
+			return detector.detectPackResources(file, links) != null && links.isEmpty();
+		} catch (IOException e) {
+			return false;
+		}
 	}
 }

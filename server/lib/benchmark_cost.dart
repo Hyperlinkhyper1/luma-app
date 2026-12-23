@@ -57,6 +57,7 @@ const Map<String, int> kBenchmarkTypicalOutput = {
   'motherboard_pcb': 23500,
   'lego_scene': 17100,
   'minecraft_models': 21500,
+  'minecraft_clone': 24000,
   'fighter_jet': 17400,
   'weather_sim': 17100,
   'medieval_battle_film': 16800,

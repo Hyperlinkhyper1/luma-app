@@ -11,6 +11,8 @@ import '../logic/mod_install_flow.dart';
 import '../logic/content_api.dart';
 import '../logic/modpack_install_flow.dart';
 import '../logic/modrinth_api_client.dart';
+import '../logic/world_data_packs.dart';
+import '../logic/world_reader.dart';
 import '../minecraft_launcher_repository.dart';
 import 'launcher_kit.dart';
 import 'markdown_lite.dart';
@@ -22,7 +24,8 @@ import 'modrinth_ui.dart';
 ///
 /// [instance] is optional — reached from a browse page it is already known,
 /// but from global search there is no target yet, so the first install asks
-/// which instance it should land in.
+/// which instance it should land in. A data pack goes into [world], one of
+/// that instance's own.
 class ProjectDetailPage extends StatefulWidget {
   const ProjectDetailPage({
     super.key,
@@ -30,12 +33,14 @@ class ProjectDetailPage extends StatefulWidget {
     required this.instance,
     required this.kind,
     required this.repository,
-  });
+    this.world,
+  }) : assert(world == null || instance != null);
 
   final String projectId;
   final McInstance? instance;
   final String kind;
   final MinecraftLauncherRepository repository;
+  final McWorldInfo? world;
 
   @override
   State<ProjectDetailPage> createState() => _ProjectDetailPageState();
@@ -101,15 +106,25 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
       instance: instance,
       kind: widget.kind,
     );
-    final installed = await widget.repository.watchInstalledContent(instance.id).first;
+    final world = widget.world;
+    final installed = world == null
+        ? [
+            for (final item
+                in await widget.repository.watchInstalledContent(instance.id).first)
+              (item.projectId, item.versionId),
+          ]
+        : [
+            for (final pack
+                in await WorldDataPacks(instance.id, world.folderName).list())
+              (pack.projectId, pack.versionId),
+          ];
     if (!mounted) return;
     setState(() {
       _versions = versions;
-      _installedVersionIds = installed
-          .where((r) => r.projectId == widget.projectId)
-          .map((r) => r.versionId)
-          .whereType<String>()
-          .toSet();
+      _installedVersionIds = {
+        for (final (projectId, versionId) in installed)
+          if (projectId == widget.projectId) ?versionId,
+      };
     });
   }
 
@@ -180,6 +195,7 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
       project: project,
       version: version,
       kind: widget.kind,
+      world: widget.world,
     );
     if (!mounted) return;
     setState(() => _installing.remove(version.id));
@@ -200,7 +216,7 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
     final version = ModInstallFlow.bestVersion(_versions);
     if (version == null) {
       final t = L.of(context);
-      final message = instance.loader == 'vanilla'
+      final message = instance.loader == 'vanilla' || widget.world != null
           ? t.mcLauncherNoBuildFor(instance.versionId)
           : t.mcLauncherNoBuildForLoader(instance.versionId, instance.loader);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
@@ -217,9 +233,9 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
     final t = L.of(context);
     final project = _project;
     return Scaffold(
-      backgroundColor: luma.background,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: luma.background,
+        backgroundColor: Colors.transparent,
         automaticallyImplyLeading: false,
         title: Text(project?.title ?? t.commonLoading),
         elevation: 0,
@@ -412,7 +428,9 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
             busy: busy,
             tooltip: target == null
                 ? t.mcLauncherPickInstanceTooltip
-                : t.mcLauncherInstallNewestInto(target.name),
+                : t.mcLauncherInstallNewestInto(
+                    widget.world?.name ?? target.name,
+                  ),
             onInstall: _installBest,
           ),
           _targetChip(luma, target),
@@ -433,8 +451,9 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
   /// will put the files — and swappable in one tap.
   Widget _targetChip(LumaPalette luma, McInstance? target) {
     final t = L.of(context);
+    final world = widget.world;
     return InkWell(
-      onTap: _changeTarget,
+      onTap: world == null ? _changeTarget : null,
       borderRadius: BorderRadius.circular(context.lumaDecor.pillRadius),
       child: Container(
         height: 40,
@@ -447,10 +466,18 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.videogame_asset_rounded, size: 16, color: luma.accent),
+            Icon(
+              world == null
+                  ? Icons.videogame_asset_rounded
+                  : Icons.public_rounded,
+              size: 16,
+              color: luma.accent,
+            ),
             const SizedBox(width: 8),
             Text(
-              target == null
+              world != null
+                  ? '${world.name} · ${target!.versionId}'
+                  : target == null
                   ? t.mcLauncherChooseInstance
                   : '${target.name} · ${target.versionId}',
               style: TextStyle(
@@ -459,8 +486,10 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(width: 6),
-            Icon(Icons.expand_more_rounded, size: 16, color: luma.textMuted),
+            if (world == null) ...[
+              const SizedBox(width: 6),
+              Icon(Icons.expand_more_rounded, size: 16, color: luma.textMuted),
+            ],
           ],
         ),
       ),
@@ -610,7 +639,7 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
     if (_versions.isEmpty) {
       final message = target == null
           ? t.mcLauncherModpackNoFile
-          : target.loader == 'vanilla'
+          : target.loader == 'vanilla' || widget.world != null
           ? t.mcLauncherNoBuildWorksWith(target.versionId)
           : t.mcLauncherNoBuildWorksWithLoader(target.versionId, prettyTag(target.loader));
       return LumaCard(

@@ -43,6 +43,9 @@ class _Minecraft extends Fake implements MinecraftLauncherRepository {
   Stream<List<McLaunchHistoryData>> watchSessions() => Stream.value(const []);
 
   @override
+  Stream<List<McImportedStat>> watchImportedStats() => Stream.value(const []);
+
+  @override
   Stream<List<McAccount>> watchAccounts() => Stream.value(const []);
 
   @override

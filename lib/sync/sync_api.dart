@@ -815,6 +815,24 @@ class SyncApi {
     return _decodeOrThrow(response);
   }
 
+  // ---- Lumina ----------------------------------------------------------------
+
+  /// The account's Lumina and what it owns. Reading it also adds what the
+  /// plan gives for a new month.
+  Future<Map<String, dynamic>> luminaWallet() async {
+    final response = await _client
+        .get(_uri('/lumina'), headers: _authHeaders)
+        .timeout(_jsonTimeout);
+    return _decodeOrThrow(response);
+  }
+
+  Future<Map<String, dynamic>> buyWithLumina(String item, int price) =>
+      _postJson('/lumina/buy', {'item': item, 'price': price});
+
+  /// A pass for the Luma Client in Minecraft, for seeing each other's outfits.
+  Future<Map<String, dynamic>> minecraftCosmeticsPass() =>
+      _postJson('/minecraft/cosmetics/pass', const {});
+
   // ---- Account & blobs -------------------------------------------------------
 
   Future<RemoteAccount> account() async {

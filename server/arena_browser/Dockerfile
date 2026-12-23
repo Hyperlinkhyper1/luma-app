@@ -5,7 +5,11 @@
 # this virtual screen.
 FROM node:24-trixie-slim
 
+# deploy-watcher.sh passes the week, so Chromium and the rest are fetched again
+# once a week instead of coming from Docker's cache for good.
+ARG PATCH_WEEK=none
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends \
        ca-certificates chromium tigervnc-standalone-server openbox wmctrl \
        iptables libgl1-mesa-dri libegl-mesa0 libegl1 libgl1 \

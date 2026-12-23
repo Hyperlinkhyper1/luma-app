@@ -35,7 +35,7 @@ class CurseForgeApiClient {
   static const _minecraftGameId = 432;
 
   /// CurseForge's class ids for the content kinds the launcher browses.
-  static const _classIds = {'mod': 6, 'resourcepack': 12, 'shader': 6552};
+  static const _classIds = {'mod': 6, 'resourcepack': 12, 'shader': 6552, 'datapack': 6945};
 
   /// CurseForge `modLoaderType` values for the loaders the launcher runs.
   static const _loaderTypes = {'forge': 1, 'fabric': 4, 'quilt': 5, 'neoforge': 6};
@@ -262,12 +262,14 @@ class CurseForgeApiClient {
   static String kindFromClassId(int? classId) => switch (classId) {
         12 => 'resourcepack',
         6552 => 'shader',
+        6945 => 'datapack',
         _ => 'mod',
       };
 
   static String _websiteSection(String kind) => switch (kind) {
         'resourcepack' => 'texture-packs',
         'shader' => 'shaders',
+        'datapack' => 'data-packs',
         _ => 'mc-mods',
       };
 

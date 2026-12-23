@@ -2,3 +2,18 @@ accessWidener v2 official
 accessible field net/minecraft/client/gui/GuiGraphicsExtractor guiRenderState Lnet/minecraft/client/renderer/state/gui/GuiRenderState;
 accessible field net/minecraft/client/gui/GuiGraphicsExtractor scissorStack Lnet/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack;
 accessible class net/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack
+accessible field net/minecraft/client/OptionInstance caption Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/OptionInstance toString Ljava/util/function/Function;
+accessible field net/minecraft/client/OptionInstance tooltip Lnet/minecraft/client/OptionInstance$TooltipSupplier;
+accessible field net/minecraft/client/OptionInstance initialValue Ljava/lang/Object;
+accessible field net/minecraft/client/gui/components/Tooltip narration Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/components/EditBox highlightPos I
+accessible method net/minecraft/client/gui/screens/options/VideoSettingsScreen displayOptions (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
+accessible method net/minecraft/client/gui/screens/options/VideoSettingsScreen qualityOptions (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
+accessible method net/minecraft/client/gui/screens/options/VideoSettingsScreen preferenceOptions (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
+accessible method net/minecraft/client/gui/screens/options/MouseSettingsScreen options (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
+accessible method net/minecraft/client/gui/screens/options/ChatOptionsScreen options (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
+accessible method net/minecraft/client/gui/screens/options/AccessibilityOptionsScreen options (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
+accessible method net/minecraft/client/gui/screens/options/controls/ControlsScreen options (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
+accessible method net/minecraft/client/gui/screens/packs/PackSelectionScreen copyPacks (Lnet/minecraft/client/Minecraft;Ljava/util/List;Ljava/nio/file/Path;)V
+accessible class net/minecraft/client/gui/components/AbstractSelectionList$Entry

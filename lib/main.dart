@@ -19,6 +19,8 @@ import 'app/update/update_gate.dart';
 import 'app/update/update_service.dart';
 import 'app/window_controls.dart';
 import 'l10n/current_l.dart';
+import 'lumina/lumina_repository.dart';
+import 'lumina/lumina_scope.dart';
 import 'features/chat/agent/island/island_protocol.dart';
 import 'features/chat/agent/island/island_window.dart';
 import 'features/chat/agent/start_with_windows.dart';
@@ -142,6 +144,8 @@ import 'features/plugins/installed/team_clipboard/team_clipboard_controller.dart
 import 'features/plugins/installed/team_clipboard/team_clipboard_scope.dart';
 import 'features/plugins/installed/minecraft_launcher/data/minecraft_launcher_database.dart';
 import 'features/plugins/installed/minecraft_launcher/logic/launcher_prefs.dart';
+import 'features/plugins/installed/minecraft_launcher/logic/wardrobe/cosmetics_pass.dart';
+import 'features/plugins/installed/minecraft_launcher/logic/wardrobe/wardrobe_store.dart';
 import 'features/plugins/installed/minecraft_launcher/minecraft_launcher_repository.dart';
 import 'features/plugins/installed/minecraft_launcher/minecraft_launcher_scope.dart';
 import 'features/plugins/installed/calculator/calculator_store.dart';
@@ -472,6 +476,7 @@ class _LumaAppState extends State<LumaApp> {
 
   // Optional server sync: every feature registers an adapter; nothing is
   // uploaded unless the user signs in AND enables the feature in Settings.
+  late final LuminaRepository _luminaRepository = LuminaRepository(_sync);
   late final SyncService _sync = SyncService(
     syncCollectionLimit: () =>
         planById(widget.settings.selectedPlanId).maxSyncCollections,
@@ -908,6 +913,9 @@ class _LumaAppState extends State<LumaApp> {
     StorageGuardService.instance = _storageGuard;
     widget.settings.addListener(_onSettingsChanged);
     _storageGuard.refresh();
+    CosmeticsPass.instance.attach(_sync);
+    WardrobeStore.instance.ownership = () =>
+        _luminaRepository.confirmed ? _luminaRepository.owns : null;
     final syncInit = _sync.init();
     unawaited(_syncAiUsageOnOpen(syncInit));
     _peerSync.init();
@@ -1060,6 +1068,8 @@ class _LumaAppState extends State<LumaApp> {
     _secureChatRepository.dispose();
     _recipeBookController.dispose();
     _teamClipboardController.dispose();
+    _luminaRepository.dispose();
+    CosmeticsPass.instance.detach();
     _sync.dispose();
     _db.close();
     _passwordDb.close();
@@ -1150,7 +1160,13 @@ class _LumaAppState extends State<LumaApp> {
         repository: _emergencyInfoCardRepository,
         child: MailScope(
           repository: _mailRepository,
-          child: ModelViewerScope(repository: _modelViewerRepository, child: app),
+          child: LuminaScope(
+            repository: _luminaRepository,
+            child: ModelViewerScope(
+              repository: _modelViewerRepository,
+              child: app,
+            ),
+          ),
         ),
       ),
     );

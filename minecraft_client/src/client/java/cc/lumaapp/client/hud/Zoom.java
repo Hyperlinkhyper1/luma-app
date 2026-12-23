@@ -1,13 +1,15 @@
 package cc.lumaapp.client.hud;
 
+import cc.lumaapp.client.data.ClientConfig;
 import net.minecraft.util.Util;
 
 /** Hold the zoom key to look closer; the scroll wheel changes how close. */
 public final class Zoom {
-	private static final float START = 4.0F;
+	public static final float WEAKEST = 1.5F;
+	public static final float STRONGEST = 10.0F;
 	private static final float CLOSEST = 20.0F;
 	private static boolean held;
-	private static float target = START;
+	private static float target = 1.0F;
 	private static float now = 1.0F;
 	private static long last;
 
@@ -16,7 +18,7 @@ public final class Zoom {
 
 	public static void setHeld(boolean value) {
 		if (value && !held) {
-			target = START;
+			target = Math.clamp(ClientConfig.get().zoomStrength, WEAKEST, STRONGEST);
 		}
 		held = value;
 	}
@@ -26,7 +28,7 @@ public final class Zoom {
 	}
 
 	public static void scroll(double amount) {
-		target = Math.clamp(target * (amount > 0 ? 1.2F : 1 / 1.2F), 1.5F, CLOSEST);
+		target = Math.clamp(target * (amount > 0 ? 1.2F : 1 / 1.2F), WEAKEST, CLOSEST);
 	}
 
 	/** How much closer everything looks this frame; 1 is not at all. */

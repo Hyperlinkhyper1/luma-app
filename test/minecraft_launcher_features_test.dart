@@ -424,7 +424,9 @@ More details:
         for (final row in await upgraded.select(upgraded.mcInstances).get())
           row.id: row,
       };
+      final imported = await upgraded.select(upgraded.mcImportedStats).get();
       await upgraded.close();
+      expect(imported, isEmpty);
       expect(rows['played']!.totalPlayTimeSeconds, 3660);
       expect(rows['never']!.totalPlayTimeSeconds, 0);
       expect(rows['played']!.pinned, isFalse);
@@ -711,6 +713,10 @@ More details:
     await tester.pump(LauncherIntro.duration);
     await settle();
     await tester.tap(find.text('Wardrobe'));
+    await settle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Top Hat'), findsOneWidget);
+    await tester.tap(find.text('Skins'));
     await settle();
     expect(tester.takeException(), isNull);
     expect(find.text('No saved skins yet'), findsOneWidget);

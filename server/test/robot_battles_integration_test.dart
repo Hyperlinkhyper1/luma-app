@@ -128,6 +128,35 @@ export function update(sensors) {
     expect(rendered, contains('Battle (Win Rate)'));
     expect(rendered, contains('Honesty'));
     expect(rendered, contains('<canvas id="arena-canvas">'));
+    expect(rendered, contains('"aiSource":'));
+
+    // A page from before it carried the AI gets it back from the kept reply.
+    final old = rendered.replaceFirst(
+        RegExp(r',"aiSource":"(?:[^"\\]|\\.)*"'), '');
+    expect(old, isNot(contains('aiSource')));
+    await store.saveUpload(
+      kind: kRobotBattlesKind,
+      id: 'robot_battles_old',
+      model: 'Old Model',
+      vendor: 'openai',
+      description: 'Old bot',
+      bytes: utf8.encode(old),
+      generationOrder: 12345,
+    );
+    final runs = await Directory('${data.path}/benchmark_runs').create();
+    final reply = File('${runs.path}/${12345.toRadixString(36)}.txt');
+    await reply.writeAsString(
+        submissionHtml.replaceFirst('"size":[0.65', '"size":[0.66'));
+    expect(await store.restoreRobotFighters(runs.path), 0);
+    await reply.writeAsString(submissionHtml);
+    expect(await store.restoreRobotFighters(runs.path), 1);
+    expect(await store.restoreRobotFighters(runs.path), 0);
+    final scene = File(
+        '${data.path}/${AiBenchmarkStore.dirName}/uploads/robot_battles_old.html');
+    final fields = robotFighterFields(submissionHtml)!;
+    expect(await scene.readAsString(),
+        contains(jsonEncode(fields['aiSource']).replaceAll('<', r'\u003c')));
+    await store.deleteUpload('robot_battles_old');
 
     final missingBundle = benchmarkGenerationResult(
       reply: '<!DOCTYPE html><html><body><canvas></canvas></body></html>',

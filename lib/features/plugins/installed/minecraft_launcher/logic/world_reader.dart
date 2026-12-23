@@ -83,10 +83,7 @@ class WorldReader {
     File levelDat, {
     bool withSize = true,
   }) async {
-    final gzipped = await levelDat.readAsBytes();
-    final raw = GZipDecoder().decodeBytes(gzipped);
-    final root = NbtReader(Uint8List.fromList(raw)).parseRoot();
-    final data = (root['Data'] as Map<String, dynamic>?) ?? root;
+    final data = await _readLevel(levelDat);
 
     final folderName = worldDir.path.split(Platform.pathSeparator).last;
     final name = data['LevelName'] as String? ?? folderName;
@@ -124,6 +121,29 @@ class WorldReader {
       sizeBytes: sizeBytes,
       iconPath: await icon.exists() ? icon.path : null,
     );
+  }
+
+  static Future<Map<String, dynamic>> _readLevel(File levelDat) async {
+    final gzipped = await levelDat.readAsBytes();
+    final raw = GZipDecoder().decodeBytes(gzipped);
+    final root = NbtReader(Uint8List.fromList(raw)).parseRoot();
+    return (root['Data'] as Map<String, dynamic>?) ?? root;
+  }
+
+  /// The data packs switched off in the game itself, by the names it gives
+  /// them: `file/<name>` for one in the world's `datapacks/` folder.
+  static Future<Set<String>> disabledDataPacks(Directory world) async {
+    try {
+      final data = await _readLevel(
+        File('${world.path}${Platform.pathSeparator}level.dat'),
+      );
+      final packs = data['DataPacks'];
+      final disabled = packs is Map ? packs['Disabled'] : null;
+      return disabled is List ? disabled.whereType<String>().toSet() : const {};
+    } catch (_) {
+      // An unreadable level.dat only costs the note next to a pack.
+      return const {};
+    }
   }
 
   static Future<void> deleteWorld(String instanceId, String folderName) async {

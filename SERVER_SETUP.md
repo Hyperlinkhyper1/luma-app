@@ -114,6 +114,17 @@ in the tunnel's ingress), put a Cloudflare Access application on that
 hostname with a policy that allows only your own email. Without one, anyone
 who knows the hostname can reach sshd with `cloudflared access ssh`.
 
+Containers can reach your home network too: the router's admin page, every
+device on the LAN, and this machine's own SSH port. Close that off, so that a
+break-in stays in its container:
+
+```bash
+sudo bash ~/luma-app/server/harden-docker-network.sh
+```
+
+Containers keep the internet and each other. The rules come back at every
+boot; `--undo` removes them.
+
 ---
 
 ## 4. Point your domain at the server
@@ -415,6 +426,11 @@ Things that stay on your plate:
       Cloudflare Access application (allow only your email) on the SSH
       hostname, and another on `/admin` of the sync hostname. Then bots never
       even see the admin login.
+- [ ] An Access application covers one hostname. For every other one that
+      reaches this server (`LUMA_EXTRA_DOMAINS`), the Caddyfile sends `/admin`
+      to `LUMA_DOMAIN`; keep it that way when you add another
+- [ ] Copies of `.env` hold the same keys. `chmod 600` them, and delete them
+      once you no longer need them
 - [ ] Don't pass secrets as command-line arguments on the host (for example
       `cloudflared --token …`). Every process can read every command line.
       Use an environment variable (`TUNNEL_TOKEN`) or a file instead.

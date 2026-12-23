@@ -461,7 +461,7 @@ async function shootSvgScene(page) {
   } catch (e) {
     // A sparse page may never draw more than a globe on a sky: that is the
     // whole drawing, so shoot it.
-    if (!(await page.evaluate(drawn(1)))) throw e;
+    if (!(await page.evaluate(drawn(0)))) throw e;
   }
   const t0 = Date.now();
   for (;;) {
@@ -479,8 +479,8 @@ async function shootSvgScene(page) {
 const SCORED_TASK_KINDS = new Set(['bug_fixing', 'data_analysis', 'document_understanding', 'planning_optimization', 'security_review']);
 const DOCUMENT_KINDS = new Set(['excel_workbook', 'powerpoint_deck', 'word_document', 'transit_launch', 'scaledown_transit']);
 const SCENE_KINDS = [...DOCUMENT_KINDS, 'engine', 'pc', 'cathedral', 'keyboard', 'cruise_ship', 'server_rack', ...SCORED_TASK_KINDS,
-  'sports_car', 'train_world', 'world_timeline', 'fluid_sim', 'galaxy', 'cruise_port', 'website_landing_page', 'website_3d_showcase', 'website_luma', 'butterfly_knife', 'weapon_skin', 'deagle_skin', 'm4a1s_skin', 'xm1014_skin', 'motherboard_pcb', 'lego_scene', 'minecraft_models', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'cyberpunk_svg', 'robot_battles', 'asset_threejs', 'asset_blender'];
-const CANVAS_SCENE_KINDS = new Set(['sports_car', 'train_world', 'fluid_sim', 'galaxy', 'cruise_port', 'butterfly_knife', 'weapon_skin', 'deagle_skin', 'm4a1s_skin', 'xm1014_skin', 'motherboard_pcb', 'lego_scene', 'minecraft_models', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'robot_battles', 'asset_threejs']);
+  'sports_car', 'train_world', 'world_timeline', 'fluid_sim', 'galaxy', 'cruise_port', 'website_landing_page', 'website_3d_showcase', 'website_luma', 'butterfly_knife', 'weapon_skin', 'deagle_skin', 'm4a1s_skin', 'xm1014_skin', 'motherboard_pcb', 'lego_scene', 'minecraft_models', 'minecraft_clone', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'night_drive_film', 'cyberpunk_svg', 'robot_battles', 'asset_threejs', 'asset_blender'];
+const CANVAS_SCENE_KINDS = new Set(['sports_car', 'train_world', 'fluid_sim', 'galaxy', 'cruise_port', 'butterfly_knife', 'weapon_skin', 'deagle_skin', 'm4a1s_skin', 'xm1014_skin', 'motherboard_pcb', 'lego_scene', 'minecraft_models', 'minecraft_clone', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'night_drive_film', 'robot_battles', 'asset_threejs']);
 
 const WEAPON_SKIN_KINDS = new Set(['weapon_skin', 'deagle_skin', 'm4a1s_skin', 'xm1014_skin']);
 

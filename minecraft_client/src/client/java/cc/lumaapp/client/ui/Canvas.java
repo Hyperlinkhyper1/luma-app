@@ -3,7 +3,9 @@ package cc.lumaapp.client.ui;
 import cc.lumaapp.client.mc.Quads;
 import cc.lumaapp.client.mc.Texture;
 import com.mojang.renderpearl.api.textures.FilterMode;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -44,6 +46,22 @@ public final class Canvas {
 		this.unit = Math.max(SMALLEST_UNIT, Math.min(window.getWidth() / 1920.0F, window.getHeight() / 1080.0F)) * zoom;
 		this.width = window.getWidth() / unit;
 		this.height = window.getHeight() / unit;
+	}
+
+	private Canvas(GuiGraphicsExtractor graphics, int guiScale) {
+		this.graphics = graphics;
+		this.guiScale = guiScale;
+		this.unit = guiScale;
+		this.width = graphics.guiWidth();
+		this.height = graphics.guiHeight();
+	}
+
+	/**
+	 * A canvas that measures in the game's own GUI units, for drawing among its
+	 * widgets. It is not a new frame, so any number may be made in one.
+	 */
+	public static Canvas inGui(GuiGraphicsExtractor graphics) {
+		return new Canvas(graphics, Minecraft.getInstance().getWindow().getGuiScale());
 	}
 
 	public float mouseX() {
@@ -193,6 +211,17 @@ public final class Canvas {
 		flush(TextureSetup.noTexture());
 	}
 
+	/** Many upright bars at once, each fading from one colour to the other. Five floats each: x, y, width, height, opacity. */
+	public void bars(float[] data, int top, int bottom) {
+		for (int i = 0; i + 4 < data.length; i += 5) {
+			int x = px(data[i]);
+			int y = px(data[i + 1]);
+			quad(x, y, x + Math.max(1, px(data[i + 2])), y + Math.max(1, px(data[i + 3])), 0, 0, 0, 0,
+				Palette.fade(top, data[i + 4]), Palette.fade(bottom, data[i + 4]));
+		}
+		flush(TextureSetup.noTexture());
+	}
+
 	public void crescent(float centerX, float centerY, float radius, int color) {
 		int r = Math.max(4, px(radius));
 		int x = px(centerX) - r;
@@ -288,6 +317,32 @@ public final class Canvas {
 			end = text.offsetByCodePoints(end, -1);
 		}
 		return text.substring(0, end).stripTrailing() + "…";
+	}
+
+	/** The text in lines of at most {@code maxWidth}; the last one ends in an ellipsis when there is more. */
+	public List<String> wrap(Face face, float size, String text, float maxWidth, int maxLines) {
+		List<String> lines = new ArrayList<>();
+		for (String paragraph : text.split("\n")) {
+			String rest = paragraph.strip();
+			while (!rest.isEmpty()) {
+				if (lines.size() == maxLines - 1 || textWidth(face, size, rest) <= maxWidth) {
+					lines.add(fit(face, size, rest, maxWidth));
+					rest = "";
+				} else {
+					int end = rest.length();
+					while (end > 1 && textWidth(face, size, rest.substring(0, end)) > maxWidth) {
+						int space = rest.lastIndexOf(' ', end - 1);
+						end = space > 0 ? space : rest.offsetByCodePoints(end, -1);
+					}
+					lines.add(rest.substring(0, end).stripTrailing());
+					rest = rest.substring(end).stripLeading();
+				}
+				if (lines.size() == maxLines) {
+					return lines;
+				}
+			}
+		}
+		return lines;
 	}
 
 	public void image(Identifier texture, float x, float y, float w, float h) {

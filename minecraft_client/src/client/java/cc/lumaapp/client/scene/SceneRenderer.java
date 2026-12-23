@@ -2,6 +2,7 @@ package cc.lumaapp.client.scene;
 
 import cc.lumaapp.client.LumaClient;
 import cc.lumaapp.client.mc.ScenePass;
+import cc.lumaapp.client.wardrobe.Dressing;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.Lighting;
@@ -42,7 +43,6 @@ import org.jspecify.annotations.Nullable;
 /** Draws the village and the player into a texture, and puts that behind the menu. */
 public final class SceneRenderer {
 	public static final SceneRenderer INSTANCE = new SceneRenderer();
-	public static final int NIGHT = 0xFF2A2450;
 	private static final float NEAR = 0.1F;
 	private static final float FAR = 120.0F;
 	private static final long SMOOTH_UP_TO_PIXELS = 2_600_000;
@@ -72,6 +72,8 @@ public final class SceneRenderer {
 	private @Nullable GpuTextureView depthView;
 
 	private @Nullable BlockStateModelSet builtFrom;
+	private @Nullable Look asked;
+	private @Nullable Look shown;
 	private @Nullable CompletableFuture<VillageMesh.Built> building;
 	private @Nullable GpuBuffer mesh;
 	private int indexCount;
@@ -83,13 +85,23 @@ public final class SceneRenderer {
 	private SceneRenderer() {
 	}
 
-	/** Starts building the village if needed. True once it can be shown. */
-	public boolean ready() {
+	/** The season and weather of the village on screen, or null while there is none yet. */
+	public @Nullable Look shown() {
+		return shown;
+	}
+
+	/** Starts building the village if needed. True once there is one to show, which is the old one until the new one is done. */
+	public boolean ready(Look wanted) {
 		Minecraft minecraft = Minecraft.getInstance();
 		BlockStateModelSet models = minecraft.getModelManager().getBlockStateModelSet();
 		if (models != builtFrom) {
+			release();
 			builtFrom = models;
-			building = CompletableFuture.supplyAsync(() -> VillageMesh.build(models), Util.backgroundExecutor());
+		}
+		if (!wanted.equals(asked)) {
+			stopBuilding();
+			asked = wanted;
+			building = CompletableFuture.supplyAsync(() -> VillageMesh.build(models, wanted), Util.backgroundExecutor());
 		}
 		if (building != null && building.isDone()) {
 			try (VillageMesh.Built built = building.join()) {
@@ -98,6 +110,7 @@ public final class SceneRenderer {
 				}
 				indexCount = built.mesh().drawState().indexCount();
 				mesh = RenderSystem.getDevice().createBuffer(() -> "luma village", 32, built.mesh().vertexBuffer());
+				shown = asked;
 			} catch (RuntimeException e) {
 				LumaClient.LOGGER.error("Could not build the menu's village", e);
 			}
@@ -106,18 +119,24 @@ public final class SceneRenderer {
 		return mesh != null;
 	}
 
-	/** Frees what the menu used; the village is rebuilt when the menu comes back. */
+	/** Frees the village once a world is on screen or the resources change; ready() builds it again. */
 	public void release() {
-		if (building != null) {
-			building.thenAccept(VillageMesh.Built::close);
-			building = null;
-		}
+		stopBuilding();
 		builtFrom = null;
+		asked = null;
+		shown = null;
 		if (mesh != null) {
 			mesh.close();
 			mesh = null;
 		}
 		closeTargets();
+	}
+
+	private void stopBuilding() {
+		if (building != null) {
+			building.thenAccept(VillageMesh.Built::close);
+			building = null;
+		}
 	}
 
 	private void closeTargets() {
@@ -159,7 +178,7 @@ public final class SceneRenderer {
 	}
 
 	public void draw(SceneState state, GuiRenderState gui, FeatureRenderDispatcher features, int guiScale) {
-		if (mesh == null) {
+		if (mesh == null || shown == null) {
 			return;
 		}
 		int width = state.x1() * guiScale;
@@ -174,7 +193,9 @@ public final class SceneRenderer {
 		projection.setupPerspective(NEAR, FAR, state.fov(), width, height);
 		RenderSystem.setProjectionMatrix(projectionBuffer.getBuffer(projection), ProjectionType.PERSPECTIVE);
 
-		Vector4f night = new Vector4f((NIGHT >> 16 & 0xFF) / 255.0F, (NIGHT >> 8 & 0xFF) / 255.0F, (NIGHT & 0xFF) / 255.0F, 1);
+		int horizon = shown.night();
+		Vector4f night = new Vector4f(
+			(horizon >> 16 & 0xFF) / 255.0F, (horizon >> 8 & 0xFF) / 255.0F, (horizon & 0xFF) / 255.0F, shown.weather().sight);
 		GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(state.view()), night);
 		var modelView = RenderSystem.getModelViewStack();
 		modelView.pushMatrix();
@@ -203,5 +224,7 @@ public final class SceneRenderer {
 		pose.scale(-0.9375F, -0.9375F, 0.9375F);
 		pose.translate(0.0F, -1.501F, 0.0F);
 		ScenePass.submitPlayer(submits, model, player, pose);
+		model.setupAnim(player);
+		Dressing.submit(model, model == slim, pose, submits, player.lightCoords, player);
 	}
 }

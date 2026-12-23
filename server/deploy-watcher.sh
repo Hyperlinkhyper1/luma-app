@@ -535,11 +535,31 @@ deploy() {
   fi
 }
 
+# Builds the given services on the newest base images. Without --pull docker
+# keeps the base, and every package installed on top of it, from the first
+# build, so security updates never got into a container. PATCH_WEEK does the
+# same for the images with a browser in them, whose updates come far more often
+# than a new base. When the registry can't be reached, the old base has to do.
+build_fresh() {
+  docker compose build --pull --build-arg "PATCH_WEEK=$(date +%G-%V)" "$@" ||
+    docker compose build "$@"
+}
+
 # The second half of a deploy: builds and starts what is checked out.
 rebuild() {
   step "Rebuilding and restarting luma-sync"
   cd "$REPO_PATH/server" || return 1
-  docker compose up -d --build luma-sync || return 1
+  build_fresh luma-sync renderer || return 1
+  docker compose up -d luma-sync || return 1
+
+  # Both face the internet, and nothing else here updates them. Git replaces
+  # the Caddyfile instead of rewriting it, and a running Caddy keeps the old
+  # one mounted, so it is created anew to pick up a change.
+  step "Updating Caddy and SearXNG"
+  { build_fresh caddy && docker compose up -d --force-recreate --no-deps caddy; } ||
+    echo "Caddy was not updated; luma-sync is deployed anyway."
+  { docker compose pull -q searxng && docker compose up -d --no-deps searxng; } ||
+    echo "SearXNG was not updated; luma-sync is deployed anyway."
 
   # The agent runner (Add benchmark's agent harnesses) rebuilds too, so CLI
   # version bumps in agent_runner/Dockerfile land. It is optional: a failed
@@ -547,11 +567,11 @@ rebuild() {
   # dashboard gets the new image but stays stopped.
   if agent_stopped; then
     step "Rebuilding the agent runner (left stopped: it was shut down from the dashboard)"
-    docker compose build agent-runner ||
+    build_fresh agent-runner ||
       echo "agent-runner did not build; luma-sync is deployed anyway."
   else
     step "Rebuilding the agent runner"
-    docker compose up -d --build agent-runner ||
+    { build_fresh agent-runner && docker compose up -d agent-runner; } ||
       echo "agent-runner did not build; luma-sync is deployed anyway."
   fi
 
@@ -569,7 +589,7 @@ rebuild() {
   # The arena.ai browser, likewise. A rebuild restarts it, so an open match is
   # cut off; the sign-in is on a volume and stays.
   step "Rebuilding the arena.ai browser"
-  docker compose up -d --build arena-browser ||
+  { build_fresh arena-browser && docker compose up -d arena-browser; } ||
     echo "arena-browser did not build; luma-sync is deployed anyway."
 }
 

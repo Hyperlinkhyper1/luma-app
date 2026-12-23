@@ -178,10 +178,12 @@ class AiBenchmarkStore {
     'motherboard_pcb',
     'lego_scene',
     'minecraft_models',
+    'minecraft_clone',
     'fighter_jet',
     'weather_sim',
     'medieval_battle_film',
     'space_battle_film',
+    'night_drive_film',
     'cyberpunk_svg',
     'bug_fixing',
     'data_analysis',
@@ -527,6 +529,32 @@ class AiBenchmarkStore {
         return true;
       });
 
+  /// Gives uploaded Robot Battles pages from before they carried the model's
+  /// AI that AI back, out of the replies kept in [runsDir]. Returns how many
+  /// pages changed; the rest are left as they were.
+  Future<int> restoreRobotFighters(String runsDir) async {
+    var restored = 0;
+    for (final MapEntry(key: id, value: order)
+        in (await generationOrders()).entries) {
+      if (kindOfId(id) != kRobotBattlesKind) continue;
+      final reply = File('$runsDir/${order.toRadixString(36)}.txt');
+      if (!await reply.exists()) continue;
+      await _serialized(_sceneWriteKey(id), () async {
+        final scene = await _sceneFile(id);
+        if (scene == null || scene.path != _uploadedScenePath(id)) return;
+        final page = withRobotFighter(
+          utf8.decode(await scene.readAsBytes(), allowMalformed: true),
+          utf8.decode(await reply.readAsBytes(), allowMalformed: true),
+        );
+        if (page == null) return;
+        await atomicWriteBytes(scene.path, utf8.encode(page));
+        _revision++;
+        restored++;
+      });
+    }
+    return restored;
+  }
+
   /// A pasted model reply often keeps the model's closing prose before the
   /// page, or the markdown fence around it, and the WebView shows that as
   /// text instead of the scene. Keeps the page alone; bytes that are already
@@ -637,6 +665,8 @@ class AiBenchmarkStore {
         'walking minifigures',
     'minecraft_models': 'Ten textured Minecraft block models, from a crate to '
         'a huge machine with animated textures',
+    'minecraft_clone': 'Playable 3D voxel survival and creative game in a '
+        'chunked world with biomes, caves, crafting, smelting and mobs',
     'fighter_jet': 'Original sixth-generation fighter jet simulator with an '
         'animated cockpit, physics-based flight and aerial training',
     'weather_sim': 'Interactive 3D weather simulation with evolving supercells, '
@@ -645,6 +675,8 @@ class AiBenchmarkStore {
         'medieval battle',
     'space_battle_film': '30–45 second real-time short film of a space '
         'battle between MEGA ships and swarms of smaller craft',
+    'night_drive_film': 'Code-to-video clip of at most 30 seconds, looking '
+        'into the shops of a cyberpunk city from a car in a thunderstorm',
     'cyberpunk_svg': 'Hyperdetailed cyberpunk city illustration built entirely '
         'in SVG code',
     'excel_workbook': 'Excel business review with a dashboard, charts and '
@@ -739,10 +771,12 @@ class AiBenchmarkStore {
     'motherboard_pcb',
     'lego_scene',
     'minecraft_models',
+    'minecraft_clone',
     'fighter_jet',
     'weather_sim',
     'medieval_battle_film',
     'space_battle_film',
+    'night_drive_film',
     'website_3d_showcase',
     kAssetThreejs,
     kRobotBattlesKind,

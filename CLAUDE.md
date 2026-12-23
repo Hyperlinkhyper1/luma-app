@@ -25,7 +25,9 @@ introducing a new state-management approach.
   `ServerAccessGate.accountSetupPaths`, and `SyncApi.approvalCheck`
   (`ServerAccessGate.approvalCheckPath`): a device that still holds a token
   but was put back to "waiting for approval" asks once a minute whether it
-  is approved again. `test/server_access_test.dart` guards this.
+  is approved again. `test/server_access_test.dart` guards this. The Luma
+  Client in Minecraft has a pass of its own (`CosmeticsPass`), which is
+  deleted when the gate shuts.
 - **`--no-tree-shake-icons` is required on every release build.** Icon
   codepoints are built at runtime, so tree-shaking silently blanks them.
 - **Drift schema changes need `dart run build_runner build`.** Commit the

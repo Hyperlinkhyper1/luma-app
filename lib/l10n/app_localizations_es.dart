@@ -6323,6 +6323,109 @@ class LEs extends L {
   }
 
   @override
+  String planFeatureLumina(int amount) {
+    return '$amount Lumina al mes para ropa y gestos';
+  }
+
+  @override
+  String luminaAmount(String amount) {
+    return '$amount Lumina';
+  }
+
+  @override
+  String get luminaAbout => 'La moneda lunar con la que compras ropa y gestos.';
+
+  @override
+  String luminaMonthly(String amount, String date) {
+    return 'Tu plan añade $amount cada mes; la próxima vez, el $date.';
+  }
+
+  @override
+  String get luminaGetMore => 'Tus Lumina y cómo conseguir más';
+
+  @override
+  String get luminaSignIn =>
+      'Inicia sesión en tu cuenta de luma para usar Lumina.';
+
+  @override
+  String get luminaUnavailable => 'No se pudieron cargar tus Lumina.';
+
+  @override
+  String get luminaPacksHeader => 'LUMINA';
+
+  @override
+  String get luminaPacksBody =>
+      'La moneda lunar con la que compras ropa y gestos en el launcher de Minecraft. Nunca caduca.';
+
+  @override
+  String luminaPacksBodyWithBalance(String balance) {
+    return 'La moneda lunar con la que compras ropa y gestos en el launcher de Minecraft. Tienes $balance. Nunca caduca.';
+  }
+
+  @override
+  String luminaPacksNotOpen(String amount, String price) {
+    return 'La compra de Lumina aún no está disponible: $amount Lumina por $price estarán disponibles cuando se configuren los pagos.';
+  }
+
+  @override
+  String luminaBuyTitle(String name) {
+    return '¿Comprar $name?';
+  }
+
+  @override
+  String luminaBuyAction(String price) {
+    return 'Comprar por $price';
+  }
+
+  @override
+  String get luminaBuyCosmetic => 'Tuyo para siempre, en todos los colores.';
+
+  @override
+  String get luminaBuyEmote => 'Tuyo para siempre.';
+
+  @override
+  String luminaHave(String balance) {
+    return 'Tienes $balance.';
+  }
+
+  @override
+  String luminaAfter(String balance, String left) {
+    return 'Tienes $balance, y te quedarán $left.';
+  }
+
+  @override
+  String luminaShort(String amount) {
+    return 'Te faltan $amount Lumina.';
+  }
+
+  @override
+  String get luminaBuyFailed =>
+      'No se pudo contactar con luma. Inténtalo de nuevo: nunca pagas dos veces por lo mismo.';
+
+  @override
+  String get luminaPriceChanged =>
+      'El precio acaba de cambiar. Revísalo antes de comprar.';
+
+  @override
+  String luminaBought(String name) {
+    return '$name es tuyo.';
+  }
+
+  @override
+  String get luminaOwned => 'Comprado';
+
+  @override
+  String get luminaNothingOwned => 'Aún no has comprado nada';
+
+  @override
+  String luminaTryingOn(String name) {
+    return 'Probando: $name';
+  }
+
+  @override
+  String get luminaStopTrying => 'Dejar de probar';
+
+  @override
   String get planCreditsHeader => 'CRÉDITOS DE IA DE UN SOLO USO';
 
   @override
@@ -13752,7 +13855,7 @@ class LEs extends L {
 
   @override
   String get aiUsageTotalTokensTooltip =>
-      'Todos los tokens procesados: entrada + salida + escrituras de caché. Las lecturas de caché no se incluyen.';
+      'Tokens de entrada + salida en todos los turnos del rango. No se incluyen las escrituras ni las lecturas de caché.';
 
   @override
   String get aiUsageCacheReads => 'Lecturas de caché';
@@ -15799,6 +15902,13 @@ class LEs extends L {
       'Diez modelos de Minecraft con sus propias texturas pixel art, desde una simple caja hasta una enorme máquina llena de texturas animadas.';
 
   @override
+  String get aiTestMinecraftCloneTitle => 'Clon de Minecraft';
+
+  @override
+  String get aiTestMinecraftCloneBlurb =>
+      'Juego sandbox 3D de vóxeles en modo supervivencia y creativo, en un mundo por chunks con biomas, cuevas, fabricación, fundición y criaturas.';
+
+  @override
   String get aiTestFighterJetTitle => 'Caza de sexta generación';
 
   @override
@@ -15825,6 +15935,13 @@ class LEs extends L {
   @override
   String get aiTestSpaceBattleFilmBlurb =>
       'Un cortometraje en tiempo real de 30 a 45 segundos en el que naves MEGA y enjambres de cazas chocan en el espacio.';
+
+  @override
+  String get aiTestNightDriveFilmTitle => 'Paseo nocturno cyberpunk';
+
+  @override
+  String get aiTestNightDriveFilmBlurb =>
+      'Del código al vídeo: 30 segundos como máximo desde la ventanilla de un coche, ante las tiendas iluminadas de una ciudad cyberpunk en plena tormenta.';
 
   @override
   String get aiTestCyberpunkSvgTitle => 'Cyberpunk SVG';
@@ -46963,10 +47080,10 @@ class LEs extends L {
 
   @override
   String get mcKeyArtHint =>
-      'Inicio muestra la ilustración que Mojang hizo para cada versión. Se descarga una sola vez de minecraft.net (de 10 a 60 MB por versión) y se guarda en este dispositivo.';
+      'El launcher muestra la ilustración que Mojang hizo para cada versión: nítida en Inicio y desenfocada detrás de las demás páginas. Se descarga una sola vez de minecraft.net (de 10 a 60 MB por versión) y se guarda en este dispositivo.';
 
   @override
-  String get mcKeyArtUse => 'Mostrar las ilustraciones de Mojang en Inicio';
+  String get mcKeyArtUse => 'Mostrar las ilustraciones de Mojang';
 
   @override
   String mcLauncherHoursMinutes(int hours, int minutes) {
@@ -50251,6 +50368,72 @@ class LEs extends L {
       'Juega a una instancia y tu tiempo aparecerá aquí.';
 
   @override
+  String get mcStatsImport => 'Importar estadísticas';
+
+  @override
+  String get mcStatsImportHint =>
+      'Suma a tus estadísticas generales el tiempo de juego que registraron otros launchers. En esos launchers no cambia nada, y volver a importar actualiza las cifras sin contar nada dos veces.';
+
+  @override
+  String get mcStatsImportScanning => 'Buscando otros launchers…';
+
+  @override
+  String get mcStatsImportNone => 'No se encontraron otros launchers';
+
+  @override
+  String get mcStatsImportNoneHint =>
+      'luma busca la app de Modrinth, Prism Launcher, MultiMC y CurseForge. Si el tuyo está en otro sitio, elige su carpeta.';
+
+  @override
+  String mcStatsImportNotRecorded(String launcher) {
+    return '$launcher no guarda el tiempo de juego';
+  }
+
+  @override
+  String get mcStatsImportNoTime => 'Aún no hay tiempo de juego registrado';
+
+  @override
+  String mcStatsImportUnreadable(String launcher) {
+    return 'No se pudieron leer sus datos. Cierra $launcher e inténtalo de nuevo.';
+  }
+
+  @override
+  String mcStatsImportInstances(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count instancias con tiempo de juego',
+      one: '1 instancia con tiempo de juego',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mcStatsImportDone(String time) {
+    return 'Se importaron $time de juego';
+  }
+
+  @override
+  String get mcStatsImportNothingInFolder =>
+      'En esa carpeta no hay ningún launcher que guarde el tiempo de juego.';
+
+  @override
+  String get mcStatsOtherLaunchers => 'Otros launchers';
+
+  @override
+  String get mcStatsRemove => 'Quitar estas estadísticas';
+
+  @override
+  String mcStatsRemoveConfirm(String launcher) {
+    return '¿Quitar las estadísticas de $launcher?';
+  }
+
+  @override
+  String mcStatsRemoveBody(String launcher) {
+    return 'Este tiempo dejará de contar en luma. Puedes volver a importarlo mientras $launcher lo conserve.';
+  }
+
+  @override
   String get mcContentFromFile => 'Desde archivo';
 
   @override
@@ -50721,6 +50904,126 @@ class LEs extends L {
   @override
   String get mcSkinNoneSavedHint =>
       'Añade un archivo de skin o copia la de otro jugador.';
+
+  @override
+  String get mcWardrobeCosmetics => 'Ropa';
+
+  @override
+  String get mcWardrobeEmotes => 'Gestos';
+
+  @override
+  String get mcWardrobeWorn => 'Puesto';
+
+  @override
+  String get mcWardrobeWear => 'Ponerse';
+
+  @override
+  String get mcWardrobeTakeOff => 'Quitarse';
+
+  @override
+  String get mcWardrobeTakeAllOff => 'Quitarse todo';
+
+  @override
+  String mcWardrobeOutfit(int number) {
+    return 'Conjunto $number';
+  }
+
+  @override
+  String get mcWardrobeNewOutfit => 'Nuevo conjunto';
+
+  @override
+  String get mcWardrobeCopyOutfit => 'Copiar este conjunto';
+
+  @override
+  String get mcWardrobeRenameOutfit => 'Cambiar nombre del conjunto';
+
+  @override
+  String get mcWardrobePreviousOutfit => 'Conjunto anterior';
+
+  @override
+  String get mcWardrobeNextOutfit => 'Conjunto siguiente';
+
+  @override
+  String get mcWardrobeNothingFound => 'No se encontró nada';
+
+  @override
+  String get mcWardrobeEmptyOutfit => 'Este conjunto está vacío';
+
+  @override
+  String get mcWardrobeEmptyOutfitHint => 'Ponte algo y aparecerá aquí.';
+
+  @override
+  String mcWardrobeInGame(String versions) {
+    return 'Ves tu conjunto en el juego con el Luma Client, en Minecraft $versions. Los demás jugadores que usan el cliente también lo ven.';
+  }
+
+  @override
+  String get mcWardrobeClientOff =>
+      'El Luma Client está desactivado, así que el juego no muestra tu conjunto.';
+
+  @override
+  String get mcEmoteWheel => 'Rueda de gestos';
+
+  @override
+  String get mcEmoteWheelHint =>
+      'Pulsa B en el juego para abrir la rueda. Arrastra los gestos aquí para cambiar el orden.';
+
+  @override
+  String get mcEmoteOnWheel => 'Añadir a la rueda';
+
+  @override
+  String get mcEmoteOffWheel => 'Quitar de la rueda';
+
+  @override
+  String get mcEmoteWheelFull => 'La rueda está llena. Quita primero un gesto.';
+
+  @override
+  String get mcEmoteAll => 'Todos los gestos';
+
+  @override
+  String get mcEmoteNoneHere => 'Vacío';
+
+  @override
+  String get mcSlotHat => 'Sombreros';
+
+  @override
+  String get mcSlotFace => 'Cara';
+
+  @override
+  String get mcSlotNeck => 'Cuello';
+
+  @override
+  String get mcSlotTop => 'Partes de arriba';
+
+  @override
+  String get mcSlotBottom => 'Partes de abajo';
+
+  @override
+  String get mcSlotBoots => 'Calzado';
+
+  @override
+  String get mcSlotGloves => 'Guantes';
+
+  @override
+  String get mcSlotCape => 'Capas';
+
+  @override
+  String get mcSlotBack => 'Espalda';
+
+  @override
+  String get mcSlotWings => 'Alas';
+
+  @override
+  String get mcSlotTail => 'Colas';
+
+  @override
+  String get mcSlotShoulder => 'Hombros';
+
+  @override
+  String get mcSlotPet => 'Mascotas';
+
+  @override
+  String get mcSlotAura => 'Auras';
 
   @override
   String get mcSkinUnnamed => 'Skin sin nombre';
@@ -51687,4 +51990,166 @@ class LEs extends L {
 
   @override
   String get mcOverviewJoinServer => 'Entrar';
+
+  @override
+  String get mcWorldSettings => 'Ajustes del mundo';
+
+  @override
+  String get mcWorldBrowseDataPacks => 'Explorar paquetes de datos';
+
+  @override
+  String mcWorldDataPacksFor(String world) {
+    return 'Paquetes de datos para $world';
+  }
+
+  @override
+  String get mcWorldNoDataPacks => 'Aún no hay paquetes de datos';
+
+  @override
+  String get mcWorldNoDataPacksHint =>
+      'Explora Modrinth o CurseForge para añadir uno con un clic, o elige un zip que ya tengas.';
+
+  @override
+  String get mcWorldDataPacksReopen =>
+      'Los cambios se aplican la próxima vez que abras este mundo.';
+
+  @override
+  String get mcWorldDataPacksNeedWorld =>
+      'Los paquetes de datos pertenecen a un mundo. Crea primero uno en el juego y luego añade paquetes aquí.';
+
+  @override
+  String get mcWorldDataPacksInstance => 'En la carpeta de la instancia';
+
+  @override
+  String get mcWorldDataPackOffInGame => 'Desactivado en el juego';
+
+  @override
+  String mcWorldDataPackRejected(String names) {
+    return 'No es un paquete de datos: $names';
+  }
+
+  @override
+  String mcWorldDataPackNoFile(String title) {
+    return 'Esta versión de $title no tiene ningún archivo de paquete de datos.';
+  }
+
+  @override
+  String mcWorldDataPackNeeds(String names) {
+    return 'También necesita: $names. Añádelo tú a la instancia.';
+  }
+
+  @override
+  String mcWorldDataPackRemoveTitle(String title) {
+    return '¿Quitar $title?';
+  }
+
+  @override
+  String mcWorldDataPackRemoveBody(String world) {
+    return 'Se eliminará el paquete de $world. Lo que añadió al mundo puede desaparecer.';
+  }
+
+  @override
+  String get robotArenaAction => 'Arena';
+
+  @override
+  String get robotArenaTitle => 'Arena de robots';
+
+  @override
+  String get robotArenaBlurb =>
+      'Elige de 2 a 6 modelos. Sus robots luchan en una arena 3D, cada uno controlado por la IA que escribió su modelo. Gana el último en pie, o el que tenga más vida tras 90 segundos.';
+
+  @override
+  String robotArenaPick(int count, int max) {
+    return 'Robots: $count de $max';
+  }
+
+  @override
+  String get robotArenaFight => 'Luchar';
+
+  @override
+  String get robotArenaFloorFlat => 'Suelo plano';
+
+  @override
+  String get robotArenaFloorRamp => 'Rampa';
+
+  @override
+  String get robotArenaFloorPit => 'Foso';
+
+  @override
+  String get robotArenaPreparing => 'Preparando los robots…';
+
+  @override
+  String robotArenaNoRobot(String model) {
+    return '$model no tiene un robot que pueda luchar. Elige otro modelo.';
+  }
+
+  @override
+  String get robotArenaLoading => 'Cargando robots…';
+
+  @override
+  String get robotArenaStart => '¡A luchar!';
+
+  @override
+  String get robotArenaPause => 'Pausa';
+
+  @override
+  String get robotArenaPlay => 'Reproducir';
+
+  @override
+  String get robotArenaRestart => 'Reiniciar';
+
+  @override
+  String get robotArenaRematch => 'Revancha';
+
+  @override
+  String get robotArenaFollow => 'Seguir el combate';
+
+  @override
+  String get robotArenaFell => 'cayó al foso';
+
+  @override
+  String get robotArenaKnockedOut => 'fuera de combate';
+
+  @override
+  String get robotArenaGuarding => 'en guardia';
+
+  @override
+  String get robotArenaStandIn => 'piloto sustituto';
+
+  @override
+  String get robotArenaAiError => 'error en su IA';
+
+  @override
+  String get robotArenaOverLimits => 'supera los límites de construcción';
+
+  @override
+  String robotArenaWins(String model) {
+    return '¡Gana $model!';
+  }
+
+  @override
+  String get robotArenaDraw => 'Empate';
+
+  @override
+  String robotArenaByHealth(String seconds) {
+    return 'Más vida restante tras $seconds s';
+  }
+
+  @override
+  String robotArenaByKnockout(String seconds) {
+    return 'Último en pie tras $seconds s';
+  }
+
+  @override
+  String robotArenaNoWinner(String seconds) {
+    return 'Nadie quedó en pie tras $seconds s';
+  }
+
+  @override
+  String robotArenaStats(String damage, String hits) {
+    return '$damage de daño · $hits golpes';
+  }
+
+  @override
+  String get robotArenaError => 'No se pudo iniciar el combate';
 }

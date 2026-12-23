@@ -191,6 +191,9 @@ flutter:
     - assets/world/
     # The Luma Client mod, built from minecraft_client/ (gradlew installAsset).
     - assets/minecraft_client/
+    # The launcher's 3D clothing and emotes (tool/minecraft_cosmetics/).
+    - assets/minecraft_cosmetics/
+    - assets/minecraft_cosmetics/textures/
     - assets/device_health/
     - assets/monitor_simulation/
     - assets/cs2_overlays/

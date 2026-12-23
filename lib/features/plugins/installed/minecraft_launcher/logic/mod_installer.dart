@@ -8,11 +8,10 @@ import 'mc_paths.dart';
 import 'modrinth_api_client.dart';
 import 'safe_path.dart';
 
-/// Content kinds this launcher can browse/install from Modrinth. Datapacks
-/// aren't a distinct Modrinth `project_type` (they're normally distributed
-/// as regular mods or bundled in modpacks), so they're intentionally not a
-/// browse option here — the `McInstalledMods.kind` column still accepts
-/// `'datapack'` for anything installed by other means later. Show
+/// Content kinds that are installed into an instance. Data packs aren't one
+/// of them: the game reads those from a world, so they are browsed from that
+/// world's page (see `WorldDataPacks`). `McInstalledMods.kind` still accepts
+/// `'datapack'` for the ones a modpack puts in the instance's folder. Show
 /// [modrinthProjectTypeLabel] to the user.
 const modrinthProjectTypes = {
   'mod': 'mod',

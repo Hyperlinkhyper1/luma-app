@@ -9,7 +9,9 @@ import cc.lumaapp.client.ui.Canvas;
 import cc.lumaapp.client.ui.Face;
 import cc.lumaapp.client.ui.Icon;
 import cc.lumaapp.client.ui.Palette;
-import java.util.HashMap;
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -19,21 +21,42 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
-/** Switches the client's parts on and off, and lets the HUD be dragged into place. */
+/**
+ * The overlay editor: the HUD over the blurred game, dragged into place between guide lines, with the
+ * buttons in a bar at the bottom. Nothing is kept until the screen closes, so Cancel can put it all back.
+ */
 public final class ClientSettingsScreen extends OwnScreen {
-	private static final float WIDTH = 440;
+	private enum Card {
+		NONE, PARTS, HELP
+	}
+
+	private static final float MARGIN = 14;
 	private static final float SNAP = 10;
+	private static final float BUTTON = 54;
+	private static final float WIDE = 210;
+	private static final float GAP = 14;
+	private static final float HELP_WIDTH = 560;
+	private static final float PARTS_WIDTH = 828;
 
 	private final @Nullable Screen parent;
 	private final Ui ui = new Ui();
-	private final Map<HudModule, float[]> places = new HashMap<>();
+	private final Map<HudModule, ClientConfig.Placement> before = new EnumMap<>(HudModule.class);
+	private final Map<HudModule, float[]> places = new EnumMap<>(HudModule.class);
+	private Card card = Card.NONE;
+	private float @Nullable [] cardBounds;
 	private @Nullable HudModule dragging;
+	private @Nullable HudModule selected;
 	private float grabX;
 	private float grabY;
+	private @Nullable Canvas hud;
 
 	public ClientSettingsScreen(@Nullable Screen parent) {
 		super(Component.translatable("luma_client.settings.title"));
 		this.parent = parent;
+		for (HudModule module : HudModule.values()) {
+			ClientConfig.Placement now = module.placement();
+			before.put(module, new ClientConfig.Placement(now.on, now.x, now.y));
+		}
 	}
 
 	private static String t(String key) {
@@ -42,7 +65,7 @@ public final class ClientSettingsScreen extends OwnScreen {
 
 	@Override
 	public boolean isPauseScreen() {
-		return false;
+		return parent != null && parent.isPauseScreen();
 	}
 
 	@Override
@@ -50,122 +73,317 @@ public final class ClientSettingsScreen extends OwnScreen {
 		Canvas c = new Canvas(graphics);
 		ui.begin(c);
 		if (minecraft.level == null) {
-			Night.sky(c, 0, 0);
-			Night.snow(c, 0, 0);
-		} else {
-			c.fill(0, 0, c.width + 1, c.height + 1, 0x66100D18);
+			Backdrop.draw(c, width, height, 0, 0, 0);
 		}
-		modules(c);
-		panel(c);
+		graphics.nextStratum();
+		Backdrop.blur(graphics);
+		c.fill(0, 0, c.width + 1, c.height + 1, 0x80100D18);
+		hud = HudModule.canvas(graphics);
+		if (dragging != null) {
+			drag(hud, dragging);
+		}
+		guides(hud);
+		modules(hud);
+		c.alpha(ui.ease("controls", dragging == null ? 1 : 0.12F, 14));
+		controls(c);
+		c.alpha(1);
 		ui.end();
 	}
 
+	/** The lines a part snaps to: the middle of the screen and a margin along its edges. */
+	private void guides(Canvas c) {
+		float[] at = dragging == null ? null : HudOverlay.place(c, dragging);
+		float right = c.width - MARGIN;
+		float bottom = c.height - MARGIN;
+		upright(c, MARGIN, at != null && near(at[0], MARGIN));
+		upright(c, c.width / 2, at != null && near(at[0] + at[2] / 2, c.width / 2));
+		upright(c, right, at != null && near(at[0] + at[2], right));
+		level(c, MARGIN, at != null && near(at[1], MARGIN));
+		level(c, c.height / 2, at != null && near(at[1] + at[3] / 2, c.height / 2));
+		level(c, bottom, at != null && near(at[1] + at[3], bottom));
+	}
+
+	private static boolean near(float a, float b) {
+		return Math.abs(a - b) < 0.5F;
+	}
+
+	private static void upright(Canvas c, float x, boolean snapped) {
+		c.fill(x - 0.5F, 0, 1, c.height + 1, snapped ? Palette.ACCENT : 0x30ECEAF4);
+	}
+
+	private static void level(Canvas c, float y, boolean snapped) {
+		c.fill(0, y - 0.5F, c.width + 1, 1, snapped ? Palette.ACCENT : 0x30ECEAF4);
+	}
+
+	/** The modules have a size of their own, so everything here is in the units of {@code c}, not of the buttons. */
 	private void modules(Canvas c) {
-		if (dragging != null) {
-			drag(c, dragging);
-		}
+		HudModule pointed = dragging == null && card == Card.NONE ? at(c.mouseX(), c.mouseY()) : dragging;
+		places.clear();
 		for (HudModule module : HudModule.values()) {
 			if (!module.placement().on) {
-				places.remove(module);
 				continue;
 			}
 			float[] at = HudOverlay.place(c, module);
 			places.put(module, at);
 			module.draw(c, at[0], at[1], new float[] {at[2], at[3]});
-			boolean over = module == dragging || dragging == null && ui.hovering(at[0], at[1], at[2], at[3]);
-			c.outline(at[0] - 3, at[1] - 3, at[2] + 6, at[3] + 6, 10, 1.5F, over ? Palette.ACCENT : 0x59B49DF5);
+			boolean marked = module == pointed || module == selected;
+			c.outline(at[0] - 2, at[1] - 2, at[2] + 4, at[3] + 4, 10, 1.5F, marked ? Palette.ACCENT : 0x59B49DF5);
 		}
+		if (pointed != null && places.containsKey(pointed)) {
+			name(c, pointed.title(), places.get(pointed));
+		}
+	}
+
+	private static void name(Canvas c, String title, float[] at) {
+		float w = c.textWidth(Face.MEDIUM, 15, title) + 20;
+		float x = Math.clamp(at[0] + at[2] / 2 - w / 2, 4, Math.max(4, c.width - w - 4));
+		float y = at[1] >= 40 ? at[1] - 36 : at[1] + at[3] + 8;
+		c.rounded(x, y, w, 28, 8, 0xF0272232);
+		c.text(Face.MEDIUM, 15, title, x + 10, y + 14, Palette.TEXT);
+	}
+
+	/** The topmost module here, which is the one drawn last. */
+	private @Nullable HudModule at(float x, float y) {
+		HudModule found = null;
+		for (Map.Entry<HudModule, float[]> entry : places.entrySet()) {
+			if (holds(entry.getValue(), x, y)) {
+				found = entry.getKey();
+			}
+		}
+		return found;
+	}
+
+	private static boolean holds(float[] at, float x, float y) {
+		return x >= at[0] && y >= at[1] && x < at[0] + at[2] && y < at[1] + at[3];
 	}
 
 	private void drag(Canvas c, HudModule module) {
 		float[] size = module.size(c);
-		float roomX = Math.max(1, c.width - size[0]);
-		float roomY = Math.max(1, c.height - size[1]);
-		float x = Math.clamp(c.mouseX() - grabX, 0, roomX);
-		float y = Math.clamp(c.mouseY() - grabY, 0, roomY);
-		if (Math.abs(x - roomX / 2) < SNAP) {
-			x = roomX / 2;
-			c.fill(c.width / 2 - 0.5F, 0, 1, c.height, 0x80B49DF5);
-		}
-		if (Math.abs(y - roomY / 2) < SNAP) {
-			y = roomY / 2;
-			c.fill(0, c.height / 2 - 0.5F, c.width, 1, 0x80B49DF5);
-		}
-		ClientConfig.Placement placement = module.placement();
-		placement.x = x / roomX;
-		placement.y = y / roomY;
+		move(c, module, snap(c.mouseX() - grabX, size[0], c.width), snap(c.mouseY() - grabY, size[1], c.height));
 	}
 
-	private void panel(Canvas c) {
-		int rows = HudModule.values().length + 2;
-		float step = Math.min(57, (c.height - 196) / rows);
-		float h = 180 + rows * step;
-		float x = c.width / 2 - WIDTH / 2;
-		float y = Math.max(8, c.height / 2 - h / 2);
-		float opacity = ui.ease("panel", dragging == null ? 1 : 0.15F, 14);
-		c.alpha(opacity);
-		c.rounded(x, y, WIDTH, h, 20, 0xF217141F);
-		c.outline(x, y, WIDTH, h, 20, 1, 0x26ECEAF4);
-		c.text(Face.BOLD, 24, t("settings.title"), x + 26, y + 36, Palette.TEXT);
-		c.text(Face.REGULAR, 15, c.fit(Face.REGULAR, 15, t("settings.subtitle"), WIDTH - 52), x + 26, y + 63, Palette.TEXT_SECONDARY);
-		float at = y + 88;
-		ClientConfig config = ClientConfig.get();
-		for (HudModule module : HudModule.values()) {
-			ClientConfig.Placement placement = module.placement();
-			ui.toggle("module " + module.id, module.icon, module.title(), x + 20, at, WIDTH - 40, placement.on, () -> {
-				placement.on = !placement.on;
-				ClientConfig.save();
-			});
-			at += step;
+	private static float snap(float at, float size, float room) {
+		for (float line : new float[] {(room - size) / 2, MARGIN, room - MARGIN - size}) {
+			if (Math.abs(at - line) < SNAP) {
+				return line;
+			}
 		}
-		at += 12;
-		ui.toggle("zoom", Icon.ZOOM, t("settings.zoom"), x + 20, at, WIDTH - 40, config.zoom, () -> {
-			config.zoom = !config.zoom;
-			ClientConfig.save();
+		return at;
+	}
+
+	private static void move(Canvas c, HudModule module, float x, float y) {
+		float[] size = module.size(c);
+		ClientConfig.Placement placement = module.placement();
+		placement.x = Math.clamp(x / Math.max(1, c.width - size[0]), 0, 1);
+		placement.y = Math.clamp(y / Math.max(1, c.height - size[1]), 0, 1);
+	}
+
+	private void controls(Canvas c) {
+		float middle = c.width / 2;
+		float toolsY = ui.ease("tools", clear(c, middle - BUTTON / 2, (c.height - BUTTON) / 2, BUTTON), 14);
+		square("all settings", Icon.BUILD, null, t("options.title"), middle - BUTTON / 2, toolsY, false, this::settings);
+		if (card != Card.NONE) {
+			ui.only();
+		}
+		float w = WIDE * 2 + BUTTON * 2 + GAP * 3;
+		float x = middle - w / 2;
+		float y = ui.ease("bar", clear(c, x, c.height - BUTTON - 26, w), 14);
+		wide("cancel", I18n.get("gui.cancel"), x, y, false, this::cancel);
+		x += WIDE + GAP;
+		square("help", null, "?", t("editor.help"), x, y, card == Card.HELP, () -> toggle(Card.HELP));
+		x += BUTTON + GAP;
+		square("parts", Icon.ADD, null, t("editor.parts"), x, y, card == Card.PARTS, () -> toggle(Card.PARTS));
+		x += BUTTON + GAP;
+		wide("save", t("editor.save"), x, y, true, this::onClose);
+		cardBounds = null;
+		if (card == Card.PARTS) {
+			parts(c, y);
+		} else if (card == Card.HELP) {
+			help(c, y);
+		}
+	}
+
+	/** Moves a button up from {@code y} until it covers no module, so that every one can be grabbed. */
+	private float clear(Canvas c, float x, float y, float w) {
+		if (hud == null) {
+			return y;
+		}
+		float scale = hud.unit / c.unit;
+		float free = y;
+		boolean moved = true;
+		while (moved) {
+			moved = false;
+			for (Map.Entry<HudModule, float[]> entry : places.entrySet()) {
+				float[] at = entry.getValue();
+				if (entry.getKey() != dragging && at[0] * scale < x + w && (at[0] + at[2]) * scale > x
+					&& at[1] * scale < free + BUTTON && (at[1] + at[3]) * scale > free) {
+					free = at[1] * scale - GAP - BUTTON;
+					moved = true;
+				}
+			}
+		}
+		return free < GAP ? y : free;
+	}
+
+	private void frame(float x, float y, float w, float hover, boolean strong) {
+		Canvas c = ui.c;
+		c.rounded(x, y, w, BUTTON, 14, strong
+			? Palette.mix(Palette.ACCENT, Palette.ACCENT_HOVER, hover) : Palette.mix(0xF2201C2B, 0xF2332D45, hover));
+		c.outline(x, y, w, BUTTON, 14, 2, strong ? Palette.ACCENT_HOVER : Palette.mix(0x80B49DF5, Palette.ACCENT, hover));
+	}
+
+	private void wide(String id, String label, float x, float y, boolean strong, Runnable action) {
+		float hover = ui.area(id, label, x, y, WIDE, BUTTON, action);
+		frame(x, y, WIDE, hover, strong);
+		ui.c.centered(Face.MEDIUM, 19, ui.c.fit(Face.MEDIUM, 19, label, WIDE - 24), x + WIDE / 2, y + BUTTON / 2,
+			strong ? Palette.ON_ACCENT : Palette.TEXT);
+	}
+
+	private void square(
+		String id, @Nullable Icon icon, @Nullable String sign, String label, float x, float y, boolean open, Runnable action
+	) {
+		float hover = ui.area(id, label, x, y, BUTTON, BUTTON, action);
+		frame(x, y, BUTTON, hover, open);
+		int color = open ? Palette.ON_ACCENT : Palette.TEXT;
+		if (icon != null) {
+			ui.c.icon(icon, x + BUTTON / 2, y + BUTTON / 2, 26, color);
+		} else {
+			ui.c.centered(Face.BOLD, 24, sign, x + BUTTON / 2, y + BUTTON / 2, color);
+		}
+		if (card == Card.NONE && dragging == null) {
+			ui.tip(label, x + BUTTON / 2, y - 22, hover);
+		}
+	}
+
+	private void toggle(Card wanted) {
+		card = card == wanted ? Card.NONE : wanted;
+	}
+
+	/** An empty card above the bar. Returns its left and top edge. */
+	private float[] card(Canvas c, float barY, float w, float h, String title) {
+		float x = (c.width - w) / 2;
+		float y = Math.max(8, barY - h - 18);
+		cardBounds = new float[] {x, y, w, h};
+		c.rounded(x, y, w, h, 18, 0xF217141F);
+		c.outline(x, y, w, h, 18, 1, 0x26ECEAF4);
+		c.text(Face.BOLD, 21, title, x + 24, y + 34, Palette.TEXT);
+		return new float[] {x, y};
+	}
+
+	private void parts(Canvas c, float barY) {
+		HudModule[] modules = HudModule.values();
+		int rows = (modules.length + 2) / 3;
+		float[] corner = card(c, barY, PARTS_WIDTH, 74 + rows * 58, t("editor.parts"));
+		float w = (PARTS_WIDTH - 56) / 3;
+		for (int i = 0; i < modules.length; i++) {
+			HudModule module = modules[i];
+			ClientConfig.Placement placement = module.placement();
+			ui.toggle("module " + module.id, module.icon, module.title(),
+				corner[0] + 20 + i % 3 * (w + 8), corner[1] + 62 + i / 3 * 58, w, placement.on, () -> {
+					placement.on = !placement.on;
+					selected = placement.on ? module : null;
+				});
+		}
+	}
+
+	private void help(Canvas c, float barY) {
+		List<String> lines = List.of(t("editor.help.drag"), t("editor.help.remove"), t("editor.help.nudge"), t("editor.help.cancel"));
+		float[] corner = card(c, barY, HELP_WIDTH, 72 + lines.size() * 30, t("editor.help"));
+		float y = corner[1] + 74;
+		for (String line : lines) {
+			c.rounded(corner[0] + 24, y - 3, 6, 6, 3, Palette.ACCENT);
+			c.text(Face.REGULAR, 16, c.fit(Face.REGULAR, 16, line, HELP_WIDTH - 66), corner[0] + 42, y, Palette.TEXT_SECONDARY);
+			y += 30;
+		}
+	}
+
+	private void settings() {
+		if (parent instanceof SettingsScreen) {
+			onClose();
+		} else {
+			minecraft.gui.setScreen(new SettingsScreen(this, SettingsPage.LUMA));
+		}
+	}
+
+	private void cancel() {
+		before.forEach((module, old) -> {
+			ClientConfig.Placement placement = module.placement();
+			placement.on = old.on;
+			placement.x = old.x;
+			placement.y = old.y;
 		});
-		at += step;
-		ui.toggle("main menu", Icon.HOME, t("settings.main_menu"), x + 20, at, WIDTH - 40, config.mainMenu, () -> {
-			config.mainMenu = !config.mainMenu;
-			ClientConfig.save();
-		});
-		at += step + 12;
-		ui.button("done", I18n.get("gui.done"), x + 20, at, WIDTH - 40, 48, true, this::onClose);
-		c.alpha(1);
+		onClose();
+	}
+
+	private void remove(HudModule module) {
+		module.placement().on = false;
+		places.remove(module);
+		selected = null;
+		dragging = null;
 	}
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (!Game.isLeft(event.button()) || ui.c == null) {
+		if (ui.c == null || hud == null) {
 			return false;
 		}
-		float x = ui.c.toDesign(event.x());
-		float y = ui.c.toDesign(event.y());
-		if (ui.click(x, y)) {
+		float designX = ui.c.toDesign(event.x());
+		float designY = ui.c.toDesign(event.y());
+		boolean left = Game.isLeft(event.button());
+		if (dragging != null || left && ui.click(designX, designY)) {
 			return true;
 		}
-		for (Map.Entry<HudModule, float[]> entry : places.entrySet()) {
-			float[] at = entry.getValue();
-			if (x >= at[0] && y >= at[1] && x < at[0] + at[2] && y < at[1] + at[3]) {
-				dragging = entry.getKey();
+		if (card != Card.NONE) {
+			if (cardBounds == null || !holds(cardBounds, designX, designY)) {
+				card = Card.NONE;
+			}
+			return true;
+		}
+		float x = hud.toDesign(event.x());
+		float y = hud.toDesign(event.y());
+		HudModule module = at(x, y);
+		if (left) {
+			selected = module;
+			dragging = module;
+			if (module != null) {
+				float[] at = places.get(module);
 				grabX = x - at[0];
 				grabY = y - at[1];
-				return true;
 			}
+		} else if (module != null && Game.isRight(event.button())) {
+			remove(module);
 		}
 		return true;
 	}
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
-		if (dragging != null) {
+		if (Game.isLeft(event.button())) {
 			dragging = null;
-			ClientConfig.save();
 		}
 		return true;
 	}
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
+		if (event.key() == InputConstants.KEY_ESCAPE && card != Card.NONE) {
+			card = Card.NONE;
+			return true;
+		}
+		if (selected != null && card == Card.NONE && hud != null && places.containsKey(selected)) {
+			if (event.key() == InputConstants.KEY_DELETE || event.key() == InputConstants.KEY_BACKSPACE) {
+				remove(selected);
+				return true;
+			}
+			float step = event.hasShiftDown() ? 10 : 1;
+			float x = event.key() == InputConstants.KEY_LEFT ? -step : event.key() == InputConstants.KEY_RIGHT ? step : 0;
+			float y = event.key() == InputConstants.KEY_UP ? -step : event.key() == InputConstants.KEY_DOWN ? step : 0;
+			if (x != 0 || y != 0) {
+				float[] at = HudOverlay.place(hud, selected);
+				move(hud, selected, at[0] + x, at[1] + y);
+				return true;
+			}
+		}
 		return ui.key(event) || super.keyPressed(event);
 	}
 
@@ -176,5 +394,16 @@ public final class ClientSettingsScreen extends OwnScreen {
 			return;
 		}
 		minecraft.gui.setScreen(parent);
+	}
+
+	@Override
+	public void removed() {
+		dragging = null;
+		ClientConfig.save();
+	}
+
+	/** Where a button is, in window pixels; for the client's own checks. */
+	public float[] middleOf(String id) {
+		return ui.middleOf(id);
 	}
 }

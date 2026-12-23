@@ -245,6 +245,61 @@ void main() {
       expect(again.headers['location'], '/admin/login?failed=1');
     });
 
+    // A trust cookie from before it became SameSite=Lax is withheld when
+    // Cloudflare Access redirects back to the login page, so the page asks
+    // for the code; the form's own POST does carry it. Unless that sign-in
+    // hands the cookie out again, the page asks every day for 30 days.
+    test('signing in on a trusted device sends its trust cookie again as Lax',
+        () async {
+      final (secret, _) = await enroll();
+      handler = await build();
+      final trusting = await form('/admin/login', {
+        'key': adminKey,
+        'code': totpCode(secret, nowStep() + 1),
+        'trust': '1',
+      });
+      String trustCookieOf(Response response) =>
+          response.headersAll['set-cookie']!
+              .firstWhere((c) => c.startsWith('luma_admin_trust='));
+      final cookie = trustCookieOf(trusting).split(';').first;
+
+      final file = File('${dir.path}/admin_trusted_devices.json');
+      final saved = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+      final tenDays = DateTime.now()
+          .add(const Duration(days: 10))
+          .millisecondsSinceEpoch;
+      (saved.values.single as Map<String, dynamic>)['expiresAt'] = tenDays;
+      file.writeAsStringSync(jsonEncode(saved));
+      handler = await build();
+
+      final again = await handler(Request(
+        'POST',
+        Uri.parse('http://localhost/admin/login'),
+        headers: {
+          'content-type': 'application/x-www-form-urlencoded',
+          'origin': 'http://localhost',
+          'cookie': cookie,
+        },
+        body: Uri(queryParameters: {
+          'key': adminKey,
+          'code': '000000',
+          'trust': '1',
+        }).query,
+      ));
+      expect(again.headers['location'], '/admin');
+      final resent = trustCookieOf(again);
+      expect(resent.split(';').first, cookie);
+      expect(resent, contains('SameSite=Lax'));
+      expect(resent, contains('Path=/admin/login'));
+
+      // The 30 days still count from the sign-in that took a code.
+      final maxAge =
+          int.parse(RegExp(r'Max-Age=(\d+)').firstMatch(resent)![1]!);
+      expect(maxAge, inInclusiveRange(10 * 86400 - 60, 10 * 86400));
+      final after = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+      expect((after.values.single as Map)['expiresAt'], tenDays);
+    });
+
     test('an unticked sign-in does not trust the device', () async {
       final (secret, _) = await enroll();
       handler = await build();

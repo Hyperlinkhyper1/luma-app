@@ -842,6 +842,7 @@ void main() {
         'weather_sim',
         'medieval_battle_film',
         'space_battle_film',
+        'night_drive_film',
         'website_3d_showcase',
       ]) {
         expect(benchmarkPromptFor(kind), contains('three@0.160.0'));

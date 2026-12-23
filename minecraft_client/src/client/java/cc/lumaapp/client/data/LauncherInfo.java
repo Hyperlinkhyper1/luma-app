@@ -18,6 +18,10 @@ public final class LauncherInfo {
 	public String instanceName = "";
 	public long playTimeSeconds;
 	public int launches;
+	/** The file the launcher's wardrobe is saved in. */
+	public String wardrobe = "";
+	/** The file with the pass for luma's server, there only while the launcher's user may use it. */
+	public String cosmeticsPass = "";
 
 	public static LauncherInfo get() {
 		return current;
@@ -33,6 +37,9 @@ public final class LauncherInfo {
 			if (read != null) {
 				if (read.instanceName == null) {
 					read.instanceName = "";
+				}
+				if (read.cosmeticsPass == null) {
+					read.cosmeticsPass = "";
 				}
 				current = read;
 			}

@@ -13,8 +13,11 @@ import '../logic/modpack_install_flow.dart';
 import '../logic/browse_filters.dart';
 import '../logic/content_api.dart';
 import '../logic/curseforge_api_client.dart';
+import '../logic/featured_listing.dart';
 import '../logic/launcher_prefs.dart';
 import '../logic/modrinth_api_client.dart';
+import '../logic/world_data_packs.dart';
+import '../logic/world_reader.dart';
 import '../minecraft_launcher_repository.dart';
 import 'browse_filter_panel.dart';
 import 'curseforge_key_dialog.dart';
@@ -32,16 +35,21 @@ import 'project_detail_page.dart';
 /// into it. Without one it is the launcher's Discover page: an install asks
 /// which instance, unless one was picked to filter by, and Modrinth modpacks
 /// are offered too, each installing as a new instance.
+///
+/// With a [world] of the [instance] it is all about data packs, and they go
+/// into that world.
 class BrowseContentPage extends StatefulWidget {
   const BrowseContentPage({
     super.key,
     required this.instance,
     required this.repository,
     this.initialKind = 'mod',
-  });
+    this.world,
+  }) : assert(world == null || instance != null);
   final McInstance? instance;
   final MinecraftLauncherRepository repository;
   final String initialKind;
+  final McWorldInfo? world;
 
   @override
   State<BrowseContentPage> createState() => _BrowseContentPageState();
@@ -62,7 +70,9 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
   final _prefs = LauncherPrefsStore.instance;
 
   ContentSource _source = ContentSource.modrinth;
-  late String _kind = modrinthProjectTypes.containsKey(widget.initialKind)
+  late String _kind = widget.world != null
+      ? 'datapack'
+      : modrinthProjectTypes.containsKey(widget.initialKind)
       ? widget.initialKind
       : 'mod';
   String _sort = 'relevance';
@@ -98,6 +108,9 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
   /// Bumped on every new search so a slow response from an abandoned query
   /// can't overwrite the results of the current one.
   int _searchToken = 0;
+
+  /// The list being shown, when it is one that moves projects up.
+  FeaturedListing? _featured;
 
   @override
   void initState() {
@@ -193,10 +206,27 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
   Future<void> _refreshInstalled() async {
     final instance = widget.instance ?? _picked;
     if (instance == null) return;
-    final ids = await ModInstallFlow.installedProjectIds(
-      widget.repository,
-      instance.id,
-    );
+    final world = widget.world;
+    final Set<String> ids;
+    if (world == null) {
+      ids = await ModInstallFlow.installedProjectIds(
+        widget.repository,
+        instance.id,
+      );
+    } else {
+      try {
+        ids = {
+          for (final pack in await WorldDataPacks(
+            instance.id,
+            world.folderName,
+          ).list())
+            ?pack.projectId,
+        };
+      } catch (_) {
+        // The world is gone or locked, which installing into it will say.
+        return;
+      }
+    }
     if (!mounted || instance.id != (widget.instance ?? _picked)?.id) return;
     setState(() => _installedProjectIds = ids);
   }
@@ -216,7 +246,8 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
       _needsKey = false;
     });
     try {
-      final result = await _fetch(offset: 0);
+      _featured = _newFeatured();
+      final result = await (_featured?.next() ?? _fetch(offset: 0));
       if (!mounted || token != _searchToken) return;
       setState(() {
         _hits = result.hits;
@@ -290,7 +321,7 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
 
   /// Modpacks only make sense on Discover (they become their own instance)
   /// and only from Modrinth, whose `.mrpack` format the importer reads.
-  List<String> get _kinds => [
+  List<String> get _kinds => widget.world != null ? const ['datapack'] : [
     ...modrinthProjectTypes.keys,
     if (widget.instance == null && _source == ContentSource.modrinth) 'modpack',
   ];
@@ -304,7 +335,7 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
     final token = _searchToken;
     setState(() => _loadingMore = true);
     try {
-      final result = await _fetch(offset: _hits.length);
+      final result = await (_featured?.next() ?? _fetch(offset: _hits.length));
       if (!mounted || token != _searchToken) return;
       setState(() {
         _hits = [..._hits, ...result.hits];
@@ -317,7 +348,26 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
     }
   }
 
-  Future<ModrinthSearchResult> _fetch({required int offset}) {
+  FeaturedListing? _newFeatured() {
+    if (_source != ContentSource.modrinth ||
+        !FeaturedListing.appliesTo(
+          query: _searchController.text.trim(),
+          sort: _sort,
+        )) {
+      return null;
+    }
+    return FeaturedListing(
+      pageSize: _pageSize,
+      search: ({required facets, required limit, required offset}) =>
+          _fetch(offset: offset, limit: limit, facets: facets),
+    );
+  }
+
+  Future<ModrinthSearchResult> _fetch({
+    required int offset,
+    int limit = _pageSize,
+    List<List<String>> facets = const [],
+  }) {
     final instance = _instance;
     return ContentApi.search(
       source: _source,
@@ -328,7 +378,8 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
       index: _sort,
       filters: _filters,
       groups: _groups,
-      limit: _pageSize,
+      modrinthFacets: facets,
+      limit: limit,
       offset: offset,
     );
   }
@@ -355,6 +406,7 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
       instance: instance,
       projectId: hit.projectId,
       kind: _kind,
+      world: widget.world,
     );
     if (!mounted) return;
     setState(() => _installing.remove(hit.projectId));
@@ -387,6 +439,7 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
         instance: _instance,
         kind: _kind,
         repository: widget.repository,
+        world: widget.world,
       ),
     ));
     // The detail page can install things, so the "already installed" ticks
@@ -399,12 +452,14 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
     final luma = context.luma;
     final t = L.of(context);
     return Scaffold(
-      backgroundColor: luma.background,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: luma.background,
+        backgroundColor: Colors.transparent,
         automaticallyImplyLeading: false,
         title: Text(
-          widget.instance == null
+          widget.world != null
+              ? t.mcWorldDataPacksFor(widget.world!.name)
+              : widget.instance == null
               ? t.mcLauncherDiscover
               : t.minecraftLauncherBrowseFor(widget.instance!.name),
         ),
@@ -670,9 +725,11 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             _sourceToggle(luma),
-            const SizedBox(width: 4),
-            for (final kind in _kinds)
-              _kindChip(luma, kind, modrinthProjectTypeLabel(kind)),
+            if (_kinds.length > 1) ...[
+              const SizedBox(width: 4),
+              for (final kind in _kinds)
+                _kindChip(luma, kind, modrinthProjectTypeLabel(kind)),
+            ],
           ],
         ),
         const SizedBox(height: 12),
@@ -1138,6 +1195,8 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
   String? get _installTooltip {
     final t = L.of(context);
     final instance = _instance;
+    final world = widget.world;
+    if (world != null) return t.minecraftLauncherInstallInto(world.name);
     if (instance != null) return t.minecraftLauncherInstallInto(instance.name);
     return _kind == 'modpack' ? t.mcLauncherInstallAsInstance : null;
   }

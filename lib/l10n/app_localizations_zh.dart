@@ -5960,6 +5960,105 @@ class LZh extends L {
   }
 
   @override
+  String planFeatureLumina(int amount) {
+    return '每月 $amount Lumina，可用于服饰和表情动作';
+  }
+
+  @override
+  String luminaAmount(String amount) {
+    return '$amount Lumina';
+  }
+
+  @override
+  String get luminaAbout => '用来购买服饰和表情动作的月亮币。';
+
+  @override
+  String luminaMonthly(String amount, String date) {
+    return '你的套餐每月增加 $amount，下次为 $date。';
+  }
+
+  @override
+  String get luminaGetMore => '你的 Lumina 以及获取方式';
+
+  @override
+  String get luminaSignIn => '登录 luma 账户即可使用 Lumina。';
+
+  @override
+  String get luminaUnavailable => '无法加载你的 Lumina。';
+
+  @override
+  String get luminaPacksHeader => 'LUMINA';
+
+  @override
+  String get luminaPacksBody => '用来在 Minecraft 启动器中购买服饰和表情动作的月亮币，永不过期。';
+
+  @override
+  String luminaPacksBodyWithBalance(String balance) {
+    return '用来在 Minecraft 启动器中购买服饰和表情动作的月亮币。你有 $balance，永不过期。';
+  }
+
+  @override
+  String luminaPacksNotOpen(String amount, String price) {
+    return '购买 Lumina 尚未开放。支付功能设置完成后，即可用 $price 购买 $amount Lumina。';
+  }
+
+  @override
+  String luminaBuyTitle(String name) {
+    return '购买$name？';
+  }
+
+  @override
+  String luminaBuyAction(String price) {
+    return '以 $price 购买';
+  }
+
+  @override
+  String get luminaBuyCosmetic => '永久拥有，包含所有颜色。';
+
+  @override
+  String get luminaBuyEmote => '永久拥有。';
+
+  @override
+  String luminaHave(String balance) {
+    return '你有 $balance。';
+  }
+
+  @override
+  String luminaAfter(String balance, String left) {
+    return '你有 $balance，购买后剩余 $left。';
+  }
+
+  @override
+  String luminaShort(String amount) {
+    return '还差 $amount Lumina。';
+  }
+
+  @override
+  String get luminaBuyFailed => '无法连接 luma。请重试，同一物品不会重复扣费。';
+
+  @override
+  String get luminaPriceChanged => '价格刚刚变动，请确认后再购买。';
+
+  @override
+  String luminaBought(String name) {
+    return '$name已归你所有。';
+  }
+
+  @override
+  String get luminaOwned => '已购买';
+
+  @override
+  String get luminaNothingOwned => '尚未购买任何物品';
+
+  @override
+  String luminaTryingOn(String name) {
+    return '试穿：$name';
+  }
+
+  @override
+  String get luminaStopTrying => '停止试穿';
+
+  @override
   String get planCreditsHeader => '一次性 AI 积分';
 
   @override
@@ -12909,7 +13008,8 @@ class LZh extends L {
   String get aiUsageTotalTokens => '总 token 数';
 
   @override
-  String get aiUsageTotalTokensTooltip => '所有已处理的 token：输入 + 输出 + 缓存写入。不含缓存读取。';
+  String get aiUsageTotalTokensTooltip =>
+      '时间范围内所有轮次的输入 + 输出 token。不含缓存写入和缓存读取。';
 
   @override
   String get aiUsageCacheReads => '缓存读取';
@@ -14792,6 +14892,13 @@ class LZh extends L {
       '十个自带像素风纹理的 Minecraft 模型，从简单的木箱到布满动态纹理的巨型机器。';
 
   @override
+  String get aiTestMinecraftCloneTitle => 'Minecraft 复刻版';
+
+  @override
+  String get aiTestMinecraftCloneBlurb =>
+      '可游玩的 3D 体素生存与创造沙盒，包含分块世界、生物群系、洞穴、合成、熔炼与生物。';
+
+  @override
   String get aiTestFighterJetTitle => '第六代战斗机';
 
   @override
@@ -14817,6 +14924,13 @@ class LZh extends L {
 
   @override
   String get aiTestSpaceBattleFilmBlurb => '一部30–45秒的实时渲染短片，巨型主力舰与成群的战机在太空中激战。';
+
+  @override
+  String get aiTestNightDriveFilmTitle => '赛博朋克夜驾';
+
+  @override
+  String get aiTestNightDriveFilmBlurb =>
+      '代码生成视频测试：最长30秒，从车窗望出去，在雷雨中驶过赛博朋克城市里灯火通明的店铺。';
 
   @override
   String get aiTestCyberpunkSvgTitle => '赛博朋克 SVG';
@@ -44279,10 +44393,10 @@ class LZh extends L {
 
   @override
   String get mcKeyArtHint =>
-      '主页会显示 Mojang 为每个版本绘制的插画。插画只会从 minecraft.net 下载一次（每个版本 10 到 60 MB），并保存在此设备上。';
+      '启动器会显示 Mojang 为每个版本绘制的插画：在主页清晰显示，在其他页面则作为模糊背景。插画只会从 minecraft.net 下载一次（每个版本 10 到 60 MB），并保存在此设备上。';
 
   @override
-  String get mcKeyArtUse => '在主页显示 Mojang 的插画';
+  String get mcKeyArtUse => '显示 Mojang 的插画';
 
   @override
   String mcLauncherHoursMinutes(int hours, int minutes) {
@@ -47420,6 +47534,70 @@ class LZh extends L {
   String get mcActivityEmptyHint => '玩一次实例，游戏时间就会显示在这里。';
 
   @override
+  String get mcStatsImport => '导入统计';
+
+  @override
+  String get mcStatsImportHint =>
+      '将其他启动器记录的游戏时长计入你的总统计。那些启动器中的内容不会改变，再次导入只会更新数字，不会重复计算。';
+
+  @override
+  String get mcStatsImportScanning => '正在查找其他启动器…';
+
+  @override
+  String get mcStatsImportNone => '没有找到其他启动器';
+
+  @override
+  String get mcStatsImportNoneHint =>
+      'luma 会查找 Modrinth App、Prism Launcher、MultiMC 和 CurseForge。如果你的启动器在别处，请选择其文件夹。';
+
+  @override
+  String mcStatsImportNotRecorded(String launcher) {
+    return '$launcher 不保存游戏时长';
+  }
+
+  @override
+  String get mcStatsImportNoTime => '还没有记录游戏时长';
+
+  @override
+  String mcStatsImportUnreadable(String launcher) {
+    return '无法读取其数据。请关闭 $launcher 后重试。';
+  }
+
+  @override
+  String mcStatsImportInstances(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个实例有游戏时长',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mcStatsImportDone(String time) {
+    return '已导入 $time 的游戏时长';
+  }
+
+  @override
+  String get mcStatsImportNothingInFolder => '该文件夹中没有找到会保存游戏时长的启动器。';
+
+  @override
+  String get mcStatsOtherLaunchers => '其他启动器';
+
+  @override
+  String get mcStatsRemove => '移除这些统计';
+
+  @override
+  String mcStatsRemoveConfirm(String launcher) {
+    return '移除来自 $launcher 的统计？';
+  }
+
+  @override
+  String mcStatsRemoveBody(String launcher) {
+    return '这些时长将不再计入 luma。只要 $launcher 还保留着数据，你就可以重新导入。';
+  }
+
+  @override
   String get mcContentFromFile => '从文件添加';
 
   @override
@@ -47862,6 +48040,124 @@ class LZh extends L {
 
   @override
   String get mcSkinNoneSavedHint => '添加皮肤文件，或复制其他玩家的皮肤。';
+
+  @override
+  String get mcWardrobeCosmetics => '服饰';
+
+  @override
+  String get mcWardrobeEmotes => '表情动作';
+
+  @override
+  String get mcWardrobeWorn => '已穿戴';
+
+  @override
+  String get mcWardrobeWear => '穿戴';
+
+  @override
+  String get mcWardrobeTakeOff => '脱下';
+
+  @override
+  String get mcWardrobeTakeAllOff => '全部脱下';
+
+  @override
+  String mcWardrobeOutfit(int number) {
+    return '搭配 $number';
+  }
+
+  @override
+  String get mcWardrobeNewOutfit => '新建搭配';
+
+  @override
+  String get mcWardrobeCopyOutfit => '复制此搭配';
+
+  @override
+  String get mcWardrobeRenameOutfit => '重命名搭配';
+
+  @override
+  String get mcWardrobePreviousOutfit => '上一套搭配';
+
+  @override
+  String get mcWardrobeNextOutfit => '下一套搭配';
+
+  @override
+  String get mcWardrobeNothingFound => '未找到任何内容';
+
+  @override
+  String get mcWardrobeEmptyOutfit => '此搭配为空';
+
+  @override
+  String get mcWardrobeEmptyOutfitHint => '穿戴物品后会显示在这里。';
+
+  @override
+  String mcWardrobeInGame(String versions) {
+    return '使用 Luma Client 时，你可以在 Minecraft $versions 中看到自己的搭配。其他使用该客户端的玩家也能看到。';
+  }
+
+  @override
+  String get mcWardrobeClientOff => 'Luma Client 已关闭，因此游戏中不会显示你的搭配。';
+
+  @override
+  String get mcEmoteWheel => '表情轮盘';
+
+  @override
+  String get mcEmoteWheelHint => '在游戏中按 B 打开轮盘。在此处拖动表情可更改顺序。';
+
+  @override
+  String get mcEmoteOnWheel => '添加到轮盘';
+
+  @override
+  String get mcEmoteOffWheel => '从轮盘移除';
+
+  @override
+  String get mcEmoteWheelFull => '轮盘已满。请先移除一个表情。';
+
+  @override
+  String get mcEmoteAll => '所有表情';
+
+  @override
+  String get mcEmoteNoneHere => '空';
+
+  @override
+  String get mcSlotHat => '帽子';
+
+  @override
+  String get mcSlotFace => '面部';
+
+  @override
+  String get mcSlotNeck => '颈部';
+
+  @override
+  String get mcSlotTop => '上衣';
+
+  @override
+  String get mcSlotBottom => '下装';
+
+  @override
+  String get mcSlotBoots => '鞋子';
+
+  @override
+  String get mcSlotGloves => '手套';
+
+  @override
+  String get mcSlotCape => '披风';
+
+  @override
+  String get mcSlotBack => '背部';
+
+  @override
+  String get mcSlotWings => '翅膀';
+
+  @override
+  String get mcSlotTail => '尾巴';
+
+  @override
+  String get mcSlotShoulder => '肩部';
+
+  @override
+  String get mcSlotPet => '宠物';
+
+  @override
+  String get mcSlotAura => '光环';
 
   @override
   String get mcSkinUnnamed => '未命名皮肤';
@@ -48749,4 +49045,164 @@ class LZh extends L {
 
   @override
   String get mcOverviewJoinServer => '加入';
+
+  @override
+  String get mcWorldSettings => '世界设置';
+
+  @override
+  String get mcWorldBrowseDataPacks => '浏览数据包';
+
+  @override
+  String mcWorldDataPacksFor(String world) {
+    return '$world 的数据包';
+  }
+
+  @override
+  String get mcWorldNoDataPacks => '还没有数据包';
+
+  @override
+  String get mcWorldNoDataPacksHint =>
+      '在 Modrinth 或 CurseForge 上浏览并一键添加，或选择你已有的 zip 文件。';
+
+  @override
+  String get mcWorldDataPacksReopen => '更改会在你下次打开这个世界时生效。';
+
+  @override
+  String get mcWorldDataPacksNeedWorld => '数据包属于某个世界。请先在游戏中创建一个世界，再在这里添加。';
+
+  @override
+  String get mcWorldDataPacksInstance => '实例文件夹中';
+
+  @override
+  String get mcWorldDataPackOffInGame => '已在游戏中关闭';
+
+  @override
+  String mcWorldDataPackRejected(String names) {
+    return '不是数据包：$names';
+  }
+
+  @override
+  String mcWorldDataPackNoFile(String title) {
+    return '$title 的这个版本没有数据包文件。';
+  }
+
+  @override
+  String mcWorldDataPackNeeds(String names) {
+    return '还需要：$names。请自行添加到实例中。';
+  }
+
+  @override
+  String mcWorldDataPackRemoveTitle(String title) {
+    return '移除 $title？';
+  }
+
+  @override
+  String mcWorldDataPackRemoveBody(String world) {
+    return '这会从 $world 中删除该数据包。它为世界添加的内容可能会消失。';
+  }
+
+  @override
+  String get robotArenaAction => '竞技场';
+
+  @override
+  String get robotArenaTitle => '机器人竞技场';
+
+  @override
+  String get robotArenaBlurb =>
+      '选择 2 到 6 个模型。它们的机器人会在 3D 竞技场中对战，每台都由模型自己编写的 AI 驱动。最后站立者获胜，或在 90 秒后剩余生命最多者获胜。';
+
+  @override
+  String robotArenaPick(int count, int max) {
+    return '机器人：$count/$max';
+  }
+
+  @override
+  String get robotArenaFight => '开战';
+
+  @override
+  String get robotArenaFloorFlat => '平地';
+
+  @override
+  String get robotArenaFloorRamp => '坡道';
+
+  @override
+  String get robotArenaFloorPit => '深坑';
+
+  @override
+  String get robotArenaPreparing => '正在准备机器人…';
+
+  @override
+  String robotArenaNoRobot(String model) {
+    return '$model 没有可参战的机器人。请选择其他模型。';
+  }
+
+  @override
+  String get robotArenaLoading => '正在加载机器人…';
+
+  @override
+  String get robotArenaStart => '开战！';
+
+  @override
+  String get robotArenaPause => '暂停';
+
+  @override
+  String get robotArenaPlay => '继续';
+
+  @override
+  String get robotArenaRestart => '重新开始';
+
+  @override
+  String get robotArenaRematch => '再战一场';
+
+  @override
+  String get robotArenaFollow => '跟随战斗';
+
+  @override
+  String get robotArenaFell => '掉进深坑';
+
+  @override
+  String get robotArenaKnockedOut => '被击倒';
+
+  @override
+  String get robotArenaGuarding => '防御中';
+
+  @override
+  String get robotArenaStandIn => '替补驾驶';
+
+  @override
+  String get robotArenaAiError => '其 AI 出错';
+
+  @override
+  String get robotArenaOverLimits => '超出建造限制';
+
+  @override
+  String robotArenaWins(String model) {
+    return '$model 获胜！';
+  }
+
+  @override
+  String get robotArenaDraw => '平局';
+
+  @override
+  String robotArenaByHealth(String seconds) {
+    return '$seconds 秒后剩余生命最多';
+  }
+
+  @override
+  String robotArenaByKnockout(String seconds) {
+    return '$seconds 秒后最后站立';
+  }
+
+  @override
+  String robotArenaNoWinner(String seconds) {
+    return '$seconds 秒后无人站立';
+  }
+
+  @override
+  String robotArenaStats(String damage, String hits) {
+    return '$damage 伤害 · $hits 次命中';
+  }
+
+  @override
+  String get robotArenaError => '无法开始对战';
 }

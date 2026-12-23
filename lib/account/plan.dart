@@ -16,6 +16,7 @@ class Plan {
     required this.maxSyncCollections,
     required this.maxFamilyMembers,
     required this.monthlyPriceCents,
+    required this.monthlyLumina,
   });
 
   final String id;
@@ -42,6 +43,11 @@ class Plan {
 
   /// List price per month, in cents. Zero for the free plan.
   final int monthlyPriceCents;
+
+  /// Lumina, the coin cosmetics cost, this plan adds every month. The server
+  /// (kPlanMonthlyLumina in server/lib/lumina.dart) is what hands it out;
+  /// keep the two in step.
+  final int monthlyLumina;
 
   bool get isPaid => monthlyPriceCents > 0;
 
@@ -81,6 +87,7 @@ class Plan {
           t.planFeatureOrbitAutumn,
           t.planFeatureFamilyRoom(maxFamilyMembers),
           t.planFeatureAiOrbit,
+          t.planFeatureLumina(monthlyLumina),
           t.planFeatureStorage(storageMb),
         ],
       'nova' => [
@@ -91,6 +98,7 @@ class Plan {
           t.planFeatureNovaEverythingOrbit,
           t.planFeatureFamilyRoom(maxFamilyMembers),
           t.planFeatureAiNova,
+          t.planFeatureLumina(monthlyLumina),
           t.planFeatureStorage(storageMb),
         ],
       _ => [
@@ -98,6 +106,7 @@ class Plan {
           t.planFeatureEveryPlugin,
           t.planFeatureFamilyRoom(maxFamilyMembers),
           t.planFeatureAiCoreExchange,
+          t.planFeatureLumina(monthlyLumina),
           t.planFeatureStorage(storageMb),
         ],
     };
@@ -117,6 +126,7 @@ const kPlans = <Plan>[
     maxSyncCollections: 3,
     maxFamilyMembers: 4,
     monthlyPriceCents: 0,
+    monthlyLumina: 100,
   ),
   Plan(
     id: 'orbit',
@@ -126,6 +136,7 @@ const kPlans = <Plan>[
     maxSyncCollections: 5,
     maxFamilyMembers: 6,
     monthlyPriceCents: 400,
+    monthlyLumina: 500,
   ),
   Plan(
     id: 'nova',
@@ -135,6 +146,7 @@ const kPlans = <Plan>[
     maxSyncCollections: null,
     maxFamilyMembers: 12,
     monthlyPriceCents: 800,
+    monthlyLumina: 1200,
   ),
 ];
 
@@ -191,4 +203,27 @@ const kAiCreditPacks = <AiCreditPack>[
   AiCreditPack(id: 'credits_2_5m', tokens: 2500000, priceCents: 400),
   AiCreditPack(id: 'credits_5m', tokens: 5000000, priceCents: 750),
   AiCreditPack(id: 'credits_10m', tokens: 10000000, priceCents: 1400),
+];
+
+/// Lumina bought on its own; it never expires. kLuminaPacks in
+/// server/lib/lumina.dart lists the same packs; keep the two in step.
+class LuminaPack {
+  const LuminaPack({
+    required this.id,
+    required this.amount,
+    required this.priceCents,
+  });
+
+  final String id;
+  final int amount;
+  final int priceCents;
+
+  String get priceLabel => '\$${formatPlanCents(priceCents)}';
+}
+
+const kLuminaPacks = <LuminaPack>[
+  LuminaPack(id: 'lumina_500', amount: 500, priceCents: 200),
+  LuminaPack(id: 'lumina_1200', amount: 1200, priceCents: 400),
+  LuminaPack(id: 'lumina_2500', amount: 2500, priceCents: 750),
+  LuminaPack(id: 'lumina_5200', amount: 5200, priceCents: 1400),
 ];

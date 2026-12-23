@@ -30,10 +30,12 @@ so a reply to it can be uploaded to the same test.
 | Motherboard PCB | `motherboard_pcb` | [motherboard_pcb.md](motherboard_pcb.md) |
 | LEGO Scene | `lego_scene` | [lego_scene.md](lego_scene.md) |
 | Minecraft Models | `minecraft_models` | [minecraft_models.md](minecraft_models.md) |
+| Minecraft Clone | `minecraft_clone` | [minecraft_clone.md](minecraft_clone.md) |
 | Sixth-Generation Fighter Jet | `fighter_jet` | [fighter_jet.md](fighter_jet.md) |
 | Weather Simulation | `weather_sim` | [weather_sim.md](weather_sim.md) |
 | Medieval Battle Short Film | `medieval_battle_film` | [medieval_battle_film.md](medieval_battle_film.md) |
 | Space Battle Short Film | `space_battle_film` | [space_battle_film.md](space_battle_film.md) |
+| Cyberpunk Night Drive | `night_drive_film` | [night_drive_film.md](night_drive_film.md) |
 | Cyberpunk SVG | `cyberpunk_svg` | [cyberpunk_svg.md](cyberpunk_svg.md) |
 | Robot Battles (3D Arena) | `robot_battles` | [robot_battles.md](robot_battles.md) |
 | Excel Workbook | `excel_workbook` | [excel_workbook.md](excel_workbook.md) |

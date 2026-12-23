@@ -1,4 +1,14 @@
+// AndroidX is only published on Google's Maven repository. A dynamic version
+// (integration_test asks for androidx.test:runner:1.2+) still makes Gradle ask
+// every repository for its version list, so a 429 from Maven Central failed the
+// release build over a package it doesn't even host. This covers the
+// repositories that plugins add for themselves too.
 allprojects {
+    repositories.withType<MavenArtifactRepository>().configureEach {
+        if (url.host == "repo.maven.apache.org" || url.host == "repo1.maven.org") {
+            content { excludeGroupByRegex("androidx\\..*") }
+        }
+    }
     repositories {
         google()
         mavenCentral()

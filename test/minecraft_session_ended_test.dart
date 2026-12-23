@@ -14,7 +14,7 @@ import 'package:luma/features/plugins/installed/minecraft_launcher/logic/officia
 import 'package:luma/features/plugins/installed/minecraft_launcher/minecraft_launcher_repository.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/minecraft_launcher_scope.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/ui/microsoft_sign_in.dart';
-import 'package:luma/features/plugins/installed/minecraft_launcher/ui/skins_page.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/ui/wardrobe/wardrobe_page.dart';
 import 'package:luma/l10n/app_localizations.dart';
 import 'package:luma/theme/luma_theme.dart';
 // ignore: depend_on_referenced_packages
@@ -321,7 +321,9 @@ void main() {
             supportedLocales: L.supportedLocales,
             home: MinecraftLauncherScope(
               repository: _OneAccount(accounts.stream),
-              child: const Scaffold(body: SkinsPage()),
+              child: const Scaffold(
+                body: WardrobePage(initialTab: WardrobeTab.skins),
+              ),
             ),
           ),
         );

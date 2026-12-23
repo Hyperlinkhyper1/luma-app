@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: September 30, 2026**
+**Last updated: December 23, 2026**
 
 luma is a local-first app. This policy explains, plainly, what that means in
 practice: what stays on your device, what an optional account sends to the
@@ -218,6 +218,26 @@ Secure Chat, Cloud Files, or Family sharing, report it to
 [Reporting abuse or illegal content](TERMS.md#reporting-abuse-or-illegal-content)
 in the Terms for what happens next.
 
+## Outfits and emotes in Minecraft (the Luma Client)
+
+If you play Minecraft with the Luma Client while signed in to luma, players
+who use it see each other's outfits and emotes from the Wardrobe. For that,
+the server stores your Minecraft account's ID, what your outfit is made of,
+and which luma account it belongs to. Anyone with the client who meets you
+in a game sees the outfit, but not your luma account or email.
+
+While other players are near you, the game sends their Minecraft IDs to the
+server to ask what they wear. The server answers and does not keep who
+asked about whom. When you play an emote, the server passes it on to the
+players near you and doesn't store it. To make sure nobody can dress you
+but you, the server asks Mojang to confirm your Minecraft name; your
+Minecraft sign-in itself is never sent to luma. An outfit that hasn't
+changed or been sent again for 60 days is deleted.
+
+You can switch this off in the game under luma's settings, "Share outfits
+and emotes with other Luma players". Your outfit is then removed from the
+server.
+
 ## What the server does not do
 
 No crash reporting, no analytics or telemetry SDK, no advertising network,
@@ -284,6 +304,7 @@ server:
   reviews of other people's recipes
 - Subway Builder rooms you own, plus your place in anyone else's
 - your AI usage and traffic counts
+- the outfits your Minecraft accounts wear for other Luma players
 
 Data already stored locally on your own devices, or on the devices of
 people you shared with, isn't touched. Deleting your account only affects

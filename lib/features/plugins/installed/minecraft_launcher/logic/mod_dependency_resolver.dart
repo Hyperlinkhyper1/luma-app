@@ -13,13 +13,17 @@ class ResolvedDependency {
 /// Depth is capped so a bad/cyclical dependency graph can't hang; results
 /// are de-duplicated by project so the caller gets one confirm-and-install
 /// list rather than a raw tree.
+///
+/// With [accepts], only versions it says yes to are considered, and a
+/// dependency without one is left out.
 class ModDependencyResolver {
   const ModDependencyResolver._();
 
   static Future<List<ResolvedDependency>> resolveRequired({
     required ModrinthVersion rootVersion,
     required String gameVersion,
-    required String loader,
+    required String? loader,
+    bool Function(ModrinthProject, ModrinthVersion)? accepts,
     Set<String> alreadyInstalledProjectIds = const {},
     int maxDepth = 4,
   }) async {
@@ -44,10 +48,13 @@ class ModDependencyResolver {
         if (alreadyInstalledProjectIds.contains(projectId)) continue;
         if (resolved.containsKey(projectId)) continue;
 
-        depVersion ??= await _bestVersion(projectId, gameVersion, loader);
+        final project = await ContentApi.getProject(projectId);
+        bool fits(ModrinthVersion version) =>
+            accepts == null || accepts(project, version);
+        if (depVersion != null && !fits(depVersion)) depVersion = null;
+        depVersion ??= await _bestVersion(projectId, gameVersion, loader, fits);
         if (depVersion == null) continue;
 
-        final project = await ContentApi.getProject(projectId);
         resolved[projectId] = ResolvedDependency(project: project, version: depVersion);
         await visit(depVersion, depth + 1);
       }
@@ -60,7 +67,8 @@ class ModDependencyResolver {
   static Future<ModrinthVersion?> _bestVersion(
     String projectId,
     String gameVersion,
-    String loader,
+    String? loader,
+    bool Function(ModrinthVersion) fits,
   ) async {
     final versions = await ContentApi.getProjectVersions(
       projectId,
@@ -68,6 +76,6 @@ class ModDependencyResolver {
       loader: loader,
     );
     // Modrinth returns versions newest-first.
-    return versions.isEmpty ? null : versions.first;
+    return versions.where(fits).firstOrNull;
   }
 }

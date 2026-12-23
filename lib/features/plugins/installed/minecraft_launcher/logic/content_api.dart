@@ -25,7 +25,7 @@ class ContentApi {
   const ContentApi._();
 
   /// [loader] wins over a loader picked in [filters]. Only the filters that
-  /// are in [groups] count.
+  /// are in [groups] count. [modrinthFacets] narrows a Modrinth search further.
   static Future<ModrinthSearchResult> search({
     required ContentSource source,
     String query = '',
@@ -35,6 +35,7 @@ class ContentApi {
     String index = 'relevance',
     BrowseFilters filters = const BrowseFilters(),
     List<BrowseFilterGroup> groups = const [],
+    List<List<String>> modrinthFacets = const [],
     int limit = 20,
     int offset = 0,
   }) =>
@@ -45,7 +46,7 @@ class ContentApi {
             gameVersion: gameVersion,
             loader: loader,
             index: index,
-            facets: filters.modrinthFacets(groups),
+            facets: [...filters.modrinthFacets(groups), ...modrinthFacets],
             limit: limit,
             offset: offset,
           ),

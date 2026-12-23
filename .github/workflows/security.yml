@@ -23,9 +23,23 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: dart analyze lib/security test/security_hardening_test.dart
       - run: flutter test --no-pub test/security_hardening_test.dart test/sync_test.dart test/server_access_test.dart test/local_account_test.dart test/p2p_test.dart test/sftp_test.dart test/youtube_credentials_test.dart test/settings_page_widget_test.dart test/update_asset_test.dart test/security_invariants_test.dart test/client_secret_storage_test.dart test/encrypted_cache_store_test.dart
-      # The server's own security regressions. Run here, on every master push
-      # via release.yml, because a stale-tree commit once deleted the admin
-      # escaping fix together with its test and nothing noticed.
+
+  # The server's own security regressions. Run here, on every master push
+  # via release.yml, because a stale-tree commit once deleted the admin
+  # escaping fix together with its test and nothing noticed. A job of its own,
+  # so a release waits for the slower of the two suites instead of both; it
+  # needs only Dart (the version Flutter above ships), not all of Flutter.
+  server-tests:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+        with:
+          sdk: '3.12.2'
+          cache: false
       - run: dart pub get --enforce-lockfile
         working-directory: server
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7

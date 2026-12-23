@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
@@ -8,6 +9,7 @@ import '../logic/session_stats.dart';
 import '../minecraft_launcher_repository.dart';
 import 'activity_page.dart';
 import 'launcher_kit.dart';
+import 'stats_import_dialog.dart';
 
 /// The home page's right column: which account the game starts with (and a
 /// switcher), what is running, playtime totals, and a way to the server
@@ -63,7 +65,7 @@ class PlayingAsPanel extends StatelessWidget {
           const SizedBox(height: 22),
           _PanelLabel(t.mcLauncherYourStats),
           const SizedBox(height: 8),
-          _StatsCard(instances: instances),
+          _StatsCard(instances: instances, repository: repository),
           _WeekCard(repository: repository),
           const SizedBox(height: 22),
           const _HostingTeaser(),
@@ -339,24 +341,45 @@ class _RunningRow extends StatelessWidget {
   }
 }
 
-class _StatsCard extends StatelessWidget {
-  const _StatsCard({required this.instances});
+/// Totals over everything played, in luma and as imported from other
+/// launchers, opening the Activity page.
+class _StatsCard extends StatefulWidget {
+  const _StatsCard({required this.instances, required this.repository});
   final List<McInstance> instances;
+  final MinecraftLauncherRepository repository;
 
   @override
-  Widget build(BuildContext context) {
+  State<_StatsCard> createState() => _StatsCardState();
+}
+
+class _StatsCardState extends State<_StatsCard> {
+  late final _imported = widget.repository.watchImportedStats();
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<List<McImportedStat>>(
+    stream: _imported,
+    builder: (context, snapshot) => _card(context, snapshot.data ?? const []),
+  );
+
+  Widget _card(BuildContext context, List<McImportedStat> imported) {
     final luma = context.luma;
     final t = L.of(context);
-    final seconds = instances.fold<int>(
-      0,
-      (sum, i) => sum + i.totalPlayTimeSeconds,
-    );
-    McInstance? favourite;
-    for (final instance in instances) {
-      if (favourite == null ||
-          instance.totalPlayTimeSeconds > favourite.totalPlayTimeSeconds) {
-        favourite = instance;
+    final instances = widget.instances;
+    final elsewhere = imported.fold<int>(0, (sum, i) => sum + i.playTimeSeconds);
+    var seconds = elsewhere;
+    var most = 0;
+    String? favourite;
+    for (final (name, played) in [
+      for (final i in instances) (i.name, i.totalPlayTimeSeconds),
+      for (final i in imported) (i.name, i.playTimeSeconds),
+    ]) {
+      if (played > most) {
+        most = played;
+        favourite = name;
       }
+    }
+    for (final instance in instances) {
+      seconds += instance.totalPlayTimeSeconds;
     }
     Widget row(IconData icon, String label, String value) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
@@ -386,25 +409,58 @@ class _StatsCard extends StatelessWidget {
         ],
       ),
     );
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-      decoration: _panelCard(luma),
-      child: Column(
-        children: [
-          row(
-            Icons.schedule_rounded,
-            t.mcLauncherPlaytime,
-            t.mcLauncherHoursMinutes(seconds ~/ 3600, (seconds % 3600) ~/ 60),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Material(
+          color: luma.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: luma.border.withValues(alpha: 0.6)),
           ),
-          row(
-            Icons.grid_view_rounded,
-            t.mcLauncherInstancesTitle,
-            '${instances.length}',
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: seconds == 0
+                ? null
+                : () => openActivityPage(context, widget.repository),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              child: Column(
+                children: [
+                  row(
+                    Icons.schedule_rounded,
+                    t.mcLauncherPlaytime,
+                    playLength(t, Duration(seconds: seconds)),
+                  ),
+                  if (elsewhere > 0)
+                    row(
+                      Icons.download_rounded,
+                      t.mcStatsOtherLaunchers,
+                      playLength(t, Duration(seconds: elsewhere)),
+                    ),
+                  row(
+                    Icons.grid_view_rounded,
+                    t.mcLauncherInstancesTitle,
+                    '${instances.length}',
+                  ),
+                  if (favourite != null)
+                    row(
+                      Icons.favorite_rounded,
+                      t.mcLauncherMostPlayed,
+                      favourite,
+                    ),
+                ],
+              ),
+            ),
           ),
-          if (favourite != null && favourite.totalPlayTimeSeconds > 0)
-            row(Icons.favorite_rounded, t.mcLauncherMostPlayed, favourite.name),
-        ],
-      ),
+        ),
+        const SizedBox(height: 10),
+        LumaGhostButton(
+          label: t.mcStatsImport,
+          icon: Icons.download_rounded,
+          onTap: () => showStatsImportDialog(context, widget.repository),
+        ),
+      ],
     );
   }
 }

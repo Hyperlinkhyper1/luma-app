@@ -87,7 +87,32 @@ class McInstalledMods extends Table {
   DateTimeColumn get installedAt => dateTime().withDefault(currentDateAndTime)();
 }
 
-@DriftDatabase(tables: [McAccounts, McInstances, McLaunchHistory, McInstalledMods])
+/// Playtime another launcher recorded for one of its own instances. It only
+/// counts towards the overall figures: no luma instance has to go with it, and
+/// that instance's own playtime stays what luma measured.
+class McImportedStats extends Table {
+  TextColumn get launcher => text()(); // ExternalLauncher.name
+
+  /// Tells one instance of that launcher from another, so importing again
+  /// updates the row instead of counting the time twice.
+  TextColumn get sourceKey => text()();
+  TextColumn get name => text()();
+  IntColumn get playTimeSeconds => integer()();
+  DateTimeColumn get lastPlayedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {launcher, sourceKey};
+}
+
+@DriftDatabase(
+  tables: [
+    McAccounts,
+    McInstances,
+    McLaunchHistory,
+    McInstalledMods,
+    McImportedStats,
+  ],
+)
 class MinecraftLauncherDatabase extends _$MinecraftLauncherDatabase {
   MinecraftLauncherDatabase([QueryExecutor? executor])
       : super(executor ??
@@ -99,7 +124,7 @@ class MinecraftLauncherDatabase extends _$MinecraftLauncherDatabase {
             ));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -128,6 +153,9 @@ class MinecraftLauncherDatabase extends _$MinecraftLauncherDatabase {
           }
           if (from < 4) {
             await m.addColumn(mcInstances, mcInstances.linkedDir);
+          }
+          if (from < 5) {
+            await m.createTable(mcImportedStats);
           }
         },
       );

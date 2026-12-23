@@ -150,9 +150,9 @@ class _CreateInstanceWizardState extends State<CreateInstanceWizard> {
     final luma = context.luma;
     final t = L.of(context);
     return Scaffold(
-      backgroundColor: luma.background,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: luma.background,
+        backgroundColor: Colors.transparent,
         automaticallyImplyLeading: false,
         title: Text(t.minecraftLauncherNewInstance),
         elevation: 0,

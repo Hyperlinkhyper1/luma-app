@@ -112,6 +112,10 @@ from the admin dashboard). Two layers enforce it:
    reopens on its own once approved. The server answers a pending account
    with `account_not_approved` and nothing else.
 
+The Luma Client asks the server about other players' outfits from inside the
+game, with a pass the app leaves in `minecraft/cosmetics-pass.json` and deletes
+as soon as the gate shuts (`CosmeticsPass`). Without that file it sends nothing.
+
 Plugins that are useless without the server are listed in
 `AppShell.serverOnlyPlugins` and render a `ServerAccountGate` instead of their
 page until an account is approved.
@@ -154,7 +158,9 @@ marketplace screenshot. For a new update, add a `KeyArt` at the top of
 `kKeyArt` with its archive from minecraft.net/collectibles. Until then its
 instances use the hero image of Mojang's own launcher feed. The setting
 `LauncherPrefs.keyArt` turns it off, and nothing is fetched before that
-setting has loaded.
+setting has loaded. Every other page has the same art behind it, heavily blurred
+(`KeyArtBackdrop.blurred`), so a new launcher page leaves its own background
+transparent.
 
 **The Luma Client** (`minecraft_client/`) is the in-game half of the Minecraft
 launcher, with one jar per Minecraft release (26.2, 26.3, 26.4). The app bundles
@@ -175,6 +181,78 @@ Mojang files go in. Other mods add their buttons to Minecraft's own title screen
 real game, clicks through it and leaves pictures in
 `versions/26.2/build/run/clientGameTest/screenshots`; run it for every release.
 
+The village has a `Look` (`scene/`): a `Season` and a `Weather`. The season is the one
+outside, by the date on the player's computer and turned round for time zones south of the
+equator, unless the player chose one on `SettingsPage.LUMA`. Both are baked into the
+village's mesh, so a change builds a new one while the old one stays on screen. `Night`
+draws the sky and what is in the air: the weather, or with `Weather.SEASON` the season's
+snow, petals, fireflies or leaves. Lightning is one soft flash, and none with Minecraft's
+own "Hide Lightning Flashes" on: keep it that way. `-Ponly=seasons` leaves a picture of
+each season and weather.
+
+The client has its own settings (`menu/SettingsScreen`, one `SettingsPage` per tab) and
+resource packs (`PacksScreen`). They take the place of the game's from the main menu and
+the pause menu, unless `ClientConfig.ownSettings` is off. The lists of options are read
+from Minecraft's own screens through the access widener, so never copy such a list: a
+release that adds an option then shows it by itself. A new client option goes on
+`SettingsPage.LUMA`. The packs go through the game's `PackSelectionModel`. Minecraft's
+own options stay reachable under More, because other mods add their buttons there; Sodium
+and Iris get a link (`Neighbours`). A new icon has to be added to `icons.otf` as well.
+The overlay editor (`ClientSettingsScreen`) edits the placements in place and saves when it
+closes; Cancel copies the old ones back. `-Ponly=editor` runs just that screen.
+`-Ponly=settings` runs just these screens, and `-Pmods=a.jar;b.jar` adds mods to that
+game.
+
+The game's own buttons, sliders, switches, tabs and lists are restyled in `widget/`:
+`Skin` draws in place of Minecraft's widget sprites and `Labels` sets their text in
+Roboto (`font/ui_<gui scale>.json`), so screens of other mods change along. The
+client setting `widgets` turns both off.
+
+**The Wardrobe** (`minecraft_launcher/ui/wardrobe/`, `logic/wardrobe/`) holds luma's own 3D
+clothes and emotes next to the skins. `assets/minecraft_cosmetics/` is generated: change a
+design in `tool/minecraft_cosmetics/`, run `dart tool/minecraft_cosmetics/generate.dart` and
+look at it with `sheet.dart`. All designs are original, so nothing of Mojang or another
+launcher goes in. Names are in the catalogue in every app language, because the game shows
+them too. The Luma Client carries the same files in its jars, so run `installAsset` as well.
+
+The launcher (`avatar_model.dart`, `emotes.dart`) and the client (`wardrobe/Cosmetic.java`,
+`Emote.java`, `EmotePose.java`) both work out the shapes and poses: change both. The generator
+writes the outcome to `src/gametest/resources/wardrobe.json`, and the game test compares.
+Outfits and the emote wheel are in `<app support>/minecraft/wardrobe.json`, which a running
+game reads again within a second, so it is only ever replaced whole.
+`-Ponly=wardrobe` runs just that game test; `test/minecraft_wardrobe_test.dart` guards the rest.
+
+**Seeing each other's outfits and emotes** (`wardrobe/OtherPlayers.java`, `SharingServer.java`,
+`server/lib/minecraft_cosmetics.dart`). While other players are near, the client asks the
+server every ten seconds what they wear and sends its own outfit when that changed. Alone, or
+with `ClientConfig.shareCosmetics` off, it sends nothing. Keep these rules: the game only gets
+the pass, never the account's token, because any mod can read what the game has; an outfit is
+only accepted for a Minecraft account that Mojang confirms (the server makes the challenge, the
+client joins it, the Minecraft token never goes to luma); and the server drops what the account
+did not buy (`mayWearCosmetic`). The server keeps outfits, not who asked about whom.
+
+Emotes go over a WebSocket (`SharedEmotes.java`, `server/lib/minecraft_emotes.dart`), open
+only while others are near. The game that plays one names who may see it, so nobody can ask
+what someone is doing, and the server forgets it once it is over. A game that disappears has
+its emote ended by the server. `server/test/minecraft_cosmetics_test.dart`,
+`test/minecraft_cosmetics_pass_test.dart` and `OtherPlayersTest.java` guard it.
+
+**Lumina** (`lib/lumina/`, `server/lib/lumina.dart`) is the moon coin the Wardrobe's
+cosmetics and emotes cost. The server alone keeps balances and who owns what
+(`<data>/lumina.json`); the app shows its last answer and asks to buy, at the price the
+user saw. A purchase is once per account and covers every colour. Every plan adds an amount
+a month (`kPlanMonthlyLumina` and `Plan.monthlyLumina`: change both). Nothing runs at the
+turn of a month: `settle` adds what is due when the wallet is next looked at, so call it
+before and after a plan change. Packs (`kLuminaPacks`, also in both places) can't be paid
+for yet: the operator gives Lumina on the dashboard's Products tab or in the Users tab's
+Actions menu.
+
+Prices are in `lumina_prices.dart`, an identical copy in the app and on the server, never in
+the generated catalogue. A new cosmetic or emote needs one there. Something not owned can be
+tried on the launcher's stand but never reaches `wardrobe.json`, and the server leaves it out
+of what other players see (`mayWearCosmetic`). `test/lumina_test.dart` and
+`server/test/lumina_test.dart` guard this.
+
 **Linked Minecraft instances.** An instance imported with "Play from the original
 folder" has `McInstances.linkedDir` and runs in another launcher's folder.
 `McPaths.instanceDir` and `instanceSubDir` return that folder, and throw
@@ -184,6 +262,30 @@ else only luma needs goes there, and it is the only instance folder that may be
 deleted. "Move into luma" (`logic/instance_mover.dart`) is all or nothing: a failed
 move puts every file back, and an original is only deleted once all copies are
 complete. `test/minecraft_linked_instance_test.dart` guards both.
+
+**Data packs belong to a world.** The game only reads them from
+`saves/<world>/datapacks/`, so they are browsed and installed from a world's settings
+(`ui/world_settings_page.dart`) or the Data packs tab, never into the instance.
+`WorldDataPacks` (`logic/world_data_packs.dart`) takes that folder as the truth and only
+keeps which project a file came from, in `world_data_packs.json` in `McPaths.ownDir`. On
+Modrinth one project can hold a mod and a data pack: always ask for the `datapack` loader
+and take the `.zip`. `test/minecraft_world_data_packs_test.dart` guards it.
+
+**Stats from other launchers.** "Import stats" (`logic/external_play_stats.dart`)
+reads the playtime the Modrinth App (seconds, `app.db`), Prism Launcher and MultiMC
+(seconds, `instance.cfg`) and CurseForge (milliseconds, `minecraftinstance.json`)
+recorded per instance; ATLauncher keeps none. It goes in `mc_imported_stats` and only
+counts in the overall figures, never in a luma instance's own playtime. A row's
+`sourceKey` has to stay the same between scans, or importing again counts the time
+twice. `test/minecraft_play_stats_import_test.dart` guards both.
+
+**Playing through the Minecraft Launcher.** `LauncherPrefs.playWith` can hand an
+instance to Mojang's own launcher (`logic/official_launcher.dart`), for as long as
+Mojang has not approved luma's Microsoft app. luma adds an installation to
+`.minecraft/launcher_profiles.json` plus a `versions/luma-<instance id>-…` folder, and
+the player presses Play there. Never read that launcher's account files, change only
+luma's own entry in the list, and write nothing while the launcher is open: it saves its
+own list over ours. `test/minecraft_official_launcher_test.dart` guards it.
 
 **Sharing a Minecraft instance.** "Share as Luma file" writes a `.luma` JSON file
 (`logic/instance_share.dart`) with the Minecraft version, the loader and the
@@ -361,6 +463,15 @@ battles are fought in the isolated renderer (`POST /robot-battles`), never in
 luma-sync. Its image can't reach `assets/`, so `server/tool/robot_battles_engine/`
 is a copy of `assets/robot_battles/engine/`: change both.
 
+The app's robot arena (`ai_usage/tests/robot_arena/`, the Arena button on that test) has the
+models' robots fight live. `RobotArenaServer` serves `assets/robot_battles/` from loopback, and
+`viewer/ai_worker.js` runs each `ai.js` in a Worker of its own. That is code a model wrote: the
+page's Content-Security-Policy keeps `connect-src 'none'`, which the workers inherit. Robots that
+broke a build limit may fight there, held to the engine's caps, and nothing from it counts for the
+benchmark. The AI comes from `aiSource` in the result page. Pages without it get a stand-in
+driver, and the server restores it at startup from `benchmark_runs/` where the reply is still kept
+(`restoreRobotFighters`). `test/robot_arena_test.dart` guards the app side.
+
 **AI Lab** (`server/lib/ai_lab.dart`, the admin dashboard's AI Lab tab) trains
 the operator's own language models, up to 8B parameters, on Google Colab. The
 server only keeps datasets, runs and reported progress in `/data/ai_lab`. The
@@ -465,6 +576,10 @@ GitHub Actions (`.github/workflows/release.yml`) builds on every push to `master
 - Android: produces one release-signed APK per ABI (`--split-per-abi`) — `luma-<version>-arm64-v8a.apk`, `-armeabi-v7a`, `-x86_64`. A universal APK would carry all three copies of every native library (engine, `libapp.so`, ONNX Runtime, ML Kit), stored uncompressed, which is why it weighed ~240 MB against a 20 MB Windows installer. The in-app updater picks the asset matching its own ABI (`UpdateService.pickAssetName`), so the trailing `-<abi>.apk` in those names is load-bearing. The job fails on purpose if an APK came out debug-signed — a debug-signed release can never be installed over a properly signed one.
 - iOS: produces an unsigned `luma-<version>-unsigned.ipa` (no Apple Developer account is configured), for resigning and sideloading. This job is the one that catches CocoaPods problems — a pod whose minimum deployment target is above `ios/Podfile`'s `platform :ios` line fails `pod install` outright, and nothing on Windows or Linux will tell you first.
 - All four are attached to an automatically created GitHub Release tagged `v1.0.<run_number>`.
+
+Windows, Linux and iOS build while `security.yml` runs; Android holds the signing key and waits for it. The build jobs only upload artifacts. `publish` needs the security checks to pass, signs the manifest and puts everything on the release at once, and `publish-ios` adds the `.ipa` when it is ready. Keep `contents: write` in those two jobs only.
+
+The Minecraft world converter takes ten to fifteen minutes to compile, so its installed files are cached under a key made from `tool/world_converter/`, `world_versions.dart` and the Java version. Anything new that goes into that build has to be in the key too. `verify_round_trip_test.dart` runs on every build, cached or not.
 
 The in-app updater (`lib/app/update/`) polls GitHub Releases on startup and can apply the Windows installer silently (no admin rights needed; installs to `%LOCALAPPDATA%\Programs\luma`).
 

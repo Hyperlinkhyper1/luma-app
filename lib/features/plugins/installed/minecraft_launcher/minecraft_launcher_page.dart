@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/widgets.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../theme/luma_theme.dart';
 import 'data/minecraft_launcher_database.dart';
 import 'minecraft_launcher_scope.dart';
 import 'ui/accounts_tab.dart';
@@ -20,12 +19,13 @@ import 'ui/library_page.dart';
 import 'ui/section_slide.dart';
 import 'ui/servers_tab.dart';
 import 'ui/settings_tab.dart';
-import 'ui/skins_page.dart';
+import 'ui/wardrobe/wardrobe_page.dart';
 
 /// Root of the Minecraft Launcher plugin: a top bar with the tabs (Home,
 /// Versions, Browse, Wardrobe), and a navigator under it so instance and
-/// project pages open in place. On Home, Mojang's art for the instance put
-/// forward fills everything behind both. Scrolling where nothing else scrolls
+/// project pages open in place. Mojang's art for the instance put forward
+/// fills everything behind both: sharp on Home, heavily blurred elsewhere, so
+/// pages leave their own background transparent. Scrolling where nothing else scrolls
 /// goes to the tab before or after, and the pages slide past. Opening the
 /// launcher plays [LauncherIntro] over it.
 ///
@@ -59,6 +59,8 @@ class _MinecraftLauncherPageState extends State<MinecraftLauncherPage>
   late final Stream<List<McInstance>> _artInstances = MinecraftLauncherScope.of(
     context,
   ).watchInstances();
+  late final Stream<List<McInstance>> _blurInstances =
+      MinecraftLauncherScope.of(context).watchInstances();
   late final Stream<List<McInstance>> _pillInstances =
       MinecraftLauncherScope.of(context).watchInstances();
 
@@ -129,7 +131,6 @@ class _MinecraftLauncherPageState extends State<MinecraftLauncherPage>
       );
     }
 
-    final luma = context.luma;
     return LauncherNav(
       openSection: _openSection,
       newInstance: _newInstance,
@@ -141,7 +142,13 @@ class _MinecraftLauncherPageState extends State<MinecraftLauncherPage>
             return Stack(
               fit: StackFit.expand,
               children: [
-                ColoredBox(color: luma.background),
+                RepaintBoundary(
+                  child: _Backdrop(
+                    instances: _blurInstances,
+                    featuredId: _featuredId,
+                    blurred: true,
+                  ),
+                ),
                 AnimatedOpacity(
                   opacity: _stack.canPop ? 0 : 1,
                   duration: const Duration(milliseconds: 200),
@@ -191,12 +198,19 @@ class _MinecraftLauncherPageState extends State<MinecraftLauncherPage>
               ],
             );
           },
-          child: Navigator(
-            key: _navigatorKey,
-            observers: [_stack],
-            onGenerateRoute: (_) => MaterialPageRoute<void>(
-              builder: (_) =>
-                  SectionSlideView(slide: _slide, pageBuilder: _sectionPage),
+          child: Theme(
+            data: Theme.of(context).copyWith(
+              pageTransitionsTheme: const PageTransitionsTheme(
+                builders: {TargetPlatform.windows: _FadeThrough()},
+              ),
+            ),
+            child: Navigator(
+              key: _navigatorKey,
+              observers: [_stack],
+              onGenerateRoute: (_) => MaterialPageRoute<void>(
+                builder: (_) =>
+                    SectionSlideView(slide: _slide, pageBuilder: _sectionPage),
+              ),
             ),
           ),
         ),
@@ -213,11 +227,44 @@ Widget _sectionPage(BuildContext context, LauncherSection section) =>
         instance: null,
         repository: MinecraftLauncherScope.of(context),
       ),
-      LauncherSection.skins => const SkinsPage(),
+      LauncherSection.skins => const WardrobePage(),
       LauncherSection.accounts => const AccountsTab(),
       LauncherSection.servers => const ServersTab(),
       LauncherSection.settings => const SettingsTab(),
     };
+
+/// The page underneath is gone before the next one shows. Pages here are
+/// see-through, so the usual transition would show one through the other.
+class _FadeThrough extends PageTransitionsBuilder {
+  const _FadeThrough();
+
+  static final _arrive = CurveTween(
+    curve: const Interval(0.35, 1, curve: Curves.easeOutCubic),
+  );
+  static final _leave = Tween(
+    begin: 1.0,
+    end: 0.0,
+  ).chain(CurveTween(curve: const Interval(0, 0.35)));
+  static final _rise = Tween(
+    begin: const Offset(0, 0.02),
+    end: Offset.zero,
+  ).chain(_arrive);
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => FadeTransition(
+    opacity: secondaryAnimation.drive(_leave),
+    child: FadeTransition(
+      opacity: animation.drive(_arrive),
+      child: SlideTransition(position: animation.drive(_rise), child: child),
+    ),
+  );
+}
 
 /// Home's art, which goes up and comes back down along with Home.
 class _SlidingArt extends StatelessWidget {
@@ -247,9 +294,14 @@ class _SlidingArt extends StatelessWidget {
 
 /// The art of whichever instance Home puts forward.
 class _Backdrop extends StatelessWidget {
-  const _Backdrop({required this.instances, required this.featuredId});
+  const _Backdrop({
+    required this.instances,
+    required this.featuredId,
+    this.blurred = false,
+  });
   final Stream<List<McInstance>> instances;
   final ValueNotifier<String?> featuredId;
+  final bool blurred;
 
   @override
   Widget build(BuildContext context) => StreamBuilder<List<McInstance>>(
@@ -264,6 +316,7 @@ class _Backdrop extends StatelessWidget {
         return KeyArtBackdrop(
           file: loaded == null ? null : keyArtFile(instance),
           seed: instance?.id ?? 'luma',
+          blurred: blurred,
         );
       },
     ),

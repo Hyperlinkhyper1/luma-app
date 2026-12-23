@@ -36,7 +36,6 @@ import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
@@ -44,7 +43,6 @@ import net.minecraft.util.Util;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.entity.player.PlayerSkin;
-import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
@@ -72,7 +70,6 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 	private static final float LEFT_WIDTH = 430;
 	private static final float CARD_WIDTH = 394;
 	private static final float SIDE_PANEL = 520;
-	private static final int FULL_LIGHT = 15728880;
 
 	private final Ui ui = new Ui();
 	private final PlayTargets targets = new PlayTargets();
@@ -87,7 +84,6 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 	private boolean turning;
 	private float scroll;
 	private float scrollRoom;
-	private long sceneSince;
 
 	public LumaTitleScreen() {
 		super(false);
@@ -116,8 +112,6 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 		artwork.close();
 		mods.close();
 		NowPlaying.stop();
-		sceneSince = 0;
-		SceneRenderer.INSTANCE.release();
 	}
 
 	@Override
@@ -137,27 +131,9 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 	protected void draw(GuiGraphicsExtractor graphics) {
 		Canvas c = new Canvas(graphics);
 		ui.begin(c);
-		float lookX = Math.clamp(c.mouseX() / c.width * 2 - 1, -1, 1);
-		float lookY = Math.clamp(c.mouseY() / c.height * 2 - 1, -1, 1);
-		float driftX = ui.ease("drift x", lookX, 3);
-		float driftY = ui.ease("drift y", lookY, 3);
-
-		Night.sky(c, -driftX * 14, -driftY * 8);
-		SceneState scene = scene(c, driftX, driftY);
-		boolean shown = SceneRenderer.INSTANCE.ready();
-		if (shown) {
-			if (sceneSince == 0) {
-				sceneSince = Util.getMillis();
-			}
-			graphics.guiRenderState.addPicturesInPictureState(scene);
-			float veil = 1 - (Util.getMillis() - sceneSince) / 700.0F;
-			if (veil > 0) {
-				c.fill(0, c.height * 0.3F, c.width, c.height * 0.7F + 1, Palette.fade(SceneRenderer.NIGHT, veil));
-			}
-		}
-		Night.snow(c, -driftX * 40, -driftY * 20);
-		shade(c);
-		if (shown) {
+		SceneState scene = Backdrop.draw(
+			c, width, height, tab == Tab.WARDROBE ? 1 : 0, tab == Tab.PLAY ? 0 : 1, turned);
+		if (scene != null) {
 			nameTag(c, scene);
 		}
 		topBar(c);
@@ -168,45 +144,11 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 			case STATS -> stats(c);
 		}
 		footer(c);
+		ui.end();
 		float opening = 1 - (Util.getMillis() - openedAt) / 500.0F;
 		if (opening > 0) {
 			c.fill(0, 0, c.width + 1, c.height + 1, Palette.fade(0xFF0C0919, opening));
 		}
-		ui.end();
-	}
-
-	private SceneState scene(Canvas c, float driftX, float driftY) {
-		float close = ui.ease("close", tab == Tab.WARDROBE ? 1 : 0, 5);
-		float aside = ui.ease("aside", tab == Tab.PLAY ? 0 : 1, 5);
-		Vector3f feet = SceneRenderer.playerFeet();
-		float distance = 13.5F - 8.2F * close;
-		float sideways = 1.6F * driftX + aside * (0.45F + 1.6F * (1 - close));
-		Vector3f target = new Vector3f(
-			feet.x + aside * (3.6F - 2.1F * close), feet.y + 2.35F - 1.3F * close, feet.z);
-		Vector3f eye = new Vector3f(
-			feet.x + sideways, feet.y + 3.7F - 2.2F * close - driftY * 0.5F, feet.z + distance);
-		Matrix4f view = new Matrix4f().lookAt(eye, target, new Vector3f(0, 1, 0));
-
-		AvatarRenderState player = new AvatarRenderState();
-		player.skin = skin.get();
-		player.ageInTicks = Util.getMillis() / 50.0F;
-		player.bodyRot = turned + 14;
-		player.yRot = Math.clamp(-driftX * 38 - 8, -50, 50);
-		player.xRot = driftY * 16 + 4;
-		player.lightCoords = FULL_LIGHT;
-		player.mainArm = minecraft.options.mainHand().get();
-		player.showHat = minecraft.options.isModelPartEnabled(PlayerModelPart.HAT);
-		player.showJacket = minecraft.options.isModelPartEnabled(PlayerModelPart.JACKET);
-		player.showLeftPants = minecraft.options.isModelPartEnabled(PlayerModelPart.LEFT_PANTS_LEG);
-		player.showRightPants = minecraft.options.isModelPartEnabled(PlayerModelPart.RIGHT_PANTS_LEG);
-		player.showLeftSleeve = minecraft.options.isModelPartEnabled(PlayerModelPart.LEFT_SLEEVE);
-		player.showRightSleeve = minecraft.options.isModelPartEnabled(PlayerModelPart.RIGHT_SLEEVE);
-		return new SceneState(width, height, view, 46, player);
-	}
-
-	private static void shade(Canvas c) {
-		c.gradient(0, 0, c.width, 130, 0xCC0C0919, 0x000C0919);
-		c.gradient(0, c.height - 260, c.width, 261, 0x000C0919, 0xB30C0919);
 	}
 
 	private void nameTag(Canvas c, SceneState scene) {
@@ -269,7 +211,7 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 		}
 		x -= 40;
 		ui.iconButton("options", Icon.SETTINGS, I18n.get("menu.options").replace("...", ""), x, middle,
-			() -> open(Game.options(this)));
+			() -> openSettings(SettingsPage.VIDEO, () -> Game.options(this)));
 		x -= 46;
 		ui.iconButton("client", Icon.TUNE, t("settings.title"), x, middle, () -> open(new ClientSettingsScreen(this)));
 		x -= 46;
@@ -295,7 +237,16 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 		}
 	}
 
+	/** luma's settings, or the game's own screen for a player who prefers that. */
+	private void openSettings(SettingsPage page, Supplier<Screen> vanilla) {
+		open(ClientConfig.get().ownSettings ? new SettingsScreen(this, page) : vanilla.get());
+	}
+
 	private void openPacks() {
+		if (ClientConfig.get().ownSettings) {
+			open(new PacksScreen(this));
+			return;
+		}
 		open(new PackSelectionScreen(minecraft.getResourcePackRepository(), packs -> {
 			minecraft.options.updateResourcePacks(packs);
 			open(this);
@@ -320,9 +271,9 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 		c.panel(x, y, quick, 62, 16);
 		float step = quick / 4;
 		ui.iconButton("language", Icon.LANGUAGE, I18n.get("options.language.title"), x + step * 0.5F, y + 31, 44, 23, false,
-			() -> open(new LanguageSelectScreen(this, minecraft.options, minecraft.getLanguageManager())));
+			() -> openSettings(SettingsPage.LANGUAGE, () -> new LanguageSelectScreen(this, minecraft.options, minecraft.getLanguageManager())));
 		ui.iconButton("accessibility", Icon.ACCESSIBILITY, I18n.get("options.accessibility.title"), x + step * 1.5F, y + 31, 44, 23, false,
-			() -> open(new AccessibilityOptionsScreen(this, minecraft.options)));
+			() -> openSettings(SettingsPage.ACCESSIBILITY, () -> new AccessibilityOptionsScreen(this, minecraft.options)));
 		ui.iconButton("screenshots", Icon.PHOTOS, t("screenshots"), x + step * 2.5F, y + 31, 44, 23, false, () -> {
 			java.nio.file.Path folder = FabricLoader.getInstance().getGameDir().resolve("screenshots");
 			if (folder.toFile().isDirectory() || folder.toFile().mkdirs()) {

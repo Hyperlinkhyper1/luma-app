@@ -1,4 +1,5 @@
-FROM node:20-slim
+# An LTS release that still gets security fixes: node 20 stopped in April 2026.
+FROM node:24-slim
 
 WORKDIR /app
 
@@ -10,7 +11,7 @@ ENV PLAYWRIGHT_BROWSERS_PATH=/app/.cache/ms-playwright
 COPY package.json package-lock.json* ./
 RUN npm ci --omit=dev
 
-# Chromium's shared-library dependencies aren't part of node:20-slim;
+# Chromium's shared-library dependencies aren't part of node:24-slim;
 # --with-deps apt-get installs exactly what this Playwright version needs
 # (must run as root, before the USER switch below).
 RUN npx playwright install --with-deps chromium

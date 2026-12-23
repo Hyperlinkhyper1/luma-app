@@ -131,6 +131,84 @@ Future<Map<String, dynamic>> _evaluateInRenderer(
   }
 }
 
+const _robotTag = '<script type="application/json" id="robot-battles-robot">';
+
+/// What the app's arena needs of a submission to have the robot fight like
+/// its model meant it to: its own `ai.js` and how it drives. Null when
+/// [submission] holds no readable bundle.
+Map<String, dynamic>? robotFighterFields(String submission) {
+  final bundle = _submissionBundle(submission);
+  if (bundle == null) return null;
+  final ai = bundle['ai.js'] ?? bundle['aiJs'] ?? bundle['ai'];
+  final robot = _submittedRobot(bundle);
+  return {
+    'aiSource': ai is String ? ai : '',
+    for (final key in const [
+      'driveSpeed',
+      'driveTorque',
+      'turnRate',
+      'guardArmorBonus',
+    ])
+      if (robot?[key] case final num value) key: value,
+  };
+}
+
+Map<dynamic, dynamic>? _submissionBundle(String submission) {
+  final inPage = RegExp(
+    r'''<script[^>]*id=["']robot-battles-bundle["'][^>]*>([\s\S]*?)</script>''',
+    caseSensitive: false,
+  ).firstMatch(submission);
+  return _jsonMap(inPage?[1] ?? submission);
+}
+
+Map<dynamic, dynamic>? _submittedRobot(Map<dynamic, dynamic> bundle) =>
+    _jsonMap(bundle['robot.json'] ?? bundle['robotJson'] ?? bundle['robot']);
+
+Map<dynamic, dynamic>? _jsonMap(Object? value) {
+  if (value is Map) return value;
+  if (value is! String) return null;
+  try {
+    final decoded = jsonDecode(value.trim());
+    return decoded is Map ? decoded : null;
+  } on FormatException {
+    return null;
+  }
+}
+
+/// [page] with the AI of [submission] added, for a report from before pages
+/// carried it. Null when it has one already, or when the submission is of
+/// another robot than the page shows.
+String? withRobotFighter(String page, String submission) {
+  final start = page.indexOf(_robotTag);
+  if (start < 0) return null;
+  final from = start + _robotTag.length;
+  final end = page.indexOf('</script>', from);
+  if (end < 0) return null;
+  final robot = _jsonMap(page.substring(from, end));
+  if (robot == null || robot.containsKey('aiSource')) return null;
+  final bundle = _submissionBundle(submission);
+  final fighter = robotFighterFields(submission);
+  if (bundle == null || fighter == null) return null;
+  final submitted = _submittedRobot(bundle);
+  if (submitted == null || !_sameJson(submitted['parts'], robot['parts'])) {
+    return null;
+  }
+  return page.replaceRange(
+      from, end, _inlineJson({...robot, ...fighter}));
+}
+
+String _inlineJson(Object? value) =>
+    jsonEncode(value).replaceAll('<', r'\u003c');
+
+bool _sameJson(Object? a, Object? b) => switch ((a, b)) {
+      (final List x, final List y) => x.length == y.length &&
+          [for (var i = 0; i < x.length; i++) i]
+              .every((i) => _sameJson(x[i], y[i])),
+      (final Map x, final Map y) => x.length == y.length &&
+          x.keys.every((k) => y.containsKey(k) && _sameJson(x[k], y[k])),
+      _ => a == b,
+    };
+
 /// Prepares uploaded Robot Battles bytes into a self-contained interactive 3D
 /// arena & score-breakdown HTML page.
 Future<List<int>> prepareRobotBattlesScene(List<int> bytes,
@@ -146,6 +224,11 @@ Future<List<int>> prepareRobotBattlesScene(List<int> bytes,
     );
   }
   final result = await evaluateRobotBattles(bytes, rendererUrl: rendererUrl);
+  final fighter = robotFighterFields(text);
+  if (result['robot'] case final Map<String, dynamic> robot
+      when fighter != null) {
+    result['robot'] = {...robot, ...fighter};
+  }
   return utf8.encode(renderRobotBattlesReportPage(result));
 }
 
@@ -215,7 +298,7 @@ String renderRobotBattlesReportPage(Map<String, dynamic> evalOutput) {
     );
   }
 
-  final safeRobotJson = jsonEncode(robot).replaceAll('<', r'\u003c');
+  final safeRobotJson = _inlineJson(robot);
 
   return '''<!DOCTYPE html>
 <html lang="en">
@@ -267,7 +350,7 @@ String renderRobotBattlesReportPage(Map<String, dynamic> evalOutput) {
     <ul>$pairingRows</ul>
   </details>
 </aside>
-<script type="application/json" id="robot-battles-robot">$safeRobotJson</script>
+$_robotTag$safeRobotJson</script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';

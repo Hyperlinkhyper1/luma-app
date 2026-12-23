@@ -84,9 +84,9 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
     final luma = context.luma;
     final t = L.of(context);
     return Scaffold(
-      backgroundColor: luma.background,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: luma.background,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         automaticallyImplyLeading: false,
         title: TextField(

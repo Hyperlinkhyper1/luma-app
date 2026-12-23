@@ -166,6 +166,29 @@ const _modLoaders = [
   BrowseOption('quilt'),
 ];
 
+/// Modrinth files data packs under the same subjects as mods.
+final _modSubjects = _tags(const [
+  'adventure',
+  'cursed',
+  'decoration',
+  'economy',
+  'equipment',
+  'food',
+  'game-mechanics',
+  'library',
+  'magic',
+  'management',
+  'minigame',
+  'mobs',
+  'optimization',
+  'social',
+  'storage',
+  'technology',
+  'transportation',
+  'utility',
+  'worldgen',
+]);
+
 /// Modrinth's tags for each kind of project, as `/v2/tag/category` lists
 /// them. Kept here so the filters are there before anything has loaded.
 List<BrowseFilterGroup> modrinthFilterGroups(String projectType) =>
@@ -181,27 +204,14 @@ final _modrinthGroups = <String, List<BrowseFilterGroup>>{
     BrowseFilterGroup(
       BrowseSection.categories,
       BrowseMatch.all,
-      _tags(const [
-        'adventure',
-        'cursed',
-        'decoration',
-        'economy',
-        'equipment',
-        'food',
-        'game-mechanics',
-        'library',
-        'magic',
-        'management',
-        'minigame',
-        'mobs',
-        'optimization',
-        'social',
-        'storage',
-        'technology',
-        'transportation',
-        'utility',
-        'worldgen',
-      ]),
+      _modSubjects,
+    ),
+  ],
+  'datapack': [
+    BrowseFilterGroup(
+      BrowseSection.categories,
+      BrowseMatch.all,
+      _modSubjects,
     ),
   ],
   'resourcepack': [

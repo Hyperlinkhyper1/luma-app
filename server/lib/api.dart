@@ -77,9 +77,12 @@ import 'google_model_list.dart';
 import 'update_check.dart';
 import 'family_store.dart';
 import 'finance_import.dart';
+import 'lumina.dart';
 import 'mail.dart';
 import 'meal_chef.dart';
 import 'metrics.dart';
+import 'minecraft_cosmetics.dart';
+import 'minecraft_emotes.dart';
 import 'process_metrics.dart';
 import 'promo_models.dart';
 import 'oauth.dart';
@@ -113,6 +116,7 @@ part 'api_benchmark_edit.dart';
 part 'api_benchmark_edit_model.dart';
 part 'api_benchmark_judge.dart';
 part 'api_benchmark_votes.dart';
+part 'api_lumina.dart';
 part 'api_promo_models.dart';
 part 'api_public_benchmarks.dart';
 part 'api_benchmark_repair.dart';
@@ -121,6 +125,7 @@ part 'api_classroom.dart';
 part 'api_cs2_datasets.dart';
 part 'api_decider_tests.dart';
 part 'api_meal_chef.dart';
+part 'api_minecraft_cosmetics.dart';
 part 'api_tts_tests.dart';
 part 'api_wiki_tests.dart';
 part 'api_school_tests.dart';
@@ -710,6 +715,7 @@ class Api {
       this.benchmarkRepairCall,
       this.mealChefCall,
       this.whisperUrl,
+      this.minecraftJoined = askMojang,
       BenchmarkGithubPublisher? benchmarkGithub,
       CaptchaVerifier? captchaVerifier,
       ArenaBotGuard? arenaBotGuard})
@@ -835,6 +841,9 @@ class Api {
   /// The local Whisper worker for voice typing. Null reads
   /// `LUMA_WHISPER_URL`; tests point it at a fake worker.
   final String? whisperUrl;
+
+  /// Asks Mojang who a player is. Tests answer for it.
+  final MojangJoinCheck minecraftJoined;
   final Set<String> _mealChefPending = {};
   final SubwayRelay _subwayRelay = SubwayRelay();
   final SubwayTicketStore _subwayTickets = SubwayTicketStore();
@@ -1097,6 +1106,19 @@ class Api {
           _requireAuth(_declineFamilyInvite))
       ..post('/api/v1/family/<id>/members/<userId>/remove',
           _requireAuth(_removeFamilyMember))
+      ..get('/api/v1/lumina', _requireAuth(_luminaGet))
+      ..post('/api/v1/lumina/buy', _requireAuth(_luminaBuy))
+      ..post('/api/v1/minecraft/cosmetics/pass', _requireAuth(_cosmeticsPass))
+      ..post('/api/v1/minecraft/cosmetics/challenge',
+          _requireCosmeticsPass(_cosmeticsChallenge))
+      ..post('/api/v1/minecraft/cosmetics/prove',
+          _requireCosmeticsPass(_cosmeticsProve))
+      ..post('/api/v1/minecraft/cosmetics/wear',
+          _requireCosmeticsPass(_cosmeticsWear))
+      ..post('/api/v1/minecraft/cosmetics/lookup',
+          _requireCosmeticsPass(_cosmeticsLookup))
+      ..get('/api/v1/minecraft/cosmetics/live',
+          _requireCosmeticsPass(_cosmeticsLive))
       ..get('/api/v1/messages', _requireAuth(_listMyMessages))
       ..post('/api/v1/messages/<messageId>/read',
           _requireAuth(_markMessageRead))
@@ -1320,6 +1342,7 @@ class Api {
           _requireAdmin(_adminDecideDeletionRequest))
       ..post('/admin/plan', _requireAdmin(_adminSetPlan))
       ..post('/admin/credits', _requireAdmin(_adminGrantCredits))
+      ..post('/admin/lumina', _requireAdmin(_adminGiveLumina))
       ..post('/admin/ai-limits/reset', _requireAdmin(_adminResetAiLimits))
       ..post('/admin/groceries/sync', _requireAdmin(_adminGroceriesSync))
       ..post('/admin/groceries/reload', _requireAdmin(_adminGroceriesReload))
@@ -1795,6 +1818,11 @@ class Api {
     if (path.startsWith('api/v1/ai-lab/')) {
       return ('ailab', _generalLimiter);
     }
+    // Every game asks about the players around it a few times a minute, and
+    // friends playing together often share an address.
+    if (path.startsWith('api/v1/minecraft/cosmetics/')) {
+      return ('mccos', _generalLimiter);
+    }
     return ('g', _generalLimiter);
   }
 
@@ -2078,10 +2106,33 @@ class Api {
         keyFp: _adminKeyFingerprint,
       );
     _adminTrustedDevices.save(_adminTrustByTokenHash);
+    return _trustCookie(request, token, _adminTrustTtl.inSeconds);
+  }
+
+  /// The trust cookie this browser already holds, sent again with today's
+  /// attributes and the lifetime it has left.
+  ///
+  /// A cookie from when it was still SameSite=Strict is withheld on the way
+  /// back from Cloudflare Access, so the login page asks for the code, yet
+  /// it does come along with the form's own POST. Without sending it again
+  /// here it would stay Strict, and the page would ask every day until it
+  /// ran out.
+  String? _resendTrustCookie(Request request) {
+    final token = _adminCookie(request, _adminTrustCookieName);
+    if (token == null) return null;
+    final trust = _adminTrustByTokenHash[
+        c.sha256.convert(utf8.encode(token)).toString()];
+    if (trust == null) return null;
+    final left = trust.expiresAt - DateTime.now().millisecondsSinceEpoch;
+    if (left < 1000) return null;
+    return _trustCookie(request, token, left ~/ 1000);
+  }
+
+  String _trustCookie(Request request, String token, int maxAgeSeconds) {
     final secure = _isSecureRequest(request);
     return '$_adminTrustCookieName=$token; Path=/admin/login; HttpOnly; '
         'SameSite=Lax${secure ? '; Secure' : ''}; '
-        'Max-Age=${_adminTrustTtl.inSeconds}';
+        'Max-Age=$maxAgeSeconds';
   }
 
   bool _hasValidAdminSession(Request request) {
@@ -2361,15 +2412,17 @@ class Api {
           );
         return _adminHtml(200, _totpEnrollHtml(token, secret));
       }
-      if (!_isTrustedAdminDevice(request)) {
-        if (!_adminTotp.verifyLogin(form['code'] ?? '')) {
-          _noteAdminFailure(clientKey);
-          return Response.found('/admin/login?failed=1');
-        }
-        if (form['trust'] == '1') {
-          return _establishAdminSession(Response.found('/admin'), request,
-              trustCookie: _trustAdminDevice(request));
-        }
+      if (_isTrustedAdminDevice(request)) {
+        return _establishAdminSession(Response.found('/admin'), request,
+            trustCookie: _resendTrustCookie(request));
+      }
+      if (!_adminTotp.verifyLogin(form['code'] ?? '')) {
+        _noteAdminFailure(clientKey);
+        return Response.found('/admin/login?failed=1');
+      }
+      if (form['trust'] == '1') {
+        return _establishAdminSession(Response.found('/admin'), request,
+            trustCookie: _trustAdminDevice(request));
       }
     }
 
@@ -3738,6 +3791,9 @@ class Api {
     await benchmarkReports.forgetUser(user.id);
     await subwayStore.deleteUser(user.id);
     await aiUsage.deleteUser(user.id);
+    await lumina.deleteUser(user.id);
+    await minecraftCosmetics.deleteUser(user.id);
+    minecraftEmotes.deleteUser(user.id);
     await store.forgetUser(user.id, user.email);
     await store.saveUsers();
     await store.saveSessions();
@@ -4033,6 +4089,28 @@ class Api {
 
   /// Limited-time models handed out from the Messages tab (see [PromoModel]).
   late final PromoModelStore promoModels = PromoModelStore(config.dataDir);
+
+  /// Lumina, the coin the wardrobe's cosmetics cost, and who bought what.
+  late final LuminaStore lumina = LuminaStore(config.dataDir);
+
+  /// What players of the Luma Client wear, for each other to see.
+  late final MinecraftCosmetics minecraftCosmetics = MinecraftCosmetics(
+      config.dataDir,
+      secret: store.serverSecret,
+      joined: minecraftJoined);
+
+  /// Their emotes, passed on as they happen.
+  late final MinecraftEmotes minecraftEmotes = MinecraftEmotes(
+    mayConnect: (userId) => switch (store.usersById[userId]) {
+      null => false,
+      final user => !user.accessRevoked && !user.isPending,
+    },
+    mayPlay: (userId, emoteId) => lumina.owns(userId, emoteId),
+  );
+
+  /// Each one has luma ask Mojang something.
+  final RateLimiter _cosmeticsProveLimiter =
+      RateLimiter(maxRequests: 20, window: const Duration(minutes: 10));
 
   /// The route a guarded key is served by right now: a selector's main
   /// model, or its "if possible" model when one is set and has a key.
@@ -9323,9 +9401,11 @@ class Api {
       if (user == null) {
         return errorResponse(404, 'not_found', 'No account with that email.');
       }
+      await lumina.settle(user.id, user.planId);
       user.planId = planId;
       user.quotaBytes = kPlanQuotaBytes[planId]!;
       await store.saveUsers();
+      await lumina.settle(user.id, planId);
       await store.logActivity(
           'plan_granted', '$email was granted the $planId plan');
       return _adminFormResponse(request, '/admin',
@@ -12783,6 +12863,7 @@ syncToolbar();
                 'and weekly Luma AI usage, web searches, support messages '
                 'and AI Detector checks go back to zero. Purchased credits '
                 'are kept.'),
+        _luminaMenuItem(u),
         if (classroomCountries.countryOf(u.id) case final country?) ...[
           item('/admin/classroom/country/reset',
               'Reset classroom country (${_htmlEscape(country)})',
@@ -12886,6 +12967,7 @@ syncToolbar();
       'admin_revoked': 'Admin revoked',
       'plan_granted': 'Plan granted',
       'credits_granted': 'AI credits granted',
+      'lumina_given': 'Lumina given',
       'ai_limits_reset': 'AI limits reset',
       'classroom_country_reset': 'Classroom country reset',
       'team_board_access': 'Team Clipboard access',
@@ -13314,6 +13396,7 @@ syncToolbar();
         '<button type="submit" class="btn btn-primary">Grant</button>'
         '</form>'
         '</div>'
+        '${_luminaProductCards(users)}'
         '<div class="card table-card">'
         '<h2>Active subscriptions</h2>'
         '<table><thead><tr><th>Email</th><th>Plan</th><th></th></tr></thead>'
@@ -15154,6 +15237,21 @@ window.lumaAskReason = function (form, message) {
   return true;
 };
 
+// How much Lumina to give, into the form's hidden `amount` field.
+window.lumaAskLumina = function (form) {
+  var email = form.querySelector('input[name=email]').value;
+  var answer = prompt('How much Lumina for ' + email +
+      '? A negative number takes it back.', '500');
+  if (answer === null) return false;
+  var amount = answer.trim();
+  if (!/^-?\d+$/.test(amount) || Number(amount) === 0) {
+    alert('Enter a whole number.');
+    return false;
+  }
+  form.querySelector('input[name=amount]').value = amount;
+  return true;
+};
+
 (function () {
   document.body.classList.remove('no-js');
   var open = null;
@@ -16631,10 +16729,12 @@ window.lumaAskReason = function (form, message) {
     'motherboard_pcb': 'Motherboard PCB (.html)',
     'lego_scene': 'LEGO Scene (.html)',
     'minecraft_models': 'Minecraft Models (.html)',
+    'minecraft_clone': 'Minecraft Clone (.html)',
     'fighter_jet': 'Sixth-Generation Fighter Jet (.html)',
     'weather_sim': 'Weather Simulation (.html)',
     'medieval_battle_film': 'Medieval Battle Short Film (.html)',
     'space_battle_film': 'Space Battle Short Film (.html)',
+    'night_drive_film': 'Cyberpunk Night Drive (.html)',
     'cyberpunk_svg': 'Cyberpunk SVG (SVG, .html)',
     'excel_workbook': 'Excel Workbook (.xlsx, or .html with its script)',
     'powerpoint_deck': 'PowerPoint Deck (.pptx, or .html with its script)',
@@ -16688,10 +16788,12 @@ window.lumaAskReason = function (form, message) {
     'motherboard_pcb': 'Motherboard PCB',
     'lego_scene': 'LEGO Scene',
     'minecraft_models': 'Minecraft Models',
+    'minecraft_clone': 'Minecraft Clone',
     'fighter_jet': 'Fighter Jet',
     'weather_sim': 'Weather Simulation',
     'medieval_battle_film': 'Medieval Battle Film',
     'space_battle_film': 'Space Battle Film',
+    'night_drive_film': 'Cyberpunk Night Drive',
     'cyberpunk_svg': 'Cyberpunk SVG',
     'excel_workbook': 'Excel',
     'powerpoint_deck': 'PowerPoint',
@@ -17291,7 +17393,7 @@ window.lumaAskReason = function (form, message) {
   let maxBytes = 60 * 1024 * 1024;
   let entries = [];
   const OFFICE_EXT = { excel_workbook: 'xlsx', powerpoint_deck: 'pptx', word_document: 'docx' };
-  const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', website_3d_showcase: '3D Showcase Website', website_luma: 'luma Website', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', deagle_skin: 'Desert Eagle Skin', m4a1s_skin: 'M4A1-S Skin', xm1014_skin: 'XM1014 Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene', minecraft_models: 'Minecraft Models', fighter_jet: 'Fighter Jet', weather_sim: 'Weather Simulation', medieval_battle_film: 'Medieval Battle Film', space_battle_film: 'Space Battle Film', cyberpunk_svg: 'Cyberpunk SVG', asset_threejs: '3D Model', asset_blender: 'Blender Model', excel_workbook: 'Excel Workbook', powerpoint_deck: 'PowerPoint Deck', word_document: 'Word Document', transit_launch: 'Longitude Launch Package', scaledown_transit: 'Longitude (ScaleDown tools)', bug_fixing: 'Bug Fixing', data_analysis: 'Data Analysis', document_understanding: 'Document Understanding', planning_optimization: 'Planning and Optimization', security_review: 'Security Review' };
+  const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', website_3d_showcase: '3D Showcase Website', website_luma: 'luma Website', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', deagle_skin: 'Desert Eagle Skin', m4a1s_skin: 'M4A1-S Skin', xm1014_skin: 'XM1014 Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene', minecraft_models: 'Minecraft Models', minecraft_clone: 'Minecraft Clone', fighter_jet: 'Fighter Jet', weather_sim: 'Weather Simulation', medieval_battle_film: 'Medieval Battle Film', space_battle_film: 'Space Battle Film', night_drive_film: 'Cyberpunk Night Drive', cyberpunk_svg: 'Cyberpunk SVG', asset_threejs: '3D Model', asset_blender: 'Blender Model', excel_workbook: 'Excel Workbook', powerpoint_deck: 'PowerPoint Deck', word_document: 'Word Document', transit_launch: 'Longitude Launch Package', scaledown_transit: 'Longitude (ScaleDown tools)', bug_fixing: 'Bug Fixing', data_analysis: 'Data Analysis', document_understanding: 'Document Understanding', planning_optimization: 'Planning and Optimization', security_review: 'Security Review' };
 
   function editing() {
     return entries.find(function (e) { return e.id === entryPick.value; }) || null;
@@ -18506,7 +18608,7 @@ window.lumaAskReason = function (form, message) {
     const selCount = $('bnSelCount');
     const renderSel = $('bnRenderSelected');
     const countLine = $('bnCatalogCount');
-    const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', website_3d_showcase: '3D Showcase Website', website_luma: 'luma Website', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', deagle_skin: 'Desert Eagle Skin', m4a1s_skin: 'M4A1-S Skin', xm1014_skin: 'XM1014 Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene', minecraft_models: 'Minecraft Models', fighter_jet: 'Fighter Jet', weather_sim: 'Weather Simulation', medieval_battle_film: 'Medieval Battle Film', space_battle_film: 'Space Battle Film', cyberpunk_svg: 'Cyberpunk SVG', asset_threejs: '3D Model', asset_blender: 'Blender Model', excel_workbook: 'Excel Workbook', powerpoint_deck: 'PowerPoint Deck', word_document: 'Word Document', transit_launch: 'Longitude Launch Package', scaledown_transit: 'Longitude (ScaleDown tools)', bug_fixing: 'Bug Fixing', data_analysis: 'Data Analysis', document_understanding: 'Document Understanding', planning_optimization: 'Planning and Optimization', security_review: 'Security Review' };
+    const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', website_3d_showcase: '3D Showcase Website', website_luma: 'luma Website', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', deagle_skin: 'Desert Eagle Skin', m4a1s_skin: 'M4A1-S Skin', xm1014_skin: 'XM1014 Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene', minecraft_models: 'Minecraft Models', minecraft_clone: 'Minecraft Clone', fighter_jet: 'Fighter Jet', weather_sim: 'Weather Simulation', medieval_battle_film: 'Medieval Battle Film', space_battle_film: 'Space Battle Film', night_drive_film: 'Cyberpunk Night Drive', cyberpunk_svg: 'Cyberpunk SVG', asset_threejs: '3D Model', asset_blender: 'Blender Model', excel_workbook: 'Excel Workbook', powerpoint_deck: 'PowerPoint Deck', word_document: 'Word Document', transit_launch: 'Longitude Launch Package', scaledown_transit: 'Longitude (ScaleDown tools)', bug_fixing: 'Bug Fixing', data_analysis: 'Data Analysis', document_understanding: 'Document Understanding', planning_optimization: 'Planning and Optimization', security_review: 'Security Review' };
     let scenes = [];
     let kind = 'all';
     const selected = new Set();

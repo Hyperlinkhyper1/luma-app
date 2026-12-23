@@ -12,6 +12,7 @@ function getPool() {
       password: config.db.password,
       database: config.db.database,
       connectionLimit: config.db.connectionLimit,
+      allowPublicKeyRetrieval: config.db.allowPublicKeyRetrieval,
       dateStrings: true,
       namedPlaceholders: true,
     });

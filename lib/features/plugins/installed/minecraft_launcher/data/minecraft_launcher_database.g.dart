@@ -2832,6 +2832,386 @@ class McInstalledModsCompanion extends UpdateCompanion<McInstalledMod> {
   }
 }
 
+class $McImportedStatsTable extends McImportedStats
+    with TableInfo<$McImportedStatsTable, McImportedStat> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $McImportedStatsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _launcherMeta = const VerificationMeta(
+    'launcher',
+  );
+  @override
+  late final GeneratedColumn<String> launcher = GeneratedColumn<String>(
+    'launcher',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceKeyMeta = const VerificationMeta(
+    'sourceKey',
+  );
+  @override
+  late final GeneratedColumn<String> sourceKey = GeneratedColumn<String>(
+    'source_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _playTimeSecondsMeta = const VerificationMeta(
+    'playTimeSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> playTimeSeconds = GeneratedColumn<int>(
+    'play_time_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastPlayedAtMeta = const VerificationMeta(
+    'lastPlayedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastPlayedAt = GeneratedColumn<DateTime>(
+    'last_played_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    launcher,
+    sourceKey,
+    name,
+    playTimeSeconds,
+    lastPlayedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'mc_imported_stats';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<McImportedStat> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('launcher')) {
+      context.handle(
+        _launcherMeta,
+        launcher.isAcceptableOrUnknown(data['launcher']!, _launcherMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_launcherMeta);
+    }
+    if (data.containsKey('source_key')) {
+      context.handle(
+        _sourceKeyMeta,
+        sourceKey.isAcceptableOrUnknown(data['source_key']!, _sourceKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceKeyMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('play_time_seconds')) {
+      context.handle(
+        _playTimeSecondsMeta,
+        playTimeSeconds.isAcceptableOrUnknown(
+          data['play_time_seconds']!,
+          _playTimeSecondsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_playTimeSecondsMeta);
+    }
+    if (data.containsKey('last_played_at')) {
+      context.handle(
+        _lastPlayedAtMeta,
+        lastPlayedAt.isAcceptableOrUnknown(
+          data['last_played_at']!,
+          _lastPlayedAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {launcher, sourceKey};
+  @override
+  McImportedStat map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return McImportedStat(
+      launcher: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}launcher'],
+      )!,
+      sourceKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_key'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      playTimeSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}play_time_seconds'],
+      )!,
+      lastPlayedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_played_at'],
+      ),
+    );
+  }
+
+  @override
+  $McImportedStatsTable createAlias(String alias) {
+    return $McImportedStatsTable(attachedDatabase, alias);
+  }
+}
+
+class McImportedStat extends DataClass implements Insertable<McImportedStat> {
+  final String launcher;
+
+  /// Tells one instance of that launcher from another, so importing again
+  /// updates the row instead of counting the time twice.
+  final String sourceKey;
+  final String name;
+  final int playTimeSeconds;
+  final DateTime? lastPlayedAt;
+  const McImportedStat({
+    required this.launcher,
+    required this.sourceKey,
+    required this.name,
+    required this.playTimeSeconds,
+    this.lastPlayedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['launcher'] = Variable<String>(launcher);
+    map['source_key'] = Variable<String>(sourceKey);
+    map['name'] = Variable<String>(name);
+    map['play_time_seconds'] = Variable<int>(playTimeSeconds);
+    if (!nullToAbsent || lastPlayedAt != null) {
+      map['last_played_at'] = Variable<DateTime>(lastPlayedAt);
+    }
+    return map;
+  }
+
+  McImportedStatsCompanion toCompanion(bool nullToAbsent) {
+    return McImportedStatsCompanion(
+      launcher: Value(launcher),
+      sourceKey: Value(sourceKey),
+      name: Value(name),
+      playTimeSeconds: Value(playTimeSeconds),
+      lastPlayedAt: lastPlayedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastPlayedAt),
+    );
+  }
+
+  factory McImportedStat.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return McImportedStat(
+      launcher: serializer.fromJson<String>(json['launcher']),
+      sourceKey: serializer.fromJson<String>(json['sourceKey']),
+      name: serializer.fromJson<String>(json['name']),
+      playTimeSeconds: serializer.fromJson<int>(json['playTimeSeconds']),
+      lastPlayedAt: serializer.fromJson<DateTime?>(json['lastPlayedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'launcher': serializer.toJson<String>(launcher),
+      'sourceKey': serializer.toJson<String>(sourceKey),
+      'name': serializer.toJson<String>(name),
+      'playTimeSeconds': serializer.toJson<int>(playTimeSeconds),
+      'lastPlayedAt': serializer.toJson<DateTime?>(lastPlayedAt),
+    };
+  }
+
+  McImportedStat copyWith({
+    String? launcher,
+    String? sourceKey,
+    String? name,
+    int? playTimeSeconds,
+    Value<DateTime?> lastPlayedAt = const Value.absent(),
+  }) => McImportedStat(
+    launcher: launcher ?? this.launcher,
+    sourceKey: sourceKey ?? this.sourceKey,
+    name: name ?? this.name,
+    playTimeSeconds: playTimeSeconds ?? this.playTimeSeconds,
+    lastPlayedAt: lastPlayedAt.present ? lastPlayedAt.value : this.lastPlayedAt,
+  );
+  McImportedStat copyWithCompanion(McImportedStatsCompanion data) {
+    return McImportedStat(
+      launcher: data.launcher.present ? data.launcher.value : this.launcher,
+      sourceKey: data.sourceKey.present ? data.sourceKey.value : this.sourceKey,
+      name: data.name.present ? data.name.value : this.name,
+      playTimeSeconds: data.playTimeSeconds.present
+          ? data.playTimeSeconds.value
+          : this.playTimeSeconds,
+      lastPlayedAt: data.lastPlayedAt.present
+          ? data.lastPlayedAt.value
+          : this.lastPlayedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('McImportedStat(')
+          ..write('launcher: $launcher, ')
+          ..write('sourceKey: $sourceKey, ')
+          ..write('name: $name, ')
+          ..write('playTimeSeconds: $playTimeSeconds, ')
+          ..write('lastPlayedAt: $lastPlayedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(launcher, sourceKey, name, playTimeSeconds, lastPlayedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is McImportedStat &&
+          other.launcher == this.launcher &&
+          other.sourceKey == this.sourceKey &&
+          other.name == this.name &&
+          other.playTimeSeconds == this.playTimeSeconds &&
+          other.lastPlayedAt == this.lastPlayedAt);
+}
+
+class McImportedStatsCompanion extends UpdateCompanion<McImportedStat> {
+  final Value<String> launcher;
+  final Value<String> sourceKey;
+  final Value<String> name;
+  final Value<int> playTimeSeconds;
+  final Value<DateTime?> lastPlayedAt;
+  final Value<int> rowid;
+  const McImportedStatsCompanion({
+    this.launcher = const Value.absent(),
+    this.sourceKey = const Value.absent(),
+    this.name = const Value.absent(),
+    this.playTimeSeconds = const Value.absent(),
+    this.lastPlayedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  McImportedStatsCompanion.insert({
+    required String launcher,
+    required String sourceKey,
+    required String name,
+    required int playTimeSeconds,
+    this.lastPlayedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : launcher = Value(launcher),
+       sourceKey = Value(sourceKey),
+       name = Value(name),
+       playTimeSeconds = Value(playTimeSeconds);
+  static Insertable<McImportedStat> custom({
+    Expression<String>? launcher,
+    Expression<String>? sourceKey,
+    Expression<String>? name,
+    Expression<int>? playTimeSeconds,
+    Expression<DateTime>? lastPlayedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (launcher != null) 'launcher': launcher,
+      if (sourceKey != null) 'source_key': sourceKey,
+      if (name != null) 'name': name,
+      if (playTimeSeconds != null) 'play_time_seconds': playTimeSeconds,
+      if (lastPlayedAt != null) 'last_played_at': lastPlayedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  McImportedStatsCompanion copyWith({
+    Value<String>? launcher,
+    Value<String>? sourceKey,
+    Value<String>? name,
+    Value<int>? playTimeSeconds,
+    Value<DateTime?>? lastPlayedAt,
+    Value<int>? rowid,
+  }) {
+    return McImportedStatsCompanion(
+      launcher: launcher ?? this.launcher,
+      sourceKey: sourceKey ?? this.sourceKey,
+      name: name ?? this.name,
+      playTimeSeconds: playTimeSeconds ?? this.playTimeSeconds,
+      lastPlayedAt: lastPlayedAt ?? this.lastPlayedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (launcher.present) {
+      map['launcher'] = Variable<String>(launcher.value);
+    }
+    if (sourceKey.present) {
+      map['source_key'] = Variable<String>(sourceKey.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (playTimeSeconds.present) {
+      map['play_time_seconds'] = Variable<int>(playTimeSeconds.value);
+    }
+    if (lastPlayedAt.present) {
+      map['last_played_at'] = Variable<DateTime>(lastPlayedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('McImportedStatsCompanion(')
+          ..write('launcher: $launcher, ')
+          ..write('sourceKey: $sourceKey, ')
+          ..write('name: $name, ')
+          ..write('playTimeSeconds: $playTimeSeconds, ')
+          ..write('lastPlayedAt: $lastPlayedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$MinecraftLauncherDatabase extends GeneratedDatabase {
   _$MinecraftLauncherDatabase(QueryExecutor e) : super(e);
   $MinecraftLauncherDatabaseManager get managers =>
@@ -2844,6 +3224,9 @@ abstract class _$MinecraftLauncherDatabase extends GeneratedDatabase {
   late final $McInstalledModsTable mcInstalledMods = $McInstalledModsTable(
     this,
   );
+  late final $McImportedStatsTable mcImportedStats = $McImportedStatsTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2853,6 +3236,7 @@ abstract class _$MinecraftLauncherDatabase extends GeneratedDatabase {
     mcInstances,
     mcLaunchHistory,
     mcInstalledMods,
+    mcImportedStats,
   ];
 }
 
@@ -4670,6 +5054,220 @@ typedef $$McInstalledModsTableProcessedTableManager =
       McInstalledMod,
       PrefetchHooks Function({bool instanceId})
     >;
+typedef $$McImportedStatsTableCreateCompanionBuilder =
+    McImportedStatsCompanion Function({
+      required String launcher,
+      required String sourceKey,
+      required String name,
+      required int playTimeSeconds,
+      Value<DateTime?> lastPlayedAt,
+      Value<int> rowid,
+    });
+typedef $$McImportedStatsTableUpdateCompanionBuilder =
+    McImportedStatsCompanion Function({
+      Value<String> launcher,
+      Value<String> sourceKey,
+      Value<String> name,
+      Value<int> playTimeSeconds,
+      Value<DateTime?> lastPlayedAt,
+      Value<int> rowid,
+    });
+
+class $$McImportedStatsTableFilterComposer
+    extends Composer<_$MinecraftLauncherDatabase, $McImportedStatsTable> {
+  $$McImportedStatsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get launcher => $composableBuilder(
+    column: $table.launcher,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceKey => $composableBuilder(
+    column: $table.sourceKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get playTimeSeconds => $composableBuilder(
+    column: $table.playTimeSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastPlayedAt => $composableBuilder(
+    column: $table.lastPlayedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$McImportedStatsTableOrderingComposer
+    extends Composer<_$MinecraftLauncherDatabase, $McImportedStatsTable> {
+  $$McImportedStatsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get launcher => $composableBuilder(
+    column: $table.launcher,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceKey => $composableBuilder(
+    column: $table.sourceKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get playTimeSeconds => $composableBuilder(
+    column: $table.playTimeSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastPlayedAt => $composableBuilder(
+    column: $table.lastPlayedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$McImportedStatsTableAnnotationComposer
+    extends Composer<_$MinecraftLauncherDatabase, $McImportedStatsTable> {
+  $$McImportedStatsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get launcher =>
+      $composableBuilder(column: $table.launcher, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceKey =>
+      $composableBuilder(column: $table.sourceKey, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get playTimeSeconds => $composableBuilder(
+    column: $table.playTimeSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastPlayedAt => $composableBuilder(
+    column: $table.lastPlayedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$McImportedStatsTableTableManager
+    extends
+        RootTableManager<
+          _$MinecraftLauncherDatabase,
+          $McImportedStatsTable,
+          McImportedStat,
+          $$McImportedStatsTableFilterComposer,
+          $$McImportedStatsTableOrderingComposer,
+          $$McImportedStatsTableAnnotationComposer,
+          $$McImportedStatsTableCreateCompanionBuilder,
+          $$McImportedStatsTableUpdateCompanionBuilder,
+          (
+            McImportedStat,
+            BaseReferences<
+              _$MinecraftLauncherDatabase,
+              $McImportedStatsTable,
+              McImportedStat
+            >,
+          ),
+          McImportedStat,
+          PrefetchHooks Function()
+        > {
+  $$McImportedStatsTableTableManager(
+    _$MinecraftLauncherDatabase db,
+    $McImportedStatsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$McImportedStatsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$McImportedStatsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$McImportedStatsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> launcher = const Value.absent(),
+                Value<String> sourceKey = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> playTimeSeconds = const Value.absent(),
+                Value<DateTime?> lastPlayedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => McImportedStatsCompanion(
+                launcher: launcher,
+                sourceKey: sourceKey,
+                name: name,
+                playTimeSeconds: playTimeSeconds,
+                lastPlayedAt: lastPlayedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String launcher,
+                required String sourceKey,
+                required String name,
+                required int playTimeSeconds,
+                Value<DateTime?> lastPlayedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => McImportedStatsCompanion.insert(
+                launcher: launcher,
+                sourceKey: sourceKey,
+                name: name,
+                playTimeSeconds: playTimeSeconds,
+                lastPlayedAt: lastPlayedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$McImportedStatsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$MinecraftLauncherDatabase,
+      $McImportedStatsTable,
+      McImportedStat,
+      $$McImportedStatsTableFilterComposer,
+      $$McImportedStatsTableOrderingComposer,
+      $$McImportedStatsTableAnnotationComposer,
+      $$McImportedStatsTableCreateCompanionBuilder,
+      $$McImportedStatsTableUpdateCompanionBuilder,
+      (
+        McImportedStat,
+        BaseReferences<
+          _$MinecraftLauncherDatabase,
+          $McImportedStatsTable,
+          McImportedStat
+        >,
+      ),
+      McImportedStat,
+      PrefetchHooks Function()
+    >;
 
 class $MinecraftLauncherDatabaseManager {
   final _$MinecraftLauncherDatabase _db;
@@ -4682,4 +5280,6 @@ class $MinecraftLauncherDatabaseManager {
       $$McLaunchHistoryTableTableManager(_db, _db.mcLaunchHistory);
   $$McInstalledModsTableTableManager get mcInstalledMods =>
       $$McInstalledModsTableTableManager(_db, _db.mcInstalledMods);
+  $$McImportedStatsTableTableManager get mcImportedStats =>
+      $$McImportedStatsTableTableManager(_db, _db.mcImportedStats);
 }

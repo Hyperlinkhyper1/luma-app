@@ -1,11 +1,11 @@
 import * as THREE from '../../model_viewer/vendor/build/three.module.min.js';
 import { OrbitControls } from '../../model_viewer/vendor/examples/jsm/controls/OrbitControls.js';
-import { GLTFLoader } from '../../model_viewer/vendor/examples/jsm/loaders/GLTFLoader.js';
 import { fromQ } from '../engine/fixed_math.js';
 import {
   ARENA_HALF_M,
   ARENA_WALL_HEIGHT_M,
   ARENA_SPAWN_POINTS,
+  arenaSurfaceAt,
 } from '../engine/physics.js';
 
 export function createArenaRenderer(container) {
@@ -16,12 +16,8 @@ export function createArenaRenderer(container) {
   const width = container.clientWidth || 960;
   const height = container.clientHeight || 600;
 
-  const fixedCamera = new THREE.PerspectiveCamera(44, width / height, 0.1, 100);
-  fixedCamera.position.set(0, 12.5, 14.5);
-  fixedCamera.lookAt(0, 0.4, 0);
-
-  const orbitCamera = new THREE.PerspectiveCamera(48, width / height, 0.1, 100);
-  orbitCamera.position.set(10.5, 9.0, 11.5);
+  const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 100);
+  camera.position.set(0, 9, 13);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -30,10 +26,10 @@ export function createArenaRenderer(container) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
-  container.innerHTML = '';
+  container.replaceChildren();
   container.appendChild(renderer.domElement);
 
-  const controls = new OrbitControls(orbitCamera, renderer.domElement);
+  const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.target.set(0, 0.4, 0);
@@ -42,11 +38,40 @@ export function createArenaRenderer(container) {
   controls.maxDistance = 30;
   controls.update();
 
+  // The camera keeps the robots in view until the viewer moves it.
+  let following = true;
+  let onFollowChange = () => {};
+  const focus = new THREE.Vector3(0, 0.4, 0);
+  let spread = 7;
+  let orbitAngle = Math.PI * 0.25;
+  controls.addEventListener('start', () => setFollowing(false));
+
+  function setFollowing(on) {
+    if (following === on) return;
+    following = on;
+    if (on) orbitAngle = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
+    onFollowChange(on);
+  }
+
+  function followFight(dtS) {
+    orbitAngle += dtS * 0.05;
+    const narrow = Math.max(1, 1.5 / camera.aspect);
+    const distance = Math.min(24, (5.4 + spread * 1.45) * narrow);
+    const wanted = new THREE.Vector3(
+      focus.x + Math.sin(orbitAngle) * distance * 0.82,
+      focus.y + distance * 0.57,
+      focus.z + Math.cos(orbitAngle) * distance * 0.82,
+    );
+    const ease = 1 - Math.exp(-dtS * 2.2);
+    camera.position.lerp(wanted, ease);
+    controls.target.lerp(focus, ease);
+  }
+
   // Lighting
-  const hemi = new THREE.HemisphereLight(0xcbe2ff, 0x1d2230, 0.85);
+  const hemi = new THREE.HemisphereLight(0xdcebff, 0x4a5470, 2.4);
   scene.add(hemi);
 
-  const dirLight = new THREE.DirectionalLight(0xfff4e0, 1.8);
+  const dirLight = new THREE.DirectionalLight(0xfff4e0, 3);
   dirLight.position.set(9, 16, 10);
   dirLight.castShadow = true;
   dirLight.shadow.mapSize.set(2048, 2048);
@@ -58,7 +83,7 @@ export function createArenaRenderer(container) {
   dirLight.shadow.camera.bottom = -11;
   scene.add(dirLight);
 
-  const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.55);
+  const rimLight = new THREE.DirectionalLight(0x9cc4ff, 1.5);
   rimLight.position.set(-10, 8, -10);
   scene.add(rimLight);
 
@@ -67,8 +92,6 @@ export function createArenaRenderer(container) {
   const fxGroup = new THREE.Group();
   scene.add(arenaGroup, actorsGroup, fxGroup);
 
-  const gltfLoader = new GLTFLoader();
-  let cameraMode = 'fixed';
   let robotVisuals = new Map();
   let projectileMeshes = new Map();
   const sparks = [];
@@ -80,9 +103,9 @@ export function createArenaRenderer(container) {
 
     const size = ARENA_HALF_M * 2;
     const floorMat = new THREE.MeshStandardMaterial({
-      color: 0x1b2232,
-      roughness: 0.78,
-      metalness: 0.18,
+      color: 0x2a3248,
+      roughness: 0.85,
+      metalness: 0,
     });
 
     if (hazard === 'pit') {
@@ -149,16 +172,16 @@ export function createArenaRenderer(container) {
     }
 
     // Subtle floor grid
-    const grid = new THREE.GridHelper(size, 16, 0x384664, 0x263047);
+    const grid = new THREE.GridHelper(size, 16, 0x6b7ba0, 0x4a5876);
     grid.position.y = 0.005;
     arenaGroup.add(grid);
 
     // Optional central ramp hazard
     if (hazard === 'ramp') {
       const rampMat = new THREE.MeshStandardMaterial({
-        color: 0x334155,
-        roughness: 0.6,
-        metalness: 0.35,
+        color: 0x64748b,
+        roughness: 0.7,
+        metalness: 0,
       });
       const deck = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.45, 3.6), rampMat);
       deck.position.set(0, 0.225, 0);
@@ -183,9 +206,9 @@ export function createArenaRenderer(container) {
 
     // Arena perimeter walls
     const wallMat = new THREE.MeshStandardMaterial({
-      color: 0x2b364d,
-      roughness: 0.55,
-      metalness: 0.4,
+      color: 0x36415a,
+      roughness: 0.7,
+      metalness: 0,
     });
     const trimMat = new THREE.MeshStandardMaterial({
       color: 0x60a5fa,
@@ -238,6 +261,9 @@ export function createArenaRenderer(container) {
     if (part.shape === 'sphere') {
       return new THREE.SphereGeometry(fromQ(part.radiusQ), 18, 14);
     }
+    if (part.shape === 'cone') {
+      return new THREE.ConeGeometry(Math.max(hx, hz), hy * 2, 18);
+    }
     if (part.shape === 'cylinder') {
       const r = Math.max(hx, hz);
       return new THREE.CylinderGeometry(r, r, hy * 2, 16);
@@ -246,9 +272,12 @@ export function createArenaRenderer(container) {
   }
 
   function syncMatchRobots(match) {
-    while (actorsGroup.children.length > 0) {
-      actorsGroup.remove(actorsGroup.children[0]);
+    for (const group of [actorsGroup, fxGroup]) {
+      group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+      group.clear();
     }
+    sparks.length = 0;
+    projectileMeshes = new Map();
     robotVisuals = new Map();
 
     for (const robot of match.robots) {
@@ -262,7 +291,7 @@ export function createArenaRenderer(container) {
           const mat = new THREE.MeshStandardMaterial({
             color: new THREE.Color(part.color || robot.color),
             roughness: part.role === 'wheel' ? 0.85 : 0.42,
-            metalness: part.role === 'wheel' ? 0.15 : 0.48,
+            metalness: part.role === 'wheel' ? 0 : 0.12,
           });
           const mesh = new THREE.Mesh(geom, mat);
           mesh.position.set(
@@ -296,17 +325,92 @@ export function createArenaRenderer(container) {
       guardRing.visible = false;
       if (rootGroup) rootGroup.add(guardRing);
 
-      robotVisuals.set(robot.id, { bodyGroups, partMeshes, guardRing });
+      // A ring in the fighter's own colour, to tell two grey robots apart
+      const teamRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.72, 0.84, 40),
+        new THREE.MeshBasicMaterial({ color: robot.color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }),
+      );
+      teamRing.rotation.x = -Math.PI / 2;
+      actorsGroup.add(teamRing);
+
+      robotVisuals.set(robot.id, { bodyGroups, partMeshes, guardRing, teamRing, fired: 0, down: false });
+    }
+  }
+
+  function addFx(mesh, life, grow, velocity = null) {
+    fxGroup.add(mesh);
+    sparks.push({ mesh, life, total: life, grow, velocity, opacity: mesh.material.opacity });
+  }
+
+  function glow(color, opacity) {
+    return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
+  }
+
+  function flyingBits(pos, count, color, size, speed, life) {
+    for (let i = 0; i < count; i++) {
+      const bit = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), glow(color, 1));
+      bit.position.set(pos[0], Math.max(0.1, pos[1]), pos[2]);
+      const a = Math.random() * Math.PI * 2;
+      const v = speed * (0.4 + Math.random() * 0.6);
+      addFx(bit, life, 0, new THREE.Vector3(Math.cos(a) * v, v * (0.5 + Math.random()), Math.sin(a) * v));
     }
   }
 
   function spawnHitSpark(pos) {
-    const geom = new THREE.SphereGeometry(0.14, 8, 8);
-    const mat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.95 });
-    const mesh = new THREE.Mesh(geom, mat);
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), glow(0xfbbf24, 0.95));
     mesh.position.set(pos[0], pos[1], pos[2]);
-    fxGroup.add(mesh);
-    sparks.push({ mesh, life: 12 });
+    addFx(mesh, 12, 0.14);
+    flyingBits(pos, 7, 0xffd27a, 0.035, 3.2, 26);
+  }
+
+  // How far a melee swing reaches, drawn for a moment in front of the robot
+  function spawnSwing(robot) {
+    const reach = Math.max(0.5, fromQ(robot.weapon.rangeQ));
+    const mesh = new THREE.Mesh(
+      new THREE.RingGeometry(reach * 0.55, reach, 24, 1, -Math.PI * 0.8, Math.PI * 0.6),
+      glow(robot.color, 0.45),
+    );
+    const q = robot.rootBody.quat;
+    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(
+      new THREE.Quaternion(fromQ(q[0]), fromQ(q[1]), fromQ(q[2]), fromQ(q[3])),
+    );
+    mesh.rotation.set(-Math.PI / 2, 0, Math.atan2(fwd.x, fwd.z));
+    const p = robot.rootBody.pos;
+    mesh.position.set(fromQ(p[0]), Math.max(0.15, fromQ(p[1])), fromQ(p[2]));
+    addFx(mesh, 14, 0.005);
+  }
+
+  function spawnKnockout(robot) {
+    const p = robot.rootBody.pos.map(fromQ);
+    const blast = new THREE.Mesh(new THREE.SphereGeometry(0.4, 18, 12), glow(0xff8a3d, 0.8));
+    blast.position.set(p[0], Math.max(0.3, p[1]), p[2]);
+    addFx(blast, 26, 0.16);
+    flyingBits(p, 26, robot.color, 0.08, 5.5, 60);
+  }
+
+  // One 60th of a second of sparks and debris; also runs after the last tick
+  function stepEffects() {
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.life--;
+      s.mesh.scale.setScalar(1 + (s.total - s.life) * s.grow);
+      if (s.velocity) {
+        s.velocity.y -= 9.81 / 60;
+        s.mesh.position.addScaledVector(s.velocity, 1 / 60);
+        if (s.mesh.position.y < 0.04) {
+          s.mesh.position.y = 0.04;
+          s.velocity.multiplyScalar(0.4);
+          s.velocity.y = Math.abs(s.velocity.y);
+        }
+      }
+      s.mesh.material.opacity = Math.max(0, s.opacity * (s.life / s.total));
+      if (s.life <= 0) {
+        fxGroup.remove(s.mesh);
+        s.mesh.geometry.dispose();
+        s.mesh.material.dispose();
+        sparks.splice(i, 1);
+      }
+    }
   }
 
   function update(match) {
@@ -325,6 +429,16 @@ export function createArenaRenderer(container) {
         );
       }
       vis.guardRing.visible = robot.alive && robot.guarding;
+      vis.teamRing.visible = robot.alive;
+      const at = robot.rootBody.pos;
+      const surface = arenaSurfaceAt(match.hazard, at[0], at[2]);
+      vis.teamRing.position.set(fromQ(at[0]), (surface ? fromQ(surface.yQ) : 0) + 0.02, fromQ(at[2]));
+      if (robot.stats.weaponsFired > vis.fired && robot.weapon.type === 'melee') spawnSwing(robot);
+      vis.fired = robot.stats.weaponsFired;
+      if (!robot.alive && !vis.down) {
+        vis.down = true;
+        if (!robot.disqualified) spawnKnockout(robot);
+      }
       for (const part of robot.parts) {
         const pm = vis.partMeshes.get(part.id);
         if (!pm) continue;
@@ -365,51 +479,55 @@ export function createArenaRenderer(container) {
     for (const hit of match.hitEvents) {
       spawnHitSpark(hit.pos);
     }
-    for (let i = sparks.length - 1; i >= 0; i--) {
-      const s = sparks[i];
-      s.life--;
-      const scale = 1 + (12 - s.life) * 0.14;
-      s.mesh.scale.setScalar(scale);
-      s.mesh.material.opacity = Math.max(0, s.life / 12);
-      if (s.life <= 0) {
-        fxGroup.remove(s.mesh);
-        sparks.splice(i, 1);
-      }
+    stepEffects();
+
+    // Where the camera looks: the middle of whoever is still standing
+    const standing = match.robots.filter((r) => r.alive);
+    const seen = standing.length > 0 ? standing : match.robots;
+    const mid = [0, 0];
+    for (const r of seen) {
+      mid[0] += fromQ(r.rootBody.pos[0]) / seen.length;
+      mid[1] += fromQ(r.rootBody.pos[2]) / seen.length;
     }
+    focus.set(mid[0], 0.4, mid[1]);
+    spread = Math.max(1, ...seen.map((r) => Math.hypot(fromQ(r.rootBody.pos[0]) - mid[0], fromQ(r.rootBody.pos[2]) - mid[1])));
   }
 
-  function renderFrame() {
-    if (cameraMode === 'orbit') {
-      controls.update();
-      renderer.render(scene, orbitCamera);
-    } else {
-      renderer.render(scene, fixedCamera);
-    }
+  function renderFrame(dtS = 1 / 60) {
+    if (following) followFight(dtS);
+    controls.update();
+    renderer.render(scene, camera);
   }
 
-  function setCameraMode(mode) {
-    cameraMode = mode === 'orbit' ? 'orbit' : 'fixed';
-    controls.enabled = cameraMode === 'orbit';
+  // Where a robot's name tag goes, in pixels, or null when it is out of view
+  function tagPosition(robot) {
+    const p = robot.rootBody.pos;
+    const v = new THREE.Vector3(fromQ(p[0]), Math.max(0, fromQ(p[1])) + 1.15, fromQ(p[2])).project(camera);
+    if (v.z > 1) return null;
+    return {
+      x: (v.x * 0.5 + 0.5) * renderer.domElement.clientWidth,
+      y: (-v.y * 0.5 + 0.5) * renderer.domElement.clientHeight,
+    };
   }
 
   function resize() {
     const w = container.clientWidth || 960;
     const h = container.clientHeight || 600;
-    fixedCamera.aspect = w / h;
-    fixedCamera.updateProjectionMatrix();
-    orbitCamera.aspect = w / h;
-    orbitCamera.updateProjectionMatrix();
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
     renderer.setSize(w, h);
   }
 
   return {
     THREE,
-    gltfLoader,
     buildArena,
     syncMatchRobots,
     update,
+    stepEffects,
     renderFrame,
-    setCameraMode,
+    tagPosition,
+    setFollowing,
+    onFollowChange(listener) { onFollowChange = listener; },
     resize,
     dispose() {
       controls.dispose();

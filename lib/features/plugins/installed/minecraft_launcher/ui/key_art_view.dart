@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../logic/key_art.dart';
 import '../logic/launcher_prefs.dart';
@@ -73,14 +76,86 @@ class KeyArtPlaceholder extends StatelessWidget {
   }
 }
 
+/// The picture in [file], blurred until only its colours and light are left.
+///
+/// The blur is done once, on a small copy, so a page that scrolls over it
+/// costs no more than one over any other picture.
+@immutable
+class BlurredFileImage extends ImageProvider<BlurredFileImage> {
+  const BlurredFileImage(this.file);
+
+  final File file;
+
+  static const _width = 160;
+  static const _sigma = 7.0;
+
+  @override
+  Future<BlurredFileImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    BlurredFileImage key,
+    ImageDecoderCallback decode,
+  ) => OneFrameImageStreamCompleter(_load());
+
+  Future<ImageInfo> _load() async {
+    final codec = await ui.instantiateImageCodec(
+      await file.readAsBytes(),
+      targetWidth: _width,
+    );
+    try {
+      final small = (await codec.getNextFrame()).image;
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder).drawImage(
+        small,
+        Offset.zero,
+        Paint()
+          ..imageFilter = ui.ImageFilter.blur(
+            sigmaX: _sigma,
+            sigmaY: _sigma,
+            tileMode: TileMode.clamp,
+          ),
+      );
+      final picture = recorder.endRecording();
+      try {
+        return ImageInfo(
+          image: await picture.toImage(small.width, small.height),
+        );
+      } finally {
+        picture.dispose();
+        small.dispose();
+      }
+    } finally {
+      codec.dispose();
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is BlurredFileImage && other.file.path == file.path;
+
+  @override
+  int get hashCode => Object.hash(BlurredFileImage, file.path);
+}
+
 /// The featured instance's art across the whole launcher, shaded where the
 /// top bar, the title and the cards sit on it. A new picture is decoded
 /// before it fades in, so switching never flashes black.
+///
+/// With [blurred] it is what lies behind every other page: out of focus, and
+/// washed with the theme's background so ordinary text reads on it.
 class KeyArtBackdrop extends StatefulWidget {
-  const KeyArtBackdrop({super.key, required this.file, required this.seed});
+  const KeyArtBackdrop({
+    super.key,
+    required this.file,
+    required this.seed,
+    this.blurred = false,
+  });
 
   final File? file;
   final String seed;
+  final bool blurred;
 
   @override
   State<KeyArtBackdrop> createState() => _KeyArtBackdropState();
@@ -102,6 +177,9 @@ class _KeyArtBackdropState extends State<KeyArtBackdrop> {
     _follow();
   }
 
+  ImageProvider _picture(File file) =>
+      widget.blurred ? BlurredFileImage(file) : FileImage(file);
+
   void _follow() {
     final next = widget.file;
     if (next == null) {
@@ -117,7 +195,7 @@ class _KeyArtBackdropState extends State<KeyArtBackdrop> {
     _pending = next.path;
     var failed = false;
     precacheImage(
-      FileImage(next),
+      _picture(next),
       context,
       onError: (_, _) => failed = true,
     ).then((_) {
@@ -146,12 +224,14 @@ class _KeyArtBackdropState extends State<KeyArtBackdrop> {
   @override
   Widget build(BuildContext context) {
     final shown = _shown;
+    final luma = context.luma;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final still = MediaQuery.disableAnimationsOf(context);
     return ExcludeSemantics(
       child: Stack(
         fit: StackFit.expand,
         children: [
-          const ColoredBox(color: Colors.black),
+          ColoredBox(color: widget.blurred ? luma.background : Colors.black),
           AnimatedSwitcher(
             duration: still ? Duration.zero : const Duration(milliseconds: 420),
             layoutBuilder: (current, previous) =>
@@ -161,8 +241,8 @@ class _KeyArtBackdropState extends State<KeyArtBackdrop> {
                     key: ValueKey('placeholder ${widget.seed}'),
                     seed: widget.seed,
                   )
-                : Image.file(
-                    shown,
+                : Image(
+                    image: _picture(shown),
                     key: ValueKey(shown.path),
                     fit: BoxFit.cover,
                     filterQuality: FilterQuality.medium,
@@ -170,9 +250,15 @@ class _KeyArtBackdropState extends State<KeyArtBackdrop> {
                         KeyArtPlaceholder(seed: widget.seed),
                   ),
           ),
-          _shade(Alignment.centerLeft, Alignment.centerRight, 0.78, 0.58),
-          _shade(Alignment.topCenter, Alignment.bottomCenter, 0.82, 0.26),
-          _shade(Alignment.bottomCenter, Alignment.topCenter, 0.82, 0.5),
+          if (widget.blurred)
+            ColoredBox(
+              color: luma.background.withValues(alpha: isDark ? 0.82 : 0.8),
+            )
+          else ...[
+            _shade(Alignment.centerLeft, Alignment.centerRight, 0.78, 0.58),
+            _shade(Alignment.topCenter, Alignment.bottomCenter, 0.82, 0.26),
+            _shade(Alignment.bottomCenter, Alignment.topCenter, 0.82, 0.5),
+          ],
         ],
       ),
     );

@@ -378,6 +378,15 @@ services:
       context: .
       dockerfile: Caddy.Dockerfile
     restart: unless-stopped
+    # Caddy needs one capability, for ports below 1024, and writes only to its
+    # volumes.
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
     # Every interface by default, which a VPS needs. Behind a Cloudflare
     # Tunnel (cloudflared on this host dialing https://localhost:443), set
     # LUMA_HTTP_LISTEN=127.0.0.1:80 and LUMA_HTTPS_LISTEN=127.0.0.1:443 in

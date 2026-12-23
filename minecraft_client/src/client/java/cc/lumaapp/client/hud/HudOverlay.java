@@ -32,7 +32,7 @@ public final class HudOverlay {
 			|| minecraft.gui.screen() instanceof ClientSettingsScreen) {
 			return;
 		}
-		Canvas canvas = new Canvas(graphics);
+		Canvas canvas = HudModule.canvas(graphics);
 		for (HudModule module : HudModule.values()) {
 			if (module.placement().on) {
 				float[] at = place(canvas, module);

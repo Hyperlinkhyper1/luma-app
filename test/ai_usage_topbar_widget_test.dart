@@ -85,6 +85,32 @@ class _FoundClaudeScanner extends ClaudeCodeScanner {
   }
 }
 
+class _CacheHeavyClaudeScanner extends ClaudeCodeScanner {
+  const _CacheHeavyClaudeScanner();
+
+  @override
+  Future<ClaudeCodeScanResult> scan(AiUsageDatabase db) async {
+    await db.into(db.aiUsageTurns).insert(
+      AiUsageTurnsCompanion.insert(
+        sessionId: 'cache-heavy',
+        timestamp: DateTime.now().toUtc(),
+        model: 'claude-sonnet-4-6',
+        source: AiUsageSource.claudeCode,
+        inputTokens: const Value(1200),
+        outputTokens: const Value(300),
+        cacheCreationTokens: const Value(50000),
+        cacheReadTokens: const Value(200000),
+      ),
+    );
+    return const ClaudeCodeScanResult(
+      projectsDirFound: true,
+      filesScanned: 1,
+      filesNew: 1,
+      turnsAdded: 1,
+    );
+  }
+}
+
 class _UnavailableCodexScanner extends CodexCliScanner {
   const _UnavailableCodexScanner();
   @override
@@ -293,6 +319,83 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
     // Closing while a scan is still on the worker would wait forever, and
     // the close itself also only completes with pumps.
+    await settleReal(() => !repo.scanning);
+    var closed = false;
+    unawaited(db.close().then((_) => closed = true));
+    await settleReal(() => closed);
+    repo.dispose();
+  });
+
+  testWidgets('Total tokens summary chip sums input and output tokens only', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final dir = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('luma-summary-chip-'),
+    ))!;
+    final db = AiUsageDatabase(
+      NativeDatabase.createInBackground(File('${dir.path}/usage.sqlite')),
+    );
+    addTearDown(() => tester.runAsync(() => dir.delete(recursive: true)));
+    final repo = AiUsageRepository(
+      db,
+      claudeScanner: const _CacheHeavyClaudeScanner(),
+      codexScanner: const _UnavailableCodexScanner(),
+      antigravityScanner: const _UnavailableAntigravityScanner(),
+      opencodeScanner: const _UnavailableOpencodeScanner(),
+      freebuffScanner: const _UnavailableFreebuffScanner(),
+    );
+    Future<void> settleReal(bool Function() done) async {
+      for (var i = 0; i < 100 && !done(); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        theme: LumaTheme.from(Brightness.dark, null, LumaThemeStyle.standard),
+        home: Scaffold(
+          body: AiUsageScope(
+            repository: repo,
+            child: const AiUsageDashboardTab(),
+          ),
+        ),
+      ),
+    );
+
+    final totalLabel = find.text('Total tokens: ');
+    await settleReal(() => totalLabel.evaluate().isNotEmpty);
+    expect(totalLabel, findsOneWidget);
+
+    final totalChip = find.ancestor(
+      of: totalLabel,
+      matching: find.byType(Tooltip),
+    );
+    expect(
+      find.descendant(of: totalChip, matching: find.text('1.5K')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: totalChip, matching: find.text('51.5K')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: totalChip, matching: find.text('251.5K')),
+      findsNothing,
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
     await settleReal(() => !repo.scanning);
     var closed = false;
     unawaited(db.close().then((_) => closed = true));

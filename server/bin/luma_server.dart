@@ -55,6 +55,13 @@ Future<void> main() async {
     seedDir: await _benchmarkSeedDir(),
     documents: documentJobsDir.isEmpty ? null : DocumentRunner(documentJobsDir),
   );
+  try {
+    final robots = await aiBenchmarks
+        .restoreRobotFighters('${config.dataDir}/benchmark_runs');
+    if (robots > 0) stdout.writeln('[luma] robot AIs restored: $robots');
+  } on FileSystemException catch (e) {
+    stderr.writeln('[luma] could not restore robot AIs: $e');
+  }
   final api = Api(
       store,
       config,

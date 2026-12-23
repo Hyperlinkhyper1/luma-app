@@ -5,7 +5,9 @@ import 'package:crypto/crypto.dart' show sha256, Hmac;
 import 'package:flutter/foundation.dart';
 
 import '../account/plan.dart';
+import '../features/plugins/installed/minecraft_launcher/logic/wardrobe/cosmetics_pass.dart';
 import '../l10n/current_l.dart';
+import '../lumina/lumina_repository.dart';
 import '../security/secure_secret_store.dart';
 import 'recovery_key.dart';
 import 'server_access.dart';
@@ -46,7 +48,8 @@ class SyncPlanRequiredException implements Exception {
 /// last synced state, then push, pull, or â€” when both sides changed â€” let the
 /// newest edit win. Snapshots are end-to-end encrypted before upload; the
 /// server only ever sees ciphertext.
-class SyncService extends ChangeNotifier {
+class SyncService extends ChangeNotifier
+    implements LuminaAccount, CosmeticsAccount {
   SyncService({
     required this.collections,
     this.syncCollectionLimit,
@@ -128,10 +131,13 @@ class SyncService extends ChangeNotifier {
 
   // ---- Public state ----------------------------------------------------------
 
+  @override
   bool get ready => _state != null;
   bool get signedIn => _state?.signedIn ?? false;
   bool get requiresReauth => _requiresReauth;
+  @override
   String? get email => _state?.email;
+  @override
   String? get serverUrl => _state?.serverUrl;
 
   /// Whether the server has approved this account (email verified, or
@@ -143,6 +149,7 @@ class SyncService extends ChangeNotifier {
   /// **The gate every server-backed feature must check.** True only when
   /// this device is signed in to an approved account; until then the app
   /// makes no requests to the server at all (see [ServerAccessGate]).
+  @override
   bool get serverReady => _state?.serverReady ?? false;
 
   /// The address of an account created on this device that is still waiting
@@ -1708,6 +1715,23 @@ class SyncService extends ChangeNotifier {
     } catch (_) {
       return null;
     }
+  }
+
+  @override
+  Future<Map<String, dynamic>> luminaWallet() => _approvedApi.luminaWallet();
+
+  @override
+  Future<Map<String, dynamic>> buyWithLumina(String item, int price) =>
+      _approvedApi.buyWithLumina(item, price);
+
+  @override
+  Future<Map<String, dynamic>> minecraftCosmeticsPass() =>
+      _approvedApi.minecraftCosmeticsPass();
+
+  SyncApi get _approvedApi {
+    final api = _api;
+    if (api == null || !serverReady) throw const ServerAccessDeniedException();
+    return api;
   }
 
   int _aiUsageRevision = 0;

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../../../../l10n/current_l.dart';
+import 'browse_filters.dart';
 
 class ModrinthApiException implements Exception {
   ModrinthApiException(this.message);
@@ -77,6 +78,25 @@ class ModrinthSearchHit {
   final String clientSide; // required | optional | unsupported | unknown
   final String serverSide;
   final List<String> gameVersions;
+
+  /// Modrinth calls a data pack a mod, and tags it with every loader its mod
+  /// version runs on. Only the subjects are left here.
+  factory ModrinthSearchHit.dataPack(Map<String, dynamic> json) {
+    final subjects = {
+      for (final group in modrinthFilterGroups('datapack'))
+        for (final option in group.options) option.id,
+    };
+    List<String> only(String key) => [
+          for (final tag in (json[key] as List?) ?? const [])
+            if (subjects.contains(tag)) tag as String,
+        ];
+    return ModrinthSearchHit.fromJson({
+      ...json,
+      'project_type': 'datapack',
+      'categories': only('categories'),
+      'display_categories': only('display_categories'),
+    });
+  }
 
   factory ModrinthSearchHit.fromJson(Map<String, dynamic> json) => ModrinthSearchHit(
         projectId: json['project_id'] as String,
@@ -401,7 +421,8 @@ class ModrinthApiClient {
     final json = await _getJson(uri);
     return ModrinthSearchResult(
       hits: (json['hits'] as List)
-          .map((e) => ModrinthSearchHit.fromJson(e as Map<String, dynamic>))
+          .cast<Map<String, dynamic>>()
+          .map(projectType == 'datapack' ? ModrinthSearchHit.dataPack : ModrinthSearchHit.fromJson)
           .toList(),
       totalHits: (json['total_hits'] as num?)?.toInt() ?? 0,
     );

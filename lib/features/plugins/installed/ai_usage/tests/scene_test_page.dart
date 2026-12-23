@@ -17,6 +17,7 @@ import 'document_file.dart';
 import 'model_banner.dart';
 import 'model_search_field.dart';
 import 'pagoda_test_page.dart' show ModelButton;
+import 'robot_arena/robot_arena_page.dart';
 import 'test_view_prefs.dart';
 import 'workshop_awp_asset.dart' show workshopGuns;
 
@@ -132,6 +133,12 @@ List<SceneTest> sceneTestsOf(L t) => [
     icon: Icons.smart_toy_rounded,
   ),
   SceneTest(
+    kind: 'night_drive_film',
+    title: t.aiTestNightDriveFilmTitle,
+    blurb: t.aiTestNightDriveFilmBlurb,
+    icon: Icons.directions_car_rounded,
+  ),
+  SceneTest(
     kind: 'space_battle_film',
     title: t.aiTestSpaceBattleFilmTitle,
     blurb: t.aiTestSpaceBattleFilmBlurb,
@@ -154,6 +161,12 @@ List<SceneTest> sceneTestsOf(L t) => [
     title: t.aiTestFighterJetTitle,
     blurb: t.aiTestFighterJetBlurb,
     icon: Icons.flight_rounded,
+  ),
+  SceneTest(
+    kind: 'minecraft_clone',
+    title: t.aiTestMinecraftCloneTitle,
+    blurb: t.aiTestMinecraftCloneBlurb,
+    icon: Icons.grid_view_rounded,
   ),
   SceneTest(
     kind: 'minecraft_models',
@@ -346,6 +359,11 @@ class _SceneTestPageState extends State<SceneTestPage> {
         elevation: 0,
         title: Text(_test.title),
         actions: [
+          if (_test.kind == 'robot_battles' && BenchmarkWebview.supported)
+            RobotArenaAction(
+              contestants: repo.benchmarksOfKind(_kind),
+              loadScene: (b) => repo.sceneFile(b.id),
+            ),
           if (!_test.scored)
             ArenaVoteAction(
               // Its own votes: a run with help isn't up against one without.

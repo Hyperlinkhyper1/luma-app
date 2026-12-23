@@ -10775,6 +10775,156 @@ abstract class L {
   /// **'You can\'t buy credits yet. {tokens} tokens for {price} will be available once payments are set up.'**
   String planCreditsNotOpen(String tokens, String price);
 
+  /// No description provided for @planFeatureLumina.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} Lumina a month for cosmetics and emotes'**
+  String planFeatureLumina(int amount);
+
+  /// No description provided for @luminaAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} Lumina'**
+  String luminaAmount(String amount);
+
+  /// No description provided for @luminaAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'The moon coin that buys cosmetics and emotes.'**
+  String get luminaAbout;
+
+  /// No description provided for @luminaMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan adds {amount} every month, next on {date}.'**
+  String luminaMonthly(String amount, String date);
+
+  /// No description provided for @luminaGetMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Lumina, and how to get more'**
+  String get luminaGetMore;
+
+  /// No description provided for @luminaSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to your luma account to use Lumina.'**
+  String get luminaSignIn;
+
+  /// No description provided for @luminaUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Lumina could not be loaded.'**
+  String get luminaUnavailable;
+
+  /// No description provided for @luminaPacksHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'LUMINA'**
+  String get luminaPacksHeader;
+
+  /// No description provided for @luminaPacksBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The moon coin that buys cosmetics and emotes in the Minecraft launcher. It never expires.'**
+  String get luminaPacksBody;
+
+  /// No description provided for @luminaPacksBodyWithBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'The moon coin that buys cosmetics and emotes in the Minecraft launcher. You have {balance}. It never expires.'**
+  String luminaPacksBodyWithBalance(String balance);
+
+  /// No description provided for @luminaPacksNotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t buy Lumina yet. {amount} Lumina for {price} will be available once payments are set up.'**
+  String luminaPacksNotOpen(String amount, String price);
+
+  /// No description provided for @luminaBuyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy {name}?'**
+  String luminaBuyTitle(String name);
+
+  /// No description provided for @luminaBuyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy for {price}'**
+  String luminaBuyAction(String price);
+
+  /// No description provided for @luminaBuyCosmetic.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours for good, in every colour.'**
+  String get luminaBuyCosmetic;
+
+  /// No description provided for @luminaBuyEmote.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours for good.'**
+  String get luminaBuyEmote;
+
+  /// No description provided for @luminaHave.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {balance}.'**
+  String luminaHave(String balance);
+
+  /// No description provided for @luminaAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {balance}, and {left} after this.'**
+  String luminaAfter(String balance, String left);
+
+  /// No description provided for @luminaShort.
+  ///
+  /// In en, this message translates to:
+  /// **'You need {amount} more Lumina.'**
+  String luminaShort(String amount);
+
+  /// No description provided for @luminaBuyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'luma could not be reached. Try again: you never pay twice for the same thing.'**
+  String get luminaBuyFailed;
+
+  /// No description provided for @luminaPriceChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The price just changed. Look again before you buy.'**
+  String get luminaPriceChanged;
+
+  /// No description provided for @luminaBought.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is yours.'**
+  String luminaBought(String name);
+
+  /// No description provided for @luminaOwned.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought'**
+  String get luminaOwned;
+
+  /// No description provided for @luminaNothingOwned.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing bought yet'**
+  String get luminaNothingOwned;
+
+  /// No description provided for @luminaTryingOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Trying on: {name}'**
+  String luminaTryingOn(String name);
+
+  /// No description provided for @luminaStopTrying.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop trying on'**
+  String get luminaStopTrying;
+
   /// No description provided for @planCreditsHeader.
   ///
   /// In en, this message translates to:
@@ -22251,7 +22401,7 @@ abstract class L {
   /// No description provided for @aiUsageTotalTokensTooltip.
   ///
   /// In en, this message translates to:
-  /// **'All tokens processed: input + output + cache writes. Cache reads are not included.'**
+  /// **'Input + output tokens across all turns in range. Cache writes and cache reads are not included.'**
   String get aiUsageTotalTokensTooltip;
 
   /// No description provided for @aiUsageCacheReads.
@@ -25494,6 +25644,18 @@ abstract class L {
   /// **'Ten Minecraft models with their own pixel-art textures, from a simple crate to a huge machine full of animated textures.'**
   String get aiTestMinecraftModelsBlurb;
 
+  /// No description provided for @aiTestMinecraftCloneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Minecraft Clone'**
+  String get aiTestMinecraftCloneTitle;
+
+  /// No description provided for @aiTestMinecraftCloneBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Playable 3D voxel survival and creative sandbox in a chunked world with biomes, caves, crafting, smelting, and mobs.'**
+  String get aiTestMinecraftCloneBlurb;
+
   /// No description provided for @aiTestFighterJetTitle.
   ///
   /// In en, this message translates to:
@@ -25541,6 +25703,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'A 30–45 second real-time short film of MEGA capital ships and swarms of fighters clashing in space.'**
   String get aiTestSpaceBattleFilmBlurb;
+
+  /// No description provided for @aiTestNightDriveFilmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cyberpunk Night Drive'**
+  String get aiTestNightDriveFilmTitle;
+
+  /// No description provided for @aiTestNightDriveFilmBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'A code-to-video test: at most 30 seconds from a car window, past the lit shops of a cyberpunk city in a thunderstorm.'**
+  String get aiTestNightDriveFilmBlurb;
 
   /// No description provided for @aiTestCyberpunkSvgTitle.
   ///
@@ -76148,13 +76322,13 @@ abstract class L {
   /// No description provided for @mcKeyArtHint.
   ///
   /// In en, this message translates to:
-  /// **'Home shows the art Mojang made for each version. It is downloaded once from minecraft.net (10 to 60 MB per version) and kept on this device.'**
+  /// **'The launcher shows the art Mojang made for each version, sharp on Home and blurred behind the other pages. It is downloaded once from minecraft.net (10 to 60 MB per version) and kept on this device.'**
   String get mcKeyArtHint;
 
   /// No description provided for @mcKeyArtUse.
   ///
   /// In en, this message translates to:
-  /// **'Show Mojang\'s artwork on Home'**
+  /// **'Show Mojang\'s artwork'**
   String get mcKeyArtUse;
 
   /// No description provided for @mcLauncherHoursMinutes.
@@ -81853,6 +82027,96 @@ abstract class L {
   /// **'Play an instance and your time shows up here.'**
   String get mcActivityEmptyHint;
 
+  /// No description provided for @mcStatsImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import stats'**
+  String get mcStatsImport;
+
+  /// No description provided for @mcStatsImportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds the playtime other launchers recorded to your overall stats. Nothing changes in those launchers, and importing again updates the numbers without counting anything twice.'**
+  String get mcStatsImportHint;
+
+  /// No description provided for @mcStatsImportScanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for other launchers…'**
+  String get mcStatsImportScanning;
+
+  /// No description provided for @mcStatsImportNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No other launchers found'**
+  String get mcStatsImportNone;
+
+  /// No description provided for @mcStatsImportNoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'luma looks for the Modrinth App, Prism Launcher, MultiMC and CurseForge. If yours lives somewhere else, pick its folder.'**
+  String get mcStatsImportNoneHint;
+
+  /// No description provided for @mcStatsImportNotRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'{launcher} doesn’t save playtime'**
+  String mcStatsImportNotRecorded(String launcher);
+
+  /// No description provided for @mcStatsImportNoTime.
+  ///
+  /// In en, this message translates to:
+  /// **'No playtime recorded yet'**
+  String get mcStatsImportNoTime;
+
+  /// No description provided for @mcStatsImportUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read its data. Close {launcher} and try again.'**
+  String mcStatsImportUnreadable(String launcher);
+
+  /// No description provided for @mcStatsImportInstances.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 instance with playtime} other{{count} instances with playtime}}'**
+  String mcStatsImportInstances(int count);
+
+  /// No description provided for @mcStatsImportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {time} of playtime'**
+  String mcStatsImportDone(String time);
+
+  /// No description provided for @mcStatsImportNothingInFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'No launcher that saves playtime was found in that folder.'**
+  String get mcStatsImportNothingInFolder;
+
+  /// No description provided for @mcStatsOtherLaunchers.
+  ///
+  /// In en, this message translates to:
+  /// **'Other launchers'**
+  String get mcStatsOtherLaunchers;
+
+  /// No description provided for @mcStatsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove these stats'**
+  String get mcStatsRemove;
+
+  /// No description provided for @mcStatsRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the stats from {launcher}?'**
+  String mcStatsRemoveConfirm(String launcher);
+
+  /// No description provided for @mcStatsRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This playtime no longer counts in luma. You can import it again as long as {launcher} still has it.'**
+  String mcStatsRemoveBody(String launcher);
+
   /// No description provided for @mcContentFromFile.
   ///
   /// In en, this message translates to:
@@ -82584,6 +82848,234 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Add a skin file, or copy the one another player wears.'**
   String get mcSkinNoneSavedHint;
+
+  /// No description provided for @mcWardrobeCosmetics.
+  ///
+  /// In en, this message translates to:
+  /// **'Clothing'**
+  String get mcWardrobeCosmetics;
+
+  /// No description provided for @mcWardrobeEmotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Emotes'**
+  String get mcWardrobeEmotes;
+
+  /// No description provided for @mcWardrobeWorn.
+  ///
+  /// In en, this message translates to:
+  /// **'Wearing'**
+  String get mcWardrobeWorn;
+
+  /// No description provided for @mcWardrobeWear.
+  ///
+  /// In en, this message translates to:
+  /// **'Wear'**
+  String get mcWardrobeWear;
+
+  /// No description provided for @mcWardrobeTakeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Take off'**
+  String get mcWardrobeTakeOff;
+
+  /// No description provided for @mcWardrobeTakeAllOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Take everything off'**
+  String get mcWardrobeTakeAllOff;
+
+  /// No description provided for @mcWardrobeOutfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Outfit {number}'**
+  String mcWardrobeOutfit(int number);
+
+  /// No description provided for @mcWardrobeNewOutfit.
+  ///
+  /// In en, this message translates to:
+  /// **'New outfit'**
+  String get mcWardrobeNewOutfit;
+
+  /// No description provided for @mcWardrobeCopyOutfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy this outfit'**
+  String get mcWardrobeCopyOutfit;
+
+  /// No description provided for @mcWardrobeRenameOutfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename outfit'**
+  String get mcWardrobeRenameOutfit;
+
+  /// No description provided for @mcWardrobePreviousOutfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous outfit'**
+  String get mcWardrobePreviousOutfit;
+
+  /// No description provided for @mcWardrobeNextOutfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Next outfit'**
+  String get mcWardrobeNextOutfit;
+
+  /// No description provided for @mcWardrobeNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get mcWardrobeNothingFound;
+
+  /// No description provided for @mcWardrobeEmptyOutfit.
+  ///
+  /// In en, this message translates to:
+  /// **'This outfit is empty'**
+  String get mcWardrobeEmptyOutfit;
+
+  /// No description provided for @mcWardrobeEmptyOutfitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Put something on and it shows up here.'**
+  String get mcWardrobeEmptyOutfitHint;
+
+  /// No description provided for @mcWardrobeInGame.
+  ///
+  /// In en, this message translates to:
+  /// **'You see your outfit in the game with the Luma Client, on Minecraft {versions}. Other players with the client see it too.'**
+  String mcWardrobeInGame(String versions);
+
+  /// No description provided for @mcWardrobeClientOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The Luma Client is off, so the game doesn’t show your outfit.'**
+  String get mcWardrobeClientOff;
+
+  /// No description provided for @mcEmoteWheel.
+  ///
+  /// In en, this message translates to:
+  /// **'Emote wheel'**
+  String get mcEmoteWheel;
+
+  /// No description provided for @mcEmoteWheelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press B in the game to open the wheel. Drag emotes here to change their order.'**
+  String get mcEmoteWheelHint;
+
+  /// No description provided for @mcEmoteOnWheel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to wheel'**
+  String get mcEmoteOnWheel;
+
+  /// No description provided for @mcEmoteOffWheel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from wheel'**
+  String get mcEmoteOffWheel;
+
+  /// No description provided for @mcEmoteWheelFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The wheel is full. Remove an emote from it first.'**
+  String get mcEmoteWheelFull;
+
+  /// No description provided for @mcEmoteAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All emotes'**
+  String get mcEmoteAll;
+
+  /// No description provided for @mcEmoteNoneHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get mcEmoteNoneHere;
+
+  /// No description provided for @mcSlotHat.
+  ///
+  /// In en, this message translates to:
+  /// **'Hats'**
+  String get mcSlotHat;
+
+  /// No description provided for @mcSlotFace.
+  ///
+  /// In en, this message translates to:
+  /// **'Face'**
+  String get mcSlotFace;
+
+  /// No description provided for @mcSlotNeck.
+  ///
+  /// In en, this message translates to:
+  /// **'Neck'**
+  String get mcSlotNeck;
+
+  /// No description provided for @mcSlotTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Tops'**
+  String get mcSlotTop;
+
+  /// No description provided for @mcSlotBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottoms'**
+  String get mcSlotBottom;
+
+  /// No description provided for @mcSlotBoots.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoes'**
+  String get mcSlotBoots;
+
+  /// No description provided for @mcSlotGloves.
+  ///
+  /// In en, this message translates to:
+  /// **'Gloves'**
+  String get mcSlotGloves;
+
+  /// No description provided for @mcSlotCape.
+  ///
+  /// In en, this message translates to:
+  /// **'Capes'**
+  String get mcSlotCape;
+
+  /// No description provided for @mcSlotBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get mcSlotBack;
+
+  /// No description provided for @mcSlotWings.
+  ///
+  /// In en, this message translates to:
+  /// **'Wings'**
+  String get mcSlotWings;
+
+  /// No description provided for @mcSlotTail.
+  ///
+  /// In en, this message translates to:
+  /// **'Tails'**
+  String get mcSlotTail;
+
+  /// No description provided for @mcSlotShoulder.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulders'**
+  String get mcSlotShoulder;
+
+  /// No description provided for @mcSlotPet.
+  ///
+  /// In en, this message translates to:
+  /// **'Pets'**
+  String get mcSlotPet;
+
+  /// No description provided for @mcSlotAura.
+  ///
+  /// In en, this message translates to:
+  /// **'Auras'**
+  String get mcSlotAura;
 
   /// No description provided for @mcSkinUnnamed.
   ///
@@ -84150,6 +84642,270 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Join'**
   String get mcOverviewJoinServer;
+
+  /// No description provided for @mcWorldSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'World settings'**
+  String get mcWorldSettings;
+
+  /// No description provided for @mcWorldBrowseDataPacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse data packs'**
+  String get mcWorldBrowseDataPacks;
+
+  /// No description provided for @mcWorldDataPacksFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Data packs for {world}'**
+  String mcWorldDataPacksFor(String world);
+
+  /// No description provided for @mcWorldNoDataPacks.
+  ///
+  /// In en, this message translates to:
+  /// **'No data packs yet'**
+  String get mcWorldNoDataPacks;
+
+  /// No description provided for @mcWorldNoDataPacksHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse Modrinth or CurseForge to add one with a click, or pick a zip you already have.'**
+  String get mcWorldNoDataPacksHint;
+
+  /// No description provided for @mcWorldDataPacksReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes take effect the next time you open this world.'**
+  String get mcWorldDataPacksReopen;
+
+  /// No description provided for @mcWorldDataPacksNeedWorld.
+  ///
+  /// In en, this message translates to:
+  /// **'Data packs belong to a world. Create one in-game first, then add packs here.'**
+  String get mcWorldDataPacksNeedWorld;
+
+  /// No description provided for @mcWorldDataPacksInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'In the instance folder'**
+  String get mcWorldDataPacksInstance;
+
+  /// No description provided for @mcWorldDataPackOffInGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned off in the game'**
+  String get mcWorldDataPackOffInGame;
+
+  /// No description provided for @mcWorldDataPackRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a data pack: {names}'**
+  String mcWorldDataPackRejected(String names);
+
+  /// No description provided for @mcWorldDataPackNoFile.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of {title} has no data pack file.'**
+  String mcWorldDataPackNoFile(String title);
+
+  /// No description provided for @mcWorldDataPackNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'It also needs: {names}. Add that to the instance yourself.'**
+  String mcWorldDataPackNeeds(String names);
+
+  /// No description provided for @mcWorldDataPackRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {title}?'**
+  String mcWorldDataPackRemoveTitle(String title);
+
+  /// No description provided for @mcWorldDataPackRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes the pack from {world}. Things it added to the world can disappear.'**
+  String mcWorldDataPackRemoveBody(String world);
+
+  /// No description provided for @robotArenaAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Arena'**
+  String get robotArenaAction;
+
+  /// No description provided for @robotArenaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Robot arena'**
+  String get robotArenaTitle;
+
+  /// No description provided for @robotArenaBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick 2 to 6 models. Their robots fight in a 3D arena, each driven by the AI its model wrote. The last one standing wins, or the one with the most health after 90 seconds.'**
+  String get robotArenaBlurb;
+
+  /// No description provided for @robotArenaPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Robots: {count} of {max}'**
+  String robotArenaPick(int count, int max);
+
+  /// No description provided for @robotArenaFight.
+  ///
+  /// In en, this message translates to:
+  /// **'Fight'**
+  String get robotArenaFight;
+
+  /// No description provided for @robotArenaFloorFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat floor'**
+  String get robotArenaFloorFlat;
+
+  /// No description provided for @robotArenaFloorRamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Ramp'**
+  String get robotArenaFloorRamp;
+
+  /// No description provided for @robotArenaFloorPit.
+  ///
+  /// In en, this message translates to:
+  /// **'Pit'**
+  String get robotArenaFloorPit;
+
+  /// No description provided for @robotArenaPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting the robots ready…'**
+  String get robotArenaPreparing;
+
+  /// No description provided for @robotArenaNoRobot.
+  ///
+  /// In en, this message translates to:
+  /// **'{model} has no robot that can fight. Choose another model.'**
+  String robotArenaNoRobot(String model);
+
+  /// No description provided for @robotArenaLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading robots…'**
+  String get robotArenaLoading;
+
+  /// No description provided for @robotArenaStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Fight!'**
+  String get robotArenaStart;
+
+  /// No description provided for @robotArenaPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get robotArenaPause;
+
+  /// No description provided for @robotArenaPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get robotArenaPlay;
+
+  /// No description provided for @robotArenaRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get robotArenaRestart;
+
+  /// No description provided for @robotArenaRematch.
+  ///
+  /// In en, this message translates to:
+  /// **'Rematch'**
+  String get robotArenaRematch;
+
+  /// No description provided for @robotArenaFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the fight'**
+  String get robotArenaFollow;
+
+  /// No description provided for @robotArenaFell.
+  ///
+  /// In en, this message translates to:
+  /// **'fell into the pit'**
+  String get robotArenaFell;
+
+  /// No description provided for @robotArenaKnockedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'knocked out'**
+  String get robotArenaKnockedOut;
+
+  /// No description provided for @robotArenaGuarding.
+  ///
+  /// In en, this message translates to:
+  /// **'guarding'**
+  String get robotArenaGuarding;
+
+  /// No description provided for @robotArenaStandIn.
+  ///
+  /// In en, this message translates to:
+  /// **'stand-in driver'**
+  String get robotArenaStandIn;
+
+  /// No description provided for @robotArenaAiError.
+  ///
+  /// In en, this message translates to:
+  /// **'its AI made an error'**
+  String get robotArenaAiError;
+
+  /// No description provided for @robotArenaOverLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'over the build limits'**
+  String get robotArenaOverLimits;
+
+  /// No description provided for @robotArenaWins.
+  ///
+  /// In en, this message translates to:
+  /// **'{model} wins!'**
+  String robotArenaWins(String model);
+
+  /// No description provided for @robotArenaDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'It’s a draw'**
+  String get robotArenaDraw;
+
+  /// No description provided for @robotArenaByHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Most health left after {seconds} s'**
+  String robotArenaByHealth(String seconds);
+
+  /// No description provided for @robotArenaByKnockout.
+  ///
+  /// In en, this message translates to:
+  /// **'Last one standing after {seconds} s'**
+  String robotArenaByKnockout(String seconds);
+
+  /// No description provided for @robotArenaNoWinner.
+  ///
+  /// In en, this message translates to:
+  /// **'No one was left standing after {seconds} s'**
+  String robotArenaNoWinner(String seconds);
+
+  /// No description provided for @robotArenaStats.
+  ///
+  /// In en, this message translates to:
+  /// **'{damage} damage · {hits} hits'**
+  String robotArenaStats(String damage, String hits);
+
+  /// No description provided for @robotArenaError.
+  ///
+  /// In en, this message translates to:
+  /// **'The fight could not be started'**
+  String get robotArenaError;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

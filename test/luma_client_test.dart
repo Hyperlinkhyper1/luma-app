@@ -10,6 +10,8 @@ import 'package:luma/features/plugins/installed/minecraft_launcher/logic/launch_
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/launcher_prefs.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/luma_client.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/piston_meta_client.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/cosmetics_pass.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/wardrobe_store.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/minecraft_launcher_repository.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/ui/instance_settings_section.dart';
 import 'package:luma/l10n/app_localizations.dart';
@@ -175,7 +177,13 @@ void main() {
       'instanceName': 'Winter',
       'playTimeSeconds': 60,
       'launches': 4,
+      'wardrobe': (await WardrobeStore.file()).path,
+      'cosmeticsPass': (await CosmeticsPass.file()).path,
     });
+    expect(
+      File('${support.path}${sep}minecraft${sep}wardrobe.json').existsSync(),
+      isTrue,
+    );
 
     expect(
       await LumaClient.prepare(_instance(version: '26.1'), launches: 0),

@@ -18,6 +18,7 @@ import 'curseforge_key_dialog.dart';
 import 'instance_actions.dart';
 import 'launch_options_form.dart';
 import 'launcher_kit.dart';
+import 'stats_import_dialog.dart';
 
 /// The launcher's own settings: what new instances start with, what luma's
 /// window does while playing, disk space, Java runtimes and CurseForge.
@@ -167,6 +168,23 @@ class _SettingsTabState extends State<SettingsTab> {
             ),
             const SizedBox(height: 12),
           ],
+          _Card(
+            title: t.mcStatsOtherLaunchers,
+            subtitle: t.mcStatsImportHint,
+            child: McButtonWrap(
+              children: [
+                LumaGhostButton(
+                  label: t.mcStatsImport,
+                  icon: Icons.download_rounded,
+                  onTap: () => showStatsImportDialog(
+                    context,
+                    MinecraftLauncherScope.read(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
           _storageCard(luma, t),
           const SizedBox(height: 12),
           _runtimesCard(luma, t),

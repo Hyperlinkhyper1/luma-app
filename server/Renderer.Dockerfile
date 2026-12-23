@@ -12,7 +12,11 @@ RUN apt-get update \
     && apt-get purge -y wget unzip \
     && rm -rf /var/lib/apt/lists/* \
     && lute --version
+# deploy-watcher.sh passes the week, so Chromium and the rest are fetched again
+# once a week instead of coming from Docker's cache for good.
+ARG PATCH_WEEK=none
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends chromium \
         libgl1-mesa-dri libegl-mesa0 libegl1 mesa-vulkan-drivers \
         fonts-liberation fonts-noto-cjk fonts-noto-color-emoji \

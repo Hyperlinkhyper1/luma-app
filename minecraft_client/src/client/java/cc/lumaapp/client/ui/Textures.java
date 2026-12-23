@@ -41,7 +41,7 @@ final class Textures {
 	static void beginFrame() {
 		frame++;
 		RETIRED.removeIf(old -> {
-			if (frame - old.since < 8) {
+			if (frame - old.since < 16) {
 				return false;
 			}
 			old.texture.close();

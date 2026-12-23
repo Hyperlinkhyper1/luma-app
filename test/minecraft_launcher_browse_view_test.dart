@@ -46,13 +46,17 @@ final _cozy = McInstance(
   pinned: false,
 );
 
-/// The facets of the last search that was sent.
+/// The facets of the last search that was sent, without the one that leaves out
+/// the projects Browse places itself.
 List<List<String>> _facets(Uri url) => [
   for (final group in jsonDecode(url.queryParameters['facets']!) as List)
-    (group as List).cast<String>(),
+    if (!'$group'.contains('author!=')) (group as List).cast<String>(),
 ];
 
 http.Client _modrinth(List<int> offsets, {List<Uri>? urls}) => MockClient((request) async {
+  if (request.url.queryParameters['facets']!.contains('author:')) {
+    return http.Response(jsonEncode({'total_hits': 0, 'hits': []}), 200);
+  }
   final offset = int.parse(request.url.queryParameters['offset']!);
   final limit = int.parse(request.url.queryParameters['limit']!);
   offsets.add(offset);

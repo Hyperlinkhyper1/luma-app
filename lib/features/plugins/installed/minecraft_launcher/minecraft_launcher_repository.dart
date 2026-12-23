@@ -8,6 +8,7 @@ import '../../../../security/authenticated_cipher.dart';
 import '../../../../security/secure_secret_store.dart';
 import '../../../../storage/storage_guard.dart';
 import 'data/minecraft_launcher_database.dart';
+import 'logic/external_play_stats.dart';
 import 'logic/launcher_prefs.dart';
 import 'logic/mc_paths.dart';
 import 'logic/offline_account_helper.dart';
@@ -540,6 +541,50 @@ class MinecraftLauncherRepository {
       ..orderBy([(t) => OrderingTerm.desc(t.startedAt)]);
     return query.watch();
   }
+
+  /// Playtime brought over from other launchers, most played first.
+  Stream<List<McImportedStat>> watchImportedStats() {
+    final query = _db.select(_db.mcImportedStats)
+      ..orderBy([(t) => OrderingTerm.desc(t.playTimeSeconds)]);
+    return query.watch();
+  }
+
+  /// Adds [stats] to the overall figures. An instance imported before is
+  /// updated, and its playtime never goes down: hours that were played stay
+  /// played when the other launcher forgets them.
+  Future<void> importStats(Iterable<ExternalPlayStats> stats) =>
+      _db.transaction(() async {
+        final table = _db.mcImportedStats;
+        for (final item in stats) {
+          final known =
+              await (_db.select(table)..where(
+                    (t) =>
+                        t.launcher.equals(item.launcher.name) &
+                        t.sourceKey.equals(item.sourceKey),
+                  ))
+                  .getSingleOrNull();
+          if (known != null && known.playTimeSeconds > item.playTimeSeconds) {
+            continue;
+          }
+          await _db
+              .into(table)
+              .insertOnConflictUpdate(
+                McImportedStatsCompanion.insert(
+                  launcher: item.launcher.name,
+                  sourceKey: item.sourceKey,
+                  name: item.name,
+                  playTimeSeconds: item.playTimeSeconds,
+                  lastPlayedAt: Value(item.lastPlayedAt),
+                ),
+              );
+        }
+      });
+
+  /// Takes everything imported from one launcher out of the figures again.
+  /// [launcher] is the name stored in the rows.
+  Future<void> removeImportedStats(String launcher) => (_db.delete(
+    _db.mcImportedStats,
+  )..where((t) => t.launcher.equals(launcher))).go();
 
   // â”€â”€ Installed mods/resource packs/shader packs/datapacks â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 

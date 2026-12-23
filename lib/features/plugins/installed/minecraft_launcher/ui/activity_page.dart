@@ -6,9 +6,11 @@ import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
+import '../logic/external_instance_import.dart';
 import '../logic/session_stats.dart';
 import '../minecraft_launcher_repository.dart';
 import 'launcher_kit.dart';
+import 'stats_import_dialog.dart';
 
 String playLength(L t, Duration d) =>
     t.mcLauncherHoursMinutes(d.inHours, d.inMinutes % 60);
@@ -40,7 +42,8 @@ Future<void> openActivityPage(
 );
 
 /// Everything luma knows about time spent playing: totals, a month of days,
-/// the instances it went to and the sessions themselves.
+/// the instances it went to, the sessions themselves and what was imported
+/// from other launchers.
 class ActivityPage extends StatefulWidget {
   const ActivityPage({super.key, required this.repository});
   final MinecraftLauncherRepository repository;
@@ -55,49 +58,94 @@ class _ActivityPageState extends State<ActivityPage> {
 
   late final _sessions = widget.repository.watchSessions();
   late final _instances = widget.repository.watchInstances();
+  late final _imported = widget.repository.watchImportedStats();
 
   @override
   Widget build(BuildContext context) {
-    final luma = context.luma;
     final t = L.of(context);
     return Scaffold(
-      backgroundColor: luma.background,
+      backgroundColor: Colors.transparent,
       body: StreamData<List<McInstance>>(
         stream: _instances,
         builder: (context, instances) => StreamData<List<McLaunchHistoryData>>(
           stream: _sessions,
-          builder: (context, rows) {
-            final stats = SessionStats.fromHistory(rows);
-            if (stats.sessions.isEmpty) {
-              return Center(
-                child: LumaEmptyState(
-                  icon: Icons.bar_chart_rounded,
-                  title: t.mcActivityEmpty,
-                  subtitle: t.mcActivityEmptyHint,
-                ),
-              );
-            }
-            return _content(context, stats, {
-              for (final instance in instances) instance.id: instance,
-            });
-          },
+          builder: (context, rows) => StreamData<List<McImportedStat>>(
+            stream: _imported,
+            builder: (context, imported) {
+              final stats = SessionStats.fromHistory(rows);
+              if (stats.sessions.isEmpty && imported.isEmpty) {
+                return Center(
+                  child: LumaEmptyState(
+                    icon: Icons.bar_chart_rounded,
+                    title: t.mcActivityEmpty,
+                    subtitle: t.mcActivityEmptyHint,
+                    action: _importButton(t),
+                  ),
+                );
+              }
+              return _content(context, stats, {
+                for (final instance in instances) instance.id: instance,
+              }, imported);
+            },
+          ),
         ),
       ),
     );
+  }
+
+  Widget _importButton(L t) => IntrinsicWidth(
+    child: LumaGhostButton(
+      label: t.mcStatsImport,
+      icon: Icons.download_rounded,
+      onTap: () => showStatsImportDialog(context, widget.repository),
+    ),
+  );
+
+  Future<void> _removeImported(String launcher, String name) async {
+    final t = L.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.mcStatsRemoveConfirm(name)),
+        content: SizedBox(
+          width: lumaDialogWidth(context, 400),
+          child: Text(t.mcStatsRemoveBody(name)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(t.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(t.commonRemove),
+          ),
+        ],
+      ),
+    );
+    if (confirmed ?? false) {
+      await widget.repository.removeImportedStats(launcher);
+    }
   }
 
   Widget _content(
     BuildContext context,
     SessionStats stats,
     Map<String, McInstance> instances,
+    List<McImportedStat> imported,
   ) {
     final luma = context.luma;
     final t = L.of(context);
     final locale = _locale(context);
+    final elsewhere = imported.fold<int>(0, (sum, i) => sum + i.playTimeSeconds);
     final total = instances.values.fold<int>(
-      0,
+      elsewhere,
       (sum, i) => sum + i.totalPlayTimeSeconds,
     );
+    final byLauncher = <String, List<McImportedStat>>{};
+    for (final item in imported) {
+      byLauncher.putIfAbsent(item.launcher, () => []).add(item);
+    }
     final played = [
       for (final entry in stats.byInstance)
         if (instances[entry.instanceId] case final McInstance instance)
@@ -116,7 +164,15 @@ class _ActivityPageState extends State<ActivityPage> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
         children: [
-          McSectionTitle(t.mcActivityTitle),
+          McSectionTitle(
+            t.mcActivityTitle,
+            trailing: Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: _importButton(t),
+              ),
+            ),
+          ),
           const SizedBox(height: 14),
           Wrap(
             spacing: 12,
@@ -126,30 +182,39 @@ class _ActivityPageState extends State<ActivityPage> {
                 label: t.mcActivityTotal,
                 value: playLength(t, Duration(seconds: total)),
               ),
-              _StatTile(
-                label: t.mcActivityLast7,
-                value: playLength(t, stats.playedInLastDays(7)),
-              ),
-              _StatTile(
-                label: t.mcActivityStreak,
-                value: t.mcActivityDays(stats.streak),
-              ),
-              _StatTile(
-                label: t.mcActivityLongest,
-                value: playLength(t, stats.longest),
-              ),
-              _StatTile(
-                label: t.mcActivityAverage,
-                value: playLength(t, stats.average),
-              ),
+              if (elsewhere > 0 && elsewhere < total)
+                _StatTile(
+                  label: t.mcStatsOtherLaunchers,
+                  value: playLength(t, Duration(seconds: elsewhere)),
+                ),
+              if (stats.sessions.isNotEmpty) ...[
+                _StatTile(
+                  label: t.mcActivityLast7,
+                  value: playLength(t, stats.playedInLastDays(7)),
+                ),
+                _StatTile(
+                  label: t.mcActivityStreak,
+                  value: t.mcActivityDays(stats.streak),
+                ),
+                _StatTile(
+                  label: t.mcActivityLongest,
+                  value: playLength(t, stats.longest),
+                ),
+                _StatTile(
+                  label: t.mcActivityAverage,
+                  value: playLength(t, stats.average),
+                ),
+              ],
             ],
           ),
-          const SizedBox(height: 24),
-          Text(t.mcActivityLast30, style: heading),
-          const SizedBox(height: 10),
-          LumaCard(
-            child: PlaytimeBars(days: stats.lastDays(_days), height: 170),
-          ),
+          if (stats.sessions.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Text(t.mcActivityLast30, style: heading),
+            const SizedBox(height: 10),
+            LumaCard(
+              child: PlaytimeBars(days: stats.lastDays(_days), height: 170),
+            ),
+          ],
           if (played.isNotEmpty) ...[
             const SizedBox(height: 24),
             Text(t.mcActivityByInstance, style: heading),
@@ -158,8 +223,14 @@ class _ActivityPageState extends State<ActivityPage> {
               child: Column(
                 children: [
                   for (final entry in played.take(8))
-                    _InstanceBar(
-                      instance: entry.instance,
+                    _PlayedBar(
+                      icon: McInstanceIcon(
+                        instance: entry.instance,
+                        size: 34,
+                        radius: 9,
+                      ),
+                      name: entry.instance.name,
+                      onTap: () => openInstancePage(context, entry.instance),
                       played: entry.played,
                       share:
                           entry.played.inSeconds /
@@ -169,26 +240,101 @@ class _ActivityPageState extends State<ActivityPage> {
               ),
             ),
           ],
-          const SizedBox(height: 24),
-          Text(t.mcActivityRecent, style: heading),
-          const SizedBox(height: 10),
-          LumaCard(
-            child: Column(
-              children: [
-                for (final session in recent)
-                  _SessionRow(
-                    instance: instances[session.instanceId]!,
-                    session: session,
-                    when:
-                        '${DateFormat.yMMMd(locale).format(session.start)}, '
-                        '${DateFormat.Hm(locale).format(session.start)}',
-                  ),
-              ],
+          for (final MapEntry(key: launcher, value: items)
+              in byLauncher.entries)
+            ..._launcherSection(context, launcher, items, heading),
+          if (recent.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Text(t.mcActivityRecent, style: heading),
+            const SizedBox(height: 10),
+            LumaCard(
+              child: Column(
+                children: [
+                  for (final session in recent)
+                    _SessionRow(
+                      instance: instances[session.instanceId]!,
+                      session: session,
+                      when:
+                          '${DateFormat.yMMMd(locale).format(session.start)}, '
+                          '${DateFormat.Hm(locale).format(session.start)}',
+                    ),
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
+  }
+
+  /// What one other launcher recorded, most played instance first.
+  List<Widget> _launcherSection(
+    BuildContext context,
+    String launcher,
+    List<McImportedStat> items,
+    TextStyle heading,
+  ) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final locale = _locale(context);
+    final name =
+        ExternalLauncher.values.asNameMap()[launcher]?.displayName ?? launcher;
+    final seconds = items.fold<int>(0, (sum, i) => sum + i.playTimeSeconds);
+    return [
+      const SizedBox(height: 18),
+      Row(
+        children: [
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: heading,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  playLength(t, Duration(seconds: seconds)),
+                  style: TextStyle(color: luma.textSecondary, fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: t.mcStatsRemove,
+            iconSize: 18,
+            color: luma.textMuted,
+            icon: const Icon(Icons.delete_outline_rounded),
+            onPressed: () => _removeImported(launcher, name),
+          ),
+        ],
+      ),
+      const SizedBox(height: 4),
+      LumaCard(
+        child: Column(
+          children: [
+            for (final item in items.take(8))
+              _PlayedBar(
+                icon: McSquareImage(size: 34, radius: 9, seed: item.sourceKey),
+                name: item.name,
+                detail: switch (item.lastPlayedAt) {
+                  final DateTime last => t.mcLauncherLastPlayed(
+                    DateFormat.yMMMd(locale).format(last),
+                  ),
+                  null => null,
+                },
+                played: Duration(seconds: item.playTimeSeconds),
+                share:
+                    item.playTimeSeconds /
+                    items.first.playTimeSeconds.clamp(1, 1 << 40),
+              ),
+          ],
+        ),
+      ),
+    ];
   }
 }
 
@@ -373,15 +519,22 @@ class _BarState extends State<_Bar> {
   );
 }
 
-class _InstanceBar extends StatelessWidget {
-  const _InstanceBar({
-    required this.instance,
+/// One instance's playtime against the most played one.
+class _PlayedBar extends StatelessWidget {
+  const _PlayedBar({
+    required this.icon,
+    required this.name,
     required this.played,
     required this.share,
+    this.detail,
+    this.onTap,
   });
-  final McInstance instance;
+  final Widget icon;
+  final String name;
+  final String? detail;
   final Duration played;
   final double share;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -389,12 +542,12 @@ class _InstanceBar extends StatelessWidget {
     final t = L.of(context);
     return InkWell(
       borderRadius: BorderRadius.circular(10),
-      onTap: () => openInstancePage(context, instance),
+      onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
         child: Row(
           children: [
-            McInstanceIcon(instance: instance, size: 34, radius: 9),
+            icon,
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -404,7 +557,7 @@ class _InstanceBar extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          instance.name,
+                          name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -413,6 +566,13 @@ class _InstanceBar extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (detail case final detail?) ...[
+                        const SizedBox(width: 12),
+                        Text(
+                          detail,
+                          style: TextStyle(color: luma.textMuted, fontSize: 12),
+                        ),
+                      ],
                       const SizedBox(width: 12),
                       Text(
                         playLength(t, played),

@@ -3225,6 +3225,124 @@
       }
     }
   },
+  "planFeatureLumina": "{amount} Lumina a month for cosmetics and emotes",
+  "@planFeatureLumina": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "luminaAmount": "{amount} Lumina",
+  "@luminaAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "luminaAbout": "The moon coin that buys cosmetics and emotes.",
+  "luminaMonthly": "Your plan adds {amount} every month, next on {date}.",
+  "@luminaMonthly": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "luminaGetMore": "Your Lumina, and how to get more",
+  "luminaSignIn": "Sign in to your luma account to use Lumina.",
+  "luminaUnavailable": "Your Lumina could not be loaded.",
+  "luminaPacksHeader": "LUMINA",
+  "luminaPacksBody": "The moon coin that buys cosmetics and emotes in the Minecraft launcher. It never expires.",
+  "luminaPacksBodyWithBalance": "The moon coin that buys cosmetics and emotes in the Minecraft launcher. You have {balance}. It never expires.",
+  "@luminaPacksBodyWithBalance": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "luminaPacksNotOpen": "You can't buy Lumina yet. {amount} Lumina for {price} will be available once payments are set up.",
+  "@luminaPacksNotOpen": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "luminaBuyTitle": "Buy {name}?",
+  "@luminaBuyTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "luminaBuyAction": "Buy for {price}",
+  "@luminaBuyAction": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "luminaBuyCosmetic": "Yours for good, in every colour.",
+  "luminaBuyEmote": "Yours for good.",
+  "luminaHave": "You have {balance}.",
+  "@luminaHave": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "luminaAfter": "You have {balance}, and {left} after this.",
+  "@luminaAfter": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "luminaShort": "You need {amount} more Lumina.",
+  "@luminaShort": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "luminaBuyFailed": "luma could not be reached. Try again: you never pay twice for the same thing.",
+  "luminaPriceChanged": "The price just changed. Look again before you buy.",
+  "luminaBought": "{name} is yours.",
+  "@luminaBought": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "luminaOwned": "Bought",
+  "luminaNothingOwned": "Nothing bought yet",
+  "luminaTryingOn": "Trying on: {name}",
+  "@luminaTryingOn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "luminaStopTrying": "Stop trying on",
   "planCreditsHeader": "ONE-TIME AI CREDITS",
   "planCreditsBody": "Extra tokens for when your plan's AI limit runs out. They never expire.",
   "planCreditsBodyWithBalance": "Extra tokens for when your plan's AI limit runs out. You have {balance} left. They never expire.",
@@ -8278,7 +8396,7 @@
     }
   },
   "aiUsageTotalTokens": "Total tokens",
-  "aiUsageTotalTokensTooltip": "All tokens processed: input + output + cache writes. Cache reads are not included.",
+  "aiUsageTotalTokensTooltip": "Input + output tokens across all turns in range. Cache writes and cache reads are not included.",
   "aiUsageCacheReads": "Cache reads",
   "aiUsageCacheReadsTooltip": "Cached context re-read across all turns in range: billed at a steep discount and not included in \"Total tokens\".",
   "aiUsageEstCost": "Est. cost",
@@ -9475,6 +9593,8 @@
   "aiTestLegoSceneBlurb": "A huge brick-built diorama of the model's own choosing, with working mechanisms and minifigures going about their day.",
   "aiTestMinecraftModelsTitle": "Minecraft Models Test",
   "aiTestMinecraftModelsBlurb": "Ten Minecraft models with their own pixel-art textures, from a simple crate to a huge machine full of animated textures.",
+  "aiTestMinecraftCloneTitle": "Minecraft Clone",
+  "aiTestMinecraftCloneBlurb": "Playable 3D voxel survival and creative sandbox in a chunked world with biomes, caves, crafting, smelting, and mobs.",
   "aiTestFighterJetTitle": "Sixth-Generation Fighter Jet",
   "aiTestFighterJetBlurb": "Fly the model's original fighter jet with an animated cockpit, physics-based handling, and fictional aerial training exercises.",
   "aiTestWeatherSimTitle": "Weather Simulation",
@@ -9483,6 +9603,8 @@
   "aiTestMedievalBattleFilmBlurb": "A 30–45 second real-time short film of an epic medieval battle, shot and edited like a trailer.",
   "aiTestSpaceBattleFilmTitle": "Space Battle Short Film",
   "aiTestSpaceBattleFilmBlurb": "A 30–45 second real-time short film of MEGA capital ships and swarms of fighters clashing in space.",
+  "aiTestNightDriveFilmTitle": "Cyberpunk Night Drive",
+  "aiTestNightDriveFilmBlurb": "A code-to-video test: at most 30 seconds from a car window, past the lit shops of a cyberpunk city in a thunderstorm.",
   "aiTestCyberpunkSvgTitle": "Cyberpunk SVG",
   "aiTestCyberpunkSvgBlurb": "The most detailed cyberpunk city illustration a model can build in pure SVG code.",
   "aiTestButterflyKnifeTitle": "Butterfly Knife Test",
@@ -28127,8 +28249,8 @@
   "mcLauncherWardrobe": "Wardrobe",
   "mcLauncherAllVersions": "All versions",
   "mcKeyArtTitle": "Minecraft artwork",
-  "mcKeyArtHint": "Home shows the art Mojang made for each version. It is downloaded once from minecraft.net (10 to 60 MB per version) and kept on this device.",
-  "mcKeyArtUse": "Show Mojang's artwork on Home",
+  "mcKeyArtHint": "The launcher shows the art Mojang made for each version, sharp on Home and blurred behind the other pages. It is downloaded once from minecraft.net (10 to 60 MB per version) and kept on this device.",
+  "mcKeyArtUse": "Show Mojang's artwork",
   "mcLauncherHoursMinutes": "{hours}h {minutes}m",
   "@mcLauncherHoursMinutes": {
     "placeholders": {
@@ -29689,6 +29811,63 @@
   "mcActivityRecent": "Recent sessions",
   "mcActivityEmpty": "No sessions yet",
   "mcActivityEmptyHint": "Play an instance and your time shows up here.",
+  "mcStatsImport": "Import stats",
+  "mcStatsImportHint": "Adds the playtime other launchers recorded to your overall stats. Nothing changes in those launchers, and importing again updates the numbers without counting anything twice.",
+  "mcStatsImportScanning": "Looking for other launchers…",
+  "mcStatsImportNone": "No other launchers found",
+  "mcStatsImportNoneHint": "luma looks for the Modrinth App, Prism Launcher, MultiMC and CurseForge. If yours lives somewhere else, pick its folder.",
+  "mcStatsImportNotRecorded": "{launcher} doesn’t save playtime",
+  "@mcStatsImportNotRecorded": {
+    "placeholders": {
+      "launcher": {
+        "type": "String"
+      }
+    }
+  },
+  "mcStatsImportNoTime": "No playtime recorded yet",
+  "mcStatsImportUnreadable": "Couldn’t read its data. Close {launcher} and try again.",
+  "@mcStatsImportUnreadable": {
+    "placeholders": {
+      "launcher": {
+        "type": "String"
+      }
+    }
+  },
+  "mcStatsImportInstances": "{count, plural, =1{1 instance with playtime} other{{count} instances with playtime}}",
+  "@mcStatsImportInstances": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcStatsImportDone": "Imported {time} of playtime",
+  "@mcStatsImportDone": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "mcStatsImportNothingInFolder": "No launcher that saves playtime was found in that folder.",
+  "mcStatsOtherLaunchers": "Other launchers",
+  "mcStatsRemove": "Remove these stats",
+  "mcStatsRemoveConfirm": "Remove the stats from {launcher}?",
+  "@mcStatsRemoveConfirm": {
+    "placeholders": {
+      "launcher": {
+        "type": "String"
+      }
+    }
+  },
+  "mcStatsRemoveBody": "This playtime no longer counts in luma. You can import it again as long as {launcher} still has it.",
+  "@mcStatsRemoveBody": {
+    "placeholders": {
+      "launcher": {
+        "type": "String"
+      }
+    }
+  },
   "mcContentFromFile": "From file",
   "mcContentEmptyHint": "Browse Modrinth and CurseForge, or drop .jar and .zip files here.",
   "mcContentSearch": "{count, plural, =1{Search 1 item} other{Search {count} items}}",
@@ -29957,6 +30136,58 @@
   "mcSkinSaved": "Saved skins",
   "mcSkinNoneSaved": "No saved skins yet",
   "mcSkinNoneSavedHint": "Add a skin file, or copy the one another player wears.",
+  "mcWardrobeCosmetics": "Clothing",
+  "mcWardrobeEmotes": "Emotes",
+  "mcWardrobeWorn": "Wearing",
+  "mcWardrobeWear": "Wear",
+  "mcWardrobeTakeOff": "Take off",
+  "mcWardrobeTakeAllOff": "Take everything off",
+  "mcWardrobeOutfit": "Outfit {number}",
+  "@mcWardrobeOutfit": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "mcWardrobeNewOutfit": "New outfit",
+  "mcWardrobeCopyOutfit": "Copy this outfit",
+  "mcWardrobeRenameOutfit": "Rename outfit",
+  "mcWardrobePreviousOutfit": "Previous outfit",
+  "mcWardrobeNextOutfit": "Next outfit",
+  "mcWardrobeNothingFound": "Nothing found",
+  "mcWardrobeEmptyOutfit": "This outfit is empty",
+  "mcWardrobeEmptyOutfitHint": "Put something on and it shows up here.",
+  "mcWardrobeInGame": "You see your outfit in the game with the Luma Client, on Minecraft {versions}. Other players with the client see it too.",
+  "@mcWardrobeInGame": {
+    "placeholders": {
+      "versions": {
+        "type": "String"
+      }
+    }
+  },
+  "mcWardrobeClientOff": "The Luma Client is off, so the game doesn’t show your outfit.",
+  "mcEmoteWheel": "Emote wheel",
+  "mcEmoteWheelHint": "Press B in the game to open the wheel. Drag emotes here to change their order.",
+  "mcEmoteOnWheel": "Add to wheel",
+  "mcEmoteOffWheel": "Remove from wheel",
+  "mcEmoteWheelFull": "The wheel is full. Remove an emote from it first.",
+  "mcEmoteAll": "All emotes",
+  "mcEmoteNoneHere": "Empty",
+  "mcSlotHat": "Hats",
+  "mcSlotFace": "Face",
+  "mcSlotNeck": "Neck",
+  "mcSlotTop": "Tops",
+  "mcSlotBottom": "Bottoms",
+  "mcSlotBoots": "Shoes",
+  "mcSlotGloves": "Gloves",
+  "mcSlotCape": "Capes",
+  "mcSlotBack": "Back",
+  "mcSlotWings": "Wings",
+  "mcSlotTail": "Tails",
+  "mcSlotShoulder": "Shoulders",
+  "mcSlotPet": "Pets",
+  "mcSlotAura": "Auras",
   "mcSkinUnnamed": "Unnamed skin",
   "mcSkinUnavailable": "Minecraft sent back something luma can’t read. Try again later.",
   "mcSkinServiceUnreachable": "Couldn’t reach Minecraft’s skin service. Check your connection and try again.",
@@ -30364,5 +30595,146 @@
   },
   "mcOverviewNoServers": "No saved servers",
   "mcOverviewNoServersHint": "Servers you add in-game appear here for quick launch.",
-  "mcOverviewJoinServer": "Join"
+  "mcOverviewJoinServer": "Join",
+  "mcWorldSettings": "World settings",
+  "mcWorldBrowseDataPacks": "Browse data packs",
+  "mcWorldDataPacksFor": "Data packs for {world}",
+  "@mcWorldDataPacksFor": {
+    "placeholders": {
+      "world": {
+        "type": "String"
+      }
+    }
+  },
+  "mcWorldNoDataPacks": "No data packs yet",
+  "mcWorldNoDataPacksHint": "Browse Modrinth or CurseForge to add one with a click, or pick a zip you already have.",
+  "mcWorldDataPacksReopen": "Changes take effect the next time you open this world.",
+  "mcWorldDataPacksNeedWorld": "Data packs belong to a world. Create one in-game first, then add packs here.",
+  "mcWorldDataPacksInstance": "In the instance folder",
+  "mcWorldDataPackOffInGame": "Turned off in the game",
+  "mcWorldDataPackRejected": "Not a data pack: {names}",
+  "@mcWorldDataPackRejected": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "mcWorldDataPackNoFile": "This version of {title} has no data pack file.",
+  "@mcWorldDataPackNoFile": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "mcWorldDataPackNeeds": "It also needs: {names}. Add that to the instance yourself.",
+  "@mcWorldDataPackNeeds": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "mcWorldDataPackRemoveTitle": "Remove {title}?",
+  "@mcWorldDataPackRemoveTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "mcWorldDataPackRemoveBody": "This deletes the pack from {world}. Things it added to the world can disappear.",
+  "@mcWorldDataPackRemoveBody": {
+    "placeholders": {
+      "world": {
+        "type": "String"
+      }
+    }
+  },
+  "robotArenaAction": "Arena",
+  "robotArenaTitle": "Robot arena",
+  "robotArenaBlurb": "Pick 2 to 6 models. Their robots fight in a 3D arena, each driven by the AI its model wrote. The last one standing wins, or the one with the most health after 90 seconds.",
+  "robotArenaPick": "Robots: {count} of {max}",
+  "@robotArenaPick": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "robotArenaFight": "Fight",
+  "robotArenaFloorFlat": "Flat floor",
+  "robotArenaFloorRamp": "Ramp",
+  "robotArenaFloorPit": "Pit",
+  "robotArenaPreparing": "Getting the robots ready…",
+  "robotArenaNoRobot": "{model} has no robot that can fight. Choose another model.",
+  "@robotArenaNoRobot": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "robotArenaLoading": "Loading robots…",
+  "robotArenaStart": "Fight!",
+  "robotArenaPause": "Pause",
+  "robotArenaPlay": "Play",
+  "robotArenaRestart": "Restart",
+  "robotArenaRematch": "Rematch",
+  "robotArenaFollow": "Follow the fight",
+  "robotArenaFell": "fell into the pit",
+  "robotArenaKnockedOut": "knocked out",
+  "robotArenaGuarding": "guarding",
+  "robotArenaStandIn": "stand-in driver",
+  "robotArenaAiError": "its AI made an error",
+  "robotArenaOverLimits": "over the build limits",
+  "robotArenaWins": "{model} wins!",
+  "@robotArenaWins": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "robotArenaDraw": "It’s a draw",
+  "robotArenaByHealth": "Most health left after {seconds} s",
+  "@robotArenaByHealth": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "robotArenaByKnockout": "Last one standing after {seconds} s",
+  "@robotArenaByKnockout": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "robotArenaNoWinner": "No one was left standing after {seconds} s",
+  "@robotArenaNoWinner": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "robotArenaStats": "{damage} damage · {hits} hits",
+  "@robotArenaStats": {
+    "placeholders": {
+      "damage": {
+        "type": "String"
+      },
+      "hits": {
+        "type": "String"
+      }
+    }
+  },
+  "robotArenaError": "The fight could not be started"
 }

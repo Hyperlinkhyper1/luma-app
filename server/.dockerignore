@@ -4,7 +4,10 @@ tool/node_modules/
 
 # Local runtime data and secrets: the build stage copies this whole
 # directory, so keep them out of the build context entirely.
-.env
+# .env* and not just .env: copies made before an edit (.env.bak, .env.save)
+# hold the same keys.
+.env*
+!.env.example
 data/
 -server-local/
 *.sqlite

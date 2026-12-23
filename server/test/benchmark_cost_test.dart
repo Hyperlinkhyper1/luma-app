@@ -17,7 +17,7 @@ void main() {
   test('every test has a measured output, bar the ones nobody has run', () {
     final missing = kBenchmarkPrompts.keys
         .where((k) => !kBenchmarkTypicalOutput.containsKey(k));
-    expect(missing, ['robot_battles']);
+    expect(missing, ['night_drive_film', 'robot_battles']);
     expect(kBenchmarkPrompts.keys, containsAll(kBenchmarkTypicalOutput.keys));
     expect(kBenchmarkPrompts.keys, containsAll(kBenchmarkExtraInput.keys));
     expect(kBenchmarkPrompts.keys, containsAll(kBenchmarkLoopInput.keys));

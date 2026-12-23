@@ -55,7 +55,7 @@ export function normalizeAiScript(aiSource) {
 }
 
 // Pure JS synchronous raycaster against public geometry snapshot passed to sandbox
-const SANDBOX_RAYCAST_HELPER = `
+export const SANDBOX_RAYCAST_HELPER = `
 function __raycastSnapshot(snapshot, dir) {
   let dx = 0, dy = 0, dz = 1;
   if (Array.isArray(dir)) { dx = +dir[0] || 0; dy = +dir[1] || 0; dz = +dir[2] || 0; }

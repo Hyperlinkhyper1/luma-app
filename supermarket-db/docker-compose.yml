@@ -9,8 +9,11 @@ services:
       MYSQL_PASSWORD: ${DB_PASSWORD}
     volumes:
       - mysql_data:/var/lib/mysql
+    security_opt:
+      - no-new-privileges:true
+    # Only the api is on this network with it, and it has no route out.
     networks:
-      - internal
+      - db
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
       interval: 5s
@@ -28,8 +31,15 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+    # It reads supermarket websites with a real browser, and answers anyone.
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 1024
     networks:
       - internal
+      - db
     # No "ports:" on purpose — only cloudflared may reach the API, over the
     # internal network. Never expose 3000 directly to the internet.
 
@@ -45,6 +55,11 @@ services:
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in supermarket-db/.env}
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     networks:
       - internal
     depends_on:
@@ -55,3 +70,5 @@ volumes:
 
 networks:
   internal:
+  db:
+    internal: true
