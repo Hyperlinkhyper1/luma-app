@@ -12,6 +12,7 @@ const kCosmeticSlots = <String>{
   'face',
   'neck',
   'top',
+  'belt',
   'bottom',
   'boots',
   'gloves',
@@ -49,7 +50,14 @@ Map<String, Map<String, String>>? cleanWornCosmetics(Object? raw) {
         'variant': final String variant,
       } when _cosmeticId.hasMatch(id) &&
           (variant.isEmpty || _cosmeticId.hasMatch(variant)))
-        slot: {'id': id, 'variant': variant},
+        slot: {
+          'id': id,
+          'variant': variant,
+          if (slot == 'gloves')
+            if (raw[slot] case {'hand': final String hand}
+                when hand == 'left' || hand == 'right')
+              'hand': hand,
+        },
   };
 }
 

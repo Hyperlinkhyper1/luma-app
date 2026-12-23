@@ -1034,6 +1034,14 @@
   "settingsGeneralSub": "Small things that change how the app acts.",
   "settingsLanguage": "Language",
   "settingsOpenOnLaunch": "Open on launch",
+  "settingsFullScreenPlugins": "Full screen plugins",
+  "settingsFullScreenPluginsSub": "Hide the top and side bar while a plugin is open. To bring them back, move the mouse to the top or left edge, or tap the small handle at the top.",
+  "settingsFullScreenPluginsOff": "Off",
+  "settingsFullScreenPluginsOn": "On, for every plugin",
+  "settingsFullScreenPluginsSelected": "Selected plugins",
+  "settingsFullScreenPluginsPick": "Open these in full screen",
+  "settingsFullScreenPluginsEmpty": "There are no plugins on this device yet.",
+  "fullScreenShowBars": "Show the bars",
   "settingsHideAmounts": "Hide money on Home",
   "settingsHideAmountsSub": "Hide your money on Home, in case someone's peeking over your shoulder.",
   "settingsLockPasswords": "Lock passwords",
@@ -13951,16 +13959,6 @@
       }
     }
   },
-  "mcModDepsPromptTitle": "Install required dependencies?",
-  "mcModNeedsDeps": "{title} needs these to work:",
-  "@mcModNeedsDeps": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "mcModInstallAll": "Install all",
   "mcContentTypeMods": "Mods",
   "mcContentTypeResourcePacks": "Resource Packs",
   "mcContentTypeShaderPacks": "Shader Packs",
@@ -30146,6 +30144,9 @@
   "mcWardrobeWorn": "Wearing",
   "mcWardrobeWear": "Wear",
   "mcWardrobeTakeOff": "Take off",
+  "mcWardrobeRightHand": "Right hand",
+  "mcWardrobeBothHands": "Both hands",
+  "mcWardrobeLeftHand": "Left hand",
   "mcWardrobeTakeAllOff": "Take everything off",
   "mcWardrobeOutfit": "Outfit {number}",
   "@mcWardrobeOutfit": {
@@ -30183,6 +30184,7 @@
   "mcSlotFace": "Face",
   "mcSlotNeck": "Neck",
   "mcSlotTop": "Tops",
+  "mcSlotBelt": "Belts",
   "mcSlotBottom": "Bottoms",
   "mcSlotBoots": "Shoes",
   "mcSlotGloves": "Gloves",
@@ -30601,6 +30603,26 @@
   "mcOverviewNoServers": "No saved servers",
   "mcOverviewNoServersHint": "Servers you add in-game appear here for quick launch.",
   "mcOverviewJoinServer": "Join",
+  "mcOverviewLevel": "Level {level}",
+  "@mcOverviewLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "mcOverviewToLevel": "{time} to level {level}",
+  "@mcOverviewToLevel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "mcOverviewBestDay": "Best day",
   "mcWorldSettings": "World settings",
   "mcWorldBrowseDataPacks": "Browse data packs",
   "mcWorldDataPacksFor": "Data packs for {world}",

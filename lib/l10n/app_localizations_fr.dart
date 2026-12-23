@@ -1805,6 +1805,32 @@ class LFr extends L {
   String get settingsOpenOnLaunch => 'Ouvrir au démarrage';
 
   @override
+  String get settingsFullScreenPlugins => 'Plugins en plein écran';
+
+  @override
+  String get settingsFullScreenPluginsSub =>
+      'Masquer la barre du haut et la barre latérale quand un plugin est ouvert. Pour les retrouver, amenez la souris au bord supérieur ou gauche, ou touchez la petite poignée en haut.';
+
+  @override
+  String get settingsFullScreenPluginsOff => 'Désactivé';
+
+  @override
+  String get settingsFullScreenPluginsOn => 'Activé, pour tous les plugins';
+
+  @override
+  String get settingsFullScreenPluginsSelected => 'Plugins sélectionnés';
+
+  @override
+  String get settingsFullScreenPluginsPick => 'Ouvrir ceux-ci en plein écran';
+
+  @override
+  String get settingsFullScreenPluginsEmpty =>
+      'Il n\'y a pas encore de plugins sur cet appareil.';
+
+  @override
+  String get fullScreenShowBars => 'Afficher les barres';
+
+  @override
   String get settingsHideAmounts => 'Masquer les montants sur l\'accueil';
 
   @override
@@ -22700,17 +22726,6 @@ class LFr extends L {
   String mcModNoBuildForLoader(String version, String loader) {
     return 'Aucune version de ceci pour $version avec $loader.';
   }
-
-  @override
-  String get mcModDepsPromptTitle => 'Installer les dépendances requises ?';
-
-  @override
-  String mcModNeedsDeps(String title) {
-    return '$title a besoin de ceux-ci pour fonctionner :';
-  }
-
-  @override
-  String get mcModInstallAll => 'Tout installer';
 
   @override
   String get mcContentTypeMods => 'Mods';
@@ -51054,6 +51069,15 @@ class LFr extends L {
   String get mcWardrobeTakeOff => 'Enlever';
 
   @override
+  String get mcWardrobeRightHand => 'Main droite';
+
+  @override
+  String get mcWardrobeBothHands => 'Les deux mains';
+
+  @override
+  String get mcWardrobeLeftHand => 'Main gauche';
+
+  @override
   String get mcWardrobeTakeAllOff => 'Tout enlever';
 
   @override
@@ -51129,6 +51153,9 @@ class LFr extends L {
 
   @override
   String get mcSlotTop => 'Hauts';
+
+  @override
+  String get mcSlotBelt => 'Ceintures';
 
   @override
   String get mcSlotBottom => 'Bas';
@@ -52129,6 +52156,19 @@ class LFr extends L {
 
   @override
   String get mcOverviewJoinServer => 'Rejoindre';
+
+  @override
+  String mcOverviewLevel(int level) {
+    return 'Niveau $level';
+  }
+
+  @override
+  String mcOverviewToLevel(String time, int level) {
+    return '$time avant le niveau $level';
+  }
+
+  @override
+  String get mcOverviewBestDay => 'Meilleur jour';
 
   @override
   String get mcWorldSettings => 'Paramètres du monde';

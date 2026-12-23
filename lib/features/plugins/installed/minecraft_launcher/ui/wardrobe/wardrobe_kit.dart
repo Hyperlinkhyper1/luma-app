@@ -13,6 +13,7 @@ String slotLabel(L t, CosmeticSlot slot) => switch (slot) {
   CosmeticSlot.face => t.mcSlotFace,
   CosmeticSlot.neck => t.mcSlotNeck,
   CosmeticSlot.top => t.mcSlotTop,
+  CosmeticSlot.belt => t.mcSlotBelt,
   CosmeticSlot.bottom => t.mcSlotBottom,
   CosmeticSlot.boots => t.mcSlotBoots,
   CosmeticSlot.gloves => t.mcSlotGloves,
@@ -81,6 +82,7 @@ class WardrobeCard extends StatefulWidget {
     required this.selected,
     this.onTap,
     this.corner,
+    this.bottom,
     this.caption,
     this.price,
     this.rarity,
@@ -96,6 +98,9 @@ class WardrobeCard extends StatefulWidget {
   /// What a tap on the picture does; [onAction] when left out.
   final VoidCallback? onTap;
   final Widget? corner;
+
+  /// Over the bottom of the picture.
+  final Widget? bottom;
   final String? caption;
 
   /// Lumina it still has to be bought for, shown in place of [action].
@@ -192,6 +197,13 @@ class _WardrobeCardState extends State<WardrobeCard> {
                           ),
                         if (widget.corner case final Widget corner)
                           Positioned(top: 8, right: 8, child: corner),
+                        if (widget.bottom case final Widget bottom)
+                          Positioned(
+                            left: 8,
+                            right: 8,
+                            bottom: 8,
+                            child: Center(child: bottom),
+                          ),
                       ],
                     ),
                   ),

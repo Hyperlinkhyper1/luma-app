@@ -3,6 +3,7 @@ package cc.lumaapp.client.menu;
 import cc.lumaapp.client.LumaClient;
 import cc.lumaapp.client.data.ClientConfig;
 import cc.lumaapp.client.data.LauncherInfo;
+import cc.lumaapp.client.data.LauncherStats;
 import cc.lumaapp.client.data.PlayTarget;
 import cc.lumaapp.client.data.WorldStats;
 import cc.lumaapp.client.mc.Game;
@@ -18,6 +19,7 @@ import cc.lumaapp.client.ui.Palette;
 import com.mojang.realmsclient.RealmsMainScreen;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
@@ -78,6 +80,8 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 	private final long openedAt = Util.getMillis();
 	private ModList mods = new ModList();
 	private @Nullable CompletableFuture<WorldStats> stats;
+	private @Nullable CompletableFuture<LauncherStats> launcherStats;
+	private boolean allInstances;
 	private Tab tab = Tab.PLAY;
 	private int selected;
 	private float turned;
@@ -102,6 +106,8 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 	public void added() {
 		targets.load();
 		stats = WorldStats.load();
+		LauncherInfo.Everything launcher = LauncherInfo.get().launcher;
+		launcherStats = launcher == null ? null : LauncherStats.load(launcher);
 		selected = 0;
 		NowPlaying.start();
 	}
@@ -384,11 +390,9 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 		c.panel(x, y, CARD_WIDTH, h, 20);
 		float inner = CARD_WIDTH - 28;
 		boolean online = multiplayer();
-		c.rounded(x + 14, y + 14, inner, 40, 11, 0x66100D18);
-		float slide = ui.ease("play tab", online ? 1 : 0, 14);
-		c.rounded(x + 17 + slide * (inner / 2 - 3), y + 17, inner / 2 - 3, 34, 9, Palette.ACCENT);
-		segment(c, "singleplayer", I18n.get("menu.singleplayer"), x + 14, y + 14, inner / 2, 1 - slide, false);
-		segment(c, "multiplayer", I18n.get("menu.multiplayer"), x + 14 + inner / 2, y + 14, inner / 2, slide, true);
+		float slide = slider(c, "play tab", x + 14, y + 14, inner, online);
+		segment(c, "singleplayer", I18n.get("menu.singleplayer"), x + 14, y + 14, inner / 2, 1 - slide, () -> showOnline(false));
+		segment(c, "multiplayer", I18n.get("menu.multiplayer"), x + 14 + inner / 2, y + 14, inner / 2, slide, () -> showOnline(true));
 
 		String blocked = online ? multiplayerBlocked() : null;
 		List<PlayTarget> list = targets.shown(online);
@@ -445,12 +449,22 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 		}
 	}
 
-	private void segment(Canvas c, String id, String label, float x, float y, float w, float on, boolean online) {
-		float hover = ui.area(id, label, x, y, w, 40, () -> {
-			ClientConfig.get().multiplayerTab = online;
-			ClientConfig.save();
-			selected = 0;
-		});
+	private void showOnline(boolean online) {
+		ClientConfig.get().multiplayerTab = online;
+		ClientConfig.save();
+		selected = 0;
+	}
+
+	/** What is behind two segments. Returns how far it is towards the second, 0 to 1. */
+	private float slider(Canvas c, String id, float x, float y, float w, boolean second) {
+		c.rounded(x, y, w, 40, 11, 0x66100D18);
+		float slide = ui.ease(id, second ? 1 : 0, 14);
+		c.rounded(x + 3 + slide * (w / 2 - 3), y + 3, w / 2 - 3, 34, 9, Palette.ACCENT);
+		return slide;
+	}
+
+	private void segment(Canvas c, String id, String label, float x, float y, float w, float on, Runnable action) {
+		float hover = ui.area(id, label, x, y, w, 40, action);
 		int idle = Palette.mix(Palette.TEXT_SECONDARY, Palette.TEXT, hover);
 		c.centered(Face.MEDIUM, 17, c.fit(Face.MEDIUM, 17, label, w - 16), x + w / 2, y + 20, Palette.mix(idle, Palette.ON_ACCENT, on));
 	}
@@ -578,13 +592,30 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 	}
 
 	private void stats(Canvas c) {
-		String instance = LauncherInfo.get().instanceName;
-		float[] p = sidePanel(c, t("tab.stats"), instance.isBlank() ? "Minecraft " + version() : instance, SIDE_PANEL + 60);
+		LauncherInfo info = LauncherInfo.get();
+		LauncherInfo.Everything launcher = info.launcher;
+		boolean everything = allInstances && launcher != null;
+		String subtitle = everything
+			? t(launcher.instances == 1 ? "stats.instances.one" : "stats.instances", number(launcher.instances))
+			: info.instanceName.isBlank() ? "Minecraft " + version() : info.instanceName;
+		float[] p = sidePanel(c, t("tab.stats"), subtitle, SIDE_PANEL + 60);
 		float x = p[0] + 24;
 		float y = p[1] + 98;
 		float w = (p[2] - 48 - 14) / 2;
 		long session = (System.currentTimeMillis() - LumaClient.STARTED_AT) / 1000;
-		LauncherInfo info = LauncherInfo.get();
+		if (launcher != null) {
+			float half = (p[2] - 48) / 2;
+			float slide = slider(c, "stats tab", x, y, half * 2, everything);
+			segment(c, "stats instance", t("stats.this_instance"), x, y, half, 1 - slide, () -> showStats(false));
+			segment(c, "stats all", t("stats.all_instances"), x + half, y, half, slide, () -> showStats(true));
+			y += 56;
+		}
+		if (everything) {
+			tile(c, Icon.TIMER, t("stats.instance_time"), duration(launcher.playTimeSeconds + session), x, y, w);
+			tile(c, Icon.ROCKET, t("stats.launches"), number(Math.max(1, launcher.launches)), x + w + 14, y, w);
+			byGameMode(c, p, y + 124);
+			return;
+		}
 		tile(c, Icon.TIMER, t("stats.instance_time"), duration(info.playTimeSeconds + session), x, y, w);
 		tile(c, Icon.ROCKET, t("stats.launches"), number(Math.max(1, info.launches)), x + w + 14, y, w);
 		y += 134;
@@ -605,6 +636,72 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 			tile(c, Icon.GAMEPAD, t("stats.kills"), number(all.kills()), x, y, w);
 			tile(c, Icon.HEART, t("stats.deaths"), number(all.deaths()), x + w + 14, y, w);
 		}
+	}
+
+	private void showStats(boolean all) {
+		allInstances = all;
+		scroll = 0;
+	}
+
+	private record StatRow(String id, Function<WorldStats, String> value) {
+	}
+
+	private static final List<StatRow> STAT_ROWS = List.of(
+		new StatRow("worlds", s -> number(s.worlds())),
+		new StatRow("world_time", s -> duration(s.ticks() / 20)),
+		new StatRow("distance", s -> distance(s.centimetres())),
+		new StatRow("mined", s -> number(s.mined())),
+		new StatRow("crafted", s -> number(s.crafted())),
+		new StatRow("kills", s -> number(s.kills())),
+		new StatRow("deaths", s -> number(s.deaths())),
+		new StatRow("jumps", s -> number(s.jumps())),
+		new StatRow("bred", s -> number(s.bred())),
+		new StatRow("fish", s -> number(s.fish())));
+
+	/** The worlds of all instances, survival and creative beside each other. */
+	private void byGameMode(Canvas c, float[] p, float y) {
+		float x = p[0] + 24;
+		float w = p[2] - 48;
+		float column = 118;
+		float right = x + w - 14;
+		if (launcherStats == null || !launcherStats.isDone() || launcherStats.isCompletedExceptionally()) {
+			c.text(Face.REGULAR, 16, t("play.loading"), x + 4, y + 16, Palette.TEXT_SECONDARY);
+			return;
+		}
+		LauncherStats all = launcherStats.join();
+		WorldStats[] columns = {all.survival(), all.creative(), all.total()};
+		String[] titles = {t("stats.survival"), t("stats.creative"), t("stats.total")};
+		c.text(Face.MEDIUM, 17, c.fit(Face.MEDIUM, 17, t("stats.worlds_title"), w - 3 * column - 20), x + 4, y + 16, Palette.TEXT);
+		for (int i = 0; i < 3; i++) {
+			String title = c.fit(Face.MEDIUM, 15, titles[i], column - 12);
+			c.right(Face.MEDIUM, 15, title, right - (2 - i) * column, y + 16, i == 2 ? Palette.TEXT_SECONDARY : Palette.ACCENT);
+		}
+		float top = y + 38;
+		float room = p[1] + p[3] - 48 - top;
+		float row = Math.clamp(room / STAT_ROWS.size(), 34, 46);
+		scrollRoom = Math.max(0, STAT_ROWS.size() * row - room);
+		scroll = Math.clamp(scroll, 0, scrollRoom);
+		float at = ui.ease("stats scroll", scroll, 20);
+		c.clip(x, top, w, room, () -> {
+			for (int r = 0; r < STAT_ROWS.size(); r++) {
+				StatRow stat = STAT_ROWS.get(r);
+				float line = top + r * row - at;
+				if (r % 2 == 0) {
+					c.rounded(x, line, w, row, 10, 0x12FFFFFF);
+				}
+				float middle = line + row / 2;
+				c.text(Face.REGULAR, 15, c.fit(Face.REGULAR, 15, t("stats." + stat.id), w - 3 * column - 20), x + 12, middle, Palette.TEXT_SECONDARY);
+				for (int i = 0; i < 3; i++) {
+					String value = c.fit(Face.MEDIUM, 16, stat.value.apply(columns[i]), column - 8);
+					c.right(Face.MEDIUM, 16, value, right - (2 - i) * column, middle, i == 2 ? Palette.TEXT_SECONDARY : Palette.TEXT);
+				}
+			}
+		});
+		if (scrollRoom > 0) {
+			float thumb = Math.max(40, room * room / (STAT_ROWS.size() * row));
+			c.rounded(p[0] + p[2] - 11, top + (room - thumb) * at / scrollRoom, 5, thumb, 2.5F, 0x40FFFFFF);
+		}
+		c.text(Face.REGULAR, 14, c.fit(Face.REGULAR, 14, t("stats.mode_hint"), w), x + 4, p[1] + p[3] - 24, Palette.TEXT_MUTED);
 	}
 
 	private static void tile(Canvas c, Icon icon, String label, String value, float x, float y, float w) {

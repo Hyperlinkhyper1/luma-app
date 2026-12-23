@@ -1787,6 +1787,32 @@ class LEn extends L {
   String get settingsOpenOnLaunch => 'Open on launch';
 
   @override
+  String get settingsFullScreenPlugins => 'Full screen plugins';
+
+  @override
+  String get settingsFullScreenPluginsSub =>
+      'Hide the top and side bar while a plugin is open. To bring them back, move the mouse to the top or left edge, or tap the small handle at the top.';
+
+  @override
+  String get settingsFullScreenPluginsOff => 'Off';
+
+  @override
+  String get settingsFullScreenPluginsOn => 'On, for every plugin';
+
+  @override
+  String get settingsFullScreenPluginsSelected => 'Selected plugins';
+
+  @override
+  String get settingsFullScreenPluginsPick => 'Open these in full screen';
+
+  @override
+  String get settingsFullScreenPluginsEmpty =>
+      'There are no plugins on this device yet.';
+
+  @override
+  String get fullScreenShowBars => 'Show the bars';
+
+  @override
   String get settingsHideAmounts => 'Hide money on Home';
 
   @override
@@ -22450,17 +22476,6 @@ class LEn extends L {
   String mcModNoBuildForLoader(String version, String loader) {
     return 'No build of this for $version on $loader.';
   }
-
-  @override
-  String get mcModDepsPromptTitle => 'Install required dependencies?';
-
-  @override
-  String mcModNeedsDeps(String title) {
-    return '$title needs these to work:';
-  }
-
-  @override
-  String get mcModInstallAll => 'Install all';
 
   @override
   String get mcContentTypeMods => 'Mods';
@@ -50427,6 +50442,15 @@ class LEn extends L {
   String get mcWardrobeTakeOff => 'Take off';
 
   @override
+  String get mcWardrobeRightHand => 'Right hand';
+
+  @override
+  String get mcWardrobeBothHands => 'Both hands';
+
+  @override
+  String get mcWardrobeLeftHand => 'Left hand';
+
+  @override
   String get mcWardrobeTakeAllOff => 'Take everything off';
 
   @override
@@ -50502,6 +50526,9 @@ class LEn extends L {
 
   @override
   String get mcSlotTop => 'Tops';
+
+  @override
+  String get mcSlotBelt => 'Belts';
 
   @override
   String get mcSlotBottom => 'Bottoms';
@@ -51494,6 +51521,19 @@ class LEn extends L {
 
   @override
   String get mcOverviewJoinServer => 'Join';
+
+  @override
+  String mcOverviewLevel(int level) {
+    return 'Level $level';
+  }
+
+  @override
+  String mcOverviewToLevel(String time, int level) {
+    return '$time to level $level';
+  }
+
+  @override
+  String get mcOverviewBestDay => 'Best day';
 
   @override
   String get mcWorldSettings => 'World settings';

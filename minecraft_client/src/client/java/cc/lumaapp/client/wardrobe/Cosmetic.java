@@ -26,20 +26,27 @@ public final class Cosmetic {
 	final Slot slot;
 	/** Lets what is behind it show through. */
 	final boolean translucent;
+	/** How many pictures its textures hold, one below the other, shown in turn. */
+	final int frames;
+	private final float frameTime;
 	final List<String> variants = new ArrayList<>();
 	final List<Part> parts = new ArrayList<>();
 
-	private Cosmetic(String id, Slot slot, boolean translucent) {
+	private Cosmetic(String id, Slot slot, boolean translucent, int frames, float frameTime) {
 		this.id = id;
 		this.slot = slot;
 		this.translucent = translucent;
+		this.frames = frames;
+		this.frameTime = frameTime;
 	}
 
 	static Cosmetic read(JsonObject json) {
 		Cosmetic cosmetic = new Cosmetic(
 			json.get("id").getAsString(),
 			Slot.valueOf(json.get("slot").getAsString().toUpperCase(Locale.ROOT)),
-			json.has("translucent") && json.get("translucent").getAsBoolean());
+			json.has("translucent") && json.get("translucent").getAsBoolean(),
+			json.has("frames") ? json.get("frames").getAsInt() : 1,
+			json.has("frameTime") ? json.get("frameTime").getAsFloat() : 0);
 		for (JsonElement variant : json.getAsJsonArray("variants")) {
 			cosmetic.variants.add(variant.getAsJsonObject().get("id").getAsString());
 		}
@@ -52,6 +59,11 @@ public final class Cosmetic {
 	/** {@code variant} when there is such a one, else the first. */
 	String variantOr(@Nullable String variant) {
 		return variants.contains(variant) ? variant : variants.getFirst();
+	}
+
+	/** How far down a texture of {@code height} the picture for this moment starts. */
+	int frameTop(float seconds, int height) {
+		return frames == 1 ? 0 : (int) (seconds / frameTime) % frames * (height / frames);
 	}
 
 	private static float[] numbers(JsonObject json, String key, int count) {
@@ -79,6 +91,8 @@ public final class Cosmetic {
 		private final float[] turn;
 		private final float spin;
 		private final boolean drape;
+		private final float clear;
+		private final boolean ring;
 		private final List<Wave> waves = new ArrayList<>();
 		private final List<Part> parts = new ArrayList<>();
 		private final List<Face> faces = new ArrayList<>();
@@ -90,6 +104,8 @@ public final class Cosmetic {
 			this.turn = numbers(json, "turn", 3);
 			this.spin = json.has("spin") ? json.get("spin").getAsFloat() : 0;
 			this.drape = json.has("drape") && json.get("drape").getAsBoolean();
+			this.clear = json.has("clear") ? json.get("clear").getAsFloat() : 0;
+			this.ring = json.has("ring") && json.get("ring").getAsBoolean();
 		}
 
 		static Part read(JsonObject json, Bone parent) {
@@ -109,17 +125,19 @@ public final class Cosmetic {
 			return part;
 		}
 
-		/** Draws the part and what is in it, with {@code pose} at its bone. {@code texels} is the texture's size. */
-		void draw(PoseStack.Pose pose, VertexConsumer out, int[] texels, boolean slim, Motion motion, int light, int overlay) {
-			Matrix4f place = new Matrix4f(pose.pose())
-				.scale(1 / 16.0F, -1 / 16.0F, -1 / 16.0F)
-				.translate(-bone.originX, -bone.originY, 0);
+		/**
+		 * Draws the part and what is in it, with {@code pose} at its bone. {@code texels} is the texture's size,
+		 * {@code below} where on it the picture of this moment starts.
+		 */
+		void draw(PoseStack.Pose pose, VertexConsumer out, int[] texels, int below, boolean slim, Motion motion, int light, int overlay) {
+			Matrix4f place = bone.space(pose.pose());
 			Matrix3f normals = new Matrix3f(pose.normal()).scale(1, -1, -1);
-			draw(place, normals, out, texels, slim, motion, light, overlay);
+			draw(place, normals, out, texels, below, slim, motion, light, overlay);
 		}
 
 		private void draw(
-			Matrix4f parent, Matrix3f parentNormals, VertexConsumer out, int[] texels, boolean slim, Motion motion, int light, int overlay
+			Matrix4f parent, Matrix3f parentNormals, VertexConsumer out, int[] texels, int below, boolean slim, Motion motion, int light,
+			int overlay
 		) {
 			Matrix4f place = new Matrix4f(parent);
 			Matrix3f normals = new Matrix3f(parentNormals);
@@ -139,11 +157,27 @@ public final class Cosmetic {
 				.rotateZYX(radians(move[2]), radians(move[1]), radians(move[0]))
 				.translate(-pivot[0], -pivot[1], -pivot[2]);
 			normals.rotateZYX(radians(move[2]), radians(move[1]), radians(move[0]));
+			if (clear > 0 && motion.limbs() != null) {
+				makeRoom(place, motion.limbs().reach(place, pivot) - clear);
+			}
 			for (Face face : slim ? slimFaces : faces) {
-				face.draw(place, normals, out, texels, light, overlay);
+				face.draw(place, normals, out, texels, below, light, overlay);
 			}
 			for (Part part : parts) {
-				part.draw(place, normals, out, texels, slim, motion, light, overlay);
+				part.draw(place, normals, out, texels, below, slim, motion, light, overlay);
+			}
+		}
+
+		/** Goes {@code out} further from the player: a ring by getting wider, anything else along z. */
+		private void makeRoom(Matrix4f place, float out) {
+			if (out <= 0) {
+				return;
+			}
+			if (ring) {
+				float wider = 1 + out / clear;
+				place.translate(pivot[0], 0, pivot[2]).scale(wider, 1, wider).translate(-pivot[0], 0, -pivot[2]);
+			} else {
+				place.translate(0, 0, out);
 			}
 		}
 
@@ -206,13 +240,13 @@ public final class Cosmetic {
 			}
 		}
 
-		void draw(Matrix4f place, Matrix3f normals, VertexConsumer out, int[] texels, int light, int overlay) {
+		void draw(Matrix4f place, Matrix3f normals, VertexConsumer out, int[] texels, int below, int light, int overlay) {
 			Vector3f towards = normals.transform(new Vector3f(normal)).normalize();
 			Vector3f corner = new Vector3f();
 			for (int i = 0; i < 4; i++) {
 				place.transformPosition(corners[i * 3], corners[i * 3 + 1], corners[i * 3 + 2], corner);
 				float across = i == 0 || i == 1 ? u : u + w;
-				float down = i == 0 || i == 3 ? v : v + h;
+				float down = below + (i == 0 || i == 3 ? v : v + h);
 				out.addVertex(corner.x, corner.y, corner.z, -1, across / texels[0], down / texels[1], overlay,
 					glow ? LightCoordsUtil.FULL_BRIGHT : light, towards.x, towards.y, towards.z);
 			}

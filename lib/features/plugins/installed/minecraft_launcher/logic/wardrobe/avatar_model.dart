@@ -69,7 +69,40 @@ class AvatarMatrix {
         pz: pose.pz,
       );
 
+  /// Makes everything [by] times as wide around the upright line through
+  /// [pivot].
+  factory AvatarMatrix.widened(List<double> pivot, double by) => AvatarMatrix(
+    by,
+    0,
+    0,
+    pivot[0] * (1 - by), //
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    by,
+    pivot[2] * (1 - by),
+  );
+
   final double a, b, c, x, d, e, f, y, g, h, i, z;
+
+  /// The way back, for a matrix that only turns and shifts.
+  AvatarMatrix get back => AvatarMatrix(
+    a,
+    d,
+    g,
+    -(a * x + d * y + g * z), //
+    b,
+    e,
+    h,
+    -(b * x + e * y + h * z),
+    c,
+    f,
+    i,
+    -(c * x + f * y + i * z),
+  );
 
   AvatarMatrix operator *(AvatarMatrix o) => AvatarMatrix(
     a * o.a + b * o.d + c * o.g,
@@ -189,14 +222,15 @@ class AvatarFace {
   /// False for the skin itself, whose insides are never seen.
   final bool bothSides;
 
-  AvatarFace moved(AvatarMatrix m) => AvatarFace(
+  /// This side in its place, with the patch [below] further down.
+  AvatarFace moved(AvatarMatrix m, [int below = 0]) => AvatarFace(
     origin: m.point(origin),
     across: m.direction(across),
     down: m.direction(down),
     normal: m.direction(normal),
     texture: texture,
     u: u,
-    v: v,
+    v: v + below,
     tw: tw,
     th: th,
     glow: glow,
@@ -207,9 +241,16 @@ class AvatarFace {
 
 /// A cosmetic with the texture of the chosen variant.
 class WornCosmetic {
-  const WornCosmetic(this.cosmetic, this.texture);
+  const WornCosmetic(this.cosmetic, this.texture, {this.hand});
   final Cosmetic cosmetic;
   final AvatarTexture texture;
+
+  /// The only hand it is on. Null for both, and for all but gloves.
+  final GloveHand? hand;
+
+  Iterable<CosmeticPart> get parts => hand == null
+      ? cosmetic.parts
+      : cosmetic.parts.where((part) => part.bone == hand!.arm);
 }
 
 /// A player with everything they wear, ready to be posed and drawn.
@@ -222,6 +263,7 @@ class AvatarModel {
     final slots = {for (final w in worn) w.cosmetic.slot};
     final texture = AvatarTexture(64, 64, skin.pixels);
     for (final box in mcSkinBoxes(slim: slim)) {
+      if (!box.overlay) _limbs.add((_boneOf(box.name), box));
       if (box.overlay && _covered(box.name, slots)) continue;
       final faces = _skin.putIfAbsent(_boneOf(box.name), () => []);
       for (final face in mcSkinFaces(box)) {
@@ -242,7 +284,7 @@ class AvatarModel {
       }
     }
     for (final w in worn) {
-      for (final part in w.cosmetic.parts) {
+      for (final part in w.parts) {
         _cache(part, part.bone ?? AvatarBone.root, w);
       }
     }
@@ -250,6 +292,7 @@ class AvatarModel {
 
   final bool slim;
   final List<WornCosmetic> _worn;
+  final _limbs = <(AvatarBone, McSkinBox)>[];
   final _skin = <AvatarBone, List<AvatarFace>>{};
   final _faces = <(CosmeticPart, AvatarTexture), List<AvatarFace>>{};
 
@@ -297,10 +340,11 @@ class AvatarModel {
         for (final face in faces) face.moved(bones[bone]!),
     ];
     for (final worn in _worn) {
-      for (final part in worn.cosmetic.parts) {
+      for (final part in worn.parts) {
         _place(
           part,
           bones[part.bone ?? AvatarBone.root]!,
+          bones,
           worn,
           seconds,
           placed,
@@ -313,17 +357,78 @@ class AvatarModel {
   void _place(
     CosmeticPart part,
     AvatarMatrix parent,
+    Map<AvatarBone, AvatarMatrix> bones,
     WornCosmetic worn,
     double seconds,
     List<AvatarFace> into,
   ) {
-    final at = parent * _partMatrix(part, seconds);
+    var at = parent * _partMatrix(part, seconds);
+    if (part.clear > 0) {
+      final out = _reach(at, part.pivot, bones) - part.clear;
+      if (out > 0) {
+        at *= part.ring
+            ? AvatarMatrix.widened(part.pivot, 1 + out / part.clear)
+            : AvatarMatrix.around(part.pivot, pz: out);
+      }
+    }
+    final below = worn.cosmetic.frameTop(seconds, worn.texture.height);
     for (final face in _faces[(part, worn.texture)]!) {
-      into.add(face.moved(at));
+      into.add(face.moved(at, below));
     }
     for (final child in part.parts) {
-      _place(child, at, worn, seconds, into);
+      _place(child, at, bones, worn, seconds, into);
     }
+  }
+
+  /// Room for clothes between the player and what circles them.
+  static const _gap = 0.75;
+
+  /// What is this much higher or lower still counts as being at its height.
+  static const _level = 1.5;
+
+  /// How far something has to stay from [pivot], in the space of [at], to be
+  /// outside the player. Limbs that are higher or lower count for less the
+  /// further they are, so an arm that comes down is made room for in time.
+  /// The game does the same in `Limbs.java`.
+  double _reach(
+    AvatarMatrix at,
+    List<double> pivot,
+    Map<AvatarBone, AvatarMatrix> bones,
+  ) {
+    final middle = Vec3(pivot[0], pivot[1], pivot[2]);
+    final back = at.back;
+    var most = 0.0;
+    void consider(Vec3 p) => most = math.max(
+      most,
+      math.sqrt(p.x * p.x + p.z * p.z) - math.max(0, p.y.abs() - _level),
+    );
+    for (final (bone, box) in _limbs) {
+      final m = back * bones[bone]!;
+      final corners = [
+        for (var i = 0; i < 8; i++)
+          m.point(
+                Vec3(
+                  box.x + (i & 1) * box.w,
+                  box.y + (i >> 1 & 1) * box.h,
+                  box.z + (i >> 2) * box.d,
+                ),
+              ) -
+              middle,
+      ];
+      for (var i = 0; i < 8; i++) {
+        final from = corners[i];
+        consider(from);
+        for (final side in const [1, 2, 4]) {
+          if (i & side != 0) continue;
+          final along = corners[i | side] - from;
+          for (final height in const [-_level, _level]) {
+            final part = (height - from.y) / along.y;
+            if (part > 0 && part < 1) consider(from + along * part);
+          }
+        }
+      }
+    }
+    return most + _gap;
   }
 
   /// How far a cape hangs back from someone who stands still, in degrees.

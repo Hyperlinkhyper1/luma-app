@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/data/minecraft_launcher_database.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/launch_command_builder.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/launcher_prefs.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/logic/launcher_totals.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/luma_client.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/piston_meta_client.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/cosmetics_pass.dart';
@@ -183,6 +184,19 @@ void main() {
     expect(
       File('${support.path}${sep}minecraft${sep}wardrobe.json').existsSync(),
       isTrue,
+    );
+
+    const totals = LauncherTotals(
+      playTimeSeconds: 90,
+      launches: 7,
+      instances: 2,
+      saves: ['a/saves', 'b/saves'],
+      players: ['id'],
+    );
+    await LumaClient.prepare(_instance(), launches: 4, totals: totals);
+    expect(
+      (jsonDecode(info.readAsStringSync()) as Map)['launcher'],
+      totals.toJson(),
     );
 
     expect(

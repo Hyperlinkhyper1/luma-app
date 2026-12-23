@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../data/minecraft_launcher_database.dart';
 import 'fabric_installer.dart';
 import 'launcher_prefs.dart';
+import 'launcher_totals.dart';
 import 'mc_paths.dart';
 import 'wardrobe/cosmetics_pass.dart';
 import 'wardrobe/wardrobe_store.dart';
@@ -113,6 +114,7 @@ class LumaClient {
   static Future<LumaClientLaunch?> prepare(
     McInstance instance, {
     required int launches,
+    LauncherTotals? totals,
   }) async {
     final prefs = await LauncherPrefsStore.instance.load();
     if (!prefs.usesLumaClient(instance.id)) return null;
@@ -141,6 +143,7 @@ class LumaClient {
           'instanceName': instance.name,
           'playTimeSeconds': instance.totalPlayTimeSeconds,
           'launches': launches,
+          'launcher': ?totals?.toJson(),
           'wardrobe': (await WardrobeStore.instance.fileForGame()).path,
           'cosmeticsPass': (await CosmeticsPass.file()).path,
         }),

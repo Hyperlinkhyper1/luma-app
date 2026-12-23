@@ -284,8 +284,8 @@ class BenchmarkGenJob {
   /// The most output a refusal said this run's model gives in one reply.
   int? toolOutputLimit;
 
-  /// ScaleDown's own API doesn't know its model any more: OpenRouter is asked
-  /// instead for the rest of the run.
+  /// ScaleDown's own API failed: OpenRouter is asked instead for the rest of
+  /// the run. A resumed run tries ScaleDown's own API first again.
   bool scaleDownElsewhere = false;
 
   BenchmarkRateLimit? rateLimit;

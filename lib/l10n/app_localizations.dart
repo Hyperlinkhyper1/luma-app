@@ -2999,6 +2999,54 @@ abstract class L {
   /// **'Open on launch'**
   String get settingsOpenOnLaunch;
 
+  /// No description provided for @settingsFullScreenPlugins.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen plugins'**
+  String get settingsFullScreenPlugins;
+
+  /// No description provided for @settingsFullScreenPluginsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the top and side bar while a plugin is open. To bring them back, move the mouse to the top or left edge, or tap the small handle at the top.'**
+  String get settingsFullScreenPluginsSub;
+
+  /// No description provided for @settingsFullScreenPluginsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsFullScreenPluginsOff;
+
+  /// No description provided for @settingsFullScreenPluginsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On, for every plugin'**
+  String get settingsFullScreenPluginsOn;
+
+  /// No description provided for @settingsFullScreenPluginsSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected plugins'**
+  String get settingsFullScreenPluginsSelected;
+
+  /// No description provided for @settingsFullScreenPluginsPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Open these in full screen'**
+  String get settingsFullScreenPluginsPick;
+
+  /// No description provided for @settingsFullScreenPluginsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no plugins on this device yet.'**
+  String get settingsFullScreenPluginsEmpty;
+
+  /// No description provided for @fullScreenShowBars.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the bars'**
+  String get fullScreenShowBars;
+
   /// No description provided for @settingsHideAmounts.
   ///
   /// In en, this message translates to:
@@ -36468,24 +36516,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'No build of this for {version} on {loader}.'**
   String mcModNoBuildForLoader(String version, String loader);
-
-  /// No description provided for @mcModDepsPromptTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Install required dependencies?'**
-  String get mcModDepsPromptTitle;
-
-  /// No description provided for @mcModNeedsDeps.
-  ///
-  /// In en, this message translates to:
-  /// **'{title} needs these to work:'**
-  String mcModNeedsDeps(String title);
-
-  /// No description provided for @mcModInstallAll.
-  ///
-  /// In en, this message translates to:
-  /// **'Install all'**
-  String get mcModInstallAll;
 
   /// No description provided for @mcContentTypeMods.
   ///
@@ -82909,6 +82939,24 @@ abstract class L {
   /// **'Take off'**
   String get mcWardrobeTakeOff;
 
+  /// No description provided for @mcWardrobeRightHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Right hand'**
+  String get mcWardrobeRightHand;
+
+  /// No description provided for @mcWardrobeBothHands.
+  ///
+  /// In en, this message translates to:
+  /// **'Both hands'**
+  String get mcWardrobeBothHands;
+
+  /// No description provided for @mcWardrobeLeftHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Left hand'**
+  String get mcWardrobeLeftHand;
+
   /// No description provided for @mcWardrobeTakeAllOff.
   ///
   /// In en, this message translates to:
@@ -83046,6 +83094,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Tops'**
   String get mcSlotTop;
+
+  /// No description provided for @mcSlotBelt.
+  ///
+  /// In en, this message translates to:
+  /// **'Belts'**
+  String get mcSlotBelt;
 
   /// No description provided for @mcSlotBottom.
   ///
@@ -84672,6 +84726,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Join'**
   String get mcOverviewJoinServer;
+
+  /// No description provided for @mcOverviewLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Level {level}'**
+  String mcOverviewLevel(int level);
+
+  /// No description provided for @mcOverviewToLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} to level {level}'**
+  String mcOverviewToLevel(String time, int level);
+
+  /// No description provided for @mcOverviewBestDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Best day'**
+  String get mcOverviewBestDay;
 
   /// No description provided for @mcWorldSettings.
   ///

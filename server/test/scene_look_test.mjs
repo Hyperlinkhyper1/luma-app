@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 
-import { createRendererServer } from '../tool/renderer_service.mjs';
-import { MAX_STEPS, describeStep, validateSteps } from '../tool/scene_look.mjs';
+import { createRendererServer, lookWithBrowser } from '../tool/renderer_service.mjs';
+import { MAX_STEPS, describeStep, lookAtScene, validateSteps } from '../tool/scene_look.mjs';
 
 test('steps are cleaned, and a bad one is told rather than thrown', () => {
   assert.equal(validateSteps(undefined), null);
@@ -37,6 +37,42 @@ test('/look hands the scene and the steps on, and says why one failed', async ()
   } finally {
     server.close();
   }
+});
+
+// A browser whose scene page takes [quick] pictures and then hangs.
+function slowBrowser(quick) {
+  const nothing = async () => {};
+  const page = (screenshot) => new Proxy({ screenshot, evaluate: async () => ({ complete: true, drawn: true }), on() {} }, {
+    get: (own, name) => (name === 'then' ? undefined : own[name] ?? nothing),
+  });
+  let taken = 0;
+  const pages = [
+    page(() => (taken++ < quick ? Promise.resolve(Buffer.from('shot')) : new Promise(() => {}))),
+    page(async () => Buffer.from('sheet')),
+  ];
+  return { connected: true, createBrowserContext: async () => ({ newPage: async () => pages.shift(), close: nothing }) };
+}
+const slowScene = { id: 'pagoda_x', kind: 'pagoda', scene: Buffer.from('<p>') };
+const twoWaits = validateSteps([{ do: 'wait', seconds: 0.5 }, { do: 'wait', seconds: 1 }]);
+
+test('a scene that runs out of time is judged on the pictures it got', async () => {
+  const look = await lookAtScene(slowScene, twoWaits, { browser: slowBrowser(1), timeoutMs: 8000 });
+  assert.equal(Buffer.from(look.jpeg, 'base64').toString(), 'sheet');
+  assert.deepEqual([look.shots, look.cut], [['wait 0.5 s'], true]);
+  assert.match(look.notes.join(' '), /Only 1 picture was taken/);
+});
+
+test('a scene without a single picture fails', async () => {
+  await assert.rejects(lookAtScene(slowScene, twoWaits, { browser: slowBrowser(0), timeoutMs: 7000 }), /stopped answering/);
+});
+
+test('a cut look costs the browser, and a missing GPU is named', async () => {
+  const given = [];
+  const pool = (browser) => ({ take: async () => ({ browser, label: 'software · SwiftShader' }), give: (_, healthy) => given.push(healthy) });
+  const signal = new AbortController().signal;
+  await assert.rejects(lookWithBrowser(slowScene, twoWaits, signal, { pool: pool(slowBrowser(0)), timeoutMs: 7000 }), /no GPU/);
+  await lookWithBrowser(slowScene, twoWaits, signal, { pool: pool(slowBrowser(1)), timeoutMs: 8000 });
+  assert.deepEqual(given, [false, false]);
 });
 
 test('the renderer image has every file its service imports', () => {

@@ -4,7 +4,7 @@ import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
-import '../logic/mod_installer.dart';
+import '../logic/mod_install_flow.dart';
 import '../logic/mod_update_checker.dart';
 import '../logic/content_api.dart';
 import '../minecraft_launcher_repository.dart';
@@ -67,7 +67,7 @@ class _ModUpdatesDialogState extends State<_ModUpdatesDialog> {
     setState(() => _updating.add(info.installed.id));
     try {
       final project = await ContentApi.getProject(info.installed.projectId!);
-      await ModInstaller.updateToVersion(
+      final missing = await ModInstallFlow.update(
         repository: widget.repository,
         instance: widget.instance,
         current: info.installed,
@@ -76,6 +76,11 @@ class _ModUpdatesDialogState extends State<_ModUpdatesDialog> {
       );
       if (!mounted) return;
       setState(() => _updates = _updates.where((u) => u != info).toList());
+      if (missing.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(L.of(context).mcWorldDataPackNeeds(missing.join(', ')))),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));

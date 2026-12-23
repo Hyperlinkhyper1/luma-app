@@ -1,6 +1,7 @@
 package cc.lumaapp.client.data;
 
 import cc.lumaapp.client.LumaClient;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
@@ -8,77 +9,110 @@ import java.io.Reader;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
+import org.jspecify.annotations.Nullable;
 
-/** The player's own statistics, added up over every singleplayer world of this instance. */
-public record WorldStats(int worlds, long ticks, long centimetres, long mined, long kills, long deaths, long jumps) {
+/** The player's own statistics, added up over singleplayer worlds. */
+public record WorldStats(
+	int worlds, long ticks, long centimetres, long mined, long crafted, long kills, long deaths, long jumps, long bred, long fish
+) {
+	public static final WorldStats NONE = new WorldStats(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+
+	/** Every world of this instance. */
 	public static CompletableFuture<WorldStats> load() {
 		Minecraft minecraft = Minecraft.getInstance();
 		Path saves = minecraft.getLevelSource().getBaseDir();
-		UUID player = minecraft.getUser().getProfileId();
-		return CompletableFuture.supplyAsync(() -> read(saves, player), Util.ioPool());
+		List<UUID> player = List.of(minecraft.getUser().getProfileId());
+		return CompletableFuture.supplyAsync(() -> {
+			WorldStats[] sum = {NONE};
+			eachWorld(saves, world -> sum[0] = sum[0].plus(of(world, player)));
+			return sum[0];
+		}, Util.ioPool());
 	}
 
-	static WorldStats read(Path saves, UUID player) {
-		int worlds = 0;
-		long[] sums = new long[6];
-		if (Files.isDirectory(saves)) {
-			try (DirectoryStream<Path> folders = Files.newDirectoryStream(saves, Files::isDirectory)) {
-				for (Path world : folders) {
-					if (!Files.exists(world.resolve("level.dat"))) {
-						continue;
-					}
-					worlds++;
-					for (String place : new String[] {"stats", "players/stats"}) {
-						Path file = world.resolve(place).resolve(player + ".json");
-						if (Files.isRegularFile(file)) {
-							add(file, sums);
-							break;
-						}
-					}
+	static void eachWorld(Path saves, Consumer<Path> action) {
+		if (!Files.isDirectory(saves)) {
+			return;
+		}
+		try (DirectoryStream<Path> folders = Files.newDirectoryStream(saves, Files::isDirectory)) {
+			for (Path world : folders) {
+				if (Files.exists(world.resolve("level.dat"))) {
+					action.accept(world);
 				}
-			} catch (IOException e) {
-				LumaClient.LOGGER.warn("Could not look through the worlds", e);
+			}
+		} catch (IOException | java.nio.file.DirectoryIteratorException e) {
+			LumaClient.LOGGER.warn("Could not look through the worlds in {}", saves, e);
+		}
+	}
+
+	/** One world, with what each of the players did in it. */
+	static WorldStats of(Path world, Collection<UUID> players) {
+		WorldStats sum = new WorldStats(1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+		for (UUID player : players) {
+			for (String place : new String[] {"stats", "players/stats"}) {
+				Path file = world.resolve(place).resolve(player + ".json");
+				if (Files.isRegularFile(file)) {
+					sum = sum.plus(read(file));
+					break;
+				}
 			}
 		}
-		return new WorldStats(worlds, sums[0], sums[1], sums[2], sums[3], sums[4], sums[5]);
+		return sum;
 	}
 
-	private static void add(Path file, long[] sums) {
+	public WorldStats plus(WorldStats other) {
+		return new WorldStats(
+			worlds + other.worlds, ticks + other.ticks, centimetres + other.centimetres, mined + other.mined,
+			crafted + other.crafted, kills + other.kills, deaths + other.deaths, jumps + other.jumps,
+			bred + other.bred, fish + other.fish);
+	}
+
+	private static WorldStats read(Path file) {
 		try (Reader reader = Files.newBufferedReader(file)) {
 			JsonObject stats = JsonParser.parseReader(reader).getAsJsonObject().getAsJsonObject("stats");
 			if (stats == null) {
-				return;
+				return NONE;
 			}
 			JsonObject custom = stats.getAsJsonObject("minecraft:custom");
-			if (custom != null) {
-				for (Map.Entry<String, com.google.gson.JsonElement> entry : custom.entrySet()) {
-					long value = entry.getValue().getAsLong();
-					switch (entry.getKey()) {
-						case "minecraft:play_time", "minecraft:play_one_minute" -> sums[0] += value;
-						case "minecraft:mob_kills" -> sums[3] += value;
-						case "minecraft:deaths" -> sums[4] += value;
-						case "minecraft:jump" -> sums[5] += value;
-						default -> {
-							if (entry.getKey().endsWith("_one_cm") && !entry.getKey().equals("minecraft:fall_one_cm")) {
-								sums[1] += value;
-							}
-						}
-					}
+			if (custom == null) {
+				custom = new JsonObject();
+			}
+			long distance = 0;
+			for (Map.Entry<String, JsonElement> entry : custom.entrySet()) {
+				if (entry.getKey().endsWith("_one_cm") && !entry.getKey().equals("minecraft:fall_one_cm")) {
+					distance += entry.getValue().getAsLong();
 				}
 			}
-			JsonObject mined = stats.getAsJsonObject("minecraft:mined");
-			if (mined != null) {
-				for (var value : mined.asMap().values()) {
-					sums[2] += value.getAsLong();
-				}
-			}
+			return new WorldStats(
+				0, value(custom, "play_time") + value(custom, "play_one_minute"), distance,
+				sum(stats.getAsJsonObject("minecraft:mined")), sum(stats.getAsJsonObject("minecraft:crafted")),
+				value(custom, "mob_kills"), value(custom, "deaths"), value(custom, "jump"),
+				value(custom, "animals_bred"), value(custom, "fish_caught"));
 		} catch (IOException | RuntimeException e) {
 			LumaClient.LOGGER.warn("Could not read {}", file, e);
+			return NONE;
 		}
+	}
+
+	private static long value(JsonObject custom, String name) {
+		JsonElement value = custom.get("minecraft:" + name);
+		return value == null ? 0 : value.getAsLong();
+	}
+
+	private static long sum(@Nullable JsonObject counts) {
+		long sum = 0;
+		if (counts != null) {
+			for (JsonElement value : counts.asMap().values()) {
+				sum += value.getAsLong();
+			}
+		}
+		return sum;
 	}
 }

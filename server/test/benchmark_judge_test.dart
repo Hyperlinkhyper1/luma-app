@@ -255,19 +255,21 @@ void main() {
     late List<Object Function(Map<String, dynamic>)> replies;
     late List<Map<String, dynamic>> asked;
     late List<Map<String, dynamic>> looks;
+    late bool cut;
 
     setUp(() async {
       dir = await Directory.systemTemp.createTemp('luma_judge');
       replies = [];
       asked = [];
       looks = [];
+      cut = false;
       upstream = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       upstream.listen((r) async {
         final body = jsonDecode(await utf8.decoder.bind(r).join()) as Map<String, dynamic>;
         Object answer;
         if (r.uri.path.endsWith('/look')) {
           looks.add(body);
-          answer = _look.toJson();
+          answer = {..._look.toJson(), if (cut) 'cut': true};
         } else {
           asked.add(body);
           answer = replies.removeAt(0)(body);
@@ -322,6 +324,19 @@ void main() {
           }
           fail('The run never ended.');
         }, _ToLocal(upstream.port));
+
+    test('a walk that ran out of time is used, but not kept', () async {
+      final kept = Directory('${dir.path}/benchmark_judge/views');
+      int files() => kept.existsSync() ? kept.listSync().length : 0;
+      cut = true;
+      replies = [(_) => _sse(_looks([1])), (_) => _sse(_votes([1]))];
+      expect((await vote({'votes': 1, 'kinds': ['pagoda']}))['votes'], 1);
+      expect((looks.where((l) => l['steps'] == null).length, files()), (2, 0));
+      cut = false;
+      replies = [(_) => _sse(_looks([1])), (_) => _sse(_votes([1]))];
+      expect((await vote({'votes': 1, 'kinds': ['pagoda']}))['votes'], 1);
+      expect(files(), 2);
+    });
 
     test('votes land in the arena and the reasons in the database', () async {
       replies = [(_) => _sse(_looks([1, 2, 3])), (_) => _sse(_votes([1, 2, 3]))];

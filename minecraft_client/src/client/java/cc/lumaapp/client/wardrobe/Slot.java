@@ -8,6 +8,7 @@ enum Slot {
 	FACE,
 	NECK,
 	TOP,
+	BELT,
 	BOTTOM,
 	BOOTS,
 	GLOVES,

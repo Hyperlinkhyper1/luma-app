@@ -43,7 +43,7 @@ class CosmeticsView extends StatefulWidget {
   final WornItem? trying;
 
   /// Tries something on, or with null stops.
-  final void Function(Cosmetic? cosmetic, String variant) onTry;
+  final ValueChanged<(Cosmetic, WornItem)?> onTry;
   final EdgeInsets padding;
 
   @override
@@ -60,6 +60,9 @@ class _CosmeticsViewState extends State<CosmeticsView> {
   /// The colour picked on a card that is not worn yet.
   final _picked = <String, String>{};
 
+  /// The hand picked on a card of gloves that are not worn yet, null for both.
+  final _hands = <String, GloveHand?>{};
+
   bool _matches(Cosmetic cosmetic, String language, L t, LuminaRarity? rarity) {
     final query = widget.query.trim().toLowerCase();
     return query.isEmpty ||
@@ -70,25 +73,28 @@ class _CosmeticsViewState extends State<CosmeticsView> {
                 luminaRarityEnglish(rarity).contains(query)));
   }
 
-  void _toggle(Cosmetic cosmetic, String variant, bool worn) {
+  void _toggle(Cosmetic cosmetic, WornItem item, bool worn) {
     if (worn) {
       widget.store.takeOff(cosmetic.slot);
       return;
     }
-    widget.store.wear(cosmetic, variant);
+    widget.store.wear(cosmetic, item.variant, hand: item.hand);
     widget.onWorn(cosmetic);
   }
 
-  void _pick(Cosmetic cosmetic, String variant, bool worn) {
-    setState(() => _picked[cosmetic.id] = variant);
+  void _pick(Cosmetic cosmetic, WornItem item, bool worn) {
+    setState(() {
+      _picked[cosmetic.id] = item.variant;
+      _hands[cosmetic.id] = item.hand;
+    });
     if (worn) {
-      widget.store.wear(cosmetic, variant);
+      widget.store.wear(cosmetic, item.variant, hand: item.hand);
     } else if (widget.trying?.id == cosmetic.id) {
-      widget.onTry(cosmetic, variant);
+      widget.onTry((cosmetic, item));
     }
   }
 
-  Future<void> _buy(Cosmetic cosmetic, String variant) async {
+  Future<void> _buy(Cosmetic cosmetic, WornItem item) async {
     final t = L.of(context);
     final name = cosmetic.nameIn(catalogueLanguage(context));
     final bought = await showLuminaPurchase(
@@ -99,12 +105,13 @@ class _CosmeticsViewState extends State<CosmeticsView> {
       picture: CosmeticPicture(
         catalogue: widget.catalogue,
         cosmetic: cosmetic,
-        variant: variant,
+        variant: item.variant,
+        hand: item.hand,
         moving: true,
       ),
     );
     if (!bought || !mounted) return;
-    widget.store.wear(cosmetic, variant);
+    widget.store.wear(cosmetic, item.variant, hand: item.hand);
     widget.onWorn(cosmetic);
     ScaffoldMessenger.of(
       context,
@@ -275,11 +282,13 @@ class _CosmeticsViewState extends State<CosmeticsView> {
         final t = L.of(context);
         final lumina = LuminaScope.maybeOf(context);
         final cosmetic = cosmetics[i];
-        final item = widget.store.value.active.worn[cosmetic.slot];
-        final worn = item?.id == cosmetic.id;
+        final inPlace = widget.store.value.active.worn[cosmetic.slot];
+        final worn = inPlace?.id == cosmetic.id;
         final variant = cosmetic.variantOr(
-          worn ? item!.variant : _picked[cosmetic.id],
+          worn ? inPlace!.variant : _picked[cosmetic.id],
         );
+        final hand = worn ? inPlace!.hand : _hands[cosmetic.id];
+        final item = WornItem(cosmetic.id, variant, hand: hand);
         final forSale = !worn && !(lumina?.owns(cosmetic.id) ?? false);
         final trying = widget.trying?.id == cosmetic.id;
         final itemPrice =
@@ -293,23 +302,38 @@ class _CosmeticsViewState extends State<CosmeticsView> {
           price: !forSale ? null : itemPrice,
           rarity: itemPrice == null ? null : luminaRarityForPrice(itemPrice),
           onAction: forSale
-              ? () => _buy(cosmetic, variant)
-              : () => _toggle(cosmetic, variant, worn),
+              ? () => _buy(cosmetic, item)
+              : () => _toggle(cosmetic, item, worn),
           onTap: forSale
-              ? () => widget.onTry(trying ? null : cosmetic, variant)
+              ? () => widget.onTry(trying ? null : (cosmetic, item))
               : null,
           picture: (hovering) => CosmeticPicture(
             catalogue: widget.catalogue,
             cosmetic: cosmetic,
             variant: variant,
+            hand: hand,
             moving: hovering,
           ),
+          bottom: cosmetic.slot != CosmeticSlot.gloves
+              ? null
+              : _HandPicker(
+                  picked: hand,
+                  onPick: (h) => _pick(
+                    cosmetic,
+                    WornItem(cosmetic.id, variant, hand: h),
+                    worn,
+                  ),
+                ),
           corner: cosmetic.variants.length < 2
               ? null
               : _Swatches(
                   variants: cosmetic.variants,
                   picked: variant,
-                  onPick: (v) => _pick(cosmetic, v, worn),
+                  onPick: (v) => _pick(
+                    cosmetic,
+                    WornItem(cosmetic.id, v, hand: hand),
+                    worn,
+                  ),
                 ),
         );
       },
@@ -370,6 +394,76 @@ class _Swatches extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Which hands gloves go on. The right one is on the left, like on the figure
+/// in the picture, who looks at the user.
+class _HandPicker extends StatelessWidget {
+  const _HandPicker({required this.picked, required this.onPick});
+  final GloveHand? picked;
+  final ValueChanged<GloveHand?> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = L.of(context);
+    final luma = context.luma;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: luma.surface.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: luma.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (hand, label) in [
+            (GloveHand.right, t.mcWardrobeRightHand),
+            (null, t.mcWardrobeBothHands),
+            (GloveHand.left, t.mcWardrobeLeftHand),
+          ])
+            Tooltip(
+              message: label,
+              child: Semantics(
+                button: true,
+                selected: hand == picked,
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onPick(hand),
+                    child: Container(
+                      height: 24,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      decoration: BoxDecoration(
+                        color: hand == picked ? luma.surfaceHover : null,
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final shown in GloveHand.values)
+                            if (hand == null || hand == shown)
+                              Transform.flip(
+                                flipX: shown == GloveHand.left,
+                                child: Icon(
+                                  Icons.back_hand_rounded,
+                                  size: 14,
+                                  color: hand == picked
+                                      ? luma.textPrimary
+                                      : luma.textMuted,
+                                ),
+                              ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -436,11 +530,13 @@ class CosmeticPicture extends StatefulWidget {
     required this.catalogue,
     required this.cosmetic,
     required this.variant,
+    this.hand,
     this.moving = false,
   });
   final CosmeticCatalogue catalogue;
   final Cosmetic cosmetic;
   final String variant;
+  final GloveHand? hand;
   final bool moving;
 
   @override
@@ -462,7 +558,11 @@ class _CosmeticPictureState extends State<CosmeticPicture> {
   @override
   void didUpdateWidget(CosmeticPicture old) {
     super.didUpdateWidget(old);
-    if (old.variant != widget.variant) _load();
+    if (old.variant != widget.variant) {
+      _load();
+    } else if (old.hand != widget.hand) {
+      _rebuildModel();
+    }
   }
 
   @override
@@ -478,7 +578,7 @@ class _CosmeticPictureState extends State<CosmeticPicture> {
       _model = AvatarModel(
         skin: wardrobeMannequin.value,
         slim: false,
-        worn: [WornCosmetic(widget.cosmetic, texture)],
+        worn: [WornCosmetic(widget.cosmetic, texture, hand: widget.hand)],
       );
     });
   }

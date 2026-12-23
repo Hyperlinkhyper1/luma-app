@@ -303,15 +303,17 @@ export async function renderImageWithBrowser(image, signal, { pool = renderBrows
 
 // One look of the benchmark judge at a scene. Its page is a model's own code,
 // so a browser that lost one is closed rather than reused.
-export async function lookWithBrowser(scene, steps, signal, { pool = renderBrowserPool() } = {}) {
+export async function lookWithBrowser(scene, steps, signal, { pool = renderBrowserPool(), timeoutMs } = {}) {
   const warm = pool ? await pool.take() : await launchWarmBrowser();
   let clean = false;
   try {
-    const result = await lookAtScene(scene, steps, { browser: warm.browser, signal });
-    clean = !signal.aborted;
+    const result = await lookAtScene(scene, steps, { browser: warm.browser, signal, timeoutMs });
+    clean = !signal.aborted && !result.cut;
     return result;
   } catch (e) {
-    throw new SceneRenderError(String(e?.message ?? e).split('\n')[0]);
+    const why = String(e?.message ?? e).split('\n')[0];
+    throw new SceneRenderError(why === 'The scene stopped answering.' && warm.label?.startsWith('software')
+      ? `${why} The renderer has no GPU, so scenes are drawn on the CPU; see LUMA_RENDERER_RENDER_GID.` : why);
   } finally {
     if (pool) pool.give(warm, clean); else await warm.close();
   }

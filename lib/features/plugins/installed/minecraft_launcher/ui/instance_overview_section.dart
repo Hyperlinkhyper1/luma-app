@@ -7,14 +7,21 @@ import 'package:intl/intl.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
+import '../../game_tools/minecraft/data/skin_model.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../logic/active_launch_registry.dart';
+import '../logic/mc_textures.dart';
+import '../logic/player_figure.dart';
 import '../logic/quick_play.dart';
 import '../logic/server_list.dart';
 import '../logic/server_pinger.dart';
 import '../logic/session_stats.dart';
+import '../logic/wardrobe/wardrobe_mannequin.dart';
+import '../logic/world_season.dart';
 import '../minecraft_launcher_repository.dart';
 import 'launcher_kit.dart';
+import 'pixel_kit.dart';
+import 'playtime_landscape.dart';
 
 /// Compact duration label like `0m`, `45s`, `5m`, `1h 20m`, `2h`.
 String formatCompactPlaytime(Duration duration) {
@@ -38,9 +45,10 @@ enum _DailyPreset {
 
 enum _BucketMode { hour, day, month }
 
-/// An instance's Overview tab: summary stat cards, interactive Daily playtime
-/// chart with range/date controls, Playtime by hour/day/month breakdown, and
-/// saved multiplayer servers for quick join.
+/// An instance's Overview tab, dressed as the game: total playtime as an
+/// experience bar, the other figures as items in slots, playtime per day as a
+/// landscape, playtime by hour/day/month as stacks of blocks, and the saved
+/// multiplayer servers for quick join.
 class InstanceOverviewSection extends StatefulWidget {
   const InstanceOverviewSection({
     super.key,
@@ -77,6 +85,8 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
   bool _serversLoaded = false;
   int _serverLoadToken = 0;
 
+  McSkin _figure = wardrobeMannequin.value;
+
   static DateTime _dayOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
   @override
@@ -84,6 +94,13 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
     super.initState();
     _sessions = _watchInstanceSessions(widget.instance.id);
     _loadServers();
+    unawaited(McTextures.instance.load());
+    unawaited(_loadFigure());
+  }
+
+  Future<void> _loadFigure() async {
+    final skin = await PlayerFigure.of(widget.repository);
+    if (mounted) setState(() => _figure = skin);
   }
 
   @override
@@ -175,11 +192,7 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
         );
         if (newEnd.isAfter(today)) {
           newEnd = today;
-          newStart = DateTime(
-            today.year,
-            today.month,
-            today.day - (span - 1),
-          );
+          newStart = DateTime(today.year, today.month, today.day - (span - 1));
         }
         _customRange = DateTimeRange(start: newStart, end: newEnd);
       } else {
@@ -201,9 +214,15 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
         : DateTime(today.year - 2, today.month, today.day);
     final initialStart =
         _customRange?.start ??
-        DateTime(_windowEnd.year, _windowEnd.month, _windowEnd.day - _preset.days + 1);
+        DateTime(
+          _windowEnd.year,
+          _windowEnd.month,
+          _windowEnd.day - _preset.days + 1,
+        );
     final initialEnd = _customRange?.end ?? _windowEnd;
-    final clampedStart = initialStart.isBefore(earliest) ? earliest : initialStart;
+    final clampedStart = initialStart.isBefore(earliest)
+        ? earliest
+        : initialStart;
     final clampedEnd = initialEnd.isAfter(today) ? today : initialEnd;
     final picked = await showDateRangePicker(
       context: context,
@@ -240,19 +259,20 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
           children: [
             Text(
               t.mcLauncherTabOverview,
-              style: TextStyle(
-                color: luma.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
+              style: mcPixelText(luma.textPrimary, size: 24),
             ),
-            const SizedBox(height: 3),
+            const SizedBox(height: 4),
             Text(
               t.mcOverviewSubtitle(widget.instance.name),
               style: TextStyle(color: luma.textMuted, fontSize: 12.5),
             ),
             const SizedBox(height: 16),
-            _StatsGrid(stats: stats, totalPlaytime: totalPlaytime),
+            _LevelPanel(
+              playtime: totalPlaytime,
+              sessionCount: stats.sessionCount,
+            ),
+            const SizedBox(height: 14),
+            _StatsGrid(stats: stats),
             const SizedBox(height: 14),
             _buildDailyCard(context, stats),
             const SizedBox(height: 14),
@@ -306,12 +326,16 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
         rangeEnd.month,
         rangeEnd.day - (_preset.days - 1),
       );
+      // A long range starts at the first day played, but never gets so short
+      // that a single day fills the picture.
+      final shortest = DateTime(
+        rangeEnd.year,
+        rangeEnd.month,
+        rangeEnd.day - (_DailyPreset.twoWeeks.days - 1),
+      );
       final first = stats.firstDay;
-      if (rangeEnd == today &&
-          first != null &&
-          first.isAfter(rawStart) &&
-          !first.isAfter(today)) {
-        rangeStart = first;
+      if (rangeEnd == today && first != null && first.isAfter(rawStart)) {
+        rangeStart = first.isAfter(shortest) ? shortest : first;
       } else {
         rangeStart = rawStart;
       }
@@ -323,8 +347,19 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
     final dateRangeText = '${fmt.format(rangeStart)} – ${fmt.format(rangeEnd)}';
     final canStepForward = rangeEnd.isBefore(today);
 
-    final hoveredIdx =
-        _hoveredDaily != null && _hoveredDaily! < days.length
+    int? bestIdx;
+    for (var i = 0; i < days.length; i++) {
+      final best = bestIdx == null ? Duration.zero : days[bestIdx].played;
+      if (days[i].played > best) bestIdx = i;
+    }
+    final pixel = mcPixel(context);
+    final landscape = McChartLayout(
+      plotHeight: 150,
+      headroom: pixel * 40,
+      ground: pixel * 32,
+    );
+
+    final hoveredIdx = _hoveredDaily != null && _hoveredDaily! < days.length
         ? _hoveredDaily
         : null;
     final legendLabel = hoveredIdx != null
@@ -334,7 +369,7 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
         ? formatCompactPlaytime(days[hoveredIdx].played)
         : formatCompactPlaytime(rangeTotal);
 
-    return _OverviewCard(
+    return McPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -349,11 +384,7 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
                 children: [
                   Text(
                     t.mcOverviewDailyPlaytime,
-                    style: TextStyle(
-                      color: luma.textPrimary,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: mcPixelText(luma.textPrimary),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -386,7 +417,8 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
                     ],
                     onSelect: _selectPreset,
                   ),
-                  _DateRangeButton(
+                  _ToggleButton(
+                    icon: Icons.calendar_today_outlined,
                     label: t.mcOverviewPickDates,
                     active: _customRange != null,
                     onTap: () => _pickDates(stats),
@@ -396,33 +428,59 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
             ],
           ),
           const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: _LegendChip(label: legendLabel, value: legendValue),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              _LegendChip(
+                block:
+                    WorldSeason.at(days[hoveredIdx ?? days.length - 1].day) ==
+                        WorldSeason.winter
+                    ? 'grass_block_snow'
+                    : 'grass_block_side',
+                label: legendLabel,
+                value: legendValue,
+              ),
+              if (bestIdx != null)
+                _LegendChip(
+                  block: 'diamond_ore',
+                  label:
+                      '${t.mcOverviewBestDay} · ${fmt.format(days[bestIdx].day)}',
+                  value: formatCompactPlaytime(days[bestIdx].played),
+                ),
+            ],
           ),
           const SizedBox(height: 12),
-          if (stats.sessions.isEmpty)
-            _EmptyChartArea(
-              height: 175,
-              title: t.mcActivityEmpty,
-              subtitle: t.mcOverviewNoHistoryHint,
-            )
-          else
-            _OverviewBarChart(
-              height: 185,
-              values: [for (final d in days) d.played],
-              labels: [for (final d in days) fmt.format(d.day)],
-              tooltips: [
-                for (final d in days)
-                  '${DateFormat.MMMEd(locale).format(d.day)}\n'
-                  '${formatCompactPlaytime(d.played)}',
-              ],
-              labelStep: _dailyLabelStep(days.length),
-              hoveredIndex: hoveredIdx,
-              onHover: (i) {
-                if (_hoveredDaily != i) setState(() => _hoveredDaily = i);
-              },
+          McBlockChart(
+            layout: landscape,
+            format: formatCompactPlaytime,
+            scene: PlaytimeLandscapePainter(
+              layout: landscape,
+              days: days,
+              now: widget.now ?? DateTime.now(),
+              pixel: pixel,
+              figure: _figure,
+              bestIndex: bestIdx,
             ),
+            overlay: stats.sessions.isEmpty
+                ? _SkyNote(
+                    title: t.mcActivityEmpty,
+                    subtitle: t.mcOverviewNoHistoryHint,
+                  )
+                : null,
+            values: [for (final d in days) d.played],
+            labels: [for (final d in days) fmt.format(d.day)],
+            tooltips: [
+              for (final d in days)
+                '${DateFormat.MMMEd(locale).format(d.day)}\n'
+                    '${formatCompactPlaytime(d.played)}',
+            ],
+            labelStep: _dailyLabelStep(days.length),
+            hoveredIndex: hoveredIdx,
+            onHover: (i) {
+              if (_hoveredDaily != i) setState(() => _hoveredDaily = i);
+            },
+          ),
         ],
       ),
     );
@@ -486,6 +544,13 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
         emptySubtitle = t.mcOverviewPlaytimeByMonthHint;
     }
 
+    final pixel = mcPixel(context);
+    final stacks = McChartLayout(
+      plotHeight: 160,
+      headroom: 8,
+      ground: pixel * 3,
+    );
+
     int? peakIndex;
     var best = Duration.zero;
     for (var i = 0; i < values.length; i++) {
@@ -495,11 +560,11 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
       }
     }
 
-    final hoveredIdx =
-        _hoveredBucket != null && _hoveredBucket! < values.length
+    final hoveredIdx = _hoveredBucket != null && _hoveredBucket! < values.length
         ? _hoveredBucket
         : null;
     final focusIdx = hoveredIdx ?? peakIndex;
+    final onPeak = focusIdx != null && focusIdx == peakIndex;
 
     final String subtitle;
     final String legendLabel;
@@ -517,7 +582,7 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
       legendValue = '0m';
     }
 
-    return _OverviewCard(
+    return McPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -530,14 +595,7 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      color: luma.textPrimary,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  Text(title, style: mcPixelText(luma.textPrimary)),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
@@ -562,30 +620,41 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerLeft,
-            child: _LegendChip(label: legendLabel, value: legendValue),
+            child: _LegendChip(
+              block: onPeak ? 'gold_block' : 'white_wool',
+              tint: onPeak ? null : luma.accent,
+              label: legendLabel,
+              value: legendValue,
+            ),
           ),
           const SizedBox(height: 12),
-          if (stats.sessions.isEmpty)
-            _EmptyChartArea(
-              height: 155,
-              title: t.mcActivityEmpty,
-              subtitle: emptySubtitle,
-            )
-          else
-            _OverviewBarChart(
-              height: 155,
+          McBlockChart(
+            layout: stacks,
+            format: formatCompactPlaytime,
+            scene: BlockStacksPainter(
+              layout: stacks,
               values: values,
-              labels: shortLabels,
-              tooltips: [
-                for (var i = 0; i < values.length; i++)
-                  '${fullLabels[i]}\n${formatCompactPlaytime(values[i])}',
-              ],
-              labelStep: labelStep,
-              hoveredIndex: hoveredIdx,
-              onHover: (i) {
-                if (_hoveredBucket != i) setState(() => _hoveredBucket = i);
-              },
+              pixel: pixel,
+              accent: luma.accent,
+              well: Color.lerp(
+                luma.surface,
+                Colors.black,
+                Theme.of(context).brightness == Brightness.dark ? 0.16 : 0.07,
+              )!,
+              peakIndex: peakIndex,
             ),
+            values: values,
+            labels: shortLabels,
+            tooltips: [
+              for (var i = 0; i < values.length; i++)
+                '${fullLabels[i]}\n${formatCompactPlaytime(values[i])}',
+            ],
+            labelStep: labelStep,
+            hoveredIndex: hoveredIdx,
+            onHover: (i) {
+              if (_hoveredBucket != i) setState(() => _hoveredBucket = i);
+            },
+          ),
         ],
       ),
     );
@@ -594,7 +663,7 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
   Widget _buildServersCard(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
-    return _OverviewCard(
+    return McPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -606,11 +675,7 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
                   children: [
                     Text(
                       t.minecraftLauncherTabServers,
-                      style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: mcPixelText(luma.textPrimary),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -629,10 +694,14 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
           ),
           const SizedBox(height: 12),
           if (!_serversLoaded || _servers.isEmpty)
-            _EmptyChartArea(
+            SizedBox(
               height: 190,
-              title: t.mcOverviewNoServers,
-              subtitle: t.mcOverviewNoServersHint,
+              child: Center(
+                child: McSign(
+                  title: t.mcOverviewNoServers,
+                  subtitle: t.mcOverviewNoServersHint,
+                ),
+              ),
             )
           else
             ListenableBuilder(
@@ -674,110 +743,158 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
   }
 }
 
-class _StatsGrid extends StatelessWidget {
-  const _StatsGrid({required this.stats, required this.totalPlaytime});
+/// Total playtime as experience: a minute is a point, and the levels cost
+/// what they cost in the game. The wall is dark in every theme.
+class _LevelPanel extends StatelessWidget {
+  const _LevelPanel({required this.playtime, required this.sessionCount});
 
-  final SessionStats stats;
-  final Duration totalPlaytime;
+  final Duration playtime;
+  final int sessionCount;
+
+  static const _muted = Color(0xFFC9BDB3);
+  static const _green = Color(0xFF80FF20);
 
   @override
   Widget build(BuildContext context) {
     final t = L.of(context);
-    const gap = 12.0;
+    final level = PlaytimeLevel.of(playtime);
+    const small = TextStyle(color: _muted, fontSize: 12.5);
+    return McBlockWall(
+      block: 'dirt',
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const McItemSlot(
+                item: 'experience_bottle',
+                icon: Icons.auto_awesome_rounded,
+                scale: 4,
+                fill: Color(0xFF1C1410),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(t.mcActivityTotal, style: small),
+                    const SizedBox(height: 2),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.end,
+                      spacing: 12,
+                      children: [
+                        Text(
+                          formatCompactPlaytime(playtime),
+                          style: mcPixelText(Colors.white, size: 40),
+                        ),
+                        if (sessionCount > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 9),
+                            child: Text(
+                              t.mcOverviewOverSessions(sessionCount),
+                              style: small,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: 12,
+            children: [
+              Text(t.mcOverviewLevel(level.level), style: mcPixelText(_green)),
+              Text(
+                t.mcOverviewToLevel(
+                  formatCompactPlaytime(level.toNext),
+                  level.level + 1,
+                ),
+                style: small,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          McExperienceBar(progress: level.progress),
+        ],
+      ),
+    );
+  }
+}
 
-    final totalCard = _StatCard(
-      label: t.mcActivityTotal,
-      value: formatCompactPlaytime(totalPlaytime),
-      inlineNote: stats.sessionCount > 0
-          ? t.mcOverviewOverSessions(stats.sessionCount)
-          : null,
-      highlighted: true,
-    );
-    final sessionsCard = _StatCard(
-      label: t.mcOverviewSessions,
-      value: '${stats.sessionCount}',
-    );
-    final avgCard = _StatCard(
-      label: t.mcOverviewAvgSession,
-      value: formatCompactPlaytime(stats.average),
-    );
-    final longestCard = _StatCard(
-      label: t.mcActivityLongest,
-      value: formatCompactPlaytime(stats.longest),
-    );
-    final streakCard = _StatCard(
-      label: t.mcOverviewDayStreak,
-      value: '${stats.streak}d',
-    );
-    final bestStreakCard = _StatCard(
-      label: t.mcOverviewBestStreak,
-      value: '${stats.bestStreak}d',
-    );
-    final daysPlayedCard = _StatCard(
-      label: t.mcOverviewDaysPlayed,
-      value: '${stats.daysPlayed}',
-    );
+class _StatsGrid extends StatelessWidget {
+  const _StatsGrid({required this.stats});
 
+  final SessionStats stats;
+
+  static const _gap = 12.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = L.of(context);
+    final cards = [
+      _StatCard(
+        item: 'oak_door',
+        icon: Icons.door_front_door_rounded,
+        label: t.mcOverviewSessions,
+        value: '${stats.sessionCount}',
+      ),
+      _StatCard(
+        item: 'clock_00',
+        icon: Icons.schedule_rounded,
+        label: t.mcOverviewAvgSession,
+        value: formatCompactPlaytime(stats.average),
+      ),
+      _StatCard(
+        item: 'diamond_pickaxe',
+        icon: Icons.hardware_rounded,
+        label: t.mcActivityLongest,
+        value: formatCompactPlaytime(stats.longest),
+      ),
+      _StatCard(
+        item: 'blaze_powder',
+        icon: Icons.local_fire_department_rounded,
+        label: t.mcOverviewDayStreak,
+        value: '${stats.streak}d',
+      ),
+      _StatCard(
+        item: 'nether_star',
+        icon: Icons.star_rounded,
+        label: t.mcOverviewBestStreak,
+        value: '${stats.bestStreak}d',
+      ),
+      _StatCard(
+        item: 'writable_book',
+        icon: Icons.menu_book_rounded,
+        label: t.mcOverviewDaysPlayed,
+        value: '${stats.daysPlayed}',
+      ),
+    ];
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < 720) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              totalCard,
-              const SizedBox(height: gap),
+        final columns = constraints.maxWidth >= 1140
+            ? 6
+            : constraints.maxWidth >= 600
+            ? 3
+            : 2;
+        return Column(
+          children: [
+            for (var i = 0; i < cards.length; i += columns) ...[
+              if (i > 0) const SizedBox(height: _gap),
               Row(
                 children: [
-                  Expanded(child: sessionsCard),
-                  const SizedBox(width: gap),
-                  Expanded(child: avgCard),
-                ],
-              ),
-              const SizedBox(height: gap),
-              Row(
-                children: [
-                  Expanded(child: longestCard),
-                  const SizedBox(width: gap),
-                  Expanded(child: streakCard),
-                ],
-              ),
-              const SizedBox(height: gap),
-              Row(
-                children: [
-                  Expanded(child: bestStreakCard),
-                  const SizedBox(width: gap),
-                  Expanded(child: daysPlayedCard),
+                  for (var j = i; j < i + columns; j++) ...[
+                    if (j > i) const SizedBox(width: _gap),
+                    Expanded(child: cards[j]),
+                  ],
                 ],
               ),
             ],
-          );
-        }
-
-        final colWidth = (constraints.maxWidth - gap * 3) / 4;
-        final spanTwoWidth = colWidth * 2 + gap;
-        return Column(
-          children: [
-            Row(
-              children: [
-                SizedBox(width: spanTwoWidth, child: totalCard),
-                const SizedBox(width: gap),
-                SizedBox(width: colWidth, child: sessionsCard),
-                const SizedBox(width: gap),
-                SizedBox(width: colWidth, child: avgCard),
-              ],
-            ),
-            const SizedBox(height: gap),
-            Row(
-              children: [
-                SizedBox(width: colWidth, child: longestCard),
-                const SizedBox(width: gap),
-                SizedBox(width: colWidth, child: streakCard),
-                const SizedBox(width: gap),
-                SizedBox(width: colWidth, child: bestStreakCard),
-                const SizedBox(width: gap),
-                SizedBox(width: colWidth, child: daysPlayedCard),
-              ],
-            ),
           ],
         );
       },
@@ -787,77 +904,46 @@ class _StatsGrid extends StatelessWidget {
 
 class _StatCard extends StatelessWidget {
   const _StatCard({
+    required this.item,
+    required this.icon,
     required this.label,
     required this.value,
-    this.inlineNote,
-    this.highlighted = false,
   });
 
+  final String item;
+  final IconData icon;
   final String label;
   final String value;
-  final String? inlineNote;
-  final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    final fill = highlighted
-        ? Color.alphaBlend(luma.accent.withValues(alpha: 0.08), luma.surface)
-        : luma.surface;
-    final borderColor = highlighted
-        ? luma.accent.withValues(alpha: 0.48)
-        : luma.border;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderColor),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return McPanel(
+      padding: const EdgeInsets.all(12),
+      child: Row(
         children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: luma.textSecondary,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Flexible(
-                child: Text(
-                  value,
+          McItemSlot(item: item, icon: icon),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    value,
+                    style: mcPixelText(luma.textPrimary, size: 24),
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: luma.textPrimary,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-              ),
-              if (inlineNote != null) ...[
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    inlineNote!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: luma.textMuted, fontSize: 12),
-                  ),
+                  style: TextStyle(color: luma.textSecondary, fontSize: 12),
                 ),
               ],
-            ],
+            ),
           ),
         ],
       ),
@@ -865,52 +951,45 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-class _OverviewCard extends StatelessWidget {
-  const _OverviewCard({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: luma.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: luma.border),
-      ),
-      child: child,
-    );
-  }
-}
-
+/// What a kind of block in a chart stands for.
 class _LegendChip extends StatelessWidget {
-  const _LegendChip({required this.label, required this.value});
+  const _LegendChip({
+    required this.block,
+    required this.label,
+    required this.value,
+    this.tint,
+  });
+
+  final String block;
   final String label;
   final String value;
+  final Color? tint;
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: ShapeDecoration(
         color: luma.background,
-        borderRadius: BorderRadius.circular(7),
-        border: Border.all(color: luma.border),
+        shape: PixelBorder.on(context, luma.background, sunken: true),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: luma.accent,
-              borderRadius: BorderRadius.circular(2),
+          ListenableBuilder(
+            listenable: McTextures.instance,
+            builder: (context, _) => RawImage(
+              image: McTextures.instance.block(block),
+              width: mcPixel(context) * 8,
+              height: mcPixel(context) * 8,
+              fit: BoxFit.fill,
+              color: tint,
+              colorBlendMode: tint == null ? null : BlendMode.modulate,
+              filterQuality: FilterQuality.none,
             ),
           ),
-          const SizedBox(width: 7),
+          const SizedBox(width: 8),
           Text(
             label,
             style: TextStyle(color: luma.textSecondary, fontSize: 11.5),
@@ -944,36 +1023,23 @@ class _MiniIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    final enabled = onTap != null;
-    return Tooltip(
-      message: tooltip,
-      waitDuration: const Duration(milliseconds: 350),
-      child: Material(
-        color: luma.background,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(7),
-          side: BorderSide(color: luma.border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            width: 28,
-            height: 28,
-            child: Icon(
-              icon,
-              size: 16,
-              color: enabled
-                  ? luma.textSecondary
-                  : luma.textMuted.withValues(alpha: 0.4),
-            ),
-          ),
-        ),
+    return McPixelButton(
+      tooltip: tooltip,
+      onTap: onTap,
+      padding: EdgeInsets.zero,
+      minSize: const Size.square(30),
+      child: Icon(
+        icon,
+        size: 16,
+        color: onTap != null
+            ? luma.textSecondary
+            : luma.textMuted.withValues(alpha: 0.4),
       ),
     );
   }
 }
 
+/// Buttons side by side, with the chosen one pushed in.
 class _SegmentedPill<T> extends StatelessWidget {
   const _SegmentedPill({
     required this.selected,
@@ -986,367 +1052,90 @@ class _SegmentedPill<T> extends StatelessWidget {
   final ValueChanged<T> onSelect;
 
   @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    return Container(
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: luma.background,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: luma.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (value, label) in items)
-            _SegmentedItem(
-              label: label,
-              selected: selected == value,
-              onTap: () => onSelect(value),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SegmentedItem extends StatelessWidget {
-  const _SegmentedItem({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    return Material(
-      color: selected ? luma.surfaceHover : Colors.transparent,
-      borderRadius: BorderRadius.circular(6),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: selected ? luma.textPrimary : luma.textMuted,
-              fontSize: 12,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            ),
-          ),
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final (value, label) in items)
+        _ToggleButton(
+          label: label,
+          active: selected == value,
+          onTap: () => onSelect(value),
         ),
-      ),
-    );
-  }
+    ],
+  );
 }
 
-class _DateRangeButton extends StatelessWidget {
-  const _DateRangeButton({
+class _ToggleButton extends StatelessWidget {
+  const _ToggleButton({
     required this.label,
     required this.active,
     required this.onTap,
+    this.icon,
   });
 
   final String label;
   final bool active;
   final VoidCallback onTap;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    return Material(
-      color: active
-          ? Color.alphaBlend(luma.accent.withValues(alpha: 0.12), luma.background)
-          : luma.background,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: BorderSide(
-          color: active ? luma.accent.withValues(alpha: 0.6) : luma.border,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.calendar_today_outlined,
-                size: 13,
-                color: active ? luma.textPrimary : luma.textSecondary,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  color: active ? luma.textPrimary : luma.textSecondary,
-                  fontSize: 12,
-                  fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyChartArea extends StatelessWidget {
-  const _EmptyChartArea({
-    required this.height,
-    required this.title,
-    required this.subtitle,
-  });
-
-  final double height;
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    return SizedBox(
-      height: height,
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              title,
-              style: TextStyle(
-                color: luma.textSecondary,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: luma.textMuted, fontSize: 12),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Interactive bar chart with Y-axis duration ticks, horizontal gridlines,
-/// hover highlighting, and auto-spaced X-axis labels.
-class _OverviewBarChart extends StatelessWidget {
-  const _OverviewBarChart({
-    required this.height,
-    required this.values,
-    required this.labels,
-    required this.tooltips,
-    required this.labelStep,
-    required this.hoveredIndex,
-    required this.onHover,
-  });
-
-  final double height;
-  final List<Duration> values;
-  final List<String> labels;
-  final List<String> tooltips;
-  final int labelStep;
-  final int? hoveredIndex;
-  final ValueChanged<int?> onHover;
-
-  static const _yAxisWidth = 42.0;
-  static const _xAxisHeight = 24.0;
-  static const _topPad = 6.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    final maxDuration = values.fold(
-      Duration.zero,
-      (best, d) => d > best ? d : best,
-    );
-    final midDuration = Duration(seconds: maxDuration.inSeconds ~/ 2);
-    final plotHeight = height - _xAxisHeight - _topPad;
-    final tickStyle = TextStyle(color: luma.textMuted, fontSize: 10.5);
-    final gridColor = luma.border.withValues(alpha: 0.45);
-
-    return SizedBox(
-      height: height,
+    final color = active ? luma.onAccent : luma.textSecondary;
+    return McPixelButton(
+      onTap: onTap,
+      pressed: active,
+      fill: active ? luma.accent : null,
+      minSize: const Size(0, 30),
+      padding: const EdgeInsets.symmetric(horizontal: 11),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            width: _yAxisWidth,
-            child: Padding(
-              padding: const EdgeInsets.only(
-                top: _topPad,
-                bottom: _xAxisHeight,
-                right: 8,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    formatCompactPlaytime(maxDuration),
-                    maxLines: 1,
-                    overflow: TextOverflow.fade,
-                    softWrap: false,
-                    style: tickStyle,
-                  ),
-                  Text(
-                    formatCompactPlaytime(midDuration),
-                    maxLines: 1,
-                    overflow: TextOverflow.fade,
-                    softWrap: false,
-                    style: tickStyle,
-                  ),
-                  Text('0m', style: tickStyle),
-                ],
-              ),
-            ),
-          ),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final count = values.length;
-                if (count == 0) return const SizedBox.shrink();
-                final width = constraints.maxWidth;
-                final slot = width / count;
-                final gap = count == 1
-                    ? 0.0
-                    : (slot * 0.18).clamp(2.0, 12.0);
-                final barWidth = math.max(1.0, slot - gap);
-
-                return MouseRegion(
-                  onExit: (_) => onHover(null),
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      for (final frac in const [0.0, 0.5, 1.0])
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          top: _topPad + plotHeight * frac,
-                          child: Container(height: 1, color: gridColor),
-                        ),
-                      for (var i = 0; i < count; i++)
-                        Positioned(
-                          left: slot * i,
-                          width: slot,
-                          top: _topPad,
-                          height: plotHeight,
-                          child: MouseRegion(
-                            onEnter: (_) => onHover(i),
-                            child: Tooltip(
-                              message: tooltips[i],
-                              waitDuration: const Duration(milliseconds: 120),
-                              child: _ChartBarSlot(
-                                barWidth: barWidth,
-                                heightFraction: maxDuration <= Duration.zero
-                                    ? 0
-                                    : values[i].inSeconds /
-                                        maxDuration.inSeconds,
-                                plotHeight: plotHeight,
-                                hovered: hoveredIndex == i,
-                                dimmed:
-                                    hoveredIndex != null && hoveredIndex != i,
-                                accent: luma.accent,
-                              ),
-                            ),
-                          ),
-                        ),
-                      for (var i = 0; i < count; i++)
-                        if (_showLabel(i, count, labelStep))
-                          Positioned(
-                            bottom: 0,
-                            left: (slot * (i + 0.5) - 32).clamp(
-                              0.0,
-                              math.max(0.0, width - 64),
-                            ),
-                            width: 64,
-                            child: Text(
-                              labels[i],
-                              maxLines: 1,
-                              softWrap: false,
-                              overflow: TextOverflow.fade,
-                              textAlign: TextAlign.center,
-                              style: tickStyle.copyWith(
-                                color: hoveredIndex == i
-                                    ? luma.textPrimary
-                                    : luma.textMuted,
-                              ),
-                            ),
-                          ),
-                    ],
-                  ),
-                );
-              },
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: color),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
             ),
           ),
         ],
       ),
     );
   }
-
-  static bool _showLabel(int i, int count, int step) {
-    if (count == 1) return true;
-    if (step <= 1) return true;
-    return i % step == 0;
-  }
 }
 
-class _ChartBarSlot extends StatelessWidget {
-  const _ChartBarSlot({
-    required this.barWidth,
-    required this.heightFraction,
-    required this.plotHeight,
-    required this.hovered,
-    required this.dimmed,
-    required this.accent,
-  });
-
-  final double barWidth;
-  final double heightFraction;
-  final double plotHeight;
-  final bool hovered;
-  final bool dimmed;
-  final Color accent;
+/// Words in the sky of a landscape where nothing was played yet.
+class _SkyNote extends StatelessWidget {
+  const _SkyNote({required this.title, required this.subtitle});
+  final String title;
+  final String subtitle;
 
   @override
-  Widget build(BuildContext context) {
-    final barHeight = heightFraction <= 0
-        ? 0.0
-        : (plotHeight * heightFraction).clamp(3.0, plotHeight);
-    final fill = hovered
-        ? Color.lerp(accent, Colors.white, 0.14)!
-        : dimmed
-        ? accent.withValues(alpha: 0.55)
-        : accent;
-    return ColoredBox(
-      color: hovered ? accent.withValues(alpha: 0.06) : Colors.transparent,
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          width: barWidth,
-          height: barHeight,
-          decoration: BoxDecoration(
-            color: fill,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
-          ),
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+    color: const Color(0xB3000000),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: mcPixelText(Colors.white),
         ),
-      ),
-    );
-  }
+        const SizedBox(height: 4),
+        Text(
+          subtitle,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Color(0xFFE0E0E0), fontSize: 12.5),
+        ),
+      ],
+    ),
+  );
 }
 
 class _ServerRow extends StatelessWidget {
@@ -1369,6 +1158,7 @@ class _ServerRow extends StatelessWidget {
     final luma = context.luma;
     final t = L.of(context);
     final online = status != null;
+    final latency = online ? status!.latency ?? Duration.zero : null;
     final statusText = !hasStatus
         ? null
         : online
@@ -1381,8 +1171,8 @@ class _ServerRow extends StatelessWidget {
       child: Row(
         children: [
           McSquareImage(
-            size: 34,
-            radius: 8,
+            size: 36,
+            radius: 0,
             seed: server.address,
             bytes: server.icon ?? status?.favicon,
             fallbackIcon: Icons.dns_rounded,
@@ -1415,15 +1205,13 @@ class _ServerRow extends StatelessWidget {
                     ),
                     if (statusText != null) ...[
                       const SizedBox(width: 8),
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: online ? luma.success : luma.textMuted,
-                          shape: BoxShape.circle,
-                        ),
+                      Tooltip(
+                        message: latency == null
+                            ? statusText
+                            : '${latency.inMilliseconds} ms',
+                        child: McPingBars(latency: latency),
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 6),
                       Text(
                         statusText,
                         style: TextStyle(
@@ -1438,27 +1226,16 @@ class _ServerRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Material(
-            color: disabled
-                ? luma.border.withValues(alpha: 0.4)
-                : luma.accent.withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(7),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: disabled ? null : onJoin,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 6,
-                ),
-                child: Text(
-                  t.mcOverviewJoinServer,
-                  style: TextStyle(
-                    color: disabled ? luma.textMuted : luma.accent,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+          McPixelButton(
+            onTap: disabled ? null : onJoin,
+            fill: disabled ? luma.surfaceHover : luma.accent,
+            minSize: const Size(0, 30),
+            child: Text(
+              t.mcOverviewJoinServer,
+              style: TextStyle(
+                color: disabled ? luma.textMuted : luma.onAccent,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),

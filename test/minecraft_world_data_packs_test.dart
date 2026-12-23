@@ -407,7 +407,7 @@ void main() {
       );
       expect(
         {
-          for (final d in deps)
+          for (final d in deps.found)
             d.project.id: WorldDataPacks.kindOfDependency(d.project, d.version),
         },
         {'lib': 'datapack', 'art': 'resourcepack'},

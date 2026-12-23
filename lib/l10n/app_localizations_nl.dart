@@ -1799,6 +1799,32 @@ class LNl extends L {
   String get settingsOpenOnLaunch => 'Openen bij opstarten';
 
   @override
+  String get settingsFullScreenPlugins => 'Plugins op volledig scherm';
+
+  @override
+  String get settingsFullScreenPluginsSub =>
+      'Verberg de bovenbalk en de zijbalk zolang een plugin open is. Beweeg de muis naar de boven- of linkerrand, of tik op het streepje bovenaan, om ze terug te halen.';
+
+  @override
+  String get settingsFullScreenPluginsOff => 'Uit';
+
+  @override
+  String get settingsFullScreenPluginsOn => 'Aan, voor elke plugin';
+
+  @override
+  String get settingsFullScreenPluginsSelected => 'Geselecteerde plugins';
+
+  @override
+  String get settingsFullScreenPluginsPick => 'Open deze op volledig scherm';
+
+  @override
+  String get settingsFullScreenPluginsEmpty =>
+      'Er staan nog geen plugins op dit apparaat.';
+
+  @override
+  String get fullScreenShowBars => 'Balken tonen';
+
+  @override
   String get settingsHideAmounts => 'Geld verbergen op Start';
 
   @override
@@ -22613,17 +22639,6 @@ class LNl extends L {
   String mcModNoBuildForLoader(String version, String loader) {
     return 'Geen build hiervan voor $version op $loader.';
   }
-
-  @override
-  String get mcModDepsPromptTitle => 'Vereiste afhankelijkheden installeren?';
-
-  @override
-  String mcModNeedsDeps(String title) {
-    return '$title heeft deze nodig om te werken:';
-  }
-
-  @override
-  String get mcModInstallAll => 'Alles installeren';
 
   @override
   String get mcContentTypeMods => 'Mods';
@@ -50797,6 +50812,15 @@ class LNl extends L {
   String get mcWardrobeTakeOff => 'Uittrekken';
 
   @override
+  String get mcWardrobeRightHand => 'Rechterhand';
+
+  @override
+  String get mcWardrobeBothHands => 'Beide handen';
+
+  @override
+  String get mcWardrobeLeftHand => 'Linkerhand';
+
+  @override
   String get mcWardrobeTakeAllOff => 'Alles uittrekken';
 
   @override
@@ -50870,6 +50894,9 @@ class LNl extends L {
 
   @override
   String get mcSlotTop => 'Bovenkleding';
+
+  @override
+  String get mcSlotBelt => 'Riemen';
 
   @override
   String get mcSlotBottom => 'Broeken en rokken';
@@ -51869,6 +51896,19 @@ class LNl extends L {
 
   @override
   String get mcOverviewJoinServer => 'Deelnemen';
+
+  @override
+  String mcOverviewLevel(int level) {
+    return 'Level $level';
+  }
+
+  @override
+  String mcOverviewToLevel(String time, int level) {
+    return 'Nog $time tot level $level';
+  }
+
+  @override
+  String get mcOverviewBestDay => 'Beste dag';
 
   @override
   String get mcWorldSettings => 'Wereldinstellingen';

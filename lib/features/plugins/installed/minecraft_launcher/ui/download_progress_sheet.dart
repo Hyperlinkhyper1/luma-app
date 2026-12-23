@@ -57,6 +57,7 @@ Future<GameProcessHandle?> showDownloadProgressAndLaunch(
       onStatus: (status, fraction) => notifier.value = _ProgressState(status, fraction),
       quickPlay: quickPlay,
       launches: launches.length,
+      totals: await repository.launcherTotals(),
     );
     if (navigator.canPop()) navigator.pop();
     return handle;

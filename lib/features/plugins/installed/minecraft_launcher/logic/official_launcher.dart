@@ -8,6 +8,7 @@ import '../data/minecraft_launcher_database.dart';
 import 'fabric_installer.dart';
 import 'forge_installer.dart';
 import 'java_runtime_manager.dart';
+import 'launcher_totals.dart';
 import 'luma_client.dart';
 import 'mc_paths.dart';
 import 'neoforge_installer.dart';
@@ -75,6 +76,7 @@ class OfficialLauncher {
   Future<bool> handOff(
     McInstance instance, {
     int launches = 0,
+    LauncherTotals? totals,
     void Function(String status, double? fraction)? onStatus,
   }) async {
     final files = await _profileFiles();
@@ -83,7 +85,11 @@ class OfficialLauncher {
     }
     final gameFolder = await McPaths.instanceDir(instance.id);
     onStatus?.call(currentL.mcOfficialSettingUp(instance.name), null);
-    final client = await LumaClient.prepare(instance, launches: launches);
+    final client = await LumaClient.prepare(
+      instance,
+      launches: launches,
+      totals: totals,
+    );
     final version = await _versionFor(instance, client);
 
     final lists = {for (final file in files) file: await _read(file)};

@@ -112,6 +112,7 @@ class SceneLook {
     this.shots = const [],
     this.controls = const [],
     this.notes = const [],
+    this.cut = false,
   });
 
   /// Base64.
@@ -119,6 +120,9 @@ class SceneLook {
   final List<String> shots;
   final List<Map<String, dynamic>> controls;
   final List<String> notes;
+
+  /// The renderer ran out of time and sent the pictures it had.
+  final bool cut;
 
   static SceneLook? fromJson(Object? json) {
     if (json is! Map || json['jpeg'] is! String || json['jpeg'] == '') {
@@ -132,6 +136,7 @@ class SceneLook {
           if (c is Map<String, dynamic>) c,
       ],
       notes: [for (final n in json['notes'] as List? ?? const []) '$n'],
+      cut: json['cut'] == true,
     );
   }
 

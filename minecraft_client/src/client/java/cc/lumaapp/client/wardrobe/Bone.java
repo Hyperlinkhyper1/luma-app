@@ -3,6 +3,7 @@ package cc.lumaapp.client.wardrobe;
 import java.util.Map;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
+import org.joml.Matrix4f;
 
 /**
  * What a cosmetic hangs on and an emote moves. The catalogue measures in
@@ -50,6 +51,11 @@ enum Bone {
 	/** Whether it goes along when the torso bends. */
 	boolean onTorso() {
 		return this == HEAD || this == BODY || isArm();
+	}
+
+	/** The catalogue's space, for something that hangs on this bone, with {@code pose} at the bone. */
+	Matrix4f space(Matrix4f pose) {
+		return new Matrix4f(pose).scale(1 / 16.0F, -1 / 16.0F, -1 / 16.0F).translate(-originX, -originY, 0);
 	}
 
 	ModelPart in(HumanoidModel<?> model) {

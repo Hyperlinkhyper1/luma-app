@@ -197,3 +197,35 @@ class SessionStats {
     ]..sort((a, b) => b.played.compareTo(a.played));
   }
 }
+
+/// Playtime told as Minecraft experience: a minute is one point, and a level
+/// costs what it costs in the game.
+class PlaytimeLevel {
+  const PlaytimeLevel._(this.level, this.progress, this.toNext);
+
+  factory PlaytimeLevel.of(Duration played) {
+    var level = 0;
+    var left = played.isNegative ? 0 : played.inSeconds;
+    while (left >= _cost(level)) {
+      left -= _cost(level);
+      level++;
+    }
+    final cost = _cost(level);
+    return PlaytimeLevel._(level, left / cost, Duration(seconds: cost - left));
+  }
+
+  /// Seconds from [level] to the one after it.
+  static int _cost(int level) =>
+      60 *
+      (level >= 31
+          ? 9 * level - 158
+          : level >= 16
+          ? 5 * level - 38
+          : 2 * level + 7);
+
+  final int level;
+
+  /// How far along the bar is, from 0 to 1.
+  final double progress;
+  final Duration toNext;
+}

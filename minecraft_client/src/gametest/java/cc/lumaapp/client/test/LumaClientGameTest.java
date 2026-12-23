@@ -37,6 +37,10 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 			SettingsTest.fromMenu(context);
 			return;
 		}
+		if (only.equals("stats")) {
+			StatsTest.fromMenu(context);
+			return;
+		}
 		if (only.equals("editor")) {
 			try (var world = context.worldBuilder().create()) {
 				overlay(context);
@@ -60,6 +64,9 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 			context.waitTicks(30);
 			picture(context, "menu-" + tabs[i]);
 		}
+		StatsTest.fromMenu(context);
+		context.setScreen(TitleScreen::new);
+		context.waitTicks(5);
 		tipOverPanel(context);
 		gameMenuAndBack(context);
 		context.runOnClient(client -> client.gui.setScreen(new ClientSettingsScreen(client.gui.screen())));
@@ -196,7 +203,7 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 		picture(context, "create-world");
 	}
 
-	private static void click(ClientGameTestContext context, float[] at) {
+	static void click(ClientGameTestContext context, float[] at) {
 		context.getInput().setCursorPos(at[0], at[1]);
 		context.waitTicks(2);
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);

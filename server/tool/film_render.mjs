@@ -135,7 +135,7 @@ function setUp({ scenes, theme, width, height, transition }) {
   };
 }
 
-const within = (promise, ms, message) => {
+export const within = (promise, ms, message) => {
   let timer;
   return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); })])
     .finally(() => clearTimeout(timer));

@@ -12,17 +12,18 @@ import java.util.Map;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
+import org.jspecify.annotations.Nullable;
 
-/** A cosmetic in the colors the player picked. */
-public record Worn(Cosmetic cosmetic, String variant, Identifier texture, int[] texels) {
+/** A cosmetic in the colors the player picked. {@code hand} is the only one gloves are on, null for both and for all else. */
+public record Worn(Cosmetic cosmetic, String variant, @Nullable Bone hand, Identifier texture, int[] texels) {
 	private static final int PNG_WIDTH_AT = 16;
 
-	static Worn of(Cosmetic cosmetic, String wanted) throws IOException {
+	static Worn of(Cosmetic cosmetic, String wanted, @Nullable Bone hand) throws IOException {
 		String variant = cosmetic.variantOr(wanted);
 		String file = "textures/cosmetics/" + cosmetic.id + "_" + variant + ".png";
 		try (InputStream in = Catalogue.open(file)) {
 			ByteBuffer header = ByteBuffer.wrap(in.readNBytes(PNG_WIDTH_AT + 8));
-			return new Worn(cosmetic, variant, LumaClient.id(file), new int[] {header.getInt(PNG_WIDTH_AT), header.getInt(PNG_WIDTH_AT + 4)});
+			return new Worn(cosmetic, variant, hand, LumaClient.id(file), new int[] {header.getInt(PNG_WIDTH_AT), header.getInt(PNG_WIDTH_AT + 4)});
 		}
 	}
 
@@ -33,10 +34,37 @@ public record Worn(Cosmetic cosmetic, String variant, Identifier texture, int[] 
 			JsonObject item = place.getValue().getAsJsonObject();
 			Cosmetic cosmetic = Catalogue.get().cosmetics.get(item.get("id").getAsString());
 			if (cosmetic != null && cosmetic.slot.id().equals(place.getKey())) {
-				worn.add(of(cosmetic, item.get("variant").getAsString()));
+				worn.add(of(cosmetic, item.get("variant").getAsString(), handOf(cosmetic, item)));
 			}
 		}
 		return List.copyOf(worn);
+	}
+
+	private static @Nullable Bone handOf(Cosmetic cosmetic, JsonObject item) {
+		if (cosmetic.slot != Slot.GLOVES || !item.has("hand")) {
+			return null;
+		}
+		return switch (item.get("hand").getAsString()) {
+			case "left" -> Bone.LEFT_ARM;
+			case "right" -> Bone.RIGHT_ARM;
+			default -> null;
+		};
+	}
+
+	/** How it is saved and sent. */
+	JsonObject toJson() {
+		JsonObject item = new JsonObject();
+		item.addProperty("id", cosmetic.id);
+		item.addProperty("variant", variant);
+		if (hand != null) {
+			item.addProperty("hand", hand == Bone.LEFT_ARM ? "left" : "right");
+		}
+		return item;
+	}
+
+	/** The parts to draw: gloves on one hand leave the other one bare. */
+	List<Cosmetic.Part> parts() {
+		return hand == null ? cosmetic.parts : cosmetic.parts.stream().filter(part -> part.bone == hand).toList();
 	}
 
 	RenderType renderType() {

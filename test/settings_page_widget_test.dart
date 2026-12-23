@@ -181,7 +181,12 @@ void main() {
     expect(settings.exportData()['monthlySpendCapCents'], 25050);
 
     await _tapControl(tester, 'settings-monthly-spend-cap');
-    await tester.tap(find.text('Off'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Off'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(settings.monthlySpendCapCents, isNull);
   });

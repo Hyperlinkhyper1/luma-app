@@ -8,6 +8,7 @@ enum CosmeticSlot {
   face,
   neck,
   top,
+  belt,
   bottom,
   boots,
   gloves,
@@ -18,6 +19,15 @@ enum CosmeticSlot {
   shoulder,
   pet,
   aura,
+}
+
+/// The one hand gloves are worn on, when it is not both.
+enum GloveHand {
+  right(AvatarBone.rightArm),
+  left(AvatarBone.leftArm);
+
+  const GloveHand(this.arm);
+  final AvatarBone arm;
 }
 
 /// What a part hangs on. [root] carries the whole player, so a pet follows a
@@ -128,6 +138,8 @@ class CosmeticPart {
     this.waves = const [],
     this.spin = 0,
     this.drape = false,
+    this.clear = 0,
+    this.ring = false,
     this.cubes = const [],
     this.parts = const [],
   });
@@ -145,6 +157,8 @@ class CosmeticPart {
     ],
     spin: (json['spin'] as num? ?? 0).toDouble(),
     drape: json['drape'] == true,
+    clear: (json['clear'] as num? ?? 0).toDouble(),
+    ring: json['ring'] == true,
     cubes: [
       for (final cube in json['cubes'] as List? ?? const [])
         CosmeticCube.fromJson(cube as Map<String, dynamic>),
@@ -168,6 +182,14 @@ class CosmeticPart {
 
   /// Swings back like a cape when the player walks.
   final bool drape;
+
+  /// For what circles the player: how far from [pivot] its near side is. It
+  /// moves out along z while an arm, a leg or the head reaches that far at
+  /// its height, so an emote never goes through it. 0 for everything else.
+  final double clear;
+
+  /// All the way round, so it gets wider instead of moving out.
+  final bool ring;
   final List<CosmeticCube> cubes;
   final List<CosmeticPart> parts;
 
@@ -180,6 +202,8 @@ class CosmeticPart {
     if (waves.isNotEmpty) 'waves': [for (final wave in waves) wave.toJson()],
     if (spin != 0) 'spin': spin,
     if (drape) 'drape': true,
+    if (clear != 0) 'clear': clear,
+    if (ring) 'ring': true,
     if (cubes.isNotEmpty) 'cubes': [for (final cube in cubes) cube.toJson()],
     if (parts.isNotEmpty) 'parts': [for (final part in parts) part.toJson()],
   };
@@ -213,6 +237,8 @@ class Cosmetic {
     required this.variants,
     required this.parts,
     this.translucent = false,
+    this.frames = 1,
+    this.frameTime = 0,
   });
 
   factory Cosmetic.fromJson(Map<String, dynamic> json) => Cosmetic(
@@ -228,6 +254,8 @@ class Cosmetic {
         CosmeticPart.fromJson(part as Map<String, dynamic>),
     ],
     translucent: json['translucent'] == true,
+    frames: (json['frames'] as num? ?? 1).toInt(),
+    frameTime: (json['frameTime'] as num? ?? 0).toDouble(),
   );
 
   final String id;
@@ -241,7 +269,17 @@ class Cosmetic {
   /// Lets what is behind it show through.
   final bool translucent;
 
-  bool get animated => parts.any((p) => p.moves);
+  /// How many pictures its textures hold, one below the other. They are shown
+  /// in turn, [frameTime] seconds each. The boxes are laid out on the first.
+  final int frames;
+  final double frameTime;
+
+  bool get animated => frames > 1 || parts.any((p) => p.moves);
+
+  /// How far down a texture of [height] the picture for this moment starts.
+  int frameTop(double seconds, int height) => frames == 1
+      ? 0
+      : (seconds / frameTime).floor() % frames * (height ~/ frames);
 
   String nameIn(String language) => names[language] ?? names['en']!;
 
@@ -257,6 +295,7 @@ class Cosmetic {
     'slot': slot.name,
     'name': names,
     if (translucent) 'translucent': true,
+    if (frames > 1) ...{'frames': frames, 'frameTime': frameTime},
     'variants': [for (final variant in variants) variant.toJson()],
     'parts': [for (final part in parts) part.toJson()],
   };

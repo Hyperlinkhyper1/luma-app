@@ -20,6 +20,8 @@ class Design {
     required this.looks,
     required this.build,
     this.translucent = false,
+    this.frames = 1,
+    this.frameTime = 0,
   });
 
   final String id;
@@ -32,6 +34,11 @@ class Design {
   final Map<String, List<int>> looks;
   final List<CosmeticPart> Function(Studio studio, List<int> colors) build;
   final bool translucent;
+
+  /// A moving picture: the texture is painted this many times, and [Studio.moment]
+  /// tells the paint how far along it is.
+  final int frames;
+  final double frameTime;
 }
 
 /// Hands out room on a texture for every box and paints it.
@@ -40,6 +47,9 @@ class Studio {
 
   final _patches = <CosmeticCube, Paint>{};
   int _x = 0, _y = 0, _row = 0, _right = 0;
+
+  /// From 0 up to 1 while the pictures of a moving texture are painted.
+  double moment = 0;
 
   /// A box with its lowest corner at [x], [y], [z]. [detail] is how many
   /// texels go in one pixel of the player.
@@ -154,12 +164,21 @@ class Studio {
         h,
       );
 
-  img.Image texture() {
+  img.Image texture([int frames = 1]) {
+    final height = math.max(1, _y + _row);
     final image = img.Image(
       width: math.max(1, _right),
-      height: math.max(1, _y + _row),
+      height: height * frames,
       numChannels: 4,
     );
+    for (var frame = 0; frame < frames; frame++) {
+      moment = frame / frames;
+      _paint(image, height * frame);
+    }
+    return image;
+  }
+
+  void _paint(img.Image image, int below) {
     for (final MapEntry(key: cube, value: paint) in _patches.entries) {
       final [u, v] = cube.uv;
       final [w, h, d] = cube.tex;
@@ -169,7 +188,7 @@ class Studio {
             final c = paint(side, x, y, w, h);
             image.setPixelRgba(
               left + x,
-              top + y,
+              below + top + y,
               c >> 16 & 0xFF,
               c >> 8 & 0xFF,
               c & 0xFF,
@@ -187,7 +206,6 @@ class Studio {
       side(Side.top, u + d, v, w, d);
       side(Side.bottom, u + d + w, v, w, d);
     }
-    return image;
   }
 }
 
@@ -216,6 +234,51 @@ double noise(int x, int y, [int seed = 0]) {
   n = (n ^ n >> 13) * 1274126177 & 0x7FFFFFFF;
   return ((n ^ n >> 16) & 0xFFFF) / 0xFFFF;
 }
+
+/// Like [noise], but running over from one place into the next: blotches about
+/// [size] texels wide.
+double blotches(num x, num y, double size, [int seed = 0]) {
+  final fx = x / size, fy = y / size;
+  final ix = fx.floor(), iy = fy.floor();
+  double ease(double t) => t * t * (3 - 2 * t);
+  double between(double a, double b, double t) => a + (b - a) * t;
+  final across = ease(fx - ix);
+  return between(
+    between(noise(ix, iy, seed), noise(ix + 1, iy, seed), across),
+    between(noise(ix, iy + 1, seed), noise(ix + 1, iy + 1, seed), across),
+    ease(fy - iy),
+  );
+}
+
+/// One of [tones] for a number from 0 to 1.
+int oneOf(List<int> tones, double t) =>
+    tones[(t * tones.length).floor().clamp(0, tones.length - 1)];
+
+/// How far round a box of [w] by [d] texels column [x] of [side] is, so a
+/// pattern runs on round the corners.
+int girth(Side side, int x, int w, int d) => switch (side) {
+  Side.front || Side.top || Side.bottom => d + x,
+  Side.left => d + w + x,
+  Side.back => 2 * d + w + x,
+  Side.right => x,
+};
+
+/// Paints a box of [w] by [h] by [d] texels as one piece. [color] is told
+/// where a texel is, counted from the wearer's right, the top and the back.
+Paint whole(
+  int w,
+  int h,
+  int d,
+  int Function(Side side, int x, int y, int z) color,
+) =>
+    (side, x, y, _, _) => switch (side) {
+      Side.front => color(side, x, y, d - 1),
+      Side.back => color(side, w - 1 - x, y, 0),
+      Side.right => color(side, 0, y, x),
+      Side.left => color(side, w - 1, y, d - 1 - x),
+      Side.top => color(side, x, 0, y),
+      Side.bottom => color(side, x, h - 1, d - 1 - y),
+    };
 
 int _seedOf(Side side) => side.index * 31;
 
@@ -279,6 +342,54 @@ Paint only(Set<Side> sides, Paint paint) =>
         sides.contains(side) ? paint(side, x, y, w, h) : clear;
 
 const around = {Side.front, Side.back, Side.left, Side.right};
+
+/// Four tones of one leaf, from its shadow to where the sun is on it.
+List<int> leafTones(int color) => [
+  shade(color, 0.58),
+  shade(color, 0.78),
+  color,
+  shade(color, 1.2),
+];
+
+/// Leaves hanging down, [least] to [most] texels long. [bare] says where there
+/// are none.
+Paint vines(
+  List<int> tones,
+  int w,
+  int d, {
+  required int least,
+  required int most,
+  int seed = 0,
+  int top = 0,
+}) => (side, x, y, _, h) {
+  if (side == Side.bottom) return clear;
+  final a = girth(side, x, w, d);
+  final n = noise(a, y, seed + 5);
+  if (side == Side.top) return oneOf(tones, 0.25 + n * 0.75);
+  final long = least + noise(a ~/ 2, 3, seed) * (most - least);
+  final ragged = a.isOdd ? 0 : 1.5;
+  if (y < top || y - top > long - ragged) return clear;
+  return oneOf(tones, n * 0.8 + (1 - (y - top) / long) * 0.2);
+};
+
+/// Where the light of a berry is at the end of the vines of [vines].
+Paint berries(
+  int color,
+  int w,
+  int d, {
+  required int least,
+  required int most,
+  int seed = 0,
+  int top = 0,
+}) => (side, x, y, _, h) {
+  if (!around.contains(side)) return clear;
+  final a = girth(side, x, w, d);
+  if (noise(a ~/ 2, 9, seed) < 0.66) return clear;
+  final long = least + noise(a ~/ 2, 3, seed) * (most - least);
+  final end = top + long.round() - 1;
+  if (y < end - 1 || y > end) return clear;
+  return shade(color, y == end ? 0.86 : (a.isEven ? 1.45 : 1.1));
+};
 
 /// A drawing in letters. [key] gives each letter a colour; anything else is
 /// see-through.

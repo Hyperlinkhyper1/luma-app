@@ -1,4 +1,5 @@
 ﻿import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:drift/drift.dart';
@@ -10,6 +11,7 @@ import '../../../../storage/storage_guard.dart';
 import 'data/minecraft_launcher_database.dart';
 import 'logic/external_play_stats.dart';
 import 'logic/launcher_prefs.dart';
+import 'logic/launcher_totals.dart';
 import 'logic/mc_paths.dart';
 import 'logic/offline_account_helper.dart';
 
@@ -547,6 +549,32 @@ class MinecraftLauncherRepository {
     final query = _db.select(_db.mcImportedStats)
       ..orderBy([(t) => OrderingTerm.desc(t.playTimeSeconds)]);
     return query.watch();
+  }
+
+  /// All instances together, for the Luma Client.
+  Future<LauncherTotals> launcherTotals() async {
+    final instances = await watchInstances().first;
+    final imported = await _db.select(_db.mcImportedStats).get();
+    final launches = await _db.select(_db.mcLaunchHistory).get();
+    final accounts = await _db.select(_db.mcAccounts).get();
+    final saves = <String>[];
+    for (final instance in instances) {
+      try {
+        final folder = await McPaths.instanceDir(instance.id);
+        saves.add('${folder.path}${Platform.pathSeparator}saves');
+      } on LinkedFolderMissingException {
+        // Its worlds are gone with it; its playtime still counts.
+      }
+    }
+    return LauncherTotals(
+      playTimeSeconds:
+          instances.fold(0, (sum, i) => sum + i.totalPlayTimeSeconds) +
+          imported.fold(0, (sum, i) => sum + i.playTimeSeconds),
+      launches: launches.length,
+      instances: instances.length,
+      saves: saves,
+      players: [for (final account in accounts) account.uuid],
+    );
   }
 
   /// Adds [stats] to the overall figures. An instance imported before is

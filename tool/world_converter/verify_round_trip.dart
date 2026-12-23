@@ -224,23 +224,7 @@ Future<void> main(List<String> args) async {
     await File(
       '${source.path}/stats/player.json',
     ).writeAsString('{"stats":{"minecraft:custom":{"minecraft:jump":42}}}');
-    final service = WorldConverterService(
-      worker: (arguments) async {
-        final result = await Process.run(
-          File(executable).absolute.path,
-          arguments,
-        );
-        if (result.exitCode != 0) {
-          throw FormatException(result.stderr.toString().trim());
-        }
-        final payload = const LineSplitter()
-            .convert(result.stdout.toString())
-            .lastWhere((s) => s.startsWith('{'));
-        return WorldCensus.fromJson(
-          jsonDecode(payload) as Map<String, dynamic>,
-        );
-      },
-    );
+    final service = WorldConverterService(engine: File(executable));
     final before = await service.inspect(source.path);
     check(
       before.entities.length == 11,

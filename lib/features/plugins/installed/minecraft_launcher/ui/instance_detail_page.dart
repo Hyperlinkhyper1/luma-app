@@ -18,6 +18,7 @@ import 'instance_settings_section.dart';
 import 'instance_share_dialogs.dart';
 import 'launcher_kit.dart';
 import 'log_section.dart';
+import 'pixel_kit.dart';
 import 'screenshots_tab.dart';
 import 'world_data_packs_section.dart';
 import 'worlds_tab.dart';
@@ -208,9 +209,6 @@ class _InstanceHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
-    final customIconPath = instance.iconPath;
-    final hasCustomIcon =
-        customIconPath != null && File(customIconPath).existsSync();
 
     final actions = Row(
       mainAxisSize: MainAxisSize.min,
@@ -254,13 +252,7 @@ class _InstanceHeader extends StatelessWidget {
           instance.name,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: luma.textPrimary,
-            fontSize: 28,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.4,
-            height: 1.15,
-          ),
+          style: mcPixelText(luma.textPrimary, size: 32),
         ),
         const SizedBox(height: 4),
         Wrap(
@@ -295,10 +287,14 @@ class _InstanceHeader extends StatelessWidget {
         final narrow = constraints.maxWidth < 640;
         final leading = Row(
           children: [
-            if (hasCustomIcon) ...[
-              McInstanceIcon(instance: instance, size: 48, radius: 12),
-              const SizedBox(width: 14),
-            ],
+            DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: ShapeDecoration(
+                shape: PixelBorder.on(context, luma.surfaceHover),
+              ),
+              child: McInstanceIcon(instance: instance, size: 60, radius: 0),
+            ),
+            const SizedBox(width: 16),
             Expanded(child: details),
             if (!narrow) ...[const SizedBox(width: 16), actions],
           ],
@@ -327,25 +323,13 @@ class _HeaderSquareButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    return Tooltip(
-      message: tooltip,
-      waitDuration: const Duration(milliseconds: 350),
-      child: Material(
-        color: luma.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: BorderSide(color: luma.border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            width: 38,
-            height: 38,
-            child: Icon(icon, size: 18, color: luma.textSecondary),
-          ),
-        ),
-      ),
+    return McPixelButton(
+      tooltip: tooltip,
+      onTap: onTap,
+      fill: luma.surface,
+      padding: EdgeInsets.zero,
+      minSize: const Size.square(40),
+      child: Icon(icon, size: 18, color: luma.textSecondary),
     );
   }
 }
@@ -431,12 +415,11 @@ class _HeaderMoreMenu extends StatelessWidget {
         ),
       ],
       child: Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(
+        width: 40,
+        height: 40,
+        decoration: ShapeDecoration(
           color: luma.surface,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: luma.border),
+          shape: PixelBorder.on(context, luma.surface),
         ),
         child: Icon(
           Icons.more_horiz_rounded,
@@ -467,33 +450,16 @@ class _InstanceLaunchButton extends StatelessWidget {
         final running = ActiveLaunchRegistry.instance.isRunning(instance.id);
         final fill = running ? luma.danger : luma.accent;
         final onFill = running ? Colors.white : luma.onAccent;
-        return Material(
-          color: fill,
-          borderRadius: BorderRadius.circular(10),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: running
-                ? () => stopInstance(instance.id)
-                : () => playInstance(context, repository, instance),
-            hoverColor: onFill.withValues(alpha: 0.12),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 96, minHeight: 38),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 22),
-                child: Center(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: Text(
-                    running ? t.commonStop : t.mcLauncherLaunch,
-                    style: TextStyle(
-                      color: onFill,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ),
+        return McPixelButton(
+          onTap: running
+              ? () => stopInstance(instance.id)
+              : () => playInstance(context, repository, instance),
+          fill: fill,
+          minSize: const Size(110, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          child: Text(
+            running ? t.commonStop : t.mcLauncherLaunch,
+            style: mcPixelText(onFill, shadow: running, bold: true),
           ),
         );
       },

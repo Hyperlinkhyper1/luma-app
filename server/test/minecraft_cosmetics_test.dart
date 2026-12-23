@@ -126,6 +126,24 @@ void main() {
     });
   });
 
+  test('passes on which hand gloves are on, and nothing else', () {
+    for (final hand in ['left', 'right']) {
+      final gloves = {
+        'gloves': {'id': 'mittens', 'variant': 'red', 'hand': hand},
+      };
+      expect(cleanWornCosmetics(gloves), gloves);
+    }
+    expect(
+        cleanWornCosmetics({
+          'gloves': {'id': 'mittens', 'variant': 'red', 'hand': 'third'},
+          'hat': {'id': 'halo', 'variant': '', 'hand': 'left'},
+        }),
+        {
+          'hat': {'id': 'halo', 'variant': ''},
+          'gloves': {'id': 'mittens', 'variant': 'red'},
+        });
+  });
+
   group('endpoints', () {
     late Store store;
     late Handler handler;

@@ -10,6 +10,7 @@ import 'forge_installer.dart';
 import 'game_process_manager.dart';
 import 'java_runtime_manager.dart';
 import 'launch_command_builder.dart';
+import 'launcher_totals.dart';
 import 'library_resolver.dart';
 import 'luma_client.dart';
 import 'mc_paths.dart';
@@ -43,6 +44,7 @@ class InstanceLaunchOrchestrator {
     required void Function(String status, double? fraction) onStatus,
     QuickPlayTarget? quickPlay,
     int launches = 0,
+    LauncherTotals? totals,
   }) async {
     if (MinecraftLauncherRepository.requiresSignIn(account)) {
       throw LaunchOrchestratorException(currentL.minecraftLauncherSignInAgain);
@@ -101,7 +103,11 @@ class InstanceLaunchOrchestrator {
           onProgress: onStatus,
         );
 
-    final client = await LumaClient.prepare(instance, launches: launches);
+    final client = await LumaClient.prepare(
+      instance,
+      launches: launches,
+      totals: totals,
+    );
     // The client is a Fabric mod, so a vanilla instance borrows Fabric for
     // the launch. The instance itself stays vanilla.
     final loader = client == null ? instance.loader : 'fabric';

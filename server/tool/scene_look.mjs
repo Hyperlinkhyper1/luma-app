@@ -5,7 +5,7 @@
 // Each look opens the scene afresh, so nothing has to stay open while the
 // model thinks, and the same steps always start from the same place.
 import { GLB_KINDS, canvasVisible, capFrameRate, installMainCanvas, pressStart, relaxWebGl, repairGlb, sceneScreen } from './scene_page.mjs';
-import { closeContext } from './film_render.mjs';
+import { closeContext, within } from './film_render.mjs';
 import { H, W } from './render_browser.mjs';
 import { isolatePage, sceneUrl } from './renderer_network.mjs';
 
@@ -14,6 +14,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const MAX_STEPS = 6;
 const MAX_CONTROLS = 30;
 const LOOK_TIMEOUT_MS = 170000;
+const SHEET_TIMEOUT_MS = 45000;
 const KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'Escape', 'Tab', 'Shift', 'Backspace', 'Home', 'End', 'PageUp', 'PageDown']);
 
 const number = (v, low, high) => {
@@ -403,15 +404,20 @@ async function sheet(context, shots) {
 }
 
 // Resolves to `{ jpeg, shots, controls, notes }`. [scene] is the renderer's
-// checked request; [steps] null walks around the scene.
-export async function lookAtScene(scene, steps, { browser, signal, maxFps = Number(process.env.LUMA_PREVIEW_MAX_FPS ?? 20) } = {}) {
-  const context = await browser.createBrowserContext();
+// checked request; [steps] null walks around the scene. Without a GPU a heavy
+// scene takes seconds a frame: one that runs out of time is judged on the
+// pictures it did get, and says so with `cut`.
+export async function lookAtScene(scene, steps, { browser, signal, timeoutMs = LOOK_TIMEOUT_MS, maxFps = Number(process.env.LUMA_PREVIEW_MAX_FPS ?? 20) } = {}) {
+  let context = await browser.createBrowserContext();
   const stop = () => { void context.close().catch(() => {}); };
   signal?.addEventListener('abort', stop, { once: true });
   let timer;
-  const work = async () => {
+  let controls = [];
+  const shots = [];
+  const notes = [];
+  const errors = [];
+  const walk = async () => {
     const page = await context.newPage();
-    const errors = [];
     page.on('pageerror', (e) => { if (errors.length < 3) errors.push(String(e?.message ?? e).split('\n')[0].slice(0, 160)); });
     page.on('dialog', (d) => { void d.dismiss().catch(() => {}); });
     await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
@@ -422,11 +428,9 @@ export async function lookAtScene(scene, steps, { browser, signal, maxFps = Numb
     await isolatePage(page, GLB_KINDS.has(scene.kind) ? glbViewer(repairGlb(scene.scene).toString('base64')) : scene.scene.toString('utf8'));
     await page.goto(sceneUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await settle(page, scene.kind);
-    const shots = [];
-    const notes = [];
     const add = async (caption) => { shots.push({ caption, jpeg: await picture(page) }); };
     const list = () => page.evaluate((most) => window.__lumaControls.list(most), MAX_CONTROLS);
-    let controls = await list();
+    controls = await list();
     if (steps === null) {
       await tour(page, add);
     } else {
@@ -441,18 +445,28 @@ export async function lookAtScene(scene, steps, { browser, signal, maxFps = Numb
     const screen = await sceneScreen(page);
     if (screen.error) notes.push(`The page shows an error: "${screen.error}".`);
     if (screen.loading) notes.push('The page was still loading.');
-    if (errors.length) notes.push(`Script error on the page: ${errors[0]}`);
-    // Two pages share the browser's one renderer; a scene that keeps drawing
-    // would only slow the sheet down.
-    await page.close();
-    return { jpeg: await sheet(context, shots), shots: shots.map((s) => s.caption), controls, notes };
+    return false;
   };
-  const working = work();
-  working.catch(() => {});
+  const walking = walk();
+  walking.catch(() => {});
   try {
-    return await Promise.race([working, new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error('The scene stopped answering.')), LOOK_TIMEOUT_MS);
+    const cut = await Promise.race([walking, new Promise((resolve) => {
+      timer = setTimeout(() => resolve(true), timeoutMs);
     })]);
+    // Copies: a walk that was cut short goes on until its page is closed.
+    const taken = [...shots];
+    const told = [...notes];
+    const found = controls;
+    if (cut && taken.length === 0) throw new Error('The scene stopped answering.');
+    if (cut) told.push(`Only ${taken.length} ${taken.length === 1 ? 'picture was' : 'pictures were'} taken: the judge's machine draws this scene slowly. That is no fault of the scene.`);
+    if (errors.length) told.push(`Script error on the page: ${errors[0]}`);
+    // Two pages share the browser's one renderer; a scene that keeps drawing
+    // would only slow the sheet down. The sheet gets a context of its own:
+    // closing just the page would wait for a picture still being taken.
+    await closeContext(context);
+    context = await browser.createBrowserContext();
+    const jpeg = await within(sheet(context, taken), SHEET_TIMEOUT_MS, 'The scene stopped answering.');
+    return { jpeg, shots: taken.map((s) => s.caption), controls: found, notes: told, ...(cut ? { cut } : {}) };
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', stop);

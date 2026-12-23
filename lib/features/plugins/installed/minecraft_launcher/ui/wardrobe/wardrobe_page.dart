@@ -99,7 +99,7 @@ class _WardrobePageState extends State<WardrobePage> {
   AvatarTurn? _turn;
 
   /// On the stand without being bought. It never reaches the outfit.
-  (Cosmetic, String)? _trying;
+  (Cosmetic, WornItem)? _trying;
 
   SkinLibrary? _library;
   final _models = <String, (McSkin, Uint8List)>{};
@@ -188,15 +188,15 @@ class _WardrobePageState extends State<WardrobePage> {
     final catalogue = _catalogue;
     if (catalogue != null && _tab != WardrobeTab.skins) {
       final outfit = {..._store.value.active.worn};
-      if (_trying case (final cosmetic, final variant)) {
-        outfit[cosmetic.slot] = WornItem(cosmetic.id, variant);
+      if (_trying case (final cosmetic, final item)) {
+        outfit[cosmetic.slot] = item;
       }
       for (final item in outfit.values) {
         final cosmetic = catalogue.cosmetic(item.id);
         if (cosmetic == null) continue;
         final texture = await catalogue.texture(cosmetic, item.variant);
         if (!mounted || turn != _dressing) return;
-        worn.add(WornCosmetic(cosmetic, texture));
+        worn.add(WornCosmetic(cosmetic, texture, hand: item.hand));
       }
     }
     if (!mounted) return;
@@ -249,9 +249,9 @@ class _WardrobePageState extends State<WardrobePage> {
     unawaited(_dress());
   }
 
-  void _try(Cosmetic? cosmetic, String variant) {
-    setState(() => _trying = cosmetic == null ? null : (cosmetic, variant));
-    if (cosmetic != null) _turnTo(cosmetic);
+  void _try((Cosmetic, WornItem)? trying) {
+    setState(() => _trying = trying);
+    if (trying case (final cosmetic, _)) _turnTo(cosmetic);
     unawaited(_dress());
   }
 
@@ -720,10 +720,7 @@ class _WardrobePageState extends State<WardrobePage> {
         store: _store,
         query: _search.text,
         onWorn: _worn,
-        trying: switch (_trying) {
-          (final cosmetic, final variant) => WornItem(cosmetic.id, variant),
-          null => null,
-        },
+        trying: _trying?.$2,
         onTry: _try,
         padding: padding,
       ),
@@ -804,7 +801,7 @@ class _WardrobePageState extends State<WardrobePage> {
               tooltip: t.luminaStopTrying,
               size: 28,
               filled: false,
-              onTap: () => _try(null, ''),
+              onTap: () => _try(null),
             ),
           ],
         ),

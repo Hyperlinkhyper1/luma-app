@@ -162,6 +162,12 @@ setting has loaded. Every other page has the same art behind it, heavily blurred
 (`KeyArtBackdrop.blurred`), so a new launcher page leaves its own background
 transparent.
 
+**An instance's Overview** is drawn as the game: `playtime_landscape.dart` turns playtime
+per day into ground, `pixel_kit.dart` has the panels, slots and buttons. Its block and item
+pictures come out of the user's own jar at runtime (`McTextures`), with blocks luma paints
+itself when there is none, so the same rule holds: none go into the repo or a marketplace
+screenshot. The landscape does not move, and hovering must not draw it again.
+
 **The Luma Client** (`minecraft_client/`) is the in-game half of the Minecraft
 launcher, with one jar per Minecraft release (26.2, 26.3, 26.4). The app bundles
 the built jars, so after any change run `./gradlew installAsset` there and commit
@@ -215,9 +221,16 @@ look at it with `sheet.dart`. All designs are original, so nothing of Mojang or 
 launcher goes in. Names are in the catalogue in every app language, because the game shows
 them too. The Luma Client carries the same files in its jars, so run `installAsset` as well.
 
+A texture that moves (`half_void`) is a strip of `frames` pictures below each other, shown
+`frameTime` seconds each; its paint asks `Studio.moment` how far along it is. A new place to
+wear something goes in `CosmeticSlot`, `Slot.java` and the server's `kCosmeticSlots`.
+
 The launcher (`avatar_model.dart`, `emotes.dart`) and the client (`wardrobe/Cosmetic.java`,
 `Emote.java`, `EmotePose.java`) both work out the shapes and poses: change both. The generator
 writes the outcome to `src/gametest/resources/wardrobe.json`, and the game test compares.
+A part of an aura that circles the player has `clear`, its distance from the middle (and `ring` when it
+goes all the way round): it moves out while a limb reaches that far, so no emote goes through it. That
+sum is in `AvatarModel._reach` and `Limbs.java`.
 Outfits and the emote wheel are in `<app support>/minecraft/wardrobe.json`, which a running
 game reads again within a second, so it is only ever replaced whole.
 `-Ponly=wardrobe` runs just that game test; `test/minecraft_wardrobe_test.dart` guards the rest.
@@ -278,6 +291,14 @@ recorded per instance; ATLauncher keeps none. It goes in `mc_imported_stats` and
 counts in the overall figures, never in a luma instance's own playtime. A row's
 `sourceKey` has to stay the same between scans, or importing again counts the time
 twice. `test/minecraft_play_stats_import_test.dart` guards both.
+
+**Stats of all instances in the game.** The Luma Client's Stats tab has "All instances" next
+to "This instance". The launcher leaves the overall playtime, the launches, every `saves`
+folder and its accounts' ids in `.luma-client.json` (`LauncherTotals`), and
+`data/LauncherStats.java` reads the worlds. Minecraft doesn't record in which game mode
+something was done, so a world counts as a whole under its own mode (adventure with survival,
+spectator with creative). Only the launcher's own accounts count, because a world also keeps
+the statistics of everyone who joined it. `-Ponly=stats` runs just that game test.
 
 **Playing through the Minecraft Launcher.** `LauncherPrefs.playWith` can hand an
 instance to Mojang's own launcher (`logic/official_launcher.dart`), for as long as
@@ -412,8 +433,8 @@ same. That help never touches the facts: figures from `late-changes`, the taglin
 and unread sources stay out of it. A finished run that only failed those, or
 something that can't be undone (`_settledChecks`), counts as done and isn't
 offered for resuming. When a check changes, look at both. `set_theme` puts a
-file's theme right afterwards. When ScaleDown's own API answers 404 for its
-model, the rest of the run asks OpenRouter.
+file's theme right afterwards. When ScaleDown's own API fails in any way,
+the rest of the run asks OpenRouter.
 
 A model under test that only words a call differently still gets it carried out
 (`tidyToolArguments`), an edit of a file it forgot to create starts that file

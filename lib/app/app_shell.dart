@@ -97,6 +97,7 @@ import '../settings/settings_scope.dart';
 import '../theme/coffee_ornaments.dart';
 import '../theme/luma_theme.dart';
 import 'bottom_nav.dart';
+import 'full_screen_chrome.dart';
 import 'home_widgets.dart';
 import 'lazy_indexed_stack.dart';
 import 'nav_rail.dart';
@@ -131,6 +132,10 @@ class _AppShellState extends State<AppShell> {
   bool _homeEditRequested = false;
   bool _familyOpen = false;
   final _accountSyncRequest = ValueNotifier<int>(0);
+
+  /// Keeps every open page alive when the bars around the content come or go
+  /// and it moves to another place in the tree.
+  final _contentKey = GlobalKey();
 
   void _openAccountSync() {
     _closeFamily();
@@ -689,8 +694,19 @@ class _AppShellState extends State<AppShell> {
             showingPlugin &&
             isPhoneForm &&
             _phoneImmersivePlugins.contains(activePlugin.pluginId);
+        final pluginId = showingPlugin
+            ? activePlugin.pluginId
+            : kBuiltInPlugins
+                  .where((plugin) => plugin.sectionIndex == index)
+                  .firstOrNull
+                  ?.id;
+        final fullScreen =
+            !immersive &&
+            pluginId != null &&
+            settings.opensFullScreen(pluginId);
 
         final content = Container(
+          key: _contentKey,
           color: luma.background,
           child: StyleBackdrop(
             child: IndexedStack(
@@ -765,33 +781,52 @@ class _AppShellState extends State<AppShell> {
           ),
         );
 
+        final titleBar = WindowTitleBar(
+          title: title,
+          tabs: PluginTabBar(
+            tabs: [
+              for (final tab in tabs)
+                _tabItem(
+                  t,
+                  tab,
+                  installed,
+                  titles,
+                  _startIndex(settings.startScreen),
+                ),
+            ],
+            activeTabId: _tabs.active.id,
+            onSelect: _selectTab,
+            onClose: _closeTab,
+            onAdd: _addTab,
+          ),
+          trailing: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [PetSummonButton(), InboxButton()],
+          ),
+        );
+        final rail = isPhone
+            ? null
+            : NavRail(
+                selectedIndex: showingPlugin ? -1 : index,
+                selectedPluginId: showingPlugin ? activePlugin.pluginId : null,
+                installedPlugins: installed,
+                onSelect: _selectFixed,
+                onSelectPlugin: _selectPlugin,
+              );
+        final bottomNav = isPhone
+            ? BottomNav(
+                selectedIndex: showingPlugin ? -1 : index,
+                selectedPluginId: showingPlugin ? activePlugin.pluginId : null,
+                installedPlugins: installed,
+                onSelect: _selectFixed,
+                onSelectPlugin: _selectPlugin,
+              )
+            : null;
+
         final scaffold = Scaffold(
           body: Column(
             children: [
-              if (!immersive)
-                WindowTitleBar(
-                  title: title,
-                  tabs: PluginTabBar(
-                    tabs: [
-                      for (final tab in tabs)
-                        _tabItem(
-                          t,
-                          tab,
-                          installed,
-                          titles,
-                          _startIndex(settings.startScreen),
-                        ),
-                    ],
-                    activeTabId: _tabs.active.id,
-                    onSelect: _selectTab,
-                    onClose: _closeTab,
-                    onAdd: _addTab,
-                  ),
-                  trailing: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [PetSummonButton(), InboxButton()],
-                  ),
-                ),
+              if (!immersive && !fullScreen) titleBar,
               Expanded(
                 child: immersive
                     // No title bar here, so inset the plugin ourselves: the
@@ -807,20 +842,25 @@ class _AppShellState extends State<AppShell> {
                           _PhoneBackButton(onTap: _closePlugin),
                         ],
                       )
-                    : (isPhone
+                    : fullScreen
+                    // The bottom inset goes below the mini-player instead.
+                    ? MediaQuery.removePadding(
+                        context: context,
+                        removeBottom: true,
+                        child: FullScreenChrome(
+                          page: '${_tabs.active.id}:$pluginId',
+                          topBar: titleBar,
+                          sideBar: rail,
+                          bottomBar: bottomNav,
+                          child: content,
+                        ),
+                      )
+                    : (rail == null
                           ? content
                           : Row(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                NavRail(
-                                  selectedIndex: showingPlugin ? -1 : index,
-                                  selectedPluginId: showingPlugin
-                                      ? activePlugin.pluginId
-                                      : null,
-                                  installedPlugins: installed,
-                                  onSelect: _selectFixed,
-                                  onSelectPlugin: _selectPlugin,
-                                ),
+                                rail,
                                 Expanded(child: content),
                               ],
                             )),
@@ -828,23 +868,19 @@ class _AppShellState extends State<AppShell> {
               // Music keeps playing after leaving its page; the mini-player
               // sits under the content (above the phone bottom nav) on
               // every page except its own and the immersive games.
-              MusicMiniPlayerHost(
-                hidden:
-                    immersive || activePlugin?.pluginId == 'music-player',
+              SafeArea(
+                left: false,
+                top: false,
+                right: false,
+                bottom: fullScreen,
+                child: MusicMiniPlayerHost(
+                  hidden:
+                      immersive || activePlugin?.pluginId == 'music-player',
+                ),
               ),
             ],
           ),
-          bottomNavigationBar: (isPhone && !immersive)
-              ? BottomNav(
-                  selectedIndex: showingPlugin ? -1 : index,
-                  selectedPluginId: showingPlugin
-                      ? activePlugin.pluginId
-                      : null,
-                  installedPlugins: installed,
-                  onSelect: _selectFixed,
-                  onSelectPlugin: _selectPlugin,
-                )
-              : null,
+          bottomNavigationBar: immersive || fullScreen ? null : bottomNav,
         );
 
         // Only the very first screen (nothing recorded to go back to, no

@@ -17,6 +17,8 @@ import 'package:luma/security/secure_secret_store.dart';
 import 'package:luma/storage/storage_guard.dart';
 import 'package:luma/theme/luma_theme.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
+// ignore: depend_on_referenced_packages
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 String _p(Directory base, String relative) =>
     '${base.path}${Platform.pathSeparator}'
@@ -67,6 +69,14 @@ ExternalPlayStats _stats(
   playTimeSeconds: seconds,
   lastPlayedAt: last,
 );
+
+class _SupportPaths extends PathProviderPlatform {
+  _SupportPaths(this.path);
+  final String path;
+
+  @override
+  Future<String?> getApplicationSupportPath() async => path;
+}
 
 void main() {
   group('reading other launchers', () {
@@ -258,6 +268,27 @@ void main() {
       await repository.importStats([_stats('a', 100)]);
       final instance = (await repository.watchInstance(id).first)!;
       expect(instance.totalPlayTimeSeconds, 0);
+    });
+
+    test('the game hears about all instances together', () async {
+      final previous = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = _SupportPaths(secrets.path);
+      addTearDown(() => PathProviderPlatform.instance = previous);
+      final own = await repository.createInstance(name: 'A', versionId: '26.2');
+      await repository.createInstance(
+        name: 'Gone',
+        versionId: '26.2',
+        linkedDir: '${secrets.path}${Platform.pathSeparator}gone',
+      );
+      await repository.importStats([_stats('a', 100)]);
+      final totals = await repository.launcherTotals();
+      expect(totals.instances, 2);
+      expect(totals.playTimeSeconds, 100);
+      expect(totals.launches, 0);
+      expect(
+        totals.saves.single,
+        endsWith([own, 'saves'].join(Platform.pathSeparator)),
+      );
     });
   });
 

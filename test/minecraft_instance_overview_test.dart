@@ -4,10 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/data/minecraft_launcher_database.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/session_stats.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/logic/world_season.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/minecraft_launcher_repository.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/minecraft_launcher_scope.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/ui/instance_detail_page.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/ui/instance_overview_section.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/ui/pixel_kit.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/ui/playtime_landscape.dart';
 import 'package:luma/l10n/app_localizations.dart';
 import 'package:luma/theme/luma_theme.dart';
 // ignore: depend_on_referenced_packages
@@ -127,6 +130,57 @@ void main() {
         formatCompactPlaytime(const Duration(hours: 1, minutes: 25)),
         '1h 25m',
       );
+    });
+  });
+
+  group('Overview as Minecraft', () {
+    test('levels cost what they cost in the game', () {
+      int level(int minutes) =>
+          PlaytimeLevel.of(Duration(minutes: minutes)).level;
+      expect(level(0), 0);
+      expect(level(6), 0);
+      expect(level(7), 1);
+      expect(level(351), 15);
+      expect(level(352), 16);
+      expect(level(1394), 29);
+      expect(level(1395), 30);
+      expect(level(1507), 31);
+      expect(level(1628), 32);
+
+      final half = PlaytimeLevel.of(const Duration(minutes: 3, seconds: 30));
+      expect(half.progress, 0.5);
+      expect(half.toNext, const Duration(minutes: 3, seconds: 30));
+    });
+
+    test('seasons turn on the first of the month, and round in the south', () {
+      WorldSeason at(int month, int day, {bool southern = false}) =>
+          WorldSeason.at(DateTime(2026, month, day), southern: southern);
+      expect(at(11, 30), WorldSeason.autumn);
+      expect(at(12, 1), WorldSeason.winter);
+      expect(at(2, 28), WorldSeason.winter);
+      expect(at(3, 1), WorldSeason.spring);
+      expect(at(6, 1), WorldSeason.summer);
+      expect(at(12, 23, southern: true), WorldSeason.summer);
+      expect(at(7, 1, southern: true), WorldSeason.winter);
+    });
+
+    test('ping bars follow the game', () {
+      int bars(int ms) => McPingBars.barsFor(Duration(milliseconds: ms));
+      expect([20, 150, 300, 600, 1000].map(bars), [5, 4, 3, 2, 1]);
+    });
+
+    test('the ground is as high as the day was long', () {
+      const values = [
+        Duration.zero,
+        Duration(minutes: 1),
+        Duration(hours: 1),
+        Duration(hours: 2),
+      ];
+      double height(int i) => McBlockChart.heightOf(values, i, 150);
+      expect(height(0), 0);
+      expect(height(1), 5);
+      expect(height(2), 75);
+      expect(height(3), 150);
     });
   });
 
@@ -261,22 +315,32 @@ void main() {
       expect(find.text('Every Tuesday you have played, added up'), findsOneWidget);
 
       // Switch bucket chart between Hour, Month, and Day.
+      await tester.ensureVisible(find.text('Hour'));
+      await tester.pump();
       await tester.tap(find.text('Hour'));
       await tester.pump();
       expect(find.text('Playtime by hour'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Month'));
+      await tester.pump();
       await tester.tap(find.text('Month'));
       await tester.pump();
       expect(find.text('Playtime by month'), findsOneWidget);
 
       // Switch Daily playtime preset to 1M and step backward.
+      await tester.ensureVisible(find.text('1M'));
+      await tester.pump();
       await tester.tap(find.text('1M'));
+      await tester.pump();
+      await tester.ensureVisible(find.byTooltip('Previous period'));
       await tester.pump();
       await tester.tap(find.byTooltip('Previous period'));
       await tester.pump();
       expect(tester.takeException(), isNull);
 
       // Dedicated content tabs filter by kind.
+      await tester.ensureVisible(find.text('Mods'));
+      await tester.pump();
       await tester.tap(find.text('Mods'));
       await tester.pump();
       await tester.pump();
@@ -288,6 +352,57 @@ void main() {
       await tester.pump();
       expect(find.text('Complementary'), findsOneWidget);
       expect(find.text('Sodium'), findsNothing);
+    });
+
+    testWidgets('one short session still gets two weeks of landscape', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1440, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      Future<void> open(List<McLaunchHistoryData> sessions) async {
+        final repo = _FakeRepo(instance: instance, sessions: sessions);
+        await tester.pumpWidget(
+          harness(
+            Scaffold(
+              body: SingleChildScrollView(
+                child: InstanceOverviewSection(
+                  key: UniqueKey(),
+                  instance: instance,
+                  repository: repo,
+                  now: DateTime(2026, 12, 23, 13),
+                ),
+              ),
+            ),
+            repo,
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+      }
+
+      PlaytimeLandscapePainter landscape() => tester
+          .widgetList<McBlockChart>(find.byType(McBlockChart))
+          .map((c) => c.scene)
+          .whereType<PlaytimeLandscapePainter>()
+          .single;
+
+      await open(sessions);
+      expect(landscape().days, hasLength(14));
+      expect(landscape().bestIndex, 12);
+      expect(find.text('Best day · Dec 22'), findsOneWidget);
+      expect(find.text('Level 0'), findsOneWidget);
+      expect(find.text('2m to level 1'), findsOneWidget);
+      await tester.tap(find.text('3M'));
+      await tester.pump();
+      expect(landscape().days, hasLength(14));
+
+      await open(const []);
+      expect(landscape().bestIndex, isNull);
+      expect(find.text('No sessions yet'), findsOneWidget);
+      expect(find.textContaining('Best day'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('adapts cleanly to narrow viewports without overflow', (

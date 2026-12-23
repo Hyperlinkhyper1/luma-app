@@ -31,6 +31,12 @@ AvatarCamera cameraOn(Cosmetic cosmetic) => switch (cosmetic.slot) {
     lookAt: Vec3(0, 18.6, 0),
     span: 26,
   ),
+  CosmeticSlot.belt => const AvatarCamera(
+    yaw: 0.5,
+    pitch: 0.14,
+    lookAt: Vec3(0, 11, 0),
+    span: 19,
+  ),
   CosmeticSlot.bottom => const AvatarCamera(
     yaw: 0.5,
     pitch: 0.12,

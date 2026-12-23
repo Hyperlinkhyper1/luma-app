@@ -155,6 +155,42 @@ class _Client implements HttpClient {
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
+/// A model that writes one step a turn, two times, before its credits run out,
+/// with ScaleDown's own API answering [broken] and OpenRouter's working.
+class _ScaleDownClient extends _Client {
+  _ScaleDownClient(this.asked, this.broken) : super([], []);
+  final List<(String, String)> asked;
+  final _Response Function() broken;
+  var _turns = 0;
+
+  @override
+  Future<HttpClientRequest> postUrl(Uri url) async => _Request((body) {
+        final model = '${body['model']}';
+        if (model.contains('toolcall')) {
+          asked.add((url.host, model));
+          if (url.host == 'api.scaledown.ai') return broken();
+          return _Response(200, jsonEncode({
+            'choices': [
+              {
+                'message': {
+                  'tool_calls': [
+                    {'function': {'name': 'read_source', 'arguments': jsonEncode({'name': toolBenchmarkSources.keys.elementAt(_turns - 1)})}},
+                  ],
+                },
+              },
+            ],
+          }));
+        }
+        if (_turns == 2) return _Response(402, '{"error":{"message":"No credits left"}}');
+        final source = toolBenchmarkSources.keys.elementAt(_turns++);
+        return _Response(200, 'data: ${jsonEncode({
+          'choices': [
+            {'delta': {'content': '### Step\nUse read_source to read the source $source.\n'}, 'finish_reason': 'stop'},
+          ],
+        })}\n\ndata: [DONE]\n\n');
+      });
+}
+
 class _Request implements HttpClientRequest {
   _Request(this.answer);
   final _Response Function(Map<String, dynamic>) answer;
@@ -229,6 +265,7 @@ void main() {
         mistralApiKey: null,
         googleApiKey: null,
         openRouterApiKey: 'fake-test-key',
+        scaleDownApiKey: 'fake-scaledown-key',
         itadApiKey: null,
         groceriesUrl: '',
         groceriesAdminKey: null,
@@ -314,6 +351,31 @@ void main() {
       await dismissAll();
     }, createHttpClient: _model([_job.sublist(0, split), 402, _job.sublist(split)], requests));
   });
+
+  for (final (what, broken) in <(String, _Response Function())>[
+    ('a 502', () => _Response(502, '{"error":{"message":"Tool call failed"}}')),
+    ('a refused key', () => _Response(401, '{"error":{"message":"Bad key"}}')),
+    ('no tool call', () => _Response(200, '{"choices":[{"message":{"content":"Hm."}}]}')),
+    ('a dropped connection', () => throw const SocketException('gone')),
+  ]) {
+    test('ScaleDown failing with $what goes on through OpenRouter', () async {
+      final asked = <(String, String)>[];
+      final client = _ScaleDownClient(asked, broken);
+      await HttpOverrides.runZoned(() async {
+        final run = await request('POST', _path, body: {'upstream': 'openrouter', 'model': 'demo/model', 'kind': kScaleDownTransit, 'name': 'Steps', 'vendor': ''});
+        expect(run['httpStatus'], 200, reason: '$run');
+        for (var i = 0; i < 400 && asked.length < 3; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+        await finished(run['id'] as String);
+      }, createHttpClient: (_) => client);
+      expect(asked, [
+        ('api.scaledown.ai', 'toolcall-fast'),
+        ('openrouter.ai', kToolcallFast),
+        ('openrouter.ai', kToolcallFast),
+      ]);
+    });
+  }
 
   test('an entry saved without all its files says so, and its resumed run replaces it', () async {
     final requests = <Map<String, dynamic>>[];

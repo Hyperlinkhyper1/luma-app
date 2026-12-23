@@ -523,7 +523,8 @@ extension BenchmarkJudgeApi on Api {
                   ? 'the renderer is too old for the judge; rebuild it'
                   : 'the renderer answered with HTTP $status');
         }
-        if (kept != null) {
+        // A walk that was cut short is worth another try next time.
+        if (kept != null && !look.cut) {
           await kept.parent.create(recursive: true);
           await atomicWriteString(kept.path, jsonEncode(look.toJson()));
         }

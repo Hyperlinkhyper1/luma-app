@@ -47,10 +47,7 @@ public final class Wardrobe {
 	static JsonObject toShare() {
 		JsonObject places = new JsonObject();
 		for (Worn worn : worn()) {
-			JsonObject item = new JsonObject();
-			item.addProperty("id", worn.cosmetic().id);
-			item.addProperty("variant", worn.variant());
-			places.add(worn.cosmetic().slot.id(), item);
+			places.add(worn.cosmetic().slot.id(), worn.toJson());
 		}
 		return places;
 	}

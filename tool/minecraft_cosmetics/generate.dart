@@ -11,10 +11,13 @@ import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrob
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/wardrobe_views.dart';
 
 import 'clothes.dart';
+import 'finds.dart';
 import 'gear.dart';
 import 'head.dart';
 import 'moves.dart';
 import 'studio.dart';
+import 'wild_clothes.dart';
+import 'wild_gear.dart';
 
 const _languages = ['en', 'nl', 'fr', 'es', 'zh'];
 const _pictures =
@@ -36,7 +39,14 @@ void main() {
     ..createSync(recursive: true);
   final written = <String>{};
   final cosmetics = <Cosmetic>[];
-  for (final design in [...headDesigns, ...clothesDesigns, ...gearDesigns]) {
+  for (final design in [
+    ...headDesigns,
+    ...clothesDesigns,
+    ...gearDesigns,
+    ...wildGear,
+    ...wildClothes,
+    ...finds,
+  ]) {
     if (cosmetics.any((c) => c.id == design.id)) {
       throw StateError('Two designs are called ${design.id}');
     }
@@ -54,6 +64,8 @@ void main() {
         ],
         parts: design.build(studio, colors),
         translucent: design.translucent,
+        frames: design.frames,
+        frameTime: design.frameTime,
       );
       final model = jsonEncode(cosmetic.toJson());
       if (model != (first ??= model)) {
@@ -61,9 +73,9 @@ void main() {
       }
       final name = '${design.id}_$look.png';
       written.add(name);
-      File(
-        '${textures.path}/$name',
-      ).writeAsBytesSync(img.encodePng(studio.texture(), level: 9));
+      File('${textures.path}/$name').writeAsBytesSync(
+        img.encodePng(studio.texture(design.frames), level: 9),
+      );
     }
     cosmetics.add(cosmetic!);
   }
@@ -133,8 +145,9 @@ void _drawEmotes() {
 }
 
 /// The same poses and shapes worked out here, for the game to compare its own
-/// with: where a point on each bone goes in every emote, and what the corners
-/// of every cosmetic add up to.
+/// with: where a point on each bone goes in every emote, what the corners of
+/// every cosmetic add up to, and where every aura goes to stay out of the way
+/// of an emote.
 void _writeReference(List<Cosmetic> cosmetics) {
   List<double> rounded(Iterable<double> values) => [
     for (final value in values) (value * 1000).roundToDouble() / 1000,
@@ -163,52 +176,67 @@ void _writeReference(List<Cosmetic> cosmetics) {
         },
   ];
   const seconds = 1.5;
-  final blank = AvatarTexture(1, 1, Uint32List(1));
+  Map<String, Object> shape(Cosmetic cosmetic, bool slim, [Emote? emote]) {
+    // As high as it has pictures, so which one is shown counts as well.
+    final blank = AvatarTexture(
+      1,
+      cosmetic.frames,
+      Uint32List(cosmetic.frames),
+    );
+    final sum = List<double>.filled(8, 0);
+    var corner = 0;
+    final at = emote == null ? null : tellingMoment(emote);
+    final still = AvatarPose(const {});
+    final faces = AvatarModel(
+      skin: McSkin(),
+      slim: slim,
+      worn: [WornCosmetic(cosmetic, blank)],
+    ).faces(emote == null ? still : still.playing(emote, at!), seconds);
+    for (final face in faces.where((f) => f.texture == blank)) {
+      for (final (x, y) in const [(0, 0), (0, 1), (1, 1), (1, 0)]) {
+        final at =
+            face.origin + face.across * x.toDouble() + face.down * y.toDouble();
+        final weight = 1 + corner++ % 13;
+        for (final (i, value) in [
+          at.x,
+          at.y,
+          at.z,
+          face.normal.x,
+          face.normal.y,
+          face.normal.z,
+          (face.u + face.tw * x).toDouble(),
+          (face.v + face.th * y).toDouble(),
+        ].indexed) {
+          sum[i] += value * weight;
+        }
+      }
+    }
+    return {
+      'cosmetic': cosmetic.id,
+      'slim': slim,
+      if (emote != null) ...{'emote': emote.id, 'at': at!},
+      'corners': corner,
+      'means': rounded(sum.take(emote == null ? 8 : 3).map((s) => s / corner)),
+    };
+  }
+
   final shapes = [
     for (final cosmetic in cosmetics)
-      for (final slim in const [false, true])
-        () {
-          final sum = List<double>.filled(8, 0);
-          var corner = 0;
-          final faces = AvatarModel(
-            skin: McSkin(),
-            slim: slim,
-            worn: [WornCosmetic(cosmetic, blank)],
-          ).faces(AvatarPose(const {}), seconds);
-          for (final face in faces.where((f) => f.texture == blank)) {
-            for (final (x, y) in const [(0, 0), (0, 1), (1, 1), (1, 0)]) {
-              final at =
-                  face.origin +
-                  face.across * x.toDouble() +
-                  face.down * y.toDouble();
-              final weight = 1 + corner++ % 13;
-              for (final (i, value) in [
-                at.x,
-                at.y,
-                at.z,
-                face.normal.x,
-                face.normal.y,
-                face.normal.z,
-                (face.u + face.tw * x).toDouble(),
-                (face.v + face.th * y).toDouble(),
-              ].indexed) {
-                sum[i] += value * weight;
-              }
-            }
-          }
-          return {
-            'cosmetic': cosmetic.id,
-            'slim': slim,
-            'corners': corner,
-            'means': rounded(sum.map((s) => s / corner)),
-          };
-        }(),
+      for (final slim in const [false, true]) shape(cosmetic, slim),
+  ];
+  final auras = [
+    for (final cosmetic in cosmetics)
+      if (cosmetic.slot == CosmeticSlot.aura)
+        for (final (i, Emote emote) in moves.indexed)
+          shape(cosmetic, i.isOdd, emote),
   ];
   File(_reference).writeAsStringSync(
     '{"seconds":$seconds,"drape":${AvatarModel.drapeAt(seconds)},"poses":[\n'
     '${poses.map(jsonEncode).join(',\n')}\n'
     '],"shapes":[\n'
     '${shapes.map(jsonEncode).join(',\n')}\n'
+    '],"auras":[\n'
+    '${auras.map(jsonEncode).join(',\n')}\n'
     ']}\n',
   );
 }

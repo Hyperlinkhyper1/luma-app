@@ -19,11 +19,15 @@ typedef WorldVersionWorker =
     );
 
 class WorldConverterService {
+  /// [engine] is the converter to run instead of the one bundled with the app;
+  /// the version engine is taken from the same folder.
   WorldConverterService({
     WorldWorker? worker,
     WorldVersionWorker? versionWorker,
-  }) : this._(worker, versionWorker);
-  WorldConverterService._(this._worker, this._versionWorker);
+    File? engine,
+  }) : this._(worker, versionWorker, engine);
+  WorldConverterService._(this._worker, this._versionWorker, this._engine);
+  final File? _engine;
   final WorldWorker? _worker;
   final WorldVersionWorker? _versionWorker;
   bool get supported => Platform.isWindows || Platform.isLinux;
@@ -39,11 +43,13 @@ class WorldConverterService {
     );
     final development = File('build/world_converter/Release/$name');
     final developmentLinux = File('build/world_converter/$name');
-    final executable = await bundled.exists()
-        ? bundled
-        : await development.exists()
-        ? development
-        : developmentLinux;
+    final executable =
+        _engine ??
+        (await bundled.exists()
+            ? bundled
+            : await development.exists()
+            ? development
+            : developmentLinux);
     if (!await executable.exists()) {
       throw FormatException(currentL.worldConvEngineMissing);
     }

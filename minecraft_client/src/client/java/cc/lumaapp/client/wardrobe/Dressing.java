@@ -95,11 +95,15 @@ public final class Dressing extends RenderLayer<AvatarRenderState, PlayerModel> 
 		if (outfit.isEmpty()) {
 			return;
 		}
-		Motion motion = Motion.of(state);
+		stack.pushPose();
+		model.root().translateAndRotate(stack);
+		boolean aura = outfit.stream().anyMatch(worn -> worn.cosmetic().slot == Slot.AURA);
+		Motion motion = Motion.of(state, aura ? Limbs.of(model, stack, slim) : null);
+		stack.popPose();
 		int overlay = LivingEntityRenderer.getOverlayCoords(state, 0);
 		boolean armored = !state.chestEquipment.isEmpty();
 		for (Worn worn : outfit) {
-			for (Cosmetic.Part part : worn.cosmetic().parts) {
+			for (Cosmetic.Part part : worn.parts()) {
 				stack.pushPose();
 				model.root().translateAndRotate(stack);
 				if (part.bone != Bone.ROOT) {
@@ -117,8 +121,9 @@ public final class Dressing extends RenderLayer<AvatarRenderState, PlayerModel> 
 	private static void submit(
 		Worn worn, Cosmetic.Part part, PoseStack stack, SubmitNodeCollector collector, boolean slim, Motion motion, int light, int overlay
 	) {
+		int below = worn.cosmetic().frameTop(motion.seconds(), worn.texels()[1]);
 		collector.submitCustomGeometry(stack, worn.renderType(),
-			(pose, out) -> part.draw(pose, out, worn.texels(), slim, motion, light, overlay));
+			(pose, out) -> part.draw(pose, out, worn.texels(), below, slim, motion, light, overlay));
 	}
 
 	/** Whether something with sleeves is worn, so the skin's own should not show through. */
@@ -131,7 +136,7 @@ public final class Dressing extends RenderLayer<AvatarRenderState, PlayerModel> 
 		Bone bone = arm == model.rightArm ? Bone.RIGHT_ARM : Bone.LEFT_ARM;
 		Motion motion = Motion.standing();
 		for (Worn worn : Wardrobe.worn()) {
-			for (Cosmetic.Part part : worn.cosmetic().parts) {
+			for (Cosmetic.Part part : worn.parts()) {
 				if (part.bone == bone) {
 					stack.pushPose();
 					arm.translateAndRotate(stack);

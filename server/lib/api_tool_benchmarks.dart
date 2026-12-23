@@ -611,14 +611,26 @@ extension ToolBenchmarkApi on Api {
             );
 
   /// One call from a ScaleDown model: on ScaleDown's own API when the server
-  /// has a key for it, else on OpenRouter. It answers with exactly one tool
-  /// call and no text, so there is nothing to stream.
+  /// has a key for it, else on OpenRouter. The first time its own API fails,
+  /// however it does, the rest of the run asks OpenRouter. It answers with
+  /// exactly one tool call and no text, so there is nothing to stream.
   Future<ToolcallAnswer> _askToolcall(BenchmarkGenJob job, String model,
       String instruction, String text, List<Map<String, Object>> tools) async {
     final client = config.benchmarkHttpClient()
       ..connectionTimeout = const Duration(seconds: 30);
     job.client = client;
     final direct = config.scaleDownKeyConfigured && !job.scaleDownElsewhere;
+    final canSwitch =
+        direct && config.benchmarkAiUpstreams.contains(AiUpstream.openrouter);
+    final name = direct ? 'ScaleDown' : 'ScaleDown on OpenRouter';
+    Exception failure(String message, Exception otherwise) {
+      stderr.writeln('[luma] benchmark ${job.sceneId}: $message');
+      if (!canSwitch) return otherwise;
+      job.scaleDownElsewhere = true;
+      return ToolTurnRetry('$message (going on through OpenRouter)',
+          wait: const Duration(seconds: 1));
+    }
+
     try {
       final req = await client.postUrl(Uri.parse(direct
           ? kScaleDownEndpoint
@@ -644,7 +656,7 @@ extension ToolBenchmarkApi on Api {
       final res = await req.close().timeout(patience);
       final answer = await res.transform(utf8.decoder).join().timeout(patience);
       if (res.statusCode != HttpStatus.ok) {
-        final message = 'ScaleDown: HTTP ${res.statusCode} '
+        final message = '$name: HTTP ${res.statusCode} '
             '${providerErrorMessage(answer) ?? ''}'.trim();
         // A refused request counts toward the day's limit as well, so there
         // is no use in asking again before it starts over.
@@ -652,33 +664,37 @@ extension ToolBenchmarkApi on Api {
             (BenchmarkRateLimit.fromResponse(answer, res.headers)
                     .dailyQuotaExhausted ||
                 answer.contains('free-models-per-day'))) {
-          throw ToolModelRefused('$message (the free requests for today are '
-              'used up; go on with this run once they are back)');
+          throw failure(
+              message,
+              ToolModelRefused('$message (the free requests for today are '
+                  'used up; go on with this run once they are back)'));
         }
         if (direct && res.statusCode == HttpStatus.notFound) {
           // ScaleDown has renamed or withdrawn it before. Without OpenRouter
           // the next tries ask for its other model.
-          job.scaleDownElsewhere =
-              config.benchmarkAiUpstreams.contains(AiUpstream.openrouter);
-          throw ToolTurnRetry(message, wait: const Duration(seconds: 1));
+          throw failure(message,
+              ToolTurnRetry(message, wait: const Duration(seconds: 1)));
         }
         if (benchmarkFailureIsTransient(
             httpStatus: res.statusCode,
             error: providerErrorMessage(answer) ?? answer)) {
-          throw ToolTurnRetry(message, wait: _toolRetryWait(res, answer));
+          throw failure(message,
+              ToolTurnRetry(message, wait: _toolRetryWait(res, answer)));
         }
-        throw ToolModelRefused(message);
+        throw failure(message, ToolModelRefused(message));
       }
       final parsed = parseToolcallAnswer(answer);
       if (parsed == null) {
-        throw const ToolTurnRetry('ScaleDown answered without a tool call',
-            wait: Duration(seconds: 4));
+        final message = '$name answered without a tool call';
+        throw failure(message,
+            ToolTurnRetry(message, wait: const Duration(seconds: 4)));
       }
       return parsed;
     } on IOException catch (e) {
-      throw ToolTurnRetry('ScaleDown: $e');
+      throw failure('$name: $e', ToolTurnRetry('$name: $e'));
     } on TimeoutException {
-      throw const ToolTurnRetry('ScaleDown did not answer in time');
+      final message = '$name did not answer in time';
+      throw failure(message, ToolTurnRetry(message));
     } finally {
       client.close(force: true);
       if (identical(job.client, client)) job.client = null;

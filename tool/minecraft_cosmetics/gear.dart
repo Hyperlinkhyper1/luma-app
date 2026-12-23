@@ -2358,6 +2358,8 @@ final gearDesigns = [
           parts: [
             for (var i = 0; i < 7; i++)
               CosmeticPart(
+                pivot: [0, 7.4 + (i * 5 % 7) * 3.2, 0],
+                clear: 11,
                 turn: [0, i * 360 / 7, 0],
                 waves: [wave(MotionAxis.py, 1.4, 2.9, i * 0.3)],
                 cubes: [
@@ -2404,14 +2406,17 @@ final gearDesigns = [
     },
     build: (s, c) {
       CosmeticPart ring(
+        AvatarBone bone,
         int color,
         double y,
         double r,
         double lean,
         double spin,
       ) => CosmeticPart(
-        bone: AvatarBone.root,
+        bone: bone,
         pivot: [0, y, 0],
+        clear: r - 0.35,
+        ring: true,
         turn: [lean, 0, lean * 0.6],
         waves: [wave(MotionAxis.py, 1, 3.6, spin > 0 ? 0 : 0.5)],
         parts: [
@@ -2441,7 +2446,10 @@ final gearDesigns = [
           ),
         ],
       );
-      return [ring(c[0], 9, 11, 14, 90), ring(c[1], 19, 10, -16, -70)];
+      return [
+        ring(AvatarBone.root, c[0], 9, 11, 14, 90),
+        ring(AvatarBone.body, c[1], 19, 10, -16, -70),
+      ];
     },
   ),
   Design(
@@ -2462,6 +2470,8 @@ final gearDesigns = [
           parts: [
             for (var i = 0; i < 5; i++)
               CosmeticPart(
+                pivot: [0, 4.4 + noise(i, group, 3) * 28, 0],
+                clear: 7.6 + noise(i, group, 8) * 4,
                 turn: [0, i * 72.0 + group * 24, 0],
                 waves: [
                   wave(MotionAxis.py, 1.1, 1.9 + i * 0.37, i * 0.21),
@@ -2508,6 +2518,8 @@ final gearDesigns = [
           parts: [
             for (var i = 0; i < 9; i++)
               CosmeticPart(
+                pivot: [0, 4.7 + noise(i, group, 21) * 26, 0],
+                clear: 7 + noise(i, group, 5) * 5,
                 turn: [0, i * 40.0 + group * 20, 0],
                 waves: [wave(MotionAxis.py, 2.6, 4.2 + i * 0.3, i * 0.17)],
                 parts: [
@@ -2585,6 +2597,8 @@ final gearDesigns = [
             parts: [
               for (var i = 0; i < 6; i++)
                 CosmeticPart(
+                  pivot: [0, 6.2 + noise(i, group, 14) * 24, 0],
+                  clear: 9.2 + noise(i, group, 6) * 3.2,
                   turn: [0, i * 60.0 + group * 30, 0],
                   waves: [wave(MotionAxis.py, 2.0, 3.8 + i * 0.25, i * 0.19)],
                   cubes: [
@@ -2644,6 +2658,8 @@ final gearDesigns = [
           parts: [
             for (var i = 0; i < 7; i++)
               CosmeticPart(
+                pivot: [0, 8 + (i * 4 % 7) * 3.1, 0],
+                clear: 10.8,
                 turn: [0, i * 360 / 7, 0],
                 waves: [wave(MotionAxis.py, 1.5, 2.6 + i * 0.15, i * 0.24)],
                 cubes: [

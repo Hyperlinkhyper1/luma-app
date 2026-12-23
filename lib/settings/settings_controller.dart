@@ -28,6 +28,9 @@ const Map<String, String> _kPlanCodeHashes = {
 /// Which destination the app opens on when launched.
 enum StartScreen { home, converter, finance }
 
+/// Which plugins open without luma's top and side bar around them.
+enum FullScreenPlugins { off, on, selected }
+
 /// The app-wide language preference. `system` follows the OS locale,
 /// falling back to English (the template/default) when unsupported.
 enum AppLanguage { system, english, dutch, chinese, spanish, french }
@@ -112,6 +115,8 @@ class SettingsController extends ChangeNotifier {
     required bool useAmericanGpaScale,
     bool noAi = false,
     Set<String> removedBuiltIns = const {},
+    FullScreenPlugins fullScreenPlugins = FullScreenPlugins.off,
+    Set<String> fullScreenPluginIds = const {},
     required bool includeCs2InInvestments,
     bool trackBackendAiUsage = false,
     Map<String, Object?> noteView = const {},
@@ -148,6 +153,8 @@ class SettingsController extends ChangeNotifier {
        _useAmericanGpaScale = useAmericanGpaScale,
        _noAi = noAi,
        _removedBuiltIns = removedBuiltIns,
+       _fullScreenPlugins = fullScreenPlugins,
+       _fullScreenPluginIds = fullScreenPluginIds,
        _includeCs2InInvestments = includeCs2InInvestments,
        _trackBackendAiUsage = trackBackendAiUsage,
        _noteView = noteView,
@@ -218,6 +225,11 @@ class SettingsController extends ChangeNotifier {
   /// Built-in sections the user removed from the Plugins page (ids from
   /// `kBuiltInPlugins`). Local to this device, like downloaded plugins.
   Set<String> _removedBuiltIns;
+
+  /// Local to this device, like the plugins themselves: what suits a phone
+  /// need not suit a desktop.
+  FullScreenPlugins _fullScreenPlugins;
+  Set<String> _fullScreenPluginIds;
   bool _includeCs2InInvestments;
   bool _trackBackendAiUsage;
   bool get trackBackendAiUsage => _trackBackendAiUsage;
@@ -354,6 +366,37 @@ class SettingsController extends ChangeNotifier {
     );
     _changed();
   }
+
+  FullScreenPlugins get fullScreenPlugins => _fullScreenPlugins;
+
+  /// The plugins picked for [FullScreenPlugins.selected]: registry ids and
+  /// the built-in ones from `kBuiltInPlugins`. Kept while another mode is on.
+  Set<String> get fullScreenPluginIds => _fullScreenPluginIds;
+
+  /// Whether the plugin [id] opens without the top and side bar.
+  bool opensFullScreen(String id) => switch (_fullScreenPlugins) {
+    FullScreenPlugins.off => false,
+    FullScreenPlugins.on => true,
+    FullScreenPlugins.selected => _fullScreenPluginIds.contains(id),
+  };
+
+  void setFullScreenPlugins(FullScreenPlugins value) {
+    if (value == _fullScreenPlugins) return;
+    _fullScreenPlugins = value;
+    _changed();
+  }
+
+  /// Adds the plugin [id] to the picked ones, or takes it out.
+  void setPluginFullScreen(String id, bool fullScreen) {
+    if (fullScreen == _fullScreenPluginIds.contains(id)) return;
+    _fullScreenPluginIds = Set.unmodifiable(
+      fullScreen
+          ? {..._fullScreenPluginIds, id}
+          : (_fullScreenPluginIds.toSet()..remove(id)),
+    );
+    _changed();
+  }
+
   bool get includeCs2InInvestments => _includeCs2InInvestments;
 
   /// Number of days a redeemed plan code grants before reverting to Core.
@@ -843,6 +886,8 @@ class SettingsController extends ChangeNotifier {
     _useAmericanGpaScale = false;
     _noAi = false;
     _removedBuiltIns = const {};
+    _fullScreenPlugins = FullScreenPlugins.off;
+    _fullScreenPluginIds = const {};
     _includeCs2InInvestments = true;
     _trackBackendAiUsage = false;
     _noteView = const {};
@@ -977,6 +1022,8 @@ class SettingsController extends ChangeNotifier {
           'useAmericanGpaScale': _useAmericanGpaScale,
           'noAi': _noAi,
           'removedBuiltIns': _removedBuiltIns.toList(),
+          'fullScreenPlugins': _fullScreenPlugins.name,
+          'fullScreenPluginIds': _fullScreenPluginIds.toList(),
           'includeCs2InInvestments': _includeCs2InInvestments,
         }),
       );
@@ -1052,6 +1099,14 @@ class SettingsController extends ChangeNotifier {
       noAi: data['noAi'] == true,
       removedBuiltIns: Set.unmodifiable(
         _parseStringList(data['removedBuiltIns']),
+      ),
+      fullScreenPlugins: _parseEnum(
+        FullScreenPlugins.values,
+        data['fullScreenPlugins'],
+        FullScreenPlugins.off,
+      ),
+      fullScreenPluginIds: Set.unmodifiable(
+        _parseStringList(data['fullScreenPluginIds']),
       ),
       includeCs2InInvestments: data['includeCs2InInvestments'] != false,
       trackBackendAiUsage: data['trackBackendAiUsage'] == true,

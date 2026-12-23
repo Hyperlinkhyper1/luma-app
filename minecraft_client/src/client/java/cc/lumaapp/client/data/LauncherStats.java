@@ -1,0 +1,99 @@
+package cc.lumaapp.client.data;
+
+import cc.lumaapp.client.LumaClient;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.util.Util;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The statistics of every world in every instance of the launcher. Minecraft
+ * does not keep in which game mode something was done, so a world counts as a
+ * whole, under the game mode it is set to.
+ */
+public record LauncherStats(WorldStats survival, WorldStats creative) {
+	private static final int CREATIVE = 1;
+	private static final int SPECTATOR = 3;
+
+	public static CompletableFuture<LauncherStats> load(LauncherInfo.Everything launcher) {
+		Minecraft minecraft = Minecraft.getInstance();
+		Path own = minecraft.getLevelSource().getBaseDir();
+		UUID current = minecraft.getUser().getProfileId();
+		return CompletableFuture.supplyAsync(() -> read(launcher, own, current), Util.ioPool());
+	}
+
+	private static LauncherStats read(LauncherInfo.Everything launcher, Path own, UUID current) {
+		Set<UUID> players = new LinkedHashSet<>();
+		players.add(current);
+		for (String id : launcher.players) {
+			UUID player = uuid(id);
+			if (player != null) {
+				players.add(player);
+			}
+		}
+		// Two instances can be linked to one folder, whose worlds count once.
+		Set<Path> folders = new LinkedHashSet<>();
+		addFolder(folders, own);
+		for (String saves : launcher.saves) {
+			try {
+				addFolder(folders, Path.of(saves));
+			} catch (InvalidPathException e) {
+				LumaClient.LOGGER.warn("Not a folder: {}", saves);
+			}
+		}
+		WorldStats[] sums = {WorldStats.NONE, WorldStats.NONE};
+		for (Path saves : folders) {
+			WorldStats.eachWorld(saves, world -> {
+				int mode = isCreative(world) ? 1 : 0;
+				sums[mode] = sums[mode].plus(WorldStats.of(world, players));
+			});
+		}
+		return new LauncherStats(sums[0], sums[1]);
+	}
+
+	private static void addFolder(Set<Path> folders, Path saves) {
+		try {
+			if (Files.isDirectory(saves)) {
+				folders.add(saves.toRealPath());
+			}
+		} catch (IOException e) {
+			LumaClient.LOGGER.warn("Could not open {}", saves, e);
+		}
+	}
+
+	/** Minecraft's accounts come without the dashes, luma's offline ones with. */
+	private static @Nullable UUID uuid(String id) {
+		String hex = id.replace("-", "");
+		if (!hex.matches("[0-9a-fA-F]{32}")) {
+			return null;
+		}
+		return new UUID(Long.parseUnsignedLong(hex.substring(0, 16), 16), Long.parseUnsignedLong(hex.substring(16), 16));
+	}
+
+	/** Adventure plays by the rules of survival, and counts there. */
+	private static boolean isCreative(Path world) {
+		for (String name : new String[] {"level.dat", "level.dat_old"}) {
+			try {
+				int mode = NbtIo.readCompressed(world.resolve(name), NbtAccounter.unlimitedHeap())
+					.getCompoundOrEmpty("Data").getIntOr("GameType", 0);
+				return mode == CREATIVE || mode == SPECTATOR;
+			} catch (IOException | RuntimeException e) {
+				LumaClient.LOGGER.warn("Could not read {} of {}", name, world, e);
+			}
+		}
+		return false;
+	}
+
+	public WorldStats total() {
+		return survival.plus(creative);
+	}
+}

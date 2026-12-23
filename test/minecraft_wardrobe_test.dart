@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
 import 'package:flutter/gestures.dart';
@@ -7,8 +9,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:luma/features/plugins/installed/game_tools/minecraft/data/skin_model.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/data/minecraft_launcher_database.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/luma_client.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/avatar_model.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/cosmetic_catalogue.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/cosmetics.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/emotes.dart';
@@ -119,12 +123,14 @@ void main() {
           final path = Cosmetic.texturePath(cosmetic.id, variant.id);
           wanted.add(path.split('/').last);
           final texture = AvatarTexture.fromPng(File(path).readAsBytesSync())!;
+          expect(texture.height % cosmetic.frames, 0, reason: path);
+          final height = texture.height ~/ cosmetic.frames;
           for (final part in _all(cosmetic.parts)) {
             for (final cube in part.cubes) {
               final [w, h, d] = cube.tex;
               final wide = d == 0 ? w : 2 * (w + d);
               expect(cube.uv[0] + wide, lessThanOrEqualTo(texture.width));
-              expect(cube.uv[1] + h + d, lessThanOrEqualTo(texture.height));
+              expect(cube.uv[1] + h + d, lessThanOrEqualTo(height));
             }
           }
         }
@@ -135,6 +141,48 @@ void main() {
         ).listSync().map((f) => f.uri.pathSegments.last).toSet(),
         wanted,
       );
+    });
+
+    test('shows the pictures of a moving texture in turn', () {
+      final moving = cosmetics.where((c) => c.frames > 1);
+      expect(moving, isNotEmpty);
+      for (final cosmetic in moving) {
+        expect(cosmetic.animated, isTrue);
+        final texture = AvatarTexture.fromPng(
+          File(
+            Cosmetic.texturePath(cosmetic.id, cosmetic.variants.first.id),
+          ).readAsBytesSync(),
+        )!;
+        final model = AvatarModel(
+          skin: mannequinSkin(),
+          slim: false,
+          worn: [WornCosmetic(cosmetic, texture)],
+        );
+        int top(double seconds) => model
+            .faces(AvatarPose.idle(), seconds)
+            .firstWhere((f) => f.texture == texture)
+            .v;
+        final one = texture.height ~/ cosmetic.frames;
+        double during(int frame) => (frame + 0.5) * cosmetic.frameTime;
+        for (final frame in [1, cosmetic.frames - 1]) {
+          expect(top(during(frame)) - top(during(0)), frame * one);
+        }
+        expect(top(during(cosmetic.frames)), top(during(0)));
+        final last = texture.pixels.length - one * texture.width;
+        expect(
+          texture.pixels.sublist(0, one * texture.width),
+          isNot(texture.pixels.sublist(last)),
+        );
+      }
+    });
+
+    test('has no place the server would leave out', () {
+      final server = File(
+        'server/lib/minecraft_cosmetics.dart',
+      ).readAsStringSync();
+      for (final slot in CosmeticSlot.values) {
+        expect(server, contains("  '${slot.name}',"), reason: slot.name);
+      }
     });
 
     test('hangs every part on the player', () {
@@ -225,10 +273,120 @@ void main() {
     });
   });
 
+  group('an aura', () {
+    final auras = cosmetics.where((c) => c.slot == CosmeticSlot.aura).toList();
+    final blank = AvatarTexture(1, 1, Uint32List(1));
+    const bones = [
+      AvatarBone.head,
+      AvatarBone.body,
+      AvatarBone.rightArm,
+      AvatarBone.leftArm,
+      AvatarBone.rightLeg,
+      AvatarBone.leftLeg,
+    ];
+    AvatarModel wearing(Cosmetic aura, {bool slim = false}) => AvatarModel(
+      skin: McSkin(),
+      slim: slim,
+      worn: [WornCosmetic(aura, blank)],
+    );
+
+    /// The limb that [model]'s aura goes through, if any.
+    AvatarBone? hit(AvatarModel model, AvatarPose pose, double seconds) {
+      final places = pose.matrices();
+      final limbs = [
+        for (final (i, bone) in bones.indexed)
+          (bone, places[bone]!.back, mcSkinBoxes(slim: model.slim)[i]),
+      ];
+      for (final face in model.faces(pose, seconds)) {
+        if (face.texture != blank) continue;
+        for (final (u, v) in const [(0.0, 0.0), (0.5, 0.0), (0.5, 1.0)]) {
+          final corner = face.origin + face.across * u + face.down * v;
+          for (final (bone, back, box) in limbs) {
+            final p = back.point(corner);
+            if (p.x > box.x &&
+                p.x < box.x + box.w &&
+                p.y > box.y &&
+                p.y < box.y + box.h &&
+                p.z > box.z &&
+                p.z < box.z + box.d) {
+              return bone;
+            }
+          }
+        }
+      }
+      return null;
+    }
+
+    test('stays outside the player in every emote', () {
+      for (final aura in auras) {
+        for (final slim in const [false, true]) {
+          final model = wearing(aura, slim: slim);
+          for (final emote in emotes) {
+            for (var i = 0; i < 24; i++) {
+              final at = emote.length * i / 24;
+              final pose = AvatarPose.idle().playing(
+                emote,
+                at,
+                math.min(1, at / 0.16),
+              );
+              expect(
+                hit(model, pose, at + i % 3 * 1.3),
+                isNull,
+                reason: '${aura.id} in ${emote.id} at $at',
+              );
+            }
+          }
+        }
+      }
+    });
+
+    test('makes room little by little', () {
+      final model = wearing(auras.firstWhere((c) => c.id == 'energy_rings'));
+      double widest(double lift) {
+        final pose = AvatarPose({AvatarBone.leftArm: BonePose(rz: lift)});
+        return model
+            .faces(pose)
+            .where((f) => f.texture == blank)
+            .map(
+              (f) =>
+                  math.sqrt(math.pow(f.origin.x, 2) + math.pow(f.origin.z, 2)),
+            )
+            .reduce(math.max);
+      }
+
+      final rest = widest(0);
+      var before = rest, most = rest;
+      for (var lift = 1.0; lift <= 180; lift++) {
+        final now = widest(lift);
+        expect(now, closeTo(before, 0.6), reason: 'at $lift degrees');
+        before = now;
+        most = math.max(most, now);
+      }
+      expect(most, greaterThan(rest + 3));
+      expect(before, closeTo(rest, 1e-9));
+    });
+  });
+
   group('the outfits', () {
     final hat = cosmetics.firstWhere((c) => c.slot == CosmeticSlot.hat);
     final otherHat = cosmetics.lastWhere((c) => c.slot == CosmeticSlot.hat);
     final cape = cosmetics.firstWhere((c) => c.slot == CosmeticSlot.cape);
+
+    test('remember the one hand gloves are on', () async {
+      final gloves = cosmetics.firstWhere((c) => c.slot == CosmeticSlot.gloves);
+      final store = WardrobeStore()
+        ..wear(gloves, '', hand: GloveHand.left)
+        ..wear(hat, '', hand: GloveHand.left);
+      await store.saved;
+      final worn = (await WardrobeStore().load()).active.worn;
+      expect(worn[CosmeticSlot.gloves]!.hand, GloveHand.left);
+      expect(worn[CosmeticSlot.hat]!.hand, isNull);
+      final texture = AvatarTexture(1, 1, Uint32List(1));
+      final both = WornCosmetic(gloves, texture).parts;
+      final one = WornCosmetic(gloves, texture, hand: GloveHand.left).parts;
+      expect(both.map((p) => p.bone), contains(AvatarBone.rightArm));
+      expect(one.map((p) => p.bone).toSet(), {AvatarBone.leftArm});
+    });
 
     test('come back after a restart', () async {
       final store = WardrobeStore();
@@ -332,7 +490,8 @@ void main() {
           (jsonDecode((await next.fileForGame()).readAsStringSync())
               as Map)['outfits'][0]['worn'];
       expect(await worn(), isNotEmpty, reason: 'the server was not reached');
-      next.ownership = () => (_) => false;
+      next.ownership = () =>
+          (_) => false;
       expect(await worn(), isEmpty);
     });
 
@@ -490,6 +649,36 @@ void main() {
       await tester.tap(find.text('Take everything off'));
       await settle(tester);
       expect(store.value.active.worn, isEmpty);
+      await close(tester);
+    });
+
+    testWidgets('puts gloves on one hand', (tester) async {
+      await open(tester);
+      await tester.tap(find.text('Gloves').first);
+      await settle(tester);
+      final gloves = catalogue.cosmetics.firstWhere(
+        (c) => c.slot == CosmeticSlot.gloves,
+      );
+      GloveHand? pictured() => tester
+          .widget<CosmeticPicture>(
+            inside(gloves.id, find.byType(CosmeticPicture)),
+          )
+          .hand;
+      await tester.tap(inside(gloves.id, find.byTooltip('Left hand')));
+      await settle(tester);
+      expect(store.value.active.worn, isEmpty);
+      expect(pictured(), GloveHand.left);
+
+      await tester.tap(inside(gloves.id, find.text('Wear')));
+      await settle(tester);
+      expect(store.value.active.worn[gloves.slot]!.hand, GloveHand.left);
+      await tester.tap(inside(gloves.id, find.byTooltip('Right hand')));
+      await settle(tester);
+      expect(store.value.active.worn[gloves.slot]!.hand, GloveHand.right);
+      expect(pictured(), GloveHand.right);
+      await tester.tap(inside(gloves.id, find.byTooltip('Both hands')));
+      await settle(tester);
+      expect(store.value.active.worn[gloves.slot]!.hand, isNull);
       await close(tester);
     });
 

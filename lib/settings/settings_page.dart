@@ -17,6 +17,7 @@ import '../theme/autumn_ornaments.dart';
 import '../theme/coffee_ornaments.dart';
 import '../theme/luma_theme.dart';
 import '../theme/theme_style.dart';
+import 'full_screen_plugins_picker.dart';
 import 'pricing_currency.dart';
 import 'settings_controller.dart';
 import 'settings_scope.dart';
@@ -298,6 +299,45 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
               ),
+              Divider(color: luma.border, height: 40),
+              _FormRow(
+                icon: Icons.fullscreen_rounded,
+                title: t.settingsFullScreenPlugins,
+                subtitle: t.settingsFullScreenPluginsSub,
+                control: _DropdownFrame(
+                  child: DropdownButton<FullScreenPlugins>(
+                    key: const ValueKey('settings-full-screen-plugins'),
+                    value: settings.fullScreenPlugins,
+                    isExpanded: true,
+                    dropdownColor: luma.surface,
+                    icon: Icon(
+                      Icons.expand_more_rounded,
+                      color: luma.textSecondary,
+                    ),
+                    items: [
+                      for (final mode in FullScreenPlugins.values)
+                        DropdownMenuItem(
+                          value: mode,
+                          child: Text(switch (mode) {
+                            FullScreenPlugins.off =>
+                              t.settingsFullScreenPluginsOff,
+                            FullScreenPlugins.on =>
+                              t.settingsFullScreenPluginsOn,
+                            FullScreenPlugins.selected =>
+                              t.settingsFullScreenPluginsSelected,
+                          }),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) settings.setFullScreenPlugins(value);
+                    },
+                  ),
+                ),
+              ),
+              if (settings.fullScreenPlugins == FullScreenPlugins.selected) ...[
+                const SizedBox(height: 20),
+                const FullScreenPluginsPicker(),
+              ],
             ],
           ),
         ),

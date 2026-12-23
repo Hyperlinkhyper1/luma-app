@@ -30,6 +30,7 @@ import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
 /** Puts on outfits the way the launcher does, and does every emote. */
 public final class WardrobeTest {
@@ -42,6 +43,19 @@ public final class WardrobeTest {
 	private static final Map<String, String> KNIGHT = Map.of(
 		"hat", "crown", "cape", "royal_cape", "gloves", "crystal_gauntlets", "bottom", "pleated_skirt",
 		"boots", "winged_boots", "tail", "fox_tail", "aura", "energy_rings", "neck", "moon_pendant");
+
+	private static final Map<String, String> WILD = Map.of(
+		"face", "half_void", "top", "lamplight_coat", "belt", "gem_belt", "bottom", "lava_trousers", "boots", "bee_slippers",
+		"wings", "canopy_wings");
+	private static final Map<String, String> WILDER = Map.of(
+		"hat", "squid_hat", "top", "blossom_hoodie", "bottom", "kitten_pyjamas");
+	private static final Map<String, String> RAINY = Map.of(
+		"hat", "toadstool_hat", "neck", "bell_collar", "top", "raincoat", "bottom", "koi_trousers", "boots", "duck_slippers",
+		"back", "snail_shell", "shoulder", "little_frog", "pet", "moon_jellyfish", "aura", "bubbles");
+	private static final Map<String, String> TINKERER = Map.of(
+		"hat", "chef_hat", "face", "raven_mask", "belt", "potion_belt", "boots", "rocket_boots", "gloves", "star_bracers",
+		"wings", "stained_glass_wings", "tail", "squirrel_tail", "pet", "little_ufo", "aura", "music_notes");
+	private static final Map<String, String> TRAVELLER = Map.of("belt", "tool_belt", "cape", "waterfall_cape", "back", "umbrella");
 
 	private static Path file;
 
@@ -94,26 +108,42 @@ public final class WardrobeTest {
 			for (JsonElement pose : reference.getAsJsonArray("poses")) {
 				checkPose(client, pose.getAsJsonObject());
 			}
-			Motion motion = new Motion(reference.get("seconds").getAsFloat(), reference.get("drape").getAsFloat(), 0);
+			float seconds = reference.get("seconds").getAsFloat();
+			float drape = reference.get("drape").getAsFloat();
 			for (JsonElement shape : reference.getAsJsonArray("shapes")) {
-				checkShape(shape.getAsJsonObject(), motion);
+				checkShape(client, shape.getAsJsonObject(), seconds, drape);
+			}
+			for (JsonElement aura : reference.getAsJsonArray("auras")) {
+				checkShape(client, aura.getAsJsonObject(), seconds, drape);
 			}
 		});
 	}
 
+	/** Gloves on one hand are drawn and shared that way, and only gloves have a hand. */
+	private static void oneGlove(String hand, Bone arm) {
+		String outfit = """
+			{"gloves":{"id":"boxing_gloves","variant":"red","hand":"%s"}}""".formatted(hand);
+		try {
+			JsonObject saved = JsonParser.parseString(outfit).getAsJsonObject();
+			Worn gloves = Worn.readAll(saved).getFirst();
+			check(!gloves.parts().isEmpty() && gloves.parts().stream().allMatch(part -> part.bone == arm), "The " + hand + " glove is elsewhere");
+			check(gloves.toJson().equals(saved.getAsJsonObject("gloves")), "Others see " + gloves.toJson());
+			Worn hat = Worn.readAll(JsonParser.parseString(outfit.replace("boxing_gloves", "crown").replace("gloves", "hat")).getAsJsonObject()).getFirst();
+			check(hat.parts().size() == hat.cosmetic().parts.size(), "A hat is on one hand");
+		} catch (IOException e) {
+			throw new AssertionError(e);
+		}
+	}
+
 	private static void checkPose(Minecraft client, JsonObject wanted) {
-		var model = new PlayerModel(client.getModelManager().entityModels().get().bakeLayer(ModelLayers.PLAYER), false);
 		Emote emote = Catalogue.get().emotes.get(wanted.get("emote").getAsString());
-		new EmotePose(emote, wanted.get("seconds").getAsDouble(), wanted.get("weight").getAsFloat()).apply(model);
+		PlayerModel model = posed(client, false, new EmotePose(emote, wanted.get("seconds").getAsDouble(), wanted.get("weight").getAsFloat()));
 		for (Map.Entry<String, JsonElement> point : wanted.getAsJsonObject("points").entrySet()) {
 			Bone bone = Bone.of(point.getKey());
 			PoseStack stack = new PoseStack();
 			model.root().translateAndRotate(stack);
 			ModelPart part = bone.in(model);
 			if (bone != Bone.ROOT) {
-				// The game's legs sit a tenth of a pixel further in than the launcher's.
-				part.x += bone.originX - part.getInitialPose().x();
-				part.y += 24 - bone.originY - part.getInitialPose().y();
 				part.translateAndRotate(stack);
 			}
 			Vector3f at = stack.last().pose().transformPosition(
@@ -123,32 +153,63 @@ public final class WardrobeTest {
 		}
 	}
 
-	private static void checkShape(JsonObject wanted, Motion motion) {
+	private static PlayerModel posed(Minecraft client, boolean slim, @Nullable EmotePose pose) {
+		var model = new PlayerModel(client.getModelManager().entityModels().get().bakeLayer(slim ? ModelLayers.PLAYER_SLIM : ModelLayers.PLAYER), slim);
+		if (pose != null) {
+			pose.apply(model);
+		}
+		for (Bone bone : Bone.values()) {
+			if (bone != Bone.ROOT && bone != Bone.TORSO) {
+				// The game's legs sit a tenth of a pixel further in than the launcher's.
+				ModelPart part = bone.in(model);
+				part.x += bone.originX - part.getInitialPose().x();
+				part.y += 24 - bone.originY - part.getInitialPose().y();
+			}
+		}
+		return model;
+	}
+
+	/** A cosmetic on someone who stands still, or an aura that stays out of the way of an emote. */
+	private static void checkShape(Minecraft client, JsonObject wanted, float seconds, float drape) {
 		Cosmetic cosmetic = Catalogue.get().cosmetics.get(wanted.get("cosmetic").getAsString());
+		boolean slim = wanted.get("slim").getAsBoolean();
+		EmotePose pose = wanted.has("emote")
+			? new EmotePose(Catalogue.get().emotes.get(wanted.get("emote").getAsString()), wanted.get("at").getAsDouble(), 1)
+			: null;
+		PlayerModel model = posed(client, slim, pose);
+		PoseStack stack = new PoseStack();
+		model.root().translateAndRotate(stack);
+		Motion motion = new Motion(seconds, drape, 0, Limbs.of(model, stack, slim));
 		double[] sum = new double[8];
 		int[] corners = {0};
+		int[] texels = {1, cosmetic.frames};
 		for (Cosmetic.Part part : cosmetic.parts) {
 			VertexConsumer adding = (VertexConsumer) Proxy.newProxyInstance(
 				WardrobeTest.class.getClassLoader(), new Class<?>[] {VertexConsumer.class}, (proxy, method, given) -> {
 					check(given.length == 11, "Unexpected " + method);
 					int weight = 1 + corners[0]++ % 13;
 					float[] corner = {
-						(float) given[0] * 16 + part.bone.originX, part.bone.originY - (float) given[1] * 16, -(float) given[2] * 16,
-						(float) given[8], -(float) given[9], -(float) given[10], (float) given[4], (float) given[5]
+						(float) given[0] * 16, 24 - (float) given[1] * 16, -(float) given[2] * 16,
+						(float) given[8], -(float) given[9], -(float) given[10], (float) given[4], (float) given[5] * texels[1]
 					};
 					for (int i = 0; i < corner.length; i++) {
 						sum[i] += corner[i] * weight;
 					}
 					return null;
 				});
-			part.draw(new PoseStack().last(), adding, new int[] {1, 1}, wanted.get("slim").getAsBoolean(), motion, 0, 0);
+			stack.pushPose();
+			if (part.bone != Bone.ROOT) {
+				part.bone.in(model).translateAndRotate(stack);
+			}
+			part.draw(stack.last(), adding, texels, cosmetic.frameTop(seconds, texels[1]), slim, motion, 0, 0);
+			stack.popPose();
 		}
 		check(corners[0] == wanted.get("corners").getAsInt(), cosmetic.id + " has " + corners[0] + " corners");
-		float[] means = new float[sum.length];
-		for (int i = 0; i < sum.length; i++) {
+		float[] means = new float[wanted.getAsJsonArray("means").size()];
+		for (int i = 0; i < means.length; i++) {
 			means[i] = (float) (sum[i] / corners[0]);
 		}
-		near(wanted.getAsJsonArray("means"), means, cosmetic.id, 0.02F);
+		near(wanted.getAsJsonArray("means"), means, cosmetic.id + (pose == null ? "" : " in " + pose.emote().id), 0.02F);
 	}
 
 	private static void near(JsonArray wanted, float[] got, String what, float room) {
@@ -161,6 +222,8 @@ public final class WardrobeTest {
 	/** Starts at the main menu and ends there. */
 	public static void fromMenu(ClientGameTestContext context) {
 		sameAsLauncher(context);
+		oneGlove("left", Bone.LEFT_ARM);
+		oneGlove("right", Bone.RIGHT_ARM);
 		wear(context, EVERYTHING);
 		context.runOnClient(client -> ((LumaTitleScreen) client.gui.screen()).showTab(1));
 		context.waitTicks(40);
@@ -190,6 +253,21 @@ public final class WardrobeTest {
 		context.getInput().holdKeyFor(InputConstants.KEY_W, 14);
 		context.takeScreenshot("wardrobe-knight-walking");
 		context.waitTicks(20);
+		wear(context, WILD);
+		look(context, CameraType.THIRD_PERSON_FRONT, "wardrobe-wild-front");
+		context.waitTicks(20);
+		context.takeScreenshot("wardrobe-wild-later");
+		look(context, CameraType.THIRD_PERSON_BACK, "wardrobe-wild-back");
+		wear(context, WILDER);
+		look(context, CameraType.THIRD_PERSON_FRONT, "wardrobe-wilder-front");
+		wear(context, RAINY);
+		look(context, CameraType.THIRD_PERSON_FRONT, "wardrobe-rainy-front");
+		look(context, CameraType.THIRD_PERSON_BACK, "wardrobe-rainy-back");
+		wear(context, TINKERER);
+		look(context, CameraType.THIRD_PERSON_FRONT, "wardrobe-tinkerer-front");
+		look(context, CameraType.THIRD_PERSON_BACK, "wardrobe-tinkerer-back");
+		wear(context, TRAVELLER);
+		look(context, CameraType.THIRD_PERSON_BACK, "wardrobe-traveller-back");
 
 		for (String[] armor : new String[][] {{"head", "iron_helmet"}, {"chest", "iron_chestplate"}, {"feet", "iron_boots"}}) {
 			world.getServer().runCommand("item replace entity @a armor." + armor[0] + " with minecraft:" + armor[1]);

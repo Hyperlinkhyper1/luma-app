@@ -8,16 +8,40 @@ import 'cosmetics.dart';
 
 @immutable
 class WornItem {
-  const WornItem(this.id, this.variant);
+  const WornItem(this.id, this.variant, {this.hand});
+
+  static WornItem? fromJson(CosmeticSlot slot, Object? json) => switch (json) {
+    {'id': final String id, 'variant': final String variant} => WornItem(
+      id,
+      variant,
+      hand: slot == CosmeticSlot.gloves
+          ? GloveHand.values.asNameMap()[json['hand']]
+          : null,
+    ),
+    _ => null,
+  };
+
   final String id;
   final String variant;
 
-  @override
-  bool operator ==(Object other) =>
-      other is WornItem && other.id == id && other.variant == variant;
+  /// The only hand gloves are on. Null for both, and for everything else.
+  final GloveHand? hand;
+
+  Map<String, Object> toJson() => {
+    'id': id,
+    'variant': variant,
+    if (hand case final GloveHand hand) 'hand': hand.name,
+  };
 
   @override
-  int get hashCode => Object.hash(id, variant);
+  bool operator ==(Object other) =>
+      other is WornItem &&
+      other.id == id &&
+      other.variant == variant &&
+      other.hand == hand;
+
+  @override
+  int get hashCode => Object.hash(id, variant, hand);
 }
 
 /// Cosmetics put together, one for each place at most.
@@ -33,11 +57,7 @@ class Outfit {
       worn: {
         if (json['worn'] case final Map<dynamic, dynamic> worn)
           for (final slot in CosmeticSlot.values)
-            if (worn[slot.name] case {
-              'id': final String id,
-              'variant': final String variant,
-            })
-              slot: WornItem(id, variant),
+            slot: ?WornItem.fromJson(slot, worn[slot.name]),
       },
     );
   }
@@ -63,7 +83,7 @@ class Outfit {
     'name': name,
     'worn': {
       for (final MapEntry(key: slot, value: item) in worn.entries)
-        slot.name: {'id': item.id, 'variant': item.variant},
+        slot.name: item.toJson(),
     },
   };
 }
@@ -219,13 +239,18 @@ class WardrobeStore extends ChangeNotifier {
     ),
   );
 
-  void wear(Cosmetic cosmetic, String variant) {
+  /// [hand] is the only one to put gloves on, both when left out.
+  void wear(Cosmetic cosmetic, String variant, {GloveHand? hand}) {
     final active = _value.active;
     _setActive(
       active.copyWith(
         worn: {
           ...active.worn,
-          cosmetic.slot: WornItem(cosmetic.id, cosmetic.variantOr(variant)),
+          cosmetic.slot: WornItem(
+            cosmetic.id,
+            cosmetic.variantOr(variant),
+            hand: cosmetic.slot == CosmeticSlot.gloves ? hand : null,
+          ),
         },
       ),
     );

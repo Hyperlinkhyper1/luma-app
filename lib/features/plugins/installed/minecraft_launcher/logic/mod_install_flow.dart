@@ -1,6 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
-import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../minecraft_launcher_repository.dart';
@@ -13,8 +14,8 @@ import 'world_reader.dart';
 
 /// The one install path shared by every Modrinth surface in the launcher:
 /// the quick "+" on a browse tile, the version list on a project page, and
-/// the global search results. Keeping it here means the dependency prompt
-/// and the "already installed" check behave identically wherever the user
+/// the global search results. Keeping it here means dependencies come along
+/// and the "already installed" check behaves the same wherever the user
 /// starts from.
 class ModInstallFlow {
   const ModInstallFlow._();
@@ -67,9 +68,71 @@ class ModInstallFlow {
         .toSet();
   }
 
+  static final _busy = <String, Future<void>>{};
+
+  /// Installs into one instance wait for each other. Two mods that need the
+  /// same library would otherwise both find it missing and both add it.
+  static Future<T> _oneAtATime<T>(
+    String instanceId,
+    Future<T> Function() body,
+  ) async {
+    while (_busy.containsKey(instanceId)) {
+      await _busy[instanceId];
+    }
+    final done = Completer<void>();
+    _busy[instanceId] = done.future;
+    try {
+      return await body();
+    } finally {
+      _busy.remove(instanceId);
+      done.complete();
+    }
+  }
+
+  /// Installs what [version] needs and [instance] doesn't have yet, each in
+  /// the folder for what it is: a resource pack can need a mod.
+  static Future<DependencyResolution> _installDependencies({
+    required MinecraftLauncherRepository repository,
+    required McInstance instance,
+    required ModrinthVersion version,
+  }) async {
+    final deps = await ModDependencyResolver.resolveRequired(
+      rootVersion: version,
+      gameVersion: instance.versionId,
+      loader: instance.loader,
+      accepts: (project, _) =>
+          modrinthProjectTypes.containsKey(project.projectType),
+      installed: await repository.watchInstalledContent(instance.id).first,
+    );
+    for (final dep in deps.found) {
+      await ModInstaller.installVersion(
+        repository: repository,
+        instance: instance,
+        project: dep.project,
+        version: dep.version,
+        kind: dep.project.projectType,
+      );
+    }
+    return deps;
+  }
+
+  static String _summary(
+    L t,
+    String title,
+    String target,
+    DependencyResolution deps,
+  ) => [
+    deps.found.isEmpty
+        ? t.mcModInstalledInto(title, target)
+        : t.mcModInstalledWithDeps(title, deps.found.length, target),
+    if (deps.missing.isNotEmpty)
+      t.mcWorldDataPackNeeds(deps.missing.join(', ')),
+  ].join(' ');
+
   /// Downloads [version] plus anything it hard-depends on into [instance].
-  /// Asks before pulling dependencies in; returns false if the user backed
-  /// out or the install failed (the reason is shown as a snack bar).
+  /// Returns false if the install failed (the reason is shown as a snack
+  /// bar). The dependencies go first, so a failed download never leaves a mod
+  /// behind that stops the game from starting.
   ///
   /// A data pack goes into [world], one of the instance's own.
   static Future<bool> install({
@@ -84,54 +147,41 @@ class ModInstallFlow {
     final messenger = ScaffoldMessenger.of(context);
     final t = L.of(context);
     try {
-      if (world != null) {
-        return await _installDataPack(
-          context: context,
+      final deps = await _oneAtATime(instance.id, () async {
+        if (world != null) {
+          return _installDataPack(
+            repository: repository,
+            instance: instance,
+            project: project,
+            version: version,
+            world: world,
+          );
+        }
+        final deps = await _installDependencies(
+          repository: repository,
+          instance: instance,
+          version: version,
+        );
+        final before =
+            await repository.watchInstalledContent(instance.id).first;
+        await ModInstaller.installVersion(
           repository: repository,
           instance: instance,
           project: project,
           version: version,
-          world: world,
-        );
-      }
-      final alreadyInstalled =
-          await installedProjectIds(repository, instance.id);
-      final deps = await ModDependencyResolver.resolveRequired(
-        rootVersion: version,
-        gameVersion: instance.versionId,
-        loader: instance.loader,
-        alreadyInstalledProjectIds: alreadyInstalled,
-      );
-
-      if (deps.isNotEmpty) {
-        if (!context.mounted) return false;
-        final proceed = await _confirmDependencies(context, project, deps);
-        if (proceed != true) return false;
-      }
-
-      await ModInstaller.installVersion(
-        repository: repository,
-        instance: instance,
-        project: project,
-        version: version,
-        kind: kind,
-      );
-      for (final dep in deps) {
-        await ModInstaller.installVersion(
-          repository: repository,
-          instance: instance,
-          project: dep.project,
-          version: dep.version,
           kind: kind,
         );
-      }
-
+        for (final item in before) {
+          if (item.versionId == version.id && item.enabled) {
+            await repository.deleteInstalledContent(item.id);
+          }
+        }
+        return deps;
+      });
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            deps.isEmpty
-                ? t.mcModInstalledInto(project.title, instance.name)
-                : t.mcModInstalledWithDeps(project.title, deps.length, instance.name),
+            _summary(t, project.title, world?.name ?? instance.name, deps),
           ),
         ),
       );
@@ -142,37 +192,51 @@ class ModInstallFlow {
     }
   }
 
-  static Future<bool> _installDataPack({
-    required BuildContext context,
+  /// Replaces [current] with [newVersion], along with anything the new version
+  /// needs that the old one didn't. Returns the names of what it needs and
+  /// luma could not find.
+  static Future<List<String>> update({
+    required MinecraftLauncherRepository repository,
+    required McInstance instance,
+    required McInstalledMod current,
+    required ModrinthProject project,
+    required ModrinthVersion newVersion,
+  }) => _oneAtATime(instance.id, () async {
+    final deps = await _installDependencies(
+      repository: repository,
+      instance: instance,
+      version: newVersion,
+    );
+    await ModInstaller.updateToVersion(
+      repository: repository,
+      instance: instance,
+      current: current,
+      project: project,
+      newVersion: newVersion,
+    );
+    return deps.missing;
+  });
+
+  static Future<DependencyResolution> _installDataPack({
     required MinecraftLauncherRepository repository,
     required McInstance instance,
     required ModrinthProject project,
     required ModrinthVersion version,
     required McWorldInfo world,
   }) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final t = L.of(context);
     final packs = WorldDataPacks(instance.id, world.folderName);
-    final present = {
-      ...await installedProjectIds(repository, instance.id),
-      for (final pack in await packs.list()) ?pack.projectId,
-    };
     final deps = await ModDependencyResolver.resolveRequired(
       rootVersion: version,
       gameVersion: instance.versionId,
       loader: null,
       accepts: (project, version) =>
           WorldDataPacks.kindOfDependency(project, version) != null,
-      alreadyInstalledProjectIds: present,
+      installed: await repository.watchInstalledContent(instance.id).first,
+      alreadyInstalledProjectIds: {
+        for (final pack in await packs.list()) ?pack.projectId,
+      },
     );
-    if (deps.isNotEmpty) {
-      if (!context.mounted) return false;
-      final proceed = await _confirmDependencies(context, project, deps);
-      if (proceed != true) return false;
-    }
-
-    await packs.install(project, version);
-    for (final dep in deps) {
+    for (final dep in deps.found) {
       if (WorldDataPacks.kindOfDependency(dep.project, dep.version) ==
           'datapack') {
         await packs.install(dep.project, dep.version);
@@ -186,40 +250,8 @@ class ModInstallFlow {
         );
       }
     }
-
-    final added = {for (final dep in deps) dep.project.id};
-    final missing = <String>[];
-    for (final dep in version.dependencies) {
-      final id = dep.projectId;
-      if (dep.dependencyType != 'required' ||
-          id == null ||
-          present.contains(id) ||
-          added.contains(id)) {
-        continue;
-      }
-      try {
-        missing.add((await ContentApi.getProject(id)).title);
-      } on ModrinthApiException {
-        continue;
-      }
-    }
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          [
-            deps.isEmpty
-                ? t.mcModInstalledInto(project.title, world.name)
-                : t.mcModInstalledWithDeps(
-                    project.title,
-                    deps.length,
-                    world.name,
-                  ),
-            if (missing.isNotEmpty) t.mcWorldDataPackNeeds(missing.join(', ')),
-          ].join(' '),
-        ),
-      ),
-    );
-    return true;
+    await packs.install(project, version);
+    return deps;
   }
 
   /// One-tap install used by the browse tiles: resolve the best compatible
@@ -268,42 +300,6 @@ class ModInstallFlow {
       version: version,
       kind: kind,
       world: world,
-    );
-  }
-
-  static Future<bool?> _confirmDependencies(
-    BuildContext context,
-    ModrinthProject project,
-    List<ResolvedDependency> deps,
-  ) {
-    final t = L.of(context);
-    return showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(t.mcModDepsPromptTitle),
-        content: SizedBox(
-          width: lumaDialogWidth(context, 360),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(t.mcModNeedsDeps(project.title)),
-              const SizedBox(height: 8),
-              for (final d in deps) Text('• ${d.project.title}'),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(t.commonCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(t.mcModInstallAll),
-          ),
-        ],
-      ),
     );
   }
 }

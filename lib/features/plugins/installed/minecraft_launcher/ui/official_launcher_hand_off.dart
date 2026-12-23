@@ -50,6 +50,7 @@ Future<void> playWithOfficialLauncher(
     final opened = await (launcher ?? OfficialLauncher()).handOff(
       instance,
       launches: launches.length,
+      totals: await repository.launcherTotals(),
       onStatus: (text, _) => status.value = text,
     );
     await repository.markLaunched(instance.id);

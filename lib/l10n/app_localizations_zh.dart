@@ -1698,6 +1698,31 @@ class LZh extends L {
   String get settingsOpenOnLaunch => '启动时打开';
 
   @override
+  String get settingsFullScreenPlugins => '插件全屏显示';
+
+  @override
+  String get settingsFullScreenPluginsSub =>
+      '打开插件时隐藏顶栏和侧栏。将鼠标移到顶部或左侧边缘，或点按顶部的小横条，即可重新显示。';
+
+  @override
+  String get settingsFullScreenPluginsOff => '关闭';
+
+  @override
+  String get settingsFullScreenPluginsOn => '开启，适用于所有插件';
+
+  @override
+  String get settingsFullScreenPluginsSelected => '所选插件';
+
+  @override
+  String get settingsFullScreenPluginsPick => '以全屏方式打开这些插件';
+
+  @override
+  String get settingsFullScreenPluginsEmpty => '此设备上还没有插件。';
+
+  @override
+  String get fullScreenShowBars => '显示栏';
+
+  @override
   String get settingsHideAmounts => '在首页隐藏金额';
 
   @override
@@ -21316,17 +21341,6 @@ class LZh extends L {
   String mcModNoBuildForLoader(String version, String loader) {
     return '没有适用于 $version（$loader）的此版本。';
   }
-
-  @override
-  String get mcModDepsPromptTitle => '安装所需的依赖项？';
-
-  @override
-  String mcModNeedsDeps(String title) {
-    return '$title 需要以下依赖才能正常工作：';
-  }
-
-  @override
-  String get mcModInstallAll => '全部安装';
 
   @override
   String get mcContentTypeMods => '模组';
@@ -48072,6 +48086,15 @@ class LZh extends L {
   String get mcWardrobeTakeOff => '脱下';
 
   @override
+  String get mcWardrobeRightHand => '右手';
+
+  @override
+  String get mcWardrobeBothHands => '双手';
+
+  @override
+  String get mcWardrobeLeftHand => '左手';
+
+  @override
   String get mcWardrobeTakeAllOff => '全部脱下';
 
   @override
@@ -48143,6 +48166,9 @@ class LZh extends L {
 
   @override
   String get mcSlotTop => '上衣';
+
+  @override
+  String get mcSlotBelt => '腰带';
 
   @override
   String get mcSlotBottom => '下装';
@@ -49060,6 +49086,19 @@ class LZh extends L {
 
   @override
   String get mcOverviewJoinServer => '加入';
+
+  @override
+  String mcOverviewLevel(int level) {
+    return '等级 $level';
+  }
+
+  @override
+  String mcOverviewToLevel(String time, int level) {
+    return '距等级 $level 还差 $time';
+  }
+
+  @override
+  String get mcOverviewBestDay => '最佳日';
 
   @override
   String get mcWorldSettings => '世界设置';
