@@ -6059,6 +6059,21 @@ class LZh extends L {
   String get luminaStopTrying => '停止试穿';
 
   @override
+  String get luminaRarityCommon => '普通';
+
+  @override
+  String get luminaRarityUncommon => '罕见';
+
+  @override
+  String get luminaRarityRare => '稀有';
+
+  @override
+  String get luminaRarityEpic => '史诗';
+
+  @override
+  String get luminaRarityLegendary => '传说';
+
+  @override
   String get planCreditsHeader => '一次性 AI 积分';
 
   @override

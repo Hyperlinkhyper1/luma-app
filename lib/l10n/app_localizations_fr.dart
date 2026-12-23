@@ -6458,6 +6458,21 @@ class LFr extends L {
   String get luminaStopTrying => 'Arrêter l’essayage';
 
   @override
+  String get luminaRarityCommon => 'Commun';
+
+  @override
+  String get luminaRarityUncommon => 'Peu commun';
+
+  @override
+  String get luminaRarityRare => 'Rare';
+
+  @override
+  String get luminaRarityEpic => 'Épique';
+
+  @override
+  String get luminaRarityLegendary => 'Légendaire';
+
+  @override
   String get planCreditsHeader => 'CRÉDITS IA PONCTUELS';
 
   @override

@@ -6426,6 +6426,21 @@ class LEs extends L {
   String get luminaStopTrying => 'Dejar de probar';
 
   @override
+  String get luminaRarityCommon => 'Común';
+
+  @override
+  String get luminaRarityUncommon => 'Poco común';
+
+  @override
+  String get luminaRarityRare => 'Raro';
+
+  @override
+  String get luminaRarityEpic => 'Épico';
+
+  @override
+  String get luminaRarityLegendary => 'Legendario';
+
+  @override
   String get planCreditsHeader => 'CRÉDITOS DE IA DE UN SOLO USO';
 
   @override

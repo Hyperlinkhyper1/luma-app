@@ -10925,6 +10925,36 @@ abstract class L {
   /// **'Stop trying on'**
   String get luminaStopTrying;
 
+  /// No description provided for @luminaRarityCommon.
+  ///
+  /// In en, this message translates to:
+  /// **'Common'**
+  String get luminaRarityCommon;
+
+  /// No description provided for @luminaRarityUncommon.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncommon'**
+  String get luminaRarityUncommon;
+
+  /// No description provided for @luminaRarityRare.
+  ///
+  /// In en, this message translates to:
+  /// **'Rare'**
+  String get luminaRarityRare;
+
+  /// No description provided for @luminaRarityEpic.
+  ///
+  /// In en, this message translates to:
+  /// **'Epic'**
+  String get luminaRarityEpic;
+
+  /// No description provided for @luminaRarityLegendary.
+  ///
+  /// In en, this message translates to:
+  /// **'Legendary'**
+  String get luminaRarityLegendary;
+
   /// No description provided for @planCreditsHeader.
   ///
   /// In en, this message translates to:

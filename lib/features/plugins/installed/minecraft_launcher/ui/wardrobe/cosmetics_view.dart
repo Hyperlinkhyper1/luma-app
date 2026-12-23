@@ -5,12 +5,13 @@ import '../../../../../../app/widgets.dart';
 import '../../../../../../l10n/app_localizations.dart';
 import '../../../../../../lumina/lumina_dialogs.dart';
 import '../../../../../../lumina/lumina_prices.dart';
+import '../../../../../../lumina/lumina_rarity.dart';
 import '../../../../../../lumina/lumina_scope.dart';
 import '../../../../../../theme/luma_theme.dart';
-import '../../../game_tools/minecraft/data/skin_model.dart';
 import '../../logic/wardrobe/avatar_model.dart';
 import '../../logic/wardrobe/cosmetic_catalogue.dart';
 import '../../logic/wardrobe/cosmetics.dart';
+import '../../logic/wardrobe/wardrobe_mannequin.dart';
 import '../../logic/wardrobe/wardrobe_store.dart';
 import '../../logic/wardrobe/wardrobe_views.dart';
 import '../instance_actions.dart';
@@ -52,17 +53,21 @@ class CosmeticsView extends StatefulWidget {
 class _CosmeticsViewState extends State<CosmeticsView> {
   /// Null shows every place.
   CosmeticSlot? _slot;
+  LuminaRarity? _rarity;
   bool _wornOnly = false;
   bool _ownedOnly = false;
 
   /// The colour picked on a card that is not worn yet.
   final _picked = <String, String>{};
 
-  bool _matches(Cosmetic cosmetic, String language) {
+  bool _matches(Cosmetic cosmetic, String language, L t, LuminaRarity? rarity) {
     final query = widget.query.trim().toLowerCase();
     return query.isEmpty ||
         cosmetic.nameIn(language).toLowerCase().contains(query) ||
-        cosmetic.nameIn('en').toLowerCase().contains(query);
+        cosmetic.nameIn('en').toLowerCase().contains(query) ||
+        (rarity != null &&
+            (luminaRarityLabel(t, rarity).toLowerCase().contains(query) ||
+                luminaRarityEnglish(rarity).contains(query)));
   }
 
   void _toggle(Cosmetic cosmetic, String variant, bool worn) {
@@ -112,6 +117,10 @@ class _CosmeticsViewState extends State<CosmeticsView> {
     final language = catalogueLanguage(context);
     final lumina = LuminaScope.maybeOf(context);
     bool owned(Cosmetic cosmetic) => lumina?.owns(cosmetic.id) ?? false;
+    int priceOf(Cosmetic cosmetic) =>
+        lumina?.priceOf(cosmetic.id) ?? kLuminaPrices[cosmetic.id] ?? 0;
+    LuminaRarity rarityOf(Cosmetic cosmetic) =>
+        luminaRarityForPrice(priceOf(cosmetic));
     return ListenableBuilder(
       listenable: widget.store,
       builder: (context, _) {
@@ -124,11 +133,19 @@ class _CosmeticsViewState extends State<CosmeticsView> {
                 [
                   for (final cosmetic in widget.catalogue.cosmetics)
                     if (cosmetic.slot == slot &&
-                        _matches(cosmetic, language) &&
+                        (_rarity == null || rarityOf(cosmetic) == _rarity) &&
+                        _matches(cosmetic, language, t, rarityOf(cosmetic)) &&
                         (!_ownedOnly || owned(cosmetic)) &&
                         (!_wornOnly || worn[slot]?.id == cosmetic.id))
                       cosmetic,
-                ],
+                ]..sort((a, b) {
+                  final byRarity = rarityOf(a).index.compareTo(
+                    rarityOf(b).index,
+                  );
+                  return byRarity != 0
+                      ? byRarity
+                      : priceOf(a).compareTo(priceOf(b));
+                }),
               ),
         ].where((group) => group.$2.isNotEmpty).toList();
         return SmoothScroll(
@@ -184,40 +201,66 @@ class _CosmeticsViewState extends State<CosmeticsView> {
       CosmeticSlot? slot, {
       bool worn = false,
       bool owned = false,
+      bool clearRarity = false,
     }) => setState(() {
       _slot = slot;
       _wornOnly = worn;
       _ownedOnly = owned;
+      if (clearRarity) _rarity = null;
     });
     return Padding(
       padding: EdgeInsets.only(bottom: _wornOnly ? 16 : 0),
-      child: Wrap(
-        spacing: 6,
-        runSpacing: 6,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          McChip(
-            label: t.commonAll,
-            selected: _slot == null && !_wornOnly && !_ownedOnly,
-            onTap: () => show(null),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              McChip(
+                label: t.commonAll,
+                selected:
+                    _slot == null &&
+                    !_wornOnly &&
+                    !_ownedOnly &&
+                    _rarity == null,
+                onTap: () => show(null, clearRarity: true),
+              ),
+              McChip(
+                label: wornCount == 0
+                    ? t.mcWardrobeWorn
+                    : '${t.mcWardrobeWorn} · $wornCount',
+                selected: _wornOnly,
+                onTap: () => show(null, worn: true),
+              ),
+              McChip(
+                label: t.luminaOwned,
+                selected: _ownedOnly,
+                onTap: () => show(null, owned: true),
+              ),
+              for (final slot in CosmeticSlot.values)
+                McChip(
+                  label: slotLabel(t, slot),
+                  selected: _slot == slot,
+                  onTap: () => show(slot),
+                ),
+            ],
           ),
-          McChip(
-            label: wornCount == 0
-                ? t.mcWardrobeWorn
-                : '${t.mcWardrobeWorn} · $wornCount',
-            selected: _wornOnly,
-            onTap: () => show(null, worn: true),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final rarity in LuminaRarity.values)
+                _RarityChip(
+                  rarity: rarity,
+                  selected: _rarity == rarity,
+                  onTap: () => setState(
+                    () => _rarity = _rarity == rarity ? null : rarity,
+                  ),
+                ),
+            ],
           ),
-          McChip(
-            label: t.luminaOwned,
-            selected: _ownedOnly,
-            onTap: () => show(null, owned: true),
-          ),
-          for (final slot in CosmeticSlot.values)
-            McChip(
-              label: slotLabel(t, slot),
-              selected: _slot == slot,
-              onTap: () => show(slot),
-            ),
         ],
       ),
     );
@@ -239,15 +282,16 @@ class _CosmeticsViewState extends State<CosmeticsView> {
         );
         final forSale = !worn && !(lumina?.owns(cosmetic.id) ?? false);
         final trying = widget.trying?.id == cosmetic.id;
+        final itemPrice =
+            lumina?.priceOf(cosmetic.id) ?? kLuminaPrices[cosmetic.id];
         return WardrobeCard(
           key: ValueKey(cosmetic.id),
           name: cosmetic.nameIn(language),
           selected: worn,
           action: worn ? t.mcWardrobeTakeOff : t.mcWardrobeWear,
           actionIcon: worn ? Icons.check_rounded : Icons.add_rounded,
-          price: !forSale
-              ? null
-              : lumina?.priceOf(cosmetic.id) ?? kLuminaPrices[cosmetic.id],
+          price: !forSale ? null : itemPrice,
+          rarity: itemPrice == null ? null : luminaRarityForPrice(itemPrice),
           onAction: forSale
               ? () => _buy(cosmetic, variant)
               : () => _toggle(cosmetic, variant, worn),
@@ -330,7 +374,60 @@ class _Swatches extends StatelessWidget {
   }
 }
 
-final McSkin wardrobeMannequin = mannequinSkin();
+class _RarityChip extends StatelessWidget {
+  const _RarityChip({
+    required this.rarity,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final LuminaRarity rarity;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final color = luminaRarityColor(luma, rarity);
+    final label = luminaRarityLabel(L.of(context), rarity);
+    return Material(
+      color: selected
+          ? color.withValues(alpha: 0.18)
+          : luma.surfaceHover.withValues(alpha: 0.55),
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected ? color.withValues(alpha: 0.7) : Colors.transparent,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5.5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  color: selected ? color : luma.textSecondary,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// One cosmetic on the mannequin, from its best side.
 class CosmeticPicture extends StatefulWidget {
@@ -351,12 +448,14 @@ class CosmeticPicture extends StatefulWidget {
 }
 
 class _CosmeticPictureState extends State<CosmeticPicture> {
+  AvatarTexture? _texture;
   AvatarModel? _model;
   late final _camera = cameraOn(widget.cosmetic);
 
   @override
   void initState() {
     super.initState();
+    wardrobeMannequin.addListener(_rebuildModel);
     _load();
   }
 
@@ -366,17 +465,30 @@ class _CosmeticPictureState extends State<CosmeticPicture> {
     if (old.variant != widget.variant) _load();
   }
 
-  Future<void> _load() async {
-    final variant = widget.variant;
-    final texture = await widget.catalogue.texture(widget.cosmetic, variant);
-    if (!mounted || variant != widget.variant) return;
+  @override
+  void dispose() {
+    wardrobeMannequin.removeListener(_rebuildModel);
+    super.dispose();
+  }
+
+  void _rebuildModel() {
+    final texture = _texture;
+    if (!mounted || texture == null) return;
     setState(() {
       _model = AvatarModel(
-        skin: wardrobeMannequin,
+        skin: wardrobeMannequin.value,
         slim: false,
         worn: [WornCosmetic(widget.cosmetic, texture)],
       );
     });
+  }
+
+  Future<void> _load() async {
+    final variant = widget.variant;
+    final texture = await widget.catalogue.texture(widget.cosmetic, variant);
+    if (!mounted || variant != widget.variant) return;
+    _texture = texture;
+    _rebuildModel();
   }
 
   @override

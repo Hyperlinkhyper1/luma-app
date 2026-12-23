@@ -80,6 +80,31 @@ void main() {
     expect(kLuminaPrices.values.every((p) => p > 0), isTrue);
   });
 
+  test('every model has a rarity, and higher rarities always cost more', () {
+    final seen = <LuminaRarity>{};
+    for (final entry in kLuminaPrices.entries) {
+      final rarity = luminaRarityOf(entry.key);
+      expect(rarity, isNotNull, reason: entry.key);
+      seen.add(rarity!);
+    }
+    expect(seen, LuminaRarity.values.toSet());
+    for (final a in kLuminaPrices.entries) {
+      final ra = luminaRarityOf(a.key)!;
+      for (final b in kLuminaPrices.entries) {
+        final rb = luminaRarityOf(b.key)!;
+        if (ra.index > rb.index) {
+          expect(
+            a.value,
+            greaterThan(b.value),
+            reason:
+                '${a.key} (${ra.name}, ${a.value}) must cost more than '
+                '${b.key} (${rb.name}, ${b.value})',
+          );
+        }
+      }
+    }
+  });
+
   group('LuminaRepository', () {
     test('buys, and remembers it without the server', () async {
       final account = FakeLuminaAccount();
@@ -210,6 +235,7 @@ void main() {
     testWidgets('says what is left and then buys', (tester) async {
       final account = FakeLuminaAccount();
       await show(tester, await ready(tester, account))();
+      expect(find.text('Epic'), findsOneWidget);
       expect(find.text('You have 1,000, and 500 after this.'), findsOneWidget);
       await tester.tap(find.text('Buy for 500'));
       await tester.pumpAndSettle();

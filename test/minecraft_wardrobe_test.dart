@@ -13,6 +13,7 @@ import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrob
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/cosmetics.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/emotes.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/wardrobe_store.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/wardrobe_views.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/minecraft_launcher_repository.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/minecraft_launcher_scope.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/ui/wardrobe/avatar_view.dart';
@@ -544,12 +545,31 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('finds by name and by place', (tester) async {
+    test('uses a Steve-styled mannequin by default', () {
+      final skin = mannequinSkin();
+      // Brown hair on top of head, white + indigo eyes on face, cyan shirt,
+      // indigo jeans and grey shoes.
+      expect(skin.at(10, 2) & 0xFF000000, 0xFF000000);
+      expect((skin.at(10, 2) >> 16) & 0xFF, lessThan(0x50));
+      expect(skin.at(9, 12), 0xFFF2F2F2);
+      expect(skin.at(10, 12), 0xFF493B9E);
+      expect(skin.at(21, 24), anyOf(0xFF00A8A8, 0xFF009B9B));
+      expect(skin.at(5, 24), anyOf(0xFF3E3C9E, 0xFF35338E));
+      expect(skin.at(5, 31), anyOf(0xFF6B6B6B, 0xFF555555));
+    });
+
+    testWidgets('finds by name, place and rarity', (tester) async {
       await open(tester);
       await tester.tap(find.text('Capes').first);
       await settle(tester);
       expect(find.text('Hats'), findsOneWidget);
       expect(find.byKey(const ValueKey('royal_cape')), findsOneWidget);
+      expect(find.byKey(const ValueKey('top_hat')), findsNothing);
+      await tester.tap(find.text('All'));
+      await settle(tester);
+      await tester.tap(find.text('Legendary').first);
+      await settle(tester);
+      expect(find.byKey(const ValueKey('halo')), findsOneWidget);
       expect(find.byKey(const ValueKey('top_hat')), findsNothing);
       await tester.tap(find.text('All'));
       await tester.enterText(find.byType(TextField), 'crow');

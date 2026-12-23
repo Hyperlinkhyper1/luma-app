@@ -1,3 +1,31 @@
+/// Rarity tier for Minecraft wardrobe cosmetics and emotes, ordered from most
+/// common to rarest. Higher rarities always cost more Lumina.
+enum LuminaRarity { common, uncommon, rare, epic, legendary }
+
+/// The rarity tier for a wardrobe [price] in Lumina.
+///
+/// The bands are strictly ordered so any higher-rarity item always costs more
+/// than every lower-rarity item:
+/// - Common: under 200
+/// - Uncommon: 200 – 349
+/// - Rare: 350 – 499
+/// - Epic: 500 – 799
+/// - Legendary: 800+
+LuminaRarity luminaRarityForPrice(int price) => switch (price) {
+  >= 800 => LuminaRarity.legendary,
+  >= 500 => LuminaRarity.epic,
+  >= 350 => LuminaRarity.rare,
+  >= 200 => LuminaRarity.uncommon,
+  _ => LuminaRarity.common,
+};
+
+/// The rarity of [itemId], using [price] when supplied (e.g. from the server's
+/// live price table) or [kLuminaPrices] otherwise.
+LuminaRarity? luminaRarityOf(String itemId, {int? price}) {
+  final cost = price ?? kLuminaPrices[itemId];
+  return cost == null ? null : luminaRarityForPrice(cost);
+}
+
 /// What everything in the Minecraft wardrobe costs in Lumina, by its id in
 /// `assets/minecraft_cosmetics/catalogue.json`. Buying something covers all
 /// its colours.
@@ -15,7 +43,7 @@ const kLuminaPrices = <String, int>{
   'santa_hat': 250,
   'cat_ears': 300,
   'headphones': 300,
-  'halo': 600,
+  'halo': 800,
   'horns': 300,
   'flower_crown': 250,
   'cowboy_hat': 250,
@@ -119,14 +147,14 @@ const kLuminaPrices = <String, int>{
   'point': 50,
   'think': 75,
   'laugh': 100,
-  'dab': 150,
+  'dab': 200,
   'headbang': 150,
-  'groove': 200,
-  'robot': 200,
+  'groove': 250,
+  'robot': 250,
   'twirl': 150,
   'jumping_jacks': 100,
-  'kick_dance': 250,
-  'backflip': 250,
+  'kick_dance': 350,
+  'backflip': 400,
   'zombie': 200,
   'sit': 100,
 };

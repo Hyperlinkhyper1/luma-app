@@ -5,16 +5,18 @@ import '../../../../../../app/widgets.dart';
 import '../../../../../../l10n/app_localizations.dart';
 import '../../../../../../lumina/lumina_dialogs.dart';
 import '../../../../../../lumina/lumina_prices.dart';
+import '../../../../../../lumina/lumina_rarity.dart';
 import '../../../../../../lumina/lumina_scope.dart';
 import '../../../../../../theme/luma_theme.dart';
+import '../../../game_tools/minecraft/data/skin_model.dart';
 import '../../logic/wardrobe/avatar_model.dart';
 import '../../logic/wardrobe/cosmetic_catalogue.dart';
 import '../../logic/wardrobe/emotes.dart';
+import '../../logic/wardrobe/wardrobe_mannequin.dart';
 import '../../logic/wardrobe/wardrobe_store.dart';
 import '../../logic/wardrobe/wardrobe_views.dart';
 import '../launcher_kit.dart';
 import 'avatar_view.dart';
-import 'cosmetics_view.dart' show wardrobeMannequin;
 import 'wardrobe_kit.dart';
 
 /// The emotes: which ones are on the wheel in the game, and all of them to
@@ -41,7 +43,16 @@ class EmotesView extends StatelessWidget {
   final ValueChanged<Emote?> onPlay;
   final EdgeInsets padding;
 
-  static final _model = AvatarModel(skin: wardrobeMannequin, slim: false);
+  static McSkin? _cachedSkin;
+  static AvatarModel? _cachedModel;
+
+  static AvatarModel _modelFor(McSkin skin) {
+    if (identical(_cachedSkin, skin) && _cachedModel != null) {
+      return _cachedModel!;
+    }
+    _cachedSkin = skin;
+    return _cachedModel = AvatarModel(skin: skin, slim: false);
+  }
 
   void _toggleOnWheel(BuildContext context, Emote emote, bool on) {
     if (on) {
@@ -53,7 +64,7 @@ class EmotesView extends StatelessWidget {
     }
   }
 
-  Future<void> _buy(BuildContext context, Emote emote) async {
+  Future<void> _buy(BuildContext context, Emote emote, AvatarModel model) async {
     final t = L.of(context);
     final name = emote.nameIn(catalogueLanguage(context));
     final bought = await showLuminaPurchase(
@@ -61,7 +72,7 @@ class EmotesView extends StatelessWidget {
       item: emote.id,
       name: name,
       what: t.luminaBuyEmote,
-      picture: _EmotePicture(emote: emote, model: _model, hovering: true),
+      picture: _EmotePicture(emote: emote, model: model, hovering: true),
     );
     if (!bought) return;
     store.addToWheel(emote.id);
@@ -77,84 +88,102 @@ class EmotesView extends StatelessWidget {
     final lumina = LuminaScope.maybeOf(context);
     final language = catalogueLanguage(context);
     final search = query.trim().toLowerCase();
+    int priceOf(Emote emote) =>
+        lumina?.priceOf(emote.id) ?? kLuminaPrices[emote.id] ?? 0;
+    LuminaRarity rarityOf(Emote emote) => luminaRarityForPrice(priceOf(emote));
     final shown = [
       for (final emote in catalogue.emotes)
         if (emote.nameIn(language).toLowerCase().contains(search) ||
-            emote.nameIn('en').toLowerCase().contains(search))
+            emote.nameIn('en').toLowerCase().contains(search) ||
+            luminaRarityLabel(t, rarityOf(emote)).toLowerCase().contains(search) ||
+            luminaRarityEnglish(rarityOf(emote)).contains(search))
           emote,
-    ];
-    return ListenableBuilder(
-      listenable: store,
-      builder: (context, _) {
-        final wheel = store.value.wheel;
-        return SmoothScroll(
-          child: CustomScrollView(
-            slivers: [
-              SliverPadding(
-                padding: padding.copyWith(top: 0, bottom: 20),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      WardrobeHeading(
-                        t.mcEmoteWheel,
-                        subtitle: t.mcEmoteWheelHint,
+    ]..sort((a, b) {
+      final byRarity = rarityOf(a).index.compareTo(rarityOf(b).index);
+      return byRarity != 0 ? byRarity : priceOf(a).compareTo(priceOf(b));
+    });
+    return ValueListenableBuilder<McSkin>(
+      valueListenable: wardrobeMannequin,
+      builder: (context, skin, _) {
+        final model = _modelFor(skin);
+        return ListenableBuilder(
+          listenable: store,
+          builder: (context, _) {
+            final wheel = store.value.wheel;
+            return SmoothScroll(
+              child: CustomScrollView(
+                slivers: [
+                  SliverPadding(
+                    padding: padding.copyWith(top: 0, bottom: 20),
+                    sliver: SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          WardrobeHeading(
+                            t.mcEmoteWheel,
+                            subtitle: t.mcEmoteWheelHint,
+                          ),
+                          const SizedBox(height: 12),
+                          _Wheel(catalogue: catalogue, store: store),
+                          const SizedBox(height: 22),
+                          WardrobeHeading(t.mcEmoteAll),
+                        ],
                       ),
-                      const SizedBox(height: 12),
-                      _Wheel(catalogue: catalogue, store: store),
-                      const SizedBox(height: 22),
-                      WardrobeHeading(t.mcEmoteAll),
-                    ],
+                    ),
                   ),
-                ),
+                  if (shown.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: LumaEmptyState(
+                        icon: Icons.search_off_rounded,
+                        title: t.mcWardrobeNothingFound,
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: padding.copyWith(top: 0),
+                      sliver: SliverGrid.builder(
+                        gridDelegate: wardrobeGrid,
+                        itemCount: shown.length,
+                        itemBuilder: (context, i) {
+                          final emote = shown[i];
+                          final on = wheel.contains(emote.id);
+                          final active = playing == emote.id;
+                          final forSale =
+                              !on && !(lumina?.owns(emote.id) ?? false);
+                          final itemPrice =
+                              lumina?.priceOf(emote.id) ??
+                              kLuminaPrices[emote.id];
+                          return WardrobeCard(
+                            key: ValueKey(emote.id),
+                            name: emote.nameIn(language),
+                            selected: on,
+                            action: on ? t.mcEmoteOffWheel : t.mcEmoteOnWheel,
+                            actionIcon: on
+                                ? Icons.check_rounded
+                                : Icons.add_rounded,
+                            price: !forSale ? null : itemPrice,
+                            rarity: itemPrice == null
+                                ? null
+                                : luminaRarityForPrice(itemPrice),
+                            onAction: forSale
+                                ? () => _buy(context, emote, model)
+                                : () => _toggleOnWheel(context, emote, on),
+                            onTap: () => onPlay(active ? null : emote),
+                            picture: (hovering) => _EmotePicture(
+                              emote: emote,
+                              model: model,
+                              hovering: hovering,
+                            ),
+                            corner: _PlayBadge(playing: active),
+                          );
+                        },
+                      ),
+                    ),
+                ],
               ),
-              if (shown.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: LumaEmptyState(
-                    icon: Icons.search_off_rounded,
-                    title: t.mcWardrobeNothingFound,
-                  ),
-                )
-              else
-                SliverPadding(
-                  padding: padding.copyWith(top: 0),
-                  sliver: SliverGrid.builder(
-                    gridDelegate: wardrobeGrid,
-                    itemCount: shown.length,
-                    itemBuilder: (context, i) {
-                      final emote = shown[i];
-                      final on = wheel.contains(emote.id);
-                      final active = playing == emote.id;
-                      final forSale = !on && !(lumina?.owns(emote.id) ?? false);
-                      return WardrobeCard(
-                        key: ValueKey(emote.id),
-                        name: emote.nameIn(language),
-                        selected: on,
-                        action: on ? t.mcEmoteOffWheel : t.mcEmoteOnWheel,
-                        actionIcon: on
-                            ? Icons.check_rounded
-                            : Icons.add_rounded,
-                        price: !forSale
-                            ? null
-                            : lumina?.priceOf(emote.id) ??
-                                  kLuminaPrices[emote.id],
-                        onAction: forSale
-                            ? () => _buy(context, emote)
-                            : () => _toggleOnWheel(context, emote, on),
-                        onTap: () => onPlay(active ? null : emote),
-                        picture: (hovering) => _EmotePicture(
-                          emote: emote,
-                          model: _model,
-                          hovering: hovering,
-                        ),
-                        corner: _PlayBadge(playing: active),
-                      );
-                    },
-                  ),
-                ),
-            ],
-          ),
+            );
+          },
         );
       },
     );

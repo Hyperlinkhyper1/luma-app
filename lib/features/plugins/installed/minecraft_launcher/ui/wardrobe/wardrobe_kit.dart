@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../../../l10n/app_localizations.dart';
 import '../../../../../../lumina/lumina_coin.dart';
+import '../../../../../../lumina/lumina_prices.dart';
+import '../../../../../../lumina/lumina_rarity.dart';
 import '../../../../../../theme/luma_theme.dart';
 import '../../logic/wardrobe/cosmetics.dart';
 import '../launcher_kit.dart';
@@ -81,6 +83,7 @@ class WardrobeCard extends StatefulWidget {
     this.corner,
     this.caption,
     this.price,
+    this.rarity,
   });
 
   final String name;
@@ -98,6 +101,9 @@ class WardrobeCard extends StatefulWidget {
   /// Lumina it still has to be bought for, shown in place of [action].
   final int? price;
 
+  /// Rarity tier shown as a subtle backdrop glow, border tint and badge.
+  final LuminaRarity? rarity;
+
   @override
   State<WardrobeCard> createState() => _WardrobeCardState();
 }
@@ -110,11 +116,28 @@ class _WardrobeCardState extends State<WardrobeCard> {
     final luma = context.luma;
     final brand = launcherBrand(luma);
     final selected = widget.selected;
+    final rarity = widget.rarity;
+    final rarityColor = rarity == null ? null : luminaRarityColor(luma, rarity);
+    final restBorder = rarityColor != null && rarity!.index >= LuminaRarity.rare.index
+        ? Color.alphaBlend(
+            rarityColor.withValues(
+              alpha: rarity == LuminaRarity.legendary
+                  ? 0.42
+                  : rarity == LuminaRarity.epic
+                  ? 0.30
+                  : 0.22,
+            ),
+            luma.border,
+          )
+        : luma.border.withValues(alpha: 0.7);
+    final hoverBorder = rarityColor != null
+        ? Color.alphaBlend(rarityColor.withValues(alpha: 0.6), luma.border)
+        : Color.alphaBlend(luma.textMuted.withValues(alpha: 0.4), luma.border);
     final line = selected
         ? brand.fill
         : _hovering
-        ? Color.alphaBlend(luma.textMuted.withValues(alpha: 0.4), luma.border)
-        : luma.border.withValues(alpha: 0.7);
+        ? hoverBorder
+        : restBorder;
     return MouseRegion(
       onEnter: (_) => setState(() => _hovering = true),
       onExit: (_) => setState(() => _hovering = false),
@@ -140,7 +163,33 @@ class _WardrobeCardState extends State<WardrobeCard> {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
+                        if (rarity != null && rarityColor != null)
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                stops: const [0.35, 1.0],
+                                colors: [
+                                  Colors.transparent,
+                                  rarityColor.withValues(
+                                    alpha: luminaRarityGlowAlpha(rarity),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         widget.picture(_hovering),
+                        if (rarity != null)
+                          Positioned(
+                            top: 8,
+                            left: 8,
+                            right: widget.corner == null ? 8 : 34,
+                            child: Align(
+                              alignment: Alignment.topLeft,
+                              child: LuminaRarityBadge(rarity, compact: true),
+                            ),
+                          ),
                         if (widget.corner case final Widget corner)
                           Positioned(top: 8, right: 8, child: corner),
                       ],

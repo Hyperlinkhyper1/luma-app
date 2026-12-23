@@ -125,34 +125,95 @@ AvatarCamera _besideHead(Cosmetic pet) {
   );
 }
 
-/// A plain figure to try things on: greys with a hint of a face, so the
-/// colours of what it wears stand out.
+/// A Steve-styled figure to try things on, drawn here pixel by pixel so no
+/// game skin is ever bundled. At runtime the launcher swaps in Steve from the
+/// user's own Minecraft jar when one is on the machine.
 McSkin mannequinSkin() {
   final skin = McSkin();
-  const base = 0xFF9A9BB2, soft = 0xFF9394AC, dark = 0xFF82839B;
-  for (final box in mcSkinBoxes(slim: false)) {
-    if (box.overlay) continue;
-    for (var y = 0; y < box.h + box.d; y++) {
-      for (var x = 0; x < 2 * (box.w + box.d); x++) {
-        final side = y >= box.d;
-        if (!side && (x < box.d || x >= box.d + 2 * box.w)) continue;
-        final low = side && y - box.d >= box.h - 2;
-        final grain = (x * 7 + y * 13 + x * y) % 5 == 0;
-        skin.put(box.u + x, box.v + y, low ? dark : (grain ? soft : base));
+
+  int grained(int x, int y, int base, int alt) =>
+      (x * 7 + y * 13 + x * y) % 5 == 0 ? alt : base;
+
+  void rect(int x, int y, int w, int h, int base, [int? alt]) {
+    for (var j = y; j < y + h; j++) {
+      for (var i = x; i < x + w; i++) {
+        skin.put(i, j, alt == null ? base : grained(i, j, base, alt));
       }
     }
   }
-  // The face is the front of the head: 8 by 8 from (8, 8).
-  for (final (x, color) in const [
-    (9, 0xFFE6E7F0),
-    (10, 0xFF4B4C63),
-    (13, 0xFF4B4C63),
-    (14, 0xFFE6E7F0),
-  ]) {
-    skin.put(x, 12, color);
+
+  void box(McSkinBox b, int base, int alt) {
+    rect(b.u + b.d, b.v, b.w * 2, b.d, base, alt);
+    rect(b.u, b.v + b.d, 2 * (b.w + b.d), b.h, base, alt);
   }
-  for (final x in const [11, 12]) {
-    skin.put(x, 14, dark);
-  }
+
+  const tone = 0xFFC69672, toneAlt = 0xFFBC8B67, toneShade = 0xFFA87654;
+  const hair = 0xFF2F2014, hairAlt = 0xFF3A281A;
+  const beard = 0xFF5A3B26, mouth = 0xFF8B5A42;
+  const eyeWhite = 0xFFF2F2F2, eyeIris = 0xFF493B9E;
+  const shirt = 0xFF00A8A8, shirtAlt = 0xFF009B9B, shirtShade = 0xFF008686;
+  const jeans = 0xFF3E3C9E, jeansAlt = 0xFF35338E;
+  const shoe = 0xFF6B6B6B, shoeShade = 0xFF555555;
+
+  final boxes = mcSkinBoxes(slim: false);
+
+  // Head
+  box(boxes[0], tone, toneAlt);
+  rect(8, 0, 8, 8, hair, hairAlt);
+  rect(0, 8, 32, 2, hair, hairAlt);
+  // Front sideburns
+  skin.put(8, 10, hair);
+  skin.put(15, 10, hair);
+  // Right side hairline (x=0 back .. x=7 front)
+  rect(0, 10, 4, 1, hair, hairAlt);
+  skin.put(7, 10, hair);
+  rect(0, 11, 2, 1, hair, hairAlt);
+  skin.put(0, 12, hair);
+  // Left side hairline (x=16 front .. x=23 back)
+  skin.put(16, 10, hair);
+  rect(20, 10, 4, 1, hair, hairAlt);
+  rect(22, 11, 2, 1, hair, hairAlt);
+  skin.put(23, 12, hair);
+  // Back hairline
+  rect(24, 10, 8, 3, hair, hairAlt);
+  // Eyes, nose and classic goatee on the front (8..15, 8..15)
+  skin.put(9, 12, eyeWhite);
+  skin.put(10, 12, eyeIris);
+  skin.put(13, 12, eyeIris);
+  skin.put(14, 12, eyeWhite);
+  rect(11, 13, 2, 1, toneShade);
+  skin.put(10, 14, beard);
+  rect(11, 14, 2, 1, mouth);
+  skin.put(13, 14, beard);
+  rect(10, 15, 4, 1, beard);
+
+  // Body (cyan shirt with skin neckline and shaded hem)
+  box(boxes[1], shirt, shirtAlt);
+  rect(16, 30, 24, 2, shirtShade);
+  rect(22, 20, 4, 1, tone, toneAlt);
+  rect(23, 21, 2, 1, toneShade);
+
+  // Right arm (short cyan sleeve, tan forearm)
+  box(boxes[2], tone, toneAlt);
+  rect(44, 16, 4, 4, shirt, shirtAlt);
+  rect(40, 20, 16, 3, shirt, shirtAlt);
+  rect(40, 23, 16, 1, shirtShade);
+
+  // Left arm (short cyan sleeve, tan forearm)
+  box(boxes[3], tone, toneAlt);
+  rect(36, 48, 4, 4, shirt, shirtAlt);
+  rect(32, 52, 16, 3, shirt, shirtAlt);
+  rect(32, 55, 16, 1, shirtShade);
+
+  // Right leg (indigo jeans, grey shoe)
+  box(boxes[4], jeans, jeansAlt);
+  rect(0, 30, 16, 2, shoe, shoeShade);
+  rect(8, 16, 4, 4, shoeShade);
+
+  // Left leg (indigo jeans, grey shoe)
+  box(boxes[5], jeans, jeansAlt);
+  rect(16, 62, 16, 2, shoe, shoeShade);
+  rect(24, 48, 4, 4, shoeShade);
+
   return skin;
 }

@@ -3343,6 +3343,11 @@
     }
   },
   "luminaStopTrying": "Stop trying on",
+  "luminaRarityCommon": "Common",
+  "luminaRarityUncommon": "Uncommon",
+  "luminaRarityRare": "Rare",
+  "luminaRarityEpic": "Epic",
+  "luminaRarityLegendary": "Legendary",
   "planCreditsHeader": "ONE-TIME AI CREDITS",
   "planCreditsBody": "Extra tokens for when your plan's AI limit runs out. They never expire.",
   "planCreditsBodyWithBalance": "Extra tokens for when your plan's AI limit runs out. You have {balance} left. They never expire.",

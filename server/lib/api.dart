@@ -13670,8 +13670,8 @@ syncToolbar();
         '$_bnDialogsHtml'
         '$_bnRepairDialogHtml'
         '</div>'
-        '${_jdCardHtml()}'
         '</div>'
+        '${_jdCardHtml()}'
         '${_sectionLabel('School test')}'
         '${_adminSchoolTestsCard()}'
         '</div>'
@@ -15154,6 +15154,7 @@ button.hbar{cursor:pointer}
    scrolling internally — an auto-fit 3-col grid left one card stranded on a
    second row and the tall deploy log punched a hole through the first. */
 .maint-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:18px}
+.maint-grid + .card{margin-top:18px}
 .maint-grid .card{margin-bottom:0;display:flex;flex-direction:column;min-width:0}
 .maint-grid .card h2{margin-bottom:8px}
 /* Collapsed to one line by default; click to read the rest. */

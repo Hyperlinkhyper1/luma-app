@@ -6428,6 +6428,21 @@ class LNl extends L {
   String get luminaStopTrying => 'Stoppen met passen';
 
   @override
+  String get luminaRarityCommon => 'Gewoon';
+
+  @override
+  String get luminaRarityUncommon => 'Ongewoon';
+
+  @override
+  String get luminaRarityRare => 'Zeldzaam';
+
+  @override
+  String get luminaRarityEpic => 'Episch';
+
+  @override
+  String get luminaRarityLegendary => 'Legendarisch';
+
+  @override
   String get planCreditsHeader => 'EENMALIGE AI-CREDITS';
 
   @override

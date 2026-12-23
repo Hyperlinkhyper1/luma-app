@@ -25,6 +25,7 @@ import '../../logic/wardrobe/avatar_rasterizer.dart';
 import '../../logic/wardrobe/cosmetic_catalogue.dart';
 import '../../logic/wardrobe/cosmetics.dart';
 import '../../logic/wardrobe/emotes.dart';
+import '../../logic/wardrobe/wardrobe_mannequin.dart';
 import '../../logic/wardrobe/wardrobe_store.dart';
 import '../../minecraft_launcher_scope.dart';
 import '../instance_actions.dart';
@@ -128,6 +129,7 @@ class _WardrobePageState extends State<WardrobePage> {
     super.initState();
     _store.addListener(_dress);
     unawaited(_openCatalogue());
+    unawaited(loadWardrobeMannequin());
     _openLibrary();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) LuminaScope.read(context)?.refresh();

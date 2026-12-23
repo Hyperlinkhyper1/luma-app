@@ -5,6 +5,8 @@ import '../l10n/app_localizations.dart';
 import '../theme/luma_theme.dart';
 import 'lumina_coin.dart';
 import 'lumina_packs.dart';
+import 'lumina_prices.dart';
+import 'lumina_rarity.dart';
 import 'lumina_repository.dart';
 import 'lumina_scope.dart';
 
@@ -204,6 +206,8 @@ class _PurchaseDialogState extends State<_PurchaseDialog> {
     final lumina = LuminaScope.maybeOf(context);
     final wallet = lumina?.wallet;
     final price = lumina?.priceOf(widget.item);
+    final rarity = luminaRarityOf(widget.item, price: price);
+    final rarityColor = rarity == null ? null : luminaRarityColor(luma, rarity);
     final short = wallet == null || price == null ? 0 : price - wallet.balance;
     final note = switch (_outcome) {
       LuminaPurchase.failed => t.luminaBuyFailed,
@@ -229,6 +233,26 @@ class _PurchaseDialogState extends State<_PurchaseDialog> {
                     decoration: BoxDecoration(
                       color: luma.background,
                       borderRadius: BorderRadius.circular(12),
+                      border: rarityColor == null
+                          ? null
+                          : Border.all(
+                              color: rarityColor.withValues(alpha: 0.35),
+                            ),
+                      gradient: rarityColor == null || rarity == null
+                          ? null
+                          : LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                luma.background,
+                                Color.alphaBlend(
+                                  rarityColor.withValues(
+                                    alpha: luminaRarityGlowAlpha(rarity),
+                                  ),
+                                  luma.background,
+                                ),
+                              ],
+                            ),
                     ),
                     child: widget.picture,
                   ),
@@ -237,7 +261,15 @@ class _PurchaseDialogState extends State<_PurchaseDialog> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (price != null) LuminaAmount(price, size: 22),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (price != null) LuminaAmount(price, size: 22),
+                            if (rarity != null) LuminaRarityBadge(rarity),
+                          ],
+                        ),
                         const SizedBox(height: 8),
                         Text(
                           widget.what,

@@ -6387,6 +6387,21 @@ class LEn extends L {
   String get luminaStopTrying => 'Stop trying on';
 
   @override
+  String get luminaRarityCommon => 'Common';
+
+  @override
+  String get luminaRarityUncommon => 'Uncommon';
+
+  @override
+  String get luminaRarityRare => 'Rare';
+
+  @override
+  String get luminaRarityEpic => 'Epic';
+
+  @override
+  String get luminaRarityLegendary => 'Legendary';
+
+  @override
   String get planCreditsHeader => 'ONE-TIME AI CREDITS';
 
   @override
