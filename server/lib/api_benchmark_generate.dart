@@ -772,10 +772,10 @@ extension BenchmarkGenerateApi on Api {
     await _benchmarkStateWrite;
   }
 
-  /// One worker per model, at most [kBenchmarkMaxWorkers] at once: runs of
-  /// one model wait for each other, different models run side by side. That
-  /// also keeps a free OpenRouter route or a small-quota Azure deployment to
-  /// one request at a time, as their limits need.
+  /// One worker per model: runs of one model wait for each other, while every
+  /// different model runs side by side. That also keeps a free OpenRouter route
+  /// or a small-quota Azure deployment to one request at a time, as their
+  /// limits need.
   void _scheduleBenchmarkGen() {
     final queue = [
       for (final j in _benchmarkGenJobs)
@@ -3255,7 +3255,7 @@ const _bgScript = r'''
   let baseName = '', baseModel = '';
   let timer = null;
   // Multi-test: every test in pickedKinds at every effort in pickedEfforts,
-  // each queued as a run of its own (the server runs one per model, up to 5 models at once).
+  // each queued as a run of its own (the server runs one worker per model).
   let multi = false;
   const pickedKinds = new Set(), pickedEfforts = new Set();
   const runModeBox = $('bgRunMode'), effortsBox = $('bgEfforts');
@@ -4624,7 +4624,7 @@ const _bgScript = r'''
     const queued = lastJobs.filter((j) => j.waiting && !j.batchId).length;
     const going = lastJobs.filter((j) => j.status === 'running' && !j.waiting).length;
     const head = queued ? '<div class="bg-queue"><span><b>' + going + '</b> running · <b>' + queued + '</b> queued'
-      + ' · one per model, up to 5 at a time</span><button type="button" class="btn btn-ghost btn-sm" data-queue="cancel">Cancel queued</button></div>' : '';
+      + ' · one worker per model</span><button type="button" class="btn btn-ghost btn-sm" data-queue="cancel">Cancel queued</button></div>' : '';
     runsBox.innerHTML = head + lastJobs.map((j) => {
       const running = j.status === 'running';
       const took = elapsed((j.finishedAtMs || Date.now()) - j.startedAtMs);

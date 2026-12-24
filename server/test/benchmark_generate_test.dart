@@ -1063,11 +1063,14 @@ void main() {
       expect(benchmarkRunsToStart(runs(['*a', 'a', 'a'])), isEmpty);
     });
 
-    test('different models run side by side, five at most', () {
-      expect(benchmarkRunsToStart(runs(['a', 'b', 'a', 'c', 'd', 'e', 'f'])),
-          [0, 1, 3, 4, 5]);
+    test('every different model gets its own worker with no global cap', () {
       expect(
-          benchmarkRunsToStart(runs(['*a', '*b', '*c', '*d', 'e', 'f'])), [4]);
+          benchmarkRunsToStart(
+              runs(['a', 'b', 'a', 'c', 'd', 'e', 'f', 'g'])),
+          [0, 1, 3, 4, 5, 6, 7]);
+      expect(
+          benchmarkRunsToStart(runs(['*a', '*b', '*c', '*d', 'e', 'f', 'e'])),
+          [4, 5]);
       expect(benchmarkRunsToStart(runs(['*a', 'a', 'b'])), [2]);
     });
 

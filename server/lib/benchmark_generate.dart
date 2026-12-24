@@ -1531,11 +1531,8 @@ const _openAiComplimentary = {
   'o3',
 };
 
-/// How many "Add benchmark" runs the server works on at once.
-const kBenchmarkMaxWorkers = 5;
-
-/// The worker a run belongs to: one per model, so five runs of one model go
-/// one after another while five different models run side by side.
+/// The worker a run belongs to: one per model, so multiple runs of one model
+/// go one after another while every different model runs side by side.
 String benchmarkWorkerKey(AiUpstream upstream, String model) =>
     upstream == AiUpstream.agent
         // One run per harness at a time: the runner ends every process of a
@@ -1545,20 +1542,18 @@ String benchmarkWorkerKey(AiUpstream upstream, String model) =>
 
 /// Which of [runs] to start now, as indexes into it, oldest first.
 ///
-/// [runs] are in queue order; `active` ones already hold a worker. A waiting
-/// run starts only while fewer than [maxWorkers] are busy and no other run of
-/// its model is.
+/// [runs] are in queue order; `active` ones already hold a worker. Each
+/// distinct model gets one worker, so a waiting run starts as soon as no other
+/// run of its worker is active.
 List<int> benchmarkRunsToStart(
-  List<({String worker, bool active})> runs, {
-  int maxWorkers = kBenchmarkMaxWorkers,
-}) {
+  List<({String worker, bool active})> runs,
+) {
   final busy = {
     for (final r in runs)
       if (r.active) r.worker
   };
   final start = <int>[];
   for (var i = 0; i < runs.length; i++) {
-    if (busy.length >= maxWorkers) break;
     final run = runs[i];
     if (run.active || !busy.add(run.worker)) continue;
     start.add(i);
